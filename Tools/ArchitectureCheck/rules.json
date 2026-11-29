@@ -68,6 +68,8 @@
   "CVEditing.new()": "Makes an empty CV in memory; nothing is read or written.",
   "CVEditing.autosaveWriter(startingFrom:)": "Makes the writer object; the saving itself is async.",
   "LookOptionsProviding.options()": "Returns the catalog's look options held in memory.",
+  "LookOptionsProviding.changes()": "Returns the stream at once; the options arrive through it.",
+  "LookOptionsProviding.retry()": "Starts the check again in the background; nothing waits for it.",
   "TipSelling.watched(_:)": "Starts watching the tapped window for its closing; nothing is read or written, and its time does not grow with the person's data."
  },
  "longWorkCalls": [
@@ -807,7 +809,8 @@
     "CVDesignCatalog",
     "CVRendering",
     "CVDrafting",
-    "Foundation"
+    "Foundation",
+    "Synchronization"
    ],
    "rules": [
     "R1",

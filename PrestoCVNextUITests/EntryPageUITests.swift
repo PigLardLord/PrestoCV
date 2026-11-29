@@ -174,7 +174,8 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         let y = (top + app.frame.maxY) / 2
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let start = origin.withOffset(CGVector(dx: 0, dy: y))
-        start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * 0.8, dy: y)))
+        let end = origin.withOffset(CGVector(dx: app.frame.width * XCUIApplication.edgeSwipeEnd, dy: y))
+        start.press(forDuration: 0.05, thenDragTo: end)
     }
 
     // MARK: Adding
