@@ -91,23 +91,36 @@ struct BoundedConcurrencyTests {
         private(set) var started = 0, running = 0
         private var waiting: (count: Int, continuation: CheckedContinuation<Void, Never>)?
 
+        /// Returns once `count` items have started, or once the test is cancelled at its time limit: a sweep that never
+        /// starts them then fails the test instead of leaving it suspended.
         func whenStarted(_ count: Int) async {
-            if started >= count { return }
-            await withCheckedContinuation { waiting = (count, $0) }
+            if started >= count || Task.isCancelled { return }
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { waiting = (count, $0) }
+            } onCancel: {
+                Task { @MainActor in self.stopWaiting() }
+            }
         }
 
         func sleep(_ item: Int) async throws -> Int {
             started += 1
             running += 1
             defer { running -= 1 }
-            if let waiting, started >= waiting.count { self.waiting = nil; waiting.continuation.resume() }
+            if let waiting, started >= waiting.count { stopWaiting() }
             try await Task.sleep(for: .seconds(10))
             return item
+        }
+
+        /// Both ways out of the wait run here, on the main actor: the continuation resumes once.
+        private func stopWaiting() {
+            guard let waiting else { return }
+            self.waiting = nil
+            waiting.continuation.resume()
         }
     }
 
     @Test("cancelling the sweep stops every item that runs at once", .timeLimit(.minutes(1)))
-    func cancellation() async {
+    func cancellation() async throws {
         let sleepers = Sleepers()
         let sweep = Task { @MainActor in
             try await BoundedConcurrency.map(Array(0..<8), width: 4) { item in try await sleepers.sleep(item) }
@@ -115,6 +128,7 @@ struct BoundedConcurrencyTests {
         await sleepers.whenStarted(4)
         let cancelled = ContinuousClock.now
         sweep.cancel()
+        try #require(sleepers.started >= 4, "four items run before the cancel")
         await #expect(throws: CancellationError.self) { try await sweep.value }
         // An item left running would sleep its 10 s to the end before the sweep could return.
         #expect(cancelled.duration(to: .now) < .seconds(5))
