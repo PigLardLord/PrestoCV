@@ -93,7 +93,7 @@ targets.append(.target(name: "PrestoCVTipsStoreKit", dependencies: [
     .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
 ]))
 targets.append(.testTarget(name: "PrestoCVTipsStoreKitTests", dependencies: [
-    "PrestoCVTipsStoreKit", "PrestoCVWorkflowPorts",
+    "PrestoCVTipsStoreKit", "PrestoCVWorkflowPorts", "PrestoCVPresentation",
     .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
 ]))
 products.append(.library(name: "PrestoCVComposition", targets: ["PrestoCVComposition"]))

@@ -104,8 +104,8 @@ private final class Finishes: Sendable {
     }
 }
 
-/// Keeps every entry logged.
-private final class KeptLogger: DiagnosticLogger {
+/// Keeps every entry logged; the purchase flow tests read it too.
+final class KeptLogger: DiagnosticLogger {
     private let kept = Mutex<[LogEntry]>([])
     var entries: [LogEntry] { kept.withLock { $0 } }
 

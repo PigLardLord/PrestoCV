@@ -1,5 +1,6 @@
 #if canImport(StoreKit)
 import DiagnosticLogging
+import PrestoCVWorkflowPorts
 import StoreKit
 
 /// The tips sold through the App Store (ADR 0040): at launch it listens to the store's transactions and finishes each one,
@@ -8,10 +9,19 @@ import StoreKit
 public final class StoreKitTips: Sendable {
     private let listener: TipTransactionListener
     let logger: any DiagnosticLogger
+    /// The store's answer to the purchase of a tip in a window: through `storeFlow`, the one that calls the store.
+    let answer: @Sendable (TipSize, TipWindow) async -> TipPurchaseAnswer
 
-    public init(logger: any DiagnosticLogger) {
+    public convenience init(logger: any DiagnosticLogger) {
+        self.init(logger: logger, flow: StoreKitTips.storeFlow)
+    }
+
+    /// The adapter over the steps of a purchase that `flow` makes: the store's (`storeFlow`), or a test's, which calls no
+    /// store, so that a test drives the tip jar through this adapter's own watch and purchase.
+    init<Item, Outcome>(logger: any DiagnosticLogger, flow: TipPurchaseFlow<Item, TipPurchaseWindow, Outcome>) {
         listener = TipTransactionListener(feed: .store, logger: logger)
         self.logger = logger
+        answer = { size, window in await flow.answer(buying: size, in: window) }
     }
 
     /// Starts listening. A second call does nothing.

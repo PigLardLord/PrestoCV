@@ -21,7 +21,7 @@ extension StoreKitTips {
     /// cancels in the sheet, logged under its own code. Without a window known at the tap, the store picks the place of its
     /// sheet.
     public func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase {
-        try await TipPurchases.settle(await Self.answer(buying: size, in: window), logger: logger)
+        try await TipPurchases.settle(await answer(size, window), logger: logger)
     }
 
     /// The tap's window with, on a Mac, the watch of its closing (`TipWindowWatch`), kept by the window returned and so by
@@ -32,7 +32,8 @@ extension StoreKitTips {
     }
 
     /// The purchase as the store makes it: the product looked up, the sheet opened in the window or where the store picks,
-    /// and the store's answer read as the port's. The one place the store is called.
+    /// and the store's answer read as the port's. The one place the store is called; the adapter that the composition root
+    /// makes buys through it (`init(logger:)`).
     static var storeFlow: TipPurchaseFlow<Product, TipPurchaseWindow, Product.PurchaseResult> {
         TipPurchaseFlow(
             lookup: { size in try await Product.products(for: [TipProducts.identifier(of: size)]).first },
@@ -56,10 +57,6 @@ extension StoreKitTips {
                 @unknown default: return .refused(.failed)
                 }
             })
-    }
-
-    private static func answer(buying size: TipSize, in window: TipWindow) async -> TipPurchaseAnswer {
-        await storeFlow.answer(buying: size, in: window)
     }
 }
 #endif
