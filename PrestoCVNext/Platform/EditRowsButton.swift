@@ -15,6 +15,30 @@ extension View {
         self
         #endif
     }
+
+    /// Lets a row move while `canMove` holds, and on iOS only while the Edit button reads Done. A row that could move
+    /// with edit mode off would be lifted for a drag by the same touch and hold that opens its context menu, and that lift
+    /// stays paused for as long as the menu is open: the app never comes to rest, and a UI test waits on it for two
+    /// minutes (#584). A Mac moves a row by a drag with no edit mode.
+    func rowMoves(when canMove: Bool) -> some View {
+        modifier(RowMoves(canMove: canMove))
+    }
+}
+
+/// Whether a row can move: on iOS only in edit mode.
+private struct RowMoves: ViewModifier {
+    let canMove: Bool
+    #if os(iOS)
+    @Environment(\.editMode) private var editMode
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.moveDisabled(!canMove || editMode?.wrappedValue.isEditing != true)
+        #else
+        content.moveDisabled(!canMove)
+        #endif
+    }
 }
 
 #if os(iOS)
