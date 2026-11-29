@@ -85,17 +85,41 @@ struct BoundedConcurrencyTests {
         #expect(gauge.running == 0)
     }
 
-    @Test("cancelling the sweep cancels the items that run", .timeLimit(.minutes(1)))
-    func cancellation() async {
-        let sweep = Task { @MainActor in
-            try await BoundedConcurrency.map(Array(0..<8), width: 4) { (item: Int) -> Int in
-                // Without the cancellation the sleeps end and the sweep returns its items: the check then fails.
-                try await Task.sleep(for: .seconds(10))
-                return item
-            }
+    /// Counts the items that sleep, and tells the test once a given number of them have started.
+    @MainActor
+    final class Sleepers {
+        private(set) var started = 0, running = 0
+        private var waiting: (count: Int, continuation: CheckedContinuation<Void, Never>)?
+
+        func whenStarted(_ count: Int) async {
+            if started >= count { return }
+            await withCheckedContinuation { waiting = (count, $0) }
         }
+
+        func sleep(_ item: Int) async throws -> Int {
+            started += 1
+            running += 1
+            defer { running -= 1 }
+            if let waiting, started >= waiting.count { self.waiting = nil; waiting.continuation.resume() }
+            try await Task.sleep(for: .seconds(10))
+            return item
+        }
+    }
+
+    @Test("cancelling the sweep stops every item that runs at once", .timeLimit(.minutes(1)))
+    func cancellation() async {
+        let sleepers = Sleepers()
+        let sweep = Task { @MainActor in
+            try await BoundedConcurrency.map(Array(0..<8), width: 4) { item in try await sleepers.sleep(item) }
+        }
+        await sleepers.whenStarted(4)
+        let cancelled = ContinuousClock.now
         sweep.cancel()
         await #expect(throws: CancellationError.self) { try await sweep.value }
+        // An item left running would sleep its 10 s to the end before the sweep could return.
+        #expect(cancelled.duration(to: .now) < .seconds(5))
+        #expect(sleepers.started == 4)
+        #expect(sleepers.running == 0)
     }
 
     @Test("the first failed item in order gives the error, not the first to fail in time")
