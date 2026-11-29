@@ -30,9 +30,10 @@
 # language asked for (it prints when they were taken). --listing takes the captions from another copy of
 # docs/release/store-listing.md, such as a change to them that is still under review.
 #
-# The arguments are checked before anything is taken or erased, and so, unless the run only composes, are the plan and
-# the test: the plan must run the test of each language asked for in the new app's UI-test target, and the test must
-# have it. A capture run then starts by removing the captures of every device and language it was asked for, before the
+# The arguments are checked before anything is taken or erased, and so, unless the run only composes, is the plan: it must
+# run the test of each language asked for in the new app's UI-test target. After each device is built, and before
+# any capture, the tool asks Xcode which tests the plan runs (xcodebuild -enumerate-tests) and refuses, naming them, when
+# the test of a language asked for is not among them: only Xcode knows what the build holds. A capture run then starts by removing the captures of every device and language it was asked for, before the
 # first step that can fail (finding the simulators, the build, the preparation of a simulator), so that a run that fails
 # at any step leaves none of them for a later --compose-only to accept. The captures of a language are made aside, in
 # <language>.partial, and put in place by a rename once all six are copied: a copy that fails leaves no file of the
@@ -108,8 +109,9 @@ case "$PREFIX" in
     *) refuse "--simulator-prefix must start with \"$RESERVED\": the tool erases the simulators it uses, so that name is reserved to it" ;;
 esac
 # The tests the run asks Xcode for: the test of each language, a method of the screenshot test in the new app's UI-test
-# target, run through the StoreScreenshots plan. Unless the run only composes, they are checked here too: a plan that does
-# not run them, or a test without the method of a language, would otherwise fail only after the build.
+# target, run through the StoreScreenshots plan. Unless the run only composes, the plan is checked here: a plan that does
+# not run them would otherwise fail only after the build. That the build holds them is checked after it, with Xcode's own
+# list of the tests of the plan (see capture).
 TEST_PLAN=StoreScreenshots; TEST_TARGET=PrestoCVNextUITests; TEST_CLASS=StoreScreenshotsUITests
 # The test of a language
 test_method() {
@@ -123,7 +125,7 @@ if [ "$COMPOSE_ONLY" = 0 ]; then
     methods=()
     for language in ${LANGUAGES//,/ }; do methods+=("$(test_method "$language")"); done
     python3 -I - "$ROOT" "$TEST_PLAN" "$TEST_TARGET" "$TEST_CLASS" "${methods[@]}" <<'PY' || exit 2
-import json, os, re, sys
+import json, os, sys
 root, plan, target, test_class, methods = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
 problems = []
 
@@ -159,85 +161,6 @@ else:
         if not any((selected is None or names & set(selected)) and not names & set(skipped) for selected, skipped in runs):
             problems.append("the %s plan does not run %s/%s() in %s" % (plan, test_class, method, target))
 
-# The sources of the target, without their comments and the text of their strings
-def code(text):
-    out, i, n = [], 0, len(text)
-    while i < n:
-        if text.startswith("//", i):
-            i = text.find("\n", i)
-            i = n if i < 0 else i
-        elif text.startswith("/*", i):
-            depth, i = 1, i + 2
-            while i < n and depth:
-                if text.startswith("/*", i): depth, i = depth + 1, i + 2
-                elif text.startswith("*/", i): depth, i = depth - 1, i + 2
-                else: i += 1
-            out.append(" ")
-        elif text.startswith('"""', i):
-            i = text.find('"""', i + 3)
-            i = n if i < 0 else i + 3
-            out.append('""')
-        elif text[i] == '"':
-            i += 1
-            while i < n and text[i] not in '"\n':
-                i += 2 if text[i] == "\\" else 1
-            i += 1
-            out.append('""')
-        else:
-            out.append(text[i]); i += 1
-    return "".join(out)
-# The code outside #if, and the code inside it. Whether Xcode builds what is inside an #if depends on the conditions of
-# the build, which this check does not evaluate: a method there does not count (the screenshot test keeps its methods
-# outside #if). Swift's #if holds whole declarations, so leaving its lines out keeps the braces of the rest paired
-def unconditional(text):
-    kept, held, depth = [], [], 0
-    for line in text.split("\n"):
-        if re.match(r"\s*#if\b", line): depth += 1
-        (held if depth else kept).append(line)
-        if depth: kept.append("")
-        if depth and re.match(r"\s*#endif\b", line): depth -= 1
-    return "\n".join(kept), "\n".join(held)
-sources, conditional = [], []
-for folder, _, files in os.walk(os.path.join(root, target)):
-    for name in sorted(files):
-        if name.endswith(".swift"):
-            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as file:
-                kept, held = unconditional(code(file.read()))
-                sources.append(kept)
-                conditional.append(held)
-# The declarations of the class and its extensions at the top level of a file, each with the text at the top level of
-# its body: a method of the class is there, while a free function, a method of another type or of a type inside the
-# class is not, and Xcode would not run it as a test of the class
-def declarations(text):
-    found = []
-    for match in re.finditer(r"\b(class|extension)\s+%s\b" % test_class, text):
-        before = text[:match.start()]
-        start = text.find("{", match.end())
-        if before.count("{") != before.count("}") or start < 0:
-            continue
-        depth, i, top = 1, start + 1, []
-        while i < len(text) and depth:
-            if text[i] == "{": depth += 1
-            elif text[i] == "}": depth -= 1
-            elif depth == 1: top.append(text[i])
-            i += 1
-        found.append((match.group(1), "".join(top)))
-    return found
-# Xcode runs only the instance methods of the class as its tests: a static or class method of the same name does not count
-MODIFIERS = r"(?:(?:@\w+(?:\([^()]*\))?|public|internal|open|final|override|nonisolated|dynamic)\s+)*"
-def instance_methods(body, method):
-    every = len(re.findall(r"\bfunc\s+%s\s*\(\s*\)" % method, body))
-    shared = len(re.findall(r"(?<![\w.])(?:static|class)\s+%sfunc\s+%s\s*\(\s*\)" % (MODIFIERS, method), body))
-    return every - shared
-def only_inside_if(pattern):
-    return " outside #if, which this check does not evaluate" if any(re.search(pattern, c) for c in conditional) else ""
-found = [d for s in sources for d in declarations(s)]
-if not any(kind == "class" for kind, _ in found):
-    problems.append("no class %s in %s%s" % (test_class, target, only_inside_if(r"\bclass\s+%s\b" % test_class)))
-else:
-    for method in methods:
-        if not any(instance_methods(body, method) > 0 for _, body in found):
-            problems.append("%s has no %s()%s" % (test_class, method, only_inside_if(r"\bfunc\s+%s\s*\(" % method)))
 if problems:
     sys.exit("\n".join("store-screenshots: " + problem for problem in problems))
 PY
@@ -458,6 +381,39 @@ PY
     mv "$target.partial" "$target" || { rm -rf "$target.partial"; return 1; }
 }
 
+# Asks Xcode, after the build, which tests the plan runs, and refuses (exit 2, as for the arguments) before any capture when
+# the enumeration fails or reports errors, or does not list the test of a language asked for as enabled for the plan. The
+# call is the build's, with the destination, and writes the list as JSON to the work folder. Nothing is run or booted.
+list_tests() {
+    local device="$1" udid="$2" listing="$WORK/$1-tests.json" log="$WORK/$1-enumerate.log" language wanted=()
+    shift 2
+    rm -f "$listing"
+    echo "== $device: listing the tests of the plan; log in $log"
+    run_child "$log" xcodebuild test-without-building "$@" -destination "id=$udid" -enumerate-tests \
+        -test-enumeration-format json -test-enumeration-style flat -test-enumeration-output-path "$listing" \
+        || { grep -E "error:" "$log" | head -20; refuse "xcodebuild could not enumerate the tests of the $TEST_PLAN plan on $device (log in $log)"; }
+    for language in ${LANGUAGES//,/ }; do wanted+=("$TEST_TARGET/$TEST_CLASS/$(test_method "$language")()"); done
+    python3 -I - "$listing" "$TEST_PLAN" "${wanted[@]}" <<'PY' || exit 2
+import json, sys
+path, plan, wanted = sys.argv[1], sys.argv[2], sys.argv[3:]
+try:
+    with open(path, encoding="utf-8") as file:
+        document = json.load(file)
+    errors = document["errors"]
+    values = [value for value in document["values"] if value.get("testPlan") == plan]
+    enabled = {test["identifier"] for value in values for test in value["enabledTests"]}
+except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    sys.exit("store-screenshots: the enumeration of the tests of the %s plan is not a list that can be read" % plan)
+if errors:
+    sys.exit("store-screenshots: the enumeration of the tests of the %s plan reported errors: %s" % (plan, "; ".join(map(str, errors))))
+if not values:
+    sys.exit("store-screenshots: the enumeration of the tests has no %s plan" % plan)
+missing = [test for test in wanted if test not in enabled]
+if missing:
+    sys.exit("\n".join("store-screenshots: Xcode does not list %s as a test the %s plan runs" % (test, plan) for test in missing))
+PY
+}
+
 capture() {
     local device="$1" udid language bundle log strings status=0
     local build=(-project "$ROOT/PrestoCV.xcodeproj" -scheme PrestoCV -testPlan "$TEST_PLAN"
@@ -467,6 +423,7 @@ capture() {
     echo "== $device: building for $(device_type "$device"); log in $WORK/$device-build.log"
     run_child "$WORK/$device-build.log" xcodebuild build-for-testing "${build[@]}" -destination "id=$udid" \
         || { grep -E "error:" "$WORK/$device-build.log" | head -20; return 1; }
+    list_tests "$device" "$udid" "${build[@]}"
     for language in ${LANGUAGES//,/ }; do
         prepare "$udid" "$language"
         bundle="$WORK/$device-$language.xcresult"; log="$WORK/$device-$language.log"
