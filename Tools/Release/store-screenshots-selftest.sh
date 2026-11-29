@@ -442,14 +442,16 @@ exec(sys.argv[3])
 json.dump(p, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
 PY
 }
-# test_with <text> <new text>: the test of the repository with its one <text> replaced
+# test_with <text> <new text> [<text> <new text>]...: the test of the repository with each of its one <text> replaced
 test_with() {
-    python3 -I - "$HERE/../../PrestoCVNextUITests/StoreScreenshotsUITests.swift" "$TEST_COPY" "$1" "$2" <<'PY'
+    python3 -I - "$HERE/../../PrestoCVNextUITests/StoreScreenshotsUITests.swift" "$TEST_COPY" "$@" <<'PY'
 import sys
 text = open(sys.argv[1], encoding="utf-8").read()
-if text.count(sys.argv[3]) != 1:
-    sys.exit("the test has %d of: %s" % (text.count(sys.argv[3]), sys.argv[3]))
-open(sys.argv[2], "w", encoding="utf-8").write(text.replace(sys.argv[3], sys.argv[4]))
+for old, new in zip(sys.argv[3::2], sys.argv[4::2]):
+    if text.count(old) != 1:
+        sys.exit("the test has %d of: %s" % (text.count(old), old))
+    text = text.replace(old, new)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
 PY
 }
 fake_repo; rm -rf "$LOCK"; run -- --languages en,de
@@ -484,6 +486,19 @@ check_refused "a test without the method of a language asked for, but in comment
     "StoreScreenshotsUITests has no testGerman()" --languages en,de
 rm -rf "$LOCK"; run -- --languages en
 expect "  is enough for the other languages" "exit $RC: $OUT" [ "$RC" = 0 ]
+# The method is looked for in the class itself: Xcode runs no other function of the file as one of its tests
+GERMAN='@MainActor func testGerman() throws { try captureTheScreens(of: .german) }'
+fake_repo; test_with "$GERMAN" "" "private extension String {" \
+    $'@MainActor func testGerman() throws {}\n\nprivate extension String {'
+check_refused "a test whose method of a language asked for is a free function of the file" \
+    "StoreScreenshotsUITests has no testGerman()" --languages en,de
+fake_repo; test_with "$GERMAN" "" "private extension String {" \
+    $'final class OtherScreenshotsUITests: XCTestCase {\n    func testGerman() throws {}\n}\n\nprivate extension String {'
+check_refused "a test whose method of a language asked for is in another class of the file" \
+    "StoreScreenshotsUITests has no testGerman()" --languages en,de
+fake_repo; test_with "$GERMAN" $'enum German {\n        @MainActor static func testGerman() throws {}\n    }'
+check_refused "a test whose method of a language asked for is in a type inside the class" \
+    "StoreScreenshotsUITests has no testGerman()" --languages en,de
 printf 'extension StoreScreenshotsUITests {\n    @MainActor func testGerman() throws { try testGermanLater() }\n}\n' \
     > "$REPO/PrestoCVNextUITests/StoreScreenshotsUITests+German.swift"
 rm -rf "$LOCK"; run -- --languages en,de

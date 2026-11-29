@@ -192,13 +192,30 @@ for folder, _, files in os.walk(os.path.join(root, target)):
         if name.endswith(".swift"):
             with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as file:
                 sources.append(code(file.read()))
-declared = [s for s in sources if re.search(r"\bclass\s+%s\b" % test_class, s)]
-if not declared:
+# The declarations of the class and its extensions at the top level of a file, each with the text at the top level of
+# its body: a method of the class is there, while a free function, a method of another type or of a type inside the
+# class is not, and Xcode would not run it as a test of the class
+def declarations(text):
+    found = []
+    for match in re.finditer(r"\b(class|extension)\s+%s\b" % test_class, text):
+        before = text[:match.start()]
+        start = text.find("{", match.end())
+        if before.count("{") != before.count("}") or start < 0:
+            continue
+        depth, i, top = 1, start + 1, []
+        while i < len(text) and depth:
+            if text[i] == "{": depth += 1
+            elif text[i] == "}": depth -= 1
+            elif depth == 1: top.append(text[i])
+            i += 1
+        found.append((match.group(1), "".join(top)))
+    return found
+found = [d for s in sources for d in declarations(s)]
+if not any(kind == "class" for kind, _ in found):
     problems.append("no class %s in %s" % (test_class, target))
 else:
-    bodies = [s for s in sources if re.search(r"\b(class|extension)\s+%s\b" % test_class, s)]
     for method in methods:
-        if not any(re.search(r"\bfunc\s+%s\s*\(\s*\)" % method, s) for s in bodies):
+        if not any(re.search(r"\bfunc\s+%s\s*\(\s*\)" % method, body) for _, body in found):
             problems.append("%s has no %s()" % (test_class, method))
 if problems:
     sys.exit("\n".join("store-screenshots: " + problem for problem in problems))
