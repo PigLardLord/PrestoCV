@@ -82,7 +82,8 @@ case " $* " in
     *" -enumerate-tests "*)
         # Xcode's list of the tests of the plan, as flat JSON written to the output path: the six tests of the screenshots among
         # others, less those named in FAKE_ENUM_MISSING (a test missing from the plan or the target); FAKE_ENUM=errors has the
-        # enumeration report an error, FAKE_ENUM=noplan has no value for the plan, FAKE_ENUM=fail has it fail
+        # enumeration report an error, FAKE_ENUM=noplan has no value for the plan, FAKE_ENUM=fail has it fail; FAKE_ENUM=nullerrors,
+        # objecterrors and plainnames write a list of another shape (errors null or an object, tests as bare names)
         [ "${FAKE_ENUM:-}" != fail ] || { echo "error: could not enumerate the tests" >&2; exit 65; }
         while [ $# -gt 0 ]; do [ "$1" != -test-enumeration-output-path ] || out="$2"; shift; done
         python3 -I - "$out" "${FAKE_ENUM:-}" "${FAKE_ENUM_MISSING:-}" <<'PY'
@@ -93,6 +94,10 @@ shots = ["StoreScreenshotsUITests/test" + language for language in ("English", "
 enabled = [name(test) for test in ["CVListUITests/testListShowsRowsInOrder"] + shots if test.split("/test")[-1] not in missing]
 value = {"testPlan": "StoreScreenshots", "enabledTests": enabled, "disabledTests": [name("CVListUITests/testDuplicateAddsARow")]}
 document = {"errors": ["the enumeration found a problem"] if mode == "errors" else [], "values": [] if mode == "noplan" else [value]}
+if mode in ("nullerrors", "objecterrors"):
+    document["errors"] = None if mode == "nullerrors" else {}
+if mode == "plainnames":
+    value["enabledTests"] = [test["identifier"] for test in enabled]
 json.dump(document, open(out, "w"), indent=2)
 PY
         ;;
@@ -538,6 +543,10 @@ expect "a list without the test of a language that was not asked for" "exit $RC:
 check_enumeration_refused "an enumeration that reports an error" "enumeration" FAKE_ENUM=errors
 check_enumeration_refused "a list with no value for the plan" "StoreScreenshots" FAKE_ENUM=noplan
 check_enumeration_refused "an enumeration that fails" "enumerat" FAKE_ENUM=fail
+# A list of another shape is refused, never read as a list without errors: Xcode's format may change
+check_enumeration_refused "a list whose errors are null" "not a list that can be read" FAKE_ENUM=nullerrors
+check_enumeration_refused "a list whose errors are an object" "not a list that can be read" FAKE_ENUM=objecterrors
+check_enumeration_refused "a list of bare test names" "not a list that can be read" FAKE_ENUM=plainnames
 
 # The test sets a time allowance for each language, and Xcode enforces it only where the plan turns test timeouts on
 PLAN="$HERE/../../TestPlans/StoreScreenshots.xctestplan"

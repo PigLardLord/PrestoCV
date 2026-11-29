@@ -396,14 +396,26 @@ list_tests() {
     python3 -I - "$listing" "$TEST_PLAN" "${wanted[@]}" <<'PY' || exit 2
 import json, sys
 path, plan, wanted = sys.argv[1], sys.argv[2], sys.argv[3:]
+def unreadable():
+    sys.exit("store-screenshots: the enumeration of the tests of the %s plan is not a list that can be read" % plan)
+# Every level must have the shape Xcode writes; anything else is refused, never read as a list without errors.
 try:
     with open(path, encoding="utf-8") as file:
         document = json.load(file)
-    errors = document["errors"]
-    values = [value for value in document["values"] if value.get("testPlan") == plan]
-    enabled = {test["identifier"] for value in values for test in value["enabledTests"]}
-except (OSError, ValueError, KeyError, TypeError, AttributeError):
-    sys.exit("store-screenshots: the enumeration of the tests of the %s plan is not a list that can be read" % plan)
+except (OSError, ValueError):
+    unreadable()
+if not isinstance(document, dict) or not isinstance(document.get("errors"), list) or not isinstance(document.get("values"), list):
+    unreadable()
+errors = document["errors"]
+if any(not isinstance(value, dict) for value in document["values"]):
+    unreadable()
+values = [value for value in document["values"] if value.get("testPlan") == plan]
+enabled = set()
+for value in values:
+    tests = value.get("enabledTests")
+    if not isinstance(tests, list) or any(not isinstance(test, dict) or not isinstance(test.get("identifier"), str) for test in tests):
+        unreadable()
+    enabled.update(test["identifier"] for test in tests)
 if errors:
     sys.exit("store-screenshots: the enumeration of the tests of the %s plan reported errors: %s" % (plan, "; ".join(map(str, errors))))
 if not values:
