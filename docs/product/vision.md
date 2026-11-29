@@ -52,7 +52,7 @@ This is the target. Version 1 offers a blank CV, an example, or, on devices with
 | **v1** | Today's app, made right. | None | None |
 | **v1.1** | Today's app redesigned on its new code, with the tip jar and no AI draft. | None | None |
 | **v1.2** | The written chat with the coach, and whole CVs of 20 trades in 7 markets (the summary, the lines of each job and the skills), written in advance and filled with the person's answers, which the person confirms, offline on every device. | None: the CVs ship inside the app. | One run of the pipeline writes them, within a budget the maintainer approves. |
-| **v1.2.x** | The facts of a free text, picked by the on-device model and checked by code, fill the same CVs; the person confirms each one. | None | None |
+| **v1.2.x** | A free text, split by the on-device model under the CV's headings, which the person confirms; its facts, picked by the model and checked by code, fill the same CVs, and the person confirms each one. | None | None |
 | **Later** | First a guided start with ESCO skill suggestions that the person confirms, for every trade, offline on every device, from a free text or a scanned document. Then experience suggestions and tailoring to a job ad, on Apple's models (on the device and Private Cloud Compute), and the coach's voice, on the device. | None: the skill packs are static files, regenerated in batches and synced in the background. | Hosting is free. Generating the packs is a one-off batch, repeated only for packs whose inputs changed. |
 | **v2** | The cloud tier: employer lookup, job-market demand, stronger models. | A stateless, autoscaling backend with device attestation and quotas. | It grows with paid use only. |
 
