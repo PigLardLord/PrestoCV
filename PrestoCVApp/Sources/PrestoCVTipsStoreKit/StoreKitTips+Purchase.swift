@@ -3,8 +3,11 @@ import PrestoCVWorkflowPorts
 import StoreKit
 #if os(macOS)
 import AppKit
+/// What the adapter opens the store's sheet in.
+typealias TipPurchaseWindow = NSWindow
 #else
 import UIKit
+typealias TipPurchaseWindow = UIScene
 #endif
 
 /// The purchase of a tip (ADR 0040): the store's own sheet, then the transaction it sold finished, verified or not. A
@@ -28,42 +31,35 @@ extension StoreKitTips {
         TipWindowWatch.started(on: window)
     }
 
-    /// Starts the purchase where `TipSheetPlace` says, checking the window on the main actor with nothing awaited before
-    /// the store's call: `purchase()` picks a scene itself, which in an app with several windows may be another one. Nil
-    /// when the window has closed and nothing started.
-    @MainActor
-    private static func start(_ product: Product, in window: TipWindow) async throws
-        -> Product.PurchaseResult?
-    {
-        #if os(macOS)
-        let place = TipSheetPlace<NSWindow>.of(window) { MacWindowFacts(of: $0).isOpen }
-        if case .window(let shown) = place { return try await product.purchase(confirmIn: shown) }
-        #else
-        let place = TipSheetPlace<UIScene>.of(window) { $0.activationState != .unattached }
-        if case .window(let scene) = place { return try await product.purchase(confirmIn: scene) }
-        #endif
-        if case .closed = place { return nil }
-        return try await product.purchase()
+    /// The purchase as the store makes it: the product looked up, the sheet opened in the window or where the store picks,
+    /// and the store's answer read as the port's. The one place the store is called.
+    static var storeFlow: TipPurchaseFlow<Product, TipPurchaseWindow, Product.PurchaseResult> {
+        TipPurchaseFlow(
+            lookup: { size in try await Product.products(for: [TipProducts.identifier(of: size)]).first },
+            isOpen: { window in
+                #if os(macOS)
+                MacWindowFacts(of: window).isOpen
+                #else
+                window.activationState != .unattached
+                #endif
+            },
+            startIn: { product, window in try await product.purchase(confirmIn: window) },
+            start: { product in try await product.purchase() },
+            read: { result in
+                switch result {
+                case .success(.verified(let transaction)):
+                    return .bought(TipTransaction(isVerified: true, transaction: transaction))
+                case .success(.unverified(let transaction, _)):
+                    return .bought(TipTransaction(isVerified: false, transaction: transaction))
+                case .userCancelled: return .cancelled
+                case .pending: return .pending
+                @unknown default: return .refused(.failed)
+                }
+            })
     }
 
     private static func answer(buying size: TipSize, in window: TipWindow) async -> TipPurchaseAnswer {
-        do {
-            guard let product = try await Product.products(for: [TipProducts.identifier(of: size)]).first else {
-                return .refused(.failed)
-            }
-            guard let result = try await start(product, in: window) else { return .windowClosed }
-            switch result {
-            case .success(.verified(let transaction)):
-                return .bought(TipTransaction(isVerified: true, transaction: transaction))
-            case .success(.unverified(let transaction, _)):
-                return .bought(TipTransaction(isVerified: false, transaction: transaction))
-            case .userCancelled: return .cancelled
-            case .pending: return .pending
-            @unknown default: return .refused(.failed)
-            }
-        } catch {
-            return TipPurchases.answer(to: error)
-        }
+        await storeFlow.answer(buying: size, in: window)
     }
 }
 #endif
