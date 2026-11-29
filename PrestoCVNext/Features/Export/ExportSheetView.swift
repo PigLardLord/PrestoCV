@@ -5,14 +5,17 @@ import SwiftUI
 /// it, the language of its headings with the way to change it, where the export stands, a share that went through, and
 /// what the CV lacks. The look is a picker among the lines on a wide screen, and one line that opens the picker in a
 /// sheet on a narrow one. While a choice makes the PDF again, the PDF it replaces stays dimmed. A tap on the pages, or
-/// their corner button, shows the PDF on the whole screen; Share, in the bar, opens the system's share sheet with it. It
-/// renders the sheet's model and forwards Close, Share, the look and the language chosen, "Try again" and the taps; the
-/// export, the share, the designs and keeping the choices in the CV are the model's (R5).
+/// their corner button once they are on screen, shows the PDF on the whole screen; Share, in the bar, opens the system's
+/// share sheet with it. It renders the sheet's model and forwards Close, Share, the look and the language chosen, "Try
+/// again" and the taps; the export, the share, the designs and keeping the choices in the CV are the model's (R5).
 struct ExportSheetView: View {
     let sheet: ExportSheetViewModel
     /// Closes the sheet, which stops an export that runs.
     let close: () -> Void
     @State private var isNarrow = false
+    /// The export whose pages the preview has on screen, nil before the first; the preview opens each PDF a moment
+    /// after it is given (`PDFPages`).
+    @State private var pagesOnScreen: ExportID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -107,13 +110,14 @@ struct ExportSheetView: View {
 
     /// The PDF's pages, or an empty page while there is none. VoiceOver skips both: the page count and the status say
     /// what the person needs, and the PDF's text is the CV they wrote. The corner button is the way VoiceOver reaches
-    /// the PDF on the whole screen, where its text is read. A PDF that a running export replaces stays dimmed under a
-    /// spinner, and neither opens nor has the corner button: it is not the PDF of the look on screen.
+    /// the PDF on the whole screen, where its text is read; it shows once the pages it opens are on screen, so that it
+    /// never says the page count of a PDF the preview does not show yet. A PDF that a running export replaces stays
+    /// dimmed under a spinner, and neither opens nor has the corner button: it is not the PDF of the look on screen.
     @ViewBuilder
     private var preview: some View {
         if let document = sheet.preview.shownPDF, let id = sheet.preview.shownID {
             let isReplaced = sheet.preview.isReplaced
-            PDFPages(pdf: document.pdf, id: id, isForTheEyeOnly: true)
+            PDFPages(pdf: document.pdf, id: id, isForTheEyeOnly: true, shown: { pagesOnScreen = $0 })
                 .onTapGesture { if !isReplaced { sheet.showFullPDF() } }
                 .accessibilityHidden(true)
                 .aspectRatio(PageShape.a4, contentMode: .fit)
@@ -127,7 +131,7 @@ struct ExportSheetView: View {
                 }
                 .shadow(color: .black.opacity(0.15), radius: 12, y: 8)
                 .overlay(alignment: .bottomTrailing) {
-                    if !isReplaced {
+                    if !isReplaced, pagesOnScreen == id {
                         openButton(pages: document.pages)
                     }
                 }
@@ -162,6 +166,7 @@ struct ExportSheetView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("export.preview.open \(pages)"))
+        .accessibilityIdentifier("export.preview.open")
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityShowsLargeContentViewer()
         .padding(Spacing.small)

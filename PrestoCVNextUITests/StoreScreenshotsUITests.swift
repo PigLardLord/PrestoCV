@@ -133,6 +133,10 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(wait(until: share, isEnabled: true, timeout: 120), "The PDF is ready to share")
         let shareText = try texts.text("export.share")
         XCTAssertTrue(share.label.isSameText(as: shareText), "Share says \"\(shareText)\": \(share.label)")
+        // The preview opens the PDF a moment after the PDF is ready, and shows its corner button once the pages are on
+        // screen: before that, the screenshot would show an empty page
+        let shownPages = app.buttons["export.preview.open"]
+        XCTAssertTrue(shownPages.waitForExistence(timeout: 60), "The PDF's pages are on screen")
         attachScreenshot(5, of: language, showing: pages)
 
         share.tap()

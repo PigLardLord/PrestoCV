@@ -19,8 +19,11 @@ final class PDFPagesView: PDFView {
     /// The fit of the last layout with a document, nil before it.
     private var fittedScale: CGFloat?
 
-    /// The PDF to show once the update under way is done, nil when none waits.
-    private var waitingPDF: Data?
+    /// The PDF to show once the update under way is done, with whom to tell once it is on screen; nil when none waits.
+    private var waiting: (pdf: Data, whenShown: (@MainActor () -> Void)?)?
+
+    /// Whom to tell once the shown document stands at the fit, nil when nobody waits for it.
+    private var whenFitted: (@MainActor () -> Void)?
 
     /// The step that shows the waiting PDF once the update is done, nil when none is due.
     private(set) var showing: Task<Void, Never>?
@@ -40,38 +43,46 @@ final class PDFPagesView: PDFView {
         configure()
     }
 
-    /// Shows a document at the fit, from its first page.
+    /// Shows a document at the fit, from its first page, and tells `whenShown` once it stands there; a document that
+    /// could not be read is never said to be shown.
     ///
     /// A method, not an override of `document`: PDFKit reads `document` on its own queues (the page analyzer that looks
     /// for form fields as pages come into view), and an override is main-actor code, which traps when read there.
-    func show(_ shown: PDFDocument?) {
+    func show(_ shown: PDFDocument?, whenShown: (@MainActor () -> Void)?) {
         document = shown
         fittedScale = nil
+        whenFitted = shown == nil ? nil : whenShown
         askForLayout()
     }
 
-    /// Shows a PDF once the update under way is done; of several given meanwhile, the last.
+    /// Shows a PDF once the update under way is done; of several given meanwhile, the last. `whenShown` is told once
+    /// that PDF's pages are on screen at the fit; a PDF that another takes the place of is never said to be shown.
     ///
     /// A new document takes PDFKit's old pages out of the window, and one of them may hold the focus. Given up inside
     /// SwiftUI's update, the focus makes SwiftUI read its graph again in the middle of that update, and the update never
     /// ends: the app stops answering (#407). After the update, it is an ordinary change of focus. PDFKit reads the whole
-    /// file when it opens it, so it opens off the main actor (R19); a PDF given while one opens takes its place.
-    func showAfterTheUpdate(_ pdf: Data) {
-        waitingPDF = pdf
+    /// file when it opens it, so it opens off the main actor (R19); a PDF given while one opens takes its place. The
+    /// shown document is laid out at once, in the same step, so `whenShown` is told there too, outside SwiftUI's update;
+    /// only a view with no room yet tells it later, from the first layout that fits the pages.
+    func showAfterTheUpdate(_ pdf: Data, whenShown: (@MainActor () -> Void)?) {
+        waiting = (pdf, whenShown)
         guard showing == nil else { return }
         showing = Task { @MainActor [weak self] in
-            while let pdf = self?.takeWaitingPDF() {
-                let opened = await Self.open(pdf)
+            while let next = self?.takeWaiting() {
+                let opened = await Self.open(next.pdf)
                 guard let self else { return }
-                if self.waitingPDF == nil { self.show(opened) }
+                if self.waiting == nil {
+                    self.show(opened, whenShown: next.whenShown)
+                    self.layOutNow()
+                }
             }
             self?.showing = nil
         }
     }
 
-    private func takeWaitingPDF() -> Data? {
-        defer { waitingPDF = nil }
-        return waitingPDF
+    private func takeWaiting() -> (pdf: Data, whenShown: (@MainActor () -> Void)?)? {
+        defer { waiting = nil }
+        return waiting
     }
 
     /// The document of a PDF, read off the main actor.
@@ -88,6 +99,10 @@ final class PDFPagesView: PDFView {
         limitZoom(toFit: fit)
         if wereAtTheFit, abs(scaleFactor - fit) >= Self.tolerance { scaleFactor = fit }
         fittedScale = fit
+        if let fitted = whenFitted {
+            whenFitted = nil
+            fitted()
+        }
     }
 
     /// Sets the limits to the fit and to four times it. PDFKit refuses a smallest scale above the largest one, so the limit
@@ -123,6 +138,8 @@ final class PDFPagesView: PDFView {
 
     private func askForLayout() { setNeedsLayout() }
 
+    private func layOutNow() { layoutIfNeeded() }
+
     /// A page stays white in dark mode, as it prints.
     private func paintThePagesLight() {
         overrideUserInterfaceStyle = .light
@@ -142,6 +159,8 @@ final class PDFPagesView: PDFView {
     }
 
     private func askForLayout() { needsLayout = true }
+
+    private func layOutNow() { layoutSubtreeIfNeeded() }
 
     /// A page stays white in dark mode, as it prints.
     private func paintThePagesLight() {
@@ -165,12 +184,15 @@ final class PDFPagesView: PDFView {
 
 /// A PDF's pages in SwiftUI (`PDFPagesView`). The document is read again only when `id` changes, so that a redraw keeps
 /// the person's zoom and scroll; each one, the first too, is opened off the main actor and shown once SwiftUI's update
-/// is done (`showAfterTheUpdate`).
+/// is done (`showAfterTheUpdate`), and `shown` is then told its id: until then the view shows no page, or the pages of
+/// the document before.
 #if os(iOS)
 struct PDFPages<ID: Hashable>: UIViewRepresentable {
     let pdf: Data
     let id: ID
     let isForTheEyeOnly: Bool
+    /// Told the id of each PDF whose pages are on screen at the fit, once for each; nil when nobody waits for it.
+    let shown: (@MainActor (ID) -> Void)?
 
     func makeCoordinator() -> ShownDocument<ID> { ShownDocument() }
 
@@ -183,6 +205,8 @@ struct PDFPages<ID: Hashable>: NSViewRepresentable {
     let pdf: Data
     let id: ID
     let isForTheEyeOnly: Bool
+    /// Told the id of each PDF whose pages are on screen at the fit, once for each; nil when nobody waits for it.
+    let shown: (@MainActor (ID) -> Void)?
 
     func makeCoordinator() -> ShownDocument<ID> { ShownDocument() }
 
@@ -194,20 +218,27 @@ struct PDFPages<ID: Hashable>: NSViewRepresentable {
 
 extension PDFPages {
     /// The first document opens as the later ones do, off the main actor (R19); the view shows no page meanwhile.
-    private func make(_ shown: ShownDocument<ID>) -> PDFPagesView {
+    private func make(_ document: ShownDocument<ID>) -> PDFPagesView {
         let view = PDFPagesView(frame: .zero)
         view.isForTheEyeOnly = isForTheEyeOnly
-        shown.id = id
-        view.showAfterTheUpdate(pdf)
+        document.id = id
+        view.showAfterTheUpdate(pdf, whenShown: whenShown)
         return view
     }
 
     /// The flag is set on each update: SwiftUI's `accessibilityHidden` does not reach into a hosted view.
-    private func update(_ view: PDFPagesView, _ shown: ShownDocument<ID>) {
+    private func update(_ view: PDFPagesView, _ document: ShownDocument<ID>) {
         view.isForTheEyeOnly = isForTheEyeOnly
-        guard shown.id != id else { return }
-        shown.id = id
-        view.showAfterTheUpdate(pdf)
+        guard document.id != id else { return }
+        document.id = id
+        view.showAfterTheUpdate(pdf, whenShown: whenShown)
+    }
+
+    /// Tells `shown` the id of this PDF, not of the one on screen when the step runs.
+    private var whenShown: (@MainActor () -> Void)? {
+        guard let shown else { return nil }
+        let id = id
+        return { shown(id) }
     }
 }
 
