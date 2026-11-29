@@ -84,7 +84,10 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Moving
 
-    /// The last skill offers Move up and no Move down, and moves one place up.
+    /// The last skill offers Move up and no Move down, and moves one place up. Before each event XCTest waits, for up to
+    /// two minutes, until the app's animations have ended: a row that could be dragged with edit mode off was lifted for
+    /// a drag by the long press, and the lift stayed paused under the menu, so the tap on Move up waited the whole time
+    /// (#584).
     @MainActor
     func testMoveByAccessibilityAction() throws {
         let app = try launchWithSkills()
@@ -95,7 +98,10 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         let up = app.buttons["Move Research Up"]
         XCTAssertTrue(up.waitForExistence(timeout: 30), "The menu names the row")
         XCTAssertFalse(app.buttons["Move Research Down"].exists, "The last row cannot move down")
+        let tapped = Date()
         up.tap()
+        let waited = Date().timeIntervalSince(tapped)
+        XCTAssertLessThan(waited, 60, "The tap on Move up waits for no animation that never ends: \(Int(waited)) s")
 
         let moved = ["Sketching", "Research", "Prototyping"]
         XCTAssertTrue(waitForOrder(moved, in: app), "Research moves one place up: \(order(in: app))")
