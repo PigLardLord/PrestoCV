@@ -1,0 +1,232 @@
+import UIKit
+import XCTest
+
+/// The screenshots of the App Store listing of the new app: six screens in each language of the app, with the made-up
+/// people of `ScreenshotLanguage`, attached to the test results at the full resolution of the simulator. The screens
+/// are, in their order: the list of CVs, the editor of a complete CV, the import of a pasted CV, the ways to start a
+/// CV, the export sheet and the system's share sheet.
+///
+/// It is in no test plan that CI runs: `Tools/Release/store-screenshots.sh` runs it through the `StoreScreenshots`
+/// test plan, on a simulator erased for each language and with a fixed status bar, and hands it the app's texts. Each
+/// attachment is named after the language and the screen, as in `de-03`. Nothing waits for a fixed time: each screen
+/// is taken once the element it shows has come to rest.
+final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        // Ends a test that hangs. Xcode enforces it only because the StoreScreenshots plan turns test timeouts on,
+        // and rounds it up to a whole minute. The waits of a passing run add up to under 800 seconds at the very most
+        // (each one can take its whole timeout and pass), and the two launches of the app to some more: a slow
+        // language passes.
+        executionTimeAllowance = 1800
+    }
+
+    @MainActor func testEnglish() throws { try captureTheScreens(of: .english) }
+    @MainActor func testGerman() throws { try captureTheScreens(of: .german) }
+    @MainActor func testItalian() throws { try captureTheScreens(of: .italian) }
+    @MainActor func testSpanish() throws { try captureTheScreens(of: .spanish) }
+    @MainActor func testFrench() throws { try captureTheScreens(of: .french) }
+    @MainActor func testPortuguese() throws { try captureTheScreens(of: .portuguese) }
+
+    @MainActor
+    private func captureTheScreens(of language: ScreenshotLanguage) throws {
+        let texts = try AppStrings()
+        XCUIDevice.shared.orientation = .portrait
+        let cvs = language.listCVs(now: .now)
+        try captureTheListTheWaysToStartAndTheImport(of: language, with: cvs, texts: texts)
+        try captureTheEditorAndTheExport(of: language, with: cvs, texts: texts)
+    }
+
+    // MARK: Screens
+
+    /// 1. The list: the complete CV and three copies adapted to other jobs, all on the device; then 4. the ways to
+    /// start a CV, from "+"; then 3. the import, with a CV pasted in and Import ready.
+    @MainActor
+    private func captureTheListTheWaysToStartAndTheImport(
+        of language: ScreenshotLanguage, with cvs: [SeedCV], texts: AppStrings
+    ) throws {
+        let app = try launch(language, with: cvs)
+        defer { app.terminate() }
+
+        let rows = app.descendants(matching: .any).matching(identifier: "shell.row")
+        let oldest = try XCTUnwrap(cvs.last, "The list has CVs")
+        let last = rows.matching(beginning("label", with: oldest.title)).firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 30), "The list shows \(oldest.title)")
+        XCTAssertEqual(rows.count, cvs.count, "One row for each CV, and no other")
+        for (row, cv) in zip(rows.allElementsBoundByIndex, cvs) {
+            XCTAssertTrue(row.label.startsWithText(cv.title), "The row in this place is \(cv.title): \(row.label)")
+        }
+        let complete = cvs[0]
+        let saved = try texts.format("list.row.saved %@", with: [""]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let first = rows.element(boundBy: 0)
+        for part in [complete.personal.fullName, complete.personal.professionalTitle, saved] {
+            XCTAssertTrue(first.label.mentions(part), "The row of the complete CV says \(part): \(first.label)")
+        }
+        attachScreenshot(1, of: language, showing: last)
+
+        let add = app.buttons["shell.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30), "The list offers a new CV")
+        add.tap()
+        let examples = app.buttons["start.examples"]
+        let issue = app.descendants(matching: .any).matching(identifier: "start.examples.issue").firstMatch
+        XCTAssertTrue(
+            examples.waitForExistence(timeout: 30),
+            "The ways to start offer the examples; \(issue.exists ? issue.label : "nothing says why they do not")"
+        )
+        let ways = ["start.import": app.buttons["start.import"], "start.examples": examples,
+                    "start.blank": app.buttons["start.blank"]]
+        for (key, way) in ways.sorted(by: { $0.key < $1.key }) {
+            let text = try texts.text(key)
+            XCTAssertTrue(way.exists, "The ways to start offer \(key)")
+            XCTAssertTrue(way.label.mentions(text), "\(key) says \"\(text)\": \(way.label)")
+        }
+        attachScreenshot(4, of: language, showing: examples)
+
+        app.buttons["start.import"].tap()
+        let box = app.textViews["import.text"]
+        XCTAssertTrue(box.waitForExistence(timeout: 30), "The import opens")
+        let boxTitle = try texts.text("import.text.title")
+        XCTAssertTrue(box.label.isSameText(as: boxTitle), "The box is \"\(boxTitle)\": \(box.label)")
+        UIPasteboard.general.string = language.pastedCV
+        let paste = app.buttons["import.paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 30), "The import offers the system's paste button")
+        paste.tap()
+        let firstLine = String(language.pastedCV.prefix { $0 != "\n" })
+        let pasted = expectation(for: beginning("value", with: firstLine), evaluatedWith: box)
+        XCTAssertEqual(XCTWaiter().wait(for: [pasted], timeout: 30), .completed, "The CV is pasted in the box")
+        let importButton = app.buttons["import.button"]
+        XCTAssertTrue(wait(until: importButton, isEnabled: true, timeout: 30), "Import is on once the CV is pasted")
+        let importText = try texts.text("import.button")
+        XCTAssertTrue(
+            importButton.label.isSameText(as: importText), "Import says \"\(importText)\": \(importButton.label)"
+        )
+        XCTAssertTrue(box.canBeTapped(in: app), "The box with the pasted CV is in view")
+        attachScreenshot(3, of: language, showing: box)
+    }
+
+    /// 2. The editor of the complete CV; then 5. its export sheet, with the PDF ready; then 6. the system's share sheet
+    /// with the PDF, as a person sees it: not the stand-in of the share tests.
+    @MainActor
+    private func captureTheEditorAndTheExport(
+        of language: ScreenshotLanguage, with cvs: [SeedCV], texts: AppStrings
+    ) throws {
+        let app = try launch(language, with: cvs)
+        defer { app.terminate() }
+
+        let complete = cvs[0]
+        let row = app.descendants(matching: .any).matching(identifier: "shell.row")
+            .matching(beginning("label", with: complete.title)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(complete.title)")
+        row.tap()
+        let title = input("editor.field.title", in: app)
+        XCTAssertTrue(title.waitForExistence(timeout: 30), "The editor of \(complete.title) opens")
+        let value = title.value as? String ?? ""
+        XCTAssertTrue(value.isSameText(as: complete.title), "The editor holds \(complete.title): \(value)")
+        attachScreenshot(2, of: language, showing: title)
+
+        let export = app.buttons["editor.export"]
+        XCTAssertTrue(export.waitForExistence(timeout: 30), "The editor offers the export")
+        export.tap()
+        let pages = app.staticTexts["export.pages"]
+        XCTAssertTrue(pages.waitForExistence(timeout: 60), "The export sheet counts the PDF's pages")
+        let share = app.buttons["export.share"]
+        XCTAssertTrue(wait(until: share, isEnabled: true, timeout: 120), "The PDF is ready to share")
+        let shareText = try texts.text("export.share")
+        XCTAssertTrue(share.label.isSameText(as: shareText), "Share says \"\(shareText)\": \(share.label)")
+        attachScreenshot(5, of: language, showing: pages)
+
+        share.tap()
+        let shareSheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(shareSheet.waitForExistence(timeout: 30), "Share opens the system's share sheet")
+        attachScreenshot(6, of: language, showing: shareSheet)
+    }
+
+    // MARK: Launching
+
+    /// Starts the app in the language, on a store of its own holding `cvs`, as the App Store build runs it: with the
+    /// distribution of a store build, and with the system's share sheet.
+    @MainActor
+    private func launch(_ language: ScreenshotLanguage, with cvs: [SeedCV]) throws -> XCUIApplication {
+        let seed = try LaunchSeed.arguments(cvs)
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-AppleLanguages", "(\(language.code))", "-AppleLocale", language.region,
+            "-PrestoCVNextDistribution", "production", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
+        ] + seed
+        app.launch()
+        return app
+    }
+
+    // MARK: Elements and waiting
+
+    /// The input of a field of the form: a text field, or a text view when the field takes several lines.
+    private func input(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let kinds = NSPredicate(
+            format: "elementType == %lu OR elementType == %lu",
+            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)
+        return app.descendants(matching: .any).matching(identifier: identifier).matching(kinds).firstMatch
+    }
+
+    /// Matches an element whose `attribute` ("label", "value") begins with `text`, in either of its Unicode forms: the
+    /// texts of the app may reach the test with their accents decomposed ("n" and a combining tilde for "ñ"), and a
+    /// plain comparison tells the two forms apart.
+    private func beginning(_ attribute: String, with text: String) -> NSPredicate {
+        NSPredicate(
+            format: "\(attribute) BEGINSWITH %@ OR \(attribute) BEGINSWITH %@",
+            text.precomposedStringWithCanonicalMapping, text.decomposedStringWithCanonicalMapping)
+    }
+
+    @MainActor
+    private func wait(until element: XCUIElement, isEnabled: Bool, timeout: TimeInterval) -> Bool {
+        let condition = expectation(
+            for: NSPredicate(format: "isEnabled == %@", NSNumber(value: isEnabled)), evaluatedWith: element)
+        return XCTWaiter().wait(for: [condition], timeout: timeout) == .completed
+    }
+
+    /// Waits until the element has stopped moving: it is there, and its frame is the same on two reads a tenth of a
+    /// second apart. A sheet slides up and a pushed screen slides in: a screenshot taken before the end shows them
+    /// half way.
+    @MainActor
+    private func waitUntilStill(_ element: XCUIElement, timeout: TimeInterval = 30) {
+        var last = CGRect.null
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            let frame = element.exists ? element.frame : .null
+            if !frame.isEmpty, frame == last { return }
+            last = frame
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "A tenth of a second")], timeout: 0.1)
+        } while Date.now < deadline
+        XCTFail("\(element) comes to rest within \(Int(timeout)) seconds")
+    }
+
+    /// Attaches the whole screen, named after the language and the screen, once the element it shows has come to rest.
+    @MainActor
+    private func attachScreenshot(_ screen: Int, of language: ScreenshotLanguage, showing element: XCUIElement) {
+        waitUntilStill(element)
+        let attachment = XCTAttachment(
+            uniformTypeIdentifier: "public.png",
+            name: String(format: "%@-%02d", language.code, screen),
+            payload: XCUIScreen.main.screenshot().pngRepresentation,
+            userInfo: nil
+        )
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
+
+private extension String {
+    /// Whether `part` is in the text, in either of its Unicode forms (see `beginning(_:with:)`).
+    func mentions(_ part: String) -> Bool {
+        precomposedStringWithCanonicalMapping.contains(part.precomposedStringWithCanonicalMapping)
+    }
+
+    /// Whether the text begins with `start`, whichever of its Unicode forms each is in.
+    func startsWithText(_ start: String) -> Bool {
+        precomposedStringWithCanonicalMapping.hasPrefix(start.precomposedStringWithCanonicalMapping)
+    }
+
+    /// Whether the two texts are the same, whichever of its Unicode forms each is in.
+    func isSameText(as other: String) -> Bool {
+        precomposedStringWithCanonicalMapping == other.precomposedStringWithCanonicalMapping
+    }
+}
