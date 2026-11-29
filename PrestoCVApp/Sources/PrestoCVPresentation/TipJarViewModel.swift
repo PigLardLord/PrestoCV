@@ -5,9 +5,6 @@ import PrestoCVWorkflowPorts
 /// port owns the type; the screens name it through here, as they may import no port (R5).
 public typealias TipWindow = PrestoCVWorkflowPorts.TipWindow
 
-/// The record that a Mac's window closed, which the view that builds a `TipWindow` starts at the tap. The port owns it too.
-public typealias TipWindowClosure = PrestoCVWorkflowPorts.TipWindowClosure
-
 /// The tip jar screen (ADR 0040): whether the offers are being read, are there, or cannot be shown, as codes the view
 /// words (R13).
 @MainActor
@@ -46,13 +43,13 @@ public final class TipJarViewModel {
     /// screen, so a read started before the tap cannot replace them, nor hide what became of the purchase; a read started
     /// while it runs still can.
     ///
-    /// `window` reads the window from the view, and only for a tap that starts a purchase: on a Mac each read starts a new
-    /// watch of the window's closing in place of the last, so a refused tap that read it would end the watch of the
-    /// purchase running, and that purchase could open its sheet in a window that closed.
+    /// `window` reads the window from the view, and only for a tap that starts a purchase; the port then starts its watch
+    /// (`TipSelling.watched(_:)`), on a Mac the watch of the window's closing, before the purchase task is created. The
+    /// watch belongs to the purchase and ends with it: a refused tap starts none, and a view that goes away ends none.
     @discardableResult
     public func buy(_ size: TipRow.Size, in window: () -> TipWindow) -> Task<Void, Never>? {
         if case .buying = attempt { return nil }
-        let tapped = window()
+        let tapped = selling.watched(window())
         startRead()
         attempt = .buying(size)
         return Task { await purchase(size, in: tapped) }

@@ -11,13 +11,21 @@ import UIKit
 /// purchase that waits for approval is finished by the listener when the store sends it.
 extension StoreKitTips {
     /// The sheet opens in `window` if it is still open once the tip's product has loaded: a scene in the background still
-    /// is, and so is a Mac's window in the Dock or of a hidden app (Cmd-H) that has not closed: its closing is recorded from the
-    /// tap (`TipWindow.hasClosed`), as a closed window that is not released may stay listed. A purchase whose window has closed (a scene that
-    /// disconnected, a Mac's window closed, or one that is gone) does not start: no sheet opens in another window, nothing is
-    /// charged, no error shows, and it ends as `cancelled`, as when the person cancels in the sheet, logged under its own
-    /// code. Without a window known at the tap, the store picks the place of its sheet.
+    /// is, and so is a Mac's window in the Dock or of a hidden app (Cmd-H) that has not closed: its closing is recorded from
+    /// the tap (`watched(_:)`, `TipWindow.hasClosed`), as a closed window that is not released may stay listed. A purchase
+    /// whose window has closed (a scene that disconnected, a Mac's window closed, or one that is gone) does not start: no
+    /// sheet opens in another window, nothing is charged, no error shows, and it ends as `cancelled`, as when the person
+    /// cancels in the sheet, logged under its own code. Without a window known at the tap, the store picks the place of its
+    /// sheet.
     public func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase {
         try await TipPurchases.settle(await Self.answer(buying: size, in: window), logger: logger)
+    }
+
+    /// The tap's window with, on a Mac, the watch of its closing (`TipWindowWatch`), kept by the window returned and so by
+    /// the purchase it is handed to.
+    @MainActor
+    public func watched(_ window: TipWindow) -> TipWindow {
+        TipWindowWatch.started(on: window)
     }
 
     /// Starts the purchase where `TipSheetPlace` says, checking the window on the main actor with nothing awaited before

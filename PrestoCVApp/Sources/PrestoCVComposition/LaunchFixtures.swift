@@ -447,6 +447,10 @@ struct GivenTips: TipsListening {
 
     var canPay: Bool { given != .notAllowed }
 
+    /// Nothing to watch: the purchase's answer is given, wherever the window is.
+    @MainActor
+    func watched(_ window: TipWindow) -> TipWindow { window }
+
     func offers() async throws(TipFailure) -> [TipOffer] {
         switch given {
         case .offers, .notAllowed, .cancelled, .pending, .purchaseFailed:

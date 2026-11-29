@@ -120,7 +120,7 @@ import AppKit
 
 @MainActor
 @Suite("A Mac's window closing between the tap and the purchase")
-final class TipWindowClosureOnAMacTests {
+struct TipWindowClosureOnAMacTests {
     private func window() -> NSWindow {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled, .closable],
@@ -129,18 +129,11 @@ final class TipWindowClosureOnAMacTests {
         return window
     }
 
-    /// The window as `TipWindowAnchor` hands it over at the tap: the watch of its closing starts there, on the main actor,
-    /// before anything else runs, and its observer is removed with the test's `observers`.
+    /// The window as the purchase gets it at the tap (`TipWindowWatch`): the watch of its closing starts on the main actor,
+    /// before anything else runs, and only the window returned keeps it, as only the purchase does in the app.
     private func handedOver(_ window: NSWindow) -> TipWindow {
-        let closure = TipWindowClosure()
-        observers.append(
-            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: nil) {
-                _ in closure.markClosed()
-            })
-        return TipWindow(weak: window, closure: closure)
+        TipWindowWatch.started(on: TipWindow(weak: window))
     }
-
-    private var observers: [any NSObjectProtocol] = []
 
     /// What a hidden app shows of a window that is retained and still listed, closed or not.
     private let hiddenAppFacts = MacWindowFacts(
@@ -166,6 +159,28 @@ final class TipWindowClosureOnAMacTests {
         await Task { @MainActor in tapped.close() }.value
 
         #expect(TipSheetPlace<NSWindow>.of(handed) { _ in hiddenAppFacts.isOpen }.isClosed)
+    }
+
+    @Test("with the view gone, a window closed while the product loads gets no sheet: only the purchase's window keeps the watch")
+    func watchOutlivesTheView() async {
+        let tapped = window()
+        // No view, no anchor and no observer is kept here: the window handed over is all that holds the watch
+        let handed = handedOver(tapped)
+
+        await Task { @MainActor in tapped.close() }.value
+
+        #expect(handed.hasClosed)
+        #expect(TipSheetPlace<NSWindow>.of(handed) { _ in hiddenAppFacts.isOpen }.isClosed)
+        withExtendedLifetime(tapped) {}
+    }
+
+    @Test("a window not known at the tap, or gone by then, comes back as it is, with no watch")
+    func nothingToWatch() {
+        #expect(!TipWindowWatch.started(on: .unknown).isKnown)
+        let gone = TipWindowWatch.started(on: TipWindow(weak: OtherStandIn()))
+        #expect(gone.isKnown)
+        #expect(!gone.hasClosed)
+        #expect(gone.current() == nil)
     }
 
     @Test("an open window of a hidden app is where the sheet opens")
@@ -206,7 +221,7 @@ struct TipWindowClosureTests {
     @Test("a window whose closing was recorded is closed for the place of the sheet, though it still reads as open")
     func recordedClosing() {
         let tapped = WindowStandIn(name: "left")
-        let closure = TipWindowClosure()
+        let closure = TipWindowClosure(keeping: OtherStandIn())
         let window = TipWindow(weak: tapped, closure: closure)
         #expect(TipSheetPlace<WindowStandIn>.of(window, isOpen: \.isOpen).code == "window left")
 
@@ -214,6 +229,23 @@ struct TipWindowClosureTests {
 
         #expect(window.hasClosed)
         #expect(TipSheetPlace<WindowStandIn>.of(window, isOpen: \.isOpen).code == "closed")
+    }
+
+    @Test("the record keeps the watch it is given for as long as the record lives, and no longer")
+    func keepsTheWatch() {
+        weak var watch: OtherStandIn?
+        var record: TipWindowClosure? = {
+            let made = OtherStandIn()
+            watch = made
+            return TipWindowClosure(keeping: made)
+        }()
+        #expect(record != nil)
+        #expect(watch != nil, "the record keeps the watch alive")
+
+        record = nil
+
+        #expect(record == nil)
+        #expect(watch == nil, "the watch ends with the record")
     }
 
     @Test("a window that was not watched has not closed")

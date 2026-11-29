@@ -15,6 +15,13 @@ public protocol TipSelling: Sendable {
     /// sheet opens in `window`, the window where the person tapped: an app with several windows must say which one. A
     /// purchase whose window has closed by the time the sheet would open starts nothing and ends as `cancelled`.
     func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase
+    /// The window of a tap, ready for the purchase the tap starts: called at the tap, on the main actor and before the
+    /// purchase is asked for, so that nothing the window does in between is missed. A Mac's window does not say that it
+    /// closed, so there the adapter starts the watch of its closing (`TipWindowClosure`), which the window returned keeps
+    /// for as long as it lives: the watch belongs to the purchase, not to the view that read the window. Elsewhere, and for
+    /// a window not known or gone, `window` comes back as it is.
+    @MainActor
+    func watched(_ window: TipWindow) -> TipWindow
 }
 
 /// The window where the person asked for a tip, as the adapter needs it to open the store's sheet there, and nothing a
@@ -32,8 +39,8 @@ public struct TipWindow: Sendable {
         closure = nil
     }
 
-    /// The window the view is in, with the record of its closing (`TipWindowClosure`), whose watch the view started at the
-    /// tap, before the purchase begins: a Mac's window does not say that it closed.
+    /// The window the view is in, with the record of its closing (`TipWindowClosure`), whose watch the adapter started at
+    /// the tap (`TipSelling.watched(_:)`), before the purchase begins: a Mac's window does not say that it closed.
     public init<Window: AnyObject & Sendable>(weak window: Window, closure: TipWindowClosure) {
         read = { [weak window] in window }
         self.closure = closure
@@ -62,13 +69,19 @@ public struct TipWindow: Sendable {
 }
 
 /// The record that a window closed since the tap. A Mac's window that is not released when closed may stay listed among the
-/// app's windows, and a window of a hidden app is not visible, so only its closing says that it is gone. The view that
-/// builds the `TipWindow` knows the platform: it starts the watch at the tap and calls `markClosed()` when the window
-/// closes.
+/// app's windows, and a window of a hidden app is not visible, so only its closing says that it is gone. The adapter knows
+/// the platform: it starts the watch at the tap (`TipSelling.watched(_:)`), and the watch calls `markClosed()` when the
+/// window closes. The record keeps the watch, so the watch lasts as long as the `TipWindow` that carries the record, the
+/// purchase's, whatever becomes of the view where the person tapped.
 public final class TipWindowClosure: Sendable {
     private let closed = Mutex(false)
+    /// The platform's watch of the window, kept here so that it ends with the record and not before.
+    private let watch: any Sendable
 
-    public init() {}
+    /// A record that keeps `watch` alive for as long as it lives.
+    public init(keeping watch: any Sendable) {
+        self.watch = watch
+    }
 
     /// Records the closing, from whichever thread the window closes on.
     public func markClosed() {

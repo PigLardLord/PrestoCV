@@ -214,7 +214,7 @@ struct TipJarViewModelTests {
         #expect(model.attempt == .thanked)
     }
 
-    @Test("a second tap while a purchase runs reads no window, so the running purchase still sees its window close")
+    @Test("a second tap while a purchase runs reads no window and starts no watch, and the running purchase sees its window close")
     func secondTapKeepsTheWatch() async {
         let selling = GatedTips()
         let model = TipJarViewModel(selling: selling)
@@ -223,19 +223,29 @@ struct TipJarViewModelTests {
         await arrivals.next()
         selling.finish(request: 0, with: .success(all))
         await loading.value
-        let anchor = OneWatchAnchor()
+        let tapped = WindowMark(name: "tapped")
+        var reads = 0
 
-        let first = model.buy(.small, in: { anchor.read() })
+        let first = model.buy(.small, in: {
+            reads += 1
+            return TipWindow(weak: tapped)
+        })
         await arrivals.next()
-        let second = model.buy(.large, in: { anchor.read() })
-        anchor.windowCloses()
+        let second = model.buy(.large, in: {
+            reads += 1
+            return TipWindow(weak: tapped)
+        })
+        selling.windowCloses()
         selling.finishPurchase(with: .success(.cancelled))
         await first?.value
 
         #expect(second == nil, "a tap while a purchase runs starts nothing")
-        #expect(anchor.reads == 1, "the refused tap reads no window, so it replaces no watch")
-        // The purchase that runs goes on after its wait, as the adapter does once the product has loaded
+        #expect(reads == 1, "the refused tap reads no window")
+        #expect(selling.watches.withLock { $0 } == 1, "the refused tap starts no watch")
+        // The test keeps neither the watch nor the window handed over: only the purchase does, as no view does in the app.
+        // The purchase goes on after its wait, as the adapter does once the product has loaded.
         #expect(selling.windowClosed.withLock { $0 } == [true], "the running purchase sees that its window closed")
+        withExtendedLifetime(tapped) {}
     }
 
     @Test("an offers read that ends after a purchase found the device may not pay does not bring the offers back")
@@ -344,9 +354,32 @@ final class GatedTips: TipSelling {
     /// For each purchase, whether its window was seen closing when the purchase went on: after the wait for the first, at
     /// once for a later one.
     let windowClosed = Mutex<[Bool]>([])
+    /// The number of windows watched: one for each tap that started a purchase.
+    let watches = Mutex(0)
+    private let heard = Mutex<[WeakWatch]>([])
 
     init() {
         (arrivals, arrived) = AsyncStream.makeStream()
+    }
+
+    /// Watches the tapped window as the adapter does on a Mac: the record of its closing keeps the watch, the watch points
+    /// back at the record, and only the watches still alive hear the window close (`windowCloses()`).
+    @MainActor
+    func watched(_ window: TipWindow) -> TipWindow {
+        watches.withLock { $0 += 1 }
+        guard let mark = window.current() as? WindowMark else { return window }
+        let watch = WindowWatch()
+        let record = TipWindowClosure(keeping: watch)
+        watch.record = record
+        heard.withLock { $0.append(WeakWatch(watch)) }
+        return TipWindow(weak: mark, closure: record)
+    }
+
+    /// The watched windows close: each watch still alive marks its record, as a closing reaches only the observers that
+    /// are still there.
+    @MainActor
+    func windowCloses() {
+        for heard in heard.withLock({ $0 }) { heard.watch?.record?.markClosed() }
     }
 
     func offers() async throws(TipFailure) -> [TipOffer] {
@@ -411,6 +444,10 @@ final class StubTips: TipSelling {
         return try result.withLock { $0 }.get()
     }
 
+    /// Nothing to watch: the window comes back as it is.
+    @MainActor
+    func watched(_ window: TipWindow) -> TipWindow { window }
+
     func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase {
         bought.withLock { $0.append(size) }
         windows.withLock { $0.append(window) }
@@ -418,24 +455,19 @@ final class StubTips: TipSelling {
     }
 }
 
-/// A stand-in for the view's anchor on a Mac: it keeps one watch of its window's closing, replaced at each read, as the
-/// anchor replaces its observer each time it hands the window over.
+/// A watch of a window's closing, as the adapter keeps one on a Mac: the record keeps it, and it points back at the record.
 @MainActor
-final class OneWatchAnchor {
-    private let window = WindowMark(name: "tapped")
-    private var watch: TipWindowClosure?
-    private(set) var reads = 0
+final class WindowWatch {
+    weak var record: TipWindowClosure?
+}
 
-    func read() -> TipWindow {
-        reads += 1
-        let closure = TipWindowClosure()
-        watch = closure
-        return TipWindow(weak: window, closure: closure)
-    }
+/// What hears a window close keeps of a watch: nothing that keeps it alive, as the notification center keeps nothing of
+/// an observer added with a selector.
+final class WeakWatch: Sendable {
+    weak let watch: WindowWatch?
 
-    /// The window closes: only the watch kept now sees it, as a removed observer hears nothing.
-    func windowCloses() {
-        watch?.markClosed()
+    init(_ watch: WindowWatch) {
+        self.watch = watch
     }
 }
 

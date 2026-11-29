@@ -31,8 +31,8 @@ enum TipSheetPlace<Window> {
 /// while the window is onscreen, even when other windows obscure it, and that `isMiniaturized` is true while it is in the
 /// Dock; it does not say that a window of a hidden app (Cmd-H) is visible, and `NSApplication.windows` lists every window
 /// that still exists, on or off screen, on any space. So a hidden app's window that is still listed is open, not closed,
-/// unless it closed: a closed window that is not released (`isReleasedWhenClosed` is false) may stay listed, so its
-/// closing is recorded from the tap (`TipWindowClosure`, read by `TipSheetPlace`) and overrides this exception.
+/// unless it closed: a closed window that is not released (`isReleasedWhenClosed` is false) may stay listed, so the
+/// adapter records its closing from the tap (`TipWindowWatch`, read by `TipSheetPlace`), which overrides this exception.
 struct MacWindowFacts: Equatable {
     var isVisible: Bool
     var isMiniaturized: Bool
