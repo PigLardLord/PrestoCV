@@ -85,31 +85,37 @@ struct BoundedConcurrencyTests {
         #expect(gauge.running == 0)
     }
 
-    /// Items that end in a set order, and one that fails: the held items wait until all of them are held, then go on
-    /// in their order. The log says which items started, and when the failure came.
+    /// Items that log their start and their failure, so a test sees whether an item started after one failed. With a
+    /// handover, item 0 waits for item 1 to start, then lets item 1 fail before it ends itself.
     @MainActor
-    final class Gates {
+    final class LoggedItems {
         private(set) var log: [String] = []
-        private let held: Set<Int>, failing: Int
-        private var holding: [(item: Int, continuation: CheckedContinuation<Void, Never>)] = []
+        private let failing: Int, handover: Bool
+        private var first: CheckedContinuation<Void, Never>?, second: CheckedContinuation<Void, Never>?
+        /// Set once the sweep is cancelled: from then on no item waits.
+        private var lettingGo = false
 
-        init(holding held: Set<Int> = [], failing: Int) {
-            self.held = held
+        init(failing: Int, handover: Bool = false) {
             self.failing = failing
+            self.handover = handover
         }
 
         func run(_ item: Int) async throws -> Int {
             log.append("start \(item)")
-            if held.contains(item) {
-                // A sweep that never holds them all is cancelled at the test's time limit, and that lets them go.
-                await withTaskCancellationHandler {
-                    await withCheckedContinuation {
-                        holding.append((item, $0))
-                        // In a turn of the main actor of its own, so the last held item goes on after the others.
-                        if holding.count == held.count { Task { @MainActor in self.release() } }
-                    }
-                } onCancel: {
-                    Task { @MainActor in self.release() }
+            if handover, item == 0 {
+                if second == nil { await wait { first = $0 } }
+                // Resuming item 1 only enqueues it on the main actor, ahead of anything this item's end leads to: the
+                // sweep can take a result only after item 1 has failed.
+                let next = second
+                second = nil
+                next?.resume()
+            }
+            if handover, item == 1 {
+                await wait { gate in
+                    second = gate
+                    let previous = first
+                    first = nil
+                    previous?.resume()
                 }
             }
             if item == failing {
@@ -119,31 +125,48 @@ struct BoundedConcurrencyTests {
             return item
         }
 
-        private func release() {
-            let gates = holding.sorted { $0.item < $1.item }
-            holding = []
-            for gate in gates { gate.continuation.resume() }
+        /// A sweep that never lets an item go on is cancelled at the test's time limit, and that ends every wait, also
+        /// one that begins after the cancel.
+        private func wait(_ hold: (CheckedContinuation<Void, Never>) -> Void) async {
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { gate in
+                    if lettingGo || Task.isCancelled { return gate.resume() }
+                    hold(gate)
+                }
+            } onCancel: {
+                Task { @MainActor in self.letGo() }
+            }
+        }
+
+        /// Each gate is taken before it is resumed, on the main actor: it resumes once.
+        private func letGo() {
+            lettingGo = true
+            let gates = [first, second].compactMap { $0 }
+            first = nil
+            second = nil
+            for gate in gates { gate.resume() }
         }
     }
 
     @Test("a failure stops the items that wait for their turn on the main actor")
     func stopsWaitingItems() async {
         // The first four items are enqueued before any of them runs: item 0 fails before items 1 to 3 get their turn.
-        let gates = Gates(failing: 0)
+        let items = LoggedItems(failing: 0)
         await #expect(throws: Failure(item: 0)) {
-            _ = try await BoundedConcurrency.map(Array(0..<8), width: 4) { item in try await gates.run(item) }
+            _ = try await BoundedConcurrency.map(Array(0..<8), width: 4) { item in try await items.run(item) }
         }
-        #expect(gates.log == ["start 0", "fail 0"])
+        #expect(items.log == ["start 0", "fail 0"])
     }
 
     @Test("no item starts once one has failed, even while a success waits to be taken", .timeLimit(.minutes(1)))
     func stopsBeforeTakingSuccess() async {
-        // Item 0 ends, then item 1 fails before the sweep takes item 0's result: the sweep must not start item 2.
-        let gates = Gates(holding: [0, 1], failing: 1)
+        // Item 1 fails before item 0 ends, and the sweep takes its first result, most often item 0's success, only
+        // after that: it must not start item 2.
+        let items = LoggedItems(failing: 1, handover: true)
         await #expect(throws: Failure(item: 1)) {
-            _ = try await BoundedConcurrency.map(Array(0..<4), width: 2) { item in try await gates.run(item) }
+            _ = try await BoundedConcurrency.map(Array(0..<4), width: 2) { item in try await items.run(item) }
         }
-        #expect(gates.log == ["start 0", "start 1", "fail 1"])
+        #expect(items.log == ["start 0", "start 1", "fail 1"])
     }
 
     /// Counts the items that sleep, and tells the test once a given number of them have started.
