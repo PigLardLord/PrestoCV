@@ -3,6 +3,8 @@
 # are asked to do, so that no simulator is touched. The script erases the simulators it uses, and must:
 #   - erase only simulators whose name is reserved to it ("PrestoCV store ..."),
 #   - check its arguments before it takes the lock or touches a simulator,
+#   - unless it only composes, check before it builds that the StoreScreenshots plan runs the test of each language asked
+#     for in the new app's UI-test target and that the test has it, and else refuse at once, naming what is missing,
 #   - refuse to run while another run holds the simulators and the work folder, and take over the lock of a run that ended,
 #     unless the capture of that run is still going,
 #   - put the simulator back (status bar cleared, shut down) and release the lock on every way out: the end, a failure
@@ -69,6 +71,10 @@ exit 0
 FAKE
 cat > "$BIN/xcodebuild" <<'FAKE'
 #!/usr/bin/env bash
+# The tests are those of the PrestoCV scheme's StoreScreenshots plan, and each run is the one test of a language in the
+# new app's UI-test target: any other scheme, plan, target or test is not the screenshots' test, and fails as Xcode would
+case " $* " in *" -scheme PrestoCV "*) ;; *) echo "fake xcodebuild: not the PrestoCV scheme: $*" >&2; exit 4 ;; esac
+case " $* " in *" -testPlan StoreScreenshots "*) ;; *) echo "fake xcodebuild: not the StoreScreenshots plan: $*" >&2; exit 4 ;; esac
 case " $* " in
     *" build-for-testing "*) [ "${FAKE_FAIL_ON:-}" != build ] || { echo "error: the build failed" >&2; exit 1; } ;;
     *" test-without-building "*)
@@ -77,9 +83,16 @@ case " $* " in
         language=""
         for argument in "$@"; do
             case "$argument" in
-                -only-testing:*/testEnglish) language=en ;; -only-testing:*/testGerman) language=de ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testEnglish) language=en ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testGerman) language=de ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testSpanish) language=es ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testFrench) language=fr ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testItalian) language=it ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testPortuguese) language=pt ;;
+                -only-testing:*) echo "fake xcodebuild: no such test: ${argument#-only-testing:}" >&2; exit 4 ;;
             esac
         done
+        [ -n "$language" ] || { echo "fake xcodebuild: no test of a language was named" >&2; exit 4; }
         while [ $# -gt 0 ]; do [ "$1" != -resultBundlePath ] || { mkdir -p "$2"; echo "$language" > "$2/language"; }; shift; done
         echo $$ > "${FAKE_CHILD_PID:-/dev/null}"
         # A signal reaches the script while the test runs: the test goes on for 5 s unless the script stops it. The test
@@ -402,6 +415,86 @@ expect "    does not compose" "the composer ran" not_composed
 run -- --compose-only --languages en
 expect "  a --compose-only for the language that is whole" "exit $RC" [ "$RC" = 0 ]
 expect "    composes it" "the composer did not run" composed
+
+# 14. The plan and the test are checked before anything is built: a run whose StoreScreenshots plan does not run the
+#     screenshot test of a language asked for, in the new app's UI-test target, or whose test has no method for that
+#     language, is refused at once and names what is missing, instead of failing after the build. The plan and the test of
+#     the repository have every language. The refusals are made on a copy of the tool in a fake repository, whose plan and
+#     test are those of the repository changed one way at a time.
+rm -rf "$LOCK"; run -- --languages en,de,es,fr,it,pt
+expect "the plan and the test of the repository, for every language" "exit $RC: $OUT" [ "$RC" = 0 ]
+REPO="$T/repo"; REAL_SCRIPT="$SCRIPT"
+PLAN_COPY="$REPO/TestPlans/StoreScreenshots.xctestplan"; TEST_COPY="$REPO/PrestoCVNextUITests/StoreScreenshotsUITests.swift"
+mkdir -p "$REPO/Tools/Release" "$REPO/TestPlans" "$REPO/PrestoCVNextUITests" "$REPO/PrestoCVNext/Resources" "$REPO/docs/release"
+cp "$SCRIPT" "$COMPOSER" "$REPO/Tools/Release/"
+cp "$HERE/../../PrestoCVNext/Resources/Localizable.xcstrings" "$REPO/PrestoCVNext/Resources/"
+cp "$HERE/../../docs/release/store-listing.md" "$REPO/docs/release/"
+SCRIPT="$REPO/Tools/Release/store-screenshots.sh"
+# fake_repo [<python statement on the plan p and its UI-test target t>]: the plan and the test of the repository, the plan
+# changed by the statement
+fake_repo() {
+    cp "$HERE/../../PrestoCVNextUITests/StoreScreenshotsUITests.swift" "$TEST_COPY"
+    python3 -I - "$HERE/../../TestPlans/StoreScreenshots.xctestplan" "$PLAN_COPY" "${1:-pass}" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1], encoding="utf-8"))
+t = p["testTargets"][0]
+exec(sys.argv[3])
+json.dump(p, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
+PY
+}
+# test_with <text> <new text>: the test of the repository with its one <text> replaced
+test_with() {
+    python3 -I - "$HERE/../../PrestoCVNextUITests/StoreScreenshotsUITests.swift" "$TEST_COPY" "$1" "$2" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+if text.count(sys.argv[3]) != 1:
+    sys.exit("the test has %d of: %s" % (text.count(sys.argv[3]), sys.argv[3]))
+open(sys.argv[2], "w", encoding="utf-8").write(text.replace(sys.argv[3], sys.argv[4]))
+PY
+}
+fake_repo; rm -rf "$LOCK"; run -- --languages en,de
+expect "the fake repository as it is" "exit $RC: $OUT" [ "$RC" = 0 ]
+rm -f "$PLAN_COPY"
+check_refused "no StoreScreenshots plan" "no test plan TestPlans/StoreScreenshots.xctestplan"
+echo '{ "testTargets" : [' > "$PLAN_COPY"
+check_refused "a plan that is not JSON" "TestPlans/StoreScreenshots.xctestplan is not a test plan"
+fake_repo 'p["testTargets"] = {}'
+check_refused "a plan whose targets are not a list" "TestPlans/StoreScreenshots.xctestplan is not a test plan"
+fake_repo 't["target"]["name"] = "PrestoCVUITests"'
+check_refused "a plan without the new app's UI-test target" "the StoreScreenshots plan does not run the target PrestoCVNextUITests"
+fake_repo 't["enabled"] = False'
+check_refused "a plan whose UI-test target is off" "the StoreScreenshots plan does not run the target PrestoCVNextUITests"
+fake_repo 't["selectedTests"] = ["LaunchSeedUITests"]'
+check_refused "a plan that selects another test" "the StoreScreenshots plan does not run StoreScreenshotsUITests/testEnglish()"
+fake_repo 't["skippedTests"] = t.pop("selectedTests")'
+check_refused "a plan that skips the screenshot test" "the StoreScreenshots plan does not run StoreScreenshotsUITests/testEnglish()"
+fake_repo 'del t["selectedTests"]; t["skippedTests"] = ["StoreScreenshotsUITests/testGerman()"]'
+check_refused "a plan that skips the test of a language asked for" \
+    "the StoreScreenshots plan does not run StoreScreenshotsUITests/testGerman()" --languages en,de
+fake_repo 't["selectedTests"] = ["StoreScreenshotsUITests/testEnglish()"]'
+check_refused "a plan that selects only the test of another language" \
+    "the StoreScreenshots plan does not run StoreScreenshotsUITests/testGerman()" --languages en,de
+rm -rf "$LOCK"; run -- --languages en
+expect "  is enough for that language" "exit $RC: $OUT" [ "$RC" = 0 ]
+fake_repo; test_with "final class StoreScreenshotsUITests:" \
+    $'// final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {\nfinal class OtherScreenshotsUITests:'
+check_refused "a test that declares the class only in a comment" "no class StoreScreenshotsUITests in PrestoCVNextUITests"
+fake_repo; test_with "func testGerman()" $'/* func testGerman() */\n    // func testGerman()\n    func testGermanLater()'
+check_refused "a test without the method of a language asked for, but in comments" \
+    "StoreScreenshotsUITests has no testGerman()" --languages en,de
+rm -rf "$LOCK"; run -- --languages en
+expect "  is enough for the other languages" "exit $RC: $OUT" [ "$RC" = 0 ]
+printf 'extension StoreScreenshotsUITests {\n    @MainActor func testGerman() throws { try testGermanLater() }\n}\n' \
+    > "$REPO/PrestoCVNextUITests/StoreScreenshotsUITests+German.swift"
+rm -rf "$LOCK"; run -- --languages en,de
+expect "  and the method in an extension of the class" "exit $RC: $OUT" [ "$RC" = 0 ]
+rm -f "$REPO/PrestoCVNextUITests/StoreScreenshotsUITests+German.swift"
+# A run that only composes builds nothing, so it needs neither
+rm -f "$PLAN_COPY" "$TEST_COPY"; rm -rf "$LOCK" "$OUT_DIR"; put_captures iphone en 6
+run -- --compose-only
+expect "a --compose-only run without a plan or a test" "exit $RC: $OUT" [ "$RC" = 0 ]
+expect "  composes" "the composer did not run" composed
+SCRIPT="$REAL_SCRIPT"
 
 # The test sets a time allowance for each language, and Xcode enforces it only where the plan turns test timeouts on
 PLAN="$HERE/../../TestPlans/StoreScreenshots.xctestplan"
