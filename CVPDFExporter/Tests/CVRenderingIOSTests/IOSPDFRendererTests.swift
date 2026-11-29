@@ -133,10 +133,13 @@ struct IOSPDFRendererTests {
 
 
 /// #78 on iOS: the checks shared with the other platform, one line each, so a check cannot differ between them. They
-/// are nested in the serialized suite above, so no other render runs while they do.
+/// are nested in the serialized suite above, so no other test's render runs while they do.
 extension IOSPDFRendererTests {
+    /// A page-break sweep prints 4 documents at once (#557): on the simulator a new web view waits about 0.4 s for WebKit
+    /// before its document loads, and those waits overlap. 4 at once took the sweep to about half its time (154 s
+    /// instead of 281 s on iOS 26.5); in a probe, 6 at once gained little over 4.
     @MainActor static func checks() async throws -> NativeRendererChecks<IOSPDFRenderer> {
-        NativeRendererChecks(renderer: IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules()))
+        NativeRendererChecks(renderer: IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules()), concurrentRenders: 4)
     }
 
     @MainActor

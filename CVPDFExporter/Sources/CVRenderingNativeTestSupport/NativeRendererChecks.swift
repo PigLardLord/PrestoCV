@@ -88,8 +88,16 @@ public enum AnnotationDestinations {
 public struct NativeRendererChecks<Renderer: PDFRendering> {
     private let renderer: Renderer
     private let inspector = PDFKitInspector()
+    /// How many documents of a page-break sweep print at once (#557).
+    private let concurrentRenders: Int
 
-    public init(renderer: Renderer) { self.renderer = renderer }
+    /// `concurrentRenders` documents of a page-break sweep print at once; every other check prints one document at a
+    /// time. A sweep reports the same faults, and the same error, at any width.
+    public init(renderer: Renderer, concurrentRenders: Int = 1) {
+        precondition(concurrentRenders >= 1, "at least one document prints at a time")
+        self.renderer = renderer
+        self.concurrentRenders = concurrentRenders
+    }
 
     // MARK: Completeness
 
@@ -241,8 +249,10 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
     private func pageBreaks(_ name: String, stylesheet: ValidatedStylesheet, palette: Palette, fonts: FontScheme,
                             body: PageBreakDocument.Body) async throws {
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
-        var faults: [Int: [PageBreakFault]] = [:]
-        for lines in PageBreakDocument.summaryLines {
+        let renderer = renderer, inspector = inspector
+        // Each document prints in a web view of its own, which spends most of its time waiting for WebKit, so a few
+        // can print at once (#557). The first document in order that fails gives the error, as one at a time would.
+        let found = try await BoundedConcurrency.map(Array(PageBreakDocument.summaryLines), width: concurrentRenders) { lines in
             let document = DocumentHTMLBuilder().render(PageBreakDocument.document(summaryLines: lines, body: body),
                                                         stylesheet: stylesheet, palette: palette, fonts: fonts, headings: headings)
             let pdf = try await renderer.render(html: document.html, page: PageBreakDocument.page)
@@ -255,10 +265,10 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
             guard layout.pages.count == pdf.pageCount else {
                 throw NativeCheckFailure.pageCountDiffers(layout: layout.pages.count, rendered: pdf.pageCount)
             }
-            let found = PageBreaks.faults(of: document, printedAs: layout, starts: PageBreakDocument.startLines(headings),
-                                          page: PageBreakDocument.page)
-            if !found.isEmpty { faults[lines] = found }
+            return (lines, PageBreaks.faults(of: document, printedAs: layout, starts: PageBreakDocument.startLines(headings),
+                                             page: PageBreakDocument.page))
         }
+        let faults = Dictionary(uniqueKeysWithValues: found.filter { !$0.1.isEmpty })
         guard faults.isEmpty else { throw NativeCheckFailure.pageBreaks(design: name, body: body, faults: faults) }
     }
 
