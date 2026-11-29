@@ -186,12 +186,25 @@ def code(text):
         else:
             out.append(text[i]); i += 1
     return "".join(out)
-sources = []
+# The code outside #if, and the code inside it. Whether Xcode builds what is inside an #if depends on the conditions of
+# the build, which this check does not evaluate: a method there does not count (the screenshot test keeps its methods
+# outside #if). Swift's #if holds whole declarations, so leaving its lines out keeps the braces of the rest paired
+def unconditional(text):
+    kept, held, depth = [], [], 0
+    for line in text.split("\n"):
+        if re.match(r"\s*#if\b", line): depth += 1
+        (held if depth else kept).append(line)
+        if depth: kept.append("")
+        if depth and re.match(r"\s*#endif\b", line): depth -= 1
+    return "\n".join(kept), "\n".join(held)
+sources, conditional = [], []
 for folder, _, files in os.walk(os.path.join(root, target)):
     for name in sorted(files):
         if name.endswith(".swift"):
             with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as file:
-                sources.append(code(file.read()))
+                kept, held = unconditional(code(file.read()))
+                sources.append(kept)
+                conditional.append(held)
 # The declarations of the class and its extensions at the top level of a file, each with the text at the top level of
 # its body: a method of the class is there, while a free function, a method of another type or of a type inside the
 # class is not, and Xcode would not run it as a test of the class
@@ -210,13 +223,21 @@ def declarations(text):
             i += 1
         found.append((match.group(1), "".join(top)))
     return found
+# Xcode runs only the instance methods of the class as its tests: a static or class method of the same name does not count
+MODIFIERS = r"(?:(?:@\w+(?:\([^()]*\))?|public|internal|open|final|override|nonisolated|dynamic)\s+)*"
+def instance_methods(body, method):
+    every = len(re.findall(r"\bfunc\s+%s\s*\(\s*\)" % method, body))
+    shared = len(re.findall(r"(?<![\w.])(?:static|class)\s+%sfunc\s+%s\s*\(\s*\)" % (MODIFIERS, method), body))
+    return every - shared
+def only_inside_if(pattern):
+    return " outside #if, which this check does not evaluate" if any(re.search(pattern, c) for c in conditional) else ""
 found = [d for s in sources for d in declarations(s)]
 if not any(kind == "class" for kind, _ in found):
-    problems.append("no class %s in %s" % (test_class, target))
+    problems.append("no class %s in %s%s" % (test_class, target, only_inside_if(r"\bclass\s+%s\b" % test_class)))
 else:
     for method in methods:
-        if not any(re.search(r"\bfunc\s+%s\s*\(\s*\)" % method, body) for _, body in found):
-            problems.append("%s has no %s()" % (test_class, method))
+        if not any(instance_methods(body, method) > 0 for _, body in found):
+            problems.append("%s has no %s()%s" % (test_class, method, only_inside_if(r"\bfunc\s+%s\s*\(" % method)))
 if problems:
     sys.exit("\n".join("store-screenshots: " + problem for problem in problems))
 PY

@@ -499,6 +499,14 @@ check_refused "a test whose method of a language asked for is in another class o
 fake_repo; test_with "$GERMAN" $'enum German {\n        @MainActor static func testGerman() throws {}\n    }'
 check_refused "a test whose method of a language asked for is in a type inside the class" \
     "StoreScreenshotsUITests has no testGerman()" --languages en,de
+# Xcode builds what is inside an #if only under its conditions, which the check does not evaluate, and it runs only
+# the instance methods of the class
+fake_repo; test_with "$GERMAN" $'#if false\n    @MainActor func testGerman() throws {}\n    #endif'
+check_refused "a test whose method of a language asked for is only inside #if" \
+    "StoreScreenshotsUITests has no testGerman() outside #if" --languages en,de
+fake_repo; test_with "$GERMAN" '@MainActor static func testGerman() throws {}'
+check_refused "a test whose method of a language asked for is static" \
+    "StoreScreenshotsUITests has no testGerman()" --languages en,de
 printf 'extension StoreScreenshotsUITests {\n    @MainActor func testGerman() throws { try testGermanLater() }\n}\n' \
     > "$REPO/PrestoCVNextUITests/StoreScreenshotsUITests+German.swift"
 rm -rf "$LOCK"; run -- --languages en,de
