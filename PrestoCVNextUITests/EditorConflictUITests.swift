@@ -137,7 +137,8 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
             XCTAssertFalse(
                 app.backButton.exists, "No Back while the text cannot be stored: the bar holds \(app.barButtonIdentifiers)")
             let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-            edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+            let farEdge = app.coordinate(withNormalizedOffset: CGVector(dx: XCUIApplication.edgeSwipeEnd, dy: 0.5))
+            edge.press(forDuration: 0.05, thenDragTo: farEdge)
             XCTAssertTrue(element("editor.notice", in: app).exists, "The swipe from the edge does not leave the editor")
             let list = row(titled: dataAnalyst.title, in: app)
             XCTAssertFalse(list.exists && list.isHittable, "The list does not come into view")
