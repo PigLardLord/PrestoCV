@@ -53,8 +53,8 @@ struct CompositionFailureTests {
         case conflictingStorage, missingValue, invalidFolderName, unreadableSeed, unreadableDistribution
         case unreadableTips, seedWithoutFolder, unreadableLegacySeed, legacySeedWithoutFolder, samplesWithoutFolder
         case failuresWithoutFolder, unreadableOtherWindow, otherWindowWithoutFolder, unreadableFailWrites
-        case failWritesWithoutFolder, unreadableAutosavePause, unreadableOpenedFile, traceRunsWithoutFolder
-        case readyDesignsWithoutFolder, seedUnwritable, unsafeFolder
+        case failWritesWithoutFolder, unreadableAutosavePause, unreadableOpenedFile, unreadablePasteboard
+        case traceRunsWithoutFolder, readyDesignsWithoutFolder, seedUnwritable, unsafeFolder
     }
 
     private static func kind(of failure: LaunchFixtures.Failure) -> FixtureFailureKind {
@@ -76,6 +76,7 @@ struct CompositionFailureTests {
         case .failWritesWithoutFolder: .failWritesWithoutFolder
         case .unreadableAutosavePause: .unreadableAutosavePause
         case .unreadableOpenedFile: .unreadableOpenedFile
+        case .unreadablePasteboard: .unreadablePasteboard
         case .traceRunsWithoutFolder: .traceRunsWithoutFolder
         case .readyDesignsWithoutFolder: .readyDesignsWithoutFolder
         case .seedUnwritable: .seedUnwritable
@@ -102,6 +103,7 @@ struct CompositionFailureTests {
         case .failWritesWithoutFolder: .failWritesWithoutFolder
         case .unreadableAutosavePause: .unreadableAutosavePause
         case .unreadableOpenedFile: .unreadableOpenedFile
+        case .unreadablePasteboard: .unreadablePasteboard
         case .traceRunsWithoutFolder: .traceRunsWithoutFolder
         case .readyDesignsWithoutFolder: .readyDesignsWithoutFolder
         case .seedUnwritable: .seedUnwritable

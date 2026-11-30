@@ -43,6 +43,9 @@ import PrestoCVWorkflowPorts
 ///   It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextOpenedFile <linkedin>`: each time a window becomes active, it is handed the PDF of the corpus of that
 ///   name, which only a Debug build carries, as if another app opened it there. It writes nothing, so it needs no folder.
+/// - `-PrestoCVNextPasteboard <base 64>`: once the shell shows, the app puts that UTF-8 text on the clipboard as its
+///   own copy, so that a paste of it is the app's and the system shows no notice of a paste from another app over a
+///   store screenshot (#408). It writes no file, so it needs no folder.
 /// - `-PrestoCVNextReadyDesigns`: the bundled designs are accepted without the renders that check them (`AcceptedDesigns`),
 ///   so that a UI test that is not about the designs or the first launch does not wait for those renders when it exports
 ///   soon after a launch of an empty folder: the app opens before the check, and an export waits for its design (#566). The sync, its validator and the design store stay the real ones. It needs one of the two storage
@@ -92,6 +95,7 @@ struct LaunchFixtures: Equatable, Sendable {
         case failWritesWithoutFolder
         case unreadableAutosavePause
         case unreadableOpenedFile
+        case unreadablePasteboard
         case traceRunsWithoutFolder
         case readyDesignsWithoutFolder
         case seedUnwritable
@@ -113,6 +117,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let autosavePauseArgument = "-PrestoCVNextAutosavePause"
     static let holdImportArgument = "-PrestoCVNextHoldImport"
     static let openedFileArgument = "-PrestoCVNextOpenedFile"
+    static let pasteboardArgument = "-PrestoCVNextPasteboard"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
     static let readyDesignsArgument = "-PrestoCVNextReadyDesigns"
     private static let prefix = "-PrestoCVNext"
@@ -143,6 +148,8 @@ struct LaunchFixtures: Equatable, Sendable {
     var holdsImport = false
     /// The PDF a window is handed each time it becomes active, nil when none is
     var openedFile: OpenedFile?
+    /// The text the app puts on the clipboard as its own copy once its shell shows, nil when none
+    var pasteboardText: String?
     /// Two invented runs of the diagnostics are stored before the app starts
     var storesTraceRuns = false
     /// The bundled designs are accepted without the renders that check them
@@ -211,6 +218,10 @@ struct LaunchFixtures: Equatable, Sendable {
                     throw .unreadableOpenedFile
                 }
                 fixtures.openedFile = file
+            case pasteboardArgument:
+                guard let data = Data(base64Encoded: try value(after: argument, in: arguments, at: &index)),
+                      let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw .unreadablePasteboard }
+                fixtures.pasteboardText = text
             case readyDesignsArgument:
                 fixtures.acceptsBundledDesigns = true
             case _ where argument.hasPrefix(prefix):
@@ -285,6 +296,11 @@ struct LaunchFixtures: Equatable, Sendable {
     /// What a window is handed as if another app opened it: the PDF of that name among `resources`, the bundle's.
     func openedFileFixture(in resources: URL) -> OpenedFileFixture? {
         openedFile.map { OpenedFileFixture(file: resources.appendingPathComponent("\($0.rawValue).pdf")) }
+    }
+
+    /// What the app puts on the clipboard as its own copy once its shell shows: the text of the argument.
+    func pasteboardFixture() -> PasteboardFixture? {
+        pasteboardText.map { PasteboardFixture(text: $0) }
     }
 
     /// What checks a bundled design before the sync saves it: the gate it is given, or with the fixture one that accepts

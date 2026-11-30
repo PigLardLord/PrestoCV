@@ -65,6 +65,7 @@ final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
         openSheet(of: complete, in: app)
 
         let corner = app.buttons["Show the full PDF, 1 page"]
+        XCTAssertTrue(corner.waitForExistence(timeout: 60), "The corner button shows once the PDF's pages are laid out")
         XCTAssertTrue(corner.isHittable, "The corner button can be tapped, and VoiceOver reads it with the page count")
         XCTAssertGreaterThan(corner.frame.width, 43.99, "The corner button is wide enough to tap")
         XCTAssertGreaterThan(corner.frame.height, 43.99, "The corner button is tall enough to tap")
@@ -108,7 +109,7 @@ final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
         let corner = app.buttons.matching(
             NSPredicate(format: "label MATCHES %@", "Show the full PDF, ([2-9]|[1-9][0-9]) pages")
         ).firstMatch
-        XCTAssertTrue(corner.exists, "The corner button counts the pages that a long CV takes")
+        XCTAssertTrue(corner.waitForExistence(timeout: 60), "The corner button counts the pages that a long CV takes")
         corner.tap()
 
         XCTAssertTrue(app.buttons["export.full.done"].waitForExistence(timeout: 30), "The PDF shows on the whole screen")

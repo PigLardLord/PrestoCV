@@ -10,7 +10,7 @@ struct FullPDFView: View {
 
     var body: some View {
         NavigationStack {
-            PDFPages(pdf: full.document.pdf, id: full.id, isForTheEyeOnly: false)
+            PDFPages(pdf: full.document.pdf, id: full.id, isForTheEyeOnly: false, shown: nil)
                 .ignoresSafeArea(edges: .bottom)
                 .navigationTitle(Text(verbatim: full.fileName))
                 .inlineNavigationTitle()

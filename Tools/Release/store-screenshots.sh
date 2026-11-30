@@ -30,16 +30,19 @@
 # language asked for (it prints when they were taken). --listing takes the captions from another copy of
 # docs/release/store-listing.md, such as a change to them that is still under review.
 #
-# The arguments are checked before anything is taken or erased. A capture run then starts by removing the captures of every
-# device and language it was asked for, before the first step that can fail (finding the simulators, the build, the
-# preparation of a simulator), so that a run that fails at any step leaves none of them for a later --compose-only to
-# accept. The captures of a language are made aside, in <language>.partial, and put in place by a rename once all six
-# are copied: a copy that fails leaves no file of the language. A language whose test fails (or attaches fewer than six
-# screenshots) keeps none of its captures, the other languages of the device are still run, and then the run ends: the
-# second device and the composer are skipped, so that a set with a hole is never composed. A run that is killed leaves the
-# same: the captures of the languages it had finished, whole, and none of the language it was in or of those after it.
-# The composer replaces the screenshots to upload in the same way, as a whole, and a run of it that is killed while it puts
-# them in place leaves a file (.compose-promoting, in <dir>) that makes the next run refuse until it is looked at.
+# The arguments are checked before anything is taken or erased, and so, unless the run only composes, is the plan: it must
+# run the test of each language asked for in the new app's UI-test target. After each device is built, and before
+# any capture, the tool asks Xcode which tests the plan runs (xcodebuild -enumerate-tests) and refuses, naming them, when
+# the test of a language asked for is not among them: only Xcode knows what the build holds. A capture run then starts by removing the captures of every device and language it was asked for, before the
+# first step that can fail (finding the simulators, the build, the preparation of a simulator), so that a run that fails
+# at any step leaves none of them for a later --compose-only to accept. The captures of a language are made aside, in
+# <language>.partial, and put in place by a rename once all six are copied: a copy that fails leaves no file of the
+# language. A language whose test fails (or attaches fewer than six screenshots) keeps none of its captures, the other
+# languages of the device are still run, and then the run ends: the second device and the composer are skipped, so that
+# a set with a hole is never composed. A run that is killed leaves the same: the captures of the languages it had
+# finished, whole, and none of the language it was in or of those after it. The composer replaces the screenshots to
+# upload in the same way, as a whole, and a run of it that is killed while it puts them in place leaves a file
+# (.compose-promoting, in <dir>) that makes the next run refuse until it is looked at.
 #
 # One run at a time: the runs share the simulators and the work folder, so a second one exits with 75 while the first
 # lives, and also while a capture of a first one that was killed is still going. Whatever way a run ends (the end, a failure,
@@ -105,6 +108,63 @@ case "$PREFIX" in
     "$RESERVED"|"$RESERVED "*) ;;
     *) refuse "--simulator-prefix must start with \"$RESERVED\": the tool erases the simulators it uses, so that name is reserved to it" ;;
 esac
+# The tests the run asks Xcode for: the test of each language, a method of the screenshot test in the new app's UI-test
+# target, run through the StoreScreenshots plan. Unless the run only composes, the plan is checked here: a plan that does
+# not run them would otherwise fail only after the build. That the build holds them is checked after it, with Xcode's own
+# list of the tests of the plan (see capture).
+TEST_PLAN=StoreScreenshots; TEST_TARGET=PrestoCVNextUITests; TEST_CLASS=StoreScreenshotsUITests
+# The test of a language
+test_method() {
+    case "$1" in
+        en) echo testEnglish ;; de) echo testGerman ;; es) echo testSpanish ;;
+        fr) echo testFrench ;; it) echo testItalian ;; pt) echo testPortuguese ;;
+        *) echo "unknown language $1" >&2; return 1 ;;
+    esac
+}
+if [ "$COMPOSE_ONLY" = 0 ]; then
+    methods=()
+    for language in ${LANGUAGES//,/ }; do methods+=("$(test_method "$language")"); done
+    python3 -I - "$ROOT" "$TEST_PLAN" "$TEST_TARGET" "$TEST_CLASS" "${methods[@]}" <<'PY' || exit 2
+import json, os, sys
+root, plan, target, test_class, methods = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
+problems = []
+
+# The plan runs a method when an entry of its target that is not turned off selects every test or the method's class or
+# the method, and skips neither
+path = "TestPlans/%s.xctestplan" % plan
+def tests(entry, key):
+    value = entry.get(key)
+    if value is not None and not (isinstance(value, list) and all(isinstance(name, str) for name in value)):
+        raise ValueError(key)
+    return value
+try:
+    with open(os.path.join(root, path), encoding="utf-8") as file:
+        document = json.load(file)
+    entries = document["testTargets"]
+    if not isinstance(entries, list):
+        raise ValueError("testTargets")
+    runs = []
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("target"), dict):
+            raise ValueError("target")
+        if entry["target"].get("name") == target and entry.get("enabled") is not False:
+            runs.append((tests(entry, "selectedTests"), tests(entry, "skippedTests") or []))
+except FileNotFoundError:
+    sys.exit("store-screenshots: no test plan %s" % path)
+except (OSError, ValueError, KeyError, TypeError):
+    sys.exit("store-screenshots: %s is not a test plan that can be read" % path)
+if not runs:
+    problems.append("the %s plan does not run the target %s" % (plan, target))
+else:
+    for method in methods:
+        names = {test_class, "%s/%s()" % (test_class, method), "%s/%s" % (test_class, method)}
+        if not any((selected is None or names & set(selected)) and not names & set(skipped) for selected, skipped in runs):
+            problems.append("the %s plan does not run %s/%s() in %s" % (plan, test_class, method, target))
+
+if problems:
+    sys.exit("\n".join("store-screenshots: " + problem for problem in problems))
+PY
+fi
 mkdir -p "$OUTPUT"; OUTPUT="$(cd "$OUTPUT" && pwd)"
 WORK="${TMPDIR:-/tmp}/prestocv-store-screenshots"; mkdir -p "$WORK"
 
@@ -192,15 +252,7 @@ device_type() {
     esac
 }
 
-# The test of a language, and the region the simulator is set to for it (the people's own)
-test_method() {
-    case "$1" in
-        en) echo testEnglish ;; de) echo testGerman ;; es) echo testSpanish ;;
-        fr) echo testFrench ;; it) echo testItalian ;; pt) echo testPortuguese ;;
-        *) echo "unknown language $1" >&2; return 1 ;;
-    esac
-}
-
+# The region the simulator is set to for a language (the people's own)
 region() {
     case "$1" in
         en) echo en_US ;; de) echo de_DE ;; es) echo es_ES ;; fr) echo fr_FR ;; it) echo it_IT ;; pt) echo pt_BR ;;
@@ -329,15 +381,61 @@ PY
     mv "$target.partial" "$target" || { rm -rf "$target.partial"; return 1; }
 }
 
+# Asks Xcode, after the build, which tests the plan runs, and refuses (exit 2, as for the arguments) before any capture when
+# the enumeration fails or reports errors, or does not list the test of a language asked for as enabled for the plan. The
+# call is the build's, with the destination, and writes the list as JSON to the work folder. Nothing is run or booted.
+list_tests() {
+    local device="$1" udid="$2" listing="$WORK/$1-tests.json" log="$WORK/$1-enumerate.log" language wanted=()
+    shift 2
+    rm -f "$listing"
+    echo "== $device: listing the tests of the plan; log in $log"
+    run_child "$log" xcodebuild test-without-building "$@" -destination "id=$udid" -enumerate-tests \
+        -test-enumeration-format json -test-enumeration-style flat -test-enumeration-output-path "$listing" \
+        || { grep -E "error:" "$log" | head -20; refuse "xcodebuild could not enumerate the tests of the $TEST_PLAN plan on $device (log in $log)"; }
+    for language in ${LANGUAGES//,/ }; do wanted+=("$TEST_TARGET/$TEST_CLASS/$(test_method "$language")()"); done
+    python3 -I - "$listing" "$TEST_PLAN" "${wanted[@]}" <<'PY' || exit 2
+import json, sys
+path, plan, wanted = sys.argv[1], sys.argv[2], sys.argv[3:]
+def unreadable():
+    sys.exit("store-screenshots: the enumeration of the tests of the %s plan is not a list that can be read" % plan)
+# Every level must have the shape Xcode writes; anything else is refused, never read as a list without errors.
+try:
+    with open(path, encoding="utf-8") as file:
+        document = json.load(file)
+except (OSError, ValueError):
+    unreadable()
+if not isinstance(document, dict) or not isinstance(document.get("errors"), list) or not isinstance(document.get("values"), list):
+    unreadable()
+errors = document["errors"]
+if any(not isinstance(value, dict) for value in document["values"]):
+    unreadable()
+values = [value for value in document["values"] if value.get("testPlan") == plan]
+enabled = set()
+for value in values:
+    tests = value.get("enabledTests")
+    if not isinstance(tests, list) or any(not isinstance(test, dict) or not isinstance(test.get("identifier"), str) for test in tests):
+        unreadable()
+    enabled.update(test["identifier"] for test in tests)
+if errors:
+    sys.exit("store-screenshots: the enumeration of the tests of the %s plan reported errors: %s" % (plan, "; ".join(map(str, errors))))
+if not values:
+    sys.exit("store-screenshots: the enumeration of the tests has no %s plan" % plan)
+missing = [test for test in wanted if test not in enabled]
+if missing:
+    sys.exit("\n".join("store-screenshots: Xcode does not list %s as a test the %s plan runs" % (test, plan) for test in missing))
+PY
+}
+
 capture() {
     local device="$1" udid language bundle log strings status=0
-    local build=(-project "$ROOT/PrestoCV.xcodeproj" -scheme PrestoCV -testPlan StoreScreenshots
+    local build=(-project "$ROOT/PrestoCV.xcodeproj" -scheme PrestoCV -testPlan "$TEST_PLAN"
         -derivedDataPath "$WORK/DerivedData" -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO)
     udid=$(simulator "$device") || return $?
     SIMULATOR="$udid"
     echo "== $device: building for $(device_type "$device"); log in $WORK/$device-build.log"
     run_child "$WORK/$device-build.log" xcodebuild build-for-testing "${build[@]}" -destination "id=$udid" \
         || { grep -E "error:" "$WORK/$device-build.log" | head -20; return 1; }
+    list_tests "$device" "$udid" "${build[@]}"
     for language in ${LANGUAGES//,/ }; do
         prepare "$udid" "$language"
         bundle="$WORK/$device-$language.xcresult"; log="$WORK/$device-$language.log"
@@ -348,7 +446,7 @@ capture() {
         if TEST_RUNNER_STORE_SCREENSHOT_STRINGS="$strings" run_child "$log" \
             xcodebuild test-without-building "${build[@]}" -destination "id=$udid" -resultBundlePath "$bundle" \
             -parallel-testing-enabled NO -collect-test-diagnostics never \
-            "-only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/$(test_method "$language")"; then
+            "-only-testing:$TEST_TARGET/$TEST_CLASS/$(test_method "$language")"; then
             export_captures "$bundle" "$device" "$language" || status=1
         else
             echo "store-screenshots: the $language test failed on $device; none of its screenshots is kept" >&2
