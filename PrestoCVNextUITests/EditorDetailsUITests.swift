@@ -286,7 +286,10 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         tapAndPutAway(app.textViews["editor.field.summary"], named: "The summary", in: app) {}
     }
 
-    /// Taps the field, checks its keyboard where one column shows, and puts the keyboard away with Done.
+    /// Taps the field, checks its keyboard where one column shows, and puts the keyboard away with Done. The Done button
+    /// stays in the view while folded away (`aboveTheKeyboard`), so the test also checks that it is a button of its own
+    /// width while shown and that no tap reaches it once the keyboard is down. XCUITest still lists the folded button;
+    /// that VoiceOver does not is checked by `AboveTheKeyboardTests`.
     @MainActor
     private func tapAndPutAway(
         _ field: XCUIElement, named name: String, in app: XCUIApplication, checkKeys: () -> Void
@@ -299,9 +302,12 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         if isCompact(app) {
             checkKeys()
         }
-        XCTAssertTrue(done.waitForExistence(timeout: 30), "A Done button is above the keyboard of \(name)")
+        XCTAssertTrue(done.waitUntilInReach(), "A Done button is above the keyboard of \(name)")
+        XCTAssertLessThan(done.frame.width, app.windows.firstMatch.frame.width / 2,
+                          "The Done button of \(name) is its own element, not the whole bar, so a tap reaches it")
         done.tap()
         XCTAssertTrue(waitUntilGone(keyboard), "Done puts the keyboard of \(name) away")
+        XCTAssertTrue(done.waitUntilOutOfReach(), "No tap reaches the Done button of \(name) once the keyboard is down")
     }
 
     /// An e-mail address being typed is not one yet: the line under the title says the text is not stored, and names no

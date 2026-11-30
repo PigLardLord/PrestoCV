@@ -203,7 +203,8 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         append(typed, to: title)
         XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The notice says what to do")
         let done = app.buttons["keyboard.done"]
-        if done.exists { done.tap() }
+        // Folded away with the keyboard down, the button stays in the tree out of reach of a tap
+        if done.exists, done.isHittable { done.tap() }
         scrollBackUntilHittable(status(of: app), named: "The status line", in: app)
         XCTAssertTrue(waitUntil(status(of: app), reads: words), "The status line says why the text is not stored")
     }

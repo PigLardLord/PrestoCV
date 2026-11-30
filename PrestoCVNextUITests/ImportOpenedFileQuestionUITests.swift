@@ -107,7 +107,8 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
         name.typeText(typed)
         XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The text cannot be stored")
         let done = app.buttons["keyboard.done"]
-        if done.exists { done.tap() }
+        // Folded away with the keyboard down, the button stays in the tree out of reach of a tap
+        if done.exists, done.isHittable { done.tap() }
 
         // Back from the background, the window is handed the PDF again, as when another app opens it there
         XCUIDevice.shared.press(.home)

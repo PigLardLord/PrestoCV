@@ -37,7 +37,7 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
             XCTAssertLessThan(website.frame.midY, keyboard.frame.minY, "The field is not under the keyboard")
         }
         let done = app.buttons["keyboard.done"]
-        if done.exists {
+        if done.exists, done.isHittable {
             XCTAssertLessThan(website.frame.midY, done.frame.minY, "The field is not under the Done button")
         }
         XCTAssertEqual(website.place(within: app.tapRoom(in: app.openForm)), .inside,
