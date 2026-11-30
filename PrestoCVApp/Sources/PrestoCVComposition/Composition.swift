@@ -153,6 +153,9 @@ public final class Composition {
     /// The PDF of the bundle a window is handed each time it becomes active, as if another app opened it there; nil
     /// unless a Debug build was launched with `-PrestoCVNextOpenedFile`. A Release build has no such member.
     public private(set) var openedFile: OpenedFileFixture?
+    /// The text the app puts on the clipboard as its own copy once its shell shows; nil unless a Debug build was
+    /// launched with `-PrestoCVNextPasteboard`. A Release build has no such member.
+    public private(set) var pasteboardFixture: PasteboardFixture?
     #endif
     /// What listens to the store's tip transactions: started once at launch, and held for as long as the app runs
     let tips: any TipsListening
@@ -493,7 +496,10 @@ public final class Composition {
             settings: bundledSettings()
         ))
         #if DEBUG
-        if case .ready(let composition) = state { composition.openedFile = fixtures.openedFileFixture(in: resources) }
+        if case .ready(let composition) = state {
+            composition.openedFile = fixtures.openedFileFixture(in: resources)
+            composition.pasteboardFixture = fixtures.pasteboardFixture()
+        }
         // A launch with the invented runs returns once its trace has settled, so that a UI test that sees the first screen
         // knows what the gate did with them: a closed gate has purged them. The fixture's distribution answers at once.
         if fixtures.storesTraceRuns { await settlement.previous()?.value }

@@ -3,6 +3,9 @@
 # are asked to do, so that no simulator is touched. The script erases the simulators it uses, and must:
 #   - erase only simulators whose name is reserved to it ("PrestoCV store ..."),
 #   - check its arguments before it takes the lock or touches a simulator,
+#   - unless it only composes, check before it builds that the StoreScreenshots plan runs the test of each language asked
+#     for in the new app's UI-test target, and after it builds ask Xcode which tests the plan runs and refuse before any
+#     capture when one of those tests is not among them, and else refuse at once, naming what is missing,
 #   - refuse to run while another run holds the simulators and the work folder, and take over the lock of a run that ended,
 #     unless the capture of that run is still going,
 #   - put the simulator back (status bar cleared, shut down) and release the lock on every way out: the end, a failure
@@ -28,7 +31,8 @@ pass=0; fail=0
 BIN="$T/bin"; LOG="$T/calls.log"; COMPOSED="$T/composed.log"; DEVICES="$T/devices.json"
 mkdir -p "$BIN" "$T/tmp"
 mkfifo "$T/block" "$T/ready"
-export PATH="$BIN:$PATH" TMPDIR="$T/tmp" FAKE_LOG="$LOG" FAKE_COMPOSED="$COMPOSED" FAKE_DEVICES="$DEVICES" FAKE_BLOCK="$T/block"
+XB_LOG="$T/xcodebuild.log"
+export PATH="$BIN:$PATH" TMPDIR="$T/tmp" FAKE_LOG="$LOG" FAKE_XCODEBUILD_LOG="$XB_LOG" FAKE_COMPOSED="$COMPOSED" FAKE_DEVICES="$DEVICES" FAKE_BLOCK="$T/block"
 LOCK="$TMPDIR/prestocv-store-screenshots/lock"
 OUT_DIR="$T/out"
 
@@ -69,7 +73,34 @@ exit 0
 FAKE
 cat > "$BIN/xcodebuild" <<'FAKE'
 #!/usr/bin/env bash
+# The tests are those of the PrestoCV scheme's StoreScreenshots plan, and each run is the one test of a language in the
+# new app's UI-test target: any other scheme, plan, target or test is not the screenshots' test, and fails as Xcode would
+echo "xcodebuild $*" >> "$FAKE_XCODEBUILD_LOG"
+case " $* " in *" -scheme PrestoCV "*) ;; *) echo "fake xcodebuild: not the PrestoCV scheme: $*" >&2; exit 4 ;; esac
+case " $* " in *" -testPlan StoreScreenshots "*) ;; *) echo "fake xcodebuild: not the StoreScreenshots plan: $*" >&2; exit 4 ;; esac
 case " $* " in
+    *" -enumerate-tests "*)
+        # Xcode's list of the tests of the plan, as flat JSON written to the output path: the six tests of the screenshots among
+        # others, less those named in FAKE_ENUM_MISSING (a test missing from the plan or the target); FAKE_ENUM=errors has the
+        # enumeration report an error, FAKE_ENUM=noplan has no value for the plan, FAKE_ENUM=fail has it fail; FAKE_ENUM=nullerrors,
+        # objecterrors and plainnames write a list of another shape (errors null or an object, tests as bare names)
+        [ "${FAKE_ENUM:-}" != fail ] || { echo "error: could not enumerate the tests" >&2; exit 65; }
+        while [ $# -gt 0 ]; do [ "$1" != -test-enumeration-output-path ] || out="$2"; shift; done
+        python3 -I - "$out" "${FAKE_ENUM:-}" "${FAKE_ENUM_MISSING:-}" <<'PY'
+import json, sys
+out, mode, missing = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
+name = lambda test: {"identifier": "PrestoCVNextUITests/%s()" % test}
+shots = ["StoreScreenshotsUITests/test" + language for language in ("English", "German", "Spanish", "French", "Italian", "Portuguese")]
+enabled = [name(test) for test in ["CVListUITests/testListShowsRowsInOrder"] + shots if test.split("/test")[-1] not in missing]
+value = {"testPlan": "StoreScreenshots", "enabledTests": enabled, "disabledTests": [name("CVListUITests/testDuplicateAddsARow")]}
+document = {"errors": ["the enumeration found a problem"] if mode == "errors" else [], "values": [] if mode == "noplan" else [value]}
+if mode in ("nullerrors", "objecterrors"):
+    document["errors"] = None if mode == "nullerrors" else {}
+if mode == "plainnames":
+    value["enabledTests"] = [test["identifier"] for test in enabled]
+json.dump(document, open(out, "w"), indent=2)
+PY
+        ;;
     *" build-for-testing "*) [ "${FAKE_FAIL_ON:-}" != build ] || { echo "error: the build failed" >&2; exit 1; } ;;
     *" test-without-building "*)
         # The test needs the app's texts in its environment
@@ -77,9 +108,16 @@ case " $* " in
         language=""
         for argument in "$@"; do
             case "$argument" in
-                -only-testing:*/testEnglish) language=en ;; -only-testing:*/testGerman) language=de ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testEnglish) language=en ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testGerman) language=de ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testSpanish) language=es ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testFrench) language=fr ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testItalian) language=it ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testPortuguese) language=pt ;;
+                -only-testing:*) echo "fake xcodebuild: no such test: ${argument#-only-testing:}" >&2; exit 4 ;;
             esac
         done
+        [ -n "$language" ] || { echo "fake xcodebuild: no test of a language was named" >&2; exit 4; }
         while [ $# -gt 0 ]; do [ "$1" != -resultBundlePath ] || { mkdir -p "$2"; echo "$language" > "$2/language"; }; shift; done
         echo $$ > "${FAKE_CHILD_PID:-/dev/null}"
         # A signal reaches the script while the test runs: the test goes on for 5 s unless the script stops it. The test
@@ -113,7 +151,7 @@ write_devices() {
 run() {
     local env=()
     while [ "$1" != -- ]; do env+=("$1"); shift; done; shift
-    : > "$LOG"; : > "$COMPOSED"; write_devices
+    : > "$LOG"; : > "$XB_LOG"; : > "$COMPOSED"; write_devices
     local began=$SECONDS
     OUT="$(env ${env[@]+"${env[@]}"} "$SCRIPT" --output "$OUT_DIR" --devices iphone --languages en "$@" 2>&1 < /dev/null)"; RC=$?
     TOOK=$((SECONDS - began))
@@ -402,6 +440,113 @@ expect "    does not compose" "the composer ran" not_composed
 run -- --compose-only --languages en
 expect "  a --compose-only for the language that is whole" "exit $RC" [ "$RC" = 0 ]
 expect "    composes it" "the composer did not run" composed
+
+# 14. The plan is checked before anything is built: a run whose StoreScreenshots plan does not run the screenshot test of a
+#     language asked for, in the new app's UI-test target, is refused at once and names what is missing, instead of failing
+#     after the build. The plan of the repository has every language. The refusals are made on a copy of the tool in a fake
+#     repository, whose plan is the one of the repository changed one way at a time.
+rm -rf "$LOCK"; run -- --languages en,de,es,fr,it,pt
+expect "the plan of the repository, for every language" "exit $RC: $OUT" [ "$RC" = 0 ]
+REPO="$T/repo"; REAL_SCRIPT="$SCRIPT"
+PLAN_COPY="$REPO/TestPlans/StoreScreenshots.xctestplan"
+mkdir -p "$REPO/Tools/Release" "$REPO/TestPlans" "$REPO/PrestoCVNext/Resources" "$REPO/docs/release"
+cp "$SCRIPT" "$COMPOSER" "$REPO/Tools/Release/"
+cp "$HERE/../../PrestoCVNext/Resources/Localizable.xcstrings" "$REPO/PrestoCVNext/Resources/"
+cp "$HERE/../../docs/release/store-listing.md" "$REPO/docs/release/"
+SCRIPT="$REPO/Tools/Release/store-screenshots.sh"
+# fake_repo [<python statement on the plan p and its UI-test target t>]: the plan and the test of the repository, the plan
+# changed by the statement
+fake_repo() {
+    python3 -I - "$HERE/../../TestPlans/StoreScreenshots.xctestplan" "$PLAN_COPY" "${1:-pass}" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1], encoding="utf-8"))
+t = p["testTargets"][0]
+exec(sys.argv[3])
+json.dump(p, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
+PY
+}
+fake_repo; rm -rf "$LOCK"; run -- --languages en,de
+expect "the fake repository as it is" "exit $RC: $OUT" [ "$RC" = 0 ]
+rm -f "$PLAN_COPY"
+check_refused "no StoreScreenshots plan" "no test plan TestPlans/StoreScreenshots.xctestplan"
+echo '{ "testTargets" : [' > "$PLAN_COPY"
+check_refused "a plan that is not JSON" "TestPlans/StoreScreenshots.xctestplan is not a test plan"
+fake_repo 'p["testTargets"] = {}'
+check_refused "a plan whose targets are not a list" "TestPlans/StoreScreenshots.xctestplan is not a test plan"
+fake_repo 't["target"]["name"] = "PrestoCVUITests"'
+check_refused "a plan without the new app's UI-test target" "the StoreScreenshots plan does not run the target PrestoCVNextUITests"
+fake_repo 't["enabled"] = False'
+check_refused "a plan whose UI-test target is off" "the StoreScreenshots plan does not run the target PrestoCVNextUITests"
+fake_repo 't["selectedTests"] = ["LaunchSeedUITests"]'
+check_refused "a plan that selects another test" "the StoreScreenshots plan does not run StoreScreenshotsUITests/testEnglish()"
+fake_repo 't["skippedTests"] = t.pop("selectedTests")'
+check_refused "a plan that skips the screenshot test" "the StoreScreenshots plan does not run StoreScreenshotsUITests/testEnglish()"
+fake_repo 'del t["selectedTests"]; t["skippedTests"] = ["StoreScreenshotsUITests/testGerman()"]'
+check_refused "a plan that skips the test of a language asked for" \
+    "the StoreScreenshots plan does not run StoreScreenshotsUITests/testGerman()" --languages en,de
+fake_repo 't["selectedTests"] = ["StoreScreenshotsUITests/testEnglish()"]'
+check_refused "a plan that selects only the test of another language" \
+    "the StoreScreenshots plan does not run StoreScreenshotsUITests/testGerman()" --languages en,de
+rm -rf "$LOCK"; run -- --languages en
+expect "  is enough for that language" "exit $RC: $OUT" [ "$RC" = 0 ]
+# A run that only composes builds nothing, so it needs no plan
+rm -f "$PLAN_COPY"; rm -rf "$LOCK" "$OUT_DIR"; put_captures iphone en 6
+run -- --compose-only
+expect "a --compose-only run without a plan" "exit $RC: $OUT" [ "$RC" = 0 ]
+expect "  composes" "the composer did not run" composed
+SCRIPT="$REAL_SCRIPT"
+
+# 15. After the build, Xcode is asked which tests the plan runs, and a run whose list lacks the test of a language asked for
+#     is refused before any capture, naming the missing tests: the plan and the target can say they run a test that the
+#     build does not hold, and only Xcode knows what it builds. The enumeration is made with what the build was made with.
+enumerated() { grep -qF -- "-enumerate-tests" "$XB_LOG"; }
+no_capture() { ! grep -qF -- "-only-testing" "$XB_LOG" && not_called "simctl erase" && not_called "simctl boot"; }
+# The enumeration is the build's call with the verb test-without-building, the destination, and the enumeration's own options
+same_as_the_build() {
+    local build enumeration
+    build="$(sed -n 's/^xcodebuild build-for-testing //p' "$XB_LOG")"
+    enumeration="$(grep -F -- "-enumerate-tests" "$XB_LOG")"
+    [ -n "$build" ] && [[ "$enumeration" == "xcodebuild test-without-building $build "* ]] &&
+        [[ "$enumeration" == *"-destination id=OWN-UDID"* ]] && [[ "$enumeration" == *"-scheme PrestoCV"* ]] &&
+        [[ "$enumeration" == *"-testPlan StoreScreenshots"* ]] && [[ "$enumeration" == *"-derivedDataPath $TMPDIR/prestocv-store-screenshots/DerivedData"* ]]
+}
+asked_after_the_build() {
+    awk '/^xcodebuild build-for-testing /{b=NR} /-enumerate-tests/{e=NR} /-only-testing/{if(!t)t=NR}
+        END{exit !(b && e > b && t > e)}' "$XB_LOG"
+}
+check_enumeration_refused() {
+    local name="$1" message="$2"; shift 2
+    rm -rf "$LOCK"; run "$@" -- --languages en,de
+    expect "$name" "exit $RC, want 2" [ "$RC" = 2 ]
+    expect "  says why" "no mention of $message" says "$message"
+    expect "  captures nothing" "a capture was started: $(cat "$XB_LOG")" no_capture
+    expect "  composes nothing" "the composer ran" not_composed
+    expect "  puts the simulator back" "the last calls are not the clearing of the status bar and the shutdown" put_back OWN-UDID
+    expect "  leaves no lock" "$LOCK is left" no_lock
+}
+rm -rf "$LOCK" "$OUT_DIR"; run -- --languages en,de
+expect "a list of tests with the test of every language asked for" "exit $RC: $OUT" [ "$RC" = 0 ]
+expect "  was asked for, once" "the enumeration ran $(grep -cF -- -enumerate-tests "$XB_LOG") times" [ "$(grep -cF -- -enumerate-tests "$XB_LOG")" = 1 ]
+expect "  with the scheme, plan, derived data and destination of the build" "the calls are: $(cat "$XB_LOG")" same_as_the_build
+expect "  after the build and before the first capture" "the calls are: $(cat "$XB_LOG")" asked_after_the_build
+expect "  into the device's work folder" "no tests.json in the output path" \
+    grep -qF -- "-test-enumeration-output-path $TMPDIR/prestocv-store-screenshots/iphone-tests.json" "$XB_LOG"
+expect "  as flat JSON" "no flat JSON" grep -qF -- "-test-enumeration-format json -test-enumeration-style flat" "$XB_LOG"
+expect "  composes" "the composer did not run" composed
+check_enumeration_refused "a list without the test of a language asked for" \
+    "PrestoCVNextUITests/StoreScreenshotsUITests/testGerman()" FAKE_ENUM_MISSING=German
+expect "  asked Xcode" "no enumeration" enumerated
+check_enumeration_refused "a list without the tests of two languages" "testEnglish()" FAKE_ENUM_MISSING=English,German
+expect "  names the second too" "no mention of testGerman()" says "testGerman()"
+rm -rf "$LOCK"; run FAKE_ENUM_MISSING=German -- --languages en
+expect "a list without the test of a language that was not asked for" "exit $RC: $OUT" [ "$RC" = 0 ]
+check_enumeration_refused "an enumeration that reports an error" "enumeration" FAKE_ENUM=errors
+check_enumeration_refused "a list with no value for the plan" "StoreScreenshots" FAKE_ENUM=noplan
+check_enumeration_refused "an enumeration that fails" "enumerat" FAKE_ENUM=fail
+# A list of another shape is refused, never read as a list without errors: Xcode's format may change
+check_enumeration_refused "a list whose errors are null" "not a list that can be read" FAKE_ENUM=nullerrors
+check_enumeration_refused "a list whose errors are an object" "not a list that can be read" FAKE_ENUM=objecterrors
+check_enumeration_refused "a list of bare test names" "not a list that can be read" FAKE_ENUM=plainnames
 
 # The test sets a time allowance for each language, and Xcode enforces it only where the plan turns test timeouts on
 PLAN="$HERE/../../TestPlans/StoreScreenshots.xctestplan"

@@ -26,11 +26,12 @@ struct RootView: View {
                 .accessibilityIdentifier("root.loading")
         case .ready(let composition):
             #if DEBUG
-            // A Debug build launched for the UI tests shares through a stand-in they can read, and is handed a PDF as if
-            // another app opened it
+            // A Debug build launched for the UI tests shares through a stand-in they can read, is handed a PDF as if
+            // another app opened it, and puts a text on the clipboard as its own copy
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
                 .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
                 .modifier(OpenedFileDelivery(fixture: composition.openedFile, inbox: opened.inbox))
+                .modifier(PasteboardFixtureFill(fixture: composition.pasteboardFixture))
             #else
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
             #endif
@@ -128,6 +129,16 @@ private struct OpenedFileDelivery: ViewModifier {
         content.onChange(of: scenePhase, initial: true) { _, phase in
             fixture?.sceneChanged(isActive: phase == .active, inbox: inbox)
         }
+    }
+}
+
+/// Puts the text of a Debug build launched with `-PrestoCVNextPasteboard` on the clipboard as the app's own copy, once
+/// the shell shows; the fixture decides, the view gives it the app's copy to the clipboard.
+private struct PasteboardFixtureFill: ViewModifier {
+    let fixture: PasteboardFixture?
+
+    func body(content: Content) -> some View {
+        content.onAppear { fixture?.fill(through: copyToPasteboard) }
     }
 }
 #endif
