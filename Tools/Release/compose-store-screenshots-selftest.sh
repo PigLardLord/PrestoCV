@@ -15,7 +15,9 @@
 #     composer's COMPOSE_TEST_KILL_AFTER_MOVE hook, which does nothing when it is not set),
 #   - write the date of the iPad's status bar again in the language of each locale, which the simulator writes in English,
 #     and change nothing else of the image, and refuse, before it writes anything, a capture whose bar is not the time,
-#     the date and the name on a plain background, and a language whose date it does not have.
+#     the date and the name on a plain background, and a language whose date it does not have; on the app's split view
+#     that background ends at the sidebar's edge, the detail's part of the bar stays as it is, and a date that would push
+#     the name past that edge is refused.
 #
 #   Tools/Release/compose-store-screenshots-selftest.sh
 set -u
@@ -31,11 +33,14 @@ swiftc -O -swift-version 6 -o "$T/compose" "$HERE/compose-store-screenshots.swif
     || { cat "$T/swiftc.log"; echo "compose-store-screenshots-selftest: the composer does not compile"; exit 1; }
 
 # A plain PNG of a size, as the simulator takes it: <width> <height> <file> [bar | bar-on-a-mark | bar-of-four |
-# bar-long-name]. With "bar" it has the iPad's status bar where the simulator puts it: the time, the date and the app's
-# name, each a black block; with "bar-on-a-mark" also a mark right of the name, too faint to be text, on what must be a
-# plain background; with "bar-of-four" a fourth item after the name; with "bar-long-name" a name that reaches nearly to
-# the end of the share of the width the composer searches (x 825 of 2064), so that it cannot move right. That name is thin
-# strokes, as letters are: a block so long would make the colour of most of the row black, and the bar's background with it
+# bar-long-name | bar-beside-a-sidebar | bar-close-to-a-sidebar]. With "bar" it has the iPad's status bar where the
+# simulator puts it: the time, the date and the app's name, each a black block; with "bar-on-a-mark" also a mark right of
+# the name, too faint to be text, on what must be a plain background; with "bar-of-four" a fourth item after the name; with
+# "bar-long-name" a name that reaches nearly to the end of the share of the width the composer searches (x 825 of 2064), so
+# that it cannot move right. That name is thin strokes, as letters are: a block so long would make the colour of most of
+# the row black, and the bar's background with it. With "bar-beside-a-sidebar" the bar lies on the sidebar of a split
+# view, as on the app's iPad screens: from x 640, inside the searched share, the top rows are white, the detail's colour;
+# with "bar-close-to-a-sidebar" that edge is at x 431, right after the name, so that the name cannot move right
 png() {
     python3 - "$@" <<'PY'
 import struct, sys, zlib
@@ -59,6 +64,9 @@ if bar:
         marked = bytearray(text)
         marked[1 + 3 * 600:1 + 3 * 610] = bytes([0xE8]) * 30
         rows[30] = bytes(marked)
+    edge = {"bar-beside-a-sidebar": 640, "bar-close-to-a-sidebar": 431}.get(bar)
+    if edge:
+        rows[:60] = [row[:1 + 3 * edge] + b"\xff" * (3 * (width - edge)) for row in rows[:60]]
 with open(path, "wb") as out:
     out.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
               + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
@@ -279,10 +287,12 @@ ipad_locales() {
 # bar_of <a.png> <b.png>: the status bars of two composed iPad images of one screen, in the pixels of their 2064-wide
 # captures, which the composer scales down. Prints the box where the two images differ ("differ <top> <bottom> <left>
 # <right>", or "differ none"), then the items of text of each bar, from the time to the end of the share of the width the
-# composer searches ("items a <start>-<end> ..." and "items b ..."). sips makes each a BMP, whose rows are uncompressed
+# composer searches ("items a <start>-<end> ..." and "items b ..."), then the darkest level of b's bar from x 660 to 820,
+# right of the edge of a sidebar ("right <level>"). sips makes each a BMP, whose rows are uncompressed
 bar_of() {
+    rm -f "$T/a.bmp" "$T/b.bmp"  # sips leaves an earlier BMP in place when it cannot read an image
     sips -s format bmp "$1" --out "$T/a.bmp" > /dev/null && sips -s format bmp "$2" --out "$T/b.bmp" > /dev/null \
-        || { echo "sips failed"; return; }
+        && [ -f "$T/a.bmp" ] && [ -f "$T/b.bmp" ] || { echo "sips failed"; return; }
     python3 - "$T/a.bmp" "$T/b.bmp" <<'PY'
 import re, struct, sys
 def image(path):
@@ -329,6 +339,7 @@ for name, rows in (("a", a), ("b", b)):
             else:
                 items.append([x, x + 1])
     print("items", name, *(f"{x_of(start)}-{x_of(end)}" for start, end in items))
+print("right", min(min(pixel(b, x, y)[:3]) for x in range(at(660), at(820)) for y in band))
 PY
 }
 # The images differ only inside the part of the bar the composer paints: its rows (StatusBar.rows, 10 to 53), and its
@@ -339,6 +350,12 @@ only_the_bar_differs() {
         && [ "${BASH_REMATCH[1]}" -ge 8 ] && [ "${BASH_REMATCH[2]}" -le 55 ] \
         && [ "${BASH_REMATCH[3]}" -ge 140 ] && [ "${BASH_REMATCH[4]}" -le 828 ]
 }
+# differs_left_of <x>: the images differ only left of x of the capture
+differs_left_of() {
+    [[ "$(sed -n 's/^differ //p' <<< "$BAR")" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ ([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -lt "$1" ]
+}
+# b's bar is white from x 660 to 820, as the capture's sidebar leaves it
+white_right_of_the_sidebar() { [ "$(sed -n 's/^right //p' <<< "$BAR")" -ge 250 ]; }
 # items_of <a | b>: the items of an image's bar, one "<start> <end>" a line
 items_of() { sed -n "s/^items $1 //p" <<< "$BAR" | tr ' ' '\n' | tr '-' ' '; }
 three_items() { [ "$(items_of a | grep -c .)" = 3 ] && [ "$(items_of b | grep -c .)" = 3 ]; }
@@ -415,6 +432,29 @@ expect "  names the language" "the message is: $OUT" grep -q "no status bar date
 expect "  writes nothing" "$(find "$T/out" 2>&1)" nothing_written
 compose_all iphone
 expect "  is composed on the iPhone" "exit $RC" [ "$RC" = 0 ]
+
+# 18. A status bar on the sidebar of a split view, as on the app's iPad screens, is composed: the plain background around
+#     the date and the name ends at the sidebar's edge, and the composer paints only up to it, so the detail's part of the
+#     bar stays as the capture has it
+ipad_locales; for language in en de; do png 2064 2752 "$T/captures/ipad/$language/03.png" bar-beside-a-sidebar; done
+compose_all ipad
+expect "an iPad status bar on the sidebar of a split view" "exit $RC" [ "$RC" = 0 ]
+BAR="$(bar_of "$T/out/en-US/ipad/03.png" "$T/out/de-DE/ipad/03.png")"; OUT="$BAR"
+what="the bars of en-US (a) and de-DE (b), in the pixels of the capture:"
+expect "  writes the date of each language, and nothing differs past the name" "$what" differs_left_of 600
+expect "  leaves the detail's part of the bar white" "$what" white_right_of_the_sidebar
+expect "  leaves the time, the date and the name in each bar" "$what" three_items
+expect "  moves the name right after the longer date" "$what" name_moved
+expect "  keeps the name's width, the device's gap after the date" "$what" name_follows_the_date
+
+# 19. A date that would push the app's name past the sidebar's edge is refused, and nothing is written: the name would run
+#     into the detail's part of the bar. The name fits after the capture's date, not after the German one, as in 16
+ipad_locales; png 2064 2752 "$T/captures/ipad/de/04.png" bar-close-to-a-sidebar
+compose_all ipad
+expect "an iPad status bar with no room for the name before the sidebar's edge" "exit $RC, want a failure" [ "$RC" != 0 ]
+expect "  names the capture and the reason" "the message is: $OUT" \
+    grep -q "ipad/de/04.png.*leaves no room for the app's name" <<< "$OUT"
+expect "  writes nothing" "$(find "$T/out" 2>&1)" nothing_written
 
 echo "compose-store-screenshots-selftest: $pass passed, $fail failed"
 [ "$fail" = 0 ]

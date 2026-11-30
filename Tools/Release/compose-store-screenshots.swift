@@ -16,6 +16,8 @@
 // fixed day, which the simulator writes with English words in every language, so the composer writes that day again in
 // the language of the capture, as the device writes it, and moves the app's name after it to follow. A capture whose
 // status bar is not the time, the date and the app's name on a plain background is refused, as one of the wrong size is.
+// That background ends where the screen's next part starts, such as the edge of the sidebar on the app's split view:
+// what lies past it is kept as the capture has it, and a date that would push the name past it is refused.
 //
 // A locale needs exactly six captions, one for each capture, and each capture the size of the device's screen: the
 // composer fails otherwise, before it writes anything of that locale. It makes the whole output aside, in
@@ -585,7 +587,9 @@ func statusBarFont() throws -> CTFont {
 /// The capture with its status bar showing `date`: the date there is painted over with the background and written again,
 /// and the app's name after it is moved to keep its space from the date, as the device places it. A capture whose bar is
 /// not the time, the date and the name on a plain background, as on every screen of the app, is refused rather than
-/// painted over wrong.
+/// painted over wrong. The plain background ends at the first column after the name that departs from it in every row of
+/// the bar, the edge of the screen's next part such as a sidebar's: what lies past that edge is kept, and a date that
+/// would push the name past it is refused.
 func rewritingStatusBarDate(of capture: CGImage, as date: String, path: String) throws -> CGImage {
     let font = try statusBarFont()
     let context = try makeCanvas(width: capture.width, height: capture.height)
@@ -624,8 +628,21 @@ func rewritingStatusBarDate(of capture: CGImage, as date: String, path: String) 
     let oldDate = found[1]
     let name = (found[2].lowerBound - margin)..<(found[2].upperBound + margin)
 
-    // The plain colour of each row, from the date on: every pixel there that is not of the date or the name is close to it
-    let repainted = (oldDate.lowerBound - margin)..<searched
+    // The plain background ends where the screen's next part starts, such as the edge of the app's sidebar: at the first
+    // column after the name that departs from the colour between the date and the name in every row of the bar. A mark on
+    // the background departs in some rows only, and is refused below. Items are at least an item's gap apart, wider than
+    // both margins, so there are columns between the date and the name
+    let between = (oldDate.upperBound + margin)..<name.lowerBound
+    let colourBetween = rows.map { y in (0..<3).map { c in median(between.map { channel($0, y, c) }) } }
+    let end = (name.upperBound..<searched).first { x in
+        rows.indices.allSatisfy { row in
+            (0..<3).contains { abs(channel(x, rows[row], $0) - colourBetween[row][$0]) > StatusBar.tolerance }
+        }
+    } ?? searched
+
+    // The plain colour of each row, from the date to the end of the plain background: every pixel there that is not of
+    // the date or the name is close to it
+    let repainted = (oldDate.lowerBound - margin)..<end
     let clear = repainted.filter { x in
         !((oldDate.lowerBound - margin)..<(oldDate.upperBound + margin)).contains(x) && !name.contains(x)
     }
@@ -661,7 +678,7 @@ func rewritingStatusBarDate(of capture: CGImage, as date: String, path: String) 
     // rounds up to a whole pixel
     let width = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil)) * StatusBar.scale
     let nameStart = oldDate.lowerBound - StatusBar.originBeforeInk + Int(width.rounded(.up)) + StatusBar.nameAfterDate - margin
-    guard nameStart + name.count <= searched else {
+    guard nameStart + name.count <= end else {
         throw Failure("\(path): the date \"\(date)\" leaves no room for the app's name in the status bar")
     }
     for (row, y) in rows.enumerated() {
