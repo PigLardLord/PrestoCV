@@ -1,0 +1,215 @@
+import Foundation
+import Testing
+
+// MARK: - Post-Build Checks Script Tests
+
+/// `ci_scripts/ci_post_xcodebuild.sh` runs the checks that do not depend on each other side by side. These tests run a
+/// copy of it in a folder of its own, where every step is a stand-in that prints its name and fails when the test says so.
+@Suite("ci_post_xcodebuild.sh")
+struct PostBuildChecksScriptTests {
+
+    /// The steps of `build-for-testing`, in the order the script lists them (and prints their logs). LOGS is the script's
+    /// own folder for the logs.
+    static let steps = [
+        "ROOT/Tools/check-toolchain.sh",
+        "swift test --package-path ROOT/DiagnosticLogging",
+        "swift test --package-path ROOT/DiagnosticTrace",
+        "swift test --package-path ROOT/PrestoCVCore",
+        "swift test --package-path ROOT/CVPDFExporter",
+        "swift test --package-path ROOT/CVGeneratorAI",
+        "swift test --package-path ROOT/Tools/SourceChecks",
+        "ROOT/Tools/ArchitectureCheck/check.sh",
+        "ROOT/Tools/ArchitectureCheck/selftest.sh",
+        "ROOT/Tools/Release/check-archive-selftest.sh",
+        "ROOT/Tools/Release/store-screenshots-selftest.sh",
+        "ROOT/Tools/Release/compose-store-screenshots-selftest.sh",
+        "swift test --package-path ROOT/PrestoCVApp",
+        "xcodebuild build -project ROOT/PrestoCV.xcodeproj -scheme PrestoCV -destination generic/platform=macOS -derivedDataPath LOGS/mac-build CODE_SIGNING_ALLOWED=NO -quiet",
+        "swift build --package-path ROOT/CVPDFExporterExamples",
+    ]
+
+    @Test("With every step passing, every step runs and none is counted as failed")
+    func everyStepPasses() throws {
+        let run = try Self.run(action: "build-for-testing", failing: [])
+
+        #expect(run.status == 0, "failed: \(run.output)")
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 15 steps, 0 failed"))
+        #expect(!run.output.contains("ci_post_xcodebuild: FAILED"))
+    }
+
+    @Test("A failing step fails the script, is named, and is counted; the others still run", arguments: steps.indices)
+    func aFailingStepFailsTheScript(index: Int) throws {
+        let name = Self.steps[index]
+        let run = try Self.run(action: "build-for-testing", failing: [name])
+
+        #expect(run.status == 1, "exit \(run.status): \(run.output)")
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 15 steps, 1 failed"))
+        #expect(run.failedNames == [name])
+        for other in Self.steps where other != name { #expect(run.output.contains("ran: \(other)"), "\(other) did not run") }
+    }
+
+    @Test("Several failing steps are all counted")
+    func severalFailures() throws {
+        let failing = [Self.steps[0], Self.steps[7], Self.steps[13]]
+        let run = try Self.run(action: "build-for-testing", failing: failing)
+
+        #expect(run.status == 1)
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 15 steps, 3 failed"))
+        #expect(run.failedNames == failing)
+    }
+
+    @Test("The independent steps are running at the same time")
+    func stepsRunSideBySide() throws {
+        // The first six stand-ins wait until all six have started: a script that ran them one by one never gets there.
+        let run = try Self.run(action: "build-for-testing", failing: [], rendezvous: true)
+
+        #expect(run.status == 0, "the steps did not overlap: \(run.output)")
+    }
+
+    @Test("At most CI_POST_XCODEBUILD_JOBS steps run at a time, and every step still runs")
+    func limitedJobs() throws {
+        let run = try Self.run(action: "build-for-testing", failing: [], jobs: "2", pause: "0.2")
+
+        #expect(run.status == 0, Comment(rawValue: run.output))
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 15 steps, 0 failed"))
+        #expect(run.maxRunning == 2, "most at a time: \(run.maxRunning)")
+    }
+
+    @Test("The logs come out in the order of the steps, whichever step ends first")
+    func logsInStableOrder() throws {
+        let run = try Self.run(action: "build-for-testing", failing: [], slow: Self.steps[0])
+        let positions = Self.steps.map { run.output.range(of: "ran: \($0)")?.lowerBound }
+
+        #expect(positions.allSatisfy { $0 != nil })
+        let found = positions.compactMap { $0 }
+        #expect(found == found.sorted())
+    }
+
+    @Test("The architecture self-test runs after the check that builds the checker")
+    func selfTestFollowsTheCheck() throws {
+        let run = try Self.run(action: "build-for-testing", failing: [])
+
+        #expect(run.status == 0)
+        let check = run.started.firstIndex(of: "ROOT/Tools/ArchitectureCheck/check.sh")
+        let selfTest = run.started.firstIndex(of: "ROOT/Tools/ArchitectureCheck/selftest.sh")
+        #expect(check != nil && selfTest != nil && check! < selfTest!, "order: \(run.started)")
+    }
+
+    @Test("After an archive the one check runs, and a failure fails the script")
+    func archive() throws {
+        let passing = try Self.run(action: "archive", failing: [])
+        #expect(passing.status == 0)
+        #expect(passing.lines.contains("ci_post_xcodebuild: archive ran 1 steps, 0 failed"))
+
+        let failing = try Self.run(action: "archive", failing: ["ROOT/Tools/Release/check-archive.sh ARCHIVE"])
+        #expect(failing.status == 1)
+        #expect(failing.lines.contains("ci_post_xcodebuild: archive ran 1 steps, 1 failed"))
+    }
+
+    @Test("When xcodebuild failed there is nothing to check, and the script passes")
+    func xcodebuildFailed() throws {
+        let run = try Self.run(action: "build-for-testing", failing: Self.steps, xcodebuildExitCode: "65")
+
+        #expect(run.status == 0)
+        #expect(!run.output.contains("ran:"))
+    }
+
+    // MARK: Running the script
+
+    struct Run {
+        let status: Int32
+        let output: String
+        /// The names of the steps, in the order they started.
+        let started: [String]
+        /// The most steps that were running at the same time.
+        let maxRunning: Int
+
+        var lines: [String] { output.components(separatedBy: "\n") }
+        /// What the `ci_post_xcodebuild: FAILED:` lines name.
+        var failedNames: [String] {
+            let prefix = "ci_post_xcodebuild: FAILED: "
+            return lines.compactMap { $0.hasPrefix(prefix) ? String($0.dropFirst(prefix.count)) : nil }
+        }
+    }
+
+    /// The stand-in for every step: records its name (the folder written ROOT) in `started`, prints `ran: <name>`, and fails
+    /// when the name is a line of the `failing` file. With RENDEZVOUS it waits, for at most 20 s, until six have started; PAUSE
+    /// is the seconds it stays running; the step named in SLOW ends late. `events` has a line for each start and end.
+    static let standIn = """
+    #!/bin/bash
+    case "$(basename "$0")" in swift|xcodebuild) name="$(basename "$0") $*" ;; *) name="$0 $*" ;; esac
+    name="${name//$FOLDER/ROOT}"; name="${name% }"
+    name="$(echo "$name" | sed -E 's#ROOT/tmp\\.[A-Za-z0-9]+#LOGS#')"
+    echo "$name" >> "$FOLDER/started"
+    echo start >> "$FOLDER/events"
+    if [ -n "${RENDEZVOUS:-}" ]; then
+      while [ "$(wc -l < "$FOLDER/started")" -lt 6 ] && [ "$SECONDS" -lt 20 ]; do sleep 0.05; done
+      [ "$(wc -l < "$FOLDER/started")" -ge 6 ] || { echo "no overlap"; exit 99; }
+    fi
+    if [ -n "${PAUSE:-}" ]; then sleep "$PAUSE"; fi
+    if [ "$name" = "${SLOW:-}" ]; then sleep 0.5; fi
+    echo "ran: $name"
+    echo end >> "$FOLDER/events"
+    ! grep -qxF "$name" "$FOLDER/failing"
+    """
+
+    static func run(
+        action: String,
+        failing: [String],
+        rendezvous: Bool = false,
+        slow: String = "",
+        jobs: String = "",
+        pause: String = "",
+        xcodebuildExitCode: String = "0"
+    ) throws -> Run {
+        let fileManager = FileManager.default
+        let folder = fileManager.temporaryDirectory.appendingPathComponent("post-build-\(UUID().uuidString)")
+        defer { try? fileManager.removeItem(at: folder) }
+        for directory in ["ci_scripts", "Tools/ArchitectureCheck", "Tools/Release", "bin"] {
+            try fileManager.createDirectory(at: folder.appendingPathComponent(directory), withIntermediateDirectories: true)
+        }
+        let script = folder.appendingPathComponent("ci_scripts/ci_post_xcodebuild.sh")
+        try fileManager.copyItem(at: Repository.root.appendingPathComponent("ci_scripts/ci_post_xcodebuild.sh"), to: script)
+
+        for stub in ["bin/swift", "bin/xcodebuild", "Tools/check-toolchain.sh", "Tools/Release/store-screenshots-selftest.sh",
+                     "Tools/Release/compose-store-screenshots-selftest.sh", "Tools/ArchitectureCheck/check.sh", "Tools/ArchitectureCheck/selftest.sh",
+                     "Tools/Release/check-archive-selftest.sh", "Tools/Release/check-archive.sh"] {
+            let url = folder.appendingPathComponent(stub)
+            try standIn.write(to: url, atomically: true, encoding: .utf8)
+            try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        }
+        try (failing.joined(separator: "\n") + "\n").write(to: folder.appendingPathComponent("failing"), atomically: true, encoding: .utf8)
+        try "".write(to: folder.appendingPathComponent("started"), atomically: true, encoding: .utf8)
+
+        var environment = [
+            "PATH": "\(folder.appendingPathComponent("bin").path):/usr/bin:/bin", "LC_ALL": "C", "FOLDER": folder.path,
+            "TMPDIR": folder.path, "CI_XCODEBUILD_ACTION": action, "CI_XCODEBUILD_EXIT_CODE": xcodebuildExitCode,
+            "CI_ARCHIVE_PATH": "ARCHIVE",
+        ]
+        if rendezvous { environment["RENDEZVOUS"] = "1" }
+        if !jobs.isEmpty { environment["CI_POST_XCODEBUILD_JOBS"] = jobs }
+        if !pause.isEmpty { environment["PAUSE"] = pause }
+        if !slow.isEmpty { environment["SLOW"] = slow }
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["bash", script.path]
+        process.environment = environment
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = output
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        let started = (try? String(contentsOf: folder.appendingPathComponent("started"), encoding: .utf8))?
+            .components(separatedBy: "\n").filter { !$0.isEmpty } ?? []
+        let text = String(decoding: data, as: UTF8.self).replacingOccurrences(of: folder.path, with: "ROOT")
+            .replacingOccurrences(of: #"ROOT/tmp\.[A-Za-z0-9]+"#, with: "LOGS", options: .regularExpression)
+        var running = 0, most = 0
+        for event in ((try? String(contentsOf: folder.appendingPathComponent("events"), encoding: .utf8)) ?? "").split(separator: "\n") {
+            running += event == "start" ? 1 : -1
+            most = max(most, running)
+        }
+        return Run(status: process.terminationStatus, output: text, started: started, maxRunning: most)
+    }
+}
