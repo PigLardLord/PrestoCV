@@ -69,7 +69,8 @@
   "CVEditing.autosaveWriter(startingFrom:)": "Makes the writer object; the saving itself is async.",
   "LookOptionsProviding.options()": "Returns the catalog's look options held in memory.",
   "LookOptionsProviding.changes()": "Returns the stream at once; the options arrive through it.",
-  "LookOptionsProviding.retry()": "Starts the check again in the background; nothing waits for it."
+  "LookOptionsProviding.retry()": "Starts the check again in the background; nothing waits for it.",
+  "TipSelling.watched(_:)": "Starts watching the tapped window for its closing; nothing is read or written, and its time does not grow with the person's data."
  },
  "longWorkCalls": [
   "Data(contentsOf:)", "Data(contentsOfFile:)", "String(contentsOf:)", "String(contentsOfFile:)",
@@ -779,7 +780,8 @@
    "allowedImports": [
     "PrestoCVApplication",
     "PrestoCVDomain",
-    "Foundation"
+    "Foundation",
+    "Synchronization"
    ],
    "rules": [
     "R1",
@@ -1013,6 +1015,8 @@
     "PrestoCVWorkflowPorts",
     "DiagnosticLogging",
     "StoreKit",
+    "UIKit",
+    "AppKit",
     "Foundation",
     "Synchronization"
    ],
@@ -1039,7 +1043,9 @@
     "PrestoCVTipsStoreKit",
     "PrestoCVWorkflowPorts",
     "DiagnosticLogging",
-    "StoreKit"
+    "PrestoCVPresentation",
+    "StoreKit",
+    "AppKit"
    ],
    "rules": []
   },
