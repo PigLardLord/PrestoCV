@@ -206,8 +206,9 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         XCTFail("\(element) comes to rest within \(Int(timeout)) seconds")
     }
 
-    /// Waits until the page inside `points` is drawn: two captures of it half a second apart hold the ink of its text,
-    /// and are the same (`ScreenPart.isDrawnPage`). Says whether it was within `timeout` seconds.
+    /// Waits until the page inside `points` is drawn: two captures of it half a second apart hold the ink of its text
+    /// in each quarter from its top to its bottom, and are the same (`ScreenPart.isDrawnPage`). Says whether it was
+    /// within `timeout` seconds.
     @MainActor
     private func waitUntilDrawn(_ points: CGRect, of app: XCUIApplication, timeout: TimeInterval) -> Bool {
         var last = ScreenPart.onScreen(points, of: app)

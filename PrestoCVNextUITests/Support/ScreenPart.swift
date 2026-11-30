@@ -3,17 +3,23 @@ import XCTest
 
 /// A part of a screenshot in gray levels, to tell whether a page is drawn. PDFKit lays a PDF's pages out at once but
 /// draws them a moment later on its own queues, and says nothing once it has drawn them: a screenshot that needs the
-/// drawn page reads the pixels. A drawn page holds ink, the dark pixels of its text, and stands still: two captures of
-/// it are the same. A page laid out and not drawn yet is light all over, on the screenshots' light appearance.
+/// drawn page reads the pixels. A drawn page holds ink, the dark pixels of its text, from its top to its bottom, and
+/// stands still: two captures of it are the same. A page laid out and not drawn yet is light all over, on the
+/// screenshots' light appearance, and a page drawn in part is light where it is not drawn yet.
 struct ScreenPart: Equatable {
     /// One gray level a pixel, row by row from the top.
     let levels: [UInt8]
     /// The pixels of a row.
     let width: Int
 
-    /// The share of the pixels that a page with text has at the very least: the first page of a CV on the export sheet
-    /// holds about 2 % of dark pixels (2.0 % to 2.4 % on the store's captures), a page laid out and not drawn yet none,
-    /// and the least is a quarter of that 2 %.
+    /// The bands of rows of equal height, from the top, that a drawn page holds ink in each of: each quarter of a CV's
+    /// first page holds text. A page drawn in part that stands still for longer than the time between two captures
+    /// holds none in a band it has not drawn yet. Columns are no such band: the right of a CV's page is often empty.
+    static let bands = 4
+
+    /// The share of the pixels that each band of a page with text has at the very least: each quarter of the first page
+    /// of a CV on the export sheet holds 1.2 % to 6.2 % of dark pixels on the store's captures, a page laid out and not
+    /// drawn yet none, and the least is under half the lowest.
     static let leastInk = 0.005
 
     /// The whole pixels of `image` inside `pixels`, a rectangle of the image's pixels from its top left corner; nil
@@ -51,12 +57,26 @@ struct ScreenPart: Equatable {
     }
 
     /// The share of its pixels darker than mid gray.
-    var ink: Double { Double(levels.count { $0 < 128 }) / Double(levels.count) }
+    var ink: Double { Self.ink(of: levels[...]) }
 
-    /// Whether `first` and `second`, two captures of a page in that order, show it drawn: with ink, and the same on
-    /// both, so PDFKit had nothing left to draw between them.
+    /// The ink of each of its `bands`, from the top; none in a band with no row, on a part less than `bands` rows high.
+    var inkOfBands: [Double] {
+        let height = levels.count / width
+        return (0 ..< Self.bands).map { band in
+            let rows = (band * height / Self.bands) ..< ((band + 1) * height / Self.bands)
+            return rows.isEmpty ? 0 : Self.ink(of: levels[(rows.lowerBound * width) ..< (rows.upperBound * width)])
+        }
+    }
+
+    /// Whether `first` and `second`, two captures of a page in that order, show it drawn: with ink in each of its
+    /// `bands`, from its top to its bottom, and the same on both, so PDFKit had nothing left to draw between them.
     static func isDrawnPage(_ first: ScreenPart, then second: ScreenPart) -> Bool {
-        first == second && first.ink >= leastInk
+        first == second && first.inkOfBands.allSatisfy { $0 >= leastInk }
+    }
+
+    /// The share of `levels` darker than mid gray; `levels` holds at least one.
+    private static func ink(of levels: ArraySlice<UInt8>) -> Double {
+        Double(levels.count { $0 < 128 }) / Double(levels.count)
     }
 
     /// The part of the screen inside `points` now, in the points of `app`'s frame; nil when it lies off the screen.

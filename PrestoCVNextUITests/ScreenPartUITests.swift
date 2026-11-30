@@ -4,7 +4,8 @@ import XCTest
 /// The check that the store screenshot of the export sheet makes before it is taken (#408): the page of the preview
 /// must be drawn, not only laid out. PDFKit lays the pages out at once and draws them a moment later, so these tests
 /// stand for a drawing that comes late with made-up screens, with no app: a page laid out and still empty, a page
-/// drawing between two captures, a drawn page; and where the page's text lies against the corner button and the bar.
+/// drawing between two captures, a page drawn in part that stands still, a drawn page; and where the page's text lies
+/// against the corner button and the bar.
 final class ScreenPartUITests: RuntimeIssueFailingTestCase {
 
     /// The screen of the made-up captures, in pixels, and the page on it, as on an iPhone at three pixels a point.
@@ -33,7 +34,19 @@ final class ScreenPartUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(ScreenPart.isDrawnPage(some, then: all), "A page that gained lines is still drawing")
     }
 
-    /// A drawn page holds the ink of its text, the same on both captures: the screenshot is taken.
+    /// PDFKit can draw a part of the page, then stop for longer than the half second between two captures before it
+    /// draws the rest: both captures show the same lines at the top, with ink, and the rest of the page empty.
+    @MainActor
+    func testAPageDrawnInPartThatStandsStillKeepsTheScreenshotWaiting() throws {
+        let top = try XCTUnwrap(ScreenPart(of: capture(textLines: 8), in: page), "The page is on the capture")
+        let again = try XCTUnwrap(ScreenPart(of: capture(textLines: 8), in: page), "The page is on the capture")
+        XCTAssertGreaterThanOrEqual(top.ink, ScreenPart.leastInk, "The part drawn holds ink")
+        XCTAssertEqual(top.inkOfBands.last, 0, "The page's lowest quarter is not drawn")
+        XCTAssertFalse(ScreenPart.isDrawnPage(top, then: again), "A page drawn at its top only is still drawing")
+    }
+
+    /// A drawn page holds the ink of its text from its top to its bottom, the same on both captures: the screenshot is
+    /// taken.
     @MainActor
     func testADrawnPageLetsTheScreenshotBeTaken() throws {
         let drawn = try XCTUnwrap(ScreenPart(of: capture(textLines: 30), in: page), "The page is on the capture")
