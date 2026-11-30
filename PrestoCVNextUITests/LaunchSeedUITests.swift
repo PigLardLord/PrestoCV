@@ -47,11 +47,48 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
     // MARK: Through the editor
 
     /// One launch for each person, with that CV alone: its editor reads, from every section it shows, a value of the CV's
-    /// own data. A section the app dropped or read differently fails on a value, not on a count.
+    /// own data. A section the app dropped or read differently fails on a value, not on a count. Each person has a test of
+    /// their own: a launch takes about two minutes, and the six launches in one test ran past a test's ten-minute allowance.
     @MainActor
-    func testTheEditorShowsEverySectionOfEveryCV() throws {
+    func testTheEditorShowsEverySectionOfTheEnglishCV() throws {
+        try checkEditor(of: ScreenshotLanguage.english.cv(saved: .now))
+    }
+
+    @MainActor
+    func testTheEditorShowsEverySectionOfTheGermanCV() throws {
+        try checkEditor(of: ScreenshotLanguage.german.cv(saved: .now))
+    }
+
+    @MainActor
+    func testTheEditorShowsEverySectionOfTheItalianCV() throws {
+        try checkEditor(of: ScreenshotLanguage.italian.cv(saved: .now))
+    }
+
+    @MainActor
+    func testTheEditorShowsEverySectionOfTheSpanishCV() throws {
+        try checkEditor(of: ScreenshotLanguage.spanish.cv(saved: .now))
+    }
+
+    @MainActor
+    func testTheEditorShowsEverySectionOfTheFrenchCV() throws {
+        try checkEditor(of: ScreenshotLanguage.french.cv(saved: .now))
+    }
+
+    @MainActor
+    func testTheEditorShowsEverySectionOfThePortugueseCV() throws {
+        try checkEditor(of: ScreenshotLanguage.portuguese.cv(saved: .now))
+    }
+
+    /// Each screenshot language has its own test of the editor above, so that a language added later is checked too.
+    @MainActor
+    func testEveryLanguageHasItsTestOfTheEditor() {
+        // A test's name holds its class and method, as "-[LaunchSeedUITests testX]": the method is its last word.
+        let methods = Self.defaultTestSuite.tests.compactMap { test in
+            test.name.split(whereSeparator: { " .[]()-".contains($0) }).last.map(String.init)
+        }
         for language in ScreenshotLanguage.allCases {
-            try checkEditor(of: language.cv(saved: .now))
+            let method = "testTheEditorShowsEverySectionOfThe\(String(describing: language).capitalized)CV"
+            XCTAssertTrue(methods.contains(method), "\(method) checks the CV of \(language), among \(methods)")
         }
     }
 
