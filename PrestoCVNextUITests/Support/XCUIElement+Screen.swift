@@ -102,8 +102,9 @@ extension XCUIApplication {
     /// The part of `area` where a tap lands on what lies in it: below the bar at its top, and above the keyboard and
     /// the Done button over the keyboard. XCTest's `isHittable` sees neither: on an iPhone with the keyboard up, a field
     /// whose middle lay under the Done button's strip read hittable, and a tap on it gave it no focus. With the keyboard
-    /// up, the form's own frame ends at the bottom of that button, so the room ends at the button's top. Null where no
-    /// room is left.
+    /// up, the form's own frame ends at the bottom of that button, so the room ends at the button's top. With the
+    /// keyboard down, the button stays in XCUITest's tree, folded away out of reach of a tap (`aboveTheKeyboard`), and
+    /// takes no room. Null where no room is left.
     @MainActor
     func tapRoom(in area: XCUIElement) -> CGRect {
         let window = windows.firstMatch.frame
@@ -124,7 +125,7 @@ extension XCUIApplication {
             bottom = min(bottom, keyboard.frame.minY)
         }
         let done = buttons.matching(identifier: "keyboard.done").firstMatch
-        if done.exists, done.frame.midY > whole.midY {
+        if done.exists, done.isHittable, done.frame.midY > whole.midY {
             bottom = min(bottom, done.frame.minY)
         }
         guard bottom > top else { return .null }
