@@ -35,11 +35,11 @@ private enum VoiceOverTree {
         let root = ProcessInfo.processInfo.environment["IPHONE_SIMULATOR_ROOT"] ?? ""
         let library = try #require(dlopen(root + "/usr/lib/libAccessibility.dylib", RTLD_NOW), "The library opens")
         let turn = try #require(dlsym(library, "_AXSApplicationAccessibilitySetEnabled"), "The library turns it on")
+        // Without knowing how it was, the setting could not be put back: the test stops before changing it
+        let isOn = try #require(dlsym(library, "_AXSApplicationAccessibilityEnabled"), "The library tells if it is on")
         typealias IsOn = @convention(c) () -> Bool
         typealias Turn = @convention(c) (Bool) -> Void
-        // Where the library does not say, it was off: no other test turns it on
-        let wasOn = dlsym(library, "_AXSApplicationAccessibilityEnabled").map { unsafeBitCast($0, to: IsOn.self)() }
-            ?? false
+        let wasOn = unsafeBitCast(isOn, to: IsOn.self)()
         let setOn = unsafeBitCast(turn, to: Turn.self)
         setOn(true)
         return { setOn(wasOn) }
@@ -101,7 +101,12 @@ struct AboveTheKeyboardTests {
         #expect(done(in: whileShown) == 1, "While shown, VoiceOver reaches one Done button: \(whileShown)")
 
         shown.value = false
-        let whileFolded = try await walk(host.view) { done(in: $0) == 0 && $0.contains(ViewWithTheBar.text) }
+        let folded: ([String]) -> Bool = { done(in: $0) == 0 && $0.contains(ViewWithTheBar.text) }
+        var whileFolded = try await walk(host.view, until: folded)
+        if folded(whileFolded) {
+            // Once the bar has folded, the button must stay out of reach, not only leave the tree for a moment
+            whileFolded = try await watch(host.view, while: folded)
+        }
         #expect(done(in: whileFolded) == 0, "Folded, VoiceOver does not reach Done: \(whileFolded)")
         #expect(whileFolded.contains(ViewWithTheBar.text), "Folded, the tree is still there: \(whileFolded)")
 
@@ -118,6 +123,18 @@ struct AboveTheKeyboardTests {
         var names = VoiceOverTree.names(under: view)
         for _ in 0..<200 {
             if holds(names) { break }
+            try await Task.sleep(for: .milliseconds(25))
+            names = VoiceOverTree.names(under: view)
+        }
+        return names
+    }
+
+    /// Walks the tree for one second, as long as `holds` stays true of it: gives back the first walk where it is no
+    /// longer true, or the last one.
+    private func watch(_ view: UIView, while holds: ([String]) -> Bool) async throws -> [String] {
+        var names = VoiceOverTree.names(under: view)
+        for _ in 0..<40 {
+            guard holds(names) else { break }
             try await Task.sleep(for: .milliseconds(25))
             names = VoiceOverTree.names(under: view)
         }
