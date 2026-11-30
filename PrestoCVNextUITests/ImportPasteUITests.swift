@@ -198,11 +198,12 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         }
         focusBox(in: app, way)
         let done = app.buttons["keyboard.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 30), "Done, \(way)")
+        XCTAssertTrue(done.waitUntilInReach(), "Done, \(way)")
         XCTAssertTrue(done.canBeTapped(in: app), "Done, \(way)")
         XCTAssertGreaterThan(done.frame.height, 43.99, "Done, \(way)")
         done.tap()
-        XCTAssertTrue(done.waitForNonExistence(timeout: 30), "Done, \(way)")
+        // The folded button stays in XCUITest's tree (`aboveTheKeyboard`), out of reach of a tap
+        XCTAssertTrue(done.waitUntilOutOfReach(), "Done, \(way)")
     }
 
     /// The box is named for VoiceOver, the placeholder is for the eye only, and VoiceOver reads the screen in the order
