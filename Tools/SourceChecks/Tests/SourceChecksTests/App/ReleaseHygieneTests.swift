@@ -344,6 +344,19 @@ struct ReleaseHygieneTests {
         #expect(offenders.isEmpty, "The fixture that opens a file outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
     }
 
+    /// A store screenshot test puts a text on the clipboard as the app's own copy; no Release build may put on the
+    /// clipboard what the person did not copy.
+    @Test("The fixture that puts a text on the clipboard is read only by Debug builds")
+    func theFixtureThatFillsTheClipboardIsReadOnlyInDebugBuilds() {
+        let names = ["pasteboardArgument", "pasteboardText", "PasteboardFixture", "pasteboardFixture"]
+        let reads = Self.shippedLines().filter { line in names.contains { line.code.contains($0) } }
+
+        let offenders = reads.filter { !$0.isDebugOnly }
+
+        #expect(!reads.isEmpty, "The scan no longer finds the code that reads the fixture: update it with the code")
+        #expect(offenders.isEmpty, "The clipboard fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+    }
+
     /// UI tests that are not about the designs accept the bundled designs without rendering them; no Release build may
     /// install a design that no render checked.
     @Test("The fixture that accepts the bundled designs without rendering them is read only by Debug builds")

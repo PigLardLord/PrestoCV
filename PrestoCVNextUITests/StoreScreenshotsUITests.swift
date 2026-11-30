@@ -45,7 +45,7 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
     private func captureTheListTheWaysToStartAndTheImport(
         of language: ScreenshotLanguage, with cvs: [SeedCV], texts: AppStrings
     ) throws {
-        let app = try launch(language, with: cvs)
+        let app = try launch(language, with: cvs, clipboard: language.pastedCV)
         defer { app.terminate() }
 
         let rows = app.descendants(matching: .any).matching(identifier: "shell.row")
@@ -87,7 +87,8 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(box.waitForExistence(timeout: 30), "The import opens")
         let boxTitle = try texts.text("import.text.title")
         XCTAssertTrue(box.label.isSameText(as: boxTitle), "The box is \"\(boxTitle)\": \(box.label)")
-        UIPasteboard.general.string = language.pastedCV
+        // The app put the CV on the clipboard itself at launch, as its own copy: a text the test put there would be
+        // another app's, and the system would show a notice of that paste over the screenshot
         let paste = app.buttons["import.paste"]
         XCTAssertTrue(paste.waitForExistence(timeout: 30), "The import offers the system's paste button")
         paste.tap()
@@ -110,7 +111,7 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
     private func captureTheEditorAndTheExport(
         of language: ScreenshotLanguage, with cvs: [SeedCV], texts: AppStrings
     ) throws {
-        let app = try launch(language, with: cvs)
+        let app = try launch(language, with: cvs, clipboard: nil)
         defer { app.terminate() }
 
         let complete = cvs[0]
@@ -151,15 +152,19 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
     // MARK: Launching
 
     /// Starts the app in the language, on a store of its own holding `cvs`, as the App Store build runs it: with the
-    /// distribution of a store build, and with the system's share sheet.
+    /// distribution of a store build, and with the system's share sheet. With `clipboard`, the app puts that text on
+    /// the clipboard as its own copy once it shows.
     @MainActor
-    private func launch(_ language: ScreenshotLanguage, with cvs: [SeedCV]) throws -> XCUIApplication {
+    private func launch(
+        _ language: ScreenshotLanguage, with cvs: [SeedCV], clipboard: String?
+    ) throws -> XCUIApplication {
         let seed = try LaunchSeed.arguments(cvs)
+        let copied = clipboard.map { ["-PrestoCVNextPasteboard", Data($0.utf8).base64EncodedString()] } ?? []
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(\(language.code))", "-AppleLocale", language.region,
             "-PrestoCVNextDistribution", "production", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
-        ] + seed
+        ] + seed + copied
         app.launch()
         return app
     }

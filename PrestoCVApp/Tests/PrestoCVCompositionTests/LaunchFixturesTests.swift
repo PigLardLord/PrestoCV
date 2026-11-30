@@ -292,6 +292,37 @@ struct LaunchFixturesTests {
         }
     }
 
+    @Test("The text to put on the clipboard is read from base 64, and needs no folder: it writes no file")
+    func pasteboard() throws {
+        let text = "Ada Lovelace\nAnalyst at Example Engines"
+        let fixtures = try LaunchFixtures.parse(
+            [Self.program, "-PrestoCVNextPasteboard", Data(text.utf8).base64EncodedString()]
+        )
+
+        #expect(fixtures.pasteboardText == text)
+        #expect(fixtures.storage == .device)
+        #expect(fixtures.unknownArguments.isEmpty)
+        #expect(fixtures.pasteboardFixture()?.text == text)
+        let plain = try LaunchFixtures.parse([Self.program])
+        #expect(plain.pasteboardText == nil)
+        #expect(plain.pasteboardFixture() == nil)
+    }
+
+    @Test("A text for the clipboard that is not base 64, not UTF-8, empty or missing is a failure of the launch",
+          arguments: ["%%%", Data([0xFF, 0xFE]).base64EncodedString(), ""])
+    func unreadablePasteboard(_ value: String) {
+        #expect(throws: LaunchFixtures.Failure.unreadablePasteboard) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextPasteboard", value])
+        }
+    }
+
+    @Test("The argument of the clipboard without its text is a failure of the launch")
+    func pasteboardWithoutText() {
+        #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextPasteboard")) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextPasteboard"])
+        }
+    }
+
     @Test("The trace runs argument is read, and it needs a folder of the fixture: never the device's own")
     func traceRuns() throws {
         #expect(try LaunchFixtures.parse([Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextTraceRuns"]).storesTraceRuns)
@@ -614,6 +645,7 @@ struct LaunchFixturesTests {
         #expect(composition.legacyImport == .ran(LegacyImportReport()), "The fixture folder has no legacy store: a run with nothing")
         #expect(!composition.sharesWithStandIn, "Only the argument opens the stand-in of the share sheet")
         #expect(composition.openedFile == nil, "Only the argument hands a window a PDF")
+        #expect(composition.pasteboardFixture == nil, "Only the argument puts a text on the clipboard")
     }
 
     @MainActor
@@ -685,6 +717,27 @@ struct LaunchFixturesTests {
         }
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         #expect(composition.openedFile?.file == resources.appendingPathComponent("linkedin.pdf"))
+    }
+
+    @MainActor
+    @Test("A launch with the argument of the clipboard gives a composition that puts that text on it", .printsForReal)
+    func launchPutsATextOnTheClipboard() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let text = "Ada Lovelace\nAnalyst at Example Engines"
+        let copied = ["-PrestoCVNextPasteboard", Data(text.utf8).base64EncodedString()]
+
+        let state = await Composition.launch(
+            arguments: try Self.arguments(storage: name) + copied, settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime()
+        )
+
+        guard case .ready(let composition) = state else {
+            Issue.record("expected ready, got \(state)")
+            return
+        }
+        #expect(composition.pasteboardFixture?.text == text)
     }
 }
 #endif
