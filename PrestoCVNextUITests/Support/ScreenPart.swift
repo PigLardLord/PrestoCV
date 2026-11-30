@@ -70,6 +70,13 @@ struct ScreenPart: Equatable {
 
     /// Whether `first` and `second`, two captures of a page in that order, show it drawn: with ink in each of its
     /// `bands`, from its top to its bottom, and the same on both, so PDFKit had nothing left to draw between them.
+    ///
+    /// Its limit: it catches a page laid out and still empty, and a page drawn at its top only, that stand still
+    /// between the captures. It lets through a page with ink in each of its quarters and some lines still missing, as
+    /// its last lines, and a page drawn on its left side only. On the made-up page of `ScreenPartUITests`, with its
+    /// 30 lines, 26 of them from the top pass. PDFKit says nothing once it has drawn a page, so nothing surer than its
+    /// pixels tells. A screenshot of such a page is caught only by looking at the set before uploading it (the contact
+    /// sheets of `docs/release/store-listing.md`).
     static func isDrawnPage(_ first: ScreenPart, then second: ScreenPart) -> Bool {
         first == second && first.inkOfBands.allSatisfy { $0 >= leastInk }
     }
