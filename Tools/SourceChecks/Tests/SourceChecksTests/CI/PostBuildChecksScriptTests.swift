@@ -75,6 +75,15 @@ struct PostBuildChecksScriptTests {
         #expect(run.maxRunning == 2, "most at a time: \(run.maxRunning)")
     }
 
+    @Test("A limit that is not a whole number of 1 or more is refused before any step runs", arguments: ["0", "-1", "abc", "2x", "1.5", "08"])
+    func invalidLimit(limit: String) throws {
+        let run = try Self.run(action: "build-for-testing", failing: [], jobs: limit)
+
+        #expect(run.status == 2, "exit \(run.status): \(run.output)")
+        #expect(run.output.contains("CI_POST_XCODEBUILD_JOBS is '\(limit)'"))
+        #expect(run.started.isEmpty)
+    }
+
     @Test("The logs come out in the order of the steps, whichever step ends first")
     func logsInStableOrder() throws {
         let run = try Self.run(action: "build-for-testing", failing: [], slow: Self.steps[0])
