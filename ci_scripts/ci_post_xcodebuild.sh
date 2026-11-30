@@ -30,8 +30,8 @@ if [ "${CI_XCODEBUILD_EXIT_CODE:-0}" != 0 ]; then
 fi
 
 case "$max_jobs" in
-  ""|*[!0-9]*|0*)
-    echo "ci_post_xcodebuild: error: CI_POST_XCODEBUILD_JOBS is '$max_jobs', and it must be a whole number of 1 or more" >&2
+  ""|*[!0-9]*|0*|????*)
+    echo "ci_post_xcodebuild: error: CI_POST_XCODEBUILD_JOBS is '$max_jobs', and it must be a whole number from 1 to 999" >&2
     exit 2
     ;;
 esac

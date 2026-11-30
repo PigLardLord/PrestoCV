@@ -75,7 +75,7 @@ struct PostBuildChecksScriptTests {
         #expect(run.maxRunning == 2, "most at a time: \(run.maxRunning)")
     }
 
-    @Test("A limit that is not a whole number of 1 or more is refused before any step runs", arguments: ["0", "-1", "abc", "2x", "1.5", "08"])
+    @Test("A limit that is not a whole number from 1 to 999 is refused before any step runs", arguments: ["0", "-1", "abc", "2x", "1.5", "08", "1000", "999999999999999999999999999999999999"])
     func invalidLimit(limit: String) throws {
         let run = try Self.run(action: "build-for-testing", failing: [], jobs: limit)
 
