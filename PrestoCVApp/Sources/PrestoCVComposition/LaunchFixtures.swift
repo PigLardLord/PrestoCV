@@ -447,6 +447,10 @@ struct GivenTips: TipsListening {
 
     var canPay: Bool { given != .notAllowed }
 
+    /// Nothing to watch: the purchase's answer is given, wherever the window is.
+    @MainActor
+    func watched(_ window: TipWindow) -> TipWindow { window }
+
     func offers() async throws(TipFailure) -> [TipOffer] {
         switch given {
         case .offers, .notAllowed, .cancelled, .pending, .purchaseFailed:
@@ -459,7 +463,7 @@ struct GivenTips: TipsListening {
 
     /// The offers' answer buys: a tip goes through. A device that may not pay, or a store that cannot be reached, refuses
     /// the purchase as it refused the offers.
-    func purchase(_ size: TipSize) async throws(TipFailure) -> TipPurchase {
+    func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase {
         switch given {
         case .offers: .completed
         case .cancelled: .cancelled

@@ -1,6 +1,10 @@
 import Observation
 import PrestoCVWorkflowPorts
 
+/// The window where the person tapped a tip, which a view hands to the model and the model hands on without reading it. The
+/// port owns the type; the screens name it through here, as they may import no port (R5).
+public typealias TipWindow = PrestoCVWorkflowPorts.TipWindow
+
 /// The tip jar screen (ADR 0040): whether the offers are being read, are there, or cannot be shown, as codes the view
 /// words (R13).
 @MainActor
@@ -33,15 +37,27 @@ public final class TipJarViewModel {
         await read(number)
     }
 
-    /// Buys the tip of this size through the store's sheet and shows what became of it. A tap while a purchase runs buys
-    /// nothing: only one purchase runs at a time. The person chose from the offers on screen, so a read started before
-    /// the tap cannot replace them, nor hide what became of the purchase; a read started while it runs still can.
-    public func buy(_ size: TipRow.Size) async {
-        if case .buying = attempt { return }
+    /// Buys the tip of this size through the store's sheet, which opens in the window where the person tapped, and shows
+    /// what became of it. Called at the tap: the purchase starts at once, and the returned task ends with it. A tap while
+    /// a purchase runs buys nothing and returns nil: only one purchase runs at a time. The person chose from the offers on
+    /// screen, so a read started before the tap cannot replace them, nor hide what became of the purchase; a read started
+    /// while it runs still can.
+    ///
+    /// `window` reads the window from the view, and only for a tap that starts a purchase; the port then starts its watch
+    /// (`TipSelling.watched(_:)`), on a Mac the watch of the window's closing, before the purchase task is created. The
+    /// watch belongs to the purchase and ends with it: a refused tap starts none, and a view that goes away ends none.
+    @discardableResult
+    public func buy(_ size: TipRow.Size, in window: () -> TipWindow) -> Task<Void, Never>? {
+        if case .buying = attempt { return nil }
+        let tapped = selling.watched(window())
         startRead()
         attempt = .buying(size)
+        return Task { await purchase(size, in: tapped) }
+    }
+
+    private func purchase(_ size: TipRow.Size, in window: TipWindow) async {
         do throws(TipFailure) {
-            switch try await selling.purchase(TipSize(size)) {
+            switch try await selling.purchase(TipSize(size), in: window) {
             case .completed: attempt = .thanked
             case .cancelled: attempt = .idle
             case .pending: attempt = .pending
