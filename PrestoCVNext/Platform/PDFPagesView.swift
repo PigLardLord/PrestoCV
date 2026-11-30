@@ -19,7 +19,7 @@ final class PDFPagesView: PDFView {
     /// The fit of the last layout with a document, nil before it.
     private var fittedScale: CGFloat?
 
-    /// The PDF to show once the update under way is done, with whom to tell once it is on screen; nil when none waits.
+    /// The PDF to show once the update under way is done, with whom to tell once it is laid out; nil when none waits.
     private var waiting: (pdf: Data, whenShown: (@MainActor () -> Void)?)?
 
     /// Whom to tell once the shown document stands at the fit, nil when nobody waits for it.
@@ -56,7 +56,8 @@ final class PDFPagesView: PDFView {
     }
 
     /// Shows a PDF once the update under way is done; of several given meanwhile, the last. `whenShown` is told once
-    /// that PDF's pages are on screen at the fit; a PDF that another takes the place of is never said to be shown.
+    /// that PDF's pages are laid out at the fit; a PDF that another takes the place of is never said to be shown.
+    /// PDFKit draws the laid-out pages a moment later, on its own queues, and says nothing when it has.
     ///
     /// A new document takes PDFKit's old pages out of the window, and one of them may hold the focus. Given up inside
     /// SwiftUI's update, the focus makes SwiftUI read its graph again in the middle of that update, and the update never
@@ -185,13 +186,13 @@ final class PDFPagesView: PDFView {
 /// A PDF's pages in SwiftUI (`PDFPagesView`). The document is read again only when `id` changes, so that a redraw keeps
 /// the person's zoom and scroll; each one, the first too, is opened off the main actor and shown once SwiftUI's update
 /// is done (`showAfterTheUpdate`), and `shown` is then told its id: until then the view shows no page, or the pages of
-/// the document before.
+/// the document before. PDFKit draws the pages a moment after `shown` is told, and says nothing when it has.
 #if os(iOS)
 struct PDFPages<ID: Hashable>: UIViewRepresentable {
     let pdf: Data
     let id: ID
     let isForTheEyeOnly: Bool
-    /// Told the id of each PDF whose pages are on screen at the fit, once for each; nil when nobody waits for it.
+    /// Told the id of each PDF once its pages are laid out at the fit, once for each; nil when nobody waits for it.
     let shown: (@MainActor (ID) -> Void)?
 
     func makeCoordinator() -> ShownDocument<ID> { ShownDocument() }
@@ -205,7 +206,7 @@ struct PDFPages<ID: Hashable>: NSViewRepresentable {
     let pdf: Data
     let id: ID
     let isForTheEyeOnly: Bool
-    /// Told the id of each PDF whose pages are on screen at the fit, once for each; nil when nobody waits for it.
+    /// Told the id of each PDF once its pages are laid out at the fit, once for each; nil when nobody waits for it.
     let shown: (@MainActor (ID) -> Void)?
 
     func makeCoordinator() -> ShownDocument<ID> { ShownDocument() }

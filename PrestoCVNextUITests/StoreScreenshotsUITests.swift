@@ -9,7 +9,7 @@ import XCTest
 /// It is in no test plan that CI runs: `Tools/Release/store-screenshots.sh` runs it through the `StoreScreenshots`
 /// test plan, on a simulator erased for each language and with a fixed status bar, and hands it the app's texts. Each
 /// attachment is named after the language and the screen, as in `de-03`. Nothing waits for a fixed time: each screen
-/// is taken once the element it shows has come to rest.
+/// is taken once the element it shows has come to rest, and the export sheet once its page's text is on the screen.
 final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
 
     override func setUpWithError() throws {
@@ -133,10 +133,13 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(wait(until: share, isEnabled: true, timeout: 120), "The PDF is ready to share")
         let shareText = try texts.text("export.share")
         XCTAssertTrue(share.label.isSameText(as: shareText), "Share says \"\(shareText)\": \(share.label)")
-        // The preview opens the PDF a moment after the PDF is ready, and shows its corner button once the pages are on
-        // screen: before that, the screenshot would show an empty page
-        let shownPages = app.buttons["export.preview.open"]
-        XCTAssertTrue(shownPages.waitForExistence(timeout: 60), "The PDF's pages are on screen")
+        // The preview opens the PDF a moment after the PDF is ready, and shows its corner button once it has laid the
+        // pages out. PDFKit draws them a moment later and says nothing when it has, so the screenshot waits for the
+        // page's text on the screen itself: before that, it would show an empty page
+        let corner = app.buttons["export.preview.open"]
+        XCTAssertTrue(corner.waitForExistence(timeout: 60), "The preview lays the PDF's pages out")
+        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: share.frame.maxY)
+        XCTAssertTrue(waitUntilDrawn(text, of: app, timeout: 60), "The preview draws the PDF's first page")
         attachScreenshot(5, of: language, showing: pages)
 
         share.tap()
@@ -201,6 +204,21 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "A tenth of a second")], timeout: 0.1)
         } while Date.now < deadline
         XCTFail("\(element) comes to rest within \(Int(timeout)) seconds")
+    }
+
+    /// Waits until the page inside `points` is drawn: two captures of it half a second apart hold the ink of its text,
+    /// and are the same (`ScreenPart.isDrawnPage`). Says whether it was within `timeout` seconds.
+    @MainActor
+    private func waitUntilDrawn(_ points: CGRect, of app: XCUIApplication, timeout: TimeInterval) -> Bool {
+        var last = ScreenPart.onScreen(points, of: app)
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Half a second")], timeout: 0.5)
+            let now = ScreenPart.onScreen(points, of: app)
+            if let before = last, let now, ScreenPart.isDrawnPage(before, then: now) { return true }
+            last = now
+        } while Date.now < deadline
+        return false
     }
 
     /// Attaches the whole screen, named after the language and the screen, once the element it shows has come to rest.
