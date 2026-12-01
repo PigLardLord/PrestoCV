@@ -41,10 +41,12 @@ public struct KeyboardBarFold: Hashable, Sendable {
     }
 
     /// The keyboard will show, or changes while up (another field, another kind of keyboard), or turns back up while
-    /// going down: `shown` is whether the bar is shown at that moment.
+    /// going down: `shown` is whether the bar is shown at that moment. A bar still in the view while the keyboard goes
+    /// down stays when it turns back up for a field of another view, as the keyboard still moves: the "did show" that
+    /// ends that rise folds it.
     public mutating func keyboardWillShow(shown: Bool) {
+        wasShownWhileUp = shown || (keyboard == .goingDown && wasShownWhileUp)
         keyboard = .up
-        wasShownWhileUp = shown
     }
 
     /// The keyboard has come to rest, up: `shown` is whether the bar is shown at that moment. A bar no longer shown folds

@@ -138,7 +138,8 @@ struct AboveTheKeyboardTests {
         let shown = BarShown()
         let (host, window) = try await present(shown)
         defer { window.isHidden = true }
-        _ = try await walk(host.view) { done(in: $0) == 1 }
+        let whileShown = try await walk(host.view) { done(in: $0) == 1 }
+        #expect(done(in: whileShown) == 1, "While shown, VoiceOver reaches one Done button: \(whileShown)")
         post(UIResponder.keyboardWillShowNotification, in: window)
 
         shown.value = false
@@ -195,7 +196,8 @@ struct AboveTheKeyboardTests {
         defer { window.isHidden = true }
         // The keyboard goes down at the end, for the views of the app the tests run in
         defer { post(UIResponder.keyboardDidHideNotification, in: window) }
-        _ = try await walk(host.view) { done(in: $0) == 1 }
+        let whileShown = try await walk(host.view) { done(in: $0) == 1 }
+        #expect(done(in: whileShown) == 1, "While shown, VoiceOver reaches one Done button: \(whileShown)")
         post(UIResponder.keyboardWillShowNotification, in: window)
         post(UIResponder.keyboardDidShowNotification, in: window)
 
