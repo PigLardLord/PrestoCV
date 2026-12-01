@@ -1,0 +1,40 @@
+/// When the bar above the on-screen keyboard (the Done button) folds away (#584). The bar is shown while a field of its
+/// view has the focus. The focus leaves as the keyboard starts to go down, but the bar folds only once the keyboard is
+/// down: folding it while the keyboard's own animation still moves it made UIKit start that animation twice, and XCTest's
+/// count of running animations then stayed above zero, so every later step of a UI test waited until the test's limit.
+/// The view forwards the focus and the keyboard's notices; the rule is here, where a test reaches it without a screen.
+public struct KeyboardBarFold: Hashable, Sendable {
+    /// Whether the on-screen keyboard is up or on its way up, from its "will show" notice to its "did hide" notice.
+    private var keyboardIsUp = false
+    /// Whether the bar was shown while that keyboard was up: a keyboard raised for a field of another view leaves the bar
+    /// of this one folded.
+    private var wasShownWhileUp = false
+
+    public init() {}
+
+    /// Whether the bar is in the view, with its height and its ink: while shown, and after that while the keyboard it
+    /// was shown over is still going down. A tap reaches it only while shown: that is the view's to apply.
+    public func isInView(shown: Bool) -> Bool {
+        shown || (keyboardIsUp && wasShownWhileUp)
+    }
+
+    /// The keyboard will show, or changes while up (another field, another kind of keyboard): `shown` is whether the
+    /// bar is shown at that moment.
+    public mutating func keyboardWillShow(shown: Bool) {
+        keyboardIsUp = true
+        wasShownWhileUp = shown
+    }
+
+    /// The bar is shown or not any more: a field of its view took or gave up the focus.
+    public mutating func shownChanged(to shown: Bool) {
+        if shown {
+            wasShownWhileUp = true
+        }
+    }
+
+    /// The keyboard is down: nothing moves the bar any more, so it folds if it is not shown.
+    public mutating func keyboardDidHide() {
+        keyboardIsUp = false
+        wasShownWhileUp = false
+    }
+}

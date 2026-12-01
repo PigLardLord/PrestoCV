@@ -166,6 +166,14 @@ func useEveryPublicMember(of chrome: EditorChrome) {
     let _: Double? = chrome.noticeHeight(fullHeight: 120, editorHeight: 760)
 }
 
+func useEveryPublicMember(of fold: KeyboardBarFold) {
+    var fold = fold
+    fold.shownChanged(to: true)
+    fold.keyboardWillShow(shown: true)
+    fold.keyboardDidHide()
+    let _: Bool = fold.isInView(shown: false)
+}
+
 func everyListCode() -> [Any] {
     let status: [ListStatus] = [.loading, .loaded, .failed]
     let rows: [RowStatus] = [.conflict, .gone, .tooLarge, .failed]
@@ -220,6 +228,7 @@ struct PresentationSurfaceTests {
         await useEveryPublicMember(of: world.look(of: world.editing.new()))
         await useEveryPublicMember(of: Editing().shell(), rows: list.rows)
         useEveryPublicMember(of: EditorChrome(isCompactHeight: true, isAccessibilitySize: false))
+        useEveryPublicMember(of: KeyboardBarFold())
 
         #expect(list.status == .loaded)
     }
