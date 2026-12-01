@@ -2,7 +2,10 @@ import XCTest
 
 /// The languages of the store screenshots, each with the made-up person whose complete CV they show: the people of the
 /// first app's screenshots, with every section the new editor shows filled. The people, employers, schools and issuers
-/// are made up; every address and link is at example.com, and nobody has a phone number.
+/// are made up; every address and link is at example.com. Each phone number can reach nobody: the American one is in
+/// the 555-0100 to 555-0199 range kept for fiction, the German one among the numbers the Bundesnetzagentur keeps for
+/// films and plays, the French one among the numbers ARCEP keeps for audiovisual works; Italy, Mexico and Brazil keep
+/// no such range, so those numbers are all zeros.
 enum ScreenshotLanguage: CaseIterable {
     case english, german, italian, spanish, french, portuguese
 
@@ -27,7 +30,7 @@ extension ScreenshotLanguage {
             title: "Project Manager – Ridgeline Freight", saved: saved, language: "en",
             personal: .init(
                 fullName: "Emily Parker", professionalTitle: "Project Manager", email: "emily.parker@example.com",
-                location: "Denver, CO", website: "https://example.com/emily-parker",
+                phone: "(303) 555-0142", location: "Denver, CO", website: "https://example.com/emily-parker",
                 summary: "Project manager with eight years of experience in logistics and construction. "
                     + "I plan projects end to end, keep teams and suppliers on one schedule, "
                     + "and deliver on time and on budget."
@@ -81,7 +84,7 @@ extension ScreenshotLanguage {
             title: "Intensivpflege – Klinikum Elbufer", saved: saved, language: "de",
             personal: .init(
                 fullName: "Lena Hoffmann", professionalTitle: "Pflegefachfrau", email: "lena.hoffmann@example.com",
-                location: "Hamburg", website: "https://example.com/lena-hoffmann",
+                phone: "040 66969 142", location: "Hamburg", website: "https://example.com/lena-hoffmann",
                 summary: "Pflegefachfrau mit zehn Jahren Berufserfahrung in der Inneren Medizin "
                     + "und der Intensivpflege. Ich arbeite ruhig und sorgfältig, auch wenn es auf der Station "
                     + "hektisch wird, und leite neue Kolleginnen und Kollegen gern an."
@@ -138,7 +141,7 @@ extension ScreenshotLanguage {
             title: "Farmacista – Farmacia Aurora Nuova", saved: saved, language: "it",
             personal: .init(
                 fullName: "Giulia Conti", professionalTitle: "Farmacista", email: "giulia.conti@example.com",
-                location: "Torino", website: "https://example.com/giulia-conti",
+                phone: "000 000 0000", location: "Torino", website: "https://example.com/giulia-conti",
                 summary: "Farmacista con nove anni di esperienza in farmacia. Consiglio i pazienti con chiarezza, "
                     + "seguo ordini e magazzino e coordino un piccolo gruppo di lavoro."
             ),
@@ -194,7 +197,7 @@ extension ScreenshotLanguage {
             title: "Diseño gráfico – Estudio Alfarero", saved: saved, language: "es",
             personal: .init(
                 fullName: "Lucía Martínez", professionalTitle: "Diseñadora gráfica",
-                email: "lucia.martinez@example.com", location: "Guadalajara",
+                email: "lucia.martinez@example.com", phone: "00 0000 0000", location: "Guadalajara",
                 website: "https://example.com/lucia-martinez",
                 summary: "Diseñadora gráfica con siete años de experiencia en identidad de marca y diseño editorial. "
                     + "Convierto ideas complejas en piezas claras y cuido cada detalle, "
@@ -251,7 +254,7 @@ extension ScreenshotLanguage {
             title: "Développeuse web – Atelier Numérique", saved: saved, language: "fr",
             personal: .init(
                 fullName: "Camille Laurent", professionalTitle: "Développeuse web",
-                email: "camille.laurent@example.com", location: "Nantes",
+                email: "camille.laurent@example.com", phone: "02 61 91 12 34", location: "Nantes",
                 website: "https://example.com/camille-laurent",
                 summary: "Développeuse web avec six ans d'expérience sur des applications métier. "
                     + "J'aime écrire un code clair et testé, et travailler au plus près des personnes "
@@ -308,7 +311,7 @@ extension ScreenshotLanguage {
             title: "Engenheira de obras – Vale Verde", saved: saved, language: "pt-BR",
             personal: .init(
                 fullName: "Ana Ferreira", professionalTitle: "Engenheira civil", email: "ana.ferreira@example.com",
-                location: "Curitiba", website: "https://example.com/ana-ferreira",
+                phone: "(00) 00000-0000", location: "Curitiba", website: "https://example.com/ana-ferreira",
                 summary: "Engenheira civil com oito anos de experiência em obras residenciais e comerciais. Planejo e "
                     + "acompanho obras do início ao fim, com foco em prazo, orçamento e segurança."
             ),

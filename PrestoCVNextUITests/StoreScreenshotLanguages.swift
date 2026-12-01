@@ -2,7 +2,8 @@ import XCTest
 
 /// What the store screenshots show in each language besides the complete CV: the language and region the app starts
 /// in, the list of CVs, and the CV pasted into the import. The CVs and the pasted texts are the made-up people of
-/// `ScreenshotLanguage`; every employer, school and address is made up, and nobody has a phone number.
+/// `ScreenshotLanguage`; every employer, school and address is made up. The CVs carry the person's phone number, which
+/// reaches nobody (see `ScreenshotLanguage`); the pasted texts give none.
 extension ScreenshotLanguage {
     /// The language's code, as the screenshot tool names the attachments ("de-03")
     var code: String {
@@ -91,7 +92,8 @@ extension ScreenshotLanguage {
         return SeedCV(
             title: title, saved: saved, language: cv.language,
             personal: .init(
-                fullName: person.fullName, professionalTitle: role, email: person.email, location: person.location,
+                fullName: person.fullName, professionalTitle: role, email: person.email, phone: person.phone,
+                location: person.location,
                 website: person.website, summary: person.summary
             ),
             experiences: cv.experiences, education: cv.education, skills: cv.skills, languages: cv.languages,
