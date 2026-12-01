@@ -52,6 +52,9 @@ private struct AboveTheKeyboard<Bar: View>: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
                 fold.keyboardWillShow(shown: shown)
             }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                fold.keyboardDidShow(shown: shown)
+            }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
                 fold.keyboardDidHide()
             }
