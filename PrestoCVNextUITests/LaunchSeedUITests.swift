@@ -16,17 +16,17 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    /// Whether a phone number can reach nobody: its digits are all zeros (Italy, Mexico and Brazil keep no range for
-    /// fiction), or it lies in a range a regulator keeps for films and books: 555-0100 to 555-0199 in North America,
-    /// Hamburg's 040 66969 000 to 999 in Germany, the root 02 61 91 in France.
-    private func reachesNobody(_ phone: String) -> Bool {
-        let digits = String(phone.filter(\.isASCII).filter(\.isNumber))
-        guard !digits.isEmpty else { return false }
-        if digits.allSatisfy({ $0 == "0" }) { return true }
-        let american = digits.count == 10 && digits.dropFirst(3).hasPrefix("55501")
-        let german = digits.count == 11 && digits.hasPrefix("04066969")
-        let french = digits.count == 10 && digits.hasPrefix("026191")
-        return american || german || french
+    /// Whether a phone number of a CV in `language` can reach nobody: in the range its country's regulator keeps for
+    /// films and books (555-0100 to 555-0199 in North America, Hamburg's 040 66969 000 to 999 in Germany, the root
+    /// 02 61 91 in France), or all zeros where the country keeps no such range (Italy, Mexico, Brazil).
+    private func reachesNobody(_ phone: String, language: String) -> Bool {
+        let digits = phone.filter(\.isASCII).filter(\.isNumber)
+        switch language {
+        case "en": return digits.count == 10 && digits.dropFirst(3).hasPrefix("55501")
+        case "de": return digits.count == 11 && digits.hasPrefix("04066969")
+        case "fr": return digits.count == 10 && digits.hasPrefix("026191")
+        default: return !digits.isEmpty && digits.allSatisfy { $0 == "0" }
+        }
     }
 
     // MARK: Through the app
@@ -125,8 +125,8 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
         for (id, value) in [
             ("editor.field.title", cv.title), ("editor.field.fullName", person.fullName),
             ("editor.field.professionalTitle", person.professionalTitle), ("editor.field.email", person.email),
-            ("editor.field.location", person.location), ("editor.field.website", person.website),
-            ("editor.field.summary", person.summary),
+            ("editor.field.phone", person.phone), ("editor.field.location", person.location),
+            ("editor.field.website", person.website), ("editor.field.summary", person.summary),
         ] {
             assertField(id, reads: value, of: cv, in: app)
         }
@@ -262,7 +262,10 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
             }
             let phone = personal["phone", default: ""]
             XCTAssertEqual(phone, cv.personal.phone, "\(cv.title) gives its person's phone number")
-            XCTAssertTrue(reachesNobody(phone), "\(cv.title) gives a phone number that reaches nobody: \(phone)")
+            XCTAssertTrue(
+                reachesNobody(phone, language: cv.language),
+                "\(cv.title) gives a phone number that reaches nobody: \(phone)"
+            )
             XCTAssertTrue(personal["email", default: ""].hasSuffix("@example.com"), "\(cv.title): \(personal)")
 
             var links = [personal["website", default: ""]]
