@@ -132,25 +132,37 @@ enum SecretSamples {
         Path(path: "server/.env.production", rule: .environmentFile),
         Path(path: ".env.local", rule: .environmentFile),
         Path(path: ".env.example.local", rule: .environmentFile),
+        Path(path: "my.env", rule: .environmentFile),
+        Path(path: "server/prod.env", rule: .environmentFile),
         Path(path: "id_rsa", rule: .sshPrivateKeyFile),
         Path(path: "keys/id_ed25519", rule: .sshPrivateKeyFile),
         Path(path: "deploy/id_ecdsa", rule: .sshPrivateKeyFile),
         Path(path: "id_dsa", rule: .sshPrivateKeyFile),
         Path(path: ".netrc", rule: .netrcFile),
         Path(path: "home/.netrc", rule: .netrcFile),
+        Path(path: "_netrc", rule: .netrcFile),
     ]
 
-    /// The same extensions in upper case: the scan reports them in any case, while `.gitignore` lists the lower-case ones.
+    /// Secret paths in upper or mixed case: the scan reads every path rule in any case, while `.gitignore` lists the
+    /// lower-case names.
     static let upperCasePaths: [Path] = keyAndCertificateExtensions.map {
         Path(path: "Signing/Dist.\($0.uppercased())", rule: .keyOrCertificateFile)
-    }
+    } + [
+        Path(path: ".ENV", rule: .environmentFile),
+        Path(path: "Server/.Env.Production", rule: .environmentFile),
+        Path(path: "Prod.ENV", rule: .environmentFile),
+        Path(path: "ID_RSA", rule: .sshPrivateKeyFile),
+        Path(path: "Keys/Id_Ed25519", rule: .sshPrivateKeyFile),
+        Path(path: "Home/.NETRC", rule: .netrcFile),
+        Path(path: "_Netrc", rule: .netrcFile),
+    ]
 
     /// Paths one step away from a secret file.
     static let ordinaryPaths: [Path] = [
         ".env.example",
         "server/.env.sample",
         ".envrc",
-        "my.env",
+        "my.env.swift",
         "Sources/Environment.swift",
         "id_rsa.pub",
         "docs/id_rsa.md",
@@ -158,6 +170,7 @@ enum SecretSamples {
         "Sources/KeyStore.swift",
         "docs/keys.md",
         ".netrc.md",
+        "netrc",
         "Certificates/README.md",
         "p8",
     ].map { Path(path: $0, rule: nil) }

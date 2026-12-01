@@ -25,6 +25,29 @@ struct SecretRulesTests {
         #expect(SecretScan.findings(path: "Assets/blob.bin", contents: contents).map(\.rule) == [.awsAccessKey])
     }
 
+    /// Encodings that put zero bytes between the characters of ASCII text; `.utf16` and `.utf32` start with a byte order
+    /// mark.
+    private static let wideEncodings: [String.Encoding] = [
+        .utf16, .utf16LittleEndian, .utf16BigEndian, .utf32, .utf32LittleEndian, .utf32BigEndian,
+    ]
+
+    @Test("a secret in UTF-16 or UTF-32 text is reported by its rule", arguments: SecretSamples.secrets)
+    func secretInWideTextIsReported(sample: SecretSamples.Text) throws {
+        for encoding in Self.wideEncodings {
+            let contents = try #require(sample.text.data(using: encoding))
+            let rules = SecretScan.findings(path: "Keys/export.txt", contents: contents).map(\.rule)
+            #expect(rules == [sample.rule].compactMap { $0 }, "in \(encoding)")
+        }
+    }
+
+    @Test("a text one step away from a secret is not reported in UTF-16 or UTF-32 either", arguments: SecretSamples.nearMisses)
+    func nearMissInWideTextIsNotReported(sample: SecretSamples.Text) throws {
+        for encoding in Self.wideEncodings {
+            let contents = try #require(sample.text.data(using: encoding))
+            #expect(SecretScan.findings(path: "Keys/export.txt", contents: contents).isEmpty, "in \(encoding)")
+        }
+    }
+
     @Test("each rule reports a file once, however often its secret appears")
     func ruleReportsOncePerFile() throws {
         let secret = try #require(SecretSamples.secrets.first { $0.rule == .slackToken })

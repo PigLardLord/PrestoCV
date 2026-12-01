@@ -60,7 +60,7 @@ playground.xcworkspace
 .netrc
 
 # Secrets (ADR 0041): keys, certificates, signing profiles, keychains and environment files stay outside the repository.
-# The pre-commit secret scan (Tools/SourceChecks, secret-scan) refuses them too, and reads the extensions in any case;
+# The pre-commit secret scan (Tools/SourceChecks, secret-scan) refuses them too, and reads the names in any case;
 # this list holds the lower-case ones.
 *.p8
 *.p12
@@ -78,8 +78,10 @@ playground.xcworkspace
 *.keychain-db
 .env
 .env.*
+*.env
 !.env.example
 !.env.sample
+_netrc
 id_rsa
 id_dsa
 id_ecdsa

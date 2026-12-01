@@ -10,15 +10,17 @@ import Foundation
 public enum SecretRule: String, CaseIterable, Sendable {
     // MARK: Rules on the path
 
-    /// A key, a certificate, a keystore, a keychain or a provisioning profile, by its extension, in any case: Apple's
-    /// signing files and App Store Connect keys among them.
+    // A path rule reads the name in any case: a file system that ignores case (macOS, Windows) opens `.ENV` as `.env`.
+
+    /// A key, a certificate, a keystore, a keychain or a provisioning profile, by its extension: Apple's signing files and
+    /// App Store Connect keys among them.
     case keyOrCertificateFile
-    /// An environment file (`.env`, `.env.production`), which holds a service's settings and its secrets. `.env.example` and
-    /// `.env.sample` are the templates that hold no value, and they may be committed.
+    /// An environment file (`.env`, `.env.production`, `prod.env`), which holds a service's settings and its secrets.
+    /// `.env.example` and `.env.sample` are the templates that hold no value, and they may be committed.
     case environmentFile
     /// The private half of an SSH key pair, by its default name. The public half ends in `.pub`.
     case sshPrivateKeyFile
-    /// The file where git, curl and other tools keep passwords for hosts.
+    /// The file where git, curl and other tools keep passwords for hosts: `.netrc`, or `_netrc` on Windows.
     case netrcFile
 
     // MARK: Rules on the contents
@@ -59,7 +61,7 @@ public enum SecretRule: String, CaseIterable, Sendable {
         case .keyOrCertificateFile: "a key, certificate, keystore, keychain or provisioning profile file"
         case .environmentFile: "an environment file (only .env.example and .env.sample may be committed)"
         case .sshPrivateKeyFile: "a private SSH key file"
-        case .netrcFile: "a .netrc file, which holds passwords for hosts"
+        case .netrcFile: "a .netrc or _netrc file, which holds passwords for hosts"
         case .privateKeyBlock: "a private key block"
         case .gitHubToken: "a GitHub token"
         case .awsAccessKey: "an AWS access key ID"
@@ -94,9 +96,15 @@ public enum SecretRule: String, CaseIterable, Sendable {
         #"\.(p8|p12|pfx|pem|key|cer|crt|der|jks|keystore|mobileprovision|provisionprofile|keychain|keychain-db)$"#,
         options: [.caseInsensitive]
     )
-    private static let environmentFileExpression = expression(#"(^|/)\.env(\.(?!example$|sample$)[^/]+)?$"#)
-    private static let sshPrivateKeyFileExpression = expression(#"(^|/)id_(rsa|dsa|ecdsa|ed25519)$"#)
-    private static let netrcFileExpression = expression(#"(^|/)\.netrc$"#)
+    private static let environmentFileExpression = expression(
+        #"(^|/)(\.env(\.(?!example$|sample$)[^/]+)?|[^/]+\.env)$"#,
+        options: [.caseInsensitive]
+    )
+    private static let sshPrivateKeyFileExpression = expression(
+        #"(^|/)id_(rsa|dsa|ecdsa|ed25519)$"#,
+        options: [.caseInsensitive]
+    )
+    private static let netrcFileExpression = expression(#"(^|/)[._]netrc$"#, options: [.caseInsensitive])
     private static let privateKeyBlockExpression = expression(#"-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----"#)
     private static let gitHubTokenExpression = expression(#"\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,})\b"#)
     private static let awsAccessKeyExpression = expression(#"\b(AKIA|ASIA)[0-9A-Z]{16}\b"#)
@@ -135,19 +143,26 @@ public struct SecretFinding: Equatable, Sendable, CustomStringConvertible {
 }
 
 public enum SecretScan {
-    /// The secrets that `path` and `contents` hold. Without `contents` only the path is read. The contents are read as
-    /// UTF-8, and a byte that is not is read as a replacement character, so a binary file is scanned too: a key can sit in
-    /// any file.
+    /// The secrets that `path` and `contents` hold. Without `contents` only the path is read. A content rule reports the
+    /// file when any of the `texts(of:)` the contents give matches it.
     public static func findings(path: String, contents: Data?) -> [SecretFinding] {
-        let text = contents.map { String(decoding: $0, as: UTF8.self) }
+        let texts = contents.map(texts(of:)) ?? []
         return SecretRule.allCases.compactMap { rule in
-            let subject: String?
-            switch rule.target {
-            case .path: subject = path
-            case .contents: subject = text
+            let found = switch rule.target {
+            case .path: rule.matches(path)
+            case .contents: texts.contains { rule.matches($0) }
             }
-            guard let subject, rule.matches(subject) else { return nil }
-            return SecretFinding(path: path, rule: rule)
+            return found ? SecretFinding(path: path, rule: rule) : nil
         }
+    }
+
+    /// The texts a scan reads in `contents`. The first is the bytes read as UTF-8, where a byte that is not UTF-8 is read
+    /// as a replacement character, so a binary file is scanned too: a key can sit in any file. When the bytes hold a zero,
+    /// the second is the same bytes without the zeros: UTF-16 and UTF-32 text (a key exported on Windows) is then plain
+    /// text wherever it stays in ASCII, the range of every shape a content rule reads.
+    static func texts(of contents: Data) -> [String] {
+        let asUTF8 = String(decoding: contents, as: UTF8.self)
+        guard contents.contains(0) else { return [asUTF8] }
+        return [asUTF8, String(decoding: contents.filter { $0 != 0 }, as: UTF8.self)]
     }
 }
