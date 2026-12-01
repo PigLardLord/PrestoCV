@@ -6,7 +6,9 @@
 ///
 /// What it accepts:
 /// - It learns of the keyboard only from its notices. UIKit sends "will show" and "did show" each time another field
-///   takes the focus, so a view that appears while the keyboard is already up learns of it at the next focus change.
+///   takes the focus, so a view that appears while the keyboard is already up learns of it when one of its fields takes
+///   the focus. A view created with its field already focused and the keyboard up learns nothing before that focus
+///   leaves: that first time, the bar folds at once, while the keyboard goes down.
 /// - A "did hide" that never comes (a hide cut short by the focus coming back) is made up for by the "did show" that
 ///   ends the keyboard's way back up; until a notice comes, the bar stays in the view, folded only to taps.
 /// - While it rides down with the keyboard, VoiceOver can still read the bar, for the time the keyboard takes.
