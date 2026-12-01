@@ -93,20 +93,20 @@ public enum SecretRule: String, CaseIterable, Sendable {
     // The expressions describe the shapes without holding one: none of them matches its own source text, so the scan of
     // the repository passes over this file.
     private static let keyOrCertificateFileExpression = expression(
-        #"\.(p8|p12|pfx|pem|key|cer|crt|der|jks|keystore|mobileprovision|provisionprofile|keychain|keychain-db)$"#,
+        #"\.(p8|p12|pfx|pem|key|cer|crt|der|jks|keystore|mobileprovision|provisionprofile|keychain|keychain-db)[. ]*$"#,
         options: [.caseInsensitive]
     )
     private static let environmentFileExpression = expression(
-        #"(^|/)(\.env(\.(?!example$|sample$)[^/]+)?|[^/]+\.env)$"#,
+        #"(^|/)(\.env(\.(?!example$|sample$)[^/]+)?|[^/]+\.env)[. ]*$"#,
         options: [.caseInsensitive]
     )
     private static let sshPrivateKeyFileExpression = expression(
-        #"(^|/)id_(rsa|dsa|ecdsa|ed25519)$"#,
+        #"(^|/)id_(rsa|dsa|ecdsa|ed25519)[. ]*$"#,
         options: [.caseInsensitive]
     )
-    private static let netrcFileExpression = expression(#"(^|/)[._]netrc$"#, options: [.caseInsensitive])
+    private static let netrcFileExpression = expression(#"(^|/)[._]netrc[. ]*$"#, options: [.caseInsensitive])
     private static let privateKeyBlockExpression = expression(#"-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----"#)
-    private static let gitHubTokenExpression = expression(#"\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,})\b"#)
+    private static let gitHubTokenExpression = expression(#"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})\b"#)
     private static let awsAccessKeyExpression = expression(#"\b(AKIA|ASIA)[0-9A-Z]{16}\b"#)
     private static let googleAPIKeyExpression = expression(#"(?<![0-9A-Za-z_-])AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"#)
     private static let slackTokenExpression = expression(#"\bxox[abprs]-[0-9A-Za-z-]{10,}"#)

@@ -45,7 +45,7 @@ Tools/check-linux.sh origin/main
 
 ### Checks before each commit
 
-The checks in `.githooks/pre-commit.d` run before each commit: the architecture check, and the secret scan, which refuses a commit that adds a key, a certificate, a token or an environment file of the kinds [ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md) lists; a secret of another kind passes it, so the review still looks for one. To have git run them, once per clone, from the repository root:
+The checks in `.githooks/pre-commit.d` run before each commit made with `git commit`: the architecture check, and the secret scan, which refuses a commit that adds a key, a certificate, a token or an environment file of the kinds [ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md) lists; a secret of another kind passes it, so the review still looks for one. To have git run them, once per clone, from the repository root:
 
 ```bash
 hook="$(git rev-parse --git-path hooks)/pre-commit"

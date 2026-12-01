@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-/// The two scripts that put the secret scan in front of every commit (ADR 0041): `Tools/SourceChecks/pre-commit.sh`, which
+/// The two scripts that put the secret scan in front of every commit made with `git commit` (ADR 0041): `Tools/SourceChecks/pre-commit.sh`, which
 /// builds and runs `secret-scan --staged`, and the drop-in `.githooks/pre-commit.d/secret-scan`, which the repository's
 /// pre-commit hook calls.
 @Suite("Secret scan hook")
@@ -60,5 +60,53 @@ struct SecretScanHookTests {
         let result = try scratch.run(["bash", Self.dropIn])
         #expect(result.status == 7)
         #expect(result.errors == "scan says no\n")
+    }
+
+    // MARK: The scan script
+
+    /// A scratch repository holding a copy of the scan script, and a folder beside it with a stand-in `swift` that prints
+    /// that folder as the build's bin path and ends with `buildStatus` when asked to build, and a stand-in `secret-scan`
+    /// that says it ran and ends with 7. The returned `PATH` puts the stand-ins first.
+    private static func scriptRepository(buildStatus: Int32) throws -> (scratch: ScratchRepository, path: String) {
+        let scratch = try ScratchRepository()
+        try scratch.write(script, try Data(contentsOf: Repository.root.appendingPathComponent(script)))
+        let stubs = scratch.outside("stubs")
+        try FileManager.default.createDirectory(at: stubs, withIntermediateDirectories: true)
+        let swift = """
+            #!/usr/bin/env bash
+            case " $* " in
+              *" --show-bin-path "*) echo "\(stubs.path)" ;;
+              *) [ \(buildStatus) -eq 0 ] || echo "the build failed" >&2; exit \(buildStatus) ;;
+            esac
+
+            """
+        let scan = "#!/usr/bin/env bash\necho \"the scan ran\" >&2\nexit 7\n"
+        for (name, text) in [("swift", swift), ("secret-scan", scan)] {
+            let file = stubs.appendingPathComponent(name)
+            try Data(text.utf8).write(to: file)
+            try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: Int16(0o755))], ofItemAtPath: file.path)
+        }
+        return (scratch, "\(stubs.path):\(scratch.environment["PATH"] ?? "/usr/bin:/bin")")
+    }
+
+    @Test("the scan script runs the scan it built and ends with its status")
+    func scriptRunsTheBuiltScan() throws {
+        let (scratch, path) = try Self.scriptRepository(buildStatus: 0)
+        defer { scratch.remove() }
+
+        let result = try scratch.run(["bash", Self.script], adding: ["PATH": path])
+        #expect(result.status == 7)
+        #expect(result.errors.contains("the scan ran"))
+    }
+
+    @Test("a failed build stops the scan script before any scan runs")
+    func failedBuildStopsTheScript() throws {
+        let (scratch, path) = try Self.scriptRepository(buildStatus: 1)
+        defer { scratch.remove() }
+
+        let result = try scratch.run(["bash", Self.script], adding: ["PATH": path])
+        #expect(result.status != 0)
+        #expect(result.errors.contains("the build failed"))
+        #expect(!result.errors.contains("the scan ran"), "the script went on after the failed build")
     }
 }

@@ -65,7 +65,7 @@ struct SecretRulesTests {
 
     // MARK: Paths
 
-    @Test("a file that holds secrets by its kind is reported by its path", arguments: SecretSamples.secretPaths + SecretSamples.upperCasePaths)
+    @Test("a file that holds secrets by its kind is reported by its path", arguments: SecretSamples.secretPaths + SecretSamples.upperCasePaths + SecretSamples.trailingDotOrSpacePaths)
     func secretPathIsReported(sample: SecretSamples.Path) {
         #expect(SecretScan.findings(path: sample.path, contents: nil).map(\.rule) == [sample.rule].compactMap { $0 })
     }

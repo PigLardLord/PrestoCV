@@ -75,6 +75,7 @@ enum SecretSamples {
             rule: .gitHubToken
         )
     } + [
+        Text(name: "a GitHub token longer than today's", text: "\(gitHub)p_\(alphanumeric(40))", rule: .gitHubToken),
         Text(name: "a fine-grained GitHub token", text: "let token = \(fineGrained)\(alphanumeric(60))", rule: .gitHubToken),
         Text(name: "an AWS access key ID", text: "aws_access_key_id = \(amazon)\(amazonExample)", rule: .awsAccessKey),
         Text(name: "an AWS session key ID", text: "key: \(amazonSession)\(amazonExample)", rule: .awsAccessKey),
@@ -100,7 +101,6 @@ enum SecretSamples {
         Text(name: "a private key mentioned in prose", text: "Never commit a private key.", rule: nil),
         Text(name: "a GitHub token one character short", text: "\(gitHub)p_\(alphanumeric(35))", rule: nil),
         Text(name: "a GitHub token inside a word", text: "x\(gitHub)p_\(alphanumeric(36))", rule: nil),
-        Text(name: "a GitHub token one character long", text: "\(gitHub)p_\(alphanumeric(37))", rule: nil),
         Text(name: "a fine-grained GitHub token too short", text: "\(fineGrained)\(alphanumeric(59))", rule: nil),
         Text(name: "an AWS key ID one character short", text: "\(amazon)\(amazonExample.dropLast())", rule: nil),
         Text(name: "an AWS key ID inside a word", text: "X\(amazon)\(amazonExample)", rule: nil),
@@ -155,6 +155,18 @@ enum SecretSamples {
         Path(path: "Keys/Id_Ed25519", rule: .sshPrivateKeyFile),
         Path(path: "Home/.NETRC", rule: .netrcFile),
         Path(path: "_Netrc", rule: .netrcFile),
+    ]
+
+    /// Secret paths with a dot or a space at the end: Windows drops them when it opens a file, so `.env.` is `.env` there.
+    static let trailingDotOrSpacePaths: [Path] = [
+        Path(path: "signing/dist.p12.", rule: .keyOrCertificateFile),
+        Path(path: "signing/dist.p8 ", rule: .keyOrCertificateFile),
+        Path(path: ".env.", rule: .environmentFile),
+        Path(path: ".env ", rule: .environmentFile),
+        Path(path: ".env. .", rule: .environmentFile),
+        Path(path: "server/prod.env.", rule: .environmentFile),
+        Path(path: "id_rsa.", rule: .sshPrivateKeyFile),
+        Path(path: ".netrc ", rule: .netrcFile),
     ]
 
     /// Paths one step away from a secret file.

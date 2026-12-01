@@ -30,7 +30,7 @@ struct ScratchRepository {
         try? FileManager.default.removeItem(at: folder.deletingLastPathComponent())
     }
 
-    /// A path outside the repository, beside it: for a second index.
+    /// A path outside the repository, beside it: for a second index or stand-in tools.
     func outside(_ name: String) -> URL {
         folder.deletingLastPathComponent().appendingPathComponent(name)
     }
