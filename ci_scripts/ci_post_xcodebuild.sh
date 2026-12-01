@@ -7,7 +7,9 @@
 # The steps of build-for-testing that do not depend on each other run side by side, each with its own log, at most
 # CI_POST_XCODEBUILD_JOBS at a time (6 when unset; 1 runs them one by one). The logs are printed one after the other, in the
 # order the steps are listed, once every job has ended; then come the failed steps and the last line. A step that did not
-# end counts as failed. Each job's seconds are in its header line.
+# end counts as failed. Each job's seconds are in its header line. A stop from outside (TERM from the gate's watchdog on a
+# hung step, Ctrl-C, HUP) ends the steps still running, with what they started, prints the logs the same way, the unfinished
+# steps as "did not end", and fails.
 #   archive            checks the archive, so one that is wrong never reaches TestFlight;
 #   build-for-testing  checks the Swift against .swift-version (ADR 0026), then runs what ADR 0006 needs on a Mac beyond
 #                      the app tests: the package tests, the architecture check
@@ -60,11 +62,41 @@ throttle() {
 # job <command>...: a step that runs in the background, by itself.
 job() { throttle; steps=$((steps + 1)); run_step "$steps" "$@" & }
 
+# stop_tree <pid>: stops the process, then what it started (the parent first, so that it starts nothing new), and prints
+# their pids.
+stop_tree() {
+  local child
+  kill -STOP "$1" 2>/dev/null || return 0
+  echo "$1"
+  for child in $(pgrep -P "$1" || true); do stop_tree "$child"; done
+}
+# on_signal <signal> <exit code>: ends the steps still running with all they started, prints the logs, and exits with the
+# code. When the signal comes while report prints the logs (every job has ended), the printing goes on and the script exits
+# with the code at its end.
+on_signal() {
+  trap - INT TERM HUP
+  echo "ci_post_xcodebuild: stopped by $1; the steps still running are ended"
+  if [ "$reporting" = 1 ]; then stopped_with="$2"; return; fi
+  local pids="" pid
+  for pid in $(jobs -rp); do pids="$pids $(stop_tree "$pid")"; done
+  # A stopped process takes the TERM once it runs again.
+  kill -TERM $pids 2>/dev/null || true
+  kill -CONT $pids 2>/dev/null || true
+  report || true
+  exit "$2"
+}
+reporting=0
+stopped_with=""
+trap 'on_signal SIGINT 130' INT
+trap 'on_signal SIGTERM 143' TERM
+trap 'on_signal SIGHUP 129' HUP
+
 # report: waits for every job, prints the logs in the order of the steps, then the failed steps and the last line. Fails when
 # a step failed or did not end.
 report() {
   local id=0 name rc failed=0 failed_names=()
   wait || true
+  reporting=1
   while [ "$id" -lt "$steps" ]; do
     id=$((id + 1))
     name="$(cat "$LOGS/$id.name" 2>/dev/null || echo "step $id")"
@@ -134,4 +166,5 @@ case "$ACTION" in
     echo "ci_post_xcodebuild: action '$ACTION' has nothing to check"
     ;;
 esac
-report
+if report; then status=0; else status=1; fi
+exit "${stopped_with:-$status}"
