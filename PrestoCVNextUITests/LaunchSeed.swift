@@ -60,11 +60,13 @@ struct SeedCV: Encodable {
 
     // MARK: Parts
 
-    /// The person, with no phone number: the made-up people have none, so that no real number can show.
+    /// The person. Their phone number can reach nobody: it comes from a range a regulator keeps for films and books,
+    /// or it is all zeros where a country keeps none.
     struct Personal: Encodable {
         let fullName: String
         let professionalTitle: String
         let email: String
+        let phone: String
         let location: String
         /// A web address in the form the app writes it, "https://example.com/..."
         let website: String
