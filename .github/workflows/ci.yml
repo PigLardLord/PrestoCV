@@ -25,6 +25,9 @@ jobs:
     # The image already has git, and the checker's self-test needs only the Swift toolchain, so the job downloads no
     # package at run time (#438).
     container: swift:6.4.2
+    env:
+      # The container cannot download gitleaks, so the secret scan of Tools/check-linux.sh runs in the job `secrets` (ADR 0042).
+      PRESTOCV_SECRET_SCAN_JOB: separate
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,6 +49,23 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           Tools/check-linux.sh ${BASE_REF:+"origin/$BASE_REF"}
+
+  secrets:
+    name: Secrets · gitleaks over the whole history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        # The version in Tools/Gitleaks/pins, refused unless its SHA-256 is the pinned one.
+        run: Tools/Gitleaks/install.sh "$RUNNER_TEMP/gitleaks"
+      - name: Scan the history
+        # The self-test of the scan, then the scan of every commit with the rules a push is checked with (ADR 0042).
+        run: PRESTOCV_GITLEAKS="$RUNNER_TEMP/gitleaks/gitleaks" Tools/Gitleaks/check.sh
 
   android:
     name: Android · build of the portable targets

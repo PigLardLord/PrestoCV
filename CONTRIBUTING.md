@@ -64,6 +64,31 @@ EOF
 - **Linked worktrees** share the hook of their clone, and each runs the checks of its own branch.
 - **Without the hook,** run `Tools/SourceChecks/pre-commit.sh` after `git add`: it scans what is staged. The pull request check scans every file anyway.
 
+### Checks before each push
+
+The checks in `.githooks/pre-push.d` run before each push made with `git push`. Today there is one, the push scan: [gitleaks](https://github.com/gitleaks/gitleaks), which knows the token shapes of many more providers than the commit scan does ([ADR 0042](docs/architecture/adr/0042-scan-each-push-with-gitleaks.md)). It reads every commit the push would send, so a commit made without the commit hook (a rebase, a cherry-pick, a merge) is checked too, before it leaves the machine. A push that would send a secret is refused; the message names the file, the line and the kind of secret, never the value. To have git run the checks, once per clone, from the repository root:
+
+```bash
+hook="$(git rev-parse --git-path hooks)/pre-push"
+(set -C; cat > "$hook") <<'EOF' && chmod +x "$hook"
+#!/usr/bin/env bash
+# Runs each check in .githooks/pre-push.d; one that fails, or cannot run, stops the push.
+# Git gives the hook the remote's name and URL, and the refs to push on standard input: read it once, give it to each check.
+input="$(cat)"
+for check in "$(git rev-parse --show-toplevel)"/.githooks/pre-push.d/*; do
+  [ -f "$check" ] || continue
+  [ -x "$check" ] || { echo "$check is not executable: it did NOT run" >&2; exit 1; }
+  printf '%s\n' "$input" | "$check" "$@" || exit
+done
+EOF
+```
+
+- **gitleaks is missing, or is not version 8.30.1:** the push is refused, never let through, and the message says so. Install the pinned version, which `Tools/Gitleaks/install.sh` downloads and checks against the SHA-256 in `Tools/Gitleaks/pins`: `Tools/Gitleaks/install.sh "$HOME/.local/bin"`, with that folder on the `PATH`. Or set `PRESTOCV_GITLEAKS` to the program.
+- **An existing pre-push hook** is left alone, and the shell says that it cannot overwrite it: add the loop to that hook instead.
+- **Without the hook,** or to scan what a branch already holds, run `Tools/Gitleaks/scan.sh --history` from the repository root: it scans every commit with the rules the push uses. The pull request check runs the same scan over the whole history.
+- **A finding is not hidden in the repository:** a `.gitleaksignore` file is refused, and a `gitleaks:allow` comment does not count. A secret that was pushed is revoked first, as in [ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md).
+- **Linked worktrees** share the hook of their clone, and each runs the checks of its own branch.
+
 ## Architecture rules and the checker
 
 The rules are strict, and a change that breaks one does not merge ([ADR 0006](docs/architecture/adr/0006-enforce-architecture-mechanically.md)).
