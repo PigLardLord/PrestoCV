@@ -1,6 +1,6 @@
 # 0041. Keep secrets out of the repository
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Related:** issues #596 (this decision), #132 (where the server runs, what it keeps and what it may spend); [ADR 0006](0006-enforce-architecture-mechanically.md); [CONTRIBUTING](../../../CONTRIBUTING.md) ("No secrets"); [SECURITY](../../../SECURITY.md)
 
@@ -34,7 +34,7 @@
 - **The lists are closed: the rules know only the kinds and shapes they name.** Anything else passes the hook, for example an `.npmrc` with a registry token, a PuTTY `.ppk` key, a key exported as `.asc` or `.gpg`, a token of a provider not listed, or a token split across two lines. GitHub's push protection, the review and the rule above remain. When the project starts using a new kind of secret, its rule and a sample come in the same pull request.
 - **The hook needs a Swift toolchain,** as the architecture check does. It uses Foundation only: no new dependency.
 - **git runs the checks of `.githooks/pre-commit.d` only once a clone has a hook that calls them;** [CONTRIBUTING](../../../CONTRIBUTING.md#checks-before-each-commit) gives one. A checkout without it runs `Tools/SourceChecks/pre-commit.sh` by hand after `git add`, and the repository check still runs on the pull request.
-- **GitHub's scanning for non-provider patterns and its validity checks** are repository settings, outside this decision; the maintainer may turn them on beside the hook.
+- **GitHub's scanning for non-provider patterns and its validity checks are not available to this repository.** GitHub offers them only to repositories owned by an organization on GitHub Team with Secret Protection; this one is a personal repository on the free plan. Its GitHub checks are secret scanning and push protection, both on.
 
 ## Alternatives considered
 
