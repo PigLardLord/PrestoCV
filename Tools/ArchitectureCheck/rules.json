@@ -1530,7 +1530,8 @@
    "allowedImports": [
     "Testing",
     "Foundation",
-    "StoreListing"
+    "StoreListing",
+    "SecretScan"
    ],
    "rules": []
   },
@@ -1550,6 +1551,25 @@
    "allowedImports": [
     "Foundation",
     "StoreListing"
+   ],
+   "rules": []
+  },
+  {
+   "name": "SecretScan",
+   "path": "Tools/SourceChecks/Sources/SecretScan",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation"
+   ],
+   "rules": []
+  },
+  {
+   "name": "secret-scan",
+   "path": "Tools/SourceChecks/Sources/secret-scan",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "SecretScan"
    ],
    "rules": []
   },

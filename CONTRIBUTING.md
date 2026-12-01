@@ -40,15 +40,36 @@ Tools/check-linux.sh origin/main
 - **The `PrestoCV` scheme** builds the app, for iOS and macOS, and has two test plans. `PrestoCV`, the default, runs every test: the app's unit tests, `PrestoCVNextTests`, hosted in the app, the exporter package's simulator tests, and `PrestoCVNextUITests`, the app's UI tests. `CI` leaves out `PrestoCVNextUITests`, which take most of an hour; the pull request check runs them in a step of their own.
 - **`swift test --package-path`** tests a package in isolation. On Linux, run it for `DiagnosticLogging`, `DiagnosticTrace`, `PrestoCVCore`, `CVPDFExporter` and `Tools/SourceChecks`, and build `CVGeneratorAI` and `PrestoCVApp`: only the new targets exist there. `CVPDFExporterExamples`, the demos and the template viewer, builds on macOS only.
 - **`Tools/check-linux.sh`** runs, on Linux, the Linux CI job's steps with the same script: the Swift against `.swift-version` (`Tools/check-toolchain.sh`, which the Mac check and Xcode Cloud run too), the architecture check against the baseline of the base ref you give, which may only shrink, its self-test, the source checks, and the build and tests of the new targets. It names each failed step and ends with a count.
-- **`Tools/SourceChecks`** reads the repository, so it runs with `swift test`, not in the test plans. Besides the string catalog and the rules the views follow, it checks the documents: every tracked Markdown file is in English, the paths in the README's table exist and every top-level folder is in it, and the open-source files are there and linked.
+- **`Tools/SourceChecks`** reads the repository, so it runs with `swift test`, not in the test plans. Besides the string catalog and the rules the views follow, it checks the documents: every tracked Markdown file is in English, the paths in the README's table exist and every top-level folder is in it, and the open-source files are there and linked. It also checks that no tracked file holds a secret, and that `.gitignore` ignores the secret files ([ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md)).
 - **A change to navigation or to the exporter's integration** also runs the simulator tests, not only the package tests.
+
+### Checks before each commit
+
+The checks in `.githooks/pre-commit.d` run before each commit: the architecture check, and the secret scan, which refuses a commit that adds a key, a certificate, a token or an environment file ([ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md)). To have git run them, once per clone, from the repository root:
+
+```bash
+hook="$(git rev-parse --git-path hooks)/pre-commit"
+(set -C; cat > "$hook") <<'EOF' && chmod +x "$hook"
+#!/usr/bin/env bash
+# Runs each check in .githooks/pre-commit.d; one that fails, or cannot run, stops the commit.
+for check in "$(git rev-parse --show-toplevel)"/.githooks/pre-commit.d/*; do
+  [ -f "$check" ] || continue
+  [ -x "$check" ] || { echo "$check is not executable: it did NOT run" >&2; exit 1; }
+  "$check" || exit
+done
+EOF
+```
+
+- **An existing pre-commit hook** is left alone, and the shell says that it cannot overwrite it: add the loop to that hook instead.
+- **Linked worktrees** share the hook of their clone, and each runs the checks of its own branch.
+- **Without the hook,** run `Tools/SourceChecks/pre-commit.sh` after `git add`: it scans what is staged. The pull request check scans every file anyway.
 
 ## Architecture rules and the checker
 
 The rules are strict, and a change that breaks one does not merge ([ADR 0006](docs/architecture/adr/0006-enforce-architecture-mechanically.md)).
 
 - **The rules:** R1–R18 in [rules.md](docs/architecture/rules.md). Every target, its responsibility and the imports it may use are in [modules.md](docs/architecture/modules.md). Decisions are ADRs in [docs/architecture/adr/](docs/architecture/adr/README.md).
-- **The checker:** `Tools/ArchitectureCheck/check.sh` must report 0 findings. Its first build takes a few minutes, because it compiles SwiftSyntax. [Its README](Tools/ArchitectureCheck/README.md) explains its options and how to install it as a pre-commit hook.
+- **The checker:** `Tools/ArchitectureCheck/check.sh` must report 0 findings. Its first build takes a few minutes, because it compiles SwiftSyntax. [Its README](Tools/ArchitectureCheck/README.md) explains its options; it runs before each commit as described in [Checks before each commit](#checks-before-each-commit).
 - **Violations:** a temporary one is a baseline entry, and the baseline may only shrink. A permanent one is an exception in `Tools/ArchitectureCheck/rules.json` that cites an ADR.
 - **A new target, or a new dependency between targets,** updates `docs/architecture/modules.md` and `Tools/ArchitectureCheck/rules.json` in the same pull request.
 - **Ownership:** changes to `docs/architecture/` and `Tools/ArchitectureCheck/` need a code owner's review (`.github/CODEOWNERS`).
@@ -72,7 +93,7 @@ The rules are strict, and a change that breaks one does not merge ([ADR 0006](do
 - **The summary** is short and imperative, such as `Restore delete confirmation for CVs`. The body gives the context and any follow-up.
 - **Issues:** reference them in the body, as in `Refs #123`.
 - **No tool traces:** files, commit messages, pull requests and issues do not name the coding assistants or models used to write or review code, and commits carry no attribution trailers for them. Build, test and architecture tools are named as usual.
-- **No secrets:** no credentials, keys or personal data, anywhere in the repository.
+- **No secrets:** no credentials, keys or personal data, anywhere in the repository, an issue or a pull request. A configuration names a secret as `secret://<name>` and never holds its value ([ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md)).
 
 ## Pull requests
 

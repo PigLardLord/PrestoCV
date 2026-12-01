@@ -39,5 +39,6 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md) | Build the draft from prepared lines of each trade that the person confirms | Accepted |
 | [0039](0039-keep-long-work-off-the-main-actor.md) | Keep long work off the main actor | Accepted |
 | [0040](0040-sell-tips-through-the-app-store-only.md) | Sell tips through the App Store only | Accepted |
+| [0041](0041-keep-secrets-out-of-the-repository.md) | Keep secrets out of the repository | Proposed |
 
 New ADRs copy [template.md](template.md).
