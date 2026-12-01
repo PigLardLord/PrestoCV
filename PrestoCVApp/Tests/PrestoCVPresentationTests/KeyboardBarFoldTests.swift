@@ -1,8 +1,8 @@
 import Testing
 import PrestoCVPresentation
 
-/// The bar above the on-screen keyboard folds only once the keyboard is down, never while the keyboard's own animation
-/// still moves it (#584).
+/// The bar above the on-screen keyboard folds only once the keyboard is still (down, or up for a field of another view),
+/// never while the keyboard's own animation still moves it (#584).
 @Suite("Keyboard bar fold")
 struct KeyboardBarFoldTests {
 
@@ -24,8 +24,10 @@ struct KeyboardBarFoldTests {
         var fold = KeyboardBarFold()
         fold.shownChanged(to: true)
         fold.keyboardWillShow(shown: true)
+        fold.keyboardDidShow(shown: true)
 
         fold.shownChanged(to: false)
+        fold.keyboardWillHide()
         #expect(fold.isInView(shown: false))
 
         fold.keyboardDidHide()
@@ -39,6 +41,7 @@ struct KeyboardBarFoldTests {
         fold.shownChanged(to: true)
 
         fold.shownChanged(to: false)
+        fold.keyboardWillHide()
         #expect(fold.isInView(shown: false))
 
         fold.keyboardDidHide()
@@ -70,6 +73,7 @@ struct KeyboardBarFoldTests {
         fold.shownChanged(to: true)
         fold.keyboardWillShow(shown: true)
         fold.shownChanged(to: false)
+        fold.keyboardWillHide()
         fold.keyboardDidHide()
 
         fold.shownChanged(to: true)
@@ -84,6 +88,7 @@ struct KeyboardBarFoldTests {
         fold.shownChanged(to: true)
 
         fold.shownChanged(to: false)
+        fold.keyboardWillHide()
         #expect(fold.isInView(shown: false))
     }
 
@@ -93,6 +98,7 @@ struct KeyboardBarFoldTests {
         fold.shownChanged(to: true)
         fold.keyboardWillShow(shown: true)
         fold.shownChanged(to: false)
+        fold.keyboardWillHide()
         fold.shownChanged(to: true)
         fold.keyboardWillShow(shown: true)
 
@@ -119,6 +125,7 @@ struct KeyboardBarFoldTests {
         fold.shownChanged(to: true)
         fold.keyboardWillShow(shown: true)
         fold.shownChanged(to: false)
+        fold.keyboardWillHide()
         fold.keyboardDidHide()
 
         fold.keyboardWillShow(shown: false)
@@ -131,11 +138,82 @@ struct KeyboardBarFoldTests {
         fold.shownChanged(to: true)
         fold.keyboardWillShow(shown: true)
         fold.shownChanged(to: false)
+        fold.keyboardWillHide()
 
         fold.shownChanged(to: true)
         fold.keyboardWillShow(shown: true)
         #expect(fold.isInView(shown: true))
         fold.shownChanged(to: false)
         #expect(fold.isInView(shown: false))
+    }
+
+    @Test("the focus moving to another view's field after the keyboard's notice folds the bar once the keyboard is still")
+    func noticeBeforeTheFocusMovesAway() {
+        var fold = KeyboardBarFold()
+        fold.shownChanged(to: true)
+        fold.keyboardWillShow(shown: true)
+        fold.keyboardDidShow(shown: true)
+
+        fold.keyboardWillShow(shown: true)
+        fold.shownChanged(to: false)
+        #expect(fold.isInView(shown: false))
+
+        fold.keyboardDidShow(shown: false)
+        #expect(!fold.isInView(shown: false))
+    }
+
+    @Test("the did-show of a rise that a hide overtook keeps the bar until the keyboard is down")
+    func didShowWhileGoingDownKeepsIt() {
+        var fold = KeyboardBarFold()
+        fold.shownChanged(to: true)
+        fold.keyboardWillShow(shown: true)
+        fold.shownChanged(to: false)
+        fold.keyboardWillHide()
+
+        fold.keyboardDidShow(shown: false)
+        #expect(fold.isInView(shown: false))
+
+        fold.keyboardDidHide()
+        #expect(!fold.isInView(shown: false))
+    }
+
+    @Test("a keyboard turned back up ends the hide: the next move to another view's field folds the bar at its did-show")
+    func showEndsTheHide() {
+        var fold = KeyboardBarFold()
+        fold.shownChanged(to: true)
+        fold.keyboardWillShow(shown: true)
+        fold.shownChanged(to: false)
+        fold.keyboardWillHide()
+        fold.shownChanged(to: true)
+        fold.keyboardWillShow(shown: true)
+
+        fold.keyboardWillShow(shown: true)
+        fold.shownChanged(to: false)
+        fold.keyboardDidShow(shown: false)
+        #expect(!fold.isInView(shown: false))
+    }
+
+    @Test("a field of this view focused while the keyboard goes down keeps the bar until it is down")
+    func focusWhileGoingDownKeepsIt() {
+        var fold = KeyboardBarFold()
+        fold.keyboardWillShow(shown: false)
+        fold.keyboardWillHide()
+
+        fold.shownChanged(to: true)
+        fold.shownChanged(to: false)
+        #expect(fold.isInView(shown: false))
+
+        fold.keyboardDidHide()
+        #expect(!fold.isInView(shown: false))
+    }
+
+    @Test("a view that comes back on screen while the keyboard is up for another view's field keeps its bar folded")
+    func backOnScreenWithAnotherViewsKeyboard() {
+        var fold = KeyboardBarFold()
+        fold.keyboardWillShow(shown: false)
+        fold.keyboardDidShow(shown: false)
+
+        fold.shownChanged(to: false)
+        #expect(!fold.isInView(shown: false))
     }
 }

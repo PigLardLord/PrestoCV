@@ -7,11 +7,11 @@ extension View {
     /// on-screen keyboard, so there it changes nothing.
     ///
     /// When `shown` turns false, no tap reaches the content any more, but it stays in place and rides down with the
-    /// keyboard; it folds away (no height, no ink) only once the keyboard is down (`KeyboardBarFold`). The focus leaves
-    /// as the keyboard starts to go down, and folding the content then, while the keyboard's animation still moves it,
-    /// made UIKit start that animation twice: XCTest's count of running animations then stayed above zero, and every
-    /// later step of a UI test waited for the app to stop moving until the test's limit (#584). With no on-screen
-    /// keyboard, nothing goes down, so it folds at once.
+    /// keyboard; it folds away (no height, no ink) only once the keyboard is still: down, or up for a field of another
+    /// view (`KeyboardBarFold`). The focus leaves as the keyboard starts to go down, and folding the content then, while
+    /// the keyboard's animation still moves it, made UIKit start that animation twice: XCTest's count of running
+    /// animations then stayed above zero, and every later step of a UI test waited for the app to stop moving until the
+    /// test's limit (#584). With no on-screen keyboard, nothing goes down, so it folds at once.
     ///
     /// Folded, the content stays in the view and is out of what VoiceOver reads: SwiftUI leaves a view of no opacity
     /// out of the accessibility tree, where no height, the clipping and no taps leave it in (`AboveTheKeyboardTests`).
@@ -54,6 +54,9 @@ private struct AboveTheKeyboard<Bar: View>: ViewModifier {
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
                 fold.keyboardDidShow(shown: shown)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                fold.keyboardWillHide()
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
                 fold.keyboardDidHide()

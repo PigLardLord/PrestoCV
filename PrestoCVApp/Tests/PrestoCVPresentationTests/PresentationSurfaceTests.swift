@@ -170,6 +170,8 @@ func useEveryPublicMember(of fold: KeyboardBarFold) {
     var fold = fold
     fold.shownChanged(to: true)
     fold.keyboardWillShow(shown: true)
+    fold.keyboardDidShow(shown: true)
+    fold.keyboardWillHide()
     fold.keyboardDidHide()
     let _: Bool = fold.isInView(shown: false)
 }
