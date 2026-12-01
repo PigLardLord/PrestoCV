@@ -7,9 +7,11 @@
 # The steps of build-for-testing that do not depend on each other run side by side, each with its own log, at most
 # CI_POST_XCODEBUILD_JOBS at a time (6 when unset; 1 runs them one by one). The logs are printed one after the other, in the
 # order the steps are listed, once every job has ended; then come the failed steps and the last line. A step that did not
-# end counts as failed. Each job's seconds are in its header line. A stop from outside (TERM from the gate's watchdog on a
-# hung step, Ctrl-C, HUP) ends the steps still running, with what they started, prints the logs the same way, the unfinished
-# steps as "did not end", and fails.
+# end counts as failed. Each job's seconds are in its header line. The tests of CVPDFExporter are built beside the other
+# steps and run alone once every other step has ended: its renderers print through WebKit against a wall-clock limit, and
+# beside the other jobs its tests went from 150 s to 573 s and a print ran out of time. A stop from outside (TERM from the
+# gate's watchdog on a hung step, Ctrl-C, HUP) ends the steps still running, with what they started, prints the logs the
+# same way, the unfinished steps as "did not end", and fails; a step that had not started is not listed.
 #   archive            checks the archive, so one that is wrong never reaches TestFlight;
 #   build-for-testing  checks the Swift against .swift-version (ADR 0026), then runs what ADR 0006 needs on a Mac beyond
 #                      the app tests: the package tests, the architecture check
@@ -70,18 +72,48 @@ stop_tree() {
   echo "$1"
   for child in $(pgrep -P "$1" || true); do stop_tree "$child"; done
 }
+# still_running <pid>...: prints the pids whose processes still run; one that ended and is not yet reaped does not.
+still_running() {
+  local pid
+  for pid in "$@"; do
+    case "$(ps -o stat= -p "$pid" 2>/dev/null | tr -d ' ')" in "" | Z*) ;; *) echo "$pid" ;; esac
+  done
+}
+# identity <pid>: the pid and the time its process started, to the second; only the pid when no process has it.
+identity() {
+  echo "$1 $(ps -o lstart= -p "$1" 2>/dev/null | tr -s ' ')"
+}
 # on_signal <signal> <exit code>: ends the steps still running with all they started, prints the logs, and exits with the
-# code. When the signal comes while report prints the logs (every job has ended), the printing goes on and the script exits
-# with the code at its end.
+# code. A process still running stop_grace seconds after the TERM, such as one that ignores it, gets KILL. When the signal
+# comes while report prints the logs (every job has ended), the printing goes on and the script exits with the code at its
+# end.
+stop_grace=5
 on_signal() {
-  trap - INT TERM HUP
+  # Further signals are ignored from here on: dying between the STOP and the CONT would leave the steps stopped for good.
+  trap '' INT TERM HUP
   echo "ci_post_xcodebuild: stopped by $1; the steps still running are ended"
   if [ "$reporting" = 1 ]; then stopped_with="$2"; return; fi
-  local pids="" pid
+  local pids="" pid running left="$stop_grace" stopped=""
   for pid in $(jobs -rp); do pids="$pids $(stop_tree "$pid")"; done
+  # Their identities are read while they are stopped, when no other process can have their pids.
+  for pid in $pids; do stopped="$stopped$(identity "$pid")"$'\n'; done
   # A stopped process takes the TERM once it runs again.
   kill -TERM $pids 2>/dev/null || true
   kill -CONT $pids 2>/dev/null || true
+  running="$(still_running $pids)"
+  while [ -n "$running" ]; do
+    if [ "$left" -le 0 ]; then
+      # A process that ended meanwhile can have left its pid to a new one, which is not a step's: KILL goes only to a pid
+      # that still has the start time it had when it was stopped.
+      for pid in $running; do
+        if grep -qxF "$(identity "$pid")" <<< "$stopped"; then kill -KILL "$pid" 2>/dev/null || true; fi
+      done
+      break
+    fi
+    sleep 1
+    left=$((left - 1))
+    running="$(still_running $running)"
+  done
   report || true
   exit "$2"
 }
@@ -121,7 +153,9 @@ case "$ACTION" in
     ;;
   build-for-testing)
     job "$ROOT/Tools/check-toolchain.sh"
-    for package in DiagnosticLogging DiagnosticTrace PrestoCVCore CVPDFExporter CVGeneratorAI; do
+    # The exporter's tests are built first, as their run waits for it and for every other step (at the end).
+    job swift build --build-tests --package-path "$ROOT/CVPDFExporter"
+    for package in DiagnosticLogging DiagnosticTrace PrestoCVCore CVGeneratorAI; do
       job swift test --package-path "$ROOT/$package"
     done
     # The source checks hold the listing's pendingLocales (the locales still written for 1.0) to the target branch's list: it
@@ -161,6 +195,12 @@ case "$ACTION" in
         -derivedDataPath "$LOGS/mac-build" CODE_SIGNING_ALLOWED=NO -quiet
     # The exporter's demos, apart from the library (R14); they use the legacy exporter, Apple hosts only.
     job swift build --package-path "$ROOT/CVPDFExporterExamples"
+    # The exporter's tests run alone (see the top). The script waits for them in the background, as for the other steps,
+    # so that a stop from outside ends them at once.
+    wait || true
+    steps=$((steps + 1))
+    run_step "$steps" swift test --skip-build --package-path "$ROOT/CVPDFExporter" &
+    wait || true
     ;;
   *)
     echo "ci_post_xcodebuild: action '$ACTION' has nothing to check"
