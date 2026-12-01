@@ -36,7 +36,9 @@ case "$max_jobs" in
     ;;
 esac
 
-LOGS="$(mktemp -d)"
+# macOS mktemp ignores TMPDIR without a template.
+tmp="${TMPDIR:-/tmp}"
+LOGS="$(mktemp -d "${tmp%/}/tmp.XXXXXXXXXX")"
 trap 'rm -rf "$LOGS"' EXIT
 started=$SECONDS
 
