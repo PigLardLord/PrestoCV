@@ -31,7 +31,6 @@ A leaf package that depends on no other package ([ADR 0030](adr/0030-log-through
 - **The decorators:** `FanOutLogger`, `MinimumLevelLogger` and `SilentLogger`, for previews.
 - **`Stopwatch`:** the time a step took, on an injected `Clock`.
 - No platform condition, no Apple-only import, no bundle (R11, R18).
-- **Public initialisers:** the memberwise initialisers, `NormList.init` and `FormError` stay public although the tool only decodes, because the tests build CVs and lists in memory through the public interface, and R16 gives no reason to import the target with `@testable`.
 
 **`DiagnosticLoggingOSLog`** writes each entry to the unified log: one `os.Logger` per category of the subsystem, the levels mapped one to one, and the line as public text. Only the composition root makes one (R4). Every file is wrapped in `#if canImport(os)`.
 
@@ -353,6 +352,7 @@ A leaf package that depends on no other package (#610, part of #507). No app tar
 - **The filler, `fill(_:answers:seed:)`:** pure. A line is printed only when the answers meet each condition it requires and fill each slot of its wording with an answer that is not blank, and a gendered wording only in the gender the person chose. The seed of a person picks among a line's wordings by FNV-1a over the bytes of the seed, one 0xFF byte and the bytes of the line id, with a 64-bit finaliser, never `Hasher`, so the same answers and seed give the same CV in every process. Goals and qualities are only the person's own.
 - **The check, `faults(of:norms:)`:** pure. Six kinds of fault: a fact outside a slot (a digit, or a capitalised word inside a sentence), a line that repeats more than half the words of another line printed with it, a norm that is not on its market's list, a line with gendered wordings only (a warning), a condition or a slot the vocabulary does not declare, and a summary sentence with fewer than two wordings.
 - No platform condition, no Apple-only import, no bundle (R11, R18).
+- **Public initialisers:** the memberwise initialisers, `NormList.init` and `FormError` are public although the tool only decodes: the tests build CVs and lists in memory through the public interface, and no test imports the target with `@testable`.
 
 **Tests.**
 - **`TradeCVsTests`** may import `TradeCVs`, Testing, Foundation. They test the strict reading, the filler and the check on a trade in Italian and in French, on Linux too.
