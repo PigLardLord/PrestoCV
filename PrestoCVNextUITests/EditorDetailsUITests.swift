@@ -333,6 +333,28 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(email.exists, "The note under the field leaves its identifier on the text field")
     }
 
+    /// Done answers the accessibility hit test while a field lies under the bar, at the largest text: first the field
+    /// with the keyboard, then the fields the form scrolls under the bar. Where VoiceOver goes after Done, kept as the
+    /// bar modifier's own state, left Done out of the hit test there: it found the field under the bar (#608). Checked
+    /// with no wait, as the form's room for a tap reads it.
+    @MainActor
+    func testDoneAnswersTheHitTestWhileAFieldLiesUnderTheBar() throws {
+        let app = try launch([backendEngineer], largestText: true)
+        open(backendEngineer, in: app)
+        let keyboard = app.keyboards.firstMatch
+        let title = app.textInput("editor.field.title")
+        title.tap()
+        XCTAssertTrue(waitUntilFocused(title), "The first field takes the keyboard")
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 30), "The first field brings up the software keyboard")
+
+        let done = app.buttons["keyboard.done"]
+        XCTAssertTrue(done.exists && done.isHittable, "The hit test finds Done over the field with the keyboard")
+        app.scrollForm(until: app.textInput("editor.field.website"), named: "The website")
+        XCTAssertTrue(done.exists && done.isHittable, "The hit test finds Done with the field with the keyboard out of view")
+        done.tap()
+        XCTAssertTrue(waitUntilGone(keyboard), "Done puts the keyboard away")
+    }
+
     // MARK: Moving between fields
 
     /// The fields that take the keyboard one after the other, with what the person types into each: the keyboard changes
