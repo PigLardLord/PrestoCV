@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import TradeCVEdge
+import TradeCVGeneration
 
 private func scratchFolder() throws -> URL {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("trade-cv-edge-" + UUID().uuidString)
@@ -56,5 +57,22 @@ struct LocalFilesTests {
         try files.appendDeciding(to: path) { _ in nil }
 
         #expect(String(decoding: try files.read(path), as: UTF8.self) == "one\ntwo\n")
+    }
+}
+
+@Suite("Local files: a CV is made exclusively")
+struct CreateTests {
+    @Test("create makes the file and its folder, and refuses a file that is there, which stays byte for byte")
+    func exclusive() throws {
+        let folder = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("out/cv.json").path
+        let files = LocalFiles()
+
+        try files.create(Data("first".utf8), at: path)
+        let refusal = #expect(throws: FileExists.self) { try files.create(Data("second".utf8), at: path) }
+
+        #expect(refusal == FileExists(path: path))
+        #expect(String(decoding: try files.read(path), as: UTF8.self) == "first")
     }
 }

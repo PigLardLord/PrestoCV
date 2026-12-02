@@ -158,7 +158,7 @@ struct LedgerTests {
 
         #expect(log.all == [
             "prepare ledger.jsonl", "read ledger.jsonl", "append ledger.jsonl", "send", "append ledger.jsonl",
-            "write out/piastrellista.it-IT.json",
+            "create out/piastrellista.it-IT.json",
         ])
     }
 

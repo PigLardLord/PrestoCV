@@ -43,8 +43,21 @@ public protocol FileSystem: Sendable {
     /// through adding the line `decide` returns (nothing when it returns nil), so that two runs on one ledger never
     /// both read the same sum and book against it. `decide` gets the whole contents.
     func appendDeciding(to path: String, _ decide: (Data) throws -> Data?) throws
-    /// Writes the file whole, creating its folder: a CV, or one set aside with its faults.
+    /// Writes the file whole, creating its folder, over a file that is there: a CV written with `--replace`, or a reply
+    /// set aside with its faults.
     func write(_ data: Data, to path: String) throws
+    /// Makes the file with these bytes and its folder, in one step that fails with `FileExists` when something is
+    /// already at the path, so that a file that appears meanwhile is never written over.
+    func create(_ data: Data, at path: String) throws
+}
+
+/// A file is already where `FileSystem.create` was to make one.
+public struct FileExists: Error, Equatable {
+    public let path: String
+
+    public init(path: String) {
+        self.path = path
+    }
 }
 
 /// Why a file of the run or a value in it is refused. The message never holds a secret.

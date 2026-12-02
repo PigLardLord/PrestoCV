@@ -130,6 +130,24 @@ struct FaultCleaningTests {
         #expect(!faultsFile.isEmpty)
     }
 
+    @Test("a decoding fault that quotes a key of the reply shows no control character, anywhere")
+    func decodingFaultCleaned() async throws {
+        let hostileKey = #"{"\u001b]0;pwn\u0007k": 1, "#
+        let reply = hostileKey + Fixture.cv().dropFirst()
+        let model = ScriptedModel(Array(repeating: .success(Fixture.reply(reply)), count: 3))
+        let files = MemoryFiles()
+
+        let report = await Generation.run(Fixture.job(), model: model, files: files)
+        let faultsFile = files.text("out/rejected/piastrellista.it-IT.faults.txt") ?? ""
+        let retry = try #require(model.bodies.map(Fixture.messages(of:)).last?.last)
+        let leaks = hasControl(report.output) || hasControl(report.error) || hasControl(retry) || hasControl(faultsFile)
+
+        #expect(report.status == 1)
+        #expect(faultsFile == "]0;pwn k: the form has no key  ]0;pwn k\n")
+        #expect(report.output.contains("attempt 1 refused: ]0;pwn k: the form has no key  ]0;pwn k\n"))
+        #expect(!leaks)
+    }
+
     @Test("a transport failure that repeats the key shows a mask in its place, in the output and the ledger")
     func transportMasksTheKey() async {
         let model = ScriptedModel([.failure(TransportFailure(message: "reset while sending \(Fixture.key.value) to the host"))])
@@ -163,6 +181,37 @@ struct ReplaceTests {
         #expect(report.error.contains(path) && report.error.contains("--replace"))
         #expect(files[path] == old)
         #expect(files["ledger.jsonl"] == nil)
+    }
+
+    @Test("a file that appears between the check and the write stays as it was, and the CV is set aside beside it")
+    func appearsLate() async {
+        let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])
+        let files = MemoryFiles(appearsAfterCheck: [path: old])
+
+        let report = await Generation.run(Fixture.job(), model: model, files: files)
+        let aside = "out/piastrellista.it-IT.new-1.json"
+
+        #expect(report.status == 1)
+        #expect(files[path] == old)
+        #expect(files[aside] != nil)
+        #expect(String(decoding: files[aside] ?? Data(), as: UTF8.self).contains("\"trade\" : \"piastrellista\""))
+        #expect(report.error.contains(aside) && report.error.contains(path))
+    }
+
+    @Test("a second set-aside CV takes the next number and never overwrites the first")
+    func nextNumber() async {
+        let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])
+        let first = Data("an earlier CV set aside".utf8)
+        let files = MemoryFiles(
+            ["out/piastrellista.it-IT.new-1.json": first],
+            appearsAfterCheck: [path: old])
+
+        let report = await Generation.run(Fixture.job(), model: model, files: files)
+
+        #expect(report.status == 1)
+        #expect(files["out/piastrellista.it-IT.new-1.json"] == first)
+        #expect(files["out/piastrellista.it-IT.new-2.json"] != nil)
+        #expect(report.error.contains("new-2.json"))
     }
 
     @Test("with --replace the CV that passes is written over the old one")

@@ -17,6 +17,8 @@ public enum Limits {
     public static let reviewOutputTokens = 3_000
     /// The calls of one trade and one market: the first request and two retries.
     public static let callsPerTradeAndMarket = 3
+    /// The copies `<name>.new-<n>.json` that a CV refused at the write may be set aside as.
+    public static let setAsideCopies = 999
 
     /// The largest request of an attempt, in estimated tokens: the first call, or a retry carrying the reply before it.
     public static func inputTokens(attempt: Int) -> Int {

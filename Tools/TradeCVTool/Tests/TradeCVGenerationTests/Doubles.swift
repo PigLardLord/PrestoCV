@@ -172,15 +172,28 @@ final class MemoryFiles: FileSystem {
     private let files: Mutex<[String: Data]>
     private let log: EventLog?
     private let unwritableLedger: Bool
+    private let appearing: Mutex<[String: Data]>
 
-    /// With `unwritableLedger`, the ledger cannot be opened for append.
-    init(_ files: [String: Data] = [:], log: EventLog? = nil, unwritableLedger: Bool = false) {
+    /// With `unwritableLedger`, the ledger cannot be opened for append. With `appearsAfterCheck`, a file is made at
+    /// its path just after the first answer of `exists` for it, which says there is none: another run writing
+    /// between the check and the write.
+    init(
+        _ files: [String: Data] = [:], log: EventLog? = nil, unwritableLedger: Bool = false,
+        appearsAfterCheck: [String: Data] = [:]
+    ) {
         self.files = Mutex(files)
         self.log = log
         self.unwritableLedger = unwritableLedger
+        appearing = Mutex(appearsAfterCheck)
     }
 
-    func exists(_ path: String) -> Bool { self[path] != nil }
+    func exists(_ path: String) -> Bool {
+        let found = self[path] != nil
+        if let late = appearing.withLock({ $0.removeValue(forKey: path) }), !found {
+            files.withLock { $0[path] = late }
+        }
+        return found
+    }
 
     func prepareAppend(_ path: String) throws {
         log?.add("prepare \(path)")
@@ -210,6 +223,14 @@ final class MemoryFiles: FileSystem {
     func write(_ data: Data, to path: String) throws {
         log?.add("write \(path)")
         files.withLock { $0[path] = data }
+    }
+
+    func create(_ data: Data, at path: String) throws {
+        log?.add("create \(path)")
+        try files.withLock { files in
+            guard files[path] == nil else { throw FileExists(path: path) }
+            files[path] = data
+        }
     }
 
     subscript(path: String) -> Data? { files.withLock { $0[path] } }

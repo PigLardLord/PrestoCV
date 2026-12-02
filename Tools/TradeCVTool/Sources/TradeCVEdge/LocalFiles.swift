@@ -4,13 +4,6 @@ import TradeCVGeneration
 
 /// The files of this machine. Every path is the user's, as given on the command line or in the inputs.
 public struct LocalFiles: FileSystem {
-    /// A file that cannot be made where the run writes.
-    struct CannotCreate: Error, CustomStringConvertible {
-        let path: String
-
-        var description: String { "\(path) cannot be created" }
-    }
-
     public init() {}
 
     /// The bytes of a file, at most one byte over the limit: a bigger file is never read whole, the command refuses it.
@@ -52,6 +45,22 @@ public struct LocalFiles: FileSystem {
         let url = URL(fileURLWithPath: path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)
+    }
+
+    /// Makes the file with `O_CREAT | O_EXCL`, so that a file that is there, or appears meanwhile, is never touched.
+    public func create(_ data: Data, at path: String) throws {
+        let url = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let descriptor = Foundation.open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o644)
+        guard descriptor >= 0 else {
+            let reason = errno
+            if reason == EEXIST { throw FileExists(path: path) }
+            throw POSIXError(POSIXErrorCode(rawValue: reason) ?? .EIO)
+        }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        defer { try? handle.close() }
+        try handle.write(contentsOf: data)
+        try handle.synchronize()
     }
 
     /// The file open for reading and appending (every write goes to the end, whatever the position), made with its

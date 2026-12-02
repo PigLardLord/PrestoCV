@@ -44,6 +44,13 @@ final class EdgeFiles: FileSystem {
         files.withLock { $0[path] = data }
     }
 
+    func create(_ data: Data, at path: String) throws {
+        try files.withLock { files in
+            guard files[path] == nil else { throw FileExists(path: path) }
+            files[path] = data
+        }
+    }
+
     subscript(path: String) -> Data? { files.withLock { $0[path] } }
 
     var paths: [String] { files.withLock { $0.keys.sorted() } }

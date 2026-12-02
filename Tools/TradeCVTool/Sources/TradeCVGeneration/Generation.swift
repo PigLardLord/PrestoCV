@@ -142,7 +142,9 @@ private struct Run {
             switch judge(content) {
             case .passed(let cv, let warnings):
                 return pass(cv, warnings: warnings)
-            case .refused(let faults):
+            case .refused(let found):
+                // A fault quotes the model's own text: cleaned here, once, wherever it comes from, so that no path skips it.
+                let faults = found.map { ChatExchange.printable($0, hiding: job.key) }
                 output += faults.map { "\(heading) attempt \(attempt) refused: \($0)\n" }.joined()
                 retry = Retry(previousReply: content, faults: faults)
             }
@@ -268,9 +270,9 @@ private struct Run {
         let found = TradeCVs.faults(of: cv, norms: job.norms)
         let shown = { (fault: Fault) in "\(fault.place) \(fault.kind.rawValue): \(fault.reason)" }
         faults += found.filter { !$0.isWarning }.map(shown)
-        // A reason quotes the model's own text: nothing of it reaches the terminal, a file or the next request raw.
+        guard faults.isEmpty else { return .refused(faults: faults) }
+        // A warning quotes the model's own text too: nothing of it reaches the terminal raw.
         let clean = { (text: String) in ChatExchange.printable(text, hiding: job.key) }
-        guard faults.isEmpty else { return .refused(faults: faults.map(clean)) }
         return .passed(cv: data, warnings: found.filter(\.isWarning).map(shown).map(clean))
     }
 
@@ -278,7 +280,7 @@ private struct Run {
 
     /// A CV already written where this one would go: it may hold a person's corrections, so it is never written over
     /// unless the run was given `--replace`. Checked before the first call, so that nothing is spent for a CV that
-    /// could not be written, and again before the write.
+    /// could not be written. A file that appears after this check is met at the write.
     private func existingCV() -> String? {
         let path = file(name + ".json")
         guard !job.replace, files.exists(path) else { return nil }
@@ -287,16 +289,37 @@ private struct Run {
 
     private mutating func pass(_ cv: Data, warnings: [String]) -> GenerationReport {
         let path = file(name + ".json")
-        if let refusal = existingCV() {
-            return stop(refusal, settingAside: nil)
-        }
         do {
-            try files.write(cv, to: path)
+            if job.replace {
+                try files.write(cv, to: path)
+            } else {
+                try files.create(cv, at: path)
+            }
+        } catch is FileExists {
+            return setAside(cv, because: path)
         } catch {
             return stop("\(path): the CV passed and cannot be written: \(error)", settingAside: nil)
         }
         output += warnings.map { "warning \($0)\n" }.joined() + "written \(path)\n"
         return GenerationReport(output: output, error: "", status: 0)
+    }
+
+    /// A file appeared where the CV was to go, after the check: it stays as it was, and the CV, which was paid for, is
+    /// made beside it as `<name>.new-<n>.json`, with the first number that is free.
+    private mutating func setAside(_ cv: Data, because path: String) -> GenerationReport {
+        let refusal = "\(path): a CV is already there, and it may hold corrections; it was left as it was"
+        for number in 1...Limits.setAsideCopies {
+            let copy = file("\(name).new-\(number).json")
+            do {
+                try files.create(cv, at: copy)
+                return stop("\(refusal); the new CV is in \(copy)", settingAside: nil)
+            } catch is FileExists {
+                continue
+            } catch {
+                return stop("\(refusal); the new CV cannot be written to \(copy): \(error)", settingAside: nil)
+            }
+        }
+        return stop("\(refusal); \(Limits.setAsideCopies) copies are already set aside, so the new CV was not written", settingAside: nil)
     }
 
     /// Ends the run with an error. The last refused reply, when there is one, is set aside with its faults.
