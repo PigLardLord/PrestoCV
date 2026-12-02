@@ -1,0 +1,11 @@
+{
+  "band": "senior",
+  "gender": "masculine",
+  "goals": [
+    "Keep machines running safely"
+  ],
+  "slots": {
+    "name": "Invented Person 10 (maintenance-technician)",
+    "years": "22"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "band": "senior",
+  "employerTypes": [
+    "school"
+  ],
+  "flags": [
+    "accounting-software",
+    "payroll"
+  ],
+  "gender": "feminine",
+  "roles": [
+    "team-lead"
+  ],
+  "slots": {
+    "employer": "Invented Works 11",
+    "name": "Invented Person 11 (administrative-clerk)",
+    "years": "18"
+  }
+}

@@ -1621,7 +1621,30 @@
    "kind": "tool",
    "allowedImports": [
     "Foundation",
-    "TradeCVCommand"
+    "TradeCVCommand",
+    "TradeCVPage"
+   ],
+   "rules": []
+  },
+  {
+   "name": "TradeCVPage",
+   "path": "Tools/TradeCVTool/Sources/TradeCVPage",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "TradeCVs"
+   ],
+   "rules": []
+  },
+  {
+   "name": "TradeCVPageTests",
+   "path": "Tools/TradeCVTool/Tests/TradeCVPageTests",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "Testing",
+    "TradeCVPage",
+    "TradeCVs"
    ],
    "rules": []
   },

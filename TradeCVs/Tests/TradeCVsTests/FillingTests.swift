@@ -231,21 +231,21 @@ struct FillingTests {
         #expect(filled == FilledCV(
             trade: "lucidatore di campane", market: .italy,
             summary: [
-                FilledLine(id: "s-e1", text: "Lavora sulle campane da 6 anni."),
-                FilledLine(id: "s-e2", text: "Tratta ogni pezzo con metodo e calma."),
+                FilledLine(id: "s-e1", wording: 2, text: "Lavora sulle campane da 6 anni."),
+                FilledLine(id: "s-e2", wording: 2, text: "Tratta ogni pezzo con metodo e calma."),
             ],
             roles: [
-                FilledLine(id: "r1", text: "Lucidatura manuale del bronzo delle campane"),
-                FilledLine(id: "r2", text: "Eliminazione dell'ossido con prodotti delicati"),
-                FilledLine(id: "r3", text: "Esame delle crepe e dell'usura del metallo"),
-                FilledLine(id: "r4", text: "Applicazione di una cera protettiva a fine lavoro"),
-                FilledLine(id: "rg-misto", text: "Rispetto delle patine originali"),
+                FilledLine(id: "r1", wording: 2, text: "Lucidatura manuale del bronzo delle campane"),
+                FilledLine(id: "r2", wording: 2, text: "Eliminazione dell'ossido con prodotti delicati"),
+                FilledLine(id: "r3", wording: 1, text: "Esame delle crepe e dell'usura del metallo"),
+                FilledLine(id: "r4", wording: 2, text: "Applicazione di una cera protettiva a fine lavoro"),
+                FilledLine(id: "rg-misto", wording: 0, text: "Rispetto delle patine originali"),
             ],
             skills: [
-                FilledLine(id: "k1", text: "Dosaggio corretto delle paste lucidanti"),
-                FilledLine(id: "k2", text: "Lettura delle patine e dei segni del tempo"),
-                FilledLine(id: "k3", text: "Gestione ordinata degli attrezzi"),
-                FilledLine(id: "k4", text: "Lucidatura a specchio dei bordi"),
+                FilledLine(id: "k1", wording: 3, text: "Dosaggio corretto delle paste lucidanti"),
+                FilledLine(id: "k2", wording: 1, text: "Lettura delle patine e dei segni del tempo"),
+                FilledLine(id: "k3", wording: 1, text: "Gestione ordinata degli attrezzi"),
+                FilledLine(id: "k4", wording: 0, text: "Lucidatura a specchio dei bordi"),
             ],
             norms: [NormRef(list: "elenco-prova", id: "N-1", title: "Lucidatura di manufatti in bronzo")],
             goals: [], qualities: []), "the CV pinned for this seed: any other hash picks other wordings")
@@ -285,5 +285,19 @@ struct FillingTests {
         let second = fill(cv, answers: TradeFixtures.answers(), seed: "persona-5")
 
         #expect(first.roles.count == 8 && first.roles != second.roles, "ids that differ in one bit still read differently")
+    }
+
+    @Test("A line carries the place of the wording picked among its wordings, a gendered one skipped for no gender included")
+    func wordingPlace() {
+        let skipped = fill(TradeFixtures.italian, answers: TradeFixtures.answers(), seed: "persona-1")
+        let line = (skipped.summary + skipped.roles + skipped.skills).first { $0.id == "rg-misto" }
+
+        #expect(line == FilledLine(id: "rg-misto", wording: 0, text: "Rispetto delle patine originali"),
+                "with no gender only the neutral wording at place 0 is usable")
+
+        let feminine = fill(TradeFixtures.italian, answers: TradeFixtures.answers(gender: .feminine), seed: "persona-1")
+        let both = (feminine.summary + feminine.roles + feminine.skills).first { $0.id == "rg-misto" }
+        #expect(both?.wording == 1, "the feminine wording at place 1 is the one picked for this seed")
+        #expect(both?.text == "Restauratrice rispettosa delle patine originali")
     }
 }

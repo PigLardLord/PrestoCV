@@ -1,0 +1,11 @@
+{
+  "band": "junior",
+  "gender": "feminine",
+  "goals": [
+    "Cook seasonal menus"
+  ],
+  "slots": {
+    "name": "Invented Person 02 (cook)",
+    "years": "2"
+  }
+}
