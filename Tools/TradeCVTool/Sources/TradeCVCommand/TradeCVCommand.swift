@@ -22,6 +22,7 @@ public enum TradeCVCommand {
                trade-cv fill <cv.json> --answers <answers.json> --seed <id> [--norms <list.json>...]
                trade-cv generate --inputs <inputs.json> --config <config.json> --ledger <ledger.jsonl>
                  --cap-usd <amount> --out <dir> [--secrets <secrets.json>] [--new-ledger] [--replace]
+               trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html> [--verdicts <dir>] [--norms <list.json>...]
         fill checks the CV first and refuses it when the check finds an error.
         generate asks the config's model for the trade's whole CV in at most 3 calls, and makes no call whose worst
         case would take the ledger's sum over the cap. The key comes from a secrets bundle kept outside the

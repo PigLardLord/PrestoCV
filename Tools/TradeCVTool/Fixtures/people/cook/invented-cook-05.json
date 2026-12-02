@@ -1,0 +1,19 @@
+{
+  "band": "experienced",
+  "employerTypes": [
+    "hotel"
+  ],
+  "flags": [
+    "driving-licence",
+    "haccp"
+  ],
+  "gender": "feminine",
+  "roles": [
+    "team-lead"
+  ],
+  "slots": {
+    "employer": "Invented Works 05",
+    "name": "Invented Person 05 (cook)",
+    "years": "5"
+  }
+}

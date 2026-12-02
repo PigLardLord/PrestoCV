@@ -1,0 +1,16 @@
+{
+  "band": "senior",
+  "employerTypes": [
+    "factory"
+  ],
+  "flags": [
+    "plc"
+  ],
+  "roles": [
+    "team-lead"
+  ],
+  "slots": {
+    "name": "Invented Person 12 (administrative-clerk)",
+    "years": "25"
+  }
+}

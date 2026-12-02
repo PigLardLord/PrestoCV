@@ -1,0 +1,19 @@
+{
+  "band": "junior",
+  "employerTypes": [
+    "public-body"
+  ],
+  "flags": [
+    "accounting-software",
+    "payroll"
+  ],
+  "gender": "masculine",
+  "roles": [
+    "team-lead"
+  ],
+  "slots": {
+    "employer": "Invented Works 01",
+    "name": "Invented Person 01 (administrative-clerk)",
+    "years": "1"
+  }
+}

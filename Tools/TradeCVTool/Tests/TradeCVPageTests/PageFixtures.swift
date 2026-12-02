@@ -1,0 +1,63 @@
+import Foundation
+import TradeCVPage
+import TradeCVs
+
+/// A small Italian trade, its norm list and some invented people, for the tests of the page.
+enum PageFixtures {
+    static let trade = "maintenance-technician"
+
+    static func cvJSON(trade: String = PageFixtures.trade, roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1") -> Data {
+        let roleText = jsonText(roleText), source = jsonText(source), trade = jsonText(trade)
+        return Data("""
+            {"schemaVersion": 1, "trade": "\(trade)", "market": "it-IT", "language": "it",
+             "vocabulary": {"slots": ["years", "employer"], "flags": ["plc"], "roles": ["team-lead"], "employerTypes": ["factory"]},
+             "summary": [
+               {"band": "junior", "sentences": [{"id": "s-j", "forms": [{"neutral": "Lavora nella manutenzione da {years} anni."},
+                 {"neutral": "Da {years} anni cura la manutenzione."}], "requires": [], "origin": "written", "source": "pilot"}]},
+               {"band": "experienced", "sentences": [{"id": "s-e", "forms": [{"neutral": "Segue la manutenzione da {years} anni."},
+                 {"neutral": "Da {years} anni tiene in funzione gli impianti."}], "requires": [], "origin": "written", "source": "pilot"}]},
+               {"band": "senior", "sentences": [{"id": "s-s", "forms": [{"neutral": "Cura gli impianti da {years} anni."},
+                 {"neutral": "Da {years} anni garantisce la continuità degli impianti."}], "requires": [], "origin": "written", "source": "pilot"}]}],
+             "roles": [
+               {"id": "r1", "forms": [{"neutral": "\(roleText)"}, {"neutral": "Manutenzione ordinaria degli impianti"},
+                 {"neutral": "Verifica dei quadri di comando"}], "requires": [], "origin": "ESCO", "source": "\(source)"},
+               {"id": "r2", "forms": [{"masculine": "Tecnico attento ai guasti", "feminine": "Tecnica attenta ai guasti"}],
+                 "requires": [], "origin": "written", "source": "pilot"},
+               {"id": "r3", "forms": [{"neutral": "Programmazione di controllori logici"}], "requires": ["flag:plc"],
+                 "origin": "O*NET", "source": "https://example.org/onet/2"},
+               {"id": "r4", "forms": [{"neutral": "Lavoro presso {employer}"}], "requires": [], "origin": "written", "source": "pilot"}],
+             "skills": [
+               {"id": "k1", "forms": [{"neutral": "Lettura di schemi elettrici"}, {"neutral": "Interpretazione degli schemi"}],
+                 "requires": [], "origin": "ROME", "source": "I1603"}],
+             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Manutenzione di impianti"}],
+             "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
+            """.utf8)
+    }
+
+    /// A text as it goes between the quotes of a JSON string.
+    static func jsonText(_ text: String) -> String {
+        text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+    }
+
+    static func cv(
+        trade: String = PageFixtures.trade, roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1"
+    ) throws -> TradeCV {
+        try TradeCV.decoded(from: cvJSON(trade: trade, roleText: roleText, source: source))
+    }
+
+    static func list(url: String?) -> NormList {
+        NormList(
+            market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti")],
+            url: url)
+    }
+
+    static func person(
+        _ id: String, gender: Gender? = nil, band: Band? = .experienced, slots: [String: String] = ["years": "6"],
+        flags: Set<String> = [], trade: String = PageFixtures.trade
+    ) -> Person {
+        Person(
+            id: id, trade: trade,
+            answers: TradeAnswers(
+                gender: gender, band: band, slots: slots, flags: flags, roles: [], employerTypes: [], goals: [], qualities: []))
+    }
+}

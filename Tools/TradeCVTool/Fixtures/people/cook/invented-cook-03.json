@@ -1,0 +1,18 @@
+{
+  "band": "junior",
+  "employerTypes": [
+    "restaurant"
+  ],
+  "flags": [
+    "driving-licence",
+    "haccp"
+  ],
+  "roles": [
+    "team-lead"
+  ],
+  "slots": {
+    "employer": "Invented Works 03",
+    "name": "Invented Person 03 (cook)",
+    "years": "2"
+  }
+}

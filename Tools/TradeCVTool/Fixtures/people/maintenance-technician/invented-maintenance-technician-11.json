@@ -1,0 +1,20 @@
+{
+  "band": "senior",
+  "employerTypes": [
+    "hospital"
+  ],
+  "flags": [
+    "driving-licence",
+    "plc",
+    "work-at-height"
+  ],
+  "gender": "feminine",
+  "roles": [
+    "on-call"
+  ],
+  "slots": {
+    "employer": "Invented Works 11",
+    "name": "Invented Person 11 (maintenance-technician)",
+    "years": "18"
+  }
+}

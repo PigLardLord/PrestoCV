@@ -9,6 +9,7 @@ import PackageDescription
 // `swift run --package-path Tools/TradeCVTool trade-cv generate --inputs <inputs.json> --config <config.json>
 //      --ledger <ledger.jsonl> --cap-usd <amount> --out <folder> [--secrets <secrets.json>] [--new-ledger] [--replace]`
 // The config and the secrets bundle live outside the repository; Samples/ shows their form with placeholders.
+// `swift run --package-path Tools/TradeCVTool trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html> [--verdicts <dir>] [--norms <list.json>…]` (issue #614)
 let package = Package(
     name: "TradeCVTool",
     platforms: [.macOS("26.0")],
@@ -19,11 +20,15 @@ let package = Package(
             name: "TradeCVCommand",
             dependencies: ["TradeCVGeneration", .product(name: "TradeCVs", package: "TradeCVs")]),
         .target(name: "TradeCVEdge", dependencies: ["TradeCVCommand", "TradeCVGeneration"]),
-        .executableTarget(name: "trade-cv", dependencies: ["TradeCVCommand", "TradeCVEdge"]),
+        .target(name: "TradeCVPage", dependencies: [.product(name: "TradeCVs", package: "TradeCVs")]),
+        .executableTarget(name: "trade-cv", dependencies: ["TradeCVCommand", "TradeCVEdge", "TradeCVPage"]),
         .testTarget(
             name: "TradeCVGenerationTests",
             dependencies: ["TradeCVGeneration", .product(name: "TradeCVs", package: "TradeCVs")]),
         .testTarget(name: "TradeCVEdgeTests", dependencies: ["TradeCVEdge", "TradeCVGeneration"]),
         .testTarget(name: "TradeCVCommandTests", dependencies: ["TradeCVCommand", "TradeCVGeneration"]),
+        .testTarget(
+            name: "TradeCVPageTests",
+            dependencies: ["TradeCVPage", .product(name: "TradeCVs", package: "TradeCVs")]),
     ]
 )

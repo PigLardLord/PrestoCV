@@ -1646,7 +1646,8 @@
    "allowedImports": [
     "Foundation",
     "TradeCVCommand",
-    "TradeCVEdge"
+    "TradeCVEdge",
+    "TradeCVPage"
    ],
    "rules": []
   },
@@ -1664,6 +1665,16 @@
    "rules": []
   },
   {
+   "name": "TradeCVPage",
+   "path": "Tools/TradeCVTool/Sources/TradeCVPage",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "TradeCVs"
+   ],
+   "rules": []
+  },
+  {
    "name": "TradeCVEdgeTests",
    "path": "Tools/TradeCVTool/Tests/TradeCVEdgeTests",
    "kind": "tool",
@@ -1673,6 +1684,18 @@
     "Testing",
     "TradeCVEdge",
     "TradeCVGeneration"
+   ],
+   "rules": []
+  },
+  {
+   "name": "TradeCVPageTests",
+   "path": "Tools/TradeCVTool/Tests/TradeCVPageTests",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "Testing",
+    "TradeCVPage",
+    "TradeCVs"
    ],
    "rules": []
   },
