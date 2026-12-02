@@ -35,19 +35,13 @@ private struct FocusOnScreen: DoneFocus {
     }
 }
 
-/// Whether the view has heard the test's own notice: from then on, it hears the keyboard's notices too.
-@MainActor
-private final class HeardPing {
-    var value = false
-}
-
 /// A view with the Done bar for fields of one kind, or of two kinds as in the editor, and a text beside it.
 private struct ViewWithDone: View {
     /// A notice of the tests only, which the view listens to beside the keyboard's.
     static let ping = Notification.Name("DoneAboveTheKeyboardTests.ping")
     let details: FieldsOnScreen
     let rows: FieldsOnScreen?
-    let heard: HeardPing
+    let heard: Heard
     @State private var afterDone = AfterDone<String>()
     @State private var afterDoneOfTwo = AfterDone<FieldOfTwoKinds<String, String>>()
 
@@ -146,25 +140,14 @@ extension AboveTheKeyboardTests {
 
         // MARK: Showing the view
 
-        /// Shows the view in a window of its own, and waits until it hears notices, as the bar's tests do; the caller
-        /// hides the window when done.
+        /// Shows the view in a window of its own (`ViewInWindow.present`); the caller hides the window when done.
         private func present(
             details: FieldsOnScreen, rows: FieldsOnScreen?
         ) async throws -> (UIHostingController<ViewWithDone>, UIWindow) {
-            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            let heard = HeardPing()
-            let host = UIHostingController(rootView: ViewWithDone(details: details, rows: rows, heard: heard))
-            let window = UIWindow(windowScene: scene)
-            window.rootViewController = host
-            window.makeKeyAndVisible()
-            for _ in 0..<200 {
-                NotificationCenter.default.post(name: ViewWithDone.ping, object: nil)
-                if heard.value { break }
-                try await Task.sleep(for: .milliseconds(25))
-            }
-            if !heard.value { window.isHidden = true }
-            try #require(heard.value, "Within five seconds, the view hears notices")
-            return (host, window)
+            let heard = Heard()
+            return try await ViewInWindow.present(
+                ViewWithDone(details: details, rows: rows, heard: heard), heard: heard, ping: ViewWithDone.ping
+            )
         }
 
         /// The Done button VoiceOver reaches under `view`, waited for five seconds at most: SwiftUI builds the tree

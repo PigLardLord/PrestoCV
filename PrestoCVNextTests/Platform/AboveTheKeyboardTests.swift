@@ -11,12 +11,6 @@ private final class BarShown {
     var value = true
 }
 
-/// Whether the view has heard the test's own notice: from then on, it hears the keyboard's notices too.
-@MainActor
-private final class Heard {
-    var value = false
-}
-
 /// How many times the view was told that the bar folded away.
 @MainActor
 private final class Folds {
@@ -206,25 +200,13 @@ struct AboveTheKeyboardTests {
 
     // MARK: Showing the view
 
-    /// Shows the view with the bar in a window of its own, and waits until the view hears notices; the caller hides the
-    /// window when done. SwiftUI starts a view's `onReceive` listeners and runs its `onChange(initial:)` in an update
-    /// after the one that first draws it: a keyboard notice posted before then reaches no one, and the tests then read
-    /// a bar that missed it. The test's own notice is heard from the same update as the keyboard's.
+    /// Shows the view with the bar in a window of its own (`ViewInWindow.present`); the caller hides the window when
+    /// done.
     private func present(_ shown: BarShown) async throws -> (UIHostingController<ViewWithTheBar>, UIWindow) {
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let heard = Heard()
-        let host = UIHostingController(rootView: ViewWithTheBar(shown: shown, heard: heard, folds: Folds()))
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        for _ in 0..<200 {
-            NotificationCenter.default.post(name: ViewWithTheBar.ping, object: nil)
-            if heard.value { break }
-            try await Task.sleep(for: .milliseconds(25))
-        }
-        if !heard.value { window.isHidden = true }
-        try #require(heard.value, "Within five seconds, the view hears notices")
-        return (host, window)
+        return try await ViewInWindow.present(
+            ViewWithTheBar(shown: shown, heard: heard, folds: Folds()), heard: heard, ping: ViewWithTheBar.ping
+        )
     }
 
     /// Waits until the view has been told the bar folded `count` times, for five seconds at most: SwiftUI runs the
