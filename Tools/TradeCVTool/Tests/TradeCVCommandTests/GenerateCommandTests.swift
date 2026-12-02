@@ -25,6 +25,12 @@ final class EdgeFiles: FileSystem {
 
     func readIfPresent(_ path: String) throws -> Data? { self[path] }
 
+    func exists(_ path: String) -> Bool { self[path] != nil }
+
+    func prepareAppend(_ path: String) throws {
+        files.withLock { if $0[path] == nil { $0[path] = Data() } }
+    }
+
     func append(_ data: Data, to path: String) throws {
         files.withLock { $0[path, default: Data()].append(data) }
     }
@@ -76,7 +82,10 @@ enum GenerateFiles {
     static let secrets = Data(#"{"model-provider-key": "\#(key)"}"#.utf8)
 
     static func all(config: Data = config(), secretsAt path: String = "secrets.json") -> [String: Data] {
-        ["inputs.json": inputs, "config.json": config, path: secrets, "list.json": ToolFiles.list, "cv.json": ToolFiles.cv()]
+        [
+            "inputs.json": inputs, "config.json": config, path: secrets, "list.json": ToolFiles.list, "cv.json": ToolFiles.cv(),
+            "ledger.jsonl": Data(),
+        ]
     }
 
     /// The provider's answer that carries the tiler's CV, which passes the check with one warning.
@@ -128,6 +137,8 @@ struct GenerateUsageRow: Sendable, CustomTestStringConvertible {
         GenerateUsageRow(name: "no inputs", arguments: replacing("--inputs", with: nil)),
         GenerateUsageRow(name: "no config", arguments: replacing("--config", with: nil)),
         GenerateUsageRow(name: "an option given twice", arguments: GenerateFiles.arguments(["--out", "again"])),
+        GenerateUsageRow(name: "the new-ledger flag given twice", arguments: GenerateFiles.arguments(["--new-ledger", "--new-ledger"])),
+        GenerateUsageRow(name: "the new-ledger flag with a value", arguments: GenerateFiles.arguments(["--new-ledger", "yes"])),
         GenerateUsageRow(name: "an unknown option", arguments: GenerateFiles.arguments(["--colour", "red"])),
         GenerateUsageRow(name: "two secrets bundles", arguments: GenerateFiles.arguments(["--secrets", "a.json", "b.json"])),
         GenerateUsageRow(
@@ -174,6 +185,50 @@ struct GenerateCommandTests {
         #expect(outcome.standardOutput.contains("piastrellista it-IT attempt 1/3"))
         #expect(files.paths.contains("ledger.jsonl"))
         #expect(String(decoding: written, as: UTF8.self).contains(#""promptVersion" : "\#(Prompt.version)""#))
+    }
+
+    @Test("a ledger that does not exist is refused without --new-ledger, and nothing is sent or created")
+    func missingLedger() async {
+        var all = GenerateFiles.all()
+        all["ledger.jsonl"] = nil
+        let files = EdgeFiles(all)
+        let model = FixedModel(GenerateFiles.passing)
+
+        let outcome = await run(GenerateFiles.arguments(), files: files, model: model)
+
+        #expect(outcome.status == 1)
+        #expect(outcome.standardError.contains("ledger.jsonl") && outcome.standardError.contains("--new-ledger"))
+        #expect(model.calls == 0)
+        #expect(files["ledger.jsonl"] == nil)
+    }
+
+    @Test("--new-ledger makes a new empty ledger and the run writes to it")
+    func newLedger() async throws {
+        var all = GenerateFiles.all()
+        all["ledger.jsonl"] = nil
+        let files = EdgeFiles(all)
+
+        let outcome = await run(GenerateFiles.arguments(["--secrets", "secrets.json", "--new-ledger"]), files: files)
+        let ledger = String(decoding: try #require(files["ledger.jsonl"]), as: UTF8.self)
+
+        #expect(outcome.status == 0)
+        #expect(ledger.split(separator: "\n").count == 2)
+    }
+
+    @Test("--new-ledger refuses a ledger that exists, and leaves it as it was")
+    func newLedgerOverAnExistingOne() async {
+        var all = GenerateFiles.all()
+        all["ledger.jsonl"] = Data("{\"costUSD\":1}\n".utf8)
+        let files = EdgeFiles(all)
+        let model = FixedModel(GenerateFiles.passing)
+
+        let outcome = await run(
+            GenerateFiles.arguments(["--secrets", "secrets.json", "--new-ledger"]), files: files, model: model)
+
+        #expect(outcome.status == 1)
+        #expect(outcome.standardError.contains("ledger.jsonl") && outcome.standardError.contains("exists"))
+        #expect(model.calls == 0)
+        #expect(files["ledger.jsonl"] == Data("{\"costUSD\":1}\n".utf8))
     }
 
     @Test("with no --secrets, the bundle named by TRADE_CV_SECRETS holds the key")

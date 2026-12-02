@@ -45,6 +45,7 @@ extension TradeCVCommand {
     /// Loads and checks everything a run needs before its first call: the config, the key, the inputs and the norm
     /// lists, which the inputs name relative to their own folder.
     private static func job(of line: GenerateLine, edge: Edge) throws(Refusal) -> Job {
+        try ledgerIsReady(line, files: edge.files)
         let config = try loaded(line.config, as: ModelConfig.decoded, files: edge.files)
         let key = try key(config.key, bundle: line.secrets ?? edge.environment[secretsVariable], files: edge.files)
         let inputsFile = try bytes(line.inputs, reading: edge.files.read)
@@ -59,6 +60,18 @@ extension TradeCVCommand {
         return Job(
             inputs: inputs, inputsFile: inputsFile, norms: try lists(at: listPaths, reading: edge.files.read),
             config: config, key: key, capUSD: line.capUSD, ledgerPath: line.ledger, outputFolder: line.out, now: edge.now)
+    }
+
+    /// `--ledger` names a file that exists, so that a mistyped path never starts the spending again from zero;
+    /// `--new-ledger` is the one way to make a new ledger, and it refuses a file that exists.
+    private static func ledgerIsReady(_ line: GenerateLine, files: any FileSystem) throws(Refusal) {
+        let exists = files.exists(line.ledger)
+        if line.newLedger, exists {
+            throw Refusal(message: "\(line.ledger): the ledger exists; --new-ledger makes a new one and never reuses a file")
+        }
+        if !line.newLedger, !exists {
+            throw Refusal(message: "\(line.ledger): no such ledger; give a ledger that exists, or --new-ledger to make a new one")
+        }
     }
 
     private static func loaded<Value>(
@@ -104,11 +117,15 @@ struct GenerateLine: Equatable {
     let capUSD: Double
     let out: String
     let secrets: String?
+    /// `--new-ledger`: a flag with no value.
+    let newLedger: Bool
 
     private static let required = ["--inputs", "--config", "--ledger", "--cap-usd", "--out"]
 
     init?(_ arguments: [String]) {
-        guard arguments.first == "generate", let options = Command.options(arguments.dropFirst()),
+        let flags = arguments.filter { $0 == "--new-ledger" }
+        guard arguments.first == "generate", flags.count <= 1,
+              let options = Command.options(arguments.dropFirst().filter { $0 != "--new-ledger" }[...]),
               options.keys.allSatisfy({ Self.required.contains($0) || $0 == "--secrets" }),
               options.values.allSatisfy({ $0.count == 1 }) else { return nil }
         let value = { (option: String) in options[option]?.first }
@@ -122,5 +139,6 @@ struct GenerateLine: Equatable {
         capUSD = cap
         self.out = out
         secrets = value("--secrets")
+        newLedger = !flags.isEmpty
     }
 }

@@ -34,6 +34,10 @@ public protocol FileSystem: Sendable {
     func read(_ path: String) throws -> Data
     /// The whole file, or nil when there is none: the ledger before its first line.
     func readIfPresent(_ path: String) throws -> Data?
+    /// Whether there is a file at the path.
+    func exists(_ path: String) -> Bool
+    /// Makes the file's folder and the file when there are none, and checks that it opens for append.
+    func prepareAppend(_ path: String) throws
     /// Adds the bytes at the end of the file, which it creates when there is none: a line of the ledger.
     func append(_ data: Data, to path: String) throws
     /// Writes the file whole, creating its folder: a CV, or one set aside with its faults.

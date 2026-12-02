@@ -9,8 +9,20 @@ import TradeCVs
 enum Fixture {
     /// 2 USD per million input tokens and 10 per million output tokens.
     static let prices = Prices(inputPerMillionUSD: 2, outputPerMillionUSD: 10)
-    /// 6,000 × 2 / 1,000,000 + 8,000 × 10 / 1,000,000.
-    static let worstCase = 0.092
+    /// The body of the first request of the tiler's run.
+    static var firstBody: Data {
+        ChatExchange.body(
+            model: config.model, messages: Prompt.messages(material: inputs.material, retry: nil),
+            maxTokens: Limits.generationOutputTokens)
+    }
+    /// The worst case of a call that sends `body`: its bytes × 2 / 1,000,000 + 8,000 × 10 / 1,000,000.
+    static func worstCase(of body: Data) -> Double {
+        (Double(body.count) * 2 + Double(Limits.generationOutputTokens) * 10) / 1_000_000
+    }
+    /// The worst case of the first call.
+    static var worstCase: Double { worstCase(of: firstBody) }
+    /// An amount as the run prints it.
+    static func shown(_ amount: Double) -> String { String(format: "%.4f", amount) }
     // A literal of the test: the host is reserved and never answers.
     static let endpoint = URL(string: "https://example.invalid/v1/chat")!
     static let config = ModelConfig(
@@ -83,6 +95,16 @@ enum Fixture {
         #"{"attempt":1,"costUSD":\#(costUSD),"market":"it-IT","model":"example-model","trade":"piastrellista"}"# + "\n"
     }
 
+    /// The answer with `body` grown to exactly `size` bytes by one more key, which the form ignores.
+    static func padded(_ reply: HTTPReply, to size: Int) -> HTTPReply {
+        var text = String(decoding: reply.body, as: UTF8.self)
+        text.removeLast()
+        text += #","pad":""#
+        let rest = size - text.utf8.count - 2
+        text += String(repeating: "a", count: max(rest, 0)) + #""}"#
+        return HTTPReply(status: reply.status, body: Data(text.utf8))
+    }
+
     /// The messages of a request body, each as `role: content`.
     static func messages(of body: Data) -> [String] {
         guard let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
@@ -142,12 +164,25 @@ final class MemoryFiles: FileSystem {
         let path: String
     }
 
+    struct Unwritable: Error {}
+
     private let files: Mutex<[String: Data]>
     private let log: EventLog?
+    private let unwritableLedger: Bool
 
-    init(_ files: [String: Data] = [:], log: EventLog? = nil) {
+    /// With `unwritableLedger`, the ledger cannot be opened for append.
+    init(_ files: [String: Data] = [:], log: EventLog? = nil, unwritableLedger: Bool = false) {
         self.files = Mutex(files)
         self.log = log
+        self.unwritableLedger = unwritableLedger
+    }
+
+    func exists(_ path: String) -> Bool { self[path] != nil }
+
+    func prepareAppend(_ path: String) throws {
+        log?.add("prepare \(path)")
+        if unwritableLedger { throw Unwritable() }
+        files.withLock { if $0[path] == nil { $0[path] = Data() } }
     }
 
     func read(_ path: String) throws -> Data {

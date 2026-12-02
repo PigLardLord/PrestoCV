@@ -24,6 +24,20 @@ struct LocalFiles: FileSystem {
         return try Data(contentsOf: URL(fileURLWithPath: path))
     }
 
+    func exists(_ path: String) -> Bool { FileManager.default.fileExists(atPath: path) }
+
+    /// Makes the ledger's folder and the file when there are none, and opens it for append once, so that a ledger that
+    /// cannot be written is known before the first call.
+    func prepareAppend(_ path: String) throws {
+        let url = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: path) {
+            guard FileManager.default.createFile(atPath: path, contents: nil) else { throw CannotCreate(path: path) }
+        }
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.close()
+    }
+
     /// Adds a line at the end of the ledger and waits until it is on the disk, before the reply is read.
     func append(_ data: Data, to path: String) throws {
         let url = URL(fileURLWithPath: path)

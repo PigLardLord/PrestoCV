@@ -86,6 +86,44 @@ struct RetryTests {
         #expect(files.paths == ["ledger.jsonl"])
     }
 
+    @Test("a transport error's message is cut to 200 characters too")
+    func transportMessageIsCut() async {
+        let model = ScriptedModel([.failure(TransportFailure(message: String(repeating: "c", count: 300)))])
+
+        let report = await Generation.run(Fixture.job(), model: model, files: MemoryFiles())
+
+        #expect(report.error.contains(String(repeating: "c", count: 200)))
+        #expect(!report.error.contains(String(repeating: "c", count: 201)))
+    }
+
+    @Test("an answer over 1 MiB is refused without being decoded, and its worst case stays in the ledger")
+    func hugeAnswer() async throws {
+        let reply = Fixture.padded(Fixture.reply(Fixture.cv()), to: Limits.replyBytes + 1)
+        let model = ScriptedModel([.success(reply), .success(Fixture.reply(Fixture.cv()))])
+        let files = MemoryFiles()
+
+        let report = await Generation.run(Fixture.job(), model: model, files: files)
+        let spent = try Ledger.spent(files["ledger.jsonl"] ?? Data())
+
+        #expect(reply.body.count == Limits.replyBytes + 1)
+        #expect(model.calls == 1)
+        #expect(report.status == 1)
+        #expect(report.error.contains("1 MiB"))
+        #expect(files.paths == ["ledger.jsonl"])
+        #expect(abs(spent - Fixture.worstCase) < 1e-12)
+    }
+
+    @Test("an answer of exactly 1 MiB is read")
+    func answerAtTheLimit() async {
+        let reply = Fixture.padded(Fixture.reply(Fixture.cv()), to: Limits.replyBytes)
+        let model = ScriptedModel([.success(reply)])
+
+        let report = await Generation.run(Fixture.job(), model: model, files: MemoryFiles())
+
+        #expect(reply.body.count == Limits.replyBytes)
+        #expect(report.status == 0)
+    }
+
     @Test("the request is sent with the key it resolved")
     func keyReachesThePort() async {
         let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])

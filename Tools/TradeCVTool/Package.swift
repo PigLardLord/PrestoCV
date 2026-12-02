@@ -7,7 +7,7 @@ import PackageDescription
 // `swift run --package-path Tools/TradeCVTool trade-cv check <cv.json> --norms <list.json>…`
 // `swift run --package-path Tools/TradeCVTool trade-cv fill <cv.json> --answers <answers.json> [--norms <list.json>…] --seed <id>`
 // `swift run --package-path Tools/TradeCVTool trade-cv generate --inputs <inputs.json> --config <config.json>
-//      --ledger <ledger.jsonl> --cap-usd <amount> --out <folder> [--secrets <secrets.json>]`
+//      --ledger <ledger.jsonl> --cap-usd <amount> --out <folder> [--secrets <secrets.json>] [--new-ledger]`
 // The config and the secrets bundle live outside the repository; Samples/ shows their form with placeholders.
 let package = Package(
     name: "TradeCVTool",

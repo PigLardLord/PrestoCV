@@ -5,8 +5,12 @@ import Foundation
 /// The hard limits of a generation. No config changes them: a request over the input limit is refused unsent, and every
 /// call asks for at most the output limit.
 public enum Limits {
-    /// The largest request, in tokens as `estimatedTokens(of:)` counts them.
-    public static let inputTokens = 6_000
+    /// The largest first request, in tokens as `estimatedTokens(of:)` counts them.
+    public static let firstInputTokens = 6_000
+    /// The largest retry: it carries the reply before it and that reply's faults.
+    public static let retryInputTokens = 15_000
+    /// The largest answer body the run decodes, in bytes.
+    public static let replyBytes = 1_048_576
     /// The longest reply of a generation, sent as the request's output limit.
     public static let generationOutputTokens = 8_000
     /// The longest reply of the second model's review, which a later command sends.
@@ -14,8 +18,13 @@ public enum Limits {
     /// The calls of one trade and one market: the first request and two retries.
     public static let callsPerTradeAndMarket = 3
 
+    /// The largest request of an attempt, in estimated tokens: the first call, or a retry carrying the reply before it.
+    public static func inputTokens(attempt: Int) -> Int {
+        attempt == 1 ? firstInputTokens : retryInputTokens
+    }
+
     /// The tokens of a request, estimated as its UTF-8 bytes divided by 3 and rounded up: the provider's own count is
-    /// known only after the call.
+    /// known only after the call. The estimate decides only whether a request is too large; the money counts bytes.
     public static func estimatedTokens(of request: Data) -> Int {
         (request.count + 2) / 3
     }
@@ -36,8 +45,9 @@ public struct Prices: Sendable, Equatable {
         (Double(inputTokens) * inputPerMillionUSD + Double(outputTokens) * outputPerMillionUSD) / 1_000_000
     }
 
-    /// The most a call can cost: the input limit and `outputLimit` tokens.
-    public func worstCase(outputLimit: Int) -> Double {
-        cost(inputTokens: Limits.inputTokens, outputTokens: outputLimit)
+    /// The most a call can cost: no token covers less than one byte, so the request's bytes bound its input tokens from
+    /// above; the output is at most `outputLimit` tokens.
+    public func worstCase(requestBytes: Int, outputLimit: Int) -> Double {
+        cost(inputTokens: requestBytes, outputTokens: outputLimit)
     }
 }

@@ -33,6 +33,11 @@ public enum ChatExchange {
     /// The longest provider message the run prints.
     public static let messageCharacters = 200
 
+    /// A text of the provider or of the connection cut to `messageCharacters`: the one cut the run prints.
+    public static func cut(_ text: String) -> String {
+        String(text.prefix(messageCharacters))
+    }
+
     /// The body of a request: the model, the output limit and the messages in order.
     public static func body(model: String, messages: [ChatMessage], maxTokens: Int) -> Data {
         JSONValue.object([
@@ -55,14 +60,16 @@ public enum ChatExchange {
     }
 
     /// What the provider said of a refused request: the error's message, or the body as text. The key is masked, the
-    /// text is on one line and cut to `messageCharacters`.
+    /// text is on one line and cut to `messageCharacters`. Only the exact key is masked: a provider that echoes the key
+    /// changed (cut, encoded or in pieces) is not caught, so the key must never be sent anywhere a provider could echo it
+    /// other than the authorization header.
     public static func providerMessage(of body: Data, hiding key: APIKey) -> String {
         let object = JSONValue.parsed(body)?.object
         let error = object?["error"]
         let said = error?.object?["message"]?.string ?? error?.string ?? object?["message"]?.string
             ?? String(decoding: body, as: UTF8.self)
         let shown = printable(said, hiding: key)
-        return shown.isEmpty ? "no message" : String(shown.prefix(messageCharacters))
+        return shown.isEmpty ? "no message" : cut(shown)
     }
 
     /// A text of the provider or of the connection as a line the run may print: the key masked, every control

@@ -77,29 +77,40 @@ private struct Run {
     /// `piastrellista.it-IT`: the name of the files the run writes.
     private var name: String { "\(job.inputs.trade).\(job.inputs.market.rawValue)" }
     private var heading: String { "\(job.inputs.trade) \(job.inputs.market.rawValue)" }
-    private var worstCase: Double { job.config.prices.worstCase(outputLimit: Limits.generationOutputTokens) }
 
     mutating func attempts(model: any ModelPort) async -> GenerationReport {
+        do {
+            try files.prepareAppend(job.ledgerPath)
+        } catch {
+            return stop("\(job.ledgerPath): the ledger cannot be opened for append: \(error)", settingAside: nil)
+        }
         var retry: Retry?
         for attempt in 1...Limits.callsPerTradeAndMarket {
             let body = ChatExchange.body(
                 model: job.config.model, messages: Prompt.messages(material: job.inputs.material, retry: retry),
                 maxTokens: Limits.generationOutputTokens)
             let estimate = Limits.estimatedTokens(of: body)
-            guard estimate <= Limits.inputTokens else {
+            let limit = Limits.inputTokens(attempt: attempt)
+            guard estimate <= limit else {
                 return stop(
-                    "attempt \(attempt): the request holds about \(estimate) tokens, over the limit of "
-                        + "\(Limits.inputTokens); nothing was sent", settingAside: retry)
+                    "attempt \(attempt): the request holds about \(estimate) tokens, over the limit of \(limit); "
+                        + "nothing was sent", settingAside: retry)
             }
             let spent: Double
             switch ledgerSum() {
             case .success(let sum): spent = sum
             case .failure(let error): return stop(error.message, settingAside: retry)
             }
+            let worstCase = job.config.prices.worstCase(requestBytes: body.count, outputLimit: Limits.generationOutputTokens)
             guard spent + worstCase <= job.capUSD else {
                 return stop(
                     "attempt \(attempt): the worst case of the call would pass the cap: spent \(usd(spent)) USD, worst "
                         + "case \(usd(worstCase)) USD, cap \(usd(job.capUSD)) USD; nothing was sent", settingAside: retry)
+            }
+            let booking = Call(
+                attempt: attempt, spent: spent, worstCase: worstCase, requestBytes: body.count)
+            if let refusal = book(booking) {
+                return stop(refusal, settingAside: retry)
             }
             let answer: Result<HTTPReply, TransportFailure>
             do {
@@ -107,16 +118,22 @@ private struct Run {
             } catch {
                 answer = .failure(error)
             }
-            if let failure = record(answer, attempt: attempt, spent: spent) {
-                return stop(failure, settingAside: retry)
-            }
             let reply: HTTPReply
             switch answer {
             case .success(let value):
                 reply = value
             case .failure(let failure):
-                let said = String(ChatExchange.printable(failure.message, hiding: job.key).prefix(ChatExchange.messageCharacters))
+                printCall(booking, usage: nil, note: "the request failed, so the worst case stays")
+                let said = ChatExchange.cut(ChatExchange.printable(failure.message, hiding: job.key))
                 return stop("attempt \(attempt): the request failed: \(said)", settingAside: retry)
+            }
+            guard reply.body.count <= Limits.replyBytes else {
+                printCall(booking, usage: nil, note: "the answer is over 1 MiB and was not read, so the worst case stays")
+                return stop(
+                    "attempt \(attempt): the provider's answer is larger than 1 MiB; it was not read", settingAside: retry)
+            }
+            if let failure = correct(booking, usage: ChatExchange.usage(of: reply.body)) {
+                return stop(failure, settingAside: retry)
             }
             guard (200..<300).contains(reply.status) else {
                 let said = ChatExchange.providerMessage(of: reply.body, hiding: job.key)
@@ -140,6 +157,15 @@ private struct Run {
 
     // MARK: The money
 
+    /// One call as the run knows it before it is sent.
+    private struct Call {
+        let attempt: Int
+        /// The ledger's sum before the call.
+        let spent: Double
+        let worstCase: Double
+        let requestBytes: Int
+    }
+
     private func ledgerSum() -> Result<Double, GenerationError> {
         let contents: Data
         do {
@@ -154,32 +180,56 @@ private struct Run {
         }
     }
 
-    /// Writes the line of a call to the ledger and prints it: the provider's counts, or the worst case when the answer
-    /// gives none. Returns the refusal when the line cannot be written.
-    private mutating func record(_ answer: Result<HTTPReply, TransportFailure>, attempt: Int, spent: Double) -> String? {
-        let usage: Usage?
-        switch answer {
-        case .success(let reply): usage = ChatExchange.usage(of: reply.body)
-        case .failure: usage = nil
-        }
-        let inputTokens = usage?.inputTokens ?? Limits.inputTokens
-        let outputTokens = usage?.outputTokens ?? Limits.generationOutputTokens
-        let cost = job.config.prices.cost(inputTokens: inputTokens, outputTokens: outputTokens)
-        let line = LedgerLine(
+    private func line(
+        _ call: Call, kind: LedgerLine.Kind, inputTokens: Int, outputTokens: Int, cost: Double, noCounts: Bool
+    ) -> LedgerLine {
+        LedgerLine(
             time: job.now.formatted(.iso8601), purpose: "generation", model: job.config.model, trade: job.inputs.trade,
-            market: job.inputs.market.rawValue, attempt: attempt, inputTokens: inputTokens, outputTokens: outputTokens,
-            costUSD: cost, worstCaseRecorded: usage == nil)
+            market: job.inputs.market.rawValue, attempt: call.attempt, inputTokens: inputTokens, outputTokens: outputTokens,
+            costUSD: cost, worstCaseRecorded: noCounts, kind: kind)
+    }
+
+    /// Books the call's worst case in the ledger before the call is sent. Returns the refusal when the line cannot be
+    /// written: then nothing is sent.
+    private func book(_ call: Call) -> String? {
+        let booked = line(
+            call, kind: .worstCase, inputTokens: call.requestBytes, outputTokens: Limits.generationOutputTokens,
+            cost: call.worstCase, noCounts: false)
         do {
-            try files.append(Ledger.encoded(line), to: job.ledgerPath)
+            try files.append(Ledger.encoded(booked), to: job.ledgerPath)
         } catch {
-            return "\(job.ledgerPath): the line of attempt \(attempt) cannot be written, and the call cost up to "
-                + "\(usd(cost)) USD: add it by hand before the next run: \(error)"
+            return "\(job.ledgerPath): the line of attempt \(call.attempt) cannot be written; nothing was sent: \(error)"
         }
-        let counted = usage == nil ? ", worst case recorded: the answer gave no token counts" : ""
-        output += "\(heading) attempt \(attempt)/\(Limits.callsPerTradeAndMarket): input \(inputTokens) tokens, output "
-            + "\(outputTokens) tokens, cost \(usd(cost)) USD, spent \(usd(spent + cost)) USD, cap \(usd(job.capUSD)) USD"
-            + counted + "\n"
         return nil
+    }
+
+    /// Corrects the booked worst case to the cost of the provider's counts, or by 0 when the answer gives none, and
+    /// prints the call. Returns the refusal when the correction cannot be written.
+    private mutating func correct(_ call: Call, usage: Usage?) -> String? {
+        let cost = usage.map { job.config.prices.cost(inputTokens: $0.inputTokens, outputTokens: $0.outputTokens) }
+        let correction = line(
+            call, kind: .correction, inputTokens: usage?.inputTokens ?? 0, outputTokens: usage?.outputTokens ?? 0,
+            cost: cost.map { $0 - call.worstCase } ?? 0, noCounts: usage == nil)
+        do {
+            try files.append(Ledger.encoded(correction), to: job.ledgerPath)
+        } catch {
+            return "\(job.ledgerPath): the correction of attempt \(call.attempt) cannot be written, and the call cost "
+                + "\(usd(cost ?? call.worstCase)) USD against \(usd(call.worstCase)) booked: add it by hand before the next "
+                + "run: \(error)"
+        }
+        printCall(call, usage: usage, note: usage == nil ? "the answer gave no token counts, so the worst case stays" : nil)
+        return nil
+    }
+
+    /// The line a call prints: the provider's counts, or the worst case when there are none.
+    private mutating func printCall(_ call: Call, usage: Usage?, note: String?) {
+        let inputTokens = usage?.inputTokens ?? call.requestBytes
+        let outputTokens = usage?.outputTokens ?? Limits.generationOutputTokens
+        let cost = usage == nil ? call.worstCase : job.config.prices.cost(inputTokens: inputTokens, outputTokens: outputTokens)
+        let counted = note.map { ", worst case recorded: \($0)" } ?? ""
+        output += "\(heading) attempt \(call.attempt)/\(Limits.callsPerTradeAndMarket): input \(inputTokens) tokens, output "
+            + "\(outputTokens) tokens, cost \(usd(cost)) USD, spent \(usd(call.spent + cost)) USD, cap "
+            + "\(usd(job.capUSD)) USD" + counted + "\n"
     }
 
     // MARK: The reply

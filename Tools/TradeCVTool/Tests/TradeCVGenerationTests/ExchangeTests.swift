@@ -84,6 +84,22 @@ struct ExchangeTests {
     }
 }
 
+@Suite("Exchange: what the run prints of the provider")
+struct MessageTests {
+    @Test("a text is cut to 200 characters, and a shorter one is left whole", arguments: [(300, 200), (200, 200), (5, 5)])
+    func cut(length: Int, kept: Int) {
+        #expect(ChatExchange.cut(String(repeating: "m", count: length)).count == kept)
+    }
+
+    @Test("the provider's message and the connection's message are cut by the same helper")
+    func bothAreCut() {
+        let long = String(repeating: "m", count: 300)
+        let body = Fixture.json(["error": ["message": long]])
+
+        #expect(ChatExchange.providerMessage(of: body, hiding: Fixture.key) == ChatExchange.cut(long))
+    }
+}
+
 @Suite("Prompt: the rules, the material, and a refused reply sent back")
 struct PromptTests {
     @Test("a first request holds the rules and the material")
