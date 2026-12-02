@@ -164,7 +164,9 @@ struct PostBuildChecksScriptTests {
         let script = try String(contentsOf: Repository.root.appendingPathComponent("ci_scripts/ci_post_xcodebuild.sh"), encoding: .utf8)
         let bare = script.components(separatedBy: "\n").enumerated().filter { _, line in
             let code = line.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
-            return code.split(whereSeparator: { " \t;&|(){}".contains($0) }).contains("wait") && !code.contains("wait \"")
+            // Each wait on the line must name its pid: `wait "$pid"; wait` still has a bare one.
+            let words = code.split(whereSeparator: { " \t;&|(){}".contains($0) })
+            return words.indices.contains { words[$0] == "wait" && !($0 + 1 < words.count && words[$0 + 1].hasPrefix("\"")) }
         }.map { "line \($0.offset + 1): \($0.element)" }
 
         #expect(bare.isEmpty, "bare wait: \(bare)")
