@@ -300,23 +300,27 @@ struct ClaimWithdrawalTests {
         #expect(draft == GeneratedDraft(cvData: CVData(), personalItemsUnchecked: true))
     }
 
+    // No time limit on these tests: Swift Testing would count in it the time they wait behind the run's other tests, most of a
+    // minute in a full run. The checker's own bound counts from its call, and the test fails when it, not a cancellation, ends it.
     @Test("A check that does not finish in its time gives no answer, and the kept items of the batches before are not kept",
-          .timeLimit(.minutes(1)), arguments: [0, 1])
+          arguments: [0, 1])
     func timedOut(answeredBefore: Int) async throws {
         let clock = TestCallClock()
-        let checker = FakeClaimChecker(hangs: true, afterCalls: answeredBefore, whenHanging: { clock.runOut() })
+        let checker = FakeClaimChecker(hangs: true, afterCalls: answeredBefore, whenHanging: { clock.runOut() },
+                                       longestHang: .seconds(30))
         let limits = ClaimCheckLimits(batchSize: 8, time: .seconds(60), on: clock)
 
         let draft = try await ClaimWithdrawal.checking(skills(20), in: description, with: checker, within: limits)
 
         #expect(draft == GeneratedDraft(cvData: CVData(), personalItemsUnchecked: true))
         #expect(await checker.calls.count == answeredBefore + 1)
+        #expect(await checker.hangsNeverCancelled == 0)
     }
 
-    @Test("A task cancelled while the check runs gets the cancellation, not a draft", .timeLimit(.minutes(1)))
+    @Test("A task cancelled while the check runs gets the cancellation, not a draft")
     func cancelledWhileChecking() async {
         let (asked, signal) = AsyncStream.makeStream(of: Void.self)
-        let checker = FakeClaimChecker(hangs: true, whenAsked: { signal.yield() })
+        let checker = FakeClaimChecker(hangs: true, whenAsked: { signal.yield() }, longestHang: .seconds(30))
         let cvData = skills(3)
         let description = description
 
@@ -327,5 +331,6 @@ struct ClaimWithdrawalTests {
         await #expect(throws: CancellationError.self) {
             try await checking.value
         }
+        #expect(await checker.hangsNeverCancelled == 0)
     }
 }
