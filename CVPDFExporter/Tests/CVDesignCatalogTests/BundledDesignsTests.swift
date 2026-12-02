@@ -8,9 +8,10 @@ import CVBundledDesigns
 @Suite("The bundled designs follow the current markup contract (#3)")
 struct BundledDesignsTests {
     static let ids = ["minimal", "modern", "professional"]
-    /// The classes every design must style: without them a design prints as a plain page (the symptom of #3).
+    /// The classes every design must style: without them a design prints as a plain page (the symptom of #3), or a
+    /// skill's level as plain text inside its chip (#619).
     static let keyClasses = ["cv", "cv-header", "cv-name", "cv-title", "cv-contact", "cv-section", "cv-section-title",
-                             "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-period", "cv-skill"]
+                             "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-period", "cv-skill", "cv-skill-level"]
 
     static func designs() async throws -> [(name: String, design: ValidatedDesign)] {
         try await BundleDesignSource().bundledPackages().map { ($0.name, try DesignPackageValidator().validate($0.data)) }

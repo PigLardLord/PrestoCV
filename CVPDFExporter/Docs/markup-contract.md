@@ -41,6 +41,7 @@ html[lang]
                                          └── a.cv-entry-link[href]    (certifications: if present and valid; its text is the href)
                 summary:                 p.cv-summary
                 skills:                  span.cv-skill[data-rating=1…5]   (data-rating only when rated)
+                                         └── span.cv-skill-level      (only when rated) its text is n/5, after the name and a no-break space
                 languages:               p.cv-language > span.cv-language-level
                 profiles:                a.cv-profile[href]
                                          ├── span.cv-profile-platform
@@ -52,6 +53,8 @@ html[lang]
 - In normal flow, and between `inline-block` boxes, the space is rendered. Skills and interests are always in normal flow, since a section stays a block (see [Pages](#pages)).
 - Flex and grid layouts drop it, for example on a profile or an entry. So a rule that sets `display: flex`, `inline-flex` or `grid` must also set `gap` or `column-gap`, with a column gap of at least 3pt (0.25em); otherwise the stylesheet is rejected (review round 5).
 - The native renderer tests check the separation in the printed text: `flex and grid keep inline entries apart`, on macOS and on the iOS simulator (#78).
+
+**A skill's level prints as text.** A rated skill holds its level after its name, in `span.cv-skill-level`, as "n/5" (for example "Swift 4/5"); an unrated skill holds its name only. A no-break space separates the name from the level, so the two stay on one line; designs cannot set `white-space`. The level is a text node, so completeness counts it and a design cannot hide it. `data-rating` stays on the skill for designs that style it by rating. The bundled designs print it in every design (`every bundled design prints a rated skill's level as n/5 after its name`, on Linux with the fake renderer and on macOS and the iOS simulator with the native ones, #619).
 
 **Links print their destination.** Every link's destination is printed as text, exactly as its `href`.
 - Whether a PDF keeps clickable link annotations depends on the platform's PDF path. The printed text is what completeness checks ([R8](../../docs/architecture/rules.md#r8-untrusted-input-enters-through-one-validating-boundary)), so a PDF that keeps a link's label but loses its destination fails.
@@ -73,7 +76,7 @@ The builder's own base style decides these things whatever the design says, with
 | Kind | Values |
 |---|---|
 | Elements | `main`, `header`, `section`, `div`, `article`, `h1`, `h2`, `h3`, `p`, `span`, `a` |
-| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-skill`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
+| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
 | `[data-section=…]` | `summary`, `experience`, `education`, `skills`, `languages`, `certifications`, `profiles`, `interests` |
 | `[data-rating=…]` | `1` … `5` |
 | Pseudo-classes | `:first-child`, `:last-child`, `:only-child` |

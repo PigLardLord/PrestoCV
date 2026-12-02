@@ -16,7 +16,7 @@ public enum MarkupContract {
         "cv", "cv-header", "cv-name", "cv-title", "cv-contact", "cv-phone", "cv-location", "cv-website",
         "cv-section", "cv-section-start", "cv-section-title", "cv-summary",
         "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-location", "cv-entry-period", "cv-entry-description", "cv-entry-link",
-        "cv-skill", "cv-language", "cv-language-level", "cv-profile", "cv-profile-platform", "cv-profile-url", "cv-interest",
+        "cv-skill", "cv-skill-level", "cv-language", "cv-language-level", "cv-profile", "cv-profile-platform", "cv-profile-url", "cv-interest",
     ]
     public static let sectionKinds: Set<String> = ["summary", "experience", "education", "skills", "languages", "certifications", "profiles", "interests"]
     public static let ratings: Set<String> = ["1", "2", "3", "4", "5"]

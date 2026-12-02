@@ -164,7 +164,9 @@ public struct DocumentHTMLBuilder: Sendable {
             })
         case .skills(let items):
             return inline("skills", h.skills, items.map { i in
-                el(.span, "cv-skill", i.rating.map { [(.dataRating, "\($0)")] } ?? [], [.text(i.name)])
+                // A rated skill prints its level as text, "4/5", which a reader, a copy and a CV parser keep (#619).
+                let level = i.rating.map { [HTML.noBreakSpace, el(.span, "cv-skill-level", [], [.text("\($0)/\(SkillItem.ratings.upperBound)")])] } ?? []
+                return el(.span, "cv-skill", i.rating.map { [(.dataRating, "\($0)")] } ?? [], [.text(i.name)] + level)
             })
         case .languages(let items):
             return blocks("languages", h.languages, items.map { i in
