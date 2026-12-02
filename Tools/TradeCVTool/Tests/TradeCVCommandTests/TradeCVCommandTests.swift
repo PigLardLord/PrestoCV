@@ -223,3 +223,37 @@ struct TradeCVCommandTests {
             """, "the filled CV, in the wordings this seed picks")
     }
 }
+
+@Suite("The listing of a folder's JSON files")
+struct JSONFilesTests {
+    @Test("A JSON file is listed at any depth, a symbolic link to one and a file of another kind are not")
+    func listsRegularJSONOnly() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("json-files-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let inner = root.appendingPathComponent("trade")
+        try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: inner.appendingPathComponent("a.json"))
+        try Data("x".utf8).write(to: root.appendingPathComponent("notes.txt"))
+        let outside = FileManager.default.temporaryDirectory.appendingPathComponent("outside-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: outside) }
+        try Data("{}".utf8).write(to: outside)
+        try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("link.json"), withDestinationURL: outside)
+
+        let listed = try JSONFiles.list(in: root.path)
+
+        #expect(listed == [root.path + "/trade/a.json"])
+    }
+
+    @Test("A folder that does not exist is an error")
+    func missingFolder() {
+        #expect(throws: (any Error).self) { try JSONFiles.list(in: "/nonexistent-\(UUID().uuidString)") }
+    }
+}
+
+@Suite("The usage text")
+struct UsageTests {
+    @Test("It lists every command of the tool, page included")
+    func listsPage() {
+        #expect(TradeCVCommand.usage.contains("trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html>"))
+    }
+}

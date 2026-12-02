@@ -8,6 +8,7 @@ struct PageHTML {
     let norms: [NormList]
     let leftOut: [(trade: String, errors: Int)]
     let verdicts: Bool
+    let unplaced: Unplaced
 
     func document() -> String {
         var html = """
@@ -37,6 +38,12 @@ struct PageHTML {
             for item in leftOut {
                 html += "<li>\(esc(item.trade)): the check found \(item.errors) error\(item.errors == 1 ? "" : "s")</li>"
             }
+            html += "</ul></section>\n"
+        }
+        if !unplaced.isEmpty {
+            html += "<section class=\"left-out\"><h2>Not placed</h2><ul>"
+            for trade in unplaced.peopleTrades { html += "<li>\(esc(trade)): people with no CV of \(esc(market.rawValue))</li>" }
+            for trade in unplaced.cvTrades { html += "<li>\(esc(trade)): a CV with no people</li>" }
             html += "</ul></section>\n"
         }
         if blocks.isEmpty { html += "<p>No line to show.</p>\n" }
@@ -108,8 +115,9 @@ struct PageHTML {
     /// Where the line comes from, in words: the person's answer, or the typical lines of the trade with the entry of
     /// its origin.
     private func origin(of line: ShownLine) -> String {
-        if line.isFromAnswer { return "From the person's answer." }
-        var text = "Typical of the trade, from \(esc(line.source.origin.rawValue))"
+        var text = line.isFromAnswer
+            ? "From the person's answer. Line from \(esc(line.source.origin.rawValue))"
+            : "Typical of the trade, from \(esc(line.source.origin.rawValue))"
         if line.source.source.isEmpty { return text + "." }
         if Escaping.link(line.source.source) != nil {
             return text + ": " + anchor(line.source.source, text: line.source.source) + "."
@@ -141,7 +149,7 @@ struct PageHTML {
     }
 
     private func anchor(_ address: String, text: String) -> String {
-        "<a href=\"\(esc(address))\" rel=\"noopener noreferrer\">\(esc(text))</a>"
+        "<a href=\"\(esc(address))\" rel=\"noopener noreferrer\" referrerpolicy=\"no-referrer\">\(esc(text))</a>"
     }
 
     // MARK: - The person

@@ -4,14 +4,15 @@ enum Escaping {
     /// The text with `&`, `<`, `>`, `"` and `'` as character references: safe in an element and in a quoted attribute.
     static func html(_ text: String) -> String {
         var escaped = ""
-        for character in text {
-            switch character {
+        // By scalar, not by Character: a combining mark after `<` or `&` makes one Character that no case would match.
+        for scalar in text.unicodeScalars {
+            switch scalar {
             case "&": escaped += "&amp;"
             case "<": escaped += "&lt;"
             case ">": escaped += "&gt;"
             case "\"": escaped += "&quot;"
             case "'": escaped += "&#39;"
-            default: escaped.append(character)
+            default: escaped.unicodeScalars.append(scalar)
             }
         }
         return escaped

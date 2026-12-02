@@ -21,18 +21,20 @@ public enum VerdictKind: String, Sendable, Equatable, Codable {
     case wrong
 }
 
-/// The second model's verdict on one line of one person's CV: the CV is named by its trade, the line by its id and the
-/// place of its wording.
+/// The second model's verdict on one line of one person's CV: the CV is named by its trade and its market, the line by
+/// its id and the place of its wording.
 public struct Verdict: Sendable, Equatable, Codable {
     public let cv: String
+    public let market: Market
     public let person: String
     public let line: String
     public let wording: Int
     public let verdict: VerdictKind
     public let reason: String
 
-    public init(cv: String, person: String, line: String, wording: Int, verdict: VerdictKind, reason: String) {
+    public init(cv: String, market: Market, person: String, line: String, wording: Int, verdict: VerdictKind, reason: String) {
         self.cv = cv
+        self.market = market
         self.person = person
         self.line = line
         self.wording = wording

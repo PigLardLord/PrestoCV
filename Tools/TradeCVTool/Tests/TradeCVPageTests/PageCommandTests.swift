@@ -17,8 +17,8 @@ struct PageCommandTests {
              "entries": [{"id": "N-1", "title": "Manutenzione di impianti"}]}
             """.utf8),
         "verdicts/one.json": Data("""
-            [{"cv": "maintenance-technician", "person": "inv-a", "line": "r1", "wording": 2, "verdict": "wrong", "reason": "not Italian practice"},
-             {"cv": "maintenance-technician", "person": "inv-a", "line": "k1", "wording": 0, "verdict": "fits", "reason": ""}]
+            [{"cv": "maintenance-technician", "market": "it-IT", "person": "inv-a", "line": "r1", "wording": 2, "verdict": "wrong", "reason": "not Italian practice"},
+             {"cv": "maintenance-technician", "market": "it-IT", "person": "inv-a", "line": "k1", "wording": 0, "verdict": "fits", "reason": ""}]
             """.utf8),
         "broken/broken.json": Data("[{".utf8),
     ]
@@ -45,6 +45,23 @@ struct PageCommandTests {
         #expect(page.contains("<h2>maintenance-technician <span class=\"who\">inv-b</span></h2>"))
         #expect(!page.contains(">cook <"), "a CV of another market is not on the page")
         #expect(page.contains("href=\"https://example.org/elenco\""))
+    }
+
+    @Test("A people folder that matches no CV and a CV with no people are reported on stderr, and the run goes on")
+    func unplacedOnStandardError() throws {
+        var files = Self.files
+        files["people/maintenence-technician/inv-z.json"] = Data(#"{"band": "junior"}"#.utf8)
+        files["people/maintenance-technician/inv-a.json"] = nil
+        files["people/maintenance-technician/inv-b.json"] = nil
+
+        let outcome = Self.run(Self.base, files: files)
+
+        #expect(outcome.status == 0 && outcome.page != nil)
+        #expect(outcome.standardError == """
+            warning: maintenence-technician: people with no CV of it-IT, not on the page
+            warning: maintenance-technician: a CV with no people, not on the page
+
+            """)
     }
 
     @Test("With verdicts the page holds only the lines the second model doubted")

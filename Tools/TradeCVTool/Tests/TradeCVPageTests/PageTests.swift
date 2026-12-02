@@ -27,8 +27,45 @@ struct PageTests {
         #expect(page.contains("From the person's answer."), "a line that needs an answer says so")
         #expect(page.contains("Typical of the trade, from ESCO: <a href=\"https://example.org/esco/1\""), "a typical line says where it comes from")
         #expect(page.contains("Typical of the trade, from ROME: I1603."), "a code that is no address is text")
-        #expect(page.contains("Manutenzione di impianti <span lang=\"en\">(N-1 in elenco-prova, <a href=\"https://example.org/elenco\" rel=\"noopener noreferrer\">official list</a>)"))
+        #expect(page.contains("Manutenzione di impianti <span lang=\"en\">(N-1 in elenco-prova, <a href=\"https://example.org/elenco\" rel=\"noopener noreferrer\" referrerpolicy=\"no-referrer\">official list</a>)"))
         #expect(page.contains("<section class=\"cv\" lang=\"it\">"), "each CV has the language of its wordings")
+    }
+
+    @Test("A line that needs a flag says so and still shows the entry its origin names, a source link with no referrer")
+    func answerLineKeepsItsSource() throws {
+        let page = try render(people: [PageFixtures.person("inv-a", flags: ["plc"])])
+        let row = try #require(page.components(separatedBy: "<li class=\"line\"").first { $0.contains("Programmazione di controllori logici") })
+
+        #expect(row.contains("From the person's answer. Line from O*NET: <a href=\"https://example.org/onet/2\" rel=\"noopener noreferrer\" referrerpolicy=\"no-referrer\">"))
+    }
+
+    @Test("A combining mark after a character that opens markup does not let it through")
+    func combiningMarksAreEscaped() throws {
+        let cv = try PageFixtures.cv(roleText: "<\u{301}script>x &\u{301}y")
+        let page = try render(people: [PageFixtures.person("inv-b")], cv: cv)
+
+        #expect(!page.contains("<\u{301}") && !page.contains("&\u{301}"))
+        #expect(page.contains("&lt;\u{301}script&gt;x &amp;\u{301}y"))
+    }
+
+    @Test("A verdict of one market does not apply to the CV of another market of the same trade")
+    func verdictOfAnotherMarket() throws {
+        let verdicts = [Verdict(cv: PageFixtures.trade, market: .germany, person: "inv-a", line: "r1", wording: 2, verdict: .wrong, reason: "German reason")]
+        let page = try render(people: [PageFixtures.person("inv-a")], verdicts: verdicts)
+
+        #expect(!page.contains("German reason") && page.contains("No line to show."))
+        let own = [Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-a", line: "r1", wording: 2, verdict: .wrong, reason: "Italian reason")]
+        #expect(try render(people: [PageFixtures.person("inv-a")], verdicts: own).contains("Italian reason"))
+    }
+
+    @Test("People with no CV and a CV with no people are named on the page")
+    func unplacedOnThePage() throws {
+        let page = try render(people: [PageFixtures.person("inv-a", trade: "maintenence-technician")])
+
+        #expect(page.contains("<h2>Not placed</h2>"))
+        #expect(page.contains("maintenence-technician: people with no CV of it-IT"))
+        #expect(page.contains("maintenance-technician: a CV with no people"))
+        #expect(!(try render(people: [PageFixtures.person("inv-a")])).contains("Not placed"))
     }
 
     @Test("A norm with no address says so, and an address that is no web address is never a link")
@@ -63,9 +100,9 @@ struct PageTests {
     func verdicts() throws {
         let people = [PageFixtures.person("inv-a"), PageFixtures.person("inv-b")]
         let verdicts = [
-            Verdict(cv: PageFixtures.trade, person: "inv-a", line: "r1", wording: 2, verdict: .doubtful, reason: "the plants are not the person's"),
-            Verdict(cv: PageFixtures.trade, person: "inv-a", line: "k1", wording: 0, verdict: .fits, reason: ""),
-            Verdict(cv: PageFixtures.trade, person: "inv-b", line: "r1", wording: 0, verdict: .wrong, reason: "no such work in Italy"),
+            Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-a", line: "r1", wording: 2, verdict: .doubtful, reason: "the plants are not the person's"),
+            Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-a", line: "k1", wording: 0, verdict: .fits, reason: ""),
+            Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-b", line: "r1", wording: 0, verdict: .wrong, reason: "no such work in Italy"),
         ]
         let page = try render(people: people, verdicts: verdicts)
         let labels = try TradeCVPage.initialLabels(cvs: [PageFixtures.cv()], people: people, verdicts: verdicts)
@@ -80,7 +117,7 @@ struct PageTests {
     @Test("A verdict on another wording of a line, or none at all, leaves the line out, and a person with no line is not shown")
     func verdictOfAnotherWording() throws {
         let people = [PageFixtures.person("inv-a"), PageFixtures.person("inv-b")]
-        let verdicts = [Verdict(cv: PageFixtures.trade, person: "inv-a", line: "r1", wording: 1, verdict: .wrong, reason: "stale")]
+        let verdicts = [Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-a", line: "r1", wording: 1, verdict: .wrong, reason: "stale")]
 
         let page = try render(people: people, verdicts: verdicts)
 
@@ -94,7 +131,7 @@ struct PageTests {
         let hostile = #"<img src=x onerror="a()"> & 'q'"#
         let cv = try PageFixtures.cv(trade: "t<b>", roleText: hostile, source: "https://example.org/?a=1&b=\"2\"")
         let person = PageFixtures.person("p<i>&", slots: ["years": "6", "employer": "</script><b>"], trade: "t<b>")
-        let verdict = Verdict(cv: "t<b>", person: "p<i>&", line: "r1", wording: 0, verdict: .wrong, reason: "</script><x>")
+        let verdict = Verdict(cv: "t<b>", market: .italy, person: "p<i>&", line: "r1", wording: 0, verdict: .wrong, reason: "</script><x>")
 
         let withAll = try render(people: [person], cv: cv)
         let withVerdict = try render(people: [person], verdicts: [verdict], cv: cv)

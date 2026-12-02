@@ -20,6 +20,7 @@ public enum TradeCVCommand {
     public static let usage = """
         usage: trade-cv check <cv.json> [--norms <list.json>...]
                trade-cv fill <cv.json> --answers <answers.json> --seed <id> [--norms <list.json>...]
+               trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html> [--verdicts <dir>] [--norms <list.json>...]
         fill checks the CV first and refuses it when the check finds an error.
         A word that starts with -- is an option name, never a value. The seed is not empty.
 

@@ -31,6 +31,15 @@ public enum TradeCVPage {
     ) -> String {
         let checked = passed(cvs, market: market, norms: norms)
         let blocks = Blocks.of(cvs: checked.passed, people: people, verdicts: verdicts)
-        return PageHTML(market: market, blocks: blocks, norms: norms, leftOut: checked.leftOut, verdicts: verdicts != nil).document()
+        return PageHTML(
+            market: market, blocks: blocks, norms: norms, leftOut: checked.leftOut, verdicts: verdicts != nil,
+            unplaced: unplaced(market: market, cvs: cvs, people: people, norms: norms)
+        ).document()
+    }
+
+    /// The people folders that match no CV of the market and the CVs that passed with no person.
+    public static func unplaced(market: Market, cvs: [TradeCV], people: [Person], norms: [NormList]) -> Unplaced {
+        Blocks.unplaced(
+            allCVs: cvs.filter { $0.market == market }, passed: passed(cvs, market: market, norms: norms).passed, people: people)
     }
 }

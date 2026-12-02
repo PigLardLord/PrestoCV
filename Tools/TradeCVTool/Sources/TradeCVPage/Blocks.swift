@@ -38,7 +38,27 @@ struct Block {
     var lines: [ShownLine] { sections.flatMap(\.lines) }
 }
 
+/// What the page cannot place: the trades of people with no CV of the market, and the CVs with no person.
+public struct Unplaced: Sendable, Equatable {
+    /// The trade (folder) of each person whose trade is none of the CVs' trades, once, in order.
+    public let peopleTrades: [String]
+    /// The trade of each CV that passed and has no person.
+    public let cvTrades: [String]
+
+    public var isEmpty: Bool { peopleTrades.isEmpty && cvTrades.isEmpty }
+}
+
 enum Blocks {
+    /// The people whose trade matches no CV of the market (`allCVs`, those left out by the check included), and the CVs
+    /// that passed with no person of their trade: nothing of them reaches the page unless it is told.
+    static func unplaced(allCVs: [TradeCV], passed: [TradeCV], people: [Person]) -> Unplaced {
+        let known = Set(allCVs.map(\.trade))
+        let withPeople = Set(people.map(\.trade))
+        return Unplaced(
+            peopleTrades: Array(Set(people.map(\.trade)).subtracting(known)).sorted(),
+            cvTrades: passed.map(\.trade).filter { !withPeople.contains($0) }.sorted())
+    }
+
     /// The blocks of a page: each CV of the market that passed, for each person of its trade, in the order of the
     /// trade's name and the person's id. With verdicts only the lines judged doubtful or wrong stay, and a person with
     /// none is not shown.
@@ -52,7 +72,7 @@ enum Blocks {
                 let sections = [("Summary", filled.summary), ("Roles", filled.roles), ("Skills", filled.skills)]
                     .map { title, lines in
                         ShownSection(title: title, lines: lines.compactMap { line in
-                            shown(line, source: sources[line.id], cv: cv.trade, person: person.id, verdicts: verdicts)
+                            shown(line, source: sources[line.id], cv: cv, person: person.id, verdicts: verdicts)
                         })
                     }
                 let block = Block(cv: cv, person: person, sections: sections, filled: filled)
@@ -73,11 +93,11 @@ enum Blocks {
         }
     }
 
-    private static func shown(_ line: FilledLine, source: Line?, cv: String, person: String, verdicts: [Verdict]?) -> ShownLine? {
+    private static func shown(_ line: FilledLine, source: Line?, cv: TradeCV, person: String, verdicts: [Verdict]?) -> ShownLine? {
         guard let source else { return nil }
         guard let verdicts else { return ShownLine(filled: line, source: source, verdict: nil) }
         let verdict = verdicts.first {
-            $0.cv == cv && $0.person == person && $0.line == line.id && $0.wording == line.wording && $0.verdict != .fits
+            $0.cv == cv.trade && $0.market == cv.market && $0.person == person && $0.line == line.id && $0.wording == line.wording && $0.verdict != .fits
         }
         return verdict.map { ShownLine(filled: line, source: source, verdict: $0) }
     }
