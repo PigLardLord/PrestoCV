@@ -142,6 +142,49 @@ struct CreateTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["cv.json"])
     }
 
+    @Test("without hard links, a failed write does not remove a file another run renamed over the name meanwhile")
+    func noHardLinksRenamedOver() throws {
+        let folder = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("cv.json").path
+        let other = folder.appendingPathComponent("other.json").path
+        try Data("other run".utf8).write(to: URL(fileURLWithPath: other))
+        let calls = Mutex(0)
+        let files = LocalFiles(writing: { descriptor, data in
+            let call = calls.withLock { count -> Int in count += 1; return count }
+            if call == 1 {
+                _ = data.withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
+                return
+            }
+            // Meanwhile another run renames its file over the name; then this write fails.
+            rename(other, path)
+            throw DiskFull()
+        }, linking: Self.noHardLinks)
+
+        #expect(throws: DiskFull.self) { try files.create(Data("whole CV".utf8), at: path) }
+
+        #expect(String(decoding: try LocalFiles().read(path), as: UTF8.self) == "other run")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["cv.json"])
+    }
+
+    @Test("without hard links, a symlink at the name is refused as existing and neither it nor its target changes")
+    func noHardLinksSymlinkAtName() throws {
+        let folder = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("cv.json").path
+        let target = folder.appendingPathComponent("target.json").path
+        try Data("target bytes".utf8).write(to: URL(fileURLWithPath: target))
+        try FileManager.default.createSymbolicLink(atPath: path, withDestinationPath: target)
+        let files = LocalFiles(writing: LocalFiles.writeAndSync, linking: Self.noHardLinks)
+
+        let refusal = #expect(throws: FileExists.self) { try files.create(Data("mine".utf8), at: path) }
+
+        #expect(refusal == FileExists(path: path))
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: path) == target)
+        #expect(String(decoding: try LocalFiles().read(target), as: UTF8.self) == "target bytes")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["cv.json", "target.json"])
+    }
+
     @Test("without hard links, a write that fails leaves nothing at the name and no temporary file")
     func noHardLinksWriteFails() throws {
         let folder = try scratchFolder()

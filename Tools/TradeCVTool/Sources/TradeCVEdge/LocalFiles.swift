@@ -84,9 +84,10 @@ public struct LocalFiles: FileSystem {
     /// exclusively in the same folder (mode 0644 less the umask), are put on the disk, and the file is then linked to
     /// its name with link(2), which fails when something is there or appears meanwhile; so a write that fails leaves
     /// nothing at the name, and the temporary file is removed on every path. A run that is killed may leave a hidden
-    /// `.<name>.<uuid>.tmp` file in the folder. On a filesystem without hard links (link(2) fails with anything but
-    /// EEXIST) the final name is made exclusively instead and written there, so a run killed mid-write may leave a
-    /// partial file; a write that fails there removes the name this call made.
+    /// `.<name>.<uuid>.tmp` file in the folder. When link(2) fails with anything but
+    /// EEXIST, for example on a filesystem without hard links) the final name is made exclusively instead and written
+    /// there, so a run killed mid-write may leave a partial file; a write that fails there removes the name only if it
+    /// still is the file this call made.
     public func create(_ data: Data, at path: String) throws {
         let url = URL(fileURLWithPath: path)
         let folder = url.deletingLastPathComponent()
@@ -114,13 +115,23 @@ public struct LocalFiles: FileSystem {
             if reason == EEXIST { throw FileExists(path: path) }
             throw posixError(reason)
         }
-        defer { close(descriptor) }
         do {
             try writeAndSync(descriptor, data)
         } catch {
-            unlink(path)
+            removeIfStillOurs(path, descriptor: descriptor)
+            close(descriptor)
             throw error
         }
+        close(descriptor)
+    }
+
+    /// Removes the name only when it still is the file this call made (same device and inode as the open descriptor):
+    /// a file another run renamed over the name meanwhile is left alone.
+    private func removeIfStillOurs(_ path: String, descriptor: Int32) {
+        var mine = stat()
+        var named = stat()
+        guard fstat(descriptor, &mine) == 0, lstat(path, &named) == 0 else { return }
+        if mine.st_dev == named.st_dev && mine.st_ino == named.st_ino { unlink(path) }
     }
 
     private func posixError(_ code: Int32) -> POSIXError {
