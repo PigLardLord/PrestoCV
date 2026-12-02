@@ -5,12 +5,13 @@ import SwiftUI
 struct ParagraphField<Focus: Hashable>: View {
     private let label: LocalizedStringResource
     @Binding private var text: String
-    private let focus: FocusState<Focus?>.Binding
+    private let focus: FieldFocus<Focus>
     private let name: Focus
     @ScaledMetric(relativeTo: .body) private var minimumHeight = ParagraphHeight.minimum
 
-    /// - Parameter focus: The focus of the form, which holds `name` while the person types in this field.
-    init(_ label: LocalizedStringResource, text: Binding<String>, focus: FocusState<Focus?>.Binding, as name: Focus) {
+    /// - Parameter focus: The focuses of the form: the keyboard's holds `name` while the person types in this field,
+    ///   and VoiceOver's is moved to it by its name.
+    init(_ label: LocalizedStringResource, text: Binding<String>, focus: FieldFocus<Focus>, as name: Focus) {
         self.label = label
         _text = text
         self.focus = focus
@@ -22,9 +23,10 @@ struct ParagraphField<Focus: Hashable>: View {
             FieldLabel(label)
             TextEditor(text: $text)
                 .frame(minHeight: minimumHeight)
-                .focused(focus, equals: name)
+                .focused(focus.keyboard, equals: name)
                 .accessibilityLabel(Text(label))
+                .accessibilityFocused(focus.voiceOver, equals: name)
         }
-        .focusingOnTap(focus, as: name)
+        .focusingOnTap(focus.keyboard, as: name)
     }
 }

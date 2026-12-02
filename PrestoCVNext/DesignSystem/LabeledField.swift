@@ -20,20 +20,21 @@ import SwiftUI
 struct LabeledField<Focus: Hashable>: View {
     private let label: LocalizedStringResource
     @Binding private var text: String
-    private let focus: FocusState<Focus?>.Binding
+    private let focus: FieldFocus<Focus>
     private let name: Focus
     private let note: LocalizedStringResource?
     private let refreshed: Int
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// - Parameters:
-    ///   - focus: The focus of the form, which holds `name` while the person types in this field.
+    ///   - focus: The focuses of the form: the keyboard's holds `name` while the person types in this field, and
+    ///     VoiceOver's is moved to it by its name.
     ///   - note: What the person should know about the text in the field, such as that it cannot be read; nil when the
     ///     field shows no note.
     ///   - refreshed: A new value makes the text field anew, so that it shows `text`: the binding's setter may refuse a
     ///     change, such as the line break of the return key, and a text field keeps what was typed until it is made anew.
     init(
-        _ label: LocalizedStringResource, text: Binding<String>, focus: FocusState<Focus?>.Binding, as name: Focus,
+        _ label: LocalizedStringResource, text: Binding<String>, focus: FieldFocus<Focus>, as name: Focus,
         note: LocalizedStringResource? = nil, refreshed: Int = 0
     ) {
         self.label = label
@@ -58,13 +59,14 @@ struct LabeledField<Focus: Hashable>: View {
                 )
                 .wrappedTextNeverScrolls(dynamicTypeSize.isAccessibilitySize)
                 .frame(minHeight: TapTarget.minimumHeight)
-                .focused(focus, equals: name)
+                .focused(focus.keyboard, equals: name)
+                .accessibilityFocused(focus.voiceOver, equals: name)
                 .id(refreshed)
             if let note {
                 FieldNote(note)
             }
         }
-        .focusingOnTap(focus, as: name)
+        .focusingOnTap(focus.keyboard, as: name)
     }
 }
 

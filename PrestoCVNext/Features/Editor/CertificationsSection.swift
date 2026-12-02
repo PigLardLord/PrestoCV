@@ -5,7 +5,7 @@ import SwiftUI
 /// year empty until the person writes one.
 struct CertificationsSection: View {
     @Bindable var editor: EditorViewModel
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
 
     var body: some View {
         RowsSection(

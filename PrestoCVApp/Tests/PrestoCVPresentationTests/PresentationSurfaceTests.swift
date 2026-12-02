@@ -176,6 +176,13 @@ func useEveryPublicMember(of fold: KeyboardBarFold) {
     let _: Bool = fold.isInView(shown: false)
 }
 
+func useEveryPublicMember(of focus: FocusAfterDone<Int>) {
+    var focus = focus
+    focus.done(leaving: 1)
+    focus.keyboardFocusChanged(toAField: false)
+    let _: Int? = focus.barFolded()
+}
+
 func everyListCode() -> [Any] {
     let status: [ListStatus] = [.loading, .loaded, .failed]
     let rows: [RowStatus] = [.conflict, .gone, .tooLarge, .failed]
@@ -231,6 +238,7 @@ struct PresentationSurfaceTests {
         await useEveryPublicMember(of: Editing().shell(), rows: list.rows)
         useEveryPublicMember(of: EditorChrome(isCompactHeight: true, isAccessibilitySize: false))
         useEveryPublicMember(of: KeyboardBarFold())
+        useEveryPublicMember(of: FocusAfterDone<Int>())
 
         #expect(list.status == .loaded)
     }
