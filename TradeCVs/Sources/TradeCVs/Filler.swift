@@ -26,14 +26,23 @@ public struct FilledCV: Sendable, Equatable, Encodable {
     }
 }
 
-/// A printed line: the id of the line in the trade's CV and the wording picked for the person.
+/// A printed line: the id of the line in the trade's CV, the place of the wording picked for the person among the
+/// line's wordings, and the text of that wording filled with their answers. The place is not part of the JSON the
+/// `fill` command prints; the page that shows the CVs to the owner reads it.
 public struct FilledLine: Sendable, Equatable, Encodable {
     public let id: String
+    /// The index of the picked wording in the `forms` of the line.
+    public let wording: Int
     public let text: String
 
-    public init(id: String, text: String) {
+    public init(id: String, wording: Int, text: String) {
         self.id = id
+        self.wording = wording
         self.text = text
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, text
     }
 }
 
@@ -70,9 +79,12 @@ struct Filler {
     func lines(_ lines: [Line]) -> [FilledLine] {
         lines.compactMap { line in
             guard line.requires.allSatisfy(isMet) else { return nil }
-            let usable = line.forms.compactMap(wording).compactMap(filled)
+            let usable = line.forms.enumerated().compactMap { place, forms in
+                wording(forms).flatMap(filled).map { (place: place, text: $0) }
+            }
             guard !usable.isEmpty else { return nil }
-            return FilledLine(id: line.id, text: usable[WordingPick.index(seed: seed, line: line.id, among: usable.count)])
+            let picked = usable[WordingPick.index(seed: seed, line: line.id, among: usable.count)]
+            return FilledLine(id: line.id, wording: picked.place, text: picked.text)
         }
     }
 

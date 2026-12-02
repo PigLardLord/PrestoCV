@@ -204,4 +204,16 @@ struct CheckTests {
         let error = #expect(throws: FormError.self) { try NormList.decoded(from: json) }
         #expect(error?.path == "entries[0].year", "the refusal names the key")
     }
+
+    @Test("A norm list may carry the address of its official list, and has none otherwise")
+    func readsTheAddress() throws {
+        let with = Data("""
+            {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "url": "https://example.org/elenco",
+             "entries": []}
+            """.utf8)
+        let without = Data(#"{"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": []}"#.utf8)
+
+        #expect(try NormList.decoded(from: with).url == "https://example.org/elenco")
+        #expect(try NormList.decoded(from: without).url == nil)
+    }
 }
