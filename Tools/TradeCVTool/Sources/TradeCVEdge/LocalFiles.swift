@@ -85,7 +85,7 @@ public struct LocalFiles: FileSystem {
     /// its name with link(2), which fails when something is there or appears meanwhile; so a write that fails leaves
     /// nothing at the name, and the temporary file is removed on every path. A run that is killed may leave a hidden
     /// `.<name>.<uuid>.tmp` file in the folder. When link(2) fails with anything but
-    /// EEXIST, for example on a filesystem without hard links) the final name is made exclusively instead and written
+    /// EEXIST (for example on a filesystem without hard links), the final name is made exclusively instead and written
     /// there, so a run killed mid-write may leave a partial file; a write that fails there removes the name only if it
     /// still is the file this call made.
     public func create(_ data: Data, at path: String) throws {
@@ -106,8 +106,8 @@ public struct LocalFiles: FileSystem {
         try createExclusively(data, at: path)
     }
 
-    /// The fallback of `create` where hard links are not supported: the final name is made with `O_EXCL`, written and
-    /// put on the disk; when the write fails the name, which this call made, is removed.
+    /// The fallback of `create` when link(2) fails with anything but EEXIST: the final name is made with `O_EXCL`,
+    /// written and put on the disk; when the write fails, the name is removed only if it is still this call's file.
     private func createExclusively(_ data: Data, at path: String) throws {
         let descriptor = Foundation.open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o644)
         guard descriptor >= 0 else {
