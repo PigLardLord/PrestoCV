@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TradeCVEdge
+@testable import TradeCVEdge
 import TradeCVGeneration
 
 private func scratchFolder() throws -> URL {
@@ -74,5 +74,38 @@ struct CreateTests {
 
         #expect(refusal == FileExists(path: path))
         #expect(String(decoding: try files.read(path), as: UTF8.self) == "first")
+    }
+
+    private struct DiskFull: Error {}
+
+    @Test("a write that fails leaves nothing at the final name and no temporary file, and a later run can make the CV")
+    func failedWrite() throws {
+        let folder = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("cv.json").path
+        let failing = LocalFiles(writing: { descriptor, data in
+            // Half of the bytes reach the file, then the disk is full.
+            _ = data.prefix(data.count / 2).withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
+            throw DiskFull()
+        })
+
+        #expect(throws: DiskFull.self) { try failing.create(Data("whole CV".utf8), at: path) }
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [])
+        try LocalFiles().create(Data("whole CV".utf8), at: path)
+        #expect(String(decoding: try LocalFiles().read(path), as: UTF8.self) == "whole CV")
+    }
+
+    @Test("a file that is there leaves no temporary file behind")
+    func existingLeavesNoTemporary() throws {
+        let folder = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("cv.json").path
+        let files = LocalFiles()
+        try files.create(Data("first".utf8), at: path)
+
+        #expect(throws: FileExists.self) { try files.create(Data("second".utf8), at: path) }
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["cv.json"])
     }
 }

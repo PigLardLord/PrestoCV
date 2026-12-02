@@ -4,7 +4,24 @@ import TradeCVGeneration
 
 /// The files of this machine. Every path is the user's, as given on the command line or in the inputs.
 public struct LocalFiles: FileSystem {
-    public init() {}
+    /// Writes all the bytes to an open descriptor and puts them on the disk. A seam of the tests: a write that fails.
+    typealias Writer = @Sendable (_ descriptor: Int32, _ data: Data) throws -> Void
+
+    private let writeAndSync: Writer
+
+    public init() {
+        writeAndSync = LocalFiles.writeAndSync
+    }
+
+    init(writing writer: @escaping Writer) {
+        writeAndSync = writer
+    }
+
+    private static let writeAndSync: Writer = { descriptor, data in
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
+        try handle.write(contentsOf: data)
+        try handle.synchronize()
+    }
 
     /// The bytes of a file, at most one byte over the limit: a bigger file is never read whole, the command refuses it.
     public func read(_ path: String) throws -> Data {
@@ -47,20 +64,31 @@ public struct LocalFiles: FileSystem {
         try data.write(to: url, options: .atomic)
     }
 
-    /// Makes the file with `O_CREAT | O_EXCL`, so that a file that is there, or appears meanwhile, is never touched.
+    /// Makes the file whole or not at all, and never over a file that is there. The bytes go to a temporary file made
+    /// exclusively in the same folder, are put on the disk, and the file is then linked to its name, which fails when
+    /// something is there or appears meanwhile; so a write that fails leaves nothing at the name, and the temporary
+    /// file is removed on every path.
     public func create(_ data: Data, at path: String) throws {
         let url = URL(fileURLWithPath: path)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let descriptor = Foundation.open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o644)
-        guard descriptor >= 0 else {
+        let folder = url.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let temporary = folder.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp").path
+        let descriptor = Foundation.open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o644)
+        guard descriptor >= 0 else { throw posixError(errno) }
+        defer { unlink(temporary) }
+        do {
+            defer { close(descriptor) }
+            try writeAndSync(descriptor, data)
+        }
+        guard link(temporary, path) == 0 else {
             let reason = errno
             if reason == EEXIST { throw FileExists(path: path) }
-            throw POSIXError(POSIXErrorCode(rawValue: reason) ?? .EIO)
+            throw posixError(reason)
         }
-        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        defer { try? handle.close() }
-        try handle.write(contentsOf: data)
-        try handle.synchronize()
+    }
+
+    private func posixError(_ code: Int32) -> POSIXError {
+        POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
     }
 
     /// The file open for reading and appending (every write goes to the end, whatever the position), made with its

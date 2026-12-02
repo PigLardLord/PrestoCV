@@ -296,7 +296,7 @@ private struct Run {
                 try files.create(cv, at: path)
             }
         } catch is FileExists {
-            return setAside(cv, because: path)
+            return setAside(cv, because: path, warnings: warnings)
         } catch {
             return stop("\(path): the CV passed and cannot be written: \(error)", settingAside: nil)
         }
@@ -306,7 +306,8 @@ private struct Run {
 
     /// A file appeared where the CV was to go, after the check: it stays as it was, and the CV, which was paid for, is
     /// made beside it as `<name>.new-<n>.json`, with the first number that is free.
-    private mutating func setAside(_ cv: Data, because path: String) -> GenerationReport {
+    private mutating func setAside(_ cv: Data, because path: String, warnings: [String]) -> GenerationReport {
+        output += warnings.map { "warning \($0)\n" }.joined()
         let refusal = "\(path): a CV is already there, and it may hold corrections; it was left as it was"
         for number in 1...Limits.setAsideCopies {
             let copy = file("\(name).new-\(number).json")

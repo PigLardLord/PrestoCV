@@ -173,18 +173,20 @@ final class MemoryFiles: FileSystem {
     private let log: EventLog?
     private let unwritableLedger: Bool
     private let appearing: Mutex<[String: Data]>
+    private let uncreatable: Set<String>
 
     /// With `unwritableLedger`, the ledger cannot be opened for append. With `appearsAfterCheck`, a file is made at
     /// its path just after the first answer of `exists` for it, which says there is none: another run writing
-    /// between the check and the write.
+    /// between the check and the write. A path in `uncreatable` cannot be made, whatever is there.
     init(
         _ files: [String: Data] = [:], log: EventLog? = nil, unwritableLedger: Bool = false,
-        appearsAfterCheck: [String: Data] = [:]
+        appearsAfterCheck: [String: Data] = [:], uncreatable: Set<String> = []
     ) {
         self.files = Mutex(files)
         self.log = log
         self.unwritableLedger = unwritableLedger
         appearing = Mutex(appearsAfterCheck)
+        self.uncreatable = uncreatable
     }
 
     func exists(_ path: String) -> Bool {
@@ -227,6 +229,7 @@ final class MemoryFiles: FileSystem {
 
     func create(_ data: Data, at path: String) throws {
         log?.add("create \(path)")
+        if uncreatable.contains(path) { throw Unwritable() }
         try files.withLock { files in
             guard files[path] == nil else { throw FileExists(path: path) }
             files[path] = data

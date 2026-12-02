@@ -194,8 +194,56 @@ struct ReplaceTests {
         #expect(report.status == 1)
         #expect(files[path] == old)
         #expect(files[aside] != nil)
-        #expect(String(decoding: files[aside] ?? Data(), as: UTF8.self).contains("\"trade\" : \"piastrellista\""))
         #expect(report.error.contains(aside) && report.error.contains(path))
+        // The bytes are the CV a run that may replace would have written, in full.
+        let replaced = MemoryFiles()
+        _ = await Generation.run(
+            Fixture.job(replace: true), model: ScriptedModel([.success(Fixture.reply(Fixture.cv()))]), files: replaced)
+        #expect(files[aside] == replaced[path])
+        #expect(files[aside]?.isEmpty == false)
+    }
+
+    @Test("the warnings of the CV that was set aside are printed, cleaned, before the stop")
+    func setAsideWarnings() async {
+        let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])
+        let files = MemoryFiles(appearsAfterCheck: [path: old])
+
+        let report = await Generation.run(Fixture.job(), model: model, files: files)
+
+        #expect(report.output.contains("warning roles.r2"))
+    }
+
+    @Test("with 999 copies set aside the run stops naming the reason, and nothing is written over")
+    func capOfCopies() async {
+        let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])
+        var existing = [String: Data]()
+        for number in 1...Limits.setAsideCopies {
+            existing["out/piastrellista.it-IT.new-\(number).json"] = Data("copy \(number)".utf8)
+        }
+        let files = MemoryFiles(existing, appearsAfterCheck: [path: old])
+
+        let report = await Generation.run(Fixture.job(), model: model, files: files)
+
+        #expect(report.status == 1)
+        #expect(report.error.contains("999 copies are already set aside"))
+        #expect(files[path] == old)
+        for (name, bytes) in existing { #expect(files[name] == bytes) }
+        #expect(files.paths.count == existing.count + 2)  // the copies, the CV that was there, the ledger
+    }
+
+    @Test("a set-aside copy that cannot be made for another reason stops the run naming that reason and the file")
+    func otherFailure() async {
+        let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])
+        let copy = "out/piastrellista.it-IT.new-1.json"
+        let files = MemoryFiles(appearsAfterCheck: [path: old], uncreatable: [copy])
+
+        let report = await Generation.run(Fixture.job(), model: model, files: files)
+
+        #expect(report.status == 1)
+        #expect(report.error.contains("cannot be written to \(copy)"))
+        #expect(report.error.contains("Unwritable"))
+        #expect(files[path] == old)
+        #expect(files[copy] == nil)
     }
 
     @Test("a second set-aside CV takes the next number and never overwrites the first")
