@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import TradeCVEdge
 import TradeCVGeneration
@@ -107,5 +108,56 @@ struct CreateTests {
         #expect(throws: FileExists.self) { try files.create(Data("second".utf8), at: path) }
 
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["cv.json"])
+    }
+
+    private static let noHardLinks: LocalFiles.Linker = { _, _ in EPERM }
+
+    @Test("on a filesystem without hard links the CV is made at its name, and no temporary file is left")
+    func noHardLinksFallback() throws {
+        let folder = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("cv.json").path
+        let files = LocalFiles(writing: LocalFiles.writeAndSync, linking: Self.noHardLinks)
+
+        try files.create(Data("whole CV".utf8), at: path)
+
+        #expect(String(decoding: try LocalFiles().read(path), as: UTF8.self) == "whole CV")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["cv.json"])
+    }
+
+    @Test("without hard links, a file that appears first stays byte for byte and the run says it exists")
+    func noHardLinksFileAppears() throws {
+        let folder = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("cv.json").path
+        let files = LocalFiles(writing: LocalFiles.writeAndSync, linking: { _, new in
+            FileManager.default.createFile(atPath: new, contents: Data("other".utf8))
+            return EPERM
+        })
+
+        let refusal = #expect(throws: FileExists.self) { try files.create(Data("mine".utf8), at: path) }
+
+        #expect(refusal == FileExists(path: path))
+        #expect(String(decoding: try LocalFiles().read(path), as: UTF8.self) == "other")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["cv.json"])
+    }
+
+    @Test("without hard links, a write that fails leaves nothing at the name and no temporary file")
+    func noHardLinksWriteFails() throws {
+        let folder = try scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("cv.json").path
+        let calls = Mutex(0)
+        let files = LocalFiles(writing: { descriptor, data in
+            let call = calls.withLock { count -> Int in count += 1; return count }
+            // The temporary file is written whole; the write to the final name gets half of the bytes, then fails.
+            let part = call == 1 ? data : data.prefix(data.count / 2)
+            _ = part.withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
+            if call > 1 { throw DiskFull() }
+        }, linking: Self.noHardLinks)
+
+        #expect(throws: DiskFull.self) { try files.create(Data("whole CV".utf8), at: path) }
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [])
     }
 }

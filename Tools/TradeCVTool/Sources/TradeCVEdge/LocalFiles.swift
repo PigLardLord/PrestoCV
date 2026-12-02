@@ -7,17 +7,33 @@ public struct LocalFiles: FileSystem {
     /// Writes all the bytes to an open descriptor and puts them on the disk. A seam of the tests: a write that fails.
     typealias Writer = @Sendable (_ descriptor: Int32, _ data: Data) throws -> Void
 
+    /// Links a file to a second name and returns 0, or the error code of link(2). A seam of the tests: a filesystem
+    /// that has no hard links.
+    typealias Linker = @Sendable (_ existing: String, _ new: String) -> Int32
+
     private let writeAndSync: Writer
+    private let linkFile: Linker
 
     public init() {
         writeAndSync = LocalFiles.writeAndSync
+        linkFile = LocalFiles.linkFile
     }
 
     init(writing writer: @escaping Writer) {
         writeAndSync = writer
+        linkFile = LocalFiles.linkFile
     }
 
-    private static let writeAndSync: Writer = { descriptor, data in
+    init(writing writer: @escaping Writer, linking linker: @escaping Linker) {
+        writeAndSync = writer
+        linkFile = linker
+    }
+
+    private static let linkFile: Linker = { existing, new in
+        link(existing, new) == 0 ? 0 : errno
+    }
+
+    static let writeAndSync: Writer = { descriptor, data in
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
         try handle.write(contentsOf: data)
         try handle.synchronize()
@@ -65,25 +81,45 @@ public struct LocalFiles: FileSystem {
     }
 
     /// Makes the file whole or not at all, and never over a file that is there. The bytes go to a temporary file made
-    /// exclusively in the same folder, are put on the disk, and the file is then linked to its name, which fails when
-    /// something is there or appears meanwhile; so a write that fails leaves nothing at the name, and the temporary
-    /// file is removed on every path.
+    /// exclusively in the same folder (mode 0644 less the umask), are put on the disk, and the file is then linked to
+    /// its name with link(2), which fails when something is there or appears meanwhile; so a write that fails leaves
+    /// nothing at the name, and the temporary file is removed on every path. A run that is killed may leave a hidden
+    /// `.<name>.<uuid>.tmp` file in the folder. On a filesystem without hard links (link(2) fails with anything but
+    /// EEXIST) the final name is made exclusively instead and written there, so a run killed mid-write may leave a
+    /// partial file; a write that fails there removes the name this call made.
     public func create(_ data: Data, at path: String) throws {
         let url = URL(fileURLWithPath: path)
         let folder = url.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let temporary = folder.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp").path
-        let descriptor = Foundation.open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o644)
+        let descriptor = Foundation.open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o644)
         guard descriptor >= 0 else { throw posixError(errno) }
         defer { unlink(temporary) }
         do {
             defer { close(descriptor) }
             try writeAndSync(descriptor, data)
         }
-        guard link(temporary, path) == 0 else {
+        let reason = linkFile(temporary, path)
+        if reason == 0 { return }
+        if reason == EEXIST { throw FileExists(path: path) }
+        try createExclusively(data, at: path)
+    }
+
+    /// The fallback of `create` where hard links are not supported: the final name is made with `O_EXCL`, written and
+    /// put on the disk; when the write fails the name, which this call made, is removed.
+    private func createExclusively(_ data: Data, at path: String) throws {
+        let descriptor = Foundation.open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o644)
+        guard descriptor >= 0 else {
             let reason = errno
             if reason == EEXIST { throw FileExists(path: path) }
             throw posixError(reason)
+        }
+        defer { close(descriptor) }
+        do {
+            try writeAndSync(descriptor, data)
+        } catch {
+            unlink(path)
+            throw error
         }
     }
 
