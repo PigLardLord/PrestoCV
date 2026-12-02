@@ -69,7 +69,10 @@ extension XCUIApplication {
     /// Closes a confirmation dialog without its action: by its Cancel where it has one, else by a tap outside it. On an
     /// iPhone a dialog asked from a button shows as a popover from that button, with no Cancel. The tap goes to the
     /// middle of the larger room above or below the popover, so the popover never covers it wherever its button sits.
-    /// `question` is a text of the dialog, which stands for the popover when the tree does not show one.
+    /// `question` is a text of the dialog, which stands for the popover when the tree does not show one. When the
+    /// question is still there 10 s after the tap, the test keeps what the screen held (the app's tree, the system
+    /// app's tree, a screenshot, the frames used), because the tap was once not delivered (#599); the outcome stays
+    /// the caller's own wait.
     @MainActor
     func cancelDialog(showing question: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         let cancel = buttons["Cancel"]
@@ -89,6 +92,30 @@ extension XCUIApplication {
         let y = above > below ? region.minY + above / 2 : dialog.maxY + below / 2
         outside.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: region.width / 2, dy: y - region.minY)).tap()
+        let tapped = Date()
+        if !question.waitForNonExistence(timeout: 10) {
+            keepEvidenceOfAnOpenDialog(tap: CGPoint(x: region.midX, y: y), dialog: dialog, region: region,
+                                       since: tapped)
+        }
+    }
+
+    /// Attaches, to the test's result, what the app and the system held after a tap that did not close the dialog.
+    @MainActor
+    private func keepEvidenceOfAnOpenDialog(tap: CGPoint, dialog: CGRect, region: CGRect, since tapped: Date) {
+        XCTContext.runActivity(named: "The dialog stayed open after the tap outside it") { activity in
+            func keep(_ attachment: XCTAttachment, _ name: String) {
+                attachment.name = name
+                attachment.lifetime = .keepAlways
+                activity.add(attachment)
+            }
+            keep(XCTAttachment(string: debugDescription), "App tree after the tap")
+            keep(XCTAttachment(string: XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription),
+                 "System app tree after the tap")
+            keep(XCTAttachment(screenshot: XCUIScreen.main.screenshot()), "Screen after the tap")
+            let seconds = Date().timeIntervalSince(tapped)
+            keep(XCTAttachment(string: "tap \(tap)\ndialog \(dialog)\nregion \(region)\nstate \(state.rawValue)\n"
+                + "seconds from the tap to the capture \(seconds)"), "Tap, frames and state")
+        }
     }
 
     /// Goes back from the page of a row to the CV's form, by the back button of the bar.
