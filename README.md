@@ -60,7 +60,7 @@ xcodebuild test -project PrestoCV.xcodeproj -scheme PrestoCV -destination 'platf
 ```
 
 - **Test plans:** `PrestoCV`, the default, runs every test, the app's UI tests (`PrestoCVNextUITests`) among them. `CI` leaves the UI tests out, as they take most of an hour.
-- **On Linux:** the packages hold only their new targets, as the legacy ones are declared only on Apple hosts ([ADR 0012](docs/architecture/adr/0012-legacy-targets-during-migration.md)). `Tools/check-linux.sh origin/main` runs what the Linux CI job runs.
+- **On Linux:** the packages hold only their new targets, as the legacy ones are declared only on Apple hosts ([ADR 0012](docs/architecture/adr/0012-legacy-targets-during-migration.md)). `Tools/check-linux.sh origin/main` runs what the Linux CI job runs, with the gitleaks self-test and history scan (`PRESTOCV_SECRET_SCAN_JOB=separate` leaves them to the job `secrets`).
 - **Before a pull request:** [CONTRIBUTING.md](CONTRIBUTING.md#building-and-testing) lists every command, the package tests, the architecture check and the source checks among them.
 
 ## Development data

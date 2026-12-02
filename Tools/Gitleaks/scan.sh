@@ -43,12 +43,13 @@ work="$(mktemp -d)" || fail "cannot create a temporary folder"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/no-ignore-file"
 
-# Runs gitleaks over one `git log` range; sets scan_status to 0 (clean), 1 (findings) or 2 (cannot run).
+# Runs gitleaks over one `git log` range; `-m` makes git log show the diff of a merge commit against each parent, so a secret
+# that only a merge's resolution adds is read too (without it a merge shows no diff). Sets scan_status to 0 (clean), 1 (findings) or 2 (cannot run).
 scan_range() {
   local range="$1" rc
   "$bin" git --no-banner --no-color -l warn --redact=100 -i "$work/no-ignore-file" --ignore-gitleaks-allow \
     --report-format template --report-template "$TOOL_DIR/report.tmpl" --report-path - \
-    --config "$TOOL_DIR/gitleaks.toml" --exit-code 99 --log-opts="$range" "$root" > "$work/report" 2> "$work/log"
+    --config "$TOOL_DIR/gitleaks.toml" --exit-code 99 --log-opts="-m $range" "$root" > "$work/report" 2> "$work/log"
   rc=$?
   # gitleaks exits 0 when git fails: its error lines tell.
   if grep -q ' ERR ' "$work/log"; then
@@ -67,13 +68,14 @@ scan_range() {
   fi
 }
 
-ranges=""
+ranges=()
 if [ "$mode" = --history ]; then
-  ranges="HEAD"
+  ranges=("HEAD")
 else
   [[ "$remote" =~ $REMOTE_NAME ]] || fail "the remote name '$remote' is not a plain name"
-  # Read and check every line before scanning: a bad line stops the push whatever the others hold.
-  while read -r local_ref local_sha remote_ref remote_sha extra; do
+  # Read and check every line before scanning: a bad line stops the push whatever the others hold. The `|| [ -n ... ]` reads
+  # a last line that has no line break, which `read` reports as a failure.
+  while read -r local_ref local_sha remote_ref remote_sha extra || [ -n "${local_ref:-}" ]; do
     [ -n "${local_ref:-}${local_sha:-}${remote_ref:-}${remote_sha:-}" ] || continue
     [ -n "$remote_sha" ] && [ -z "${extra:-}" ] || fail "a pre-push line needs four fields: '$local_ref $local_sha $remote_ref $remote_sha $extra'"
     for sha in "$local_sha" "$remote_sha"; do
@@ -83,20 +85,22 @@ else
     [[ "$local_sha" =~ $ZEROS ]] && continue
     if ! git cat-file -e "$remote_sha^{commit}" 2> /dev/null; then
       # A new branch (an all-zero hash is no object) or a remote commit this clone does not have: everything not already on the remote.
-      ranges="$ranges$local_sha --not --remotes=$remote
-"
+      ranges+=("$local_sha --not --remotes=$remote")
     else
-      ranges="$ranges$remote_sha..$local_sha
-"
+      ranges+=("$remote_sha..$local_sha")
     fi
   done
 fi
 
 status=0
-while IFS= read -r range; do
-  [ -n "$range" ] || continue
+# `${ranges[@]+...}` keeps an empty array from failing under `set -u` in bash 3.2.
+for range in ${ranges[@]+"${ranges[@]}"}; do
   scan_range "$range"
-  # A run that cannot scan outranks a finding.
-  if [ "$scan_status" -eq 2 ] || { [ "$scan_status" -eq 1 ] && [ "$status" -eq 0 ]; }; then status=$scan_status; fi
-done <<< "$ranges"
+  # A run that cannot scan outranks a finding; a finding outranks a clean scan.
+  if [ "$scan_status" -eq 2 ]; then
+    status=2
+  elif [ "$scan_status" -eq 1 ] && [ "$status" -eq 0 ]; then
+    status=1
+  fi
+done
 exit "$status"

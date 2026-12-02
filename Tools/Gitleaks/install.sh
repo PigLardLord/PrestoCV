@@ -34,7 +34,10 @@ expected="$(awk -v build="$build" '$1 == "sha256" && $2 == build { print $3 }' "
 work="$(mktemp -d)" || fail "cannot create a temporary folder"
 trap 'rm -rf "$work"' EXIT
 tarball="gitleaks_${version}_${build}.tar.gz"
-curl -fsSL --retry 3 -o "$work/$tarball" "$BASE_URL/v$version/$tarball" || fail "cannot download $BASE_URL/v$version/$tarball"
+# https only; the tests name a folder of files instead, and then file is allowed too.
+proto='=https'
+[ -z "${PRESTOCV_GITLEAKS_BASE_URL:-}" ] || proto='=https,file'
+curl --proto "$proto" --tlsv1.2 -fsSL --retry 3 -o "$work/$tarball" "$BASE_URL/v$version/$tarball" || fail "cannot download $BASE_URL/v$version/$tarball"
 
 if command -v sha256sum > /dev/null 2>&1; then
   actual="$(sha256sum "$work/$tarball" | awk '{ print $1 }')"
@@ -45,6 +48,6 @@ fi
 
 mkdir -p "$dest" || fail "cannot create $dest"
 tar -xzf "$work/$tarball" -C "$work" gitleaks || fail "cannot unpack gitleaks from $tarball"
-cp "$work/gitleaks" "$dest/gitleaks" || fail "cannot write $dest/gitleaks"
-chmod +x "$dest/gitleaks"
+# install writes a new file and replaces the destination, where cp would write through a symlink there.
+install -m 755 "$work/gitleaks" "$dest/gitleaks" || fail "cannot write $dest/gitleaks"
 echo "gitleaks install: gitleaks $version installed in $dest"

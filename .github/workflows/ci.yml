@@ -60,6 +60,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Install gitleaks
         # The version in Tools/Gitleaks/pins, refused unless its SHA-256 is the pinned one.
         run: Tools/Gitleaks/install.sh "$RUNNER_TEMP/gitleaks"
