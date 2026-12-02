@@ -1,0 +1,230 @@
+import Foundation
+
+// MARK: - Reading a form
+
+/// Why a form could not be read: the path of the field, such as `roles[2].forms[0].neutral`, and what is wrong there.
+public struct FormError: Error, Sendable, Equatable {
+    public let path: String
+    public let reason: String
+
+    public init(path: String, reason: String) {
+        self.path = path
+        self.reason = reason
+    }
+}
+
+extension TradeCV {
+    /// Reads a CV in the form of schema version 1. An unknown key, a missing field or another schema version fails.
+    public static func decoded(from json: Data) throws(FormError) -> TradeCV {
+        try strictlyDecoded(TradeCV.self, from: json)
+    }
+}
+
+func strictlyDecoded<Value: Decodable>(_ type: Value.Type, from json: Data) throws(FormError) -> Value {
+    do {
+        return try JSONDecoder().decode(type, from: json)
+    } catch let error as DecodingError {
+        throw FormError(error)
+    } catch {
+        throw FormError(path: "", reason: "\(error)")
+    }
+}
+
+extension FormError {
+    /// The field a decoding error names: the missing key for a missing field, the place of the value otherwise.
+    init(_ error: DecodingError) {
+        switch error {
+        case .keyNotFound(let key, let context):
+            self.init(path: Self.path(of: context.codingPath + [key]), reason: "the field is missing")
+        case .typeMismatch(_, let context), .valueNotFound(_, let context), .dataCorrupted(let context):
+            self.init(path: Self.path(of: context.codingPath), reason: context.debugDescription)
+        @unknown default:
+            self.init(path: "", reason: "\(error)")
+        }
+    }
+
+    /// `roles[2].forms[0].neutral`: an index in brackets, a key after a dot.
+    static func path(of keys: [any CodingKey]) -> String {
+        var path = ""
+        for key in keys {
+            if let index = key.intValue {
+                path += "[\(index)]"
+            } else {
+                path += (path.isEmpty ? "" : ".") + key.stringValue
+            }
+        }
+        return path
+    }
+}
+
+// MARK: - Strict containers
+
+/// Any key of a JSON object, so that the keys a type does not know can be found.
+struct AnyKey: CodingKey {
+    let stringValue: String
+    let intValue: Int?
+
+    init(stringValue: String) {
+        self.stringValue = stringValue
+        intValue = nil
+    }
+
+    init?(intValue: Int) {
+        stringValue = String(intValue)
+        self.intValue = intValue
+    }
+}
+
+extension Decoder {
+    /// The container of an object whose every key the type knows.
+    func strictContainer<Key: CodingKey & CaseIterable>(keyedBy type: Key.Type) throws -> KeyedDecodingContainer<Key> {
+        let known = Set(Key.allCases.map(\.stringValue))
+        let keys = try container(keyedBy: AnyKey.self).allKeys.map(\.stringValue).sorted()
+        if let unknown = keys.first(where: { !known.contains($0) }) {
+            throw DecodingError.dataCorrupted(DecodingError.Context(
+                codingPath: codingPath + [AnyKey(stringValue: unknown)], debugDescription: "the form has no key \(unknown)"))
+        }
+        return try container(keyedBy: type)
+    }
+}
+
+// MARK: - The form's types
+
+extension TradeCV: Decodable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case schemaVersion, trade, market, language, vocabulary, summary, roles, skills, norms, provenance
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        let version = try container.decode(Int.self, forKey: .schemaVersion)
+        guard version == Self.schemaVersion else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .schemaVersion, in: container, debugDescription: "schema version \(version) is not \(Self.schemaVersion)")
+        }
+        self.init(
+            trade: try container.decode(String.self, forKey: .trade),
+            market: try container.decode(Market.self, forKey: .market),
+            language: try container.decode(String.self, forKey: .language),
+            vocabulary: try container.decode(Vocabulary.self, forKey: .vocabulary),
+            summary: try container.decode([SummaryBand].self, forKey: .summary),
+            roles: try container.decode([Line].self, forKey: .roles),
+            skills: try container.decode([Line].self, forKey: .skills),
+            norms: try container.decode([NormRef].self, forKey: .norms),
+            provenance: try container.decode(Provenance.self, forKey: .provenance)
+        )
+    }
+}
+
+extension Vocabulary: Decodable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case slots, flags, roles, employerTypes
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        self.init(
+            slots: try container.decode([String].self, forKey: .slots),
+            flags: try container.decode([String].self, forKey: .flags),
+            roles: try container.decode([String].self, forKey: .roles),
+            employerTypes: try container.decode([String].self, forKey: .employerTypes)
+        )
+    }
+}
+
+extension SummaryBand: Decodable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case band, sentences
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        self.init(band: try container.decode(Band.self, forKey: .band), sentences: try container.decode([Line].self, forKey: .sentences))
+    }
+}
+
+extension Line: Decodable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case id, forms, requires, origin, source
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(String.self, forKey: .id),
+            forms: try container.decode([Forms].self, forKey: .forms),
+            requires: try container.decode([Requirement].self, forKey: .requires),
+            origin: try container.decode(Origin.self, forKey: .origin),
+            source: try container.decode(String.self, forKey: .source)
+        )
+    }
+}
+
+extension Forms: Decodable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case neutral, masculine, feminine
+    }
+
+    /// `{"neutral": …}`, or `{"masculine": …, "feminine": …}`: never a neutral wording beside gendered ones.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        if let neutral = try container.decodeIfPresent(String.self, forKey: .neutral) {
+            guard !container.contains(.masculine), !container.contains(.feminine) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .neutral, in: container, debugDescription: "a wording is neutral or gendered, not both")
+            }
+            self = .neutral(neutral)
+        } else {
+            self = .gendered(
+                masculine: try container.decode(String.self, forKey: .masculine),
+                feminine: try container.decode(String.self, forKey: .feminine))
+        }
+    }
+}
+
+extension Requirement: Decodable {
+    /// `flag:x`, `role:x` or `had:type`, with a leading `!` when negated.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let written = try container.decode(String.self)
+        let negated = written.first == "!"
+        let body = negated ? written.dropFirst() : Substring(written)
+        guard let colon = body.firstIndex(of: ":"), let kind = Kind(rawValue: String(body[..<colon])),
+              body.index(after: colon) < body.endIndex
+        else {
+            throw DecodingError.dataCorruptedError(
+                in: container, debugDescription: "\(written) is not flag:x, role:x or had:type")
+        }
+        self.init(kind, String(body[body.index(after: colon)...]), negated: negated)
+    }
+}
+
+extension NormRef: Decodable {
+    enum Keys: String, CodingKey, CaseIterable {
+        case list, id, title
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: Keys.self)
+        self.init(
+            list: try container.decode(String.self, forKey: .list),
+            id: try container.decode(String.self, forKey: .id),
+            title: try container.decode(String.self, forKey: .title)
+        )
+    }
+}
+
+extension Provenance: Decodable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case promptVersion, date, inputsHash
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        self.init(
+            promptVersion: try container.decode(String.self, forKey: .promptVersion),
+            date: try container.decode(String.self, forKey: .date),
+            inputsHash: try container.decode(String.self, forKey: .inputsHash)
+        )
+    }
+}

@@ -28,6 +28,8 @@ swift test --package-path DiagnosticTrace
 swift test --package-path PrestoCVCore
 swift test --package-path CVPDFExporter
 swift test --package-path CVGeneratorAI
+swift test --package-path TradeCVs
+swift test --package-path Tools/TradeCVTool
 swift test --package-path Tools/SourceChecks
 swift build --package-path PrestoCVApp
 swift build --package-path CVPDFExporterExamples
@@ -38,7 +40,7 @@ Tools/check-linux.sh origin/main
 ```
 
 - **The `PrestoCV` scheme** builds the app, for iOS and macOS, and has two test plans. `PrestoCV`, the default, runs every test: the app's unit tests, `PrestoCVNextTests`, hosted in the app, the exporter package's simulator tests, and `PrestoCVNextUITests`, the app's UI tests. `CI` leaves out `PrestoCVNextUITests`, which take most of an hour; the pull request check runs them in a step of their own.
-- **`swift test --package-path`** tests a package in isolation. On Linux, run it for `DiagnosticLogging`, `DiagnosticTrace`, `PrestoCVCore`, `CVPDFExporter` and `Tools/SourceChecks`, and build `CVGeneratorAI` and `PrestoCVApp`: only the new targets exist there. `CVPDFExporterExamples`, the demos and the template viewer, builds on macOS only.
+- **`swift test --package-path`** tests a package in isolation. On Linux, run it for `DiagnosticLogging`, `DiagnosticTrace`, `PrestoCVCore`, `CVPDFExporter`, `TradeCVs`, `Tools/TradeCVTool` and `Tools/SourceChecks`, and build `CVGeneratorAI` and `PrestoCVApp`: only the new targets exist there. `CVPDFExporterExamples`, the demos and the template viewer, builds on macOS only.
 - **`Tools/check-linux.sh`** runs, on Linux, the Linux CI job's steps with the same script: the Swift against `.swift-version` (`Tools/check-toolchain.sh`, which the Mac check and Xcode Cloud run too), the architecture check against the baseline of the base ref you give, which may only shrink, its self-test, the self-test of the push scan and its scan of the whole history with gitleaks (`Tools/Gitleaks/check.sh`, [ADR 0042](docs/architecture/adr/0042-scan-each-push-with-gitleaks.md); skipped when `PRESTOCV_SECRET_SCAN_JOB=separate`, which the CI container sets because a job of its own runs it), the source checks, and the build and tests of the new targets. It names each failed step and ends with a count.
 - **`Tools/SourceChecks`** reads the repository, so it runs with `swift test`, not in the test plans. Besides the string catalog and the rules the views follow, it checks the documents: every tracked Markdown file is in English, the paths in the README's table exist and every top-level folder is in it, and the open-source files are there and linked. It also checks that no tracked file holds a secret, and that `.gitignore` ignores the secret files ([ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md)).
 - **A change to navigation or to the exporter's integration** also runs the simulator tests, not only the package tests.

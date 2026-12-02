@@ -1,0 +1,182 @@
+import Foundation
+import Testing
+import TradeCVCommand
+
+/// The files a run may read, by path: a small Italian tiler, its norm list and a person's answers.
+enum ToolFiles {
+    static func cv(role: String = #"{"neutral": "Posa di pavimenti in gres"}"#, extra: String = "") -> Data {
+        Data("""
+            {"schemaVersion": 1, "trade": "piastrellista", "market": "it-IT", "language": "it",
+             "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []},
+             "summary": [{"band": "junior", "sentences": [{"id": "s1", "forms": [{"neutral": "Posa piastrelle da {anni} anni."},
+               {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "written", "source": "pilot"}]}],
+             "roles": [{"id": "r1", "forms": [\(role)], "requires": [], "origin": "written", "source": "pilot"\(extra)},
+               {"id": "r2", "forms": [{"masculine": "Posatore attento", "feminine": "Posatrice attenta"}], "requires": [],
+                "origin": "written", "source": "pilot"}],
+             "skills": [{"id": "k1", "forms": [{"neutral": "Taglio preciso delle piastrelle"}], "requires": [], "origin": "written",
+               "source": "pilot"}],
+             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
+             "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
+            """.utf8)
+    }
+
+    static let list = Data("""
+        {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": [{"id": "N-1", "title": "Posa di piastrelle"}]}
+        """.utf8)
+    static let germanList = Data("""
+        {"market": "de-DE", "list": "liste-probe", "date": "2026-12-01", "entries": [{"id": "N-2", "title": "Fliesenlegen"}]}
+        """.utf8)
+    static let answers = Data("""
+        {"gender": "feminine", "band": "junior", "slots": {"anni": "3"}, "goals": ["Lavorare in grandi cantieri"],
+         "qualities": ["Precisione"]}
+        """.utf8)
+
+    static let all: [String: Data] = [
+        "cv.json": cv(),
+        "fact.json": cv(role: #"{"neutral": "Posa di pavimenti Marazzi"}"#),
+        "unknown-key.json": cv(extra: #", "note": "a key the form does not have""#),
+        "list.json": list,
+        "german.json": germanList,
+        "list-with-year.json": Data("""
+            {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01",
+             "entries": [{"id": "N-1", "title": "Posa di piastrelle", "year": 2020}]}
+            """.utf8),
+        "answers.json": answers,
+        "nickname.json": Data(#"{"nickname": "Ninni"}"#.utf8),
+    ]
+
+    struct Missing: Error {
+        let path: String
+    }
+
+    /// The reader a run gets: a file of `all`, or an error for any other path.
+    static func read(_ path: String) throws -> Data {
+        guard let data = all[path] else { throw Missing(path: path) }
+        return data
+    }
+}
+
+/// The text before the first colon of each line printed: the severity, place and kind of a fault, or the count line.
+func heads(of output: String) -> [String] {
+    output.split(separator: "\n").map { String($0.split(separator: ":", maxSplits: 1)[0]) }
+}
+
+/// Arguments, what the run prints on standard output (the heads of its lines), a text its standard error holds, and its
+/// status.
+struct CommandRow: Sendable, CustomTestStringConvertible {
+    let name: String
+    let arguments: [String]
+    let heads: [String]
+    let error: String
+    let status: Int32
+
+    var testDescription: String { name }
+
+    static let rows: [CommandRow] = [
+        CommandRow(
+            name: "a CV with a warning only passes", arguments: ["check", "cv.json", "--norms", "list.json"],
+            heads: ["warning roles.r2 onlyGendered", "errors 0, warnings 1"], error: "", status: 0),
+        CommandRow(
+            name: "a CV that states a fact is refused", arguments: ["check", "fact.json", "--norms", "list.json"],
+            heads: ["error roles.r1 statesAFact", "warning roles.r2 onlyGendered", "errors 1, warnings 1"], error: "",
+            status: 1),
+        CommandRow(
+            name: "without a list, the norm the CV names is on none", arguments: ["check", "cv.json"],
+            heads: ["warning roles.r2 onlyGendered", "error norms[0] normNotOnList", "errors 1, warnings 1"], error: "",
+            status: 1),
+        CommandRow(
+            name: "several lists after --norms", arguments: ["check", "cv.json", "--norms", "german.json", "list.json"],
+            heads: ["warning roles.r2 onlyGendered", "errors 0, warnings 1"], error: "", status: 0),
+        CommandRow(
+            name: "a CV the form refuses names the field", arguments: ["check", "unknown-key.json", "--norms", "list.json"],
+            heads: [], error: "roles[0].note", status: 1),
+        CommandRow(
+            name: "a list the form refuses names the field", arguments: ["check", "cv.json", "--norms", "list-with-year.json"],
+            heads: [], error: "entries[0].year", status: 1),
+        CommandRow(
+            name: "answers the form refuses name the field",
+            arguments: ["fill", "cv.json", "--answers", "nickname.json", "--seed", "persona-1"], heads: [],
+            error: "nickname", status: 1),
+        CommandRow(
+            name: "a file that cannot be read is named", arguments: ["check", "missing.json"], heads: [],
+            error: "missing.json", status: 1),
+        CommandRow(
+            name: "fill without a seed", arguments: ["fill", "cv.json", "--answers", "answers.json"], heads: [],
+            error: "usage", status: 2),
+        CommandRow(
+            name: "--norms with no list", arguments: ["check", "cv.json", "--norms"], heads: [], error: "usage", status: 2),
+        CommandRow(
+            name: "an option of the other command", arguments: ["check", "cv.json", "--answers", "answers.json"], heads: [],
+            error: "usage", status: 2),
+        CommandRow(
+            name: "an option given twice",
+            arguments: ["fill", "cv.json", "--answers", "answers.json", "--seed", "a", "--seed", "b"], heads: [],
+            error: "usage", status: 2),
+        CommandRow(name: "an unknown command", arguments: ["print", "cv.json"], heads: [], error: "usage", status: 2),
+        CommandRow(name: "no arguments", arguments: [], heads: [], error: "usage", status: 2),
+    ]
+}
+
+@Suite("The trade-cv command")
+struct TradeCVCommandTests {
+    @Test("Each command prints its faults or its refusal and ends with its status", arguments: CommandRow.rows)
+    func runs(row: CommandRow) {
+        let outcome = TradeCVCommand.run(row.arguments, reading: ToolFiles.read)
+
+        #expect(outcome.status == row.status, "0 passes, 1 refuses, 2 is a usage error")
+        #expect(heads(of: outcome.standardOutput) == row.heads, "one line per fault, then the counts")
+        #expect(row.error.isEmpty == outcome.standardError.isEmpty, "standard error holds only a refusal or the usage")
+        // With Foundation, `contains("")` is false: an empty expected error is checked by the line above only.
+        #expect(row.error.isEmpty || outcome.standardError.contains(row.error), "the refusal names what is wrong")
+    }
+
+    @Test("Fill prints the person's CV as JSON, keys sorted, one per line")
+    func fills() {
+        let outcome = TradeCVCommand.run(
+            ["fill", "cv.json", "--answers", "answers.json", "--seed", "persona-1"], reading: ToolFiles.read)
+
+        #expect(outcome.status == 0 && outcome.standardError.isEmpty)
+        #expect(outcome.standardOutput == """
+            {
+              "goals" : [
+                "Lavorare in grandi cantieri"
+              ],
+              "market" : "it-IT",
+              "norms" : [
+                {
+                  "id" : "N-1",
+                  "list" : "elenco-prova",
+                  "title" : "Posa di piastrelle"
+                }
+              ],
+              "qualities" : [
+                "Precisione"
+              ],
+              "roles" : [
+                {
+                  "id" : "r1",
+                  "text" : "Posa di pavimenti in gres"
+                },
+                {
+                  "id" : "r2",
+                  "text" : "Posatrice attenta"
+                }
+              ],
+              "skills" : [
+                {
+                  "id" : "k1",
+                  "text" : "Taglio preciso delle piastrelle"
+                }
+              ],
+              "summary" : [
+                {
+                  "id" : "s1",
+                  "text" : "Posa piastrelle da 3 anni."
+                }
+              ],
+              "trade" : "piastrellista"
+            }
+
+            """, "the filled CV, in the wordings this seed picks")
+    }
+}
