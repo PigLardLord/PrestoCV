@@ -16,6 +16,19 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
         }
     }
 
+    /// Whether a phone number of a CV in `language` can reach nobody: in the range its country's regulator keeps for
+    /// films and books (555-0100 to 555-0199 in North America, Hamburg's 040 66969 000 to 999 in Germany, the root
+    /// 02 61 91 in France), or all zeros where the country keeps no such range (Italy, Mexico, Brazil).
+    private func reachesNobody(_ phone: String, language: String) -> Bool {
+        let digits = phone.filter(\.isASCII).filter(\.isNumber)
+        switch language {
+        case "en": return digits.count == 10 && digits.dropFirst(3).hasPrefix("55501")
+        case "de": return digits.count == 11 && digits.hasPrefix("04066969")
+        case "fr": return digits.count == 10 && digits.hasPrefix("026191")
+        default: return !digits.isEmpty && digits.allSatisfy { $0 == "0" }
+        }
+    }
+
     // MARK: Through the app
 
     /// The list shows a row for every CV, most recently saved first, with its label, person and role, and no notice.
@@ -112,8 +125,8 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
         for (id, value) in [
             ("editor.field.title", cv.title), ("editor.field.fullName", person.fullName),
             ("editor.field.professionalTitle", person.professionalTitle), ("editor.field.email", person.email),
-            ("editor.field.location", person.location), ("editor.field.website", person.website),
-            ("editor.field.summary", person.summary),
+            ("editor.field.phone", person.phone), ("editor.field.location", person.location),
+            ("editor.field.website", person.website), ("editor.field.summary", person.summary),
         ] {
             assertField(id, reads: value, of: cv, in: app)
         }
@@ -218,7 +231,8 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
     // MARK: The files
 
     /// Each file is stored under its own CV's name and fills every section the editor shows, with made-up contacts
-    /// only: an address and links at example.com and no phone number; a period with no end goes on until now.
+    /// only: an address and links at example.com and a phone number that reaches nobody; a period with no end goes on
+    /// until now.
     func testEveryFileIsCompleteAndMadeUp() throws {
         let cvs = screenshotCVs()
         let arguments = try LaunchSeed.arguments(cvs)
@@ -243,10 +257,15 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
             }
 
             let personal = try XCTUnwrap(file["personal"] as? [String: String], "\(cv.title) has a person")
-            for field in ["fullName", "professionalTitle", "email", "location", "website", "summary"] {
+            for field in ["fullName", "professionalTitle", "email", "phone", "location", "website", "summary"] {
                 XCTAssertFalse(personal[field, default: ""].isEmpty, "\(cv.title) fills \(field)")
             }
-            XCTAssertNil(personal["phone"], "\(cv.title) gives no phone number")
+            let phone = personal["phone", default: ""]
+            XCTAssertEqual(phone, cv.personal.phone, "\(cv.title) gives its person's phone number")
+            XCTAssertTrue(
+                reachesNobody(phone, language: cv.language),
+                "\(cv.title) gives a phone number that reaches nobody: \(phone)"
+            )
             XCTAssertTrue(personal["email", default: ""].hasSuffix("@example.com"), "\(cv.title): \(personal)")
 
             var links = [personal["website", default: ""]]

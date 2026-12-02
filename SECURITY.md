@@ -32,6 +32,7 @@ In scope:
 - **Files from outside:** a CV, a PDF or any other file that someone can give the person, and that the app opens or imports, is untrusted input, and so are the files in the app's storage (rules R8 and R12 in `docs/architecture/rules.md`). Such a file that crashes the app, runs code, corrupts or hides other CVs, or exposes their content is in scope.
 - **The AI draft:** a description that gets text past the grounding check of [ADR 0023](docs/architecture/adr/0023-ground-the-ai-draft-in-the-description.md) into the draft, such as facts about the person that the description does not state.
 - **The build and release scripts** (`ci_scripts/`, `Tools/`): anything that could expose a signing credential or let an unchecked build reach TestFlight.
+- **A secret in the repository:** a key, a token, a password or a certificate in a file, a commit message, an issue or a pull request ([ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md)). Report it privately, so that it is revoked before it is removed.
 
 Out of scope:
 - vulnerabilities in iOS, in its frameworks or in Apple's on-device model: report them to Apple;

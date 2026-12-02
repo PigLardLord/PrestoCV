@@ -1,35 +1,66 @@
 import SwiftUI
+import PrestoCVPresentation
 
 extension View {
     /// Puts `content` at the bottom of the view while `shown`. The on-screen keyboard is part of the view's safe area,
     /// so the content rides just above it; with a hardware keyboard it sits at the bottom of the view. A Mac has no
     /// on-screen keyboard, so there it changes nothing.
     ///
-    /// While not shown, the content stays in the view and folds away: no height, no ink and no taps. It is not taken
-    /// out of the view, because the focus leaves as the keyboard starts to go down, and taking the content out then
-    /// cuts the animations that still move it. When UIKit had started one of them twice, XCTest's count of running
-    /// animations then stays above zero, and every later step of a UI test waits for the app to stop moving until the
-    /// test's limit (#584).
+    /// When `shown` turns false, no tap reaches the content any more, but it stays in place and rides down with the
+    /// keyboard; it folds away (no height, no ink) only once the keyboard is still: down, or up for a field of another
+    /// view (`KeyboardBarFold`). The focus leaves as the keyboard starts to go down, and folding the content then, while
+    /// the keyboard's animation still moves it, made UIKit start that animation twice: XCTest's count of running
+    /// animations then stayed above zero, and every later step of a UI test waited for the app to stop moving until the
+    /// test's limit (#584). With no on-screen keyboard, nothing goes down, so it folds at once.
     ///
-    /// Folded, the content is out of what VoiceOver reads: SwiftUI leaves a view of no opacity out of the accessibility
-    /// tree, where no height, the clipping and no taps leave it in (`AboveTheKeyboardTests`). XCUITest still lists
-    /// the folded content, so a UI test finds the folded Done button; no tap reaches it, and that is what the UI tests
-    /// check.
+    /// Folded, the content stays in the view and is out of what VoiceOver reads: SwiftUI leaves a view of no opacity
+    /// out of the accessibility tree, where no height, the clipping and no taps leave it in (`AboveTheKeyboardTests`).
+    /// XCUITest still lists the folded content, so a UI test finds the folded Done button; no tap reaches it, and that
+    /// is what the UI tests check. While it rides down with the keyboard, VoiceOver can still read it, for the time the
+    /// keyboard takes to go down.
     ///
     /// - Parameters:
     ///   - shown: Whether the content is there: while a field of the view has the focus.
     ///   - content: What goes above the keyboard, such as `KeyboardDoneBar`.
     func aboveTheKeyboard<Content: View>(shown: Bool, @ViewBuilder content: () -> Content) -> some View {
         #if os(iOS)
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            content()
-                .frame(height: shown ? nil : 0, alignment: .top)
-                .clipped()
-                .opacity(shown ? 1 : 0)
-                .allowsHitTesting(shown)
-        }
+        modifier(AboveTheKeyboard(shown: shown, bar: content()))
         #else
         self
         #endif
     }
 }
+
+#if os(iOS)
+/// Holds when the bar folds (`KeyboardBarFold`) and passes it the focus and the keyboard's notices.
+private struct AboveTheKeyboard<Bar: View>: ViewModifier {
+    let shown: Bool
+    let bar: Bar
+    @State private var fold = KeyboardBarFold()
+
+    func body(content: Content) -> some View {
+        let inView = fold.isInView(shown: shown)
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                bar
+                    .frame(height: inView ? nil : 0, alignment: .top)
+                    .clipped()
+                    .opacity(inView ? 1 : 0)
+                    .allowsHitTesting(shown)
+            }
+            .onChange(of: shown, initial: true) { _, shown in fold.shownChanged(to: shown) }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                fold.keyboardWillShow(shown: shown)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                fold.keyboardDidShow(shown: shown)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                fold.keyboardWillHide()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+                fold.keyboardDidHide()
+            }
+    }
+}
+#endif

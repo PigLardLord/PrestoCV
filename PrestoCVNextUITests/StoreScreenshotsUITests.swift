@@ -3,8 +3,8 @@ import XCTest
 
 /// The screenshots of the App Store listing of the new app: six screens in each language of the app, with the made-up
 /// people of `ScreenshotLanguage`, attached to the test results at the full resolution of the simulator. The screens
-/// are, in their order: the list of CVs, the editor of a complete CV, the import of a pasted CV, the ways to start a
-/// CV, the export sheet and the system's share sheet.
+/// are, in their order: the list of CVs (on an iPad, with the complete CV open beside it), the editor of a complete
+/// CV, the import of a pasted CV, the ways to start a CV, the export sheet and the system's share sheet.
 ///
 /// It is in no test plan that CI runs: `Tools/Release/store-screenshots.sh` runs it through the `StoreScreenshots`
 /// test plan, on a simulator erased for each language and with a fixed status bar, and hands it the app's texts. Each
@@ -39,8 +39,9 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Screens
 
-    /// 1. The list: the complete CV and three copies adapted to other jobs, all on the device; then 4. the ways to
-    /// start a CV, from "+"; then 3. the import, with a CV pasted in and Import ready.
+    /// 1. The list: the complete CV and three copies adapted to other jobs, all on the device; on an iPad, with the
+    /// complete CV open beside the list; then 4. the ways to start a CV, from "+"; then 3. the import, with a CV pasted
+    /// in and Import ready.
     @MainActor
     private func captureTheListTheWaysToStartAndTheImport(
         of language: ScreenshotLanguage, with cvs: [SeedCV], texts: AppStrings
@@ -62,6 +63,17 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         for part in [complete.personal.fullName, complete.personal.professionalTitle, saved] {
             XCTAssertTrue(first.label.mentions(part), "The row of the complete CV says \(part): \(first.label)")
         }
+        // An iPad shows the open CV beside the list: with none open, half of the screenshot would only say that no CV
+        // is open. The complete CV opens there, and the list stays in view beside it
+        if app.windows.firstMatch.horizontalSizeClass == .regular {
+            first.tap()
+            let title = input("editor.field.title", in: app)
+            XCTAssertTrue(title.waitForExistence(timeout: 30), "The editor of \(complete.title) opens beside the list")
+            waitUntilStill(title)
+            XCTAssertTrue(last.isHittable, "The list stays in view beside the editor")
+        }
+        let nothingOpen = app.descendants(matching: .any)["shell.detail.empty"]
+        XCTAssertFalse(nothingOpen.exists, "No pane of the screenshot says that no CV is open")
         attachScreenshot(1, of: language, showing: last)
 
         let add = app.buttons["shell.add"]
@@ -141,6 +153,10 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(corner.waitForExistence(timeout: 60), "The preview lays the PDF's pages out")
         let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: share.frame.maxY)
         XCTAssertTrue(waitUntilDrawn(text, of: app, timeout: 60), "The preview draws the PDF's first page")
+        // The made-up person gives every detail the export asks for, the phone number too: the sheet asks for nothing
+        let asking = NSPredicate(format: "identifier BEGINSWITH %@", "export.missing.")
+        let asks = app.descendants(matching: .any).matching(asking)
+        XCTAssertEqual(asks.count, 0, "The sheet asks for nothing: \(asks.allElementsBoundByIndex.map(\.identifier))")
         attachScreenshot(5, of: language, showing: pages)
 
         share.tap()
