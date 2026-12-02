@@ -12,7 +12,7 @@ struct PeriodField: View {
     let current: LocalizedStringResource
     let problem: FieldProblem.Code?
     let row: RowID
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
     /// Told after the person picks a month: the pick is their last word on that date.
     let picked: () -> Void
 
@@ -48,7 +48,7 @@ struct IssuedField: View {
     @Binding var date: DateParts
     let problem: FieldProblem.Code?
     let row: RowID
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
     /// Told after the person picks a month: the pick is their last word on that date.
     let picked: () -> Void
 
@@ -75,7 +75,7 @@ private struct DateField: View {
     @Binding var date: DateParts
     let month: LocalizedStringResource
     let year: LocalizedStringResource
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
     let name: RowFocus
     /// Told after the person picks a month, never when the editor changes the date itself.
     let picked: () -> Void

@@ -4,7 +4,7 @@ import SwiftUI
 /// The interests, one line each. They stay in the form on every screen.
 struct InterestsSection: View {
     @Bindable var editor: EditorViewModel
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
 
     var body: some View {
         RowsSection(
