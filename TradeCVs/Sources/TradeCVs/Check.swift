@@ -185,7 +185,7 @@ struct LineCheck {
 
     private func statedFact(_ placed: PlacedLine) -> Fault? {
         for text in placed.texts {
-            if let fact = FactScan.firstFact(in: text, capitalsAreFacts: cv.language != "de") {
+            if let fact = FactScan.firstFact(in: text, capitalsAreFacts: cv.market != .germany) {
                 return Fault(
                     kind: .statesAFact, place: placed.place,
                     reason: "\"\(fact)\" in \"\(text)\" is a fact only the person can state: make it a slot")
@@ -211,7 +211,7 @@ enum FactScan {
                     case .number(let digit):
                         return String(digit)
                     case .word(let word):
-                        if capitalsAreFacts, !startsASentence, word.first?.isUppercase == true { return word }
+                        if isFact(word, capitalsAreFacts: capitalsAreFacts, startsASentence: startsASentence) { return word }
                         startsASentence = false
                     case .sentenceEnd:
                         startsASentence = true
@@ -220,6 +220,15 @@ enum FactScan {
             }
         }
         return nil
+    }
+}
+
+extension FactScan {
+    /// A word with a capital after its first letter (`iPhone`, `PLC`) is a name in every language. A word that starts
+    /// with a capital is one outside the German market, unless it starts a sentence.
+    fileprivate static func isFact(_ word: String, capitalsAreFacts: Bool, startsASentence: Bool) -> Bool {
+        if word.dropFirst().contains(where: \.isUppercase) { return true }
+        return capitalsAreFacts && !startsASentence && word.first?.isUppercase == true
     }
 }
 

@@ -39,7 +39,7 @@ public struct TradeCV: Sendable, Equatable {
 }
 
 /// The seven markets of version 1.2.
-public enum Market: String, Sendable, Equatable, CaseIterable, Codable {
+public enum Market: String, Sendable, Equatable, CaseIterable, Encodable {
     case italy = "it-IT"
     case germany = "de-DE"
     case unitedKingdom = "en-GB"
@@ -49,15 +49,29 @@ public enum Market: String, Sendable, Equatable, CaseIterable, Codable {
     case portugal = "pt-PT"
 }
 
+extension Market {
+    /// The language tag the wordings of a market are written in.
+    var languageTag: String {
+        switch self {
+        case .italy: "it"
+        case .germany: "de"
+        case .unitedKingdom, .ireland: "en"
+        case .spain: "es"
+        case .france: "fr"
+        case .portugal: "pt"
+        }
+    }
+}
+
 /// A band of seniority. The summary has one entry for each.
-public enum Band: String, Sendable, Equatable, CaseIterable, Decodable {
+public enum Band: String, Sendable, Equatable, CaseIterable {
     case junior
     case experienced
     case senior
 }
 
 /// Where a line comes from.
-public enum Origin: String, Sendable, Equatable, Decodable {
+public enum Origin: String, Sendable, Equatable {
     case esco = "ESCO"
     case onet = "O*NET"
     case rome = "ROME"

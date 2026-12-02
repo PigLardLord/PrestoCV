@@ -3,7 +3,7 @@ import Foundation
 // MARK: - What the person stated
 
 /// The grammatical gender a person chose for the wordings about them.
-public enum Gender: String, Sendable, Equatable, CaseIterable, Decodable {
+public enum Gender: String, Sendable, Equatable, CaseIterable {
     case masculine
     case feminine
 }

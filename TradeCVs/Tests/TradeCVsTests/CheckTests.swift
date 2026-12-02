@@ -31,6 +31,9 @@ enum CheckSample {
 
     /// The tiler with one more role.
     static func cv(adding line: Line) -> TradeCV { cv(roles: [role, line]) }
+
+    /// The tiler of the Italian market, written in another language, with one more role.
+    static func cv(language: String, adding line: Line) -> TradeCV { cv(language: language, roles: [role, line]) }
 }
 
 /// A CV, the norm lists it is checked against, and the kinds of the faults found.
@@ -70,6 +73,28 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                 market: .germany, language: "de",
                 roles: [TradeFixtures.line("r1", TradeFixtures.neutral("Verlegen von Fliesen im Bad"))], norms: []),
             lists: [], kinds: []),
+        CheckRow(
+            "refused: a capitalised word in a market's language, whatever the language written", CheckSample.cv(
+                language: "de", adding: TradeFixtures.line("r2", TradeFixtures.neutral("Lavoro per Fiat"))), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a name written with a capital after its first letter", CheckSample.cv(adding: TradeFixtures.line(
+                "r2", TradeFixtures.neutral("Lavoro con iPhone"))), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a name with a capital after its first letter, in German too", CheckSample.cv(
+                market: .germany, language: "de",
+                roles: [TradeFixtures.line("r1", TradeFixtures.neutral("Planen mit AutoCAD"))], norms: []),
+            lists: [], kinds: [.statesAFact]),
+        CheckRow(
+            "kept: a German compound with a hyphen, each part read alone", CheckSample.cv(
+                market: .germany, language: "de",
+                roles: [TradeFixtures.line("r1", TradeFixtures.neutral("Kunden per E-Mail beraten"))], norms: []),
+            lists: [], kinds: []),
+        CheckRow(
+            "refused: a capitalised word after an apostrophe", CheckSample.cv(adding: TradeFixtures.line(
+                "r2", TradeFixtures.neutral("Posa per l'Azienda"))), kinds: [.statesAFact]),
+        CheckRow(
+            "kept: a unit with a superscript, not a digit", CheckSample.cv(adding: TradeFixtures.line(
+                "r2", TradeFixtures.neutral("Superficie in m²"))), kinds: []),
         // A repeated line
         CheckRow(
             "refused: a line that repeats most words of another", CheckSample.cv(adding: TradeFixtures.line(

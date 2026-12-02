@@ -43,18 +43,54 @@ extension FormError {
         }
     }
 
-    /// `roles[2].forms[0].neutral`: an index in brackets, a key after a dot.
+    /// The most of a value of the file that a reason or a path repeats: a file may hold a long value, and the error goes to a log.
+    static let echoedCharacters = 40
+
+    /// A value of the file, cut to `echoedCharacters` characters and an ellipsis when it is longer.
+    static func shortened(_ written: String) -> String {
+        written.count > echoedCharacters ? String(written.prefix(echoedCharacters)) + "…" : written
+    }
+
+    /// `roles[2].forms[0].neutral`: an index in brackets, a key after a dot, each key cut as a value of the file.
     static func path(of keys: [any CodingKey]) -> String {
         var path = ""
         for key in keys {
             if let index = key.intValue {
                 path += "[\(index)]"
             } else {
-                path += (path.isEmpty ? "" : ".") + key.stringValue
+                path += (path.isEmpty ? "" : ".") + shortened(key.stringValue)
             }
         }
         return path
     }
+}
+
+// MARK: - Values with a fixed set of words
+
+/// A value of the form that is one of a few written words, and is refused without echoing a long value of the file.
+func decodeChoice<Value: RawRepresentable<String>>(_ type: Value.Type, noun: String, from decoder: any Decoder) throws -> Value {
+    let container = try decoder.singleValueContainer()
+    let written = try container.decode(String.self)
+    guard let value = Value(rawValue: written) else {
+        throw DecodingError.dataCorruptedError(in: container, debugDescription: "\(FormError.shortened(written)) is not \(noun)")
+    }
+    return value
+}
+
+extension Market: Decodable {
+    public init(from decoder: any Decoder) throws { self = try decodeChoice(Market.self, noun: "a market", from: decoder) }
+}
+
+extension Band: Decodable {
+    public init(from decoder: any Decoder) throws { self = try decodeChoice(Band.self, noun: "a band", from: decoder) }
+}
+
+extension Origin: Decodable {
+    public init(from decoder: any Decoder) throws { self = try decodeChoice(Origin.self, noun: "an origin", from: decoder) }
+}
+
+extension Gender: Decodable {
+    public init(from decoder: any Decoder) throws { self = try decodeChoice(Gender.self, noun: "a gender", from: decoder) }
 }
 
 // MARK: - Strict containers
@@ -88,7 +124,7 @@ extension Decoder {
         let keys = try container(keyedBy: AnyKey.self).allKeys.map(\.stringValue).sorted()
         if let unknown = keys.first(where: { !known.contains($0) }) {
             throw DecodingError.dataCorrupted(DecodingError.Context(
-                codingPath: codingPath + [AnyKey(stringValue: unknown)], debugDescription: "the form has no key \(unknown)"))
+                codingPath: codingPath + [AnyKey(stringValue: unknown)], debugDescription: "the form has no key \(FormError.shortened(unknown))"))
         }
         return try container(keyedBy: type)
     }
@@ -102,11 +138,19 @@ extension TradeCV: Decodable {
     }
 
     public init(from decoder: any Decoder) throws {
-        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
-        let version = try container.decode(Int.self, forKey: .schemaVersion)
+        let versionContainer = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try versionContainer.decode(Int.self, forKey: .schemaVersion)
         guard version == Self.schemaVersion else {
             throw DecodingError.dataCorruptedError(
-                forKey: .schemaVersion, in: container, debugDescription: "schema version \(version) is not \(Self.schemaVersion)")
+                forKey: .schemaVersion, in: versionContainer, debugDescription: "schema version \(version) is not \(Self.schemaVersion)")
+        }
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        let market = try container.decode(Market.self, forKey: .market)
+        let language = try container.decode(String.self, forKey: .language)
+        guard language == market.languageTag else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .language, in: container,
+                debugDescription: "the language \(FormError.shortened(language)) is not \(market.languageTag), the language of \(market.rawValue)")
         }
         let summary = try container.decode([SummaryBand].self, forKey: .summary)
         let roles = try container.decode([Line].self, forKey: .roles)
@@ -115,8 +159,7 @@ extension TradeCV: Decodable {
         try Self.requireUniqueIds(summary: summary, roles: roles, skills: skills, at: container.codingPath)
         self.init(
             trade: try container.decode(String.self, forKey: .trade),
-            market: try container.decode(Market.self, forKey: .market),
-            language: try container.decode(String.self, forKey: .language),
+            market: market, language: language,
             vocabulary: try container.decode(Vocabulary.self, forKey: .vocabulary),
             summary: summary, roles: roles, skills: skills,
             norms: try container.decode([NormRef].self, forKey: .norms),
@@ -155,7 +198,7 @@ extension TradeCV: Decodable {
         for (index, line) in skills.enumerated() { places.append(([AnyKey(stringValue: "skills"), AnyKey(index: index)], line.id)) }
         for place in places where !seen.insert(place.id).inserted {
             throw DecodingError.dataCorrupted(DecodingError.Context(
-                codingPath: path + place.path + [AnyKey(stringValue: "id")], debugDescription: "the id \(place.id) is already the id of another line"))
+                codingPath: path + place.path + [AnyKey(stringValue: "id")], debugDescription: "the id \(FormError.shortened(place.id)) is already the id of another line"))
         }
     }
 }
@@ -242,16 +285,9 @@ extension Requirement: Decodable {
               body.index(after: colon) < body.endIndex
         else {
             throw DecodingError.dataCorruptedError(
-                in: container, debugDescription: "\(Self.shortened(written)) is not flag:x, role:x or had:type")
+                in: container, debugDescription: "\(FormError.shortened(written)) is not flag:x, role:x or had:type")
         }
         self.init(kind, String(body[body.index(after: colon)...]), negated: negated)
-    }
-
-    /// The most of a written value an error repeats: a file may hold a long value, and the error goes to a log.
-    static let echoedCharacters = 40
-
-    private static func shortened(_ written: String) -> String {
-        written.count > echoedCharacters ? String(written.prefix(echoedCharacters)) + "…" : written
     }
 }
 

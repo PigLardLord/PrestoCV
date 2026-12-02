@@ -23,10 +23,10 @@ enum FormSample {
     static let summary = [band("junior", id: "s1"), band("experienced", id: "s2"), band("senior", id: "s3")]
 
     static func json(
-        version: Int = 1, market: String = "it-IT", summary: [String] = summary, role: String = role, skill: String = skill
+        version: Int = 1, market: String = "it-IT", language: String = "it", summary: [String] = summary, role: String = role, skill: String = skill
     ) -> Data {
         Data("""
-            {"schemaVersion": \(version), "trade": "piastrellista", "market": "\(market)", "language": "it",
+            {"schemaVersion": \(version), "trade": "piastrellista", "market": "\(market)", "language": "\(language)",
              "vocabulary": {"slots": ["anni"], "flags": ["patente"], "roles": ["capocantiere"], "employerTypes": ["impresa"]},
              "summary": [\(summary.joined(separator: ","))],
              "roles": [\(role)], "skills": [\(skill)],
@@ -36,8 +36,8 @@ enum FormSample {
     }
 
     /// The sample with `old` replaced by `new` in its text: a key added to one object, or a value changed.
-    static func json(replacing old: String, with new: String) -> Data {
-        Data(String(decoding: json(), as: UTF8.self).replacingOccurrences(of: old, with: new).utf8)
+    static func json(version: Int = 1, replacing old: String, with new: String) -> Data {
+        Data(String(decoding: json(version: version), as: UTF8.self).replacingOccurrences(of: old, with: new).utf8)
     }
 }
 
@@ -64,6 +64,11 @@ struct RefusedForm: Sendable, CustomTestStringConvertible {
                 """),
             path: "skills[0].origin"),
         RefusedForm(name: "another schema version", json: FormSample.json(version: 2), path: "schemaVersion"),
+        RefusedForm(
+            name: "another schema version, with a key the form does not have",
+            json: FormSample.json(version: 2, replacing: #""trade":"#, with: #""extra": 1, "trade":"#), path: "schemaVersion"),
+        RefusedForm(name: "a language that is not the market's", json: FormSample.json(language: "de"), path: "language"),
+        RefusedForm(name: "a market whose language is not written", json: FormSample.json(market: "de-DE"), path: "language"),
         RefusedForm(
             name: "a wording that is neutral and gendered at once",
             json: FormSample.json(role: """
@@ -148,7 +153,8 @@ struct FormDecodingTests {
 
     @Test("A CV is read for each of the seven markets", arguments: Market.allCases)
     func readsEveryMarket(market: Market) throws {
-        let cv = try TradeCV.decoded(from: FormSample.json(market: market.rawValue))
+        let language = String(market.rawValue.prefix(2))
+        let cv = try TradeCV.decoded(from: FormSample.json(market: market.rawValue, language: language))
 
         #expect(cv.market == market, "the market of the form is the one written")
     }
@@ -164,6 +170,35 @@ struct FormDecodingTests {
 
         #expect(error?.path == "roles[0].requires[0]")
         #expect(error?.reason == "\(String(repeating: "x", count: 40))… is not flag:x, role:x or had:type", "40 characters and an ellipsis")
+    }
+
+    @Test("A value the form quotes in a reason or a path is cut to 40 characters and an ellipsis")
+    func cutsEveryValueItQuotes() {
+        let long = String(repeating: "x", count: 5000)
+        let cut = String(repeating: "x", count: 40) + "…"
+        let unknownKey = FormSample.json(role: """
+            {"id": "r1", "forms": [{"neutral": "Posa"}], "requires": [], "origin": "ESCO", "source": "esco", "\(long)": 1}
+            """)
+        let twiceId = FormSample.json(role: """
+            {"id": "\(long)", "forms": [{"neutral": "Posa"}], "requires": [], "origin": "ESCO", "source": "esco"},
+            {"id": "\(long)", "forms": [{"neutral": "Taglio"}], "requires": [], "origin": "ESCO", "source": "esco"}
+            """)
+        let origin = FormSample.json(role: """
+            {"id": "r1", "forms": [{"neutral": "Posa"}], "requires": [], "origin": "\(long)", "source": "esco"}
+            """)
+
+        let key = #expect(throws: FormError.self) { try TradeCV.decoded(from: unknownKey) }
+        let id = #expect(throws: FormError.self) { try TradeCV.decoded(from: twiceId) }
+        let value = #expect(throws: FormError.self) { try TradeCV.decoded(from: origin) }
+        let gender = #expect(throws: FormError.self) { try TradeAnswers.decoded(from: Data(#"{"gender": "\#(long)"}"#.utf8)) }
+        let slot = #expect(throws: FormError.self) { try TradeAnswers.decoded(from: Data(#"{"slots": {"\#(long)": 1}}"#.utf8)) }
+
+        #expect(key?.path == "roles[0]." + cut)
+        #expect(key?.reason == "the form has no key " + cut)
+        #expect(id?.reason == "the id \(cut) is already the id of another line")
+        #expect(value?.reason == "\(cut) is not an origin")
+        #expect(gender?.reason == "\(cut) is not a gender")
+        #expect(slot?.path == "slots." + cut)
     }
 
     @Test("A form with an unknown key, a missing field or another schema version is refused, with the path of the field",
