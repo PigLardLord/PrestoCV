@@ -38,25 +38,59 @@ struct Block {
     var lines: [ShownLine] { sections.flatMap(\.lines) }
 }
 
-/// What the page cannot place: the trades of people with no CV of the market, and the CVs with no person.
+/// What the page cannot place: the trades of people with no CV of the market, the CVs with no person, and the verdicts
+/// that doubt or condemn a line no shown line matches.
 public struct Unplaced: Sendable, Equatable {
     /// The trade (folder) of each person whose trade is none of the CVs' trades, once, in order.
     public let peopleTrades: [String]
     /// The trade of each CV that passed and has no person.
     public let cvTrades: [String]
 
-    public var isEmpty: Bool { peopleTrades.isEmpty && cvTrades.isEmpty }
+    /// The verdicts other than "fits" that match no line shown: a cv, person or market that is none of the page's, or a
+    /// wording the person's CV no longer reads, in the order given.
+    public let verdicts: [Verdict]
+
+    public var isEmpty: Bool { peopleTrades.isEmpty && cvTrades.isEmpty && verdicts.isEmpty }
 }
 
 enum Blocks {
     /// The people whose trade matches no CV of the market (`allCVs`, those left out by the check included), and the CVs
     /// that passed with no person of their trade: nothing of them reaches the page unless it is told.
-    static func unplaced(allCVs: [TradeCV], passed: [TradeCV], people: [Person]) -> Unplaced {
+    static func unplaced(allCVs: [TradeCV], passed: [TradeCV], people: [Person], verdicts: [Verdict]?) -> Unplaced {
         let known = Set(allCVs.map(\.trade))
         let withPeople = Set(people.map(\.trade))
         return Unplaced(
             peopleTrades: Array(Set(people.map(\.trade)).subtracting(known)).sorted(),
-            cvTrades: passed.map(\.trade).filter { !withPeople.contains($0) }.sorted())
+            cvTrades: passed.map(\.trade).filter { !withPeople.contains($0) }.sorted(),
+            verdicts: unmatched(verdicts ?? [], in: of(cvs: passed, people: people, verdicts: verdicts)))
+    }
+
+    /// The verdicts other than "fits" that no line of the blocks answers to.
+    private static func unmatched(_ verdicts: [Verdict], in blocks: [Block]) -> [Verdict] {
+        let shown = Set(blocks.flatMap { block in
+            block.lines.map { Place(cv: block.cv.trade, market: block.cv.market, person: block.person.id, line: $0.filled.id, wording: $0.filled.wording) }
+        })
+        return verdicts.filter { $0.verdict != .fits && !shown.contains(Place($0)) }
+    }
+
+    private struct Place: Hashable {
+        let cv: String
+        let market: Market
+        let person: String
+        let line: String
+        let wording: Int
+
+        init(cv: String, market: Market, person: String, line: String, wording: Int) {
+            self.cv = cv
+            self.market = market
+            self.person = person
+            self.line = line
+            self.wording = wording
+        }
+
+        init(_ verdict: Verdict) {
+            self.init(cv: verdict.cv, market: verdict.market, person: verdict.person, line: verdict.line, wording: verdict.wording)
+        }
     }
 
     /// The blocks of a page: each CV of the market that passed, for each person of its trade, in the order of the

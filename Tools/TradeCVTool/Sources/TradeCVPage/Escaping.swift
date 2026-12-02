@@ -18,8 +18,8 @@ enum Escaping {
         return escaped
     }
 
-    /// JSON for a `script` element that holds data: a `<` becomes `<`, so no text of a value can close the element
-    /// or open a comment in it. The result is still the same JSON.
+    /// JSON for a `script` element that holds data: a `<` becomes the six characters
+    /// `\u003c`, so no text of a value can close the element or open a comment in it. The result is still the same JSON.
     static func jsonInScript(_ json: String) -> String {
         json.replacingOccurrences(of: "<", with: "\\u003c")
     }

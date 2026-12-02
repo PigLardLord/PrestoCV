@@ -20,9 +20,15 @@ public enum TradeCVPage {
     /// The marks the page starts with: one entry for each line it shows, with no mark, no correction and no note. The
     /// button of the page only fills them in from the fields and offers the file.
     public static func initialLabels(
-        cvs: [TradeCV], people: [Person], verdicts: [Verdict]?
+        market: Market, cvs: [TradeCV], people: [Person], norms: [NormList], verdicts: [Verdict]?
     ) -> [LabelEntry] {
-        Blocks.labels(of: Blocks.of(cvs: cvs, people: people, verdicts: verdicts))
+        Blocks.labels(of: blocks(market: market, cvs: cvs, people: people, norms: norms, verdicts: verdicts))
+    }
+
+    /// The blocks the page shows, and the marks start from: the CVs of the market that the check passes, filled for the
+    /// people of their trade.
+    private static func blocks(market: Market, cvs: [TradeCV], people: [Person], norms: [NormList], verdicts: [Verdict]?) -> [Block] {
+        Blocks.of(cvs: passed(cvs, market: market, norms: norms).passed, people: people, verdicts: verdicts)
     }
 
     /// The whole page, one self-contained HTML document. Pure: CVs, people, norm lists and verdicts in, text out.
@@ -30,16 +36,20 @@ public enum TradeCVPage {
         market: Market, cvs: [TradeCV], people: [Person], norms: [NormList], verdicts: [Verdict]?
     ) -> String {
         let checked = passed(cvs, market: market, norms: norms)
-        let blocks = Blocks.of(cvs: checked.passed, people: people, verdicts: verdicts)
+        let blocks = blocks(market: market, cvs: cvs, people: people, norms: norms, verdicts: verdicts)
         return PageHTML(
             market: market, blocks: blocks, norms: norms, leftOut: checked.leftOut, verdicts: verdicts != nil,
-            unplaced: unplaced(market: market, cvs: cvs, people: people, norms: norms)
+            unplaced: unplaced(market: market, cvs: cvs, people: people, norms: norms, verdicts: verdicts)
         ).document()
     }
 
-    /// The people folders that match no CV of the market and the CVs that passed with no person.
-    public static func unplaced(market: Market, cvs: [TradeCV], people: [Person], norms: [NormList]) -> Unplaced {
+    /// The people folders that match no CV of the market, the CVs that passed with no person, and the verdicts that
+    /// match no line shown.
+    public static func unplaced(
+        market: Market, cvs: [TradeCV], people: [Person], norms: [NormList], verdicts: [Verdict]?
+    ) -> Unplaced {
         Blocks.unplaced(
-            allCVs: cvs.filter { $0.market == market }, passed: passed(cvs, market: market, norms: norms).passed, people: people)
+            allCVs: cvs.filter { $0.market == market }, passed: passed(cvs, market: market, norms: norms).passed, people: people,
+            verdicts: verdicts)
     }
 }

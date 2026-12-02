@@ -37,14 +37,20 @@ public enum PageCommand {
             var verdicts: [Verdict]?
             if let folder = options.verdicts { verdicts = try self.verdicts(in: folder, reading: reading, listing: listing) }
             let page = TradeCVPage.page(market: options.market, cvs: cvs, people: people, norms: norms, verdicts: verdicts)
-            let unplaced = TradeCVPage.unplaced(market: options.market, cvs: cvs, people: people, norms: norms)
+            let unplaced = TradeCVPage.unplaced(market: options.market, cvs: cvs, people: people, norms: norms, verdicts: verdicts)
             var notes = ""
             for trade in unplaced.peopleTrades { notes += "warning: \(trade): people with no CV of \(options.market.rawValue), not on the page\n" }
             for trade in unplaced.cvTrades { notes += "warning: \(trade): a CV with no people, not on the page\n" }
+            for verdict in unplaced.verdicts { notes += "warning: \(describe(verdict)), matches no line of \(options.market.rawValue), not on the page\n" }
             return Outcome(page: page, outputPath: options.out, standardError: notes, status: 0)
         } catch {
             return Outcome(page: nil, outputPath: nil, standardError: "error: \(error.message)\n", status: 1)
         }
+    }
+
+    /// A verdict as the page and the warning name it.
+    public static func describe(_ verdict: Verdict) -> String {
+        "verdict \(verdict.verdict.rawValue) on \(verdict.cv) \(verdict.market.rawValue) \(verdict.person) \(verdict.line) wording \(verdict.wording): \(verdict.reason)"
     }
 
     // MARK: - Arguments

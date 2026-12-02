@@ -22,7 +22,7 @@ struct PageTests {
     func showsLinesOriginAndNorm() throws {
         let page = try render(people: [PageFixtures.person("inv-a", slots: ["years": "6", "employer": "Invented Works 01"], flags: ["plc"])])
 
-        #expect(page.contains("Segue la manutenzione da 6 anni.") || page.contains("Da 6 anni tiene in funzione gli impianti."))
+        #expect(page.contains("Da 6 anni tiene in funzione gli impianti."))
         #expect(page.contains("Lavoro presso Invented Works 01"), "a line with a slot shows the person's answer")
         #expect(page.contains("From the person's answer."), "a line that needs an answer says so")
         #expect(page.contains("Typical of the trade, from ESCO: <a href=\"https://example.org/esco/1\""), "a typical line says where it comes from")
@@ -53,7 +53,8 @@ struct PageTests {
         let verdicts = [Verdict(cv: PageFixtures.trade, market: .germany, person: "inv-a", line: "r1", wording: 2, verdict: .wrong, reason: "German reason")]
         let page = try render(people: [PageFixtures.person("inv-a")], verdicts: verdicts)
 
-        #expect(!page.contains("German reason") && page.contains("No line to show."))
+        #expect(page.contains("No line to show."))
+        #expect(!page.contains("<h3 lang=\"en\">") && !page.contains("Second model: wrong. German reason"), "the German verdict is on no line")
         let own = [Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-a", line: "r1", wording: 2, verdict: .wrong, reason: "Italian reason")]
         #expect(try render(people: [PageFixtures.person("inv-a")], verdicts: own).contains("Italian reason"))
     }
@@ -82,7 +83,7 @@ struct PageTests {
     func differentWordingsAndNoGender() throws {
         let first = PageFixtures.person("inv-a")
         let second = PageFixtures.person("inv-b")
-        let labels = try TradeCVPage.initialLabels(cvs: [PageFixtures.cv()], people: [first, second], verdicts: nil)
+        let labels = try TradeCVPage.initialLabels(market: .italy, cvs: [PageFixtures.cv()], people: [first, second], norms: Self.norms, verdicts: nil)
         let wording = { (person: String) in labels.first { $0.person == person && $0.line == "r1" }?.wording }
 
         #expect(wording("inv-a") == 2)
@@ -105,7 +106,7 @@ struct PageTests {
             Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-b", line: "r1", wording: 0, verdict: .wrong, reason: "no such work in Italy"),
         ]
         let page = try render(people: people, verdicts: verdicts)
-        let labels = try TradeCVPage.initialLabels(cvs: [PageFixtures.cv()], people: people, verdicts: verdicts)
+        let labels = try TradeCVPage.initialLabels(market: .italy, cvs: [PageFixtures.cv()], people: people, norms: Self.norms, verdicts: verdicts)
 
         #expect(page.contains("Second model: doubtful. the plants are not the person&#39;s"))
         #expect(page.contains("Second model: wrong. no such work in Italy"))
@@ -121,9 +122,62 @@ struct PageTests {
 
         let page = try render(people: people, verdicts: verdicts)
 
-        #expect(!page.contains("stale"))
-        #expect(!page.contains("inv-a") && !page.contains("inv-b"))
+        #expect(!page.contains("Second model"))
+        #expect(!page.contains("<h2>maintenance-technician"), "a person with no line is not shown")
         #expect(page.contains("No line to show."))
+    }
+
+    @Test("A verdict that is not fits and matches no line shown is listed on the page, one that fits is not")
+    func unmatchedVerdictsOnThePage() throws {
+        let people = [PageFixtures.person("inv-a")]
+        let verdicts = [
+            Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-a", line: "r1", wording: 2, verdict: .doubtful, reason: "matched"),
+            Verdict(cv: "maintenence-technician", market: .italy, person: "inv-a", line: "r1", wording: 2, verdict: .wrong, reason: "cv typo"),
+            Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-aa", line: "r1", wording: 2, verdict: .wrong, reason: "person <typo>"),
+            Verdict(cv: PageFixtures.trade, market: .germany, person: "inv-a", line: "r1", wording: 2, verdict: .doubtful, reason: "market"),
+            Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-a", line: "r1", wording: 1, verdict: .wrong, reason: "stale"),
+            Verdict(cv: "nowhere", market: .italy, person: "inv-a", line: "r1", wording: 0, verdict: .fits, reason: ""),
+        ]
+
+        let page = try render(people: people, verdicts: verdicts)
+
+        #expect(page.contains("Second model: doubtful. matched"))
+        #expect(page.contains("<h2>Not placed</h2><ul>"
+            + "<li>verdict wrong on maintenence-technician it-IT inv-a r1 wording 2: cv typo, matches no line of it-IT</li>"
+            + "<li>verdict wrong on maintenance-technician it-IT inv-aa r1 wording 2: person &lt;typo&gt;, matches no line of it-IT</li>"
+            + "<li>verdict doubtful on maintenance-technician de-DE inv-a r1 wording 2: market, matches no line of it-IT</li>"
+            + "<li>verdict wrong on maintenance-technician it-IT inv-a r1 wording 1: stale, matches no line of it-IT</li></ul>"))
+        #expect(!page.contains("nowhere"))
+    }
+
+    @Test("When every verdict misses, the page says so beside No line to show")
+    func allVerdictsMiss() throws {
+        let verdicts = [Verdict(cv: PageFixtures.trade, market: .italy, person: "inv-b", line: "r1", wording: 0, verdict: .wrong, reason: "typo")]
+
+        let page = try render(people: [PageFixtures.person("inv-a")], verdicts: verdicts)
+
+        #expect(page.contains("No line to show."))
+        #expect(page.contains("<li>verdict wrong on maintenance-technician it-IT inv-b r1 wording 0: typo, matches no line of it-IT</li>"))
+    }
+
+    @Test("The marks the page starts with are those of the page: a CV of another market or one the check refuses gives none")
+    func initialMarksFollowThePageFilter() throws {
+        let bad = try PageFixtures.cv(trade: "cook", roleText: "Cucina 200 coperti")
+        let german = try TradeCV.decoded(from: Data(String(decoding: PageFixtures.cvJSON(trade: "baker"), as: UTF8.self)
+            .replacingOccurrences(of: "it-IT", with: "de-DE").replacingOccurrences(of: "\"it\"", with: "\"de\"").utf8))
+        let cvs = [bad, german, try PageFixtures.cv()]
+        let people = [
+            PageFixtures.person("inv-a"), PageFixtures.person("inv-a", trade: "cook"), PageFixtures.person("inv-a", trade: "baker"),
+        ]
+
+        let labels = TradeCVPage.initialLabels(market: .italy, cvs: cvs, people: people, norms: Self.norms, verdicts: nil)
+        let page = TradeCVPage.page(market: .italy, cvs: cvs, people: people, norms: Self.norms, verdicts: nil)
+
+        #expect(Set(labels.map(\.cv)) == [PageFixtures.trade])
+        #expect(labels.count == 3, "the three lines of the one person with no gender and no flag")
+        let start = try #require(page.range(of: "id=\"initial-labels\">"))
+        let end = try #require(page.range(of: "</script>", range: start.upperBound..<page.endIndex))
+        #expect(try JSONDecoder().decode([LabelEntry].self, from: Data(page[start.upperBound..<end.lowerBound].utf8)) == labels)
     }
 
     @Test("Every value from a CV, a person, a norm list or a verdict is escaped")
@@ -150,14 +204,14 @@ struct PageTests {
     @Test("The marks the page starts with have one entry for each line shown, and the page holds the same JSON")
     func initialMarks() throws {
         let people = [PageFixtures.person("inv-a", gender: .masculine, flags: ["plc"]), PageFixtures.person("inv-b")]
-        let labels = try TradeCVPage.initialLabels(cvs: [PageFixtures.cv()], people: people, verdicts: nil)
+        let labels = try TradeCVPage.initialLabels(market: .italy, cvs: [PageFixtures.cv()], people: people, norms: Self.norms, verdicts: nil)
         let page = try render(people: people)
 
         #expect(labels.count == occurrences(of: "class=\"line\"", in: page))
         #expect(labels.count == 8, "5 lines for the man with the PLC flag, 3 for the person with no gender and no flag")
         #expect(labels.allSatisfy { $0.mark == nil && $0.correction.isEmpty && $0.note.isEmpty })
         #expect(labels.first == LabelEntry(
-            cv: PageFixtures.trade, person: "inv-a", line: "s-e", wording: labels[0].wording, mark: nil, correction: "", note: ""))
+            cv: PageFixtures.trade, person: "inv-a", line: "s-e", wording: 1, mark: nil, correction: "", note: ""))
 
         let start = try #require(page.range(of: "id=\"initial-labels\">"))
         let end = try #require(page.range(of: "</script>", range: start.upperBound..<page.endIndex))

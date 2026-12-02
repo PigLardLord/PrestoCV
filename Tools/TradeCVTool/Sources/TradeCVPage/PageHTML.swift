@@ -44,6 +44,7 @@ struct PageHTML {
             html += "<section class=\"left-out\"><h2>Not placed</h2><ul>"
             for trade in unplaced.peopleTrades { html += "<li>\(esc(trade)): people with no CV of \(esc(market.rawValue))</li>" }
             for trade in unplaced.cvTrades { html += "<li>\(esc(trade)): a CV with no people</li>" }
+            for verdict in unplaced.verdicts { html += "<li>\(esc(PageCommand.describe(verdict))), matches no line of \(esc(market.rawValue))</li>" }
             html += "</ul></section>\n"
         }
         if blocks.isEmpty { html += "<p>No line to show.</p>\n" }

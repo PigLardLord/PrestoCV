@@ -244,6 +244,25 @@ struct JSONFilesTests {
         #expect(listed == [root.path + "/trade/a.json"])
     }
 
+    @Test("A folder reached through a symbolic link is not entered, so its JSON files are not listed")
+    func symbolicallyLinkedFolder() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("json-files-\(UUID().uuidString)")
+        let elsewhere = FileManager.default.temporaryDirectory.appendingPathComponent("elsewhere-\(UUID().uuidString)")
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: elsewhere)
+        }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: elsewhere.appendingPathComponent("b.json"))
+        try Data("{}".utf8).write(to: root.appendingPathComponent("a.json"))
+        try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("linked"), withDestinationURL: elsewhere)
+
+        let listed = try JSONFiles.list(in: root.path)
+
+        #expect(listed == [root.path + "/a.json"])
+    }
+
     @Test("A folder that does not exist is an error")
     func missingFolder() {
         #expect(throws: (any Error).self) { try JSONFiles.list(in: "/nonexistent-\(UUID().uuidString)") }

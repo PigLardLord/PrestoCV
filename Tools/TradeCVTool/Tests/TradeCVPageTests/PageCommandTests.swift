@@ -64,6 +64,31 @@ struct PageCommandTests {
             """)
     }
 
+    @Test("A verdict that matches no line is reported on stderr, one that fits is not, and the run goes on")
+    func unmatchedVerdictsOnStandardError() throws {
+        var files = Self.files
+        files["verdicts/two.json"] = Data("""
+            [{"cv": "maintenance-technician", "market": "de-DE", "person": "inv-a", "line": "r1", "wording": 2, "verdict": "doubtful", "reason": "German"},
+             {"cv": "maintenance-technician", "market": "it-IT", "person": "inv-q", "line": "r1", "wording": 2, "verdict": "fits", "reason": ""},
+             {"cv": "maintenance-technician", "market": "it-IT", "person": "inv-a", "line": "r1", "wording": 1, "verdict": "wrong", "reason": "stale"}]
+            """.utf8)
+
+        let outcome = Self.run(Self.base + ["--verdicts", "verdicts"], files: files)
+
+        #expect(outcome.status == 0 && outcome.page != nil)
+        #expect(outcome.standardError == """
+            warning: verdict doubtful on maintenance-technician de-DE inv-a r1 wording 2: German, matches no line of it-IT, not on the page
+            warning: verdict wrong on maintenance-technician it-IT inv-a r1 wording 1: stale, matches no line of it-IT, not on the page
+
+            """)
+    }
+
+    @Test("When nothing is left out of the page, nothing is written on stderr, with verdicts or without")
+    func nothingUnplacedWritesNothing() {
+        #expect(Self.run(Self.base).standardError == "")
+        #expect(Self.run(Self.base + ["--verdicts", "verdicts"]).standardError == "")
+    }
+
     @Test("With verdicts the page holds only the lines the second model doubted")
     func withVerdicts() throws {
         let outcome = Self.run(Self.base + ["--verdicts", "verdicts"])
