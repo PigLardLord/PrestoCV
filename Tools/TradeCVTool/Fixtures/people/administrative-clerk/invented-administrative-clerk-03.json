@@ -1,0 +1,18 @@
+{
+  "band": "junior",
+  "employerTypes": [
+    "office"
+  ],
+  "flags": [
+    "accounting-software",
+    "payroll"
+  ],
+  "roles": [
+    "team-lead"
+  ],
+  "slots": {
+    "employer": "Invented Works 03",
+    "name": "Invented Person 03 (administrative-clerk)",
+    "years": "2"
+  }
+}

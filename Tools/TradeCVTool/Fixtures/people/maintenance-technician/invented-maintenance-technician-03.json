@@ -1,0 +1,17 @@
+{
+  "band": "junior",
+  "employerTypes": [
+    "hospital"
+  ],
+  "flags": [
+    "plc"
+  ],
+  "roles": [
+    "on-call"
+  ],
+  "slots": {
+    "employer": "Invented Works 03",
+    "name": "Invented Person 03 (maintenance-technician)",
+    "years": "2"
+  }
+}

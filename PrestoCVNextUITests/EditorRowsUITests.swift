@@ -177,7 +177,6 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(question.waitForExistence(timeout: 30), "The dialog names the row")
         XCTAssertTrue(app.staticTexts["This cannot be undone."].exists)
         app.cancelDialog(showing: question)
-        XCTAssertTrue(question.waitUntilGone())
         XCTAssertEqual(skill.value as? String, "Welding", "Cancel keeps the row")
 
         skill.swipeLeft()

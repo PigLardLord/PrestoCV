@@ -1,0 +1,19 @@
+{
+  "band": "experienced",
+  "employerTypes": [
+    "canteen"
+  ],
+  "flags": [
+    "driving-licence",
+    "haccp"
+  ],
+  "gender": "masculine",
+  "roles": [
+    "team-lead"
+  ],
+  "slots": {
+    "employer": "Invented Works 07",
+    "name": "Invented Person 07 (cook)",
+    "years": "9"
+  }
+}

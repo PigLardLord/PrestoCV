@@ -1,0 +1,19 @@
+{
+  "band": "experienced",
+  "employerTypes": [
+    "school"
+  ],
+  "flags": [
+    "accounting-software",
+    "payroll"
+  ],
+  "gender": "feminine",
+  "roles": [
+    "team-lead"
+  ],
+  "slots": {
+    "employer": "Invented Works 05",
+    "name": "Invented Person 05 (administrative-clerk)",
+    "years": "5"
+  }
+}

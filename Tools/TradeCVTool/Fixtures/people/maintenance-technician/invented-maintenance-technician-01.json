@@ -1,0 +1,19 @@
+{
+  "band": "junior",
+  "employerTypes": [
+    "hospital"
+  ],
+  "flags": [
+    "driving-licence",
+    "plc"
+  ],
+  "gender": "masculine",
+  "roles": [
+    "on-call"
+  ],
+  "slots": {
+    "employer": "Invented Works 01",
+    "name": "Invented Person 01 (maintenance-technician)",
+    "years": "1"
+  }
+}

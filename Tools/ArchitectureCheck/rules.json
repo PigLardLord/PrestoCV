@@ -1365,6 +1365,38 @@
    "rules": []
   },
   {
+   "name": "TradeCVs",
+   "path": "TradeCVs/Sources/TradeCVs",
+   "allowedImports": [
+    "Foundation"
+   ],
+   "rules": [
+    "R1",
+    "R2",
+    "R4",
+    "R7",
+    "R9",
+    "R11",
+    "R13",
+    "R14",
+    "R17",
+    "R18"
+   ]
+  },
+  {
+   "name": "TradeCVsTests",
+   "path": "TradeCVs/Tests/TradeCVsTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "TradeCVs"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
    "name": "CVGeneratorAI",
    "path": "CVGeneratorAI/Sources/CVGeneratorAI",
    "kind": "legacy",
@@ -1574,6 +1606,60 @@
    "rules": []
   },
   {
+   "name": "TradeCVCommand",
+   "path": "Tools/TradeCVTool/Sources/TradeCVCommand",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "TradeCVs"
+   ],
+   "rules": []
+  },
+  {
+   "name": "trade-cv",
+   "path": "Tools/TradeCVTool/Sources/trade-cv",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "TradeCVCommand",
+    "TradeCVPage"
+   ],
+   "rules": []
+  },
+  {
+   "name": "TradeCVPage",
+   "path": "Tools/TradeCVTool/Sources/TradeCVPage",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "TradeCVs"
+   ],
+   "rules": []
+  },
+  {
+   "name": "TradeCVPageTests",
+   "path": "Tools/TradeCVTool/Tests/TradeCVPageTests",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "Testing",
+    "TradeCVPage",
+    "TradeCVs"
+   ],
+   "rules": []
+  },
+  {
+   "name": "TradeCVCommandTests",
+   "path": "Tools/TradeCVTool/Tests/TradeCVCommandTests",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "Testing",
+    "TradeCVCommand"
+   ],
+   "rules": []
+  },
+  {
    "name": "StoreScreenshotComposer",
    "path": "Tools/Release/compose-store-screenshots.swift",
    "kind": "tool",
@@ -1692,6 +1778,30 @@
   {
    "name": "DiagnosticTraceManifest",
    "path": "DiagnosticTrace/Package.swift",
+   "kind": "manifest",
+   "allowedImports": [
+    "PackageDescription"
+   ],
+   "rules": [
+    "R9m",
+    "R15"
+   ]
+  },
+  {
+   "name": "TradeCVsManifest",
+   "path": "TradeCVs/Package.swift",
+   "kind": "manifest",
+   "allowedImports": [
+    "PackageDescription"
+   ],
+   "rules": [
+    "R9m",
+    "R15"
+   ]
+  },
+  {
+   "name": "TradeCVToolManifest",
+   "path": "Tools/TradeCVTool/Package.swift",
    "kind": "manifest",
    "allowedImports": [
     "PackageDescription"
