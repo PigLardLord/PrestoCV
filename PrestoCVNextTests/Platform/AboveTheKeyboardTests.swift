@@ -44,61 +44,8 @@ private struct ViewWithTheBar: View {
     }
 }
 
-/// The tree SwiftUI builds for VoiceOver, read in the app the tests run in.
-@MainActor
-private enum VoiceOverTree {
-    /// Turns the tree on and gives back how to put the setting back as it was. With no assistive technology on,
-    /// SwiftUI builds no tree, and a walk finds no element. The switch is the one VoiceOver turns on, in the
-    /// simulator's accessibility library; it is for tests only.
-    static func turnOn() throws -> () -> Void {
-        let root = ProcessInfo.processInfo.environment["IPHONE_SIMULATOR_ROOT"] ?? ""
-        let library = try #require(dlopen(root + "/usr/lib/libAccessibility.dylib", RTLD_NOW), "The library opens")
-        let turn = try #require(dlsym(library, "_AXSApplicationAccessibilitySetEnabled"), "The library turns it on")
-        // Without knowing how it was, the setting could not be put back: the test stops before changing it
-        let isOn = try #require(dlsym(library, "_AXSApplicationAccessibilityEnabled"), "The library tells if it is on")
-        typealias IsOn = @convention(c) () -> Bool
-        typealias Turn = @convention(c) (Bool) -> Void
-        let wasOn = unsafeBitCast(isOn, to: IsOn.self)()
-        let setOn = unsafeBitCast(turn, to: Turn.self)
-        setOn(true)
-        return { setOn(wasOn) }
-    }
-
-    /// The names of the elements VoiceOver reaches under `view`: a node hidden with its children is skipped, and an
-    /// element is read as one stop, without going into it. Only the names: SwiftUI's elements give no identifier to
-    /// this walk.
-    static func names(under view: UIView) -> [String] {
-        var found: [String] = []
-        visit(view, into: &found)
-        return found
-    }
-
-    private static func visit(_ node: NSObject, into found: inout [String]) {
-        guard !node.accessibilityElementsHidden else { return }
-        if node.isAccessibilityElement {
-            found.append(node.accessibilityLabel ?? "")
-            return
-        }
-        for child in children(of: node) {
-            visit(child, into: &found)
-        }
-    }
-
-    /// The children VoiceOver reads of a node: the elements it lists, else those it counts, else a view's subviews.
-    private static func children(of node: NSObject) -> [NSObject] {
-        if let listed = node.accessibilityElements, !listed.isEmpty {
-            return listed.compactMap { $0 as? NSObject }
-        }
-        let count = node.accessibilityElementCount()
-        if count != NSNotFound, count > 0 {
-            return (0..<count).compactMap { node.accessibilityElement(at: $0) as? NSObject }
-        }
-        return (node as? UIView)?.subviews ?? []
-    }
-}
-
 /// One test at a time: the keyboard's notices go to every view on screen, so a test that posts them would keep the bar
-/// of another test's view in place.
+/// of another test's view in place. The tests of `doneAboveTheKeyboard`, which post them too, are nested in it.
 @Suite(
     "aboveTheKeyboard: VoiceOver reaches the Done button while the bar is shown or rides down with the keyboard",
     .serialized
@@ -149,18 +96,18 @@ struct AboveTheKeyboardTests {
         defer { window.isHidden = true }
         let whileShown = try await walk(host.view) { done(in: $0) == 1 }
         #expect(done(in: whileShown) == 1, "While shown, VoiceOver reaches one Done button: \(whileShown)")
-        post(UIResponder.keyboardWillShowNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardWillShowNotification, in: window)
 
         shown.value = false
-        post(UIResponder.keyboardWillHideNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardWillHideNotification, in: window)
         let focusLeft = try await watch(host.view) { done(in: $0) == 1 }
         #expect(done(in: focusLeft) == 1, "As the focus leaves, the bar stays while the keyboard moves: \(focusLeft)")
         let goingDown = try await watch(host.view, doing: {
-            post(UIResponder.keyboardDidShowNotification, in: window)
+            KeyboardNotices.post(UIResponder.keyboardDidShowNotification, in: window)
         }, while: { done(in: $0) == 1 })
         #expect(done(in: goingDown) == 1, "Through the late did-show, the bar stays: \(goingDown)")
 
-        post(UIResponder.keyboardDidHideNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardDidHideNotification, in: window)
         let down = try await walk(host.view) { done(in: $0) == 0 && $0.contains(ViewWithTheBar.text) }
         #expect(done(in: down) == 0, "Once the keyboard is down, the bar folds: \(down)")
     }
@@ -177,17 +124,17 @@ struct AboveTheKeyboardTests {
         shown.value = false
         let (host, window) = try await present(shown)
         defer { window.isHidden = true }
-        post(UIResponder.keyboardWillShowNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardWillShowNotification, in: window)
 
         shown.value = true
         let focused = try await walk(host.view) { done(in: $0) == 1 }
         #expect(done(in: focused) == 1, "With the focus, VoiceOver reaches Done: \(focused)")
         shown.value = false
-        post(UIResponder.keyboardWillHideNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardWillHideNotification, in: window)
         let goingDown = try await watch(host.view) { done(in: $0) == 1 }
         #expect(done(in: goingDown) == 1, "While the keyboard goes down, the bar stays: \(goingDown)")
 
-        post(UIResponder.keyboardDidHideNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardDidHideNotification, in: window)
         let down = try await walk(host.view) { done(in: $0) == 0 && $0.contains(ViewWithTheBar.text) }
         #expect(done(in: down) == 0, "Once the keyboard is down, the bar folds: \(down)")
     }
@@ -204,20 +151,20 @@ struct AboveTheKeyboardTests {
         let (host, window) = try await present(shown)
         defer { window.isHidden = true }
         // The keyboard goes down at the end, for the views of the app the tests run in
-        defer { post(UIResponder.keyboardDidHideNotification, in: window) }
+        defer { KeyboardNotices.post(UIResponder.keyboardDidHideNotification, in: window) }
         let whileShown = try await walk(host.view) { done(in: $0) == 1 }
         #expect(done(in: whileShown) == 1, "While shown, VoiceOver reaches one Done button: \(whileShown)")
-        post(UIResponder.keyboardWillShowNotification, in: window)
-        post(UIResponder.keyboardDidShowNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardWillShowNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardDidShowNotification, in: window)
 
-        post(UIResponder.keyboardWillShowNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardWillShowNotification, in: window)
         shown.value = false
         let moving = try await watch(host.view) { done(in: $0) == 1 }
         #expect(done(in: moving) == 1, "Until the keyboard's did-show, the bar stays: \(moving)")
 
         let folded: ([String]) -> Bool = { done(in: $0) == 0 && $0.contains(ViewWithTheBar.text) }
         let afterDidShow = try await walk(host.view, doing: {
-            post(UIResponder.keyboardDidShowNotification, in: window)
+            KeyboardNotices.post(UIResponder.keyboardDidShowNotification, in: window)
         }, until: folded)
         #expect(done(in: afterDidShow) == 0, "With the keyboard up and still, the bar folds: \(afterDidShow)")
         #expect(afterDidShow.contains(ViewWithTheBar.text), "Folded, the tree is still there: \(afterDidShow)")
@@ -231,14 +178,14 @@ struct AboveTheKeyboardTests {
         let shown = BarShown()
         let (host, window) = try await present(shown)
         defer { window.isHidden = true }
-        post(UIResponder.keyboardWillShowNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardWillShowNotification, in: window)
 
         shown.value = false
-        post(UIResponder.keyboardWillHideNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardWillHideNotification, in: window)
         let goingDown = try await folds(of: host, staying: 0)
         #expect(goingDown == 0, "While the keyboard goes down, the bar has not folded, so the view is told nothing")
 
-        post(UIResponder.keyboardDidHideNotification, in: window)
+        KeyboardNotices.post(UIResponder.keyboardDidHideNotification, in: window)
         let down = try await folds(of: host, reaching: 1)
         #expect(down == 1, "Once the keyboard is down, the view is told the bar folded, once")
     }
@@ -278,19 +225,6 @@ struct AboveTheKeyboardTests {
         if !heard.value { window.isHidden = true }
         try #require(heard.value, "Within five seconds, the view hears notices")
         return (host, window)
-    }
-
-    /// Posts one of the keyboard's notices as UIKit sends them, for a keyboard below the window: no safe area changes,
-    /// and with no time to animate.
-    private func post(_ name: Notification.Name, in window: UIWindow) {
-        let below = CGRect(x: 0, y: window.bounds.maxY, width: window.bounds.width, height: 300)
-        NotificationCenter.default.post(name: name, object: nil, userInfo: [
-            UIResponder.keyboardFrameBeginUserInfoKey: NSValue(cgRect: below),
-            UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: below),
-            UIResponder.keyboardAnimationDurationUserInfoKey: 0.0,
-            UIResponder.keyboardAnimationCurveUserInfoKey: UIView.AnimationCurve.easeInOut.rawValue,
-            UIResponder.keyboardIsLocalUserInfoKey: true,
-        ])
     }
 
     /// Waits until the view has been told the bar folded `count` times, for five seconds at most: SwiftUI runs the

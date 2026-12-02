@@ -25,14 +25,18 @@ struct EditorView: View {
     @FocusState private var rowFocus: RowFocus?
     @AccessibilityFocusState private var spokenDetail: EditorField?
     @AccessibilityFocusState private var spokenRow: RowFocus?
-    /// The detail and the row's field VoiceOver goes back to once Done has put the keyboard away.
-    @State private var detailAfterDone = FocusAfterDone<EditorField>()
-    @State private var rowAfterDone = FocusAfterDone<RowFocus>()
+    /// The detail or the row's field VoiceOver goes back to once Done has put the keyboard away.
+    @State private var afterDone = AfterDone<FieldOfTwoKinds<EditorField, RowFocus>>()
     /// The row just added, while the focus is in it: the only row the form brings back into view when its room shrinks.
     @State private var newRow: RowID?
     /// The editor's height, for the notices' cap where the form is short of room.
     @State private var height: Double = 0
     @Environment(\.locale) private var locale
+
+    /// The focuses of the details' fields: the keyboard's and VoiceOver's.
+    private var detailFieldFocus: FieldFocus<EditorField> {
+        FieldFocus(keyboard: $focus, voiceOver: $spokenDetail)
+    }
 
     /// The focuses of the rows' fields: the keyboard's and VoiceOver's.
     private var rowFieldFocus: FieldFocus<RowFocus> {
@@ -99,7 +103,7 @@ struct EditorView: View {
                         .accessibilityIdentifier("shell.detail.title")
                     SaveStatusLine(status: editor.saveStatus)
                 }
-                DetailsSection(editor: editor, focus: FieldFocus(keyboard: $focus, voiceOver: $spokenDetail))
+                DetailsSection(editor: editor, focus: detailFieldFocus)
                 ExperienceSection(editor: editor, focus: rowFieldFocus)
                 EducationSection(editor: editor, focus: rowFieldFocus)
                 SkillsSection(editor: editor, focus: rowFieldFocus)
@@ -130,21 +134,11 @@ struct EditorView: View {
             } action: { old, new in
                 if new < old, let row = newRow, rowFocus?.row == row { withAnimation { proxy.scrollTo(row) } }
             }
-            .aboveTheKeyboard(shown: focus != nil || rowFocus != nil) {
-                KeyboardDoneBar("editor.done") {
-                    detailAfterDone.done(leaving: focus)
-                    rowAfterDone.done(leaving: rowFocus)
-                    focus = nil
-                    rowFocus = nil
-                }
-            } folded: {
-                if let field = detailAfterDone.barFolded() { spokenDetail = field }
-                if let field = rowAfterDone.barFolded() { spokenRow = field }
-            }
-            .onChange(of: focus != nil || rowFocus != nil) { _, typing in
-                detailAfterDone.keyboardFocusChanged(toAField: typing)
-                rowAfterDone.keyboardFocusChanged(toAField: typing)
-            }
+            .doneAboveTheKeyboard(
+                "editor.done",
+                focus: DoneFields(typing: focus, in: detailFieldFocus), DoneFields(typing: rowFocus, in: rowFieldFocus),
+                afterDone: $afterDone
+            )
             // A problem with a field's text is named once the person leaves it, never while they type
             .onChange(of: focus) { left, _ in
                 if let left { editor.fieldWasLeft(left) }
