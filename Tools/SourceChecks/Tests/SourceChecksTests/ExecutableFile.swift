@@ -24,9 +24,9 @@ enum ExecutableFile {
         process.standardOutput = output
         process.standardError = output
         try process.run()
-        let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        let printed = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw InstallError(text: text) }
+        guard process.terminationStatus == 0 else { throw InstallError(text: printed) }
     }
 
     struct InstallError: Error, CustomStringConvertible {

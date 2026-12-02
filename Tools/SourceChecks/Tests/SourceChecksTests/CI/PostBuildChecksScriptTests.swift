@@ -28,6 +28,8 @@ struct PostBuildChecksScriptTests {
         "swift build --package-path ROOT/CVPDFExporterExamples",
         "swift test --skip-build --package-path ROOT/CVPDFExporter",
     ]
+    /// More than any run of the script prints with the stand-ins (a few KB), in bytes.
+    static let outputLimit = 1_000_000
     /// The exporter's tests, which run alone once every other step has ended.
     static let lone = steps[steps.count - 1]
 
@@ -155,6 +157,17 @@ struct PostBuildChecksScriptTests {
         #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 15 steps, 1 failed"))
         #expect(run.hungPids.count == 2, "the hung step and its child did not record their pids")
         #expect(run.hungRunningAtEnd.isEmpty, "processes of the hung step still ran when the script ended")
+    }
+
+    @Test("The script never runs a bare wait: one run by a stop spun, printing without end, on Linux with bash 5.3")
+    func noBareWait() throws {
+        let script = try String(contentsOf: Repository.root.appendingPathComponent("ci_scripts/ci_post_xcodebuild.sh"), encoding: .utf8)
+        let bare = script.components(separatedBy: "\n").enumerated().filter { _, line in
+            let code = line.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+            return code.split(whereSeparator: { " \t;&|(){}".contains($0) }).contains("wait") && !code.contains("wait \"")
+        }.map { "line \($0.offset + 1): \($0.element)" }
+
+        #expect(bare.isEmpty, "bare wait: \(bare)")
     }
 
     @Test("A step that ignores the stop is killed, and a second stop while the steps end changes nothing")
@@ -413,7 +426,19 @@ struct PostBuildChecksScriptTests {
         }
         // The output ends when the script does (the steps write to their logs), so the hung step's processes are checked
         // then: waitUntilExit returns only once they have ended too (seen on Linux: 60 s with the step left running).
-        let data = output.fileHandleForReading.readDataToEndOfFile()
+        // A script that prints without end (seen on Linux: 1.7 GB in 60 s) is stopped at a size no real run reaches, so that it
+        // fails this test on a value instead of filling the memory.
+        var data = Data()
+        var flooded = false
+        while case let chunk = output.fileHandleForReading.availableData, !chunk.isEmpty {
+            data.append(chunk)
+            if data.count > Self.outputLimit {
+                flooded = true
+                kill(process.processIdentifier, SIGKILL)
+                break
+            }
+        }
+        #expect(!flooded, "the script printed more than \(Self.outputLimit) bytes, beginning: \(String(decoding: data.prefix(300), as: UTF8.self))")
         let hungPids = ((try? String(contentsOf: folder.appendingPathComponent("hung"), encoding: .utf8)) ?? "")
             .split(whereSeparator: \.isWhitespace).compactMap { Int32($0) }
         let hungRunningAtEnd = hungPids.filter { Self.isRunning($0, within: 1) }
