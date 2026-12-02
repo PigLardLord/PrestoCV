@@ -1,0 +1,16 @@
+{
+  "band": "senior",
+  "employerTypes": [
+    "restaurant"
+  ],
+  "flags": [
+    "haccp"
+  ],
+  "roles": [
+    "sous-chef"
+  ],
+  "slots": {
+    "name": "Invented Person 12 (maintenance-technician)",
+    "years": "25"
+  }
+}

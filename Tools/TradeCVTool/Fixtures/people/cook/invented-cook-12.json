@@ -1,0 +1,16 @@
+{
+  "band": "senior",
+  "employerTypes": [
+    "office"
+  ],
+  "flags": [
+    "payroll"
+  ],
+  "roles": [
+    "receptionist"
+  ],
+  "slots": {
+    "name": "Invented Person 12 (cook)",
+    "years": "25"
+  }
+}
