@@ -25,7 +25,7 @@ enum Command: Equatable {
 
     /// Each option with the values after it, or nil when a value comes before any option, an option has no value or an
     /// option is given twice.
-    private static func options(_ arguments: ArraySlice<String>) -> [String: [String]]? {
+    static func options(_ arguments: ArraySlice<String>) -> [String: [String]]? {
         var options: [String: [String]] = [:]
         var current: String?
         for argument in arguments {

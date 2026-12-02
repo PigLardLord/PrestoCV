@@ -1,0 +1,50 @@
+import Foundation
+
+// MARK: - The edge of a run
+
+/// What the provider answered a request: the HTTP status and the body.
+public struct HTTPReply: Sendable, Equatable {
+    public let status: Int
+    public let body: Data
+
+    public init(status: Int, body: Data) {
+        self.status = status
+        self.body = body
+    }
+}
+
+/// A request that got no HTTP answer: the connection failed or timed out.
+public struct TransportFailure: Error, Equatable {
+    public let message: String
+
+    public init(message: String) {
+        self.message = message
+    }
+}
+
+/// The provider of the model, behind the edge: one request body sent to the endpoint with the key, one answer back. The
+/// adapter puts the key in the authorization header only.
+public protocol ModelPort: Sendable {
+    func send(_ body: Data, to endpoint: URL, key: APIKey) async throws(TransportFailure) -> HTTPReply
+}
+
+/// The files of a run, behind the edge.
+public protocol FileSystem: Sendable {
+    /// The bytes of a file the run reads: the inputs, the config, the secrets bundle, a norm list.
+    func read(_ path: String) throws -> Data
+    /// The whole file, or nil when there is none: the ledger before its first line.
+    func readIfPresent(_ path: String) throws -> Data?
+    /// Adds the bytes at the end of the file, which it creates when there is none: a line of the ledger.
+    func append(_ data: Data, to path: String) throws
+    /// Writes the file whole, creating its folder: a CV, or one set aside with its faults.
+    func write(_ data: Data, to path: String) throws
+}
+
+/// Why a file of the run or a value in it is refused. The message never holds a secret.
+public struct GenerationError: Error, Equatable {
+    public let message: String
+
+    public init(message: String) {
+        self.message = message
+    }
+}

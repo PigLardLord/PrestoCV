@@ -1,0 +1,192 @@
+import Foundation
+import Testing
+import TradeCVGeneration
+
+/// A reply of the provider and what the run reads in it: the message, and the token counts when both are there.
+struct ReplyRow: Sendable, CustomTestStringConvertible {
+    let name: String
+    let body: String
+    let content: String?
+    let usage: Usage?
+
+    var testDescription: String { name }
+
+    static let rows: [ReplyRow] = [
+        ReplyRow(
+            name: "a message and both counts",
+            body: #"{"choices": [{"message": {"content": "{}"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 20}}"#,
+            content: "{}", usage: Usage(inputTokens: 10, outputTokens: 20)),
+        ReplyRow(name: "no counts", body: #"{"choices": [{"message": {"content": "{}"}}]}"#, content: "{}", usage: nil),
+        ReplyRow(
+            name: "one count only", body: #"{"choices": [{"message": {"content": "{}"}}], "usage": {"prompt_tokens": 10}}"#,
+            content: "{}", usage: nil),
+        ReplyRow(
+            name: "a negative count",
+            body: #"{"choices": [{"message": {"content": "{}"}}], "usage": {"prompt_tokens": -1, "completion_tokens": 20}}"#,
+            content: "{}", usage: nil),
+        ReplyRow(name: "a body that is not JSON", body: "<html>busy</html>", content: nil, usage: nil),
+        ReplyRow(name: "a null message", body: #"{"choices": [{"message": {"content": null}}]}"#, content: nil, usage: nil),
+        ReplyRow(name: "no choices", body: #"{"choices": []}"#, content: nil, usage: nil),
+    ]
+}
+
+/// The body of a refused request and the provider's message the run prints of it.
+struct ProviderMessageRow: Sendable, CustomTestStringConvertible {
+    let name: String
+    let body: String
+    let message: String
+
+    var testDescription: String { name }
+
+    static let rows: [ProviderMessageRow] = [
+        ProviderMessageRow(name: "an error object", body: #"{"error": {"message": "rate limited"}}"#, message: "rate limited"),
+        ProviderMessageRow(name: "an error string", body: #"{"error": "bad request"}"#, message: "bad request"),
+        ProviderMessageRow(name: "a message at the top", body: #"{"message": "quota"}"#, message: "quota"),
+        ProviderMessageRow(name: "plain text", body: "Service Unavailable", message: "Service Unavailable"),
+        ProviderMessageRow(name: "a line break and an escape", body: "one\ntwo\u{1B}[0m", message: "one two [0m"),
+        ProviderMessageRow(
+            name: "a long text, cut", body: String(repeating: "m", count: 300), message: String(repeating: "m", count: 200)),
+        ProviderMessageRow(name: "an empty body", body: "", message: "no message"),
+    ]
+}
+
+@Suite("Exchange: the request body and the provider's reply")
+struct ExchangeTests {
+    @Test("the body names the model, the output limit and the messages in order")
+    func body() throws {
+        let messages = [ChatMessage(role: .system, content: "rules"), ChatMessage(role: .user, content: "material")]
+
+        let body = ChatExchange.body(model: "example-model", messages: messages, maxTokens: 8_000)
+        let object = try JSONSerialization.jsonObject(with: body) as? [String: Any]
+        let sent = (object?["messages"] as? [[String: String]]) ?? []
+
+        #expect(object?["model"] as? String == "example-model")
+        #expect(object?["max_tokens"] as? Int == 8_000)
+        #expect(sent == [["role": "system", "content": "rules"], ["role": "user", "content": "material"]])
+        #expect(object?.keys.sorted() == ["max_tokens", "messages", "model"])
+    }
+
+    @Test("a reply gives its message and its token counts", arguments: ReplyRow.rows)
+    func reply(row: ReplyRow) {
+        let body = Data(row.body.utf8)
+
+        #expect(ChatExchange.content(of: body) == row.content)
+        #expect(ChatExchange.usage(of: body) == row.usage)
+    }
+
+    @Test(
+        "a refused request gives the provider's message, on one line and at most 200 characters",
+        arguments: ProviderMessageRow.rows)
+    func providerMessage(row: ProviderMessageRow) {
+        let message = ChatExchange.providerMessage(of: Data(row.body.utf8), hiding: Fixture.key)
+
+        #expect(message == row.message)
+    }
+}
+
+@Suite("Prompt: the rules, the material, and a refused reply sent back")
+struct PromptTests {
+    @Test("a first request holds the rules and the material")
+    func first() {
+        let messages = Prompt.messages(material: "the material", retry: nil)
+
+        #expect(messages.map(\.role) == [.system, .user])
+        #expect(messages.first?.content == Prompt.system)
+        #expect(messages.last?.content.contains("the material") == true)
+    }
+
+    @Test("the rules ask for one JSON object in the form, with no fact about a person")
+    func rules() {
+        #expect(Prompt.system.contains("JSON"))
+        #expect(Prompt.system.contains("schemaVersion"))
+        #expect(Prompt.system.contains("{slot}"))
+    }
+
+    @Test("a retry sends the refused reply back with each fault on its own line")
+    func retry() throws {
+        let retry = Retry(previousReply: "{\"trade\": 1}", faults: ["trade: not a string", "roles.r1 statesAFact: a number"])
+
+        let messages = Prompt.messages(material: "the material", retry: retry)
+
+        try #require(messages.map(\.role) == [.system, .user, .assistant, .user])
+        #expect(messages[2].content == "{\"trade\": 1}")
+        #expect(messages[3].content.contains("\n- trade: not a string\n- roles.r1 statesAFact: a number\n"))
+    }
+}
+
+// MARK: - Inputs
+
+/// An inputs file whose fields are `changes` over a valid one: a value is a JSON fragment, nil leaves the field out.
+private func inputsFile(_ changes: [String: String?] = [:]) -> Data {
+    var fields: [String: String] = [
+        "trade": #""piastrellista""#, "market": #""it-IT""#,
+        "occupations": #"[{"source": "ESCO", "uri": "http://data.europa.eu/esco/occupation/x1", "title": "piastrellista"}]"#,
+        "norms": #"[{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}]"#,
+        "vocabulary": #"{"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []}"#,
+        "normLists": #"["lists/it-IT.json"]"#,
+    ]
+    for (field, value) in changes {
+        fields[field] = value
+    }
+    let entries = fields.sorted { $0.key < $1.key }.map { #""\#($0.key)": \#($0.value)"# }
+    return Data(("{" + entries.joined(separator: ", ") + "}").utf8)
+}
+
+/// An inputs file the loader refuses, and the start of the refusal: the field it names.
+struct InputsRow: Sendable, CustomTestStringConvertible {
+    let name: String
+    let file: Data
+    let start: String
+
+    var testDescription: String { name }
+
+    static let rows: [InputsRow] = [
+        InputsRow(name: "a trade that is a path", file: inputsFile(["trade": #""../x""#]), start: "trade: "),
+        InputsRow(name: "a market the form does not know", file: inputsFile(["market": #""it-CH""#]), start: "market: "),
+        InputsRow(
+            name: "an occupation without its URI",
+            file: inputsFile(["occupations": #"[{"source": "ROME", "title": "carreleur"}]"#]), start: "occupations[0].uri: "),
+        InputsRow(
+            name: "an occupation from another source",
+            file: inputsFile(["occupations": #"[{"source": "other", "uri": "x"}]"#]), start: "occupations[0].source: "),
+        InputsRow(name: "no occupation", file: inputsFile(["occupations": "[]"]), start: "occupations: "),
+        InputsRow(
+            name: "a norm without its title", file: inputsFile(["norms": #"[{"list": "a", "id": "b"}]"#]),
+            start: "norms[0].title: "),
+        InputsRow(
+            name: "a vocabulary without its roles",
+            file: inputsFile(["vocabulary": #"{"slots": [], "flags": [], "employerTypes": []}"#]), start: "vocabulary.roles: "),
+        InputsRow(name: "a norm list path left out", file: inputsFile(["normLists": nil]), start: "normLists: "),
+        InputsRow(name: "a key the inputs do not have", file: inputsFile(["colour": #""red""#]), start: "colour: "),
+        InputsRow(name: "a file that is not a JSON object", file: Data("[]".utf8), start: "the inputs are not a JSON object"),
+    ]
+}
+
+@Suite("Inputs: one trade and one market, and the material sent to the model")
+struct InputsTests {
+    @Test("valid inputs give the trade, the market and the norm list paths")
+    func valid() throws {
+        let inputs = try GenerationInputs.decoded(from: inputsFile())
+
+        #expect(inputs.trade == "piastrellista")
+        #expect(inputs.market == .italy)
+        #expect(inputs.normListPaths == ["lists/it-IT.json"])
+    }
+
+    @Test("the material holds the occupations with their URIs, and never a path of this machine")
+    func material() throws {
+        let inputs = try GenerationInputs.decoded(from: inputsFile())
+
+        #expect(inputs.material.contains("http://data.europa.eu/esco/occupation/x1"))
+        #expect(inputs.material.contains("Posa di piastrelle"))
+        #expect(!inputs.material.contains("lists/it-IT.json"))
+        #expect(!inputs.material.contains("normLists"))
+    }
+
+    @Test("inputs with a wrong field are refused, naming the field", arguments: InputsRow.rows)
+    func refused(row: InputsRow) {
+        let error = #expect(throws: GenerationError.self) { try GenerationInputs.decoded(from: row.file) }
+
+        #expect(error?.message.hasPrefix(row.start) == true)
+    }
+}
