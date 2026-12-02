@@ -207,10 +207,11 @@ struct PostBuildChecksScriptTests {
         #expect(run.hungRunningAtEnd.count == 2, "a process whose pid had a new start time was killed")
     }
 
-    @Test("A stand-in can be run the moment it is made, whatever else starts processes meanwhile")
+    @Test("A file written for a test can be run the moment it is made, whatever else starts processes meanwhile")
     func aStandInRunsAtOnce() throws {
-        // Another test starts a process while this one has a stand-in open for writing: the process it starts holds the open
-        // file until it execs, and running the stand-in then fails with "Text file busy" (the step fails with exit 126).
+        // Another test starts a process while this one has a file open for writing: the process it starts holds the open
+        // file until it execs, and running the file then fails with "Text file busy" (exit 126). The helper every test uses
+        // to write an executable is driven directly, so every call site is covered by construction.
         let fileManager = FileManager.default
         let hammers = (0..<16).map { _ in Hammer() }
         defer { hammers.forEach { $0.stop() } }
@@ -218,27 +219,20 @@ struct PostBuildChecksScriptTests {
         for round in 0..<120 {
             let folder = fileManager.temporaryDirectory.appendingPathComponent("stand-in-\(UUID().uuidString)")
             defer { try? fileManager.removeItem(at: folder) }
-            for directory in ["Tools/ArchitectureCheck", "Tools/Release", "bin"] {
-                try fileManager.createDirectory(at: folder.appendingPathComponent(directory), withIntermediateDirectories: true)
-            }
-            try Self.makeStandIns(in: folder, reusedPids: false)
-            try (Self.steps[0] + "\n").write(to: folder.appendingPathComponent("failing"), atomically: true, encoding: .utf8)
-            try "".write(to: folder.appendingPathComponent("started"), atomically: true, encoding: .utf8)
-            try "".write(to: folder.appendingPathComponent("events"), atomically: true, encoding: .utf8)
-            for stub in Self.stubs.reversed() {
-                let process = Process()
-                process.executableURL = folder.appendingPathComponent(stub)
-                process.environment = ["PATH": "/usr/bin:/bin", "FOLDER": folder.path, "LC_ALL": "C"]
-                let output = Pipe()
-                process.standardOutput = output
-                process.standardError = output
-                try process.run()
-                let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-                process.waitUntilExit()
-                if !text.contains("ran: ") { refused.append("round \(round) \(stub): \(text.trimmingCharacters(in: .whitespacesAndNewlines))") }
-            }
+            let file = folder.appendingPathComponent("bin/tool")
+            try ExecutableFile.write("#!/bin/sh\necho ran\n", to: file)
+            let process = Process()
+            process.executableURL = file
+            process.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+            let output = Pipe()
+            process.standardOutput = output
+            process.standardError = output
+            try process.run()
+            let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            process.waitUntilExit()
+            if !text.contains("ran") { refused.append("round \(round): \(text.trimmingCharacters(in: .whitespacesAndNewlines))") }
         }
-        #expect(refused.isEmpty, "stand-ins that did not run: \(refused.prefix(3))")
+        #expect(refused.isEmpty, "files that did not run: \(refused.prefix(3))")
     }
 
     /// Starts processes one after the other on a thread of its own, as the other tests do, until stopped.
@@ -338,43 +332,17 @@ struct PostBuildChecksScriptTests {
         "Tools/Release/check-archive-selftest.sh", "Tools/Release/check-archive.sh",
     ]
 
-    /// Puts the stand-ins in the folder, executable. This process never has an executable file open for writing: `install`, a
-    /// process of its own that has ended when this returns, writes the one real file, and the other stubs are links to it.
-    /// A file this process wrote and made executable could be held open by a process another test starts at that moment (a
-    /// child holds a copy of every open file until it execs), and running it then fails with "Text file busy".
+    /// Puts the stand-ins in the folder, executable, written by `ExecutableFile` (this process never has an executable open
+    /// for writing); the other stubs are links to the first.
     static func makeStandIns(in folder: URL, reusedPids: Bool) throws {
-        let fileManager = FileManager.default
-        let source = folder.appendingPathComponent("stand-in.source")
-        try standIn.write(to: source, atomically: true, encoding: .utf8)
         let first = folder.appendingPathComponent(stubs[0])
-        try install(source, as: first)
+        try ExecutableFile.write(standIn, to: first)
         for stub in stubs.dropFirst() {
-            try fileManager.createSymbolicLink(at: folder.appendingPathComponent(stub), withDestinationURL: first)
+            try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent(stub), withDestinationURL: first)
         }
         if reusedPids {
-            let psSource = folder.appendingPathComponent("ps.source")
-            try reusedPidsPs.write(to: psSource, atomically: true, encoding: .utf8)
-            try install(psSource, as: folder.appendingPathComponent("bin/ps"))
+            try ExecutableFile.write(reusedPidsPs, to: folder.appendingPathComponent("bin/ps"))
         }
-    }
-
-    /// Copies the file to its place, executable, with the `install` tool, and waits for it to end.
-    static func install(_ source: URL, as destination: URL) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/install")
-        process.arguments = ["-m", "755", source.path, destination.path]
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = output
-        try process.run()
-        let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw InstallError(text: text) }
-    }
-
-    struct InstallError: Error, CustomStringConvertible {
-        let text: String
-        var description: String { "install failed: \(text)" }
     }
 
     static func run(

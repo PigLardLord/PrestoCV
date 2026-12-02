@@ -23,11 +23,7 @@ struct SecretScanHookTests {
         let scratch = try ScratchRepository()
         try scratch.write(dropIn, try Data(contentsOf: Repository.root.appendingPathComponent(dropIn)))
         if let script {
-            try scratch.write(Self.script, script)
-            try FileManager.default.setAttributes(
-                [.posixPermissions: NSNumber(value: mode)],
-                ofItemAtPath: scratch.folder.appendingPathComponent(Self.script).path
-            )
+            try ExecutableFile.write(script, to: scratch.folder.appendingPathComponent(Self.script), mode: Int(mode))
         }
         return scratch
     }
@@ -82,9 +78,7 @@ struct SecretScanHookTests {
             """
         let scan = "#!/usr/bin/env bash\necho \"the scan ran\" >&2\nexit 7\n"
         for (name, text) in [("swift", swift), ("secret-scan", scan)] {
-            let file = stubs.appendingPathComponent(name)
-            try Data(text.utf8).write(to: file)
-            try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: Int16(0o755))], ofItemAtPath: file.path)
+            try ExecutableFile.write(text, to: stubs.appendingPathComponent(name))
         }
         return (scratch, "\(stubs.path):\(scratch.environment["PATH"] ?? "/usr/bin:/bin")")
     }

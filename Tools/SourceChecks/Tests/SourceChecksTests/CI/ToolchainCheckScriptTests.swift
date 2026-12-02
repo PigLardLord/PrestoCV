@@ -77,8 +77,7 @@ struct ToolchainCheckScriptTests {
         try "\(pin)\n".write(to: folder.appendingPathComponent(".swift-version"), atomically: true, encoding: .utf8)
         try banner.write(to: folder.appendingPathComponent("banner"), atomically: true, encoding: .utf8)
         let swift = bin.appendingPathComponent("swift")
-        try "#!/bin/sh\ncat \"\(folder.path)/banner\"\n".write(to: swift, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: swift.path)
+        try ExecutableFile.write("#!/bin/sh\ncat \"\(folder.path)/banner\"\n", to: swift)
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
