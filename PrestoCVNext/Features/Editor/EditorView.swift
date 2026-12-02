@@ -8,7 +8,8 @@ import SwiftUI
 /// cannot be, with a way to close it. VoiceOver is told of each change in one announcement, queued after what it is
 /// saying: where the status settled and, while the person cannot leave, what to do and the ways on
 /// (`SaveStatus.spoken(in:)`), then the problems met that the status does not name. A row the person adds comes into
-/// view, and its first field takes the focus; while the focus stays in it, it stays in view when the keyboard rises. On
+/// view, and its first field takes the focus; while the focus stays in it, it stays in view when the keyboard rises.
+/// Done puts the keyboard away, and once it is gone VoiceOver's focus goes back to the field Done closed (#479). On
 /// a narrow screen a job, a study, a language, a certification and a profile open on a page of their own.
 struct EditorView: View {
     @Bindable var editor: EditorViewModel
@@ -22,11 +23,21 @@ struct EditorView: View {
     let discard: () -> Void
     @FocusState private var focus: EditorField?
     @FocusState private var rowFocus: RowFocus?
+    @AccessibilityFocusState private var spokenDetail: EditorField?
+    @AccessibilityFocusState private var spokenRow: RowFocus?
+    /// The detail and the row's field VoiceOver goes back to once Done has put the keyboard away.
+    @State private var detailAfterDone = FocusAfterDone<EditorField>()
+    @State private var rowAfterDone = FocusAfterDone<RowFocus>()
     /// The row just added, while the focus is in it: the only row the form brings back into view when its room shrinks.
     @State private var newRow: RowID?
     /// The editor's height, for the notices' cap where the form is short of room.
     @State private var height: Double = 0
     @Environment(\.locale) private var locale
+
+    /// The focuses of the rows' fields: the keyboard's and VoiceOver's.
+    private var rowFieldFocus: FieldFocus<RowFocus> {
+        FieldFocus(keyboard: $rowFocus, voiceOver: $spokenRow)
+    }
 
     var body: some View {
         content
@@ -88,14 +99,14 @@ struct EditorView: View {
                         .accessibilityIdentifier("shell.detail.title")
                     SaveStatusLine(status: editor.saveStatus)
                 }
-                DetailsSection(editor: editor, focus: $focus)
-                ExperienceSection(editor: editor, focus: $rowFocus)
-                EducationSection(editor: editor, focus: $rowFocus)
-                SkillsSection(editor: editor, focus: $rowFocus)
-                LanguagesSection(editor: editor, focus: $rowFocus)
-                CertificationsSection(editor: editor, focus: $rowFocus)
-                ProfilesSection(editor: editor, focus: $rowFocus)
-                InterestsSection(editor: editor, focus: $rowFocus)
+                DetailsSection(editor: editor, focus: FieldFocus(keyboard: $focus, voiceOver: $spokenDetail))
+                ExperienceSection(editor: editor, focus: rowFieldFocus)
+                EducationSection(editor: editor, focus: rowFieldFocus)
+                SkillsSection(editor: editor, focus: rowFieldFocus)
+                LanguagesSection(editor: editor, focus: rowFieldFocus)
+                CertificationsSection(editor: editor, focus: rowFieldFocus)
+                ProfilesSection(editor: editor, focus: rowFieldFocus)
+                InterestsSection(editor: editor, focus: rowFieldFocus)
             }
             .formStyle(.grouped)
             .readableScrollContent()
@@ -121,9 +132,18 @@ struct EditorView: View {
             }
             .aboveTheKeyboard(shown: focus != nil || rowFocus != nil) {
                 KeyboardDoneBar("editor.done") {
+                    detailAfterDone.done(leaving: focus)
+                    rowAfterDone.done(leaving: rowFocus)
                     focus = nil
                     rowFocus = nil
                 }
+            } folded: {
+                if let field = detailAfterDone.barFolded() { spokenDetail = field }
+                if let field = rowAfterDone.barFolded() { spokenRow = field }
+            }
+            .onChange(of: focus != nil || rowFocus != nil) { _, typing in
+                detailAfterDone.keyboardFocusChanged(toAField: typing)
+                rowAfterDone.keyboardFocusChanged(toAField: typing)
             }
             // A problem with a field's text is named once the person leaves it, never while they type
             .onChange(of: focus) { left, _ in

@@ -5,7 +5,7 @@ import SwiftUI
 /// the person has left it.
 struct ExperienceSection: View {
     @Bindable var editor: EditorViewModel
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
 
     var body: some View {
         RowsSection(

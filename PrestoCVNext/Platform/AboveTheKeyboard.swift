@@ -23,8 +23,22 @@ extension View {
     ///   - shown: Whether the content is there: while a field of the view has the focus.
     ///   - content: What goes above the keyboard, such as `KeyboardDoneBar`.
     func aboveTheKeyboard<Content: View>(shown: Bool, @ViewBuilder content: () -> Content) -> some View {
+        aboveTheKeyboard(shown: shown, content: content, folded: {})
+    }
+
+    /// Puts `content` above the keyboard as `aboveTheKeyboard(shown:content:)` does, and calls `folded` each time the
+    /// content folds away: once the keyboard is still, or at once with no on-screen keyboard. Moving VoiceOver's focus
+    /// then reaches a screen that no longer moves (#479); when and how the content folds stays the same.
+    ///
+    /// - Parameters:
+    ///   - shown: Whether the content is there: while a field of the view has the focus.
+    ///   - content: What goes above the keyboard, such as `KeyboardDoneBar`.
+    ///   - folded: What to do once the content has folded away. A Mac shows no content, so there it is never called.
+    func aboveTheKeyboard<Content: View>(
+        shown: Bool, @ViewBuilder content: () -> Content, folded: @escaping () -> Void
+    ) -> some View {
         #if os(iOS)
-        modifier(AboveTheKeyboard(shown: shown, bar: content()))
+        modifier(AboveTheKeyboard(shown: shown, bar: content(), folded: folded))
         #else
         self
         #endif
@@ -32,10 +46,12 @@ extension View {
 }
 
 #if os(iOS)
-/// Holds when the bar folds (`KeyboardBarFold`) and passes it the focus and the keyboard's notices.
+/// Holds when the bar folds (`KeyboardBarFold`), passes it the focus and the keyboard's notices, and says when it
+/// folded.
 private struct AboveTheKeyboard<Bar: View>: ViewModifier {
     let shown: Bool
     let bar: Bar
+    let folded: () -> Void
     @State private var fold = KeyboardBarFold()
 
     func body(content: Content) -> some View {
@@ -49,6 +65,9 @@ private struct AboveTheKeyboard<Bar: View>: ViewModifier {
                     .allowsHitTesting(shown)
             }
             .onChange(of: shown, initial: true) { _, shown in fold.shownChanged(to: shown) }
+            .onChange(of: inView) { _, isInView in
+                if !isInView { folded() }
+            }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
                 fold.keyboardWillShow(shown: shown)
             }

@@ -4,7 +4,7 @@ import SwiftUI
 /// The person's profiles online: the platform and the link.
 struct ProfilesSection: View {
     @Bindable var editor: EditorViewModel
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
 
     var body: some View {
         RowsSection(

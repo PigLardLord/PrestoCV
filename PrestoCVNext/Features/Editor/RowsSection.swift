@@ -21,14 +21,14 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
     let name: (Row) -> RowName
     /// What the line of a row that opens on a page shows; nil for a section whose rows always show in place.
     let summary: ((Row) -> EntrySummary)?
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
     @ViewBuilder let fields: (Row, RowFields) -> Fields
 
     var body: some View {
         Section {
             ForEach(rows) { row in
                 let rowName = name(row).words
-                EditorRowView(editor: editor, section: section, id: row.id, name: rowName, focus: focus) {
+                EditorRowView(editor: editor, section: section, id: row.id, name: rowName, focus: focus.keyboard) {
                     if editor.showsOnAPage(section), let summary {
                         EntryRow(section: section, summary: summary(row), name: rowName) {
                             editor.openEntry(in: section, id: row.id)
@@ -144,7 +144,7 @@ struct EditorRowView<Content: View>: View {
 @MainActor
 struct RowFields {
     let row: RowID
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
 
     /// `note` is what the person should know about the text, once the editor names a problem with it.
     func line(
@@ -208,7 +208,7 @@ private extension EditorSection {
 private struct RowLineField: View {
     private let label: LocalizedStringResource
     @Binding private var text: String
-    private let focus: FocusState<RowFocus?>.Binding
+    private let focus: FieldFocus<RowFocus>
     private let name: RowFocus
     private let note: LocalizedStringResource?
     /// How many times the return key made the field anew, since a field that wraps shows its line break until then.
@@ -217,7 +217,7 @@ private struct RowLineField: View {
     @State private var entries = FieldEntries()
 
     init(
-        _ label: LocalizedStringResource, text: Binding<String>, focus: FocusState<RowFocus?>.Binding, as name: RowFocus,
+        _ label: LocalizedStringResource, text: Binding<String>, focus: FieldFocus<RowFocus>, as name: RowFocus,
         note: LocalizedStringResource?
     ) {
         self.label = label
@@ -240,7 +240,7 @@ private struct RowLineField: View {
                 text = kept
             case .returnKey:
                 refreshed += 1
-                focus.wrappedValue = nil
+                focus.keyboard.wrappedValue = nil
             }
         }
     }

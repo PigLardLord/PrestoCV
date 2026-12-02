@@ -7,7 +7,7 @@ import SwiftUI
 /// field of one line moves to the next field (`FieldEntry`), also where the field wraps at a large text size.
 struct DetailsSection: View {
     @Bindable var editor: EditorViewModel
-    let focus: FocusState<EditorField?>.Binding
+    let focus: FieldFocus<EditorField>
     /// How many times the return key made each field anew, since a field that wraps shows its line break until then.
     @State private var refreshed: [EditorField: Int] = [:]
     /// What each field was handed last, since a field can hand the same text over twice.
@@ -54,7 +54,7 @@ struct DetailsSection: View {
         )
         .fieldInput(field.input)
         .submitLabel(.next)
-        .onSubmit { focus.wrappedValue = field.nextDetail }
+        .onSubmit { focus.keyboard.wrappedValue = field.nextDetail }
     }
 
     /// The field's text, through `FieldEntries`: the return key moves the focus on and leaves the text as it was, and the
@@ -68,7 +68,7 @@ struct DetailsSection: View {
                 editor.content[keyPath: path] = text
             case .returnKey(let next):
                 refreshed[field, default: 0] += 1
-                focus.wrappedValue = next
+                focus.keyboard.wrappedValue = next
             }
         }
     }
