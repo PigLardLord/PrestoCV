@@ -59,7 +59,8 @@ extension TradeCVCommand {
         let listPaths = inputs.normListPaths.map { $0.hasPrefix("/") ? $0 : folder + $0 }
         return Job(
             inputs: inputs, inputsFile: inputsFile, norms: try lists(at: listPaths, reading: edge.files.read),
-            config: config, key: key, capUSD: line.capUSD, ledgerPath: line.ledger, outputFolder: line.out, now: edge.now)
+            config: config, key: key, capUSD: line.capUSD, ledgerPath: line.ledger, outputFolder: line.out, now: edge.now,
+            replace: line.replace)
     }
 
     /// `--ledger` names a file that exists, so that a mistyped path never starts the spending again from zero;
@@ -119,13 +120,17 @@ struct GenerateLine: Equatable {
     let secrets: String?
     /// `--new-ledger`: a flag with no value.
     let newLedger: Bool
+    /// `--replace`: a flag with no value; a CV that passes may be written over an earlier one.
+    let replace: Bool
 
     private static let required = ["--inputs", "--config", "--ledger", "--cap-usd", "--out"]
+    /// The options that take no value, each at most once.
+    private static let flagNames = ["--new-ledger", "--replace"]
 
     init?(_ arguments: [String]) {
-        let flags = arguments.filter { $0 == "--new-ledger" }
-        guard arguments.first == "generate", flags.count <= 1,
-              let options = Command.options(arguments.dropFirst().filter { $0 != "--new-ledger" }[...]),
+        let flags = arguments.filter { Self.flagNames.contains($0) }
+        guard arguments.first == "generate", Set(flags).count == flags.count,
+              let options = Command.options(arguments.dropFirst().filter { !Self.flagNames.contains($0) }[...]),
               options.keys.allSatisfy({ Self.required.contains($0) || $0 == "--secrets" }),
               options.values.allSatisfy({ $0.count == 1 }) else { return nil }
         let value = { (option: String) in options[option]?.first }
@@ -139,6 +144,7 @@ struct GenerateLine: Equatable {
         capUSD = cap
         self.out = out
         secrets = value("--secrets")
-        newLedger = !flags.isEmpty
+        newLedger = flags.contains("--new-ledger")
+        replace = flags.contains("--replace")
     }
 }

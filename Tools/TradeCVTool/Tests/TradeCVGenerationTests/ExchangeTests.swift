@@ -158,6 +158,15 @@ struct InputsRow: Sendable, CustomTestStringConvertible {
 
     static let rows: [InputsRow] = [
         InputsRow(name: "a trade that is a path", file: inputsFile(["trade": #""../x""#]), start: "trade: "),
+        InputsRow(name: "an empty trade", file: inputsFile(["trade": #""""#]), start: "trade: "),
+        InputsRow(name: "a trade that starts with a dash", file: inputsFile(["trade": #""-x""#]), start: "trade: "),
+        InputsRow(
+            name: "a trade of 65 characters",
+            file: inputsFile(["trade": #""\#(String(repeating: "a", count: 65))""#]), start: "trade: "),
+        InputsRow(name: "a trade in capitals", file: inputsFile(["trade": #""Piastrellista""#]), start: "trade: "),
+        InputsRow(name: "a trade with an accent", file: inputsFile(["trade": #""piastrell\u00ECsta""#]), start: "trade: "),
+        InputsRow(name: "a trade with a dot", file: inputsFile(["trade": #""a.json""#]), start: "trade: "),
+        InputsRow(name: "a trade with a slash", file: inputsFile(["trade": #""a/b""#]), start: "trade: "),
         InputsRow(name: "a market the form does not know", file: inputsFile(["market": #""it-CH""#]), start: "market: "),
         InputsRow(
             name: "an occupation without its URI",
@@ -187,6 +196,15 @@ struct InputsTests {
         #expect(inputs.trade == "piastrellista")
         #expect(inputs.market == .italy)
         #expect(inputs.normListPaths == ["lists/it-IT.json"])
+    }
+
+    @Test("a slug of 64 characters, the longest, is accepted")
+    func longestSlug() throws {
+        let slug = String(repeating: "a", count: 63) + "-"
+
+        let inputs = try GenerationInputs.decoded(from: inputsFile(["trade": #""\#(slug)""#]))
+
+        #expect(inputs.trade == slug)
     }
 
     @Test("the material holds the occupations with their URIs, and never a path of this machine")

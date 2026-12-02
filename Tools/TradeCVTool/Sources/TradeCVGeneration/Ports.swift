@@ -32,14 +32,17 @@ public protocol ModelPort: Sendable {
 public protocol FileSystem: Sendable {
     /// The bytes of a file the run reads: the inputs, the config, the secrets bundle, a norm list.
     func read(_ path: String) throws -> Data
-    /// The whole file, or nil when there is none: the ledger before its first line.
-    func readIfPresent(_ path: String) throws -> Data?
     /// Whether there is a file at the path.
     func exists(_ path: String) -> Bool
     /// Makes the file's folder and the file when there are none, and checks that it opens for append.
     func prepareAppend(_ path: String) throws
-    /// Adds the bytes at the end of the file, which it creates when there is none: a line of the ledger.
+    /// Adds the bytes at the end of the file, which it creates when there is none: a line of the ledger. Two writers
+    /// never overwrite each other's line.
     func append(_ data: Data, to path: String) throws
+    /// Holds an exclusive lock on the file, which it creates when there is none, from reading its whole contents
+    /// through adding the line `decide` returns (nothing when it returns nil), so that two runs on one ledger never
+    /// both read the same sum and book against it. `decide` gets the whole contents.
+    func appendDeciding(to path: String, _ decide: (Data) throws -> Data?) throws
     /// Writes the file whole, creating its folder: a CV, or one set aside with its faults.
     func write(_ data: Data, to path: String) throws
 }

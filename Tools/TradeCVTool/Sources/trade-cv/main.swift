@@ -1,5 +1,6 @@
 import Foundation
 import TradeCVCommand
+import TradeCVEdge
 
 let edge = Edge(
     files: LocalFiles(), model: HTTPModel(),

@@ -8,7 +8,7 @@ enum ToolFiles {
     static func band(_ band: String, id: String) -> String {
         """
         {"band": "\(band)", "sentences": [{"id": "\(id)", "forms": [{"neutral": "Posa piastrelle da {anni} anni."},
-          {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "written", "source": "pilot"}]}
+          {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "model", "source": "model"}]}
         """
     }
 
@@ -17,11 +17,11 @@ enum ToolFiles {
             {"schemaVersion": 1, "trade": "piastrellista", "market": "it-IT", "language": "it",
              "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []},
              "summary": [\(band("junior", id: "s1")), \(band("experienced", id: "s2")), \(band("senior", id: "s3"))],
-             "roles": [{"id": "r1", "forms": [\(role)], "requires": [], "origin": "written", "source": "pilot"\(extra)},
+             "roles": [{"id": "r1", "forms": [\(role)], "requires": [], "origin": "model", "source": "model"\(extra)},
                {"id": "r2", "forms": [{"masculine": "Posatore attento", "feminine": "Posatrice attenta"}], "requires": [],
-                "origin": "written", "source": "pilot"}],
-             "skills": [{"id": "k1", "forms": [{"neutral": "Taglio preciso delle piastrelle"}], "requires": [], "origin": "written",
-               "source": "pilot"}],
+                "origin": "model", "source": "model"}],
+             "skills": [{"id": "k1", "forms": [{"neutral": "Taglio preciso delle piastrelle"}], "requires": [], "origin": "model",
+               "source": "model"}],
              "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
             """.utf8)

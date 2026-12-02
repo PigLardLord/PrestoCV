@@ -34,21 +34,24 @@ enum Fixture {
     static let inputsFile = Data(#"{"trade": "piastrellista", "market": "it-IT"}"#.utf8)
     static let inputs = GenerationInputs(
         trade: "piastrellista", market: .italy, normListPaths: ["list.json"],
+        occupations: [Occupation(source: "ESCO", uri: "http://data.europa.eu/esco/occupation/x1")],
         material: #"{"market":"it-IT","trade":"piastrellista"}"#)
     static let list = NormList(
         market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Posa di piastrelle")])
 
-    static func job(capUSD: Double = 5, inputs: GenerationInputs = inputs, inputsFile: Data = inputsFile) -> Job {
+    static func job(
+        capUSD: Double = 5, inputs: GenerationInputs = inputs, inputsFile: Data = inputsFile, replace: Bool = false
+    ) -> Job {
         Job(
             inputs: inputs, inputsFile: inputsFile, norms: [list], config: config, key: key, capUSD: capUSD,
-            ledgerPath: "ledger.jsonl", outputFolder: "out", now: now)
+            ledgerPath: "ledger.jsonl", outputFolder: "out", now: now, replace: replace)
     }
 
     /// One band of the summary: one sentence with two wordings.
     static func band(_ band: String, id: String) -> String {
         """
         {"band": "\(band)", "sentences": [{"id": "\(id)", "forms": [{"neutral": "Posa piastrelle da {anni} anni."},
-          {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "written", "source": "pilot"}]}
+          {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "model", "source": "model"}]}
         """
     }
 
@@ -56,14 +59,14 @@ enum Fixture {
     /// `role` replaces the first role's wording; without `skills`, the key the form needs is left out.
     static func cv(role: String = #"{"neutral": "Posa di pavimenti in gres"}"#, skills: Bool = true) -> String {
         let skillsEntry = skills ? #""skills": [{"id": "k1", "forms": [{"neutral": "Taglio preciso delle piastrelle"}], "#
-            + #""requires": [], "origin": "written", "source": "pilot"}],"# : ""
+            + #""requires": [], "origin": "model", "source": "model"}],"# : ""
         return """
             {"schemaVersion": 1, "trade": "piastrellista", "market": "it-IT", "language": "it",
              "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []},
              "summary": [\(band("junior", id: "s1")), \(band("experienced", id: "s2")), \(band("senior", id: "s3"))],
-             "roles": [{"id": "r1", "forms": [\(role)], "requires": [], "origin": "written", "source": "pilot"},
+             "roles": [{"id": "r1", "forms": [\(role)], "requires": [], "origin": "model", "source": "model"},
                {"id": "r2", "forms": [{"masculine": "Posatore attento", "feminine": "Posatrice attenta"}], "requires": [],
-                "origin": "written", "source": "pilot"}],
+                "origin": "model", "source": "model"}],
              \(skillsEntry)
              "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
@@ -190,9 +193,13 @@ final class MemoryFiles: FileSystem {
         return data
     }
 
-    func readIfPresent(_ path: String) throws -> Data? {
-        log?.add("read \(path)")
-        return self[path]
+    func appendDeciding(to path: String, _ decide: (Data) throws -> Data?) throws {
+        try files.withLock { files in
+            log?.add("read \(path)")
+            guard let line = try decide(files[path] ?? Data()) else { return }
+            log?.add("append \(path)")
+            files[path, default: Data()].append(line)
+        }
     }
 
     func append(_ data: Data, to path: String) throws {

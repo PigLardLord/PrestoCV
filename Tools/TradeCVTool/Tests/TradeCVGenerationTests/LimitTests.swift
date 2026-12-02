@@ -269,7 +269,7 @@ struct LedgerTests {
         var statuses: [Int32] = []
 
         for _ in 1...5 {
-            statuses.append(await Generation.run(Fixture.job(capUSD: 0.3), model: model, files: files).status)
+            statuses.append(await Generation.run(Fixture.job(capUSD: 0.3, replace: true), model: model, files: files).status)
         }
         let spent = try? Ledger.spent(files["ledger.jsonl"] ?? Data())
 

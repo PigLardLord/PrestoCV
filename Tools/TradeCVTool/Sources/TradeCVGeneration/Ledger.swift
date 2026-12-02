@@ -45,8 +45,9 @@ public struct LedgerLine: Sendable, Equatable, Codable {
 
 /// The ledger is a file outside the repository with two JSON lines per call: its worst case, booked before the call is
 /// sent, and a correction to the cost of the reply's token counts, which is negative or 0 because the worst case is the
-/// most a call can cost. The cap covers every run that writes to the
-/// same ledger, so runs that share one go one after another: the file is not locked.
+/// most a call can cost. The cap covers every run that writes to the same ledger, and the file's edge enforces it: a run
+/// holds an exclusive lock on the ledger from reading the sum through booking the call, and every line is added at the
+/// end of the file, so that runs that share a ledger never pass the cap together nor overwrite each other's line.
 public enum Ledger {
     /// The line of a call, keys sorted, ending with a line break.
     public static func encoded(_ line: LedgerLine) -> Data {

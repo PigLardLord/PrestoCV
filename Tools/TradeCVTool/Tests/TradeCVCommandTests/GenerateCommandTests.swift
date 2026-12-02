@@ -23,7 +23,12 @@ final class EdgeFiles: FileSystem {
         return data
     }
 
-    func readIfPresent(_ path: String) throws -> Data? { self[path] }
+    func appendDeciding(to path: String, _ decide: (Data) throws -> Data?) throws {
+        try files.withLock { files in
+            guard let line = try decide(files[path] ?? Data()) else { return }
+            files[path, default: Data()].append(line)
+        }
+    }
 
     func exists(_ path: String) -> Bool { self[path] != nil }
 
@@ -139,6 +144,8 @@ struct GenerateUsageRow: Sendable, CustomTestStringConvertible {
         GenerateUsageRow(name: "an option given twice", arguments: GenerateFiles.arguments(["--out", "again"])),
         GenerateUsageRow(name: "the new-ledger flag given twice", arguments: GenerateFiles.arguments(["--new-ledger", "--new-ledger"])),
         GenerateUsageRow(name: "the new-ledger flag with a value", arguments: GenerateFiles.arguments(["--new-ledger", "yes"])),
+        GenerateUsageRow(name: "the replace flag given twice", arguments: GenerateFiles.arguments(["--replace", "--replace"])),
+        GenerateUsageRow(name: "the replace flag with a value", arguments: GenerateFiles.arguments(["--replace", "yes"])),
         GenerateUsageRow(name: "an unknown option", arguments: GenerateFiles.arguments(["--colour", "red"])),
         GenerateUsageRow(name: "two secrets bundles", arguments: GenerateFiles.arguments(["--secrets", "a.json", "b.json"])),
         GenerateUsageRow(
@@ -185,6 +192,28 @@ struct GenerateCommandTests {
         #expect(outcome.standardOutput.contains("piastrellista it-IT attempt 1/3"))
         #expect(files.paths.contains("ledger.jsonl"))
         #expect(String(decoding: written, as: UTF8.self).contains(#""promptVersion" : "\#(Prompt.version)""#))
+    }
+
+    @Test("a CV already written is refused unless --replace is given, and the usage documents the flag")
+    func replaceFlag() async {
+        let old = Data("a person's corrections".utf8)
+        var all = GenerateFiles.all()
+        all["out/piastrellista.it-IT.json"] = old
+        let files = EdgeFiles(all)
+        let model = FixedModel(GenerateFiles.passing)
+
+        let refused = await run(GenerateFiles.arguments(["--secrets", "secrets.json"]), files: files, model: model)
+        let kept = files["out/piastrellista.it-IT.json"] == old
+        let replaced = await run(
+            GenerateFiles.arguments(["--secrets", "secrets.json", "--replace"]), files: files, model: model)
+
+        #expect(refused.status == 1)
+        #expect(refused.standardError.contains("out/piastrellista.it-IT.json") && refused.standardError.contains("--replace"))
+        #expect(kept)
+        #expect(replaced.status == 0)
+        #expect(model.calls == 1)
+        #expect(files["out/piastrellista.it-IT.json"] != old)
+        #expect(TradeCVCommand.usage.contains("[--replace]"))
     }
 
     @Test("a ledger that does not exist is refused without --new-ledger, and nothing is sent or created")

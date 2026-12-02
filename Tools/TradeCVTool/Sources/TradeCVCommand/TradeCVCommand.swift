@@ -21,12 +21,13 @@ public enum TradeCVCommand {
         usage: trade-cv check <cv.json> [--norms <list.json>...]
                trade-cv fill <cv.json> --answers <answers.json> --seed <id> [--norms <list.json>...]
                trade-cv generate --inputs <inputs.json> --config <config.json> --ledger <ledger.jsonl>
-                 --cap-usd <amount> --out <dir> [--secrets <secrets.json>] [--new-ledger]
+                 --cap-usd <amount> --out <dir> [--secrets <secrets.json>] [--new-ledger] [--replace]
         fill checks the CV first and refuses it when the check finds an error.
         generate asks the config's model for the trade's whole CV in at most 3 calls, and makes no call whose worst
         case would take the ledger's sum over the cap. The key comes from a secrets bundle kept outside the
         repository: --secrets, or the file TRADE_CV_SECRETS names. --ledger names a ledger that exists;
-        --new-ledger makes a new empty one and refuses a file that exists.
+        --new-ledger makes a new empty one and refuses a file that exists. A CV that passes is never written over
+        a CV already in --out, which may hold corrections: the run refuses before its first call, unless --replace.
         A word that starts with -- is an option name, never a value. The seed is not empty.
 
         """

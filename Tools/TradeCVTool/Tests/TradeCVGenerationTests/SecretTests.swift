@@ -80,6 +80,20 @@ struct SecretTests {
         #expect(!showsTheValue)
     }
 
+    @Test("a key with a space, which would end the key in the header, is refused without showing it")
+    func spaceInTheValue() {
+        let value = ["fake", "kx9 q7z"].joined(separator: "-")
+        let bundle = Fixture.json(["model-provider-key": value])
+
+        let error = #expect(throws: GenerationError.self) { try SecretBundle.resolve(reference, in: bundle) }
+        let message = error?.message ?? ""
+        let namesTheName = message.contains("secret://model-provider-key")
+        let showsTheValue = message.contains("kx9") || message.contains("q7z")
+
+        #expect(namesTheName)
+        #expect(!showsTheValue)
+    }
+
     @Test("a key prints as a mask, never as its value")
     func keyPrintsMasked() {
         let shown = "\(Fixture.key)" + String(reflecting: Fixture.key)
@@ -124,6 +138,22 @@ struct ConfigRow: Sendable, CustomTestStringConvertible {
         ConfigRow(name: "a model left out", file: configFile(["model": nil]), start: "model: "),
         ConfigRow(name: "an empty model", file: configFile(["model": #""""#]), start: "model: "),
         ConfigRow(name: "a key the config does not have", file: configFile(["colour": #""red""#]), start: "colour: "),
+        ConfigRow(
+            name: "an endpoint with a user and a password",
+            file: configFile(["endpoint": #""https://user:word@example.invalid/v1""#]), start: "endpoint: "),
+        ConfigRow(
+            name: "a price above a million", file: configFile(["inputPricePerMillionTokensUSD": "1000001"]),
+            start: "inputPricePerMillionTokensUSD: "),
+        ConfigRow(
+            name: "a negative price", file: configFile(["outputPricePerMillionTokensUSD": "-1"]),
+            start: "outputPricePerMillionTokensUSD: "),
+        ConfigRow(name: "a control character in the model", file: configFile(["model": #""bad\u0007name""#]), start: "model: "),
+        ConfigRow(name: "a line break in the model", file: configFile(["model": #""bad\nname""#]), start: "model: "),
+        ConfigRow(
+            name: "a reference name with a space", file: configFile(["key": #""secret://bad name""#]), start: "key: "),
+        ConfigRow(
+            name: "a reference name of 65 characters",
+            file: configFile(["key": #""secret://\#(String(repeating: "a", count: 65))""#]), start: "key: "),
         ConfigRow(name: "a reference with no name", file: configFile(["key": #""secret://""#]), start: "key: "),
         ConfigRow(name: "a file that is not a JSON object", file: Data("[]".utf8), start: "the config is not a JSON object"),
     ]

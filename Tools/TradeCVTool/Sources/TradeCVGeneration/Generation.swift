@@ -17,10 +17,12 @@ public struct Job: Sendable {
     public let ledgerPath: String
     public let outputFolder: String
     public let now: Date
+    /// `--replace`: a CV that passes may be written over the file of an earlier one.
+    public let replace: Bool
 
     public init(
         inputs: GenerationInputs, inputsFile: Data, norms: [NormList], config: ModelConfig, key: APIKey, capUSD: Double,
-        ledgerPath: String, outputFolder: String, now: Date
+        ledgerPath: String, outputFolder: String, now: Date, replace: Bool = false
     ) {
         self.inputs = inputs
         self.inputsFile = inputsFile
@@ -31,6 +33,7 @@ public struct Job: Sendable {
         self.ledgerPath = ledgerPath
         self.outputFolder = outputFolder
         self.now = now
+        self.replace = replace
     }
 }
 
@@ -79,6 +82,9 @@ private struct Run {
     private var heading: String { "\(job.inputs.trade) \(job.inputs.market.rawValue)" }
 
     mutating func attempts(model: any ModelPort) async -> GenerationReport {
+        if let refusal = existingCV() {
+            return stop(refusal, settingAside: nil)
+        }
         do {
             try files.prepareAppend(job.ledgerPath)
         } catch {
@@ -96,21 +102,10 @@ private struct Run {
                     "attempt \(attempt): the request holds about \(estimate) tokens, over the limit of \(limit); "
                         + "nothing was sent", settingAside: retry)
             }
-            let spent: Double
-            switch ledgerSum() {
-            case .success(let sum): spent = sum
-            case .failure(let error): return stop(error.message, settingAside: retry)
-            }
-            let worstCase = job.config.prices.worstCase(requestBytes: body.count, outputLimit: Limits.generationOutputTokens)
-            guard spent + worstCase <= job.capUSD else {
-                return stop(
-                    "attempt \(attempt): the worst case of the call would pass the cap: spent \(usd(spent)) USD, worst "
-                        + "case \(usd(worstCase)) USD, cap \(usd(job.capUSD)) USD; nothing was sent", settingAside: retry)
-            }
-            let booking = Call(
-                attempt: attempt, spent: spent, worstCase: worstCase, requestBytes: body.count)
-            if let refusal = book(booking) {
-                return stop(refusal, settingAside: retry)
+            let booking: Call
+            switch reserve(attempt: attempt, requestBytes: body.count) {
+            case .booked(let call): booking = call
+            case .refused(let refusal): return stop(refusal, settingAside: retry)
             }
             let answer: Result<HTTPReply, TransportFailure>
             do {
@@ -166,20 +161,6 @@ private struct Run {
         let requestBytes: Int
     }
 
-    private func ledgerSum() -> Result<Double, GenerationError> {
-        let contents: Data
-        do {
-            contents = try files.readIfPresent(job.ledgerPath) ?? Data()
-        } catch {
-            return .failure(GenerationError(message: "\(job.ledgerPath): the ledger cannot be read: \(error)"))
-        }
-        do throws(GenerationError) {
-            return .success(try Ledger.spent(contents))
-        } catch {
-            return .failure(GenerationError(message: "\(job.ledgerPath): \(error.message)"))
-        }
-    }
-
     private func line(
         _ call: Call, kind: LedgerLine.Kind, inputTokens: Int, outputTokens: Int, cost: Double, noCounts: Bool
     ) -> LedgerLine {
@@ -189,18 +170,43 @@ private struct Run {
             costUSD: cost, worstCaseRecorded: noCounts, kind: kind)
     }
 
-    /// Books the call's worst case in the ledger before the call is sent. Returns the refusal when the line cannot be
-    /// written: then nothing is sent.
-    private func book(_ call: Call) -> String? {
-        let booked = line(
-            call, kind: .worstCase, inputTokens: call.requestBytes, outputTokens: Limits.generationOutputTokens,
-            cost: call.worstCase, noCounts: false)
+    private enum Reservation {
+        case booked(Call)
+        case refused(String)
+    }
+
+    /// Reads the ledger's sum, checks the cap and books the call's worst case, all under one exclusive lock on the
+    /// ledger: a second run on the same ledger waits, then reads a sum that holds this call. Nothing is booked, and so
+    /// nothing may be sent, when the answer is a refusal.
+    private func reserve(attempt: Int, requestBytes: Int) -> Reservation {
+        let worstCase = job.config.prices.worstCase(requestBytes: requestBytes, outputLimit: Limits.generationOutputTokens)
+        var outcome: Reservation?
         do {
-            try files.append(Ledger.encoded(booked), to: job.ledgerPath)
+            try files.appendDeciding(to: job.ledgerPath) { contents in
+                let spent: Double
+                do throws(GenerationError) {
+                    spent = try Ledger.spent(contents)
+                } catch {
+                    outcome = .refused("\(job.ledgerPath): \(error.message)")
+                    return nil
+                }
+                guard spent + worstCase <= job.capUSD else {
+                    outcome = .refused(
+                        "attempt \(attempt): the worst case of the call would pass the cap: spent \(usd(spent)) USD, worst "
+                            + "case \(usd(worstCase)) USD, cap \(usd(job.capUSD)) USD; nothing was sent")
+                    return nil
+                }
+                let call = Call(attempt: attempt, spent: spent, worstCase: worstCase, requestBytes: requestBytes)
+                outcome = .booked(call)
+                return Ledger.encoded(line(
+                    call, kind: .worstCase, inputTokens: requestBytes, outputTokens: Limits.generationOutputTokens,
+                    cost: worstCase, noCounts: false))
+            }
         } catch {
-            return "\(job.ledgerPath): the line of attempt \(call.attempt) cannot be written; nothing was sent: \(error)"
+            return .refused(
+                "\(job.ledgerPath): the line of attempt \(attempt) cannot be read or written; nothing was sent: \(error)")
         }
-        return nil
+        return outcome ?? .refused("\(job.ledgerPath): the line of attempt \(attempt) was not booked; nothing was sent")
     }
 
     /// Corrects the booked worst case to the cost of the provider's counts, or by 0 when the answer gives none, and
@@ -258,17 +264,32 @@ private struct Run {
         if cv.market != job.inputs.market {
             faults.append("market: write the market of the material, \(job.inputs.market.rawValue)")
         }
+        faults += LineSources.faults(of: cv, occupations: job.inputs.occupations)
         let found = TradeCVs.faults(of: cv, norms: job.norms)
         let shown = { (fault: Fault) in "\(fault.place) \(fault.kind.rawValue): \(fault.reason)" }
         faults += found.filter { !$0.isWarning }.map(shown)
-        guard faults.isEmpty else { return .refused(faults: faults) }
-        return .passed(cv: data, warnings: found.filter(\.isWarning).map(shown))
+        // A reason quotes the model's own text: nothing of it reaches the terminal, a file or the next request raw.
+        let clean = { (text: String) in ChatExchange.printable(text, hiding: job.key) }
+        guard faults.isEmpty else { return .refused(faults: faults.map(clean)) }
+        return .passed(cv: data, warnings: found.filter(\.isWarning).map(shown).map(clean))
     }
 
     // MARK: The end of a run
 
+    /// A CV already written where this one would go: it may hold a person's corrections, so it is never written over
+    /// unless the run was given `--replace`. Checked before the first call, so that nothing is spent for a CV that
+    /// could not be written, and again before the write.
+    private func existingCV() -> String? {
+        let path = file(name + ".json")
+        guard !job.replace, files.exists(path) else { return nil }
+        return "\(path): a CV is already there, and it may hold corrections; nothing was written: give --replace to write over it"
+    }
+
     private mutating func pass(_ cv: Data, warnings: [String]) -> GenerationReport {
         let path = file(name + ".json")
+        if let refusal = existingCV() {
+            return stop(refusal, settingAside: nil)
+        }
         do {
             try files.write(cv, to: path)
         } catch {

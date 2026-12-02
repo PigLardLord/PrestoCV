@@ -11,13 +11,18 @@ public struct GenerationInputs: Sendable, Equatable {
     public let market: Market
     /// Relative to the inputs file. The check reads them; the model never sees them.
     public let normListPaths: [String]
+    /// The occupations of the material, which a line's source must name when its origin is a source.
+    public let occupations: [Occupation]
     /// What the model is given: the inputs without the paths, as compact JSON with sorted keys.
     public let material: String
 
-    public init(trade: String, market: Market, normListPaths: [String], material: String) {
+    public init(
+        trade: String, market: Market, normListPaths: [String], occupations: [Occupation] = [], material: String
+    ) {
         self.trade = trade
         self.market = market
         self.normListPaths = normListPaths
+        self.occupations = occupations
         self.material = material
     }
 
@@ -38,13 +43,13 @@ public struct GenerationInputs: Sendable, Equatable {
             let markets = Market.allCases.map(\.rawValue).joined(separator: ", ")
             throw GenerationError(message: "market: give one of \(markets)")
         }
-        try checkOccupations(object["occupations"])
+        let occupations = try checkOccupations(object["occupations"])
         try checkNorms(object["norms"])
         try checkVocabulary(object["vocabulary"])
         let paths = try texts(object["normLists"], field: "normLists")
         object["normLists"] = nil
         return GenerationInputs(
-            trade: trade, market: market, normListPaths: paths,
+            trade: trade, market: market, normListPaths: paths, occupations: occupations,
             material: String(decoding: JSONValue.object(object).encoded(), as: UTF8.self))
     }
 
@@ -57,10 +62,11 @@ public struct GenerationInputs: Sendable, Equatable {
     }
 
     /// Each occupation names its source and its URI there; its other fields go to the model as they are.
-    private static func checkOccupations(_ value: JSONValue?) throws(GenerationError) {
+    private static func checkOccupations(_ value: JSONValue?) throws(GenerationError) -> [Occupation] {
         guard let occupations = value?.array, !occupations.isEmpty else {
             throw GenerationError(message: "occupations: give at least one occupation of the open sources")
         }
+        var checked: [Occupation] = []
         for (index, occupation) in occupations.enumerated() {
             let place = "occupations[\(index)]"
             guard let fields = occupation.object else {
@@ -72,7 +78,9 @@ public struct GenerationInputs: Sendable, Equatable {
             guard let uri = fields["uri"]?.string, !uri.isEmpty else {
                 throw GenerationError(message: "\(place).uri: give the occupation's URI in its source")
             }
+            checked.append(Occupation(source: source, uri: uri))
         }
+        return checked
     }
 
     /// Each norm is a line of one of the market's lists: the list, the id and the title, as the check compares them.
