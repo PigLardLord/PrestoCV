@@ -41,6 +41,7 @@ The code is being rebuilt on a target architecture that is enforced mechanically
 | `DiagnosticTrace/` | The trace of a test build (ADR 0032): each step of the AI draft and the import, with its text, kept on the device in TestFlight and Debug builds only, and shared by the person; `docs/logging.md` says where it is and how to read it. |
 | `CVPDFExporter/Docs/` | The document markup contract that designs follow, which the exporter's tests hold the code to. |
 | `Tools/ArchitectureCheck/`, `.githooks/` | The checker that enforces the rules, and the checks that run before each commit: the architecture check and the secret scan. |
+| `Tools/Gitleaks/`, `.githooks/pre-push.d/` | The push scan (ADR 0042): the pinned gitleaks, its installer, its rules, the script that scans the commits of a push or the whole history, and its self-test; the hook runs it before each push, the CI job `secrets` over the whole history. |
 | `Tools/SourceChecks/` | The checks of source text: the string catalog, the rules the app's views follow, how the tests render views off screen, release hygiene, the deployment targets, the secret scan of each commit and of every tracked file, and the documents (they are in English, this table matches the repository, and the open-source files are there and linked). They read the repository, so they run with `swift test`, not in the test plans. |
 | `Tools/Localization/` | `l10n_manager.py`, which adds, reads, lists, checks and updates the texts of the string catalog. Run it from the repository root. |
 | `ci_scripts/`, `TestPlans/`, `docs/release/`, `docs/ci.md` | The releases and the Apple checks: the build scripts that Xcode Cloud and the pull request check run, the test plans, the settings of the workflows and of the check, and the App Store listing in every language with the notes for App Review (`docs/release/store-listing.md`, checked by `Tools/SourceChecks`). |
@@ -59,7 +60,7 @@ xcodebuild test -project PrestoCV.xcodeproj -scheme PrestoCV -destination 'platf
 ```
 
 - **Test plans:** `PrestoCV`, the default, runs every test, the app's UI tests (`PrestoCVNextUITests`) among them. `CI` leaves the UI tests out, as they take most of an hour.
-- **On Linux:** the packages hold only their new targets, as the legacy ones are declared only on Apple hosts ([ADR 0012](docs/architecture/adr/0012-legacy-targets-during-migration.md)). `Tools/check-linux.sh origin/main` runs what the Linux CI job runs.
+- **On Linux:** the packages hold only their new targets, as the legacy ones are declared only on Apple hosts ([ADR 0012](docs/architecture/adr/0012-legacy-targets-during-migration.md)). `Tools/check-linux.sh origin/main` runs what the Linux CI job runs, with the gitleaks self-test and history scan (`PRESTOCV_SECRET_SCAN_JOB=separate` leaves them to the job `secrets`).
 - **Before a pull request:** [CONTRIBUTING.md](CONTRIBUTING.md#building-and-testing) lists every command, the package tests, the architecture check and the source checks among them.
 
 ## Development data

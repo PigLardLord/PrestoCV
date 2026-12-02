@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Secret scan of the commits a push would send, with gitleaks (ADR 0042). It gets git's pre-push arguments and standard
+# input. Branches older than the scan skip it; a scan script that exists but cannot run fails, because a check that cannot
+# run must not pass in silence.
+SCAN="$(git rev-parse --show-toplevel)/Tools/Gitleaks/scan.sh"
+if [ ! -e "$SCAN" ]; then echo "gitleaks scan: not on this branch yet, skipped" >&2; exit 0; fi
+if [ ! -x "$SCAN" ]; then echo "gitleaks scan: $SCAN is not executable, so it did NOT run. chmod +x it." >&2; exit 1; fi
+exec "$SCAN" --push "${1:-}"
