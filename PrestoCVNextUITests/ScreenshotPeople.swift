@@ -40,15 +40,13 @@ extension ScreenshotLanguage {
                     role: "Project Manager", company: "Ridgeline Freight", location: "Denver, CO", period: .since(2019),
                     description: "Lead warehouse automation projects across three distribution centers.\n"
                         + "• Manage a team of 6 coordinators and analysts\n"
-                        + "• Launched a new sorting line two weeks ahead of schedule\n"
                         + "• Cut picking errors by 30% with a barcode scanning process"
                 ),
                 .init(
                     role: "Project Coordinator", company: "Hartwell Builders", location: "Boulder, CO",
                     period: .from(2015, to: 2019),
                     description: "Coordinated schedules, budgets and subcontractors for commercial buildings.\n"
-                        + "• Kept 12 projects within budget\n"
-                        + "• Introduced a shared planning board for site teams"
+                        + "• Kept 12 projects within budget"
                 ),
             ],
             education: [
@@ -86,8 +84,8 @@ extension ScreenshotLanguage {
                 fullName: "Lena Hoffmann", professionalTitle: "Pflegefachfrau", email: "lena.hoffmann@example.com",
                 phone: "040 66969 142", location: "Hamburg", website: "https://example.com/lena-hoffmann",
                 summary: "Pflegefachfrau mit zehn Jahren Berufserfahrung in der Inneren Medizin "
-                    + "und der Intensivpflege. Ich arbeite ruhig und sorgfältig, auch wenn es auf der Station "
-                    + "hektisch wird, und leite neue Kolleginnen und Kollegen gern an."
+                    + "und der Intensivpflege. Ich arbeite ruhig und sorgfältig, auch unter Zeitdruck, "
+                    + "und leite neue Kolleginnen und Kollegen an."
             ),
             experiences: [
                 .init(

@@ -120,10 +120,12 @@ PY
         [ -n "$language" ] || { echo "fake xcodebuild: no test of a language was named" >&2; exit 4; }
         while [ $# -gt 0 ]; do [ "$1" != -resultBundlePath ] || { mkdir -p "$2"; echo "$language" > "$2/language"; }; shift; done
         echo $$ > "${FAKE_CHILD_PID:-/dev/null}"
-        # A signal reaches the script while the test runs: the test goes on for 5 s unless the script stops it. The test
-        # misses the first TERM to its group, as a process does that forks at that very moment (it did on a Mac), so
-        # that the script has to ask again
-        [ "${FAKE_SIGNAL:-}" != term ] || { trap 'trap - TERM' TERM; kill -TERM "$PPID"; sleep 5; sleep 5; }
+        # A signal reaches the script while the test runs: the test goes on for 5 s unless the script stops it, and a test
+        # that reaches its end writes FAKE_ENDED. The test misses the first TERM to its group, as a process does that forks
+        # at that very moment (it did on a Mac), so that the script has to ask again
+        [ "${FAKE_SIGNAL:-}" != term ] || {
+            trap 'trap - TERM' TERM; kill -TERM "$PPID"; sleep 5; sleep 5; echo ended > "${FAKE_ENDED:-/dev/null}"
+        }
         # A test that is still running when the script is killed
         [ "${FAKE_HANG:-}" != 1 ] || { echo started > "$FAKE_READY"; read -t 60 <> "$FAKE_BLOCK"; }
         # The same, in the test of one language (FAKE_HANG_ON=de): the tests of the languages before it have ended
@@ -147,14 +149,12 @@ write_devices() {
     printf '{"devices":{"runtime-27":[{"name":"PrestoCV store iphone","udid":"OWN-UDID"},{"name":"PrestoCV store ipad","udid":"OWN-IPAD-UDID"},{"name":"MyTests iphone","udid":"THEIR-UDID"}]}}' > "$DEVICES"
 }
 
-# run <environment assignments>... -- <arguments of the script>...; sets OUT, RC and TOOK (seconds), and LOG holds the calls to xcrun
+# run <environment assignments>... -- <arguments of the script>...; sets OUT and RC, and LOG holds the calls to xcrun
 run() {
     local env=()
     while [ "$1" != -- ]; do env+=("$1"); shift; done; shift
     : > "$LOG"; : > "$XB_LOG"; : > "$COMPOSED"; write_devices
-    local began=$SECONDS
     OUT="$(env ${env[@]+"${env[@]}"} "$SCRIPT" --output "$OUT_DIR" --devices iphone --languages en "$@" 2>&1 < /dev/null)"; RC=$?
-    TOOK=$((SECONDS - began))
 }
 
 # expect <name> <description of what failed> <test command...>
@@ -256,13 +256,14 @@ expect "  puts the simulator back" "the last calls are not the clearing of the s
 expect "  leaves no lock" "$LOCK is left" no_lock
 
 # 6. A signal (the fake test run terminates the script, as an interrupted run would be) does the same, and stops the test
-#    that is running at once: the fake test goes on for 5 s, and a script that waits for it to end has not stopped it
-rm -f "$T/child.pid"
-run FAKE_SIGNAL=term FAKE_CHILD_PID="$T/child.pid" -- --simulator-prefix "PrestoCV store"
+#    that is running at once: the fake test goes on for 5 s, and a script that waits for it to end has not stopped it. The
+#    test's own end marker says whether it ended before the script did: a time limit on the whole run fails on a busy host
+rm -f "$T/child.pid" "$T/test.ended"
+run FAKE_SIGNAL=term FAKE_CHILD_PID="$T/child.pid" FAKE_ENDED="$T/test.ended" -- --simulator-prefix "PrestoCV store"
 expect "a signal during the test run" "exit $RC, want 143" [ "$RC" = 143 ]
 expect "  puts the simulator back" "the last calls are not the clearing of the status bar and the shutdown" put_back OWN-UDID
 expect "  leaves no lock" "$LOCK is left" no_lock
-expect "  does not wait for the test to end" "the run took $TOOK s, and the test takes 5" [ "$TOOK" -lt 4 ]
+expect "  does not wait for the test to end" "the test ran to its end before the script ended" [ ! -e "$T/test.ended" ]
 expect "  stops the test" "the test $(cat "$T/child.pid" 2>/dev/null) is still running" gone "$T/child.pid"
 
 # 7. The arguments are checked first: before the lock is taken, and before any simulator is touched
