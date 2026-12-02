@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the checks of the Linux CI job, the same way, on a computer or in CI (ADR 0026):
 # the toolchain against .swift-version, the architecture check (against the base's baseline when a ref is given,
-# ADR 0006), its self-test, the source checks (which also compare the store listing's pending locales with the base's), and the build and tests of the new targets (ADR 0012).
+# ADR 0006), its self-test, the secret scan of the whole history with gitleaks and its self-test (ADR 0042; skipped when
+# PRESTOCV_SECRET_SCAN_JOB=separate, which the CI container sets because it cannot download gitleaks and a job of its own runs the scan), the source checks (which also compare the store listing's pending locales with the base's), and the build and tests of the new targets (ADR 0012).
 # Usage: Tools/check-linux.sh [<base ref>], e.g. Tools/check-linux.sh origin/main
 # On a Mac, ci_scripts/ci_post_xcodebuild.sh runs these checks and the Apple ones.
 set -uo pipefail
@@ -62,6 +63,11 @@ step() {
 
 step Tools/ArchitectureCheck/check.sh "${against[@]}"
 step Tools/ArchitectureCheck/selftest.sh
+if [ "${PRESTOCV_SECRET_SCAN_JOB:-}" = separate ]; then
+  echo "check-linux: skipping Tools/Gitleaks/check.sh: PRESTOCV_SECRET_SCAN_JOB=separate, the job 'secrets' runs it"
+else
+  step Tools/Gitleaks/check.sh
+fi
 step swift test --package-path Tools/SourceChecks
 step swift build --package-path CVGeneratorAI
 for package in DiagnosticLogging DiagnosticTrace PrestoCVCore CVPDFExporter PrestoCVApp; do

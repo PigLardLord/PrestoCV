@@ -39,7 +39,7 @@ Tools/check-linux.sh origin/main
 
 - **The `PrestoCV` scheme** builds the app, for iOS and macOS, and has two test plans. `PrestoCV`, the default, runs every test: the app's unit tests, `PrestoCVNextTests`, hosted in the app, the exporter package's simulator tests, and `PrestoCVNextUITests`, the app's UI tests. `CI` leaves out `PrestoCVNextUITests`, which take most of an hour; the pull request check runs them in a step of their own.
 - **`swift test --package-path`** tests a package in isolation. On Linux, run it for `DiagnosticLogging`, `DiagnosticTrace`, `PrestoCVCore`, `CVPDFExporter` and `Tools/SourceChecks`, and build `CVGeneratorAI` and `PrestoCVApp`: only the new targets exist there. `CVPDFExporterExamples`, the demos and the template viewer, builds on macOS only.
-- **`Tools/check-linux.sh`** runs, on Linux, the Linux CI job's steps with the same script: the Swift against `.swift-version` (`Tools/check-toolchain.sh`, which the Mac check and Xcode Cloud run too), the architecture check against the baseline of the base ref you give, which may only shrink, its self-test, the source checks, and the build and tests of the new targets. It names each failed step and ends with a count.
+- **`Tools/check-linux.sh`** runs, on Linux, the Linux CI job's steps with the same script: the Swift against `.swift-version` (`Tools/check-toolchain.sh`, which the Mac check and Xcode Cloud run too), the architecture check against the baseline of the base ref you give, which may only shrink, its self-test, the self-test of the push scan and its scan of the whole history with gitleaks (`Tools/Gitleaks/check.sh`, [ADR 0042](docs/architecture/adr/0042-scan-each-push-with-gitleaks.md); skipped when `PRESTOCV_SECRET_SCAN_JOB=separate`, which the CI container sets because a job of its own runs it), the source checks, and the build and tests of the new targets. It names each failed step and ends with a count.
 - **`Tools/SourceChecks`** reads the repository, so it runs with `swift test`, not in the test plans. Besides the string catalog and the rules the views follow, it checks the documents: every tracked Markdown file is in English, the paths in the README's table exist and every top-level folder is in it, and the open-source files are there and linked. It also checks that no tracked file holds a secret, and that `.gitignore` ignores the secret files ([ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md)).
 - **A change to navigation or to the exporter's integration** also runs the simulator tests, not only the package tests.
 
@@ -63,6 +63,32 @@ EOF
 - **An existing pre-commit hook** is left alone, and the shell says that it cannot overwrite it: add the loop to that hook instead.
 - **Linked worktrees** share the hook of their clone, and each runs the checks of its own branch.
 - **Without the hook,** run `Tools/SourceChecks/pre-commit.sh` after `git add`: it scans what is staged. The pull request check scans every file anyway.
+
+### Checks before each push
+
+The checks in `.githooks/pre-push.d` run before each push made with `git push`. Today there is one, the push scan: [gitleaks](https://github.com/gitleaks/gitleaks), which knows the token shapes of many more providers than the commit scan does ([ADR 0042](docs/architecture/adr/0042-scan-each-push-with-gitleaks.md)). It reads every commit the push would send, so a commit made without the commit hook (a rebase, a cherry-pick, a merge) is checked too, before it leaves the machine. A push that would send a secret is refused; the message names the file, the line and the kind of secret, never the value. To have git run the checks, once per clone, from the repository root:
+
+```bash
+hook="$(git rev-parse --git-path hooks)/pre-push"
+(set -C; cat > "$hook") <<'EOF' && chmod +x "$hook"
+#!/usr/bin/env bash
+# Runs each check in .githooks/pre-push.d; one that fails, or cannot run, stops the push.
+# Git gives the hook the remote's name and URL, and the refs to push on standard input: read it once, give it to each check.
+input="$(cat)"
+for check in "$(git rev-parse --show-toplevel)"/.githooks/pre-push.d/*; do
+  [ -f "$check" ] || continue
+  [ -x "$check" ] || { echo "$check is not executable: it did NOT run" >&2; exit 1; }
+  printf '%s\n' "$input" | "$check" "$@" || exit
+done
+EOF
+```
+
+- **gitleaks is missing, or is not version 8.30.1:** the push is refused, never let through, and the message says so. Install the pinned version, which `Tools/Gitleaks/install.sh` downloads and checks against the SHA-256 in `Tools/Gitleaks/pins`: `Tools/Gitleaks/install.sh "$HOME/.local/bin"`, with that folder on the `PATH`. Or set `PRESTOCV_GITLEAKS` to the program.
+- **An existing pre-push hook** is left alone, and the shell says that it cannot overwrite it: add the loop to that hook instead.
+- **Without the hook,** or to scan what a branch already holds, run `Tools/Gitleaks/scan.sh --history` from the repository root: it scans every commit with the rules the push uses. The pull request check runs the same scan over the whole history.
+- **Messages are not scanned:** gitleaks reads the changes of files only, so a secret written in a commit message or a tag message is not found. Keep secrets out of messages; scanning messages is a later step.
+- **A finding is not hidden in the repository:** a `.gitleaksignore` file is refused, and a `gitleaks:allow` comment does not count. A secret that was pushed is revoked first, as in [ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md).
+- **Linked worktrees** share the hook of their clone, and each runs the checks of its own branch.
 
 ## Architecture rules and the checker
 
