@@ -93,7 +93,7 @@ extension AboveTheKeyboardTests {
 
             let activated = try await done(under: host.view).accessibilityActivate()
             KeyboardNotices.post(UIResponder.keyboardWillHideNotification, in: window)
-            try await watch { details.spoken.isEmpty }
+            await settle(host)
             #expect(activated && details.keyboardPutAway == 1, "VoiceOver's double tap on Done takes the keyboard away")
             #expect(details.spoken.isEmpty, "While the keyboard goes down, VoiceOver stays: \(details.spoken)")
 
@@ -133,7 +133,8 @@ extension AboveTheKeyboardTests {
             KeyboardNotices.post(UIResponder.keyboardWillShowNotification, in: window)
             _ = try await done(under: host.view).accessibilityActivate()
             KeyboardNotices.post(UIResponder.keyboardWillHideNotification, in: window)
-            try await watch { details.spoken.isEmpty }
+            await settle(host)
+            #expect(details.spoken.isEmpty, "While the bar rides down, VoiceOver stays: \(details.spoken)")
 
             let again = try await done(under: host.view).accessibilityActivate()
             KeyboardNotices.post(UIResponder.keyboardDidHideNotification, in: window)
@@ -188,11 +189,13 @@ extension AboveTheKeyboardTests {
             }
         }
 
-        /// Watches for one second that `holds` stays true.
-        private func watch(while holds: () -> Bool) async throws {
-            for _ in 0..<40 {
-                guard holds() else { return }
-                try await Task.sleep(for: .milliseconds(25))
+        /// Lets SwiftUI run the updates the notice just posted asks for, and the work it queued: the view lays out, so
+        /// its changes reach the modifiers' `onChange`, then the main queue runs once. No time is waited.
+        private func settle(_ host: UIHostingController<ViewWithDone>) async {
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            await withCheckedContinuation { done in
+                DispatchQueue.main.async { done.resume() }
             }
         }
     }

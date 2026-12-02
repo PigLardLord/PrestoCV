@@ -40,7 +40,8 @@ struct DoneFields<Field: Hashable>: DoneFocus {
 }
 
 /// Where VoiceOver goes once Done has put the keyboard away, as `FocusAfterDone` answers: the view keeps it in its
-/// state and gives it to `doneAboveTheKeyboard` (#608).
+/// state and gives it to `doneAboveTheKeyboard` (#608). The alias lets the tests name it without importing
+/// `PrestoCVPresentation`, which R1 keeps out of the test target.
 typealias AfterDone<Field: Hashable> = FocusAfterDone<Field>
 
 /// A field of one of two kinds, such as the editor's details and its rows' fields.
