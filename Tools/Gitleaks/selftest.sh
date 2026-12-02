@@ -50,6 +50,7 @@ condition_holds() {
     iout~*) contains "$install_out" "${1#iout~}" ;;
     log~*) contains "$log" "${1#log~}" ;;
     nosecret) leaks_nothing ;;
+    remote-lacks:*) ! git -C "$tmp/pushed-remote.git" rev-parse --verify -q "${1#remote-lacks:}" > /dev/null ;;
     remote-at:*) [ "$(remote_head)" = "${1#remote-at:}" ] ;;
     target-untouched) [ "$(cat "$tmp/link-target")" = untouched ] ;;
     fakeenv-empty) [ ! -s "$tmp/fake.log.env" ] ;;
@@ -160,7 +161,7 @@ check "a clean last line without a line break goes through" rc=0 out=
 EOL='\n'
 
 # A secret that only a merge commit adds (an evil merge, or the resolution of a conflict): git log shows no diff for a merge
-# unless told to, so it is read with -m.
+# unless told to, so it is read with --diff-merges=separate.
 mrg="$tmp/mrg"
 new_repo "$mrg"
 git init -q --bare "$tmp/mrg-remote.git" && git -C "$mrg" remote add origin "$tmp/mrg-remote.git"
@@ -192,6 +193,78 @@ git -C "$cnf" merge --no-edit side > /dev/null 2>&1
 secret_line > "$cnf/shared.txt" && git -C "$cnf" add shared.txt && git -C "$cnf" commit -q --no-edit
 run_scan "$cnf" "" --history
 check "--history finds a secret that only the resolution of a conflict holds" rc=1 "out~shared.txt:1 aws-access-token $(head_of "$cnf")" nosecret
+
+# --- Local git settings must not change what the scan sees: it sets its own git log options
+# A repository whose root commit holds the secret, and a clean commit after it.
+set_up="$tmp/settings"
+new_repo "$set_up"
+commit_file "$set_up" config.txt "$(secret_line)" "adds a key"
+commit_file "$set_up" readme.txt "hello" "clean"
+settings_head="$(head_of "$set_up")"
+root_commit="$(git -C "$set_up" rev-list --max-parents=0 HEAD)"
+settings_hit() { echo "out~config.txt:1 aws-access-token $root_commit"; }
+
+for key in color.ui color.diff; do
+  git -C "$set_up" config "$key" always
+  run_scan "$set_up" "" --history
+  check "$key=always does not blind the scan" rc=1 "$(settings_hit)" nosecret
+  git -C "$set_up" config --unset "$key"
+done
+ENVV=(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=color.diff GIT_CONFIG_VALUE_0=always)
+run_scan "$set_up" "" --history
+check "color.diff=always given through GIT_CONFIG_COUNT (git -c) does not blind the scan" rc=1 "$(settings_hit)" nosecret
+ENVV=()
+
+git -C "$set_up" config log.showRoot false
+run_scan "$set_up" "" --history
+check "log.showRoot=false does not hide the root commit from --history" rc=1 "$(settings_hit)" nosecret
+run_scan "$set_up" "refs/heads/main $settings_head refs/heads/main $ZERO" --push origin
+check "log.showRoot=false does not hide the root commit from the push of a new branch" rc=1 "$(settings_hit)" nosecret
+git -C "$set_up" config --unset log.showRoot
+
+for mode in cc combined off; do
+  git -C "$mrg" config log.diffMerges "$mode"
+  run_scan "$mrg" "" --history
+  check "log.diffMerges=$mode does not hide what a merge commit adds" rc=1 "out~merged.txt:1 aws-access-token $m1" nosecret
+done
+git -C "$mrg" config --unset log.diffMerges
+
+attr="$tmp/attr"
+new_repo "$attr"
+printf '* -diff\n' > "$attr/.gitattributes"
+commit_file "$attr" config.txt "$(secret_line)" "adds a key under a -diff attribute"
+run_scan "$attr" "" --history
+check "a '* -diff' line in .gitattributes does not hide a file" rc=1 "out~config.txt:1 aws-access-token" nosecret
+infoattr="$tmp/infoattr"
+new_repo "$infoattr"
+mkdir -p "$infoattr/.git/info"
+printf '*.pbxproj binary\n' > "$infoattr/.git/info/attributes"
+commit_file "$infoattr" project.pbxproj "$(secret_line)" "adds a key to a project file"
+run_scan "$infoattr" "" --history
+check "a '*.pbxproj binary' line in .git/info/attributes does not hide a file" rc=1 "out~project.pbxproj:1 aws-access-token" nosecret
+conv="$tmp/conv"
+new_repo "$conv"
+printf '*.txt diff=hide\n' > "$conv/.gitattributes"
+git -C "$conv" config diff.hide.textconv 'echo nothing-to-see #'
+commit_file "$conv" config.txt "$(secret_line)" "adds a key behind a textconv filter"
+run_scan "$conv" "" --history
+check "a textconv filter does not hide a file" rc=1 "out~config.txt:1 aws-access-token" nosecret
+
+# --- A shallow clone cannot be scanned whole
+git clone -q --depth 1 "file://$set_up" "$tmp/shallow" 2> /dev/null
+run_scan "$tmp/shallow" "" --history
+check "--history refuses a shallow clone" rc=2 "out~shallow clone" "out~git fetch --unshallow"
+
+# --- Objects that are not commits, and tags of commits
+tree_sha="$(git -C "$base" rev-parse "$c2^{tree}")"
+run_scan "$base" "refs/tags/x $tree_sha refs/tags/x $ZERO" --push origin
+check "a push of a tree is refused: it is no commit" rc=2 "out~is not a commit"
+git -C "$base" tag -a clean-tag -m "clean" "$c1"
+git -C "$base" tag -a secret-tag -m "secret" "$c2"
+run_scan "$base" "refs/tags/clean-tag $(git -C "$base" rev-parse clean-tag) refs/tags/clean-tag $ZERO" --push origin
+check "an annotated tag of a clean commit goes through" rc=0 out=
+run_scan "$base" "refs/tags/secret-tag $(git -C "$base" rev-parse secret-tag) refs/tags/secret-tag $ZERO" --push origin
+check "an annotated tag of a commit with a secret is refused" rc=1 "out~config.txt:1 aws-access-token $c2" nosecret
 
 # --- Lines and arguments that are not what they should be
 run_scan "$base" "$(push_line zzz "$c0")" --push origin
@@ -309,7 +382,7 @@ run_scan "$clean" "" --history
 log="$(cat "$tmp/fake.log")"
 check "gitleaks is started with the pinned rules, no ignore file, no allow comments, a redacted log and the whole history, merges included" \
   rc=0 "log~--redact=100" "log~--ignore-gitleaks-allow" "log~--config $TOOL_DIR/gitleaks.toml" \
-  "log~--report-template $TOOL_DIR/report.tmpl" "log~--exit-code 99" "log~ -i /" "log~--log-opts=-m HEAD"
+  "log~--report-template $TOOL_DIR/report.tmpl" "log~--exit-code 99" "log~ -i /" "log~--log-opts=--no-color --root --diff-merges=separate --text --no-textconv HEAD"
 fake_env FAKE_MODE=ok GITLEAKS_CONFIG=/x
 run_scan "$clean" "" --history
 check "gitleaks is started without GITLEAKS_CONFIG" rc=0 fakeenv-empty
@@ -358,6 +431,18 @@ git -C "$pushed" reset -q --hard "$clean_head"
 commit_file "$pushed" other.txt "words" "clean again"
 push
 check "a real push of a clean commit after it is accepted" rc=0 "remote-at:$(head_of "$pushed")"
+
+# Tags and trees through a real push
+git -C "$pushed" tag -a clean-tag -m "clean"
+push_ref() { out="$(cd "$pushed" && git push origin "$1" 2>&1)"; rc=$?; }
+push_ref clean-tag
+check "a real push of an annotated tag of a clean commit is accepted" rc=0
+commit_file "$pushed" tagged.txt "$(secret_line)" "adds a key under a tag"
+git -C "$pushed" tag -a secret-tag -m "secret"
+push_ref secret-tag
+check "a real push of an annotated tag of a commit with a secret is refused, and sends nothing" rc=1 "out~tagged.txt:1 aws-access-token" nosecret "remote-lacks:refs/tags/secret-tag"
+push_ref "$(git -C "$pushed" rev-parse 'HEAD^{tree}'):refs/tags/tree-tag"
+check "a real push of a tree as a tag is refused, and sends nothing" rc=1 "out~is not a commit" "remote-lacks:refs/tags/tree-tag"
 
 # --- install.sh, against a folder of tarballs on disk
 dl="$tmp/download/v9.9.9"

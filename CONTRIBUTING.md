@@ -86,6 +86,7 @@ EOF
 - **gitleaks is missing, or is not version 8.30.1:** the push is refused, never let through, and the message says so. Install the pinned version, which `Tools/Gitleaks/install.sh` downloads and checks against the SHA-256 in `Tools/Gitleaks/pins`: `Tools/Gitleaks/install.sh "$HOME/.local/bin"`, with that folder on the `PATH`. Or set `PRESTOCV_GITLEAKS` to the program.
 - **An existing pre-push hook** is left alone, and the shell says that it cannot overwrite it: add the loop to that hook instead.
 - **Without the hook,** or to scan what a branch already holds, run `Tools/Gitleaks/scan.sh --history` from the repository root: it scans every commit with the rules the push uses. The pull request check runs the same scan over the whole history.
+- **Messages are not scanned:** gitleaks reads the changes of files only, so a secret written in a commit message or a tag message is not found. Keep secrets out of messages; scanning messages is a later step.
 - **A finding is not hidden in the repository:** a `.gitleaksignore` file is refused, and a `gitleaks:allow` comment does not count. A secret that was pushed is revoked first, as in [ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md).
 - **Linked worktrees** share the hook of their clone, and each runs the checks of its own branch.
 

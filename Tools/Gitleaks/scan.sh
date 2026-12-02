@@ -43,13 +43,16 @@ work="$(mktemp -d)" || fail "cannot create a temporary folder"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/no-ignore-file"
 
-# Runs gitleaks over one `git log` range; `-m` makes git log show the diff of a merge commit against each parent, so a secret
-# that only a merge's resolution adds is read too (without it a merge shows no diff). Sets scan_status to 0 (clean), 1 (findings) or 2 (cannot run).
+# Runs gitleaks over one `git log` range. The scan sets its own `git log` options, so that no local setting changes what it sees:
+# --no-color (color.ui or color.diff = always puts escape codes in the patch), --root (log.showRoot = false skips the root commit),
+# --diff-merges=separate (a merge shows its diff against each parent, whatever log.diffMerges says), --text and --no-textconv (a
+# `-diff` or `binary` attribute, or a textconv filter, would hide the lines of a file). Sets scan_status to 0 (clean), 1 (findings)
+# or 2 (cannot run).
 scan_range() {
   local range="$1" rc
   "$bin" git --no-banner --no-color -l warn --redact=100 -i "$work/no-ignore-file" --ignore-gitleaks-allow \
     --report-format template --report-template "$TOOL_DIR/report.tmpl" --report-path - \
-    --config "$TOOL_DIR/gitleaks.toml" --exit-code 99 --log-opts="-m $range" "$root" > "$work/report" 2> "$work/log"
+    --config "$TOOL_DIR/gitleaks.toml" --exit-code 99 --log-opts="--no-color --root --diff-merges=separate --text --no-textconv $range" "$root" > "$work/report" 2> "$work/log"
   rc=$?
   # gitleaks exits 0 when git fails: its error lines tell.
   if grep -q ' ERR ' "$work/log"; then
@@ -70,6 +73,9 @@ scan_range() {
 
 ranges=()
 if [ "$mode" = --history ]; then
+  # A shallow clone holds only the latest commits: a scan of it would pass without reading the rest.
+  [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" != true ] ||
+    fail "a shallow clone cannot be scanned whole: fetch the full history with git fetch --unshallow"
   ranges=("HEAD")
 else
   [[ "$remote" =~ $REMOTE_NAME ]] || fail "the remote name '$remote' is not a plain name"
@@ -83,6 +89,9 @@ else
     done
     # A deletion sends no commit.
     [[ "$local_sha" =~ $ZEROS ]] && continue
+    # A tree or a blob can be pushed as a tag: the range below would be empty and the push would pass unread. An annotated tag
+    # is peeled to its commit.
+    git cat-file -e "$local_sha^{commit}" 2> /dev/null || fail "'$local_sha' is not a commit: push a branch or a tag of a commit"
     if ! git cat-file -e "$remote_sha^{commit}" 2> /dev/null; then
       # A new branch (an all-zero hash is no object) or a remote commit this clone does not have: everything not already on the remote.
       ranges+=("$local_sha --not --remotes=$remote")
