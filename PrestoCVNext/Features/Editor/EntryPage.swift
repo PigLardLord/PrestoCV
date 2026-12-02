@@ -3,11 +3,15 @@ import SwiftUI
 
 /// The page of one row on a narrow screen: where the text stands, the row's fields in groups, and the button that deletes
 /// it. A row with something in it goes only once the person confirms, in a question that comes from that button. The
-/// row just added takes the focus in its first field. The editor opens and closes the page; the page shows the row.
+/// row just added takes the focus in its first field, and VoiceOver's focus goes back to the field Done closed once the
+/// keyboard is gone (#479). The editor opens and closes the page; the page shows the row.
 struct EntryPage: View {
     @Bindable var editor: EditorViewModel
     let entry: EditorEntry
     @FocusState private var focus: RowFocus?
+    @AccessibilityFocusState private var spoken: RowFocus?
+    /// The field VoiceOver goes back to once Done has put the keyboard away.
+    @State private var afterDone = FocusAfterDone<RowFocus>()
 
     var body: some View {
         Form {
@@ -41,8 +45,14 @@ struct EntryPage: View {
         .inlineNavigationTitle()
         .accessibilityIdentifier("editor.entry.page")
         .aboveTheKeyboard(shown: focus != nil) {
-            KeyboardDoneBar("editor.done") { focus = nil }
+            KeyboardDoneBar("editor.done") {
+                afterDone.done(leaving: focus)
+                focus = nil
+            }
+        } folded: {
+            if let field = afterDone.barFolded() { spoken = field }
         }
+        .onChange(of: focus != nil) { _, typing in afterDone.keyboardFocusChanged(toAField: typing) }
         // A problem with a field's text is named once the person leaves it, as in the form
         .onChange(of: focus) { left, _ in
             if let left { editor.fieldWasLeft(left.field, row: left.row) }
@@ -57,7 +67,7 @@ struct EntryPage: View {
     /// The row's fields, while the row is in its section: once it goes, the editor closes the page.
     @ViewBuilder
     private var fields: some View {
-        let rowFields = RowFields(row: entry.row, focus: $focus)
+        let rowFields = RowFields(row: entry.row, focus: FieldFocus(keyboard: $focus, voiceOver: $spoken))
         switch entry.section {
         case .experiences:
             if let row = editor.content.experiences[row: entry.row] {

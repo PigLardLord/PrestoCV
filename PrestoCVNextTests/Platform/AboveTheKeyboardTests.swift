@@ -17,6 +17,12 @@ private final class Heard {
     var value = false
 }
 
+/// How many times the view was told that the bar folded away.
+@MainActor
+private final class Folds {
+    var count = 0
+}
+
 /// A view with the Done bar put above the keyboard, and a text beside it that VoiceOver always reaches.
 private struct ViewWithTheBar: View {
     static let text = "The view under the bar"
@@ -24,12 +30,15 @@ private struct ViewWithTheBar: View {
     static let ping = Notification.Name("AboveTheKeyboardTests.ping")
     let shown: BarShown
     let heard: Heard
+    let folds: Folds
 
     var body: some View {
         Text(verbatim: Self.text)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .aboveTheKeyboard(shown: shown.value) {
                 KeyboardDoneBar("import.done") {}
+            } folded: {
+                folds.count += 1
             }
             .onReceive(NotificationCenter.default.publisher(for: Self.ping)) { _ in heard.value = true }
     }
@@ -214,6 +223,40 @@ struct AboveTheKeyboardTests {
         #expect(afterDidShow.contains(ViewWithTheBar.text), "Folded, the tree is still there: \(afterDidShow)")
     }
 
+    /// The view is told when the bar has folded, so that VoiceOver's focus moves to the field Done closed only once
+    /// the keyboard is down (#479). Told while the keyboard still went down, VoiceOver would be sent to a screen
+    /// that still moves.
+    @Test("The view is told the bar folded once the keyboard is down, not while it goes down")
+    func foldedIsToldOnceTheKeyboardIsDown() async throws {
+        let shown = BarShown()
+        let (host, window) = try await present(shown)
+        defer { window.isHidden = true }
+        post(UIResponder.keyboardWillShowNotification, in: window)
+
+        shown.value = false
+        post(UIResponder.keyboardWillHideNotification, in: window)
+        let goingDown = try await folds(of: host, staying: 0)
+        #expect(goingDown == 0, "While the keyboard goes down, the bar has not folded, so the view is told nothing")
+
+        post(UIResponder.keyboardDidHideNotification, in: window)
+        let down = try await folds(of: host, reaching: 1)
+        #expect(down == 1, "Once the keyboard is down, the view is told the bar folded, once")
+    }
+
+    /// With a hardware keyboard nothing goes down, so the bar folds as soon as it is not shown, and the view is told
+    /// at once (#479).
+    @Test("With no on-screen keyboard, the view is told the bar folded as soon as it is not shown")
+    func foldedIsToldAtOnceWithNoKeyboard() async throws {
+        let shown = BarShown()
+        let (host, window) = try await present(shown)
+        defer { window.isHidden = true }
+
+        shown.value = false
+        let told = try await folds(of: host, reaching: 1)
+
+        #expect(told == 1, "With no keyboard to wait for, the view is told the bar folded, once")
+    }
+
     // MARK: Showing the view
 
     /// Shows the view with the bar in a window of its own, and waits until the view hears notices; the caller hides the
@@ -223,7 +266,7 @@ struct AboveTheKeyboardTests {
     private func present(_ shown: BarShown) async throws -> (UIHostingController<ViewWithTheBar>, UIWindow) {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let heard = Heard()
-        let host = UIHostingController(rootView: ViewWithTheBar(shown: shown, heard: heard))
+        let host = UIHostingController(rootView: ViewWithTheBar(shown: shown, heard: heard, folds: Folds()))
         let window = UIWindow(windowScene: scene)
         window.rootViewController = host
         window.makeKeyAndVisible()
@@ -248,6 +291,25 @@ struct AboveTheKeyboardTests {
             UIResponder.keyboardAnimationCurveUserInfoKey: UIView.AnimationCurve.easeInOut.rawValue,
             UIResponder.keyboardIsLocalUserInfoKey: true,
         ])
+    }
+
+    /// Waits until the view has been told the bar folded `count` times, for five seconds at most: SwiftUI runs the
+    /// view's `onChange` in a later pass of the main run loop. Gives back how many times it was told.
+    private func folds(of host: UIHostingController<ViewWithTheBar>, reaching count: Int) async throws -> Int {
+        for _ in 0..<200 {
+            if host.rootView.folds.count >= count { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        return host.rootView.folds.count
+    }
+
+    /// Watches for one second that the view is told of no fold beyond `count`. Gives back how many times it was told.
+    private func folds(of host: UIHostingController<ViewWithTheBar>, staying count: Int) async throws -> Int {
+        for _ in 0..<40 {
+            guard host.rootView.folds.count == count else { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        return host.rootView.folds.count
     }
 
     // MARK: Reading the tree

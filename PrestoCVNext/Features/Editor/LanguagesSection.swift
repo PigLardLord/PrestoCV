@@ -4,7 +4,7 @@ import SwiftUI
 /// The languages, each with its level from a menu.
 struct LanguagesSection: View {
     @Bindable var editor: EditorViewModel
-    let focus: FocusState<RowFocus?>.Binding
+    let focus: FieldFocus<RowFocus>
 
     var body: some View {
         RowsSection(
