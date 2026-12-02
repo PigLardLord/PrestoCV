@@ -44,6 +44,51 @@ struct FillRow: Sendable, CustomTestStringConvertible {
     ]
 }
 
+/// Answers, a line of the small trade and what the filler prints for it.
+struct SmallRow: Sendable, CustomTestStringConvertible {
+    let name: String
+    let answers: TradeAnswers
+    let line: String
+    let printed: String?
+
+    var testDescription: String { name }
+
+    static let rows: [SmallRow] = [
+        SmallRow(
+            name: "a negated role prints its line when the person never held it", answers: TradeFixtures.answers(),
+            line: "n-role", printed: "Lavoro da operaio"),
+        SmallRow(
+            name: "a negated role leaves its line out when the person held it",
+            answers: TradeFixtures.answers(roles: ["caposquadra"]), line: "n-role", printed: nil),
+        SmallRow(
+            name: "a negated flag prints its line when the person did not set it", answers: TradeFixtures.answers(),
+            line: "n-flag", printed: "Lavoro a terra"),
+        SmallRow(
+            name: "a negated flag leaves its line out when the person set it",
+            answers: TradeFixtures.answers(flags: ["lavoroInQuota"]), line: "n-flag", printed: nil),
+        SmallRow(
+            name: "a slot inside a feminine wording takes the answer",
+            answers: TradeFixtures.answers(gender: .feminine, slots: ["anni": "4"]), line: "g-slot",
+            printed: "Lucidatrice da 4 anni"),
+        SmallRow(
+            name: "a slot inside a masculine wording takes the answer",
+            answers: TradeFixtures.answers(gender: .masculine, slots: ["anni": "4"]), line: "g-slot",
+            printed: "Lucidatore da 4 anni"),
+        SmallRow(
+            name: "a slot inside a gendered wording with no answer leaves the line out",
+            answers: TradeFixtures.answers(gender: .feminine), line: "g-slot", printed: nil),
+        SmallRow(
+            name: "an empty answer is no answer", answers: TradeFixtures.answers(gender: .feminine, slots: ["anni": ""]),
+            line: "g-slot", printed: nil),
+        SmallRow(
+            name: "an answer of spaces and line breaks is no answer",
+            answers: TradeFixtures.answers(gender: .masculine, slots: ["anni": " \n  "]), line: "g-slot", printed: nil),
+        SmallRow(
+            name: "a blank answer leaves out a summary sentence whose every wording needs it",
+            answers: TradeFixtures.answers(band: .junior, slots: ["anni": "  "]), line: "s1", printed: nil),
+    ]
+}
+
 /// A CV, the gender a person chose, a line and the wording printed for it.
 struct GenderRow: Sendable, CustomTestStringConvertible {
     let name: String
@@ -91,6 +136,59 @@ struct FillingTests {
         #expect(printed(row.line, in: filled) == row.printed, "a line needs every condition met and every slot answered")
     }
 
+    @Test("Negated conditions, slots in gendered wordings and blank answers", arguments: SmallRow.rows)
+    func smallTrade(row: SmallRow) {
+        let filled = fill(TradeFixtures.small, answers: row.answers, seed: "persona-1")
+
+        #expect(printed(row.line, in: filled) == row.printed, "a blank answer fills no slot")
+    }
+
+    @Test("A wording whose slot has no answer is not used, and the other wording of the line is")
+    func blankSlotSkipsOnlyItsWording() {
+        let cv = TradeCV(
+            trade: "prova", market: .italy, language: "it",
+            vocabulary: Vocabulary(slots: ["materiale"], flags: [], roles: [], employerTypes: []), summary: [],
+            roles: [TradeFixtures.line("r1", TradeFixtures.neutral("Lavoro sul {materiale}", "Lavoro in bottega"))],
+            skills: [], norms: [], provenance: TradeFixtures.provenance)
+
+        let texts = (1...12).map { index in
+            fill(cv, answers: TradeFixtures.answers(slots: ["materiale": " "]), seed: "persona-\(index)").roles.first?.text
+        }
+
+        #expect(texts.allSatisfy { $0 == "Lavoro in bottega" }, "a blank slot leaves its wording out for every seed: \(texts)")
+    }
+
+    @Test("A CV whose summary has a band twice prints no summary: it never takes one of them")
+    func duplicateBandPrintsNoSummary() {
+        let band = SummaryBand(band: .junior, sentences: [TradeFixtures.line("s1", TradeFixtures.neutral("Da {anni} anni.", "Per {anni} anni."))])
+        let cv = TradeCV(
+            trade: "prova", market: .italy, language: "it",
+            vocabulary: Vocabulary(slots: ["anni"], flags: [], roles: [], employerTypes: []), summary: [band, band],
+            roles: [], skills: [], norms: [], provenance: TradeFixtures.provenance)
+
+        let filled = fill(cv, answers: TradeFixtures.answers(band: .junior, slots: ["anni": "3"]), seed: "persona-1")
+
+        #expect(filled.summary.isEmpty, "two entries for one band: neither is the person's")
+    }
+
+    @Test("The seed and the line id are told apart, however the line id is written")
+    func seedAndLineIdAreNotJoinedAmbiguously() {
+        func picked(seed: String, id: String) -> String? {
+            let cv = TradeCV(
+                trade: "prova", market: .italy, language: "it",
+                vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: []), summary: [],
+                roles: [TradeFixtures.line(id, (1...8).map { Forms.neutral("Forma \($0)") })], skills: [], norms: [],
+                provenance: TradeFixtures.provenance)
+            return fill(cv, answers: TradeFixtures.answers(), seed: seed).roles.first?.text
+        }
+
+        let differing = (1...8).filter { index in
+            picked(seed: "a\(index)\u{1F}b", id: "c") != picked(seed: "a\(index)", id: "b\u{1F}c")
+        }
+
+        #expect(!differing.isEmpty, "a seed that holds the separator must not read as another seed and line id")
+    }
+
     @Test("The wording follows the gender the person chose; with none, only a neutral wording is printed",
           arguments: GenderRow.rows)
     func gender(row: GenderRow) {
@@ -133,19 +231,19 @@ struct FillingTests {
         #expect(filled == FilledCV(
             trade: "lucidatore di campane", market: .italy,
             summary: [
-                FilledLine(id: "s-e1", text: "Lucida campane da 6 anni."),
-                FilledLine(id: "s-e2", text: "Sa leggere il metallo con lo sguardo."),
+                FilledLine(id: "s-e1", text: "Lavora sulle campane da 6 anni."),
+                FilledLine(id: "s-e2", text: "Tratta ogni pezzo con metodo e calma."),
             ],
             roles: [
                 FilledLine(id: "r1", text: "Lucidatura manuale del bronzo delle campane"),
-                FilledLine(id: "r2", text: "Pulizia profonda dalle concrezioni"),
-                FilledLine(id: "r3", text: "Ispezione visiva di crepe e usura"),
+                FilledLine(id: "r2", text: "Eliminazione dell'ossido con prodotti delicati"),
+                FilledLine(id: "r3", text: "Esame delle crepe e dell'usura del metallo"),
                 FilledLine(id: "r4", text: "Applicazione di una cera protettiva a fine lavoro"),
                 FilledLine(id: "rg-misto", text: "Rispetto delle patine originali"),
             ],
             skills: [
-                FilledLine(id: "k1", text: "Pulitura con abrasivi a grana fine"),
-                FilledLine(id: "k2", text: "Conoscenza delle leghe campanarie"),
+                FilledLine(id: "k1", text: "Dosaggio corretto delle paste lucidanti"),
+                FilledLine(id: "k2", text: "Lettura delle patine e dei segni del tempo"),
                 FilledLine(id: "k3", text: "Gestione ordinata degli attrezzi"),
                 FilledLine(id: "k4", text: "Lucidatura a specchio dei bordi"),
             ],

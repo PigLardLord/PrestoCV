@@ -4,7 +4,7 @@ import PackageDescription
 // The edge of the TradeCVs package for files (issue #610): `trade-cv check` refuses a trade's CV that would put words in
 // the person's mouth, `trade-cv fill` prints the CV of one person. Run from the repository root:
 // `swift run --package-path Tools/TradeCVTool trade-cv check <cv.json> --norms <list.json>…`
-// `swift run --package-path Tools/TradeCVTool trade-cv fill <cv.json> --answers <answers.json> --seed <id>`
+// `swift run --package-path Tools/TradeCVTool trade-cv fill <cv.json> --answers <answers.json> [--norms <list.json>…] --seed <id>`
 let package = Package(
     name: "TradeCVTool",
     platforms: [.macOS("26.0")],

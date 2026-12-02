@@ -42,3 +42,39 @@ enum SlotText {
         }
     }
 }
+
+// MARK: - Words in a text
+
+extension SlotText {
+    /// What a text outside the slots is made of, for the checks that read it word by word.
+    enum Token: Equatable {
+        /// A run of letters.
+        case word(String)
+        /// A digit, or any other numeric character.
+        case number(Character)
+        /// A full stop, an exclamation mark, a question mark or a line break: the next word starts a sentence.
+        case sentenceEnd
+    }
+
+    /// The tokens of a text, in order: words, numbers and sentence ends. Any other character only ends a word.
+    static func tokens(of text: String) -> [Token] {
+        var tokens: [Token] = []
+        var word = ""
+        for character in text + " " {
+            if character.isLetter {
+                word.append(character)
+                continue
+            }
+            if !word.isEmpty {
+                tokens.append(.word(word))
+                word = ""
+            }
+            if character.isNumber {
+                tokens.append(.number(character))
+            } else if character == "." || character == "!" || character == "?" || character.isNewline {
+                tokens.append(.sentenceEnd)
+            }
+        }
+        return tokens
+    }
+}

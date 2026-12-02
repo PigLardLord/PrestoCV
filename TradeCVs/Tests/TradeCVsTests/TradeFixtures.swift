@@ -123,6 +123,29 @@ enum TradeFixtures {
         norms: [],
         provenance: provenance)
 
+    // MARK: A small trade for conditions and slots
+
+    /// Lines for the conditions and slots the bell polisher has no line for: a negated role, a negated flag, and a
+    /// slot inside a gendered wording.
+    static let small = TradeCV(
+        trade: "prova", market: .italy, language: "it",
+        vocabulary: Vocabulary(slots: ["anni"], flags: ["lavoroInQuota"], roles: ["caposquadra"], employerTypes: []),
+        summary: [
+            SummaryBand(band: .junior, sentences: [line("s1", neutral("Da {anni} anni in bottega.", "Impara da {anni} anni."))]),
+            SummaryBand(band: .experienced, sentences: [
+                line("s2", neutral("Da {anni} anni in cantiere.", "Lavora da {anni} anni.")),
+            ]),
+            SummaryBand(band: .senior, sentences: [
+                line("s3", neutral("Da {anni} anni guida il lavoro.", "Segue da {anni} anni i cantieri.")),
+            ]),
+        ],
+        roles: [
+            line("n-role", neutral("Lavoro da operaio"), requires: [Requirement(.role, "caposquadra", negated: true)]),
+            line("n-flag", neutral("Lavoro a terra"), requires: [Requirement(.flag, "lavoroInQuota", negated: true)]),
+            line("g-slot", [.gendered(masculine: "Lucidatore da {anni} anni", feminine: "Lucidatrice da {anni} anni")]),
+        ],
+        skills: [], norms: [], provenance: provenance)
+
     // MARK: Answers
 
     static func answers(

@@ -4,12 +4,19 @@ import TradeCVCommand
 
 /// The files a run may read, by path: a small Italian tiler, its norm list and a person's answers.
 enum ToolFiles {
+    /// One band of the summary: one sentence with two wordings.
+    static func band(_ band: String, id: String) -> String {
+        """
+        {"band": "\(band)", "sentences": [{"id": "\(id)", "forms": [{"neutral": "Posa piastrelle da {anni} anni."},
+          {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "written", "source": "pilot"}]}
+        """
+    }
+
     static func cv(role: String = #"{"neutral": "Posa di pavimenti in gres"}"#, extra: String = "") -> Data {
         Data("""
             {"schemaVersion": 1, "trade": "piastrellista", "market": "it-IT", "language": "it",
              "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []},
-             "summary": [{"band": "junior", "sentences": [{"id": "s1", "forms": [{"neutral": "Posa piastrelle da {anni} anni."},
-               {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "written", "source": "pilot"}]}],
+             "summary": [\(band("junior", id: "s1")), \(band("experienced", id: "s2")), \(band("senior", id: "s3"))],
              "roles": [{"id": "r1", "forms": [\(role)], "requires": [], "origin": "written", "source": "pilot"\(extra)},
                {"id": "r2", "forms": [{"masculine": "Posatore attento", "feminine": "Posatrice attenta"}], "requires": [],
                 "origin": "written", "source": "pilot"}],
@@ -34,6 +41,7 @@ enum ToolFiles {
     static let all: [String: Data] = [
         "cv.json": cv(),
         "fact.json": cv(role: #"{"neutral": "Posa di pavimenti Marazzi"}"#),
+        "digit.json": cv(role: #"{"neutral": "Posa di 200 metri al giorno"}"#),
         "unknown-key.json": cv(extra: #", "note": "a key the form does not have""#),
         "list.json": list,
         "german.json": germanList,
@@ -51,6 +59,8 @@ enum ToolFiles {
 
     /// The reader a run gets: a file of `all`, or an error for any other path.
     static func read(_ path: String) throws -> Data {
+        // A file one byte over the limit, as a stub: no run needs a real one.
+        if path == "huge.json" { return Data(count: TradeCVCommand.maximumFileBytes + 1) }
         guard let data = all[path] else { throw Missing(path: path) }
         return data
     }
@@ -95,11 +105,39 @@ struct CommandRow: Sendable, CustomTestStringConvertible {
             heads: [], error: "entries[0].year", status: 1),
         CommandRow(
             name: "answers the form refuses name the field",
-            arguments: ["fill", "cv.json", "--answers", "nickname.json", "--seed", "persona-1"], heads: [],
+            arguments: ["fill", "cv.json", "--answers", "nickname.json", "--seed", "persona-1", "--norms", "list.json"], heads: [],
             error: "nickname", status: 1),
         CommandRow(
             name: "a file that cannot be read is named", arguments: ["check", "missing.json"], heads: [],
             error: "missing.json", status: 1),
+        CommandRow(
+            name: "fill refuses a CV that states a fact",
+            arguments: ["fill", "fact.json", "--answers", "answers.json", "--seed", "persona-1", "--norms", "list.json"],
+            heads: [], error: "error roles.r1 statesAFact", status: 1),
+        CommandRow(
+            name: "fill refuses a CV with a digit outside a slot",
+            arguments: ["fill", "digit.json", "--answers", "answers.json", "--seed", "persona-1", "--norms", "list.json"],
+            heads: [], error: "error roles.r1 statesAFact", status: 1),
+        CommandRow(
+            name: "fill with no list refuses the norm the CV names",
+            arguments: ["fill", "cv.json", "--answers", "answers.json", "--seed", "persona-1"], heads: [],
+            error: "error norms[0] normNotOnList", status: 1),
+        CommandRow(
+            name: "fill refuses a CV the form refuses",
+            arguments: ["fill", "unknown-key.json", "--answers", "answers.json", "--seed", "persona-1", "--norms", "list.json"],
+            heads: [], error: "roles[0].note", status: 1),
+        CommandRow(
+            name: "a file over the size limit is refused", arguments: ["check", "huge.json"], heads: [],
+            error: "huge.json: the file is larger than 8 MiB", status: 1),
+        CommandRow(
+            name: "an empty seed", arguments: ["fill", "cv.json", "--answers", "answers.json", "--seed", ""], heads: [],
+            error: "usage", status: 2),
+        CommandRow(
+            name: "a seed that is missing before the next option",
+            arguments: ["fill", "cv.json", "--seed", "--answers", "answers.json"], heads: [], error: "usage", status: 2),
+        CommandRow(
+            name: "a value that starts with two dashes is an option name",
+            arguments: ["check", "cv.json", "--norms", "--list.json"], heads: [], error: "usage", status: 2),
         CommandRow(
             name: "fill without a seed", arguments: ["fill", "cv.json", "--answers", "answers.json"], heads: [],
             error: "usage", status: 2),
@@ -112,6 +150,10 @@ struct CommandRow: Sendable, CustomTestStringConvertible {
             name: "an option given twice",
             arguments: ["fill", "cv.json", "--answers", "answers.json", "--seed", "a", "--seed", "b"], heads: [],
             error: "usage", status: 2),
+        CommandRow(
+            name: "--norms given to fill is kept for the check, never twice",
+            arguments: ["fill", "cv.json", "--answers", "answers.json", "--seed", "a", "--norms", "list.json", "--norms", "list.json"],
+            heads: [], error: "usage", status: 2),
         CommandRow(name: "an unknown command", arguments: ["print", "cv.json"], heads: [], error: "usage", status: 2),
         CommandRow(name: "no arguments", arguments: [], heads: [], error: "usage", status: 2),
     ]
@@ -133,7 +175,8 @@ struct TradeCVCommandTests {
     @Test("Fill prints the person's CV as JSON, keys sorted, one per line")
     func fills() {
         let outcome = TradeCVCommand.run(
-            ["fill", "cv.json", "--answers", "answers.json", "--seed", "persona-1"], reading: ToolFiles.read)
+            ["fill", "cv.json", "--answers", "answers.json", "--seed", "persona-1", "--norms", "list.json"],
+            reading: ToolFiles.read)
 
         #expect(outcome.status == 0 && outcome.standardError.isEmpty)
         #expect(outcome.standardOutput == """
@@ -171,7 +214,7 @@ struct TradeCVCommandTests {
               "summary" : [
                 {
                   "id" : "s1",
-                  "text" : "Posa piastrelle da 3 anni."
+                  "text" : "Lavora come piastrellista da 3 anni."
                 }
               ],
               "trade" : "piastrellista"

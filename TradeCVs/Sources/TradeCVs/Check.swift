@@ -103,8 +103,12 @@ public struct Fault: Sendable, Equatable {
 public func faults(of cv: TradeCV, norms: [NormList]) -> [Fault] {
     let check = LineCheck(cv: cv)
     let lines = PlacedLine.all(of: cv)
-    return lines.flatMap(check.faults) + RepeatCheck.faults(among: lines)
-        + cv.norms.indices.compactMap { NormCheck.fault(of: cv.norms[$0], at: $0, market: cv.market, lists: norms) }
+    let faultsOfEachLine = lines.flatMap(check.faults)
+    let faultsOfRepeats = RepeatCheck.faults(among: lines)
+    let faultsOfNorms = cv.norms.enumerated().compactMap { index, norm in
+        NormCheck.fault(of: norm, at: index, market: cv.market, lists: norms)
+    }
+    return faultsOfEachLine + faultsOfRepeats + faultsOfNorms
 }
 
 /// A line with the place it has in the CV and, for a summary sentence, its band: lines of two bands are never printed
@@ -138,10 +142,11 @@ struct LineCheck {
     }
 
     private func tooFewWordings(_ placed: PlacedLine) -> Fault? {
-        guard placed.band != nil, placed.line.forms.count < 2 else { return nil }
+        let distinct = Set(placed.line.forms.map(\.texts)).count
+        guard placed.band != nil, distinct < 2 else { return nil }
         return Fault(
             kind: .tooFewWordings, place: placed.place,
-            reason: "a summary sentence needs at least two wordings, it has \(placed.line.forms.count)")
+            reason: "a summary sentence needs at least two different wordings, it has \(distinct)")
     }
 
     private func undeclaredToken(_ placed: PlacedLine) -> Fault? {
@@ -201,19 +206,14 @@ enum FactScan {
             case .slot:
                 startsASentence = false
             case .text(let text):
-                var word = ""
-                for character in text + " " {
-                    if character.isNumber { return String(character) }
-                    if character.isLetter {
-                        word.append(character)
-                        continue
-                    }
-                    if let first = word.first {
-                        if capitalsAreFacts, !startsASentence, first.isUppercase { return word }
+                for token in SlotText.tokens(of: text) {
+                    switch token {
+                    case .number(let digit):
+                        return String(digit)
+                    case .word(let word):
+                        if capitalsAreFacts, !startsASentence, word.first?.isUppercase == true { return word }
                         startsASentence = false
-                        word = ""
-                    }
-                    if character == "." || character == "!" || character == "?" || character.isNewline {
+                    case .sentenceEnd:
                         startsASentence = true
                     }
                 }
@@ -245,25 +245,27 @@ enum RepeatCheck {
         for one in first.texts.map(words) {
             for other in second.texts.map(words) {
                 let shared = one.intersection(other)
-                if shared.count * 2 > one.count || shared.count * 2 > other.count, !shared.isEmpty { return shared }
+                if !shared.isEmpty, isMoreThanHalf(shared.count, of: one.count) || isMoreThanHalf(shared.count, of: other.count) {
+                    return shared
+                }
             }
         }
         return nil
     }
 
-    /// The distinct words of four letters or more outside the slots, lowercased: the words that carry the meaning.
+    /// The shortest word that counts: shorter ones (articles, prepositions) carry no meaning.
+    static let minimumWordLength = 4
+
+    /// A share of the words of a wording is a repeat when it is more than half of them.
+    private static func isMoreThanHalf(_ shared: Int, of total: Int) -> Bool { shared * 2 > total }
+
+    /// The distinct words of `minimumWordLength` letters or more outside the slots, lowercased.
     static func words(_ wording: String) -> Set<String> {
         var words: Set<String> = []
         for piece in SlotText.pieces(of: wording) ?? [] {
             guard case .text(let text) = piece else { continue }
-            var word = ""
-            for character in text + " " {
-                if character.isLetter {
-                    word.append(character)
-                } else {
-                    if word.count >= 4 { words.insert(word.lowercased()) }
-                    word = ""
-                }
+            for case .word(let word) in SlotText.tokens(of: text) where word.count >= minimumWordLength {
+                words.insert(word.lowercased())
             }
         }
         return words

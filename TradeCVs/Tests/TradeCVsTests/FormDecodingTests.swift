@@ -12,16 +12,32 @@ enum FormSample {
         {"id": "k1", "forms": [{"neutral": "Taglio delle piastrelle"}], "requires": [], "origin": "model", "source": "pilot"}
         """
 
-    static func json(version: Int = 1, role: String = role, skill: String = skill) -> Data {
+    /// One band of the summary, with two wordings for its one sentence.
+    static func band(_ band: String, id: String) -> String {
+        """
+        {"band": "\(band)", "sentences": [{"id": "\(id)", "forms": [{"neutral": "Posa piastrelle da {anni} anni"},
+          {"neutral": "Lavora come piastrellista da {anni} anni"}], "requires": [], "origin": "written", "source": "pilot"}]}
+        """
+    }
+
+    static let summary = [band("junior", id: "s1"), band("experienced", id: "s2"), band("senior", id: "s3")]
+
+    static func json(
+        version: Int = 1, market: String = "it-IT", summary: [String] = summary, role: String = role, skill: String = skill
+    ) -> Data {
         Data("""
-            {"schemaVersion": \(version), "trade": "piastrellista", "market": "it-IT", "language": "it",
+            {"schemaVersion": \(version), "trade": "piastrellista", "market": "\(market)", "language": "it",
              "vocabulary": {"slots": ["anni"], "flags": ["patente"], "roles": ["capocantiere"], "employerTypes": ["impresa"]},
-             "summary": [{"band": "junior", "sentences": [{"id": "s1", "forms": [{"neutral": "Posa piastrelle da {anni} anni"},
-               {"neutral": "Lavora come piastrellista da {anni} anni"}], "requires": [], "origin": "written", "source": "pilot"}]}],
+             "summary": [\(summary.joined(separator: ","))],
              "roles": [\(role)], "skills": [\(skill)],
              "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
             """.utf8)
+    }
+
+    /// The sample with `old` replaced by `new` in its text: a key added to one object, or a value changed.
+    static func json(replacing old: String, with new: String) -> Data {
+        Data(String(decoding: json(), as: UTF8.self).replacingOccurrences(of: old, with: new).utf8)
     }
 }
 
@@ -62,6 +78,58 @@ struct RefusedForm: Sendable, CustomTestStringConvertible {
                  "source": "esco"}
                 """),
             path: "roles[0].requires[0]"),
+        RefusedForm(
+            name: "an unknown key in the vocabulary", json: FormSample.json(replacing: #""employerTypes": ["impresa"]"#,
+                with: #""employerTypes": ["impresa"], "extra": []"#),
+            path: "vocabulary.extra"),
+        RefusedForm(
+            name: "an unknown key in a band of the summary",
+            json: FormSample.json(replacing: #""band": "junior","#, with: #""band": "junior", "extra": 1,"#),
+            path: "summary[0].extra"),
+        RefusedForm(
+            name: "an unknown key in a wording", json: FormSample.json(role: """
+                {"id": "r1", "forms": [{"neutral": "Posa", "extra": "x"}], "requires": [], "origin": "ESCO", "source": "esco"}
+                """),
+            path: "roles[0].forms[0].extra"),
+        RefusedForm(
+            name: "an unknown key in a norm",
+            json: FormSample.json(replacing: #""id": "N-1","#, with: #""id": "N-1", "extra": 1,"#), path: "norms[0].extra"),
+        RefusedForm(
+            name: "an unknown key in the provenance",
+            json: FormSample.json(replacing: #""inputsHash": "abc""#, with: #""inputsHash": "abc", "extra": 1"#),
+            path: "provenance.extra"),
+        RefusedForm(
+            name: "a wording whose neutral text is null beside gendered ones", json: FormSample.json(role: """
+                {"id": "r1", "forms": [{"masculine": "Posatore", "feminine": "Posatrice", "neutral": null}], "requires": [],
+                 "origin": "ESCO", "source": "esco"}
+                """),
+            path: "roles[0].forms[0].neutral"),
+        RefusedForm(
+            name: "a band of the summary given twice",
+            json: FormSample.json(summary: [
+                FormSample.band("junior", id: "s1"), FormSample.band("junior", id: "s2"), FormSample.band("senior", id: "s3"),
+            ]),
+            path: "summary[1].band"),
+        RefusedForm(
+            name: "a band of the summary left out",
+            json: FormSample.json(summary: [FormSample.band("junior", id: "s1"), FormSample.band("senior", id: "s3")]),
+            path: "summary"),
+        RefusedForm(
+            name: "a line with no wording", json: FormSample.json(role: """
+                {"id": "r1", "forms": [], "requires": [], "origin": "ESCO", "source": "esco"}
+                """),
+            path: "roles[0].forms"),
+        RefusedForm(
+            name: "two roles with the same id", json: FormSample.json(role: """
+                {"id": "r1", "forms": [{"neutral": "Posa"}], "requires": [], "origin": "ESCO", "source": "esco"},
+                {"id": "r1", "forms": [{"neutral": "Taglio"}], "requires": [], "origin": "ESCO", "source": "esco"}
+                """),
+            path: "roles[1].id"),
+        RefusedForm(
+            name: "a skill with the id of a summary sentence", json: FormSample.json(skill: """
+                {"id": "s2", "forms": [{"neutral": "Taglio"}], "requires": [], "origin": "model", "source": "pilot"}
+                """),
+            path: "skills[0].id"),
     ]
 }
 
@@ -76,6 +144,26 @@ struct FormDecodingTests {
         #expect(role.requires == [Requirement(.role, "capocantiere", negated: true)])
         #expect(role.forms == [.neutral("Posa di pavimenti"), .gendered(masculine: "Posatore attento", feminine: "Posatrice attenta")])
         #expect(cv.norms == [NormRef(list: "elenco-prova", id: "N-1", title: "Posa di piastrelle")])
+    }
+
+    @Test("A CV is read for each of the seven markets", arguments: Market.allCases)
+    func readsEveryMarket(market: Market) throws {
+        let cv = try TradeCV.decoded(from: FormSample.json(market: market.rawValue))
+
+        #expect(cv.market == market, "the market of the form is the one written")
+    }
+
+    @Test("A requirement that is not written as flag:x, role:x or had:type is refused without echoing a long value")
+    func truncatesTheValueItEchoes() {
+        let long = String(repeating: "x", count: 100)
+        let json = FormSample.json(role: """
+            {"id": "r1", "forms": [{"neutral": "Posa"}], "requires": ["\(long)"], "origin": "ESCO", "source": "esco"}
+            """)
+
+        let error = #expect(throws: FormError.self) { try TradeCV.decoded(from: json) }
+
+        #expect(error?.path == "roles[0].requires[0]")
+        #expect(error?.reason == "\(String(repeating: "x", count: 40))… is not flag:x, role:x or had:type", "40 characters and an ellipsis")
     }
 
     @Test("A form with an unknown key, a missing field or another schema version is refused, with the path of the field",

@@ -73,6 +73,12 @@ struct AnyKey: CodingKey {
         stringValue = String(intValue)
         self.intValue = intValue
     }
+
+    /// The place of an element of an array.
+    init(index: Int) {
+        stringValue = String(index)
+        intValue = index
+    }
 }
 
 extension Decoder {
@@ -102,17 +108,55 @@ extension TradeCV: Decodable {
             throw DecodingError.dataCorruptedError(
                 forKey: .schemaVersion, in: container, debugDescription: "schema version \(version) is not \(Self.schemaVersion)")
         }
+        let summary = try container.decode([SummaryBand].self, forKey: .summary)
+        let roles = try container.decode([Line].self, forKey: .roles)
+        let skills = try container.decode([Line].self, forKey: .skills)
+        try Self.requireOneEntryForEachBand(summary, in: container)
+        try Self.requireUniqueIds(summary: summary, roles: roles, skills: skills, at: container.codingPath)
         self.init(
             trade: try container.decode(String.self, forKey: .trade),
             market: try container.decode(Market.self, forKey: .market),
             language: try container.decode(String.self, forKey: .language),
             vocabulary: try container.decode(Vocabulary.self, forKey: .vocabulary),
-            summary: try container.decode([SummaryBand].self, forKey: .summary),
-            roles: try container.decode([Line].self, forKey: .roles),
-            skills: try container.decode([Line].self, forKey: .skills),
+            summary: summary, roles: roles, skills: skills,
             norms: try container.decode([NormRef].self, forKey: .norms),
             provenance: try container.decode(Provenance.self, forKey: .provenance)
         )
+    }
+
+    /// One entry for each band: a band given twice is refused at the second entry, a band left out at the summary.
+    private static func requireOneEntryForEachBand(
+        _ summary: [SummaryBand], in container: KeyedDecodingContainer<CodingKeys>
+    ) throws {
+        var seen: Set<Band> = []
+        for (index, entry) in summary.enumerated() where !seen.insert(entry.band).inserted {
+            throw DecodingError.dataCorrupted(DecodingError.Context(
+                codingPath: container.codingPath + [CodingKeys.summary, AnyKey(index: index), AnyKey(stringValue: "band")],
+                debugDescription: "the band \(entry.band.rawValue) is given twice"))
+        }
+        let missing = Band.allCases.filter { !seen.contains($0) }
+        guard missing.isEmpty else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .summary, in: container,
+                debugDescription: "the summary has no entry for \(missing.map(\.rawValue).joined(separator: ", "))")
+        }
+    }
+
+    /// A line id is the id of one line of the CV: the second line with an id is refused, at its `id`.
+    private static func requireUniqueIds(summary: [SummaryBand], roles: [Line], skills: [Line], at path: [any CodingKey]) throws {
+        var seen: Set<String> = []
+        var places: [(path: [AnyKey], id: String)] = []
+        for (bandIndex, band) in summary.enumerated() {
+            for (index, line) in band.sentences.enumerated() {
+                places.append(([AnyKey(stringValue: "summary"), AnyKey(index: bandIndex), AnyKey(stringValue: "sentences"), AnyKey(index: index)], line.id))
+            }
+        }
+        for (index, line) in roles.enumerated() { places.append(([AnyKey(stringValue: "roles"), AnyKey(index: index)], line.id)) }
+        for (index, line) in skills.enumerated() { places.append(([AnyKey(stringValue: "skills"), AnyKey(index: index)], line.id)) }
+        for place in places where !seen.insert(place.id).inserted {
+            throw DecodingError.dataCorrupted(DecodingError.Context(
+                codingPath: path + place.path + [AnyKey(stringValue: "id")], debugDescription: "the id \(place.id) is already the id of another line"))
+        }
     }
 }
 
@@ -150,9 +194,13 @@ extension Line: Decodable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        let forms = try container.decode([Forms].self, forKey: .forms)
+        guard !forms.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .forms, in: container, debugDescription: "a line needs at least one wording")
+        }
         self.init(
             id: try container.decode(String.self, forKey: .id),
-            forms: try container.decode([Forms].self, forKey: .forms),
+            forms: forms,
             requires: try container.decode([Requirement].self, forKey: .requires),
             origin: try container.decode(Origin.self, forKey: .origin),
             source: try container.decode(String.self, forKey: .source)
@@ -165,15 +213,16 @@ extension Forms: Decodable {
         case neutral, masculine, feminine
     }
 
-    /// `{"neutral": …}`, or `{"masculine": …, "feminine": …}`: never a neutral wording beside gendered ones.
+    /// `{"neutral": …}`, or `{"masculine": …, "feminine": …}`: never a neutral wording beside gendered ones. A key that is
+    /// present counts, whatever its value: `"neutral": null` beside gendered wordings is a mix, not a missing key.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
-        if let neutral = try container.decodeIfPresent(String.self, forKey: .neutral) {
+        if container.contains(.neutral) {
             guard !container.contains(.masculine), !container.contains(.feminine) else {
                 throw DecodingError.dataCorruptedError(
                     forKey: .neutral, in: container, debugDescription: "a wording is neutral or gendered, not both")
             }
-            self = .neutral(neutral)
+            self = .neutral(try container.decode(String.self, forKey: .neutral))
         } else {
             self = .gendered(
                 masculine: try container.decode(String.self, forKey: .masculine),
@@ -193,9 +242,16 @@ extension Requirement: Decodable {
               body.index(after: colon) < body.endIndex
         else {
             throw DecodingError.dataCorruptedError(
-                in: container, debugDescription: "\(written) is not flag:x, role:x or had:type")
+                in: container, debugDescription: "\(Self.shortened(written)) is not flag:x, role:x or had:type")
         }
         self.init(kind, String(body[body.index(after: colon)...]), negated: negated)
+    }
+
+    /// The most of a written value an error repeats: a file may hold a long value, and the error goes to a log.
+    static let echoedCharacters = 40
+
+    private static func shortened(_ written: String) -> String {
+        written.count > echoedCharacters ? String(written.prefix(echoedCharacters)) + "…" : written
     }
 }
 

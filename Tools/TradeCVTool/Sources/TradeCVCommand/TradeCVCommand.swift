@@ -19,11 +19,17 @@ public struct Outcome: Sendable, Equatable {
 public enum TradeCVCommand {
     public static let usage = """
         usage: trade-cv check <cv.json> [--norms <list.json>...]
-               trade-cv fill <cv.json> --answers <answers.json> --seed <id>
+               trade-cv fill <cv.json> --answers <answers.json> --seed <id> [--norms <list.json>...]
+        fill checks the CV first and refuses it when the check finds an error.
+        A word that starts with -- is an option name, never a value. The seed is not empty.
 
         """
 
-    /// Runs one command: `check` prints a line per fault and the counts, `fill` prints the person's CV as JSON.
+    /// The largest file the command reads: a form is a few kilobytes, so a bigger file is not one.
+    public static let maximumFileBytes = 8 * 1024 * 1024
+
+    /// Runs one command: `check` prints a line per fault and the counts, `fill` checks the CV the same way and, when the
+    /// check finds no error, prints the person's CV as JSON.
     public static func run(_ arguments: [String], reading: (String) throws -> Data) -> Outcome {
         guard let command = Command(arguments) else {
             return Outcome(standardOutput: "", standardError: usage, status: 2)
@@ -32,13 +38,14 @@ public enum TradeCVCommand {
             switch command {
             case .check(let cvPath, let normPaths):
                 let cv = try read(cvPath, as: TradeCV.decoded, reading: reading)
-                var lists: [NormList] = []
-                for path in normPaths {
-                    lists.append(try read(path, as: NormList.decoded, reading: reading))
-                }
-                return report(faults(of: cv, norms: lists))
-            case .fill(let cvPath, let answersPath, let seed):
+                return report(faults(of: cv, norms: try lists(at: normPaths, reading: reading)))
+            case .fill(let cvPath, let answersPath, let seed, let normPaths):
                 let cv = try read(cvPath, as: TradeCV.decoded, reading: reading)
+                let found = faults(of: cv, norms: try lists(at: normPaths, reading: reading))
+                guard !found.contains(where: { !$0.isWarning }) else {
+                    let refused = report(found)
+                    return Outcome(standardOutput: "", standardError: refused.standardOutput, status: 1)
+                }
                 let answers = try read(answersPath, as: TradeAnswers.decoded, reading: reading)
                 return Outcome(standardOutput: try json(fill(cv, answers: answers, seed: seed)), standardError: "", status: 0)
             }
@@ -57,6 +64,14 @@ public enum TradeCVCommand {
             status: errors > 0 ? 1 : 0)
     }
 
+    private static func lists(at paths: [String], reading: (String) throws -> Data) throws(Refusal) -> [NormList] {
+        var lists: [NormList] = []
+        for path in paths {
+            lists.append(try read(path, as: NormList.decoded, reading: reading))
+        }
+        return lists
+    }
+
     /// Reads a file and its form, or the refusal that names the file and, for a form, the field.
     static func read<Value>(
         _ path: String, as decode: (Data) throws(FormError) -> Value, reading: (String) throws -> Data
@@ -66,6 +81,9 @@ public enum TradeCVCommand {
             data = try reading(path)
         } catch {
             throw Refusal(message: "\(path): the file cannot be read: \(error)")
+        }
+        guard data.count <= maximumFileBytes else {
+            throw Refusal(message: "\(path): the file is larger than \(maximumFileBytes / (1024 * 1024)) MiB")
         }
         do throws(FormError) {
             return try decode(data)

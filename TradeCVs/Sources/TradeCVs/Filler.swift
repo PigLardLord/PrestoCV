@@ -42,14 +42,24 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// Fills the trade's CV for one person. Pure: the same CV, answers and seed always give the same CV.
 ///
 /// A line is printed only when the answers meet every condition it requires and answer every slot of the wording
-/// picked; goals and qualities are only the person's own. The seed (one per person) picks among a line's wordings, so
+/// picked, and a blank answer (empty, or only spaces and line breaks) answers nothing; goals and qualities are only the person's own. The seed (one per person) picks among a line's wordings, so
 /// two people with the same answers read different CVs.
 public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String) -> FilledCV {
     let filler = Filler(answers: answers, seed: seed)
-    let sentences = cv.summary.first { $0.band == answers.band }?.sentences ?? []
+    let sentences = SummaryBands.sentences(of: answers.band, in: cv.summary)
     return FilledCV(
         trade: cv.trade, market: cv.market, summary: filler.lines(sentences), roles: filler.lines(cv.roles),
         skills: filler.lines(cv.skills), norms: cv.norms, goals: answers.goals, qualities: answers.qualities)
+}
+
+/// The summary of a person's band. A CV read from a form has exactly one entry for each band; one built in memory may
+/// not, and then no entry is the person's: the summary stays empty rather than take the first of two.
+enum SummaryBands {
+    static func sentences(of band: Band?, in summary: [SummaryBand]) -> [Line] {
+        let entries = summary.filter { $0.band == band }
+        guard entries.count == 1 else { return [] }
+        return entries[0].sentences
+    }
 }
 
 /// The answers and the seed of one person, applied line by line.
@@ -85,7 +95,7 @@ struct Filler {
         }
     }
 
-    /// The wording with each slot replaced by the person's answer, or nil when a slot has no answer.
+    /// The wording with each slot replaced by the person's answer, or nil when a slot has no answer or a blank one.
     private func filled(_ wording: String) -> String? {
         guard let pieces = SlotText.pieces(of: wording) else { return nil }
         var text = ""
@@ -93,7 +103,7 @@ struct Filler {
             switch piece {
             case .text(let words): text += words
             case .slot(let name):
-                guard let value = answers.slots[name] else { return nil }
+                guard let value = answers.slots[name], !value.allSatisfy(\.isWhitespace) else { return nil }
                 text += value
             }
         }
@@ -102,16 +112,20 @@ struct Filler {
 }
 
 /// Picks one wording of a line for a person by a hash that is the same in every process and on every platform:
-/// FNV-1a over the seed and the line id, then a 64-bit finaliser so that every bit of the input reaches the low bits a
+/// FNV-1a over the bytes of the seed, a 0xFF byte (never in UTF-8, so no seed and line id read as another pair) and the
+/// bytes of the line id, then a 64-bit finaliser so that every bit of the input reaches the low bits a
 /// small count keeps. Never `Hasher`, which changes from one process to the next.
 enum WordingPick {
     static func index(seed: String, line: String, among count: Int) -> Int {
-        Int(mixed(fnv1a(seed + "\u{1F}" + line)) % UInt64(count))
+        Int(mixed(fnv1a(Array(seed.utf8) + [separator] + Array(line.utf8))) % UInt64(count))
     }
 
-    static func fnv1a(_ text: String) -> UInt64 {
+    /// Between the seed and the line id: a byte that no UTF-8 text holds.
+    static let separator: UInt8 = 0xFF
+
+    static func fnv1a(_ bytes: [UInt8]) -> UInt64 {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in text.utf8 {
+        for byte in bytes {
             hash ^= UInt64(byte)
             hash &*= 0x0000_0100_0000_01b3
         }

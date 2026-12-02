@@ -130,6 +130,21 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                     TradeFixtures.line("s1", TradeFixtures.neutral("Posa piastrelle da {anni} anni.")),
                 ]),
             ]), kinds: [.tooFewWordings]),
+        CheckRow(
+            "refused: a summary sentence whose two wordings are the same text", CheckSample.cv(summary: [
+                SummaryBand(band: .junior, sentences: [
+                    TradeFixtures.line("s1", TradeFixtures.neutral("Posa piastrelle da {anni} anni.", "Posa piastrelle da {anni} anni.")),
+                ]),
+            ]), kinds: [.tooFewWordings]),
+        CheckRow(
+            "kept: a summary sentence of two gendered wordings that differ", CheckSample.cv(summary: [
+                SummaryBand(band: .junior, sentences: [
+                    TradeFixtures.line("s1", [
+                        .neutral("Posa piastrelle da {anni} anni."),
+                        .gendered(masculine: "Piastrellista da {anni} anni", feminine: "Piastrellista da {anni} anni"),
+                    ]),
+                ]),
+            ]), kinds: []),
     ]
 }
 

@@ -1,8 +1,9 @@
 /// A command line `trade-cv` understands, or nil for any other: an unknown command or option, an option given twice or
-/// without a value, or an argument left over.
+/// without a value (a word that starts with `--` is an option name, never a value), an empty seed, or an argument left
+/// over.
 enum Command: Equatable {
     case check(cv: String, norms: [String])
-    case fill(cv: String, answers: String, seed: String)
+    case fill(cv: String, answers: String, seed: String, norms: [String])
 
     init?(_ arguments: [String]) {
         guard arguments.count >= 2, !arguments[1].hasPrefix("--"),
@@ -13,9 +14,10 @@ enum Command: Equatable {
             guard options.keys.allSatisfy({ $0 == "--norms" }) else { return nil }
             self = .check(cv: cv, norms: options["--norms"] ?? [])
         case "fill":
-            guard options.count == 2, let answers = options["--answers"], answers.count == 1,
-                  let seed = options["--seed"], seed.count == 1 else { return nil }
-            self = .fill(cv: cv, answers: answers[0], seed: seed[0])
+            guard options.keys.allSatisfy({ ["--answers", "--seed", "--norms"].contains($0) }),
+                  let answers = options["--answers"], answers.count == 1,
+                  let seed = options["--seed"], seed.count == 1, !seed[0].isEmpty else { return nil }
+            self = .fill(cv: cv, answers: answers[0], seed: seed[0], norms: options["--norms"] ?? [])
         default:
             return nil
         }
