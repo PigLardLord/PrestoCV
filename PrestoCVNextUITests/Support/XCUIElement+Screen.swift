@@ -66,29 +66,71 @@ extension XCUIApplication {
             && windows.firstMatch.horizontalSizeClass == .compact
     }
 
-    /// Closes a confirmation dialog without its action: by its Cancel where it has one, else by a tap outside it. On an
-    /// iPhone a dialog asked from a button shows as a popover from that button, with no Cancel. The tap goes to the
-    /// middle of the larger room above or below the popover, so the popover never covers it wherever its button sits.
-    /// `question` is a text of the dialog, which stands for the popover when the tree does not show one.
+    /// Closes a confirmation dialog without its action, and asserts that it closed within 30 s of the tap: by its Cancel
+    /// where it has one, else by a tap outside it. On an iPhone a dialog asked from a button shows as a popover from that
+    /// button, with no Cancel. The tap goes to the middle of the larger room above or below the popover, so the popover
+    /// never covers it wherever its button sits. `question` is a text of the dialog, which
+    /// stands for the popover when the tree does not show one. When the question is still there 10 s after the tap, the
+    /// test keeps what the screen held (the frames used, a screenshot, the app's tree, the system app's tree, each with
+    /// its seconds after the tap), because the tap was once not delivered (#599), then waits for the rest of the 30 s.
+    /// The capture has no time limit of its own: when it runs past the 30 s, the dialog passes if it is gone by the
+    /// capture's end, and each part of the evidence is named with its seconds after the tap.
     @MainActor
     func cancelDialog(showing question: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         let cancel = buttons["Cancel"]
         if cancel.exists {
+            let deadline = Date().addingTimeInterval(30)
             cancel.tap()
+            XCTAssertTrue(question.waitForNonExistence(timeout: max(0, deadline.timeIntervalSinceNow)),
+                          "Cancel closes the dialog", file: file, line: line)
             return
         }
         let outside = otherElements["PopoverDismissRegion"]
         XCTAssertTrue(outside.waitForExistence(timeout: 5), "The dialog closes with a tap outside it", file: file,
                       line: line)
         let popover = popovers.firstMatch
-        let dialog = popover.exists ? popover.frame : question.frame
+        let fromPopover = popover.exists
+        let dialog = fromPopover ? popover.frame : question.frame
         let region = outside.frame
         let above = dialog.minY - region.minY
         let below = region.maxY - dialog.maxY
         XCTAssertGreaterThan(max(above, below), 44, "The dialog leaves room for a tap", file: file, line: line)
         let y = above > below ? region.minY + above / 2 : dialog.maxY + below / 2
+        let deadline = Date().addingTimeInterval(30)
         outside.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: region.width / 2, dy: y - region.minY)).tap()
+        let tapped = Date()
+        if question.waitForNonExistence(timeout: min(10, max(0, deadline.timeIntervalSinceNow))) { return }
+        keepEvidenceOfAnOpenDialog(tap: CGPoint(x: region.midX, y: y), dialog: dialog, region: region,
+                                   source: fromPopover ? "the popover" : "the question text", since: tapped)
+        XCTAssertTrue(question.waitForNonExistence(timeout: max(0, deadline.timeIntervalSinceNow)),
+                      "The dialog closes within 30 s of the tap outside it, or by the end of the capture",
+                      file: file, line: line)
+    }
+
+    /// Attaches, to the test's result, what the app and the system held after a tap that did not close the dialog: the
+    /// frames and the screenshot first, the two trees after (they are queries as slow as the one that took 27 s in the
+    /// failing run), each named with its seconds after the tap.
+    @MainActor
+    private func keepEvidenceOfAnOpenDialog(tap: CGPoint, dialog: CGRect, region: CGRect, source: String,
+                                            since tapped: Date) {
+        XCTContext.runActivity(named: "The dialog stayed open after the tap outside it") { activity in
+            func keep(_ attachment: XCTAttachment, _ name: String) {
+                attachment.name = "\(name) (\(Self.seconds(since: tapped)) s after the tap)"
+                attachment.lifetime = .keepAlways
+                activity.add(attachment)
+            }
+            keep(XCTAttachment(string: "tap \(tap)\ndialog \(dialog), the frame of \(source)\nregion \(region)\n"
+                + "state \(state.rawValue)"), "Tap, frames and state")
+            keep(XCTAttachment(screenshot: XCUIScreen.main.screenshot()), "Screen")
+            keep(XCTAttachment(string: debugDescription), "App tree")
+            keep(XCTAttachment(string: XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription),
+                 "System app tree")
+        }
+    }
+
+    private static func seconds(since date: Date) -> String {
+        String(format: "%.1f", Date().timeIntervalSince(date))
     }
 
     /// Goes back from the page of a row to the CV's form, by the back button of the bar.

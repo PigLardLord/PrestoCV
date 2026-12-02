@@ -250,7 +250,6 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         // Two tap heights at most: from the form, the popover stood half a screen away
         XCTAssertLessThan(distance, 2 * 44, "The dialog stands by the page's Delete")
         app.cancelDialog(showing: question)
-        XCTAssertTrue(waitUntilGone(question))
         XCTAssertTrue(app.entryPage.exists, "Cancel keeps the page")
 
         delete.tap()
