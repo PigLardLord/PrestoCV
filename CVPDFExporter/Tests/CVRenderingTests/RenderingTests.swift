@@ -46,7 +46,7 @@ struct BuilderTests {
         #expect(html.contains(#"<h3 class="cv-entry-title">Mathematics</h3>"#))
         #expect(html.contains(#"<p class="cv-entry-subtitle">Home</p>"#))
         #expect(html.components(separatedBy: "Engineer").count == 2)        // title printed once, in the header only
-        #expect(html.contains(#"<span class="cv-skill" data-rating="5">Swift</span>"#))
+        #expect(html.contains(#"<span class="cv-skill" data-rating="5">Swift&nbsp;<span class="cv-skill-level">5/5</span></span>"#))
         #expect(html.contains(#"<span class="cv-skill">Git</span>"#))         // no bare "0" rating (#21)
     }
 
@@ -273,6 +273,18 @@ struct BuilderTests {
         #expect(!rendered.textNodes.contains { $0.allSatisfy(\.isWhitespace) })            // separators are not fields
     }
 
+    @Test("a rated skill prints its level as n/5 in a span of its own, tied to the name by a no-break space; an unrated skill prints its name only (#619)")
+    func skillLevel() throws {
+        let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [
+            .skills([SkillItem(name: "Swift", rating: 4), SkillItem(name: "Git"), SkillItem(name: "Welding", rating: 1)]),
+        ])
+        let rendered = DocumentHTMLBuilder().render(doc, stylesheet: try stylesheet(), palette: palette, headings: try headingsCatalog.headings(for: "en"))
+        #expect(rendered.html.contains(#"<span class="cv-skill" data-rating="4">Swift&nbsp;<span class="cv-skill-level">4/5</span></span> "#
+                                       + #"<span class="cv-skill">Git</span> "#
+                                       + #"<span class="cv-skill" data-rating="1">Welding&nbsp;<span class="cv-skill-level">1/5</span></span></section>"#))
+        #expect(Array(rendered.textNodes.suffix(5)) == ["Swift", "4/5", "Git", "Welding", "1/5"])   // the no-break space is not a field
+    }
+
     @Test("a section's start holds its title and first block; an inline section's start holds its title alone, its entries follow (#467)")
     func titleStartsWithFirstBlock() throws {
         let h = try headingsCatalog.headings(for: "it")
@@ -284,7 +296,7 @@ struct BuilderTests {
         #expect(html.contains(start("experience", h.experience) + #"<article class="cv-entry"><h3 class="cv-entry-title">Analyst</h3>"#))
         #expect(html.contains(#"</article></div><article class="cv-entry"><h3 class="cv-entry-title">Clerk</h3>"#))
         #expect(html.contains(#"</p></div><p class="cv-language">Italiano "#))
-        #expect(html.contains(start("skills", h.skills) + #"</div><span class="cv-skill" data-rating="5">Swift</span> <span class="cv-skill">Git</span></section>"#))
+        #expect(html.contains(start("skills", h.skills) + #"</div><span class="cv-skill" data-rating="5">Swift&nbsp;<span class="cv-skill-level">5/5</span></span> <span class="cv-skill">Git</span></section>"#))
         #expect(html.contains(start("profiles", h.profiles) + #"</div><a class="cv-profile" href="https://github.com/ada">"#))
         #expect(html.contains(start("interests", h.interests) + #"</div><span class="cv-interest">Poetry</span></section>"#))
         #expect(html.components(separatedBy: "<div").count - 1 == 8 && html.components(separatedBy: "<section").count - 1 == 8)

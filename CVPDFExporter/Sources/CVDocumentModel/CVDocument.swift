@@ -99,7 +99,9 @@ public struct EducationItem: Codable, Sendable, Equatable {
 }
 
 public struct SkillItem: Codable, Sendable, Equatable {
-    public var name: String, rating: Int?   // 1...5, nil = not rated
+    /// The ratings a skill can have; a skill without one is not rated.
+    public static let ratings = 1...5
+    public var name: String, rating: Int?   // one of `ratings`, nil = not rated
     public init(name: String, rating: Int? = nil) { self.name = name; self.rating = rating }
 }
 
@@ -211,7 +213,7 @@ public enum CVDocumentValidator {
             case .education(let items):
                 try count(items.count, "entries")
                 for i in items { try text(i.degree, "degree"); try text(i.school, "school"); try text(i.description, "description"); try period(i.period) }
-            case .skills(let items): try count(items.count, "skills"); for i in items { try text(i.name, "skill"); if let r = i.rating, !(1...5).contains(r) { throw Invalid(reason: "rating") } }
+            case .skills(let items): try count(items.count, "skills"); for i in items { try text(i.name, "skill"); if let r = i.rating, !SkillItem.ratings.contains(r) { throw Invalid(reason: "rating") } }
             case .languages(let items): try count(items.count, "languages"); for i in items { try text(i.language, "language") }
             case .certifications(let items):
                 try count(items.count, "certifications")

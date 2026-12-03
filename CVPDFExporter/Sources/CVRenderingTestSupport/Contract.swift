@@ -73,6 +73,7 @@ public struct FakePDFRenderer: PDFRendering {
         let text = html.replacingOccurrences(of: #"<[^>]+>"#, with: "\n", options: .regularExpression)
             .replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
             .replacingOccurrences(of: "&quot;", with: "\"").replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&nbsp;", with: "\u{00A0}")
             .replacingOccurrences(of: "&amp;", with: "&")
         let lines = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let pages = stride(from: 0, to: max(lines.count, 1), by: 40).map { Array(lines[$0..<min($0 + 40, lines.count)]) }

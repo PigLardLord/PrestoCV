@@ -16,6 +16,8 @@ public enum NativeCheckFailure: Error, Equatable {
     case incomplete(missing: [String])
     case droppedNodeNotReported(missing: [String])
     case wordsRunTogether(missing: [String], text: String)
+    /// A bundled design printed a rated skill without its level after its name, or a level after an unrated skill (#619).
+    case skillLevels(design: String, faults: [String], text: String)
     case scriptRan
     case requestEscaped(connections: Int)
     case controlMadeNoRequest
@@ -115,6 +117,16 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
         let words = Set(text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).map(String.init))
         let missing = SeparationDesign.words.filter { !words.contains($0) }
         guard missing.isEmpty else { throw NativeCheckFailure.wordsRunTogether(missing: missing, text: text) }
+    }
+
+    /// The bundled design `name` prints each rated skill's level as "n/5" after the skill's name, no level after an
+    /// unrated skill, and the whole document (#619).
+    public func skillLevelsPrinted(design name: String) async throws {
+        let rendered = try SkillLevelDocument.rendered(with: try await Self.bundledDesign(name))
+        let text = try await printedText(of: rendered.html)
+        try Self.complete(text, rendered.textNodes)
+        let faults = SkillLevelDocument.faults(in: text)
+        guard faults.isEmpty else { throw NativeCheckFailure.skillLevels(design: name, faults: faults, text: text) }
     }
 
     // MARK: R8 on the renderer

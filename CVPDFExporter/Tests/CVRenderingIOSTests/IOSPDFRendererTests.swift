@@ -150,6 +150,10 @@ extension IOSPDFRendererTests {
 
         @Test("flex and grid keep inline entries apart", arguments: SeparationDesign.allCases)
         func inlineEntries(design: SeparationDesign) async throws { try await IOSPDFRendererTests.checks().inlineEntriesStayApart(design: design) }
+
+        @Test("#619 · every bundled design prints a rated skill's level as n/5 after its name, and no level after an unrated skill",
+              arguments: ["minimal", "modern", "professional"])
+        func skillLevels(design: String) async throws { try await IOSPDFRendererTests.checks().skillLevelsPrinted(design: design) }
     }
 
     @MainActor
