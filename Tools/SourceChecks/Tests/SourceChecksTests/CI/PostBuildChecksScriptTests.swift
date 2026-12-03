@@ -28,6 +28,8 @@ struct PostBuildChecksScriptTests {
         "swift build --package-path ROOT/CVPDFExporterExamples",
         "swift test --skip-build --package-path ROOT/CVPDFExporter",
     ]
+    /// More than any run of the script prints with the stand-ins (a few KB), in bytes.
+    static let outputLimit = 1_000_000
     /// The exporter's tests, which run alone once every other step has ended.
     static let lone = steps[steps.count - 1]
 
@@ -157,6 +159,19 @@ struct PostBuildChecksScriptTests {
         #expect(run.hungRunningAtEnd.isEmpty, "processes of the hung step still ran when the script ended")
     }
 
+    @Test("The script never runs a bare wait: one run by a stop spun, printing without end, on Linux with bash 5.3")
+    func noBareWait() throws {
+        let script = try String(contentsOf: Repository.root.appendingPathComponent("ci_scripts/ci_post_xcodebuild.sh"), encoding: .utf8)
+        let bare = script.components(separatedBy: "\n").enumerated().filter { _, line in
+            let code = line.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+            // Each wait on the line must name its pid: `wait "$pid"; wait` still has a bare one.
+            let words = code.split(whereSeparator: { " \t;&|(){}".contains($0) })
+            return words.indices.contains { words[$0] == "wait" && !($0 + 1 < words.count && words[$0 + 1].hasPrefix("\"")) }
+        }.map { "line \($0.offset + 1): \($0.element)" }
+
+        #expect(bare.isEmpty, "bare wait: \(bare)")
+    }
+
     @Test("A step that ignores the stop is killed, and a second stop while the steps end changes nothing")
     func aStepThatIgnoresTheStop() throws {
         let hung = Self.steps[4]
@@ -205,6 +220,60 @@ struct PostBuildChecksScriptTests {
         #expect(run.failedNames == [hung])
         #expect(run.hungPids.count == 2, "the hung step and its child did not record their pids")
         #expect(run.hungRunningAtEnd.count == 2, "a process whose pid had a new start time was killed")
+    }
+
+    @Test("A file written for a test can be run the moment it is made, whatever else starts processes meanwhile")
+    func aStandInRunsAtOnce() throws {
+        // Another test starts a process while this one has a file open for writing: the process it starts holds the open
+        // file until it execs, and running the file then fails with "Text file busy" (exit 126). The helper every test uses
+        // to write an executable is driven directly, so every call site is covered by construction.
+        let fileManager = FileManager.default
+        let hammers = (0..<16).map { _ in Hammer() }
+        defer { hammers.forEach { $0.stop() } }
+        var refused: [String] = []
+        for round in 0..<120 {
+            let folder = fileManager.temporaryDirectory.appendingPathComponent("stand-in-\(UUID().uuidString)")
+            defer { try? fileManager.removeItem(at: folder) }
+            let file = folder.appendingPathComponent("bin/tool")
+            try ExecutableFile.write("#!/bin/sh\necho ran\n", to: file)
+            let process = Process()
+            process.executableURL = file
+            process.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+            let output = Pipe()
+            process.standardOutput = output
+            process.standardError = output
+            try process.run()
+            let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            process.waitUntilExit()
+            if !text.contains("ran") { refused.append("round \(round): \(text.trimmingCharacters(in: .whitespacesAndNewlines))") }
+        }
+        #expect(refused.isEmpty, "files that did not run: \(refused.prefix(3))")
+    }
+
+    /// Starts processes one after the other on a thread of its own, as the other tests do, until stopped.
+    final class Hammer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var running = true
+        private let finished = DispatchSemaphore(value: 0)
+
+        init() {
+            Thread.detachNewThread { [self] in
+                while isRunning {
+                    let process = Process()
+                    process.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+                    try? process.run()
+                    process.waitUntilExit()
+                }
+                finished.signal()
+            }
+        }
+
+        private var isRunning: Bool { lock.withLock { running } }
+
+        func stop() {
+            lock.withLock { running = false }
+            finished.wait()
+        }
     }
 
     // MARK: Running the script
@@ -271,6 +340,26 @@ struct PostBuildChecksScriptTests {
     exec env PATH=/usr/bin:/bin ps "$@"
     """
 
+    /// The stub names, relative to a folder: every step the script runs, and the tools it finds first in `bin`.
+    static let stubs = [
+        "bin/swift", "bin/xcodebuild", "Tools/check-toolchain.sh", "Tools/Release/store-screenshots-selftest.sh",
+        "Tools/Release/compose-store-screenshots-selftest.sh", "Tools/ArchitectureCheck/check.sh", "Tools/ArchitectureCheck/selftest.sh",
+        "Tools/Release/check-archive-selftest.sh", "Tools/Release/check-archive.sh",
+    ]
+
+    /// Puts the stand-ins in the folder, executable, written by `ExecutableFile` (this process never has an executable open
+    /// for writing); the other stubs are links to the first.
+    static func makeStandIns(in folder: URL, reusedPids: Bool) throws {
+        let first = folder.appendingPathComponent(stubs[0])
+        try ExecutableFile.write(standIn, to: first)
+        for stub in stubs.dropFirst() {
+            try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent(stub), withDestinationURL: first)
+        }
+        if reusedPids {
+            try ExecutableFile.write(reusedPidsPs, to: folder.appendingPathComponent("bin/ps"))
+        }
+    }
+
     static func run(
         action: String,
         failing: [String],
@@ -296,18 +385,7 @@ struct PostBuildChecksScriptTests {
         let script = folder.appendingPathComponent("ci_scripts/ci_post_xcodebuild.sh")
         try fileManager.copyItem(at: Repository.root.appendingPathComponent("ci_scripts/ci_post_xcodebuild.sh"), to: script)
 
-        for stub in ["bin/swift", "bin/xcodebuild", "Tools/check-toolchain.sh", "Tools/Release/store-screenshots-selftest.sh",
-                     "Tools/Release/compose-store-screenshots-selftest.sh", "Tools/ArchitectureCheck/check.sh", "Tools/ArchitectureCheck/selftest.sh",
-                     "Tools/Release/check-archive-selftest.sh", "Tools/Release/check-archive.sh"] {
-            let url = folder.appendingPathComponent(stub)
-            try standIn.write(to: url, atomically: true, encoding: .utf8)
-            try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-        }
-        if reusedPids {
-            let url = folder.appendingPathComponent("bin/ps")
-            try reusedPidsPs.write(to: url, atomically: true, encoding: .utf8)
-            try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-        }
+        try makeStandIns(in: folder, reusedPids: reusedPids)
         try (failing.joined(separator: "\n") + "\n").write(to: folder.appendingPathComponent("failing"), atomically: true, encoding: .utf8)
         try "".write(to: folder.appendingPathComponent("started"), atomically: true, encoding: .utf8)
 
@@ -350,7 +428,19 @@ struct PostBuildChecksScriptTests {
         }
         // The output ends when the script does (the steps write to their logs), so the hung step's processes are checked
         // then: waitUntilExit returns only once they have ended too (seen on Linux: 60 s with the step left running).
-        let data = output.fileHandleForReading.readDataToEndOfFile()
+        // A script that prints without end (seen on Linux: 1.7 GB in 60 s) is stopped at a size no real run reaches, so that it
+        // fails this test on a value instead of filling the memory.
+        var data = Data()
+        var flooded = false
+        while case let chunk = output.fileHandleForReading.availableData, !chunk.isEmpty {
+            data.append(chunk)
+            if data.count > Self.outputLimit {
+                flooded = true
+                kill(process.processIdentifier, SIGKILL)
+                break
+            }
+        }
+        #expect(!flooded, "the script printed more than \(Self.outputLimit) bytes, beginning: \(String(decoding: data.prefix(300), as: UTF8.self))")
         let hungPids = ((try? String(contentsOf: folder.appendingPathComponent("hung"), encoding: .utf8)) ?? "")
             .split(whereSeparator: \.isWhitespace).compactMap { Int32($0) }
         let hungRunningAtEnd = hungPids.filter { Self.isRunning($0, within: 1) }
