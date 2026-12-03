@@ -45,7 +45,7 @@ The code is being rebuilt on a target architecture that is enforced mechanically
 | `Tools/Gitleaks/`, `.githooks/pre-push.d/` | The push scan (ADR 0042): the pinned gitleaks, its installer, its rules, the script that scans the commits of a push or the whole history, and its self-test; the hook runs it before each push, the CI job `secrets` over the whole history. |
 | `Tools/SourceChecks/` | The checks of source text: the string catalog, the rules the app's views follow, how the tests render views off screen, release hygiene, the deployment targets, the secret scan of each commit and of every tracked file, and the documents (they are in English, this table matches the repository, and the open-source files are there and linked). They read the repository, so they run with `swift test`, not in the test plans. |
 | `Tools/Localization/` | `l10n_manager.py`, which adds, reads, lists, checks and updates the texts of the string catalog. Run it from the repository root. |
-| `ci_scripts/`, `TestPlans/`, `docs/release/`, `docs/ci.md` | The releases and the Apple checks: the build scripts that Xcode Cloud and the pull request check run, the test plans, the settings of the workflows and of the check, and the App Store listing in every language with the notes for App Review (`docs/release/store-listing.md`, checked by `Tools/SourceChecks`). |
+| `ci_scripts/`, `TestPlans/`, `docs/release/`, `docs/ci.md` | The releases and the Apple checks: the build scripts that Xcode Cloud and the Mac check run, the test plans, the settings of the workflows and of the check, and the App Store listing in every language with the notes for App Review (`docs/release/store-listing.md`, checked by `Tools/SourceChecks`). |
 | `Prototypes/ADRValidation/` | The throwaway prototype that validated the ADRs. It is outside the app's build; its README says how to run it. |
 | `PrestoCV.xcodeproj/` | The Xcode project, in its JSON format (`project.xcproj`), and the shared schemes. |
 | `.agents/` | The branch policy that the git hooks follow: the protected branches, and the paths that are not code. |
@@ -79,7 +79,7 @@ The doc comments of the types named here give the details, and their tests hold 
 ## Releasing
 
 Xcode Cloud archives version 1, signs it and uploads it to TestFlight ([ADR 0024](docs/architecture/adr/0024-run-apple-ci-and-releases-on-xcode-cloud.md)), in two workflows:
-- **Main:** a merge to `main` archives a build for the internal testers. It runs no tests: the pull request check tested that tree.
+- **Main:** a merge to `main` archives a build for the internal testers. It runs no tests: the Linux checks tested that tree on its pull request, and the Mac check tests `main` once a day.
 - **Release:** a GitHub Release with a tag such as `v1.2.3`, or a push to a branch such as `release/1.2.3`, tests that commit, archives version 1.2.3 and uploads it.
 
 Nothing submits a build for App Review: the maintainer does it in App Store Connect. Xcode Cloud signs the build itself, so the repository holds no key and no secret. [docs/release/xcode-cloud.md](docs/release/xcode-cloud.md) has the settings of the workflows, the one-time setup and the steps to cut a release.

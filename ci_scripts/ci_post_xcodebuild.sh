@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Xcode Cloud runs this after every xcodebuild action, and a failure here fails the build. The pull request check on the
-# Mac mini runs it too (docs/release/xcode-cloud.md), with CI_XCODEBUILD_ACTION=build-for-testing and
+# Xcode Cloud runs this after every xcodebuild action, and a failure here fails the build. The Mac check on the
+# Mac mini runs it too (docs/ci.md), with CI_XCODEBUILD_ACTION=build-for-testing and
 # CI_PULL_REQUEST_TARGET_BRANCH=main. Every step runs and the script fails at the end, so one build shows all that is wrong.
 # Each failed step is named in a line "ci_post_xcodebuild: FAILED: <step>", and the last line says how many steps ran:
 # a check that reads this output needs both, because a script that ran no step fails nothing.
