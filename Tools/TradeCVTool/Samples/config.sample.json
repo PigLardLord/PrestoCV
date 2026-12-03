@@ -1,0 +1,7 @@
+{
+  "endpoint": "https://example.invalid/v1/chat/completions",
+  "inputPricePerMillionTokensUSD": 999,
+  "key": "secret://model-provider-key",
+  "model": "example-model",
+  "outputPricePerMillionTokensUSD": 999
+}
