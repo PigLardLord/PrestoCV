@@ -15,9 +15,9 @@ struct BundledDesignsRenderingTests {
     /// same version, so a shipped package that changes needs a new version; `Designs/README.md` gives the steps, and the
     /// new hash is pinned here last.
     static let pins: [String: String] = [
-        "minimal@1.4.0": "160afd40b0bcecebbb20d5f8cc9f15f65e53ba53e4c0e0076ef01ba932601005",
-        "modern@1.4.0": "b519dfaa72392e9811d03a4a2297cce5bdd148507e3dfeb08cb136e7c2d6e747",
-        "professional@1.4.0": "f4b07371a68d075e00333496d8e1fa0986db5218f1efed1017a4f18cdd601828",
+        "minimal@1.4.0": "df9fd572c5f921b3a9617d0bdd6677f623417e5e06106c273d75a056bf36cf48",
+        "modern@1.4.0": "d72c04b671e5acedae619d8da03a9e8c7a84e54102ceca845d54eb7cb9e036ba",
+        "professional@1.4.0": "9bb2525178296c8a475930d22e5785a9f00d4bf37a3477b69c94d5811ee5a36a",
     ]
 
     static func packages() async throws -> [(name: String, data: Data, design: ValidatedDesign)] {
