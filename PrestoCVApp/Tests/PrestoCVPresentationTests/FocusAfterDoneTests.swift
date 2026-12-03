@@ -45,6 +45,16 @@ struct FocusAfterDoneTests {
         #expect(focus.barFolded() == nil, "no field of this kind had the keyboard")
     }
 
+    @Test("Done activated again while the bar folds keeps the field the first Done closed")
+    func doneTwiceKeepsTheField() {
+        var focus = FocusAfterDone<String>()
+        focus.done(leaving: "email")
+
+        focus.done(leaving: nil)
+
+        #expect(focus.barFolded() == "email", "the second Done found no field with the keyboard, the first one did")
+    }
+
     @Test("A field that takes the keyboard before the bar folds keeps VoiceOver where the person is")
     func aFieldTakingTheKeyboardWins() {
         var focus = FocusAfterDone<String>()
