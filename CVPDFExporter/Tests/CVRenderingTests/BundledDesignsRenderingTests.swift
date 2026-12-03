@@ -15,9 +15,9 @@ struct BundledDesignsRenderingTests {
     /// same version, so a shipped package that changes needs a new version; `Designs/README.md` gives the steps, and the
     /// new hash is pinned here last.
     static let pins: [String: String] = [
-        "minimal@1.3.0": "833b94d6d4756b6712ea488f5a6108eff1311e69086680907b6e6caea0c31d93",
-        "modern@1.3.0": "a01abf83812a21e9a57f3a8715ec47b4f53f357df361b535a9c69c519fc23083",
-        "professional@1.3.0": "eef05acb9baa7f70128da4ebc13393138ee7c0777b2a0ca05e599b25d9219d42",
+        "minimal@1.4.0": "df9fd572c5f921b3a9617d0bdd6677f623417e5e06106c273d75a056bf36cf48",
+        "modern@1.4.0": "d72c04b671e5acedae619d8da03a9e8c7a84e54102ceca845d54eb7cb9e036ba",
+        "professional@1.4.0": "9bb2525178296c8a475930d22e5785a9f00d4bf37a3477b69c94d5811ee5a36a",
     ]
 
     static func packages() async throws -> [(name: String, data: Data, design: ValidatedDesign)] {
@@ -48,6 +48,28 @@ struct BundledDesignsRenderingTests {
         for (name, _, design) in designs {
             do { try await gate.verify(design) } catch { Issue.record("\(name): \(error)") }
         }
+    }
+
+    /// The text check over the fake renderer's PDF; the real renderers print the same document in the macOS and iOS
+    /// suites (`NativeRendererChecks.skillLevelsPrinted`).
+    @Test("#619 · every bundled design prints a rated skill's level as n/5 after its name, and no level after an unrated skill")
+    func skillLevels() async throws {
+        for (name, _, design) in try await Self.packages() {
+            let rendered = try SkillLevelDocument.rendered(with: design)
+            let pdf = try await FakePDFRenderer().render(html: rendered.html, page: .a4)
+            let text = try #require(MinimalPDFInspector().text(of: pdf.data), "\(name)")
+            #expect(SkillLevelDocument.faults(in: text).isEmpty, "\(name): \(SkillLevelDocument.faults(in: text))")
+            #expect(DocumentCompleteness.missing(in: text, expected: rendered.textNodes).isEmpty, "\(name)")
+        }
+    }
+
+    @Test("#619 · the skill-level check names a missing or wrong level and a level after an unrated skill; any white space separates the two")
+    func skillLevelFaults() {
+        let printed = "Skills Welding\u{00A0}1/5 Plumbing 2/5\nCarpentry\n3/5 Tiling 4/5 Masonry 5/5 Driving"
+        #expect(SkillLevelDocument.faults(in: printed).isEmpty)
+        #expect(SkillLevelDocument.faults(in: "Welding Plumbing Carpentry Tiling Masonry Driving").count == 5)
+        #expect(SkillLevelDocument.faults(in: printed.replacingOccurrences(of: "Masonry 5/5", with: "Masonry 3/5")) == ["no level after Masonry: 5/5"])
+        #expect(SkillLevelDocument.faults(in: printed + " 3/5") == ["a level after Driving"])
     }
 
     @Test("each bundled package is pinned to its id and version: a change needs a new version (#3)")
