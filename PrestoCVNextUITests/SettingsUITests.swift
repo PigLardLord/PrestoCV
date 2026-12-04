@@ -11,11 +11,13 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// The app over one stored CV, so that the list and its bar show, with Settings open.
+    /// The app over one stored CV, so that the list and its bar show, with Settings open. `tips` is what the fixture's store
+    /// answers about the tips (`-PrestoCVNextTips`); without it the app asks the real store, which a UI test run has no tips for.
     @MainActor
-    private func openSettings() throws -> XCUIApplication {
+    private func openSettings(tips: String? = nil) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns", "-PrestoCVNextSeed", try seed()]
+        if let tips { app.launchArguments += ["-PrestoCVNextTips", tips] }
         app.launch()
         let gear = app.buttons["settings.open"]
         XCTAssertTrue(gear.waitForExistence(timeout: 30))
@@ -117,6 +119,54 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(label.hasPrefix(name), "\(row) reads \(label)")
             XCTAssertGreaterThan(label.count, name.count + 2, "\(row) has a value: \(label)")
         }
+    }
+
+    // MARK: The tips row (#630)
+
+    /// A picture of the open sheet for the record, kept with the run.
+    @MainActor
+    private func keepPicture(of app: XCUIApplication, named name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// With tips on sale, the Support PrestoCV row shows in the second group, below the support row and above the privacy row.
+    @MainActor
+    func testTheTipsRowShowsWhenTheStoreSellsTips() throws {
+        let app = try openSettings(tips: "offers")
+
+        let tips = app.buttons["settings.tips"]
+        XCTAssertTrue(tips.waitForExistence(timeout: 30))
+        XCTAssertTrue(tips.isHittable)
+        XCTAssertLessThan(element("settings.contactSupport", in: app).frame.minY, tips.frame.minY)
+        XCTAssertLessThan(tips.frame.minY, element("settings.privacy", in: app).frame.minY)
+        keepPicture(of: app, named: "settings-tips-on-sale")
+    }
+
+    /// With no tip on sale there is no row, and no empty group in its place: the privacy row follows the support row's group
+    /// as it does in a build with no tips.
+    @MainActor
+    func testThereIsNoTipsRowWhenTheStoreSellsNoTip() throws {
+        let app = try openSettings(tips: "notOnSale")
+
+        XCTAssertTrue(element("settings.privacy", in: app).waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["settings.tips"].exists)
+        XCTAssertFalse(app.staticTexts["Support PrestoCV"].exists)
+        keepPicture(of: app, named: "settings-no-tips")
+    }
+
+    /// The tip jar still opens from the row.
+    @MainActor
+    func testTheTipsRowOpensTheTipJar() throws {
+        let app = try openSettings(tips: "offers")
+
+        let tips = app.buttons["settings.tips"]
+        XCTAssertTrue(tips.waitForExistence(timeout: 30))
+        tips.tap()
+
+        XCTAssertTrue(app.navigationBars["Support PrestoCV"].waitForExistence(timeout: 30))
     }
 
     // MARK: Licences

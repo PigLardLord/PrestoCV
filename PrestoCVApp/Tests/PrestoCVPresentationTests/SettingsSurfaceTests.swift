@@ -88,7 +88,7 @@ struct SettingsSurfaceTests {
         let settings = SettingsViewModel(
             supportAddress: "help@example.org", privacyPolicy: try #require(URL(string: "https://example.org/privacy.html")),
             sourceCode: try #require(URL(string: "https://example.org/source.html")), version: "1.1", build: "140",
-            appName: "PrestoCV", diagnostics: DiagnosticsFake()
+            appName: "PrestoCV", diagnostics: DiagnosticsFake(), tips: TipsOfferedFake(onSale: true)
         )
         let licences = LicencesViewModel(reading: NoticesFake([]))
 
@@ -98,5 +98,25 @@ struct SettingsSurfaceTests {
         )
 
         #expect(licences.state == .failed)
+        #expect(settings.groups.map(\.kind).contains(.tips))
+    }
+
+    @Test("The tips group is on the public surface only after the store said it sells a tip")
+    func tipsGroupFollowsTheStore() async throws {
+        let selling = SettingsViewModel(
+            supportAddress: "help@example.org", privacyPolicy: nil, sourceCode: nil, version: "1.1", build: "140",
+            appName: "PrestoCV", diagnostics: DiagnosticsFake(), tips: TipsOfferedFake(onSale: true)
+        )
+        let notSelling = SettingsViewModel(
+            supportAddress: "help@example.org", privacyPolicy: nil, sourceCode: nil, version: "1.1", build: "140",
+            appName: "PrestoCV", diagnostics: DiagnosticsFake(), tips: TipsOfferedFake(onSale: false)
+        )
+        #expect(!selling.groups.map(\.kind).contains(.tips))
+
+        await selling.appear()
+        await notSelling.appear()
+
+        #expect(selling.groups.map(\.kind).contains(.tips))
+        #expect(!notSelling.groups.map(\.kind).contains(.tips))
     }
 }

@@ -70,17 +70,17 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 <!-- counts:start -->
 | Locale | Name (30) | Subtitle (30) | Keywords (100 bytes) | Promotional text (170) | Description (4000) | Captions (longest title / line) | What's New (4000) |
 |---|---|---|---|---|---|---|---|
-| en-US | 27 | 29 | 98 | 137 | 1737 | 23 / 59 (6 captions) | 684 |
-| en-GB | 27 | 29 | 98 | 137 | 1728 | 23 / 60 (6 captions) | 685 |
-| de-DE | 30 | 30 | 96 | 162 | 2108 | 26 / 67 (6 captions) | 843 |
-| it | 24 | 29 | 99 | 146 | 1872 | 20 / 67 (6 captions) | 743 |
-| es-ES | 28 | 26 | 93 | 152 | 1862 | 20 / 57 (6 captions) | 757 |
-| es-MX | 28 | 26 | 97 | 157 | 1853 | 20 / 59 (6 captions) | 762 |
-| fr-FR | 25 | 28 | 91 | 159 | 2100 | 27 / 69 (6 captions) | 835 |
-| pt-PT | 30 | 29 | 94 | 157 | 1879 | 22 / 59 (6 captions) | 792 |
-| pt-BR | 28 | 29 | 95 | 153 | 1800 | 21 / 58 (6 captions) | 727 |
+| en-US | 27 | 29 | 98 | 137 | 1652 | 23 / 59 (6 captions) | 684 |
+| en-GB | 27 | 29 | 98 | 137 | 1643 | 23 / 60 (6 captions) | 685 |
+| de-DE | 30 | 30 | 96 | 162 | 1971 | 26 / 67 (6 captions) | 843 |
+| it | 24 | 29 | 99 | 146 | 1778 | 20 / 67 (6 captions) | 743 |
+| es-ES | 28 | 26 | 93 | 152 | 1781 | 20 / 57 (6 captions) | 757 |
+| es-MX | 28 | 26 | 97 | 157 | 1772 | 20 / 59 (6 captions) | 762 |
+| fr-FR | 25 | 28 | 91 | 159 | 2009 | 27 / 69 (6 captions) | 835 |
+| pt-PT | 30 | 29 | 94 | 157 | 1785 | 22 / 59 (6 captions) | 792 |
+| pt-BR | 28 | 29 | 95 | 153 | 1713 | 21 / 58 (6 captions) | 727 |
 
-Notes for App Review: 3155 characters (4000).
+Notes for App Review: 3220 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -88,7 +88,7 @@ Notes for App Review: 3155 characters (4000).
 In English, once for every localization, under App Review Information → Notes. The button names are the app's English texts.
 
 ```text
-PrestoCV is a CV maker for iPhone and iPad. It has no account, no sign-in, no subscription and no ads, so no demo account is needed: every feature is available as soon as the app opens. Its only in-app purchase is an optional tip jar (see TIPS); a tip unlocks nothing.
+PrestoCV is a CV maker for iPhone and iPad. It has no account, no sign-in, no subscription and no ads, so no demo account is needed: every feature is available as soon as the app opens. Version 1.1 submits no in-app purchase.
 
 START (any iPhone or iPad)
 1. On the first launch the app offers three ways to start: "Paste or import a CV", "Start from an example" (choose one in the list) and "Start with a blank CV". Later, the "New CV" button in "My CVs" opens the same choices.
@@ -108,17 +108,17 @@ AFTER AN UPDATE FROM 1.0.x
 - A fresh install has no CVs of the earlier version, so this sheet cannot appear there. A reviewer cannot trigger it; every other feature above works on a fresh install.
 
 TIPS
-- Settings (the "Settings" button) > "Support PrestoCV" offers three one-time tips, in the App Store sandbox for review. A tip unlocks nothing, and the app works the same with or without one.
+- Version 1.1 submits no in-app purchase, so Settings should not show "Support PrestoCV": the app shows that row only when the App Store offers tips to buy. If it shows, it opens a tip jar of three optional one-time tips that unlock nothing; the app works the same with or without one.
 
 NETWORK AND DATA
-- The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, when the tip jar loads the tips and takes a tip. The PDF is rendered on the device.
+- The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, which the app asks when Settings opens whether it offers tips. The PDF is rendered on the device.
 - CVs are stored only in the app's container on the device. Nothing is sent to the developer or to anyone else; a PDF leaves the device only when the user shares it from the share sheet.
 - The privacy label "Data Not Collected" is therefore accurate: the app collects no data and does not track. Its privacy manifest declares no collected data types and no tracking domains.
 ```
 
 ## In-app purchases: the tips
 
-From version 1.1, Settings → Support PrestoCV offers three tips. A tip is a one-time thank you: it unlocks nothing, and the app works the same with or without one. In App Store Connect they are under Monetization → In-App Purchases; each one is submitted with the first version that offers it. The product identifiers are the app's (`PrestoCVApp/Sources/PrestoCVTipsStoreKit/StoreKitTips+Offers.swift`) and those of the StoreKit test file (`TestPlans/StoreKit/Tips.storekit`).
+Settings → Support PrestoCV offers three tips, and shows that row only while the App Store offers them: the row is absent in a build whose store has no tips to sell (TestFlight, and any version until the Paid Applications Agreement is active), and appears by itself, with no new build, once the tips are approved. The tips ship in the first version submitted after the agreement is active, each with its product. A tip is a one-time thank you: it unlocks nothing, and the app works the same with or without one. In App Store Connect they are under Monetization → In-App Purchases; each one is submitted with the first version that offers it. The rule that holds the app's side: the tip products are submitted only with the version that ships them, so the notes of a version that ships none say so. The product identifiers are the app's (`PrestoCVApp/Sources/PrestoCVTipsStoreKit/StoreKitTips+Offers.swift`) and those of the StoreKit test file (`TestPlans/StoreKit/Tips.storekit`).
 
 | Tip | Product identifier | Reference name | Type | Price |
 |---|---|---|---|---|
@@ -150,7 +150,7 @@ The screenshot is the tip jar with its three tips and their prices. The note, in
 A tip is an optional, one-time thank you to the developer. It unlocks nothing: no feature, content or service of the app depends on it, and the app works the same with or without one. The tip jar is in Settings > Support PrestoCV.
 ```
 
-The notes for App Review above are those of version 1.1: they name the tip jar and say how to reach it.
+The notes for App Review above are those of version 1.1, which sells no tips: they say so and send the reviewer to no tip jar. The first version that ships the tips names the tip jar in them again and says how to reach it ("Settings > Support PrestoCV"). For the same reason the descriptions of 1.1 have no line on the tip jar; that version gives each description back its last line, which said where the tip jar is and that a tip unlocks nothing.
 
 ## English (U.S.), en-US
 
@@ -201,7 +201,6 @@ EXPORT TO PDF
 
 FOR EVERYONE
 • Available in English, German, Spanish, French, Italian and Portuguese.
-• If you like PrestoCV, Settings has a tip jar: a one-time tip that unlocks nothing.
 
 PRIVACY
 No account, no ads, no tracking, no data collected. PrestoCV never sends your CVs anywhere on its own: a PDF leaves your device only when you share it.
@@ -279,7 +278,6 @@ EXPORT TO PDF
 
 FOR EVERYONE
 • Available in English, German, Spanish, French, Italian and Portuguese.
-• If you like PrestoCV, Settings has a tip jar: a one-time tip that unlocks nothing.
 
 PRIVACY
 No account, no ads, no tracking, no data collected. PrestoCV never sends your CVs anywhere on its own: a PDF leaves your device only when you share it.
@@ -357,7 +355,6 @@ ALS PDF EXPORTIEREN
 
 FÜR ALLE
 • Verfügbar auf Deutsch, Englisch, Spanisch, Französisch, Italienisch und Portugiesisch.
-• Wenn Ihnen PrestoCV gefällt: In den Einstellungen gibt es die Möglichkeit, ein einmaliges Trinkgeld zu geben, das nichts freischaltet.
 
 DATENSCHUTZ
 Kein Konto, keine Werbung, kein Tracking, keine Datenerhebung. PrestoCV sendet Ihre Lebensläufe nie von sich aus irgendwohin: Ein PDF verlässt Ihr Gerät nur, wenn Sie es teilen.
@@ -435,7 +432,6 @@ ESPORTA IN PDF
 
 PER TUTTI
 • Disponibile in italiano, inglese, tedesco, spagnolo, francese e portoghese.
-• Se PrestoCV ti piace, nelle Impostazioni trovi una mancia una tantum che non sblocca nulla.
 
 PRIVACY
 Nessun account, nessuna pubblicità, nessun tracciamento, nessun dato raccolto. PrestoCV non invia mai di sua iniziativa i tuoi CV: un PDF lascia il dispositivo solo quando lo condividi tu.
@@ -513,7 +509,6 @@ EXPORTA A PDF
 
 PARA TODOS
 • Disponible en español, inglés, alemán, francés, italiano y portugués.
-• Si te gusta PrestoCV, en Ajustes hay una propina única que no desbloquea nada.
 
 PRIVACIDAD
 Sin cuenta, sin anuncios, sin rastreo, sin datos recopilados. PrestoCV nunca envía tus CV a ningún sitio por su cuenta: un PDF solo sale de tu dispositivo cuando lo compartes.
@@ -591,7 +586,6 @@ EXPORTA A PDF
 
 PARA TODOS
 • Disponible en español, inglés, alemán, francés, italiano y portugués.
-• Si te gusta PrestoCV, en Ajustes hay una propina única que no desbloquea nada.
 
 PRIVACIDAD
 Sin cuenta, sin anuncios, sin rastreo, sin datos recopilados. PrestoCV nunca envía tus CV a ningún sitio por su cuenta: un PDF solo sale de tu dispositivo cuando lo compartes.
@@ -669,7 +663,6 @@ EXPORTEZ EN PDF
 
 POUR TOUS
 • Disponible en français, anglais, allemand, espagnol, italien et portugais.
-• Si PrestoCV vous plaît, les Réglages proposent un pourboire unique qui ne débloque rien.
 
 CONFIDENTIALITÉ
 Pas de compte, pas de publicité, pas de suivi, aucune donnée collectée. PrestoCV n’envoie jamais vos CV de lui-même : un PDF ne quitte votre appareil que lorsque vous le partagez.
@@ -747,7 +740,6 @@ EXPORTE PARA PDF
 
 PARA TODOS
 • Disponível em português, inglês, alemão, espanhol, francês e italiano.
-• Se gostar do PrestoCV, nas definições da app há uma gorjeta única que não desbloqueia nada.
 
 PRIVACIDADE
 Sem conta, sem anúncios, sem rastreio, sem dados recolhidos. O PrestoCV nunca envia os seus CV por iniciativa própria: um PDF só sai do dispositivo quando o partilha.
@@ -825,7 +817,6 @@ EXPORTE EM PDF
 
 PARA TODOS
 • Disponível em português, inglês, alemão, espanhol, francês e italiano.
-• Se você gosta do PrestoCV, em Ajustes há uma gorjeta única que não desbloqueia nada.
 
 PRIVACIDADE
 Sem conta, sem anúncios, sem rastreamento, sem dados coletados. O PrestoCV nunca envia seus CVs por conta própria: um PDF só sai do seu aparelho quando você o compartilha.
