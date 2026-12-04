@@ -41,7 +41,9 @@ public struct DocumentHTMLBuilder: Sendable {
     /// - A forced break between a title and what follows it is ignored: after the title, before what follows it in the
     ///   section's start, and around an inline section's start. A break before a section, or after a first entry, stays.
     /// - A block section's start, its title and first block, never breaks across pages where it fits on one, so a short
-    ///   first entry moves with its title; a longer start breaks inside, so the entry starts under its title.
+    ///   first entry moves with its title; a longer start breaks inside, so the entry starts under its title. A start
+    ///   whose first entry has a description breaks inside wherever it falls, since the title's reserve keeps the entry's
+    ///   head and first line under the title; moved whole, it could leave most of a page empty above it (#620).
     /// - Nothing follows the last line: no bottom margin along the last elements, on `.cv` or on the body, and no bottom
     ///   padding on `.cv`. Space after the last line makes both print paths push out a blank page when the last page is
     ///   full; the page's own margin is the space at its foot (#467).
@@ -50,6 +52,7 @@ public struct DocumentHTMLBuilder: Sendable {
     ///   it keeps with their sections once it is off (#467).
     static let baseStyle = "html{-webkit-text-size-adjust:none!important}a{overflow-wrap:anywhere}"
         + ".cv-section-start{break-inside:avoid!important}.cv-section-start>*{break-inside:auto!important}"
+        + ".cv-section-start:has(>.cv-entry>.cv-entry-description){break-inside:auto!important}"
         + ".cv-section-start>.cv-section-title{display:flow-root!important;break-inside:avoid!important}"
         + ".cv-section-title::after{content:\"\";display:block;height:\(reserve);margin-bottom:calc(1px - \(reserve));break-inside:avoid}"
         + ".cv-section-start:has(>.cv-entry>.cv-entry-description)>.cv-section-title::after"

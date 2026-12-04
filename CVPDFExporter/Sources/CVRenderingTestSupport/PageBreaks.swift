@@ -5,6 +5,11 @@ public enum PageBreakFault: Sendable, Equatable {
     /// The lowest line the page shows belongs to a section's start, its title or the head of its first entry: the start
     /// ends the page, and what follows it starts the next one.
     case startSplit(page: Int, line: String)
+    /// The page leaves more than `PageBreaks.largestEmptyFoot` of its height between its margins empty under its lowest
+    /// line, and the next page's top line belongs to a section's start: the whole start moved to the next page, though
+    /// its title and the head of its first entry would fit under the page's last line (#620). `emptyFoot` is that empty
+    /// height in points.
+    case startMoved(page: Int, line: String, emptyFoot: Double)
     /// The page shows no text.
     case blankPage(page: Int)
     /// A line the page shows reaches into its top or bottom margin: the page's edge cut through it.
@@ -23,6 +28,12 @@ public enum PageBreakFault: Sendable, Equatable {
 /// Reads page-break faults in the layout a PDF inspector gives: the native renderers' tests print documents whose
 /// section titles fall at every height of a page's foot and check each PDF with it.
 public enum PageBreaks {
+    /// The largest share of a page's height between its margins that may stay empty under its lowest line when the next
+    /// page starts with a section's start. A title that its reserve moves leaves its own height and the reserve empty,
+    /// under a third of an A4 page at the markup contract's limits; a start that moves whole leaves more (#620). The
+    /// documents the check prints force no page break, so nothing else leaves a larger foot empty.
+    public static let largestEmptyFoot = 0.4
+
     /// The faults of `layout`, page by page. `starts` are the lines of the sections' starts. A start line matches a line
     /// whatever its case and spacing, since a design may print its titles in capitals or with spaced letters. A line may
     /// reach `GeometricCompleteness.pageTolerance` into a margin of `margin` points, as glyph boxes overhang their line.
@@ -31,20 +42,42 @@ public enum PageBreaks {
     /// the next page, or the last line of the previous one, when that line touches the page's edge. The PDF text holds
     /// that copy, wholly in a margin, though the page does not show it (#467). A line wholly in a margin is such a copy
     /// when the neighbouring page prints it one page further, in the same place; else it is hidden. The page's foot is the
-    /// lowest line the page shows.
+    /// lowest line the page shows, and the next page's top is the highest line that page shows.
     public static func faults(in layout: PDFLayout, starts: [String], margin: Double) -> [PageBreakFault] {
         let startKeys = Set(starts.map(key)), tolerance = GeometricCompleteness.pageTolerance
         return layout.pages.indices.flatMap { page -> [PageBreakFault] in
             let box = layout.pages[page], lines = layout.lines.filter { $0.pageIndex == page }
-            let inMargin = { (line: PDFTextLine) in line.box.maxY <= box.y + margin || line.box.y >= box.maxY - margin }
-            let hidden = lines.filter { inMargin($0) && !printedElsewhere($0, from: box, in: layout, margin: margin) }
+            let hidden = lines.filter { inMargin($0, of: box, margin) }
+                .filter { !printedElsewhere($0, from: box, in: layout, margin: margin) }
                 .map { PageBreakFault.hidden(page: page, text: $0.text) }
-            let shown = lines.filter { !inMargin($0) }
+            let shown = shownLines(on: page, of: layout, margin: margin)
             guard let lowest = shown.min(by: { $0.box.y < $1.box.y }) else { return hidden + [.blankPage(page: page)] }
             let cut = shown.filter { $0.box.y < box.y + margin - tolerance || $0.box.maxY > box.maxY - margin + tolerance }
                 .map { PageBreakFault.cut(page: page, text: $0.text) }
-            return cut + hidden + (startKeys.contains(key(lowest.text)) ? [.startSplit(page: page, line: lowest.text)] : [])
+            let split = startKeys.contains(key(lowest.text)) ? [PageBreakFault.startSplit(page: page, line: lowest.text)] : []
+            return cut + hidden + split + moved(from: page, foot: lowest, in: layout, startKeys: startKeys, margin: margin)
         }
+    }
+
+    /// `startMoved` when the page leaves more than `largestEmptyFoot` empty under its foot and the next page's top is a
+    /// start line; nothing on the last page, or before a page that shows no line.
+    private static func moved(from page: Int, foot: PDFTextLine, in layout: PDFLayout, startKeys: Set<String>,
+                              margin: Double) -> [PageBreakFault] {
+        let box = layout.pages[page], emptyFoot = foot.box.y - (box.y + margin)
+        guard page + 1 < layout.pages.count, emptyFoot > largestEmptyFoot * (box.height - 2 * margin),
+              let top = shownLines(on: page + 1, of: layout, margin: margin).max(by: { $0.box.maxY < $1.box.maxY }),
+              startKeys.contains(key(top.text)) else { return [] }
+        return [.startMoved(page: page, line: top.text, emptyFoot: emptyFoot)]
+    }
+
+    /// The lines `page` shows: those not wholly in its top or bottom margin.
+    private static func shownLines(on page: Int, of layout: PDFLayout, margin: Double) -> [PDFTextLine] {
+        layout.lines.filter { $0.pageIndex == page && !inMargin($0, of: layout.pages[page], margin) }
+    }
+
+    /// Whether `line` lies wholly in the top or the bottom margin of its page `box`.
+    private static func inMargin(_ line: PDFTextLine, of box: PDFBox, _ margin: Double) -> Bool {
+        line.box.maxY <= box.y + margin || line.box.y >= box.maxY - margin
     }
 
     /// Whether `line`, wholly in a margin of its page `box`, is printed one page further in the same place: on the next
@@ -65,10 +98,7 @@ public enum PageBreaks {
     public static func faults(of document: RenderedDocument, printedAs layout: PDFLayout, starts: [String],
                               page: PageSetup) -> [PageBreakFault] {
         let margin = page.verticalMarginPoints
-        let shown = layout.lines.filter { line in
-            let box = layout.pages[line.pageIndex]
-            return !(line.box.maxY <= box.y + margin || line.box.y >= box.maxY - margin)
-        }
+        let shown = layout.lines.filter { !inMargin($0, of: layout.pages[$0.pageIndex], margin) }
         let lines = shown.map(\.text), text = lines.joined(separator: "\n")
         let missing = DocumentCompleteness.missing(in: text, expected: document.textNodes)
         let excess = missing.isEmpty ? duplicated(in: lines, expected: document.textNodes) : []
