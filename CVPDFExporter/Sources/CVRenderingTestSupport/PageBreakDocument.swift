@@ -21,6 +21,9 @@ public enum PageBreakDocument {
         /// A first role of one-line duties, then a short role at another firm. The duties grow with the profile, from 20 to
         /// 55, so the first role grows from shorter than a page to longer than one.
         case longFirstRole
+        /// A first role of fifteen one-line duties, shorter than a page, then two short roles at other firms (#620). Under
+        /// a short profile the first role starts on the first page and breaks to the next one, so the first page is full.
+        case threeRoles
     }
 
     /// An imported design that sets the most the markup contract lets a section title set below its last line: the
@@ -62,6 +65,10 @@ public enum PageBreakDocument {
         case .longFirstRole:
             [.experience([firstRole(duties: summaryLines + 16),
                           role("Developer", at: "Sample AG", in: "Hamburg", from: DocumentDate(year: 2015, month: 3), duties: 3)])]
+        case .threeRoles:
+            [.experience([firstRole(duties: 15),
+                          role("Developer", at: "Sample AG", in: "Hamburg", from: DocumentDate(year: 2015, month: 3), duties: 4),
+                          role("Trainee", at: "Demo KG", in: "Munich", from: DocumentDate(year: 2012, month: 9), duties: 4)])]
         }
     }
 

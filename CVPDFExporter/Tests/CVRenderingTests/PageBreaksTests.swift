@@ -1,4 +1,5 @@
 import Testing
+@testable import CVDesignCatalog
 @testable import CVRendering
 @testable import CVRenderingTestSupport
 
@@ -14,6 +15,16 @@ struct PageBreaksTests {
 
     static func faults(_ layout: PDFLayout) -> [PageBreakFault] {
         PageBreaks.faults(in: layout, starts: starts, margin: margin)
+    }
+
+    @Test("the empty foot the check allows covers the reserve that moves a title, at the markup contract's limits")
+    func largestEmptyFootCoversTheReserve() {
+        let spacing = MarkupContract.titleBottomSpacing.pt, border = MarkupContract.borderWidth.pt
+        let largestTitleFont = CSSValue.fontSize.pt.upperBound, lineHeight = 1.2
+        let moved = Double(DocumentHTMLBuilder.descriptionReservePoints) + 2 * spacing + border
+            + largestTitleFont * lineHeight
+        let page = PageSetup.a4, between = page.heightPoints - 2 * page.verticalMarginPoints
+        #expect(moved <= PageBreaks.largestEmptyFoot * between)
     }
 
     @Test("a page whose lowest line is a section title has that title alone at its foot, whatever the order of the lines")
@@ -59,6 +70,32 @@ struct PageBreaksTests {
         #expect(Self.faults(layout).isEmpty)
     }
 
+    @Test("a page left more than the share empty under its lowest line, whose next page starts with a section's start, moved that start whole")
+    func startMoved() {
+        let layout = PDFLayout(pages: [a4Page, a4Page], lines: [
+            Self.line("Line 1 of a profile that fills the page.", page: 0, y: 760),
+            Self.line("Line 4 of a profile that fills the page.", page: 0, y: 500),
+            Self.line("EXPERIENCE", page: 1, y: 760),
+            Self.line("Senior developer", page: 1, y: 740),
+            Self.line("Duty 15 of the role, one line long.", page: 1, y: 400),
+        ])
+        // The empty foot runs from the bottom margin (36pt) to the lowest line's bottom (500pt): 464pt, 60% of the page.
+        #expect(Self.faults(layout) == [.startMoved(page: 0, line: "EXPERIENCE", emptyFoot: 464)])
+    }
+
+    @Test("an empty foot within the share before a start, a larger one before a line of no start, and the last page's foot are no fault")
+    func emptyFootWithinTheShare() {
+        let withinTheShare = Self.margin + PageBreaks.largestEmptyFoot * (842 - 2 * Self.margin) - 1
+        let layout = PDFLayout(pages: [a4Page, a4Page, a4Page], lines: [
+            Self.line("Line 1 of a profile that fills the page.", page: 0, y: 760),
+            Self.line("Line 20 of a profile that fills the page.", page: 0, y: withinTheShare),
+            Self.line("Experience", page: 1, y: 760),
+            Self.line("Duty 9 of the role, one line long.", page: 1, y: 500),
+            Self.line("Duty 10 of the role, one line long.", page: 2, y: 760),
+        ])
+        #expect(Self.faults(layout).isEmpty)
+    }
+
     @Test("a page with no line is blank, the last one or one between two pages of text")
     func blankPage() {
         let layout = PDFLayout(pages: [a4Page, a4Page, a4Page, a4Page], lines: [
@@ -83,7 +120,7 @@ struct PageBreaksTests {
     func clippedCopy() {
         // A4 less its margins is a page step of 770pt; WebKit rounds it to its own pixels, here 0.4pt short.
         let layout = PDFLayout(pages: [a4Page, a4Page, a4Page], lines: [
-            Self.line("Line 8 of a profile that fills the page.", page: 0, y: 392),
+            Self.line("Line 30 of a profile that fills the page.", page: 0, y: 40),
             Self.line("Experience", page: 0, y: 22),
             Self.line("Experience", page: 1, y: 791.6),
             Self.line("Senior developer", page: 1, y: 770),
@@ -98,6 +135,7 @@ struct PageBreaksTests {
     func hiddenLine() {
         let layout = PDFLayout(pages: [a4Page, a4Page, a4Page], lines: [
             Self.line("Line 1 of a profile that fills the page.", page: 0, y: 760),
+            Self.line("Line 30 of a profile that fills the page.", page: 0, y: 40),
             Self.line("Experience", page: 0, y: 22),
             Self.line("Experience", page: 1, y: 700),
             Self.line("Duty 1 of the role, one line long.", page: 1, y: 600),

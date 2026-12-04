@@ -325,6 +325,9 @@ struct BuilderTests {
                               + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
                               + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"))
         #expect(base.contains(".cv-section-start{break-inside:avoid!important}.cv-section-start>*{break-inside:auto!important}"))
+        // A start whose first entry has a description breaks where it falls: its reserve keeps the head under the title,
+        // and moved whole, it left most of a page empty (#620).
+        #expect(base.contains(".cv-section-start:has(>.cv-entry>.cv-entry-description){break-inside:auto!important}"))
         #expect(base.contains("body,.cv{margin-bottom:0!important}") && base.contains(".cv{padding-bottom:0!important}"))
         // The last element at every depth the builder nests below `main.cv` has no bottom margin: the fixture has every kind of section.
         let reset = try #require(base.firstMatch(of: #/([^}]*)\{margin-bottom:0!important\}$/#)?.1)
