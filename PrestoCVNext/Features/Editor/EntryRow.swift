@@ -10,43 +10,10 @@ struct EntryRow: View {
     /// What the row is called where the person must tell it from the others.
     let name: String
     let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.small) {
-                let layout = textSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.small))
-                    : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.small))
-                layout {
-                    texts
-                    if let level = summary.level {
-                        ProficiencyPicker.words(of: level)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .accessibilityIdentifier("editor.entry.\(section)")
-    }
-
-    private var texts: some View {
-        VStack(alignment: .leading) {
-            Text(title)
-                .foregroundStyle(.primary)
-            if let line {
-                Text(line)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        PageRow(title: title, line: line, level: summary.level.map(ProficiencyPicker.words(of:)), action: action)
+            .accessibilityIdentifier("editor.entry.\(section)")
     }
 
     private var title: String {

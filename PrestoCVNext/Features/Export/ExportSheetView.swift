@@ -88,6 +88,7 @@ struct ExportSheetView: View {
             BarButtonLabel("export.share", systemImage: "square.and.arrow.up")
         }
         .buttonStyle(.glassProminent)
+        .tint(.filledControl)
         .disabled(sheet.shareAvailability != .ready)
         .accessibilityValue(shareValue)
         .accessibilityIdentifier("export.share")

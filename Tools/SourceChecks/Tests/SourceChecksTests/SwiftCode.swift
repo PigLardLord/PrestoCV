@@ -29,10 +29,7 @@ struct SwiftCode {
     /// and never too big: a check that allows the code of a member only in its range is stricter, not blinder.
     func member(startingWith header: String, within scope: Range<Int>? = nil) -> Range<Int>? {
         let lines = scope ?? skeleton.indices
-        guard let start = lines.first(where: { index in
-            let text = skeleton[index].drop { $0 == " " }
-            return text.hasPrefix(header) || text.hasPrefix("private " + header)
-        }) else { return nil }
+        guard let start = lines.first(where: { Self.opens(skeleton[$0], with: header) }) else { return nil }
         var depth = 0
         for index in start..<skeleton.count {
             for character in skeleton[index] {
@@ -42,6 +39,21 @@ struct SwiftCode {
             if depth <= 0 { return start..<(index + 1) }
         }
         return nil
+    }
+
+    /// Whether `line` opens a declaration with `header`: after any attributes (`@ViewBuilder`, `@MainActor`) and access or other
+    /// modifiers (`private`, `fileprivate(set)`, `public`, `static`, `final`…), and, when the header ends in a name, with the
+    /// whole name: `var title` is not `var titleLine`.
+    private static func opens(_ line: String, with header: String) -> Bool {
+        let identifier = try! NSRegularExpression(pattern: #"^(?:@\w+(?:\([^)]*\))?\s+|(?:private|fileprivate|internal|package|public|open|static|class|final|override|lazy|mutating|nonmutating|nonisolated|indirect|required|convenience)(?:\((?:set)\))?\s+)*"#)
+        let text = line.drop { $0 == " " }
+        let string = String(text)
+        let prefix = identifier.firstMatch(in: string, range: NSRange(string.startIndex..., in: string))?.range.length ?? 0
+        let rest = string.dropFirst(prefix)
+        guard rest.hasPrefix(header) else { return false }
+        guard let last = header.last, last.isLetter || last.isNumber || last == "_" else { return true }
+        guard let next = rest.dropFirst(header.count).first else { return true }
+        return !(next.isLetter || next.isNumber || next == "_")
     }
 
     /// The lines of the code where `pattern` starts. The pattern may run over several lines (`\s` takes a line break), so a
