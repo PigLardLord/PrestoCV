@@ -20,7 +20,7 @@ struct PageBreaksTests {
     @Test("the empty foot the check allows covers the reserve that moves a title, at the markup contract's limits")
     func largestEmptyFootCoversTheReserve() {
         let spacing = MarkupContract.titleBottomSpacing.pt, border = MarkupContract.borderWidth.pt
-        let largestTitleFont = 48.0, lineHeight = 1.2
+        let largestTitleFont = CSSValue.fontSize.pt.upperBound, lineHeight = 1.2
         let moved = Double(DocumentHTMLBuilder.descriptionReservePoints) + 2 * spacing + border
             + largestTitleFont * lineHeight
         let page = PageSetup.a4, between = page.heightPoints - 2 * page.verticalMarginPoints
