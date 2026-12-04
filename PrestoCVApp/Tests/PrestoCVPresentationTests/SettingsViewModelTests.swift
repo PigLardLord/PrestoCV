@@ -111,19 +111,21 @@ struct SettingsViewModelTests {
         #expect(!settings.groups.contains { $0.kind == .diagnostics })
     }
 
-    @Test("SettingsViewModel does not ask again while the first answer is pending")
-    func asksOnceWhilePending() async throws {
+    @Test("SettingsViewModel asks again while the first answer is pending, and the newest answer shows", .timeLimit(.minutes(1)))
+    func asksAgainWhilePending() async throws {
         let reading = DiagnosticsFake(available: true)
         await reading.answer.close()
         let settings = try settings(address: "help@example.org", diagnostics: reading)
         let first = Task { await settings.appear() }
         #expect(try await reading.answer.holds(1))
+        let second = Task { await settings.appear() }
+        #expect(try await reading.answer.holds(2))
 
-        await settings.appear()
         await reading.answer.open()
         await first.value
+        await second.value
 
-        #expect(reading.asked == 1)
+        #expect(reading.asked == 2)
         #expect(settings.groups.last?.kind == .diagnostics)
     }
 }
@@ -194,17 +196,52 @@ extension SettingsViewModelTests {
         #expect(store.asked == 1)
     }
 
-    @Test("SettingsViewModel does not ask the store again while the first answer is pending")
-    func asksTheStoreOnceWhilePending() async throws {
+    @Test("SettingsViewModel asks the store again while the first answer is pending, and the newest answer shows", .timeLimit(.minutes(1)))
+    func asksTheStoreAgainWhilePending() async throws {
         let store = TipsOfferedFake(onSale: true)
         await store.answer.close()
         let settings = try settings(address: "help@example.org", tips: store)
         let first = Task { await settings.appear() }
         #expect(try await store.answer.holds(1))
+        let second = Task { await settings.appear() }
+        #expect(try await store.answer.holds(2))
 
-        await settings.appear()
         await store.answer.open()
         await first.value
+        await second.value
+
+        #expect(store.asked == 2)
+        #expect(settings.groups.contains { $0.kind == .tips })
+    }
+
+    @Test("SettingsViewModel keeps the newest answer when an older ask is released after it", .timeLimit(.minutes(1)))
+    func anOlderAnswerNeverOverwritesANewerOne() async throws {
+        let store = TipsOfferedFake(onSale: true)
+        await store.answer.close()
+        let settings = try settings(address: "help@example.org", tips: store)
+        let first = Task { await settings.appear() }
+        #expect(try await store.answer.holds(1))
+        let second = Task { await settings.appear() }
+        #expect(try await store.answer.holds(2))
+
+        await store.answer.releaseNewest()
+        await second.value
+        #expect(settings.groups.contains { $0.kind == .tips })
+
+        await store.answer.open()
+        await first.value
+
+        #expect(settings.groups.contains { $0.kind == .tips })
+    }
+
+    @Test("a sheet that applied an answer asks nothing more, even after a cancelled ask")
+    func anAppliedAnswerIsNotAskedAgain() async throws {
+        let store = TipsOfferedFake(onSale: true)
+        let settings = try settings(address: "help@example.org", tips: store)
+
+        await settings.appear()
+        await settings.appear()
+        await Task { await settings.appear() }.value
 
         #expect(store.asked == 1)
         #expect(settings.groups.contains { $0.kind == .tips })
@@ -232,10 +269,36 @@ extension SettingsViewModelTests {
         await store.answer.open()
         await first.value
         #expect(!settings.groups.contains { $0.kind == .tips })
+        #expect(store.asked == 1)
 
         await settings.appear()
 
         #expect(store.asked == 2)
+        #expect(settings.groups.contains { $0.kind == .tips })
+    }
+
+    @Test(
+        "a sheet whose cancelled ask is still waiting asks again, and the late cancelled answer changes nothing",
+        .timeLimit(.minutes(1))
+    )
+    func aStillWaitingCancelledAskDoesNotBlockTheNext() async throws {
+        let store = TipsOfferedFake(onSale: true)
+        await store.answer.close()
+        let settings = try settings(address: "help@example.org", diagnostics: DiagnosticsFake(available: false), tips: store)
+        let first = Task { await settings.appear() }
+        #expect(try await store.answer.holds(1))
+        first.cancel()
+
+        let second = Task { await settings.appear() }
+        #expect(try await store.answer.holds(2))
+        #expect(store.asked == 2)
+        await store.answer.releaseNewest()
+        await second.value
+        #expect(settings.groups.contains { $0.kind == .tips })
+
+        await store.answer.open()
+        await first.value
+
         #expect(settings.groups.contains { $0.kind == .tips })
     }
 

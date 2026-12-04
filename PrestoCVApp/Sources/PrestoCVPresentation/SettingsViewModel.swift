@@ -24,7 +24,8 @@ public final class SettingsViewModel {
     private let fixedGroups: [SettingsGroup]
     private var isDiagnosticsOffered = false
     private var isTipsOffered = false
-    private var hasAsked = false
+    private var isAnswered = false
+    private var asksStarted = 0
     @ObservationIgnored private let diagnostics: any DiagnosticsReading
     @ObservationIgnored private let tips: any TipsOffered
 
@@ -47,24 +48,25 @@ public final class SettingsViewModel {
         ].compactMap { $0 }
     }
 
-    /// Asks once, when the sheet appears, whether the Diagnostics row and the tips row are offered. Both fail closed: until
+    /// Asks, when the sheet appears, whether the Diagnostics row and the tips row are offered. Both fail closed: until
     /// the answer comes, and for every build that may not record or a store that sells no tip, the row is not there. A
-    /// later call asks nothing; the next sheet asks again. Both questions run at once. A task cancelled by the time the
-    /// answers come (the sheet's root disappeared, for example on a push to Licences) applies neither answer, since a
-    /// cancelled store answers no, and lets the next call ask again; an ask that finished is not asked again.
+    /// sheet whose call has applied an answer asks nothing more; the next sheet asks again. A call that finds no applied
+    /// answer asks, even while an earlier ask is still waiting for the store (a task cancelled on a push to Licences),
+    /// so two questions may be in flight at once. Both questions of a call run at once. An ask applies its answers only
+    /// if its task was not cancelled (a cancelled store answers no) and no later ask has started since, so a late
+    /// answer never overwrites a newer one.
     public func appear() async {
-        guard !hasAsked else { return }
-        hasAsked = true
+        guard !isAnswered else { return }
+        asksStarted += 1
+        let number = asksStarted
         async let diagnosticsOffered = diagnostics.isAvailable()
         async let tipsOffered = tips.isOnSale()
         let diagnosticsAnswer = await diagnosticsOffered
         let tipsAnswer = await tipsOffered
-        guard !Task.isCancelled else {
-            hasAsked = false
-            return
-        }
+        guard !Task.isCancelled, number == asksStarted else { return }
         isDiagnosticsOffered = diagnosticsAnswer
         isTipsOffered = tipsAnswer
+        isAnswered = true
     }
 
     /// A mail to the address with no subject and no body, so that nothing about the person or the device goes with it.
