@@ -8,43 +8,55 @@ import PrestoCVWorkflowPorts
 @Observable
 public final class SettingsViewModel {
 
-    /// The groups in order. Diagnostics comes last, and only while the trace of a test build records (`appear()`).
+    /// The groups in order. Tips come second, and only while the store sells a tip, and Diagnostics last, and only while
+    /// the trace of a test build records (`appear()`).
     public var groups: [SettingsGroup] {
-        isDiagnosticsOffered ? fixedGroups + [SettingsGroup(kind: .diagnostics, rows: [.diagnostics])] : fixedGroups
+        var groups = fixedGroups
+        if isTipsOffered, let afterSupport = groups.firstIndex(where: { $0.kind == .support }).map({ $0 + 1 }) {
+            groups.insert(SettingsGroup(kind: .tips, rows: [.tips]), at: afterSupport)
+        }
+        if isDiagnosticsOffered { groups.append(SettingsGroup(kind: .diagnostics, rows: [.diagnostics])) }
+        return groups
     }
     /// Shown under the support row as written, also when it makes no mail link.
     public let supportAddress: String
     public let appName: String
     private let fixedGroups: [SettingsGroup]
     private var isDiagnosticsOffered = false
+    private var isTipsOffered = false
     private var hasAsked = false
     @ObservationIgnored private let diagnostics: any DiagnosticsReading
+    @ObservationIgnored private let tips: any TipsOffered
 
     /// A link the composition could not make (nil) leaves its row out, as an address that makes no mail link does, and
     /// Legal with no row is left out; Support stays, for the address.
     public init(
         supportAddress: String, privacyPolicy: URL?, sourceCode: URL?, version: String, build: String, appName: String,
-        diagnostics: any DiagnosticsReading
+        diagnostics: any DiagnosticsReading, tips: any TipsOffered
     ) {
         self.diagnostics = diagnostics
+        self.tips = tips
         self.supportAddress = supportAddress
         self.appName = appName
         let source = sourceCode.map { [SettingsRow.sourceCode($0)] } ?? []
         fixedGroups = [
             SettingsGroup(kind: .support, rows: Self.mailLink(to: supportAddress).map { [.contactSupport($0)] } ?? []),
-            SettingsGroup(kind: .tips, rows: [.tips]),
             privacyPolicy.map { SettingsGroup(kind: .legal, rows: [.privacyPolicy($0)]) },
             SettingsGroup(kind: .openSource, rows: [.openSourceStatement, .licences] + source),
             SettingsGroup(kind: .about, rows: [.version(version), .build(build)]),
         ].compactMap { $0 }
     }
 
-    /// Asks once whether the Diagnostics row is offered, when the sheet appears. It fails closed: until the answer comes,
-    /// and for every build that may not record, the row is not there. A later call asks nothing.
+    /// Asks once, when the sheet appears, whether the Diagnostics row and the tips row are offered. Both fail closed: until
+    /// the answer comes, and for every build that may not record or a store that sells no tip, the row is not there. A
+    /// later call asks nothing; the next sheet asks again.
     public func appear() async {
         guard !hasAsked else { return }
         hasAsked = true
-        isDiagnosticsOffered = await diagnostics.isAvailable()
+        async let diagnosticsOffered = diagnostics.isAvailable()
+        async let tipsOffered = tips.isOnSale()
+        isDiagnosticsOffered = await diagnosticsOffered
+        isTipsOffered = await tipsOffered
     }
 
     /// A mail to the address with no subject and no body, so that nothing about the person or the device goes with it.

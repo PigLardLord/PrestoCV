@@ -18,10 +18,11 @@ import PrestoCVWorkflowPorts
 ///   import reads it, as a JSON map from file name (`cv_<id>.json`) to content. It needs one of the two storage arguments,
 ///   as the seed does. A test leaves it out of a relaunch, so the files the import removed stay removed.
 /// - `-PrestoCVNextDistribution <answer>`: the answer the store would give about how the app was installed (ADR 0032).
-/// - `-PrestoCVNextTips <offers|notAllowed|unreachable|noOffers|failed|cancelled|pending|purchaseFailed>`: what the store
+/// - `-PrestoCVNextTips <offers|notAllowed|unreachable|noOffers|failed|cancelled|pending|purchaseFailed|notOnSale>`: what the store
 ///   answers about the tip jar, without StoreKit: its three offers, or the reason there are none. With `offers` a purchase
 ///   goes through; `cancelled`, `pending` and `purchaseFailed` show the three offers and answer a purchase so. It writes
-///   nothing, so it needs no folder.
+///   nothing, so it needs no folder. `notOnSale` is a store with no tip: Settings has no tips row (#630); every other answer
+///   leaves the row there, so that the tip jar can be opened to show it.
 /// - `-PrestoCVNextNoSamples`: the examples come from a folder of the fixture that nothing makes, so the app cannot read
 ///   them. It needs one of the two storage arguments, as the seed does.
 /// - `-PrestoCVNextFailRenamesInPairs`: the list's renames are held until a second one comes, and then both fail, so that two
@@ -70,6 +71,7 @@ struct LaunchFixtures: Equatable, Sendable {
         case cancelled
         case pending
         case purchaseFailed
+        case notOnSale
     }
 
     /// The PDF of the corpus a window is handed as if another app opened it, by its name in the bundle
@@ -463,6 +465,10 @@ struct GivenTips: TipsListening {
 
     var canPay: Bool { given != .notAllowed }
 
+    /// On sale for every answer the tip jar shows something for, also a failure of the offers: a test reaches the jar through
+    /// the row. Only `notOnSale` takes the row away.
+    func isOnSale() async -> Bool { given != .notOnSale }
+
     /// Nothing to watch: the purchase's answer is given, wherever the window is.
     @MainActor
     func watched(_ window: TipWindow) -> TipWindow { window }
@@ -471,7 +477,7 @@ struct GivenTips: TipsListening {
         switch given {
         case .offers, .notAllowed, .cancelled, .pending, .purchaseFailed:
             TipSize.allCases.map { TipOffer(size: $0, price: Self.price(of: $0)) }
-        case .noOffers: []
+        case .noOffers, .notOnSale: []
         case .unreachable: throw .unreachable
         case .failed: throw .failed
         }
@@ -486,7 +492,7 @@ struct GivenTips: TipsListening {
         case .pending: .pending
         case .notAllowed: throw .notAllowed
         case .unreachable: throw .unreachable
-        case .noOffers, .failed, .purchaseFailed: throw .failed
+        case .noOffers, .failed, .purchaseFailed, .notOnSale: throw .failed
         }
     }
 
