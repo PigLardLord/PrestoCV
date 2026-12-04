@@ -219,6 +219,43 @@ extension SettingsViewModelTests {
 
         #expect(store.asked == 2)
     }
+
+    @Test("a sheet whose first ask was cancelled before the store answered asks again at the next appear")
+    func aCancelledAskIsAskedAgain() async throws {
+        let store = TipsOfferedFake(onSale: true)
+        await store.answer.close()
+        let settings = try settings(address: "help@example.org", diagnostics: DiagnosticsFake(available: false), tips: store)
+        let first = Task { await settings.appear() }
+        #expect(try await store.answer.holds(1))
+
+        first.cancel()
+        await store.answer.open()
+        await first.value
+        #expect(!settings.groups.contains { $0.kind == .tips })
+
+        await settings.appear()
+
+        #expect(store.asked == 2)
+        #expect(settings.groups.contains { $0.kind == .tips })
+    }
+
+    @Test("SettingsViewModel asks both questions at once", .timeLimit(.minutes(1)))
+    func asksBothAtOnce() async throws {
+        let reading = DiagnosticsFake(available: true)
+        let store = TipsOfferedFake(onSale: true)
+        await reading.answer.close()
+        await store.answer.close()
+        let settings = try settings(address: "help@example.org", diagnostics: reading, tips: store)
+
+        let appearing = Task { await settings.appear() }
+        #expect(try await reading.answer.holds(1))
+        #expect(try await store.answer.holds(1))
+        await reading.answer.open()
+        await store.answer.open()
+        await appearing.value
+
+        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about, .diagnostics])
+    }
 }
 
 private extension SettingsRow {

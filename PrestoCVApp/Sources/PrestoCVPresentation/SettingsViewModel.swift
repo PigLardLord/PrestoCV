@@ -49,14 +49,22 @@ public final class SettingsViewModel {
 
     /// Asks once, when the sheet appears, whether the Diagnostics row and the tips row are offered. Both fail closed: until
     /// the answer comes, and for every build that may not record or a store that sells no tip, the row is not there. A
-    /// later call asks nothing; the next sheet asks again.
+    /// later call asks nothing; the next sheet asks again. Both questions run at once. A task cancelled by the time the
+    /// answers come (the sheet's root disappeared, for example on a push to Licences) applies neither answer, since a
+    /// cancelled store answers no, and lets the next call ask again; an ask that finished is not asked again.
     public func appear() async {
         guard !hasAsked else { return }
         hasAsked = true
         async let diagnosticsOffered = diagnostics.isAvailable()
         async let tipsOffered = tips.isOnSale()
-        isDiagnosticsOffered = await diagnosticsOffered
-        isTipsOffered = await tipsOffered
+        let diagnosticsAnswer = await diagnosticsOffered
+        let tipsAnswer = await tipsOffered
+        guard !Task.isCancelled else {
+            hasAsked = false
+            return
+        }
+        isDiagnosticsOffered = diagnosticsAnswer
+        isTipsOffered = tipsAnswer
     }
 
     /// A mail to the address with no subject and no body, so that nothing about the person or the device goes with it.

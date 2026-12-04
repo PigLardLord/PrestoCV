@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 157 | 1785 | 22 / 59 (6 captions) | 792 |
 | pt-BR | 28 | 29 | 95 | 153 | 1713 | 21 / 58 (6 captions) | 727 |
 
-Notes for App Review: 3214 characters (4000).
+Notes for App Review: 3220 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -88,7 +88,7 @@ Notes for App Review: 3214 characters (4000).
 In English, once for every localization, under App Review Information → Notes. The button names are the app's English texts.
 
 ```text
-PrestoCV is a CV maker for iPhone and iPad. It has no account, no sign-in, no subscription and no ads, so no demo account is needed: every feature is available as soon as the app opens. It sells nothing in version 1.1: it has no in-app purchase.
+PrestoCV is a CV maker for iPhone and iPad. It has no account, no sign-in, no subscription and no ads, so no demo account is needed: every feature is available as soon as the app opens. Version 1.1 submits no in-app purchase.
 
 START (any iPhone or iPad)
 1. On the first launch the app offers three ways to start: "Paste or import a CV", "Start from an example" (choose one in the list) and "Start with a blank CV". Later, the "New CV" button in "My CVs" opens the same choices.
@@ -108,17 +108,17 @@ AFTER AN UPDATE FROM 1.0.x
 - A fresh install has no CVs of the earlier version, so this sheet cannot appear there. A reviewer cannot trigger it; every other feature above works on a fresh install.
 
 TIPS
-- Version 1.1 sells no tips: Settings has no "Support PrestoCV" row, and there is no tip jar to review. The app shows that row only when the App Store offers tips to buy, so it appears in a later version without a change to these notes.
+- Version 1.1 submits no in-app purchase, so Settings should not show "Support PrestoCV": the app shows that row only when the App Store offers tips to buy. If it shows, it opens a tip jar of three optional one-time tips that unlock nothing; the app works the same with or without one.
 
 NETWORK AND DATA
-- The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, which the app asks when Settings opens whether it offers tips; it offers none in 1.1. The PDF is rendered on the device.
+- The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, which the app asks when Settings opens whether it offers tips. The PDF is rendered on the device.
 - CVs are stored only in the app's container on the device. Nothing is sent to the developer or to anyone else; a PDF leaves the device only when the user shares it from the share sheet.
 - The privacy label "Data Not Collected" is therefore accurate: the app collects no data and does not track. Its privacy manifest declares no collected data types and no tracking domains.
 ```
 
 ## In-app purchases: the tips
 
-Settings → Support PrestoCV offers three tips, and shows that row only while the App Store offers them: the row is absent in a build whose store has no tips to sell (TestFlight, and any version until the Paid Applications Agreement is active), and appears by itself, with no new build, once the tips are approved. The tips ship in the first version submitted after the agreement is active, each with its product. A tip is a one-time thank you: it unlocks nothing, and the app works the same with or without one. In App Store Connect they are under Monetization → In-App Purchases; each one is submitted with the first version that offers it. The product identifiers are the app's (`PrestoCVApp/Sources/PrestoCVTipsStoreKit/StoreKitTips+Offers.swift`) and those of the StoreKit test file (`TestPlans/StoreKit/Tips.storekit`).
+Settings → Support PrestoCV offers three tips, and shows that row only while the App Store offers them: the row is absent in a build whose store has no tips to sell (TestFlight, and any version until the Paid Applications Agreement is active), and appears by itself, with no new build, once the tips are approved. The tips ship in the first version submitted after the agreement is active, each with its product. A tip is a one-time thank you: it unlocks nothing, and the app works the same with or without one. In App Store Connect they are under Monetization → In-App Purchases; each one is submitted with the first version that offers it. The rule that holds the app's side: the tip products are submitted only with the version that ships them, so the notes of a version that ships none say so. The product identifiers are the app's (`PrestoCVApp/Sources/PrestoCVTipsStoreKit/StoreKitTips+Offers.swift`) and those of the StoreKit test file (`TestPlans/StoreKit/Tips.storekit`).
 
 | Tip | Product identifier | Reference name | Type | Price |
 |---|---|---|---|---|

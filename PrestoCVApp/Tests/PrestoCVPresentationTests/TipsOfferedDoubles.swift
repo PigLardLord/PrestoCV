@@ -18,6 +18,7 @@ final class TipsOfferedFake: TipsOffered {
     func isOnSale() async -> Bool {
         questions.withLock { $0 += 1 }
         await answer.pass()
-        return onSale
+        // A cancelled ask answers no, as StoreKit does when it throws.
+        return Task.isCancelled ? false : onSale
     }
 }
