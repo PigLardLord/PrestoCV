@@ -49,6 +49,8 @@ private struct EditRowsButton: View {
 
     var body: some View {
         EditButton()
+            // Only while it reads Done, which the bar fills: Edit is text, and stays in the accent
+            .tint(editMode?.wrappedValue.isEditing == true ? Color.filledControl : nil)
             .disabled(!canReorder && editMode?.wrappedValue.isEditing != true)
             .accessibilityIdentifier("editor.edit")
     }

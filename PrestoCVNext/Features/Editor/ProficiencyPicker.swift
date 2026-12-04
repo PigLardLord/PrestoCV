@@ -16,6 +16,8 @@ struct ProficiencyPicker: View {
             Text("editor.field.proficiency")
         }
         .pickerStyle(.menu)
+        // The level is the person's own value, not an action: the menu shows it in grey, and still opens on a tap
+        .tint(Color.secondary)
         .frame(minHeight: TapTarget.minimumHeight)
     }
 
