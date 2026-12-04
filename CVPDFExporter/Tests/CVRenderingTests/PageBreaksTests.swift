@@ -1,4 +1,5 @@
 import Testing
+@testable import CVDesignCatalog
 @testable import CVRendering
 @testable import CVRenderingTestSupport
 
@@ -14,6 +15,16 @@ struct PageBreaksTests {
 
     static func faults(_ layout: PDFLayout) -> [PageBreakFault] {
         PageBreaks.faults(in: layout, starts: starts, margin: margin)
+    }
+
+    @Test("the empty foot the check allows covers the reserve that moves a title, at the markup contract's limits")
+    func largestEmptyFootCoversTheReserve() {
+        let spacing = MarkupContract.titleBottomSpacing.pt, border = MarkupContract.borderWidth.pt
+        let largestTitleFont = 48.0, lineHeight = 1.2
+        let moved = Double(DocumentHTMLBuilder.descriptionReservePoints) + 2 * spacing + border
+            + largestTitleFont * lineHeight
+        let page = PageSetup.a4, between = page.heightPoints - 2 * page.verticalMarginPoints
+        #expect(moved <= PageBreaks.largestEmptyFoot * between)
     }
 
     @Test("a page whose lowest line is a section title has that title alone at its foot, whatever the order of the lines")

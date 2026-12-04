@@ -71,8 +71,13 @@ public struct DocumentHTMLBuilder: Sendable {
     /// Room for the title's bottom padding and bottom margin and its bottom border, at what the markup contract lets a
     /// design set there, then for what must follow the title's last line: the next line, or the head and first line of
     /// a first entry with a description. Each part is in the title's em or in pt, whichever is larger (#467).
-    static let reserve = room(following: "max(2.5em,30pt)")
-    static let descriptionReserve = room(following: "max(2.5em,150pt)")
+    static let reserve = room(following: "max(2.5em,\(lineReservePoints)pt)")
+    static let descriptionReserve = room(following: "max(2.5em,\(descriptionReservePoints)pt)")
+
+    /// The points that must follow a title's last line in pt, where the em is smaller: the next line, or the head and
+    /// first line of a first entry with a description. `PageBreaks.largestEmptyFoot` is checked against these.
+    static let lineReservePoints = 30
+    static let descriptionReservePoints = 150
 
     private static func room(following next: String) -> String {
         "calc(2*\(atLeast(MarkupContract.titleBottomSpacing)) + \(atLeast(MarkupContract.borderWidth)) + \(next))"

@@ -6,9 +6,13 @@ public enum PageBreakFault: Sendable, Equatable {
     /// ends the page, and what follows it starts the next one.
     case startSplit(page: Int, line: String)
     /// The page leaves more than `PageBreaks.largestEmptyFoot` of its height between its margins empty under its lowest
-    /// line, and the next page's top line belongs to a section's start: the whole start moved to the next page, though
-    /// its title and the head of its first entry would fit under the page's last line (#620). `emptyFoot` is that empty
-    /// height in points.
+    /// line, and the next page's top line belongs to a section's start: the whole start moved to the next page (#620).
+    /// `emptyFoot` is that empty height in points. The check measures the empty foot and the start line only; it does
+    /// not measure whether the title and the head of the first entry would have fit there. Only a start whose first
+    /// entry has a description may break (#620); a start that moves whole on purpose, such as a long summary or skills
+    /// block, can report it too. It reads the page's lowest line and the next page's highest line across all columns, so
+    /// a sidebar line can hide the case, as for `startSplit`. A design that forces a page break before a section would
+    /// report it; the documents the check prints force none.
     case startMoved(page: Int, line: String, emptyFoot: Double)
     /// The page shows no text.
     case blankPage(page: Int)
@@ -29,9 +33,11 @@ public enum PageBreakFault: Sendable, Equatable {
 /// section titles fall at every height of a page's foot and check each PDF with it.
 public enum PageBreaks {
     /// The largest share of a page's height between its margins that may stay empty under its lowest line when the next
-    /// page starts with a section's start. A title that its reserve moves leaves its own height and the reserve empty,
-    /// under a third of an A4 page at the markup contract's limits; a start that moves whole leaves more (#620). The
-    /// documents the check prints force no page break, so nothing else leaves a larger foot empty.
+    /// page starts with a section's start: 0.4 of the 770 points of an A4 page between its 36-point margins, 308 points.
+    /// A title that its reserve moves leaves its own line and the reserve empty: at the markup contract's limits in pt,
+    /// 150 points for a first entry's description, 2 x 12 below the title and 4 of border, 178 points, and a title line
+    /// of 58 points at the largest font size of 48 pt, 236 in all (`PageBreaksTests` derives this from the builder's
+    /// reserve). A start that moves whole leaves more (#620). The documents the check prints force no page break.
     public static let largestEmptyFoot = 0.4
 
     /// The faults of `layout`, page by page. `starts` are the lines of the sections' starts. A start line matches a line
@@ -47,7 +53,7 @@ public enum PageBreaks {
         let startKeys = Set(starts.map(key)), tolerance = GeometricCompleteness.pageTolerance
         return layout.pages.indices.flatMap { page -> [PageBreakFault] in
             let box = layout.pages[page], lines = layout.lines.filter { $0.pageIndex == page }
-            let hidden = lines.filter { inMargin($0, of: box, margin) }
+            let hidden = lines.filter { inMargin($0, of: box, margin: margin) }
                 .filter { !printedElsewhere($0, from: box, in: layout, margin: margin) }
                 .map { PageBreakFault.hidden(page: page, text: $0.text) }
             let shown = shownLines(on: page, of: layout, margin: margin)
@@ -72,11 +78,11 @@ public enum PageBreaks {
 
     /// The lines `page` shows: those not wholly in its top or bottom margin.
     private static func shownLines(on page: Int, of layout: PDFLayout, margin: Double) -> [PDFTextLine] {
-        layout.lines.filter { $0.pageIndex == page && !inMargin($0, of: layout.pages[page], margin) }
+        layout.lines.filter { $0.pageIndex == page && !inMargin($0, of: layout.pages[page], margin: margin) }
     }
 
     /// Whether `line` lies wholly in the top or the bottom margin of its page `box`.
-    private static func inMargin(_ line: PDFTextLine, of box: PDFBox, _ margin: Double) -> Bool {
+    private static func inMargin(_ line: PDFTextLine, of box: PDFBox, margin: Double) -> Bool {
         line.box.maxY <= box.y + margin || line.box.y >= box.maxY - margin
     }
 
@@ -98,7 +104,7 @@ public enum PageBreaks {
     public static func faults(of document: RenderedDocument, printedAs layout: PDFLayout, starts: [String],
                               page: PageSetup) -> [PageBreakFault] {
         let margin = page.verticalMarginPoints
-        let shown = layout.lines.filter { !inMargin($0, of: layout.pages[$0.pageIndex], margin) }
+        let shown = layout.lines.filter { !inMargin($0, of: layout.pages[$0.pageIndex], margin: margin) }
         let lines = shown.map(\.text), text = lines.joined(separator: "\n")
         let missing = DocumentCompleteness.missing(in: text, expected: document.textNodes)
         let excess = missing.isEmpty ? duplicated(in: lines, expected: document.textNodes) : []
