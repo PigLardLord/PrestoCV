@@ -23,10 +23,10 @@ public struct SettingsFactory {
 
     private let facts: Facts
     private let trace: TraceAccess
-    private let tips: any TipSelling
+    private let tips: any TipsListening
 
     /// - Parameter trace: The gate and the stored runs of a test build's trace, which `TraceDiagnostics` adapts.
-    init(facts: Facts, trace: TraceAccess, tips: any TipSelling) {
+    init(facts: Facts, trace: TraceAccess, tips: any TipsListening) {
         self.facts = facts
         self.trace = trace
         self.tips = tips
@@ -35,7 +35,7 @@ public struct SettingsFactory {
     public func makeSettings() -> SettingsViewModel {
         SettingsViewModel(
             supportAddress: facts.supportAddress, privacyPolicy: facts.privacyPolicy, sourceCode: facts.sourceCode,
-            version: facts.version, build: facts.build, appName: facts.appName, diagnostics: TraceDiagnostics(access: trace)
+            version: facts.version, build: facts.build, appName: facts.appName, diagnostics: TraceDiagnostics(access: trace), tips: tips
         )
     }
 

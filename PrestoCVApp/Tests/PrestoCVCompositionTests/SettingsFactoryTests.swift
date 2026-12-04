@@ -2,6 +2,8 @@ import DiagnosticLogging
 import DiagnosticTrace
 import Foundation
 import PrestoCVPresentation
+import PrestoCVWorkflowPorts
+import Synchronization
 import Testing
 @testable import PrestoCVComposition
 
@@ -26,15 +28,69 @@ struct SettingsFactoryTests {
     }
 
     @Test("Settings shows the facts the launch read")
-    func settingsFromTheFacts() throws {
+    func settingsFromTheFacts() async throws {
         let settings = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: NoTips()).makeSettings()
+        await settings.appear()
 
         #expect(settings.supportAddress == "help@example.org")
         #expect(settings.appName == "PrestoCV")
-        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about])
+        #expect(settings.groups.map(\.kind) == [.support, .legal, .openSource, .about])
         let source = try #require(URL(string: "https://example.org/source"))
-        #expect(settings.groups[3].rows == [.openSourceStatement, .licences, .sourceCode(source)])
-        #expect(settings.groups[4].rows == [.version("1.0"), .build("1")])
+        #expect(settings.groups[2].rows == [.openSourceStatement, .licences, .sourceCode(source)])
+        #expect(settings.groups[3].rows == [.version("1.0"), .build("1")])
+    }
+
+    // MARK: The tips row (#630)
+
+    private func tipsGroupShows(offering tips: StoreTips) async -> Bool {
+        let settings = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: tips).makeSettings()
+        await settings.appear()
+        return settings.groups.contains { $0.kind == .tips }
+    }
+
+    @Test("Settings shows the tips row when the store offers tips")
+    func tipsRowWhenTheStoreOffersTips() async {
+        #expect(await tipsGroupShows(offering: StoreTips(.success([TipOffer(size: .small, price: "€1,99")]))))
+    }
+
+    @Test("Settings shows no tips row when the store offers none, cannot be reached or fails")
+    func noTipsRowWhenTheStoreSellsNothing() async {
+        #expect(await !tipsGroupShows(offering: StoreTips(.success([]))))
+        #expect(await !tipsGroupShows(offering: StoreTips(.failure(.unreachable))))
+        #expect(await !tipsGroupShows(offering: StoreTips(.failure(.failed))))
+        #expect(await !tipsGroupShows(offering: StoreTips(.failure(.notAllowed))))
+    }
+
+    @Test("Settings shows the tips row to a device that cannot pay while the store offers tips")
+    func tipsRowForADeviceThatCannotPay() async {
+        let tips = StoreTips(.success([TipOffer(size: .large, price: "€9,99")]), canPay: false)
+
+        #expect(await tipsGroupShows(offering: tips))
+    }
+
+    @Test("Opening Settings again once the store answers shows the row")
+    func tipsRowAppearsWhenTheStoreAnswersLater() async {
+        let tips = StoreTips(.failure(.unreachable))
+        let factory = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: tips)
+        let first = factory.makeSettings()
+        await first.appear()
+        tips.answer(.success([TipOffer(size: .small, price: "€1,99")]))
+        let second = factory.makeSettings()
+        await second.appear()
+
+        #expect(!first.groups.contains { $0.kind == .tips })
+        #expect(second.groups.contains { $0.kind == .tips })
+    }
+
+    @Test("Settings asks the store for its offers once per sheet")
+    func oneQuestionPerSheet() async {
+        let tips = StoreTips(.success([TipOffer(size: .small, price: "€1,99")]))
+        let settings = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: tips).makeSettings()
+
+        await settings.appear()
+        await settings.appear()
+
+        #expect(tips.offersAsked == 1)
     }
 
     @Test("Licences reads the notices the launch hands over, through the file adapter")
@@ -102,4 +158,32 @@ struct SettingsFactoryTests {
         await window.finish()
         #expect(!files.contains { FileManager.default.fileExists(atPath: $0.path) })
     }
+}
+
+/// A store with a given answer about its offers, which counts the questions and can change its answer.
+private final class StoreTips: TipsListening {
+    private struct State {
+        var result: Result<[TipOffer], TipFailure>
+        var asked = 0
+    }
+    private let state: Mutex<State>
+    let canPay: Bool
+
+    init(_ result: Result<[TipOffer], TipFailure>, canPay: Bool = true) {
+        state = Mutex(State(result: result))
+        self.canPay = canPay
+    }
+
+    var offersAsked: Int { state.withLock { $0.asked } }
+    func answer(_ result: Result<[TipOffer], TipFailure>) { state.withLock { $0.result = result } }
+
+    func start() {}
+    func offers() async throws(TipFailure) -> [TipOffer] {
+        try state.withLock { state -> Result<[TipOffer], TipFailure> in
+            state.asked += 1
+            return state.result
+        }.get()
+    }
+    @MainActor func watched(_ window: TipWindow) -> TipWindow { window }
+    func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase { throw .notAllowed }
 }
