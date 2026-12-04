@@ -91,9 +91,9 @@ extension EditorViewModel {
         form.rowIDs(in: section).count > 1
     }
 
-    /// Whether some section has rows that can change their order.
-    public var reordersRows: Bool {
-        EditorSection.allCases.contains { canReorderRows(in: $0) }
+    /// Whether some section has a row, which the person can then delete, or move where its section has two.
+    public var editsRows: Bool {
+        EditorSection.allCases.contains { !form.rowIDs(in: $0).isEmpty }
     }
 
     /// Moves the row of the section with `id` `offset` places, up for a negative offset. It is an edit like typing; a

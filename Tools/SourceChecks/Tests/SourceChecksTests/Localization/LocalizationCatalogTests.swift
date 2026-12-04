@@ -19,6 +19,14 @@ struct LocalizationCatalogTests {
         #expect(try StringChecks.titleCaseWords(in: "O Apple Intelligence está desativado. Abra Ajustes.", properNames: Self.properNames).isEmpty)
     }
 
+    @Test("A word that opens with a quote or a bracket starts anew, as one after a quote standing apart does")
+    func titleCaseWordsTakeAnOpeningQuoteAsABreak() throws {
+        #expect(try StringChecks.titleCaseWords(in: "Toca «Editar» para mover", properNames: Self.properNames).isEmpty)
+        #expect(try StringChecks.titleCaseWords(in: "Tocca “Modifica” per spostare", properNames: Self.properNames).isEmpty)
+        #expect(try StringChecks.titleCaseWords(in: "Touchez « Modifier » pour déplacer", properNames: Self.properNames).isEmpty)
+        #expect(try StringChecks.titleCaseWords(in: "Toque em “Editar” para Mover", properNames: Self.properNames) == ["Mover"])
+    }
+
     @Test("A promise of availability is found as a word, in any case; a text without one, or a duration, passes")
     func availabilityPromiseIsFoundAsAWord() {
         #expect(StringChecks.availabilityPromise(in: "Getting ready, available soon", language: "en") == "soon")

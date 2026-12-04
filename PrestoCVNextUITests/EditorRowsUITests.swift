@@ -2,7 +2,8 @@ import XCTest
 
 /// The rows of the open CV's sections. A row the person adds comes into view with the cursor in its first field. A row
 /// with something in it goes only once the person confirms, in a dialog that names it; a blank row goes at once. Delete is
-/// behind a swipe, in the row's context menu and among its VoiceOver actions. The level of a skill and of a language are
+/// behind a swipe, behind the minus Edit shows on every row, in the row's context menu and among its VoiceOver actions.
+/// Edit is on once a section has a row. The level of a skill and of a language are
 /// menus, and every field stays tall enough to tap at the largest text size. On a narrow screen a new job, study,
 /// language, certification or profile opens on a page of its own, and its row in the form names what was typed.
 final class EditorRowsUITests: RuntimeIssueFailingTestCase {
@@ -370,6 +371,123 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(row.waitUntilGone(), "The blank row goes")
         XCTAssertFalse(app.staticTexts["Delete “Unnamed certification”?"].exists, "No dialog asks")
+    }
+
+    // MARK: Removing in Edit mode
+
+    /// A store folder of its own with one CV holding these sections (`XCUIApplication.storedCV`), in English, opened.
+    @MainActor
+    private func launchAndOpen(holding sections: [String: String]) throws -> XCUIApplication {
+        let cv = XCUIApplication.storedCV(identity: identity, title: title, sections: sections)
+        let app = try XCUIApplication.seeded([(identity, cv)])
+        app.launch()
+        app.openCV(titled: title)
+        return app
+    }
+
+    /// Waits for Edit to turn on, as a row turns it on, and taps it.
+    @MainActor
+    private func tapEdit(in app: XCUIApplication) {
+        let edit = app.buttons["editor.edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
+        let on = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: edit)
+        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "A row turns Edit on")
+        edit.tap()
+    }
+
+    /// Taps the minus of a row, then the Delete it opens at the end of the row, as a swipe does. A Delete opened before
+    /// and closed since may stay in the tree: the one tapped is the one a tap reaches.
+    @MainActor
+    private func delete(byTheMinus minus: XCUIElement, named name: String, in app: XCUIApplication) {
+        app.scrollForm(until: minus, named: "The minus of \(name)")
+        minus.tap()
+        let deletes = app.buttons.matching(NSPredicate(format: "label == %@", "Delete"))
+        let opened = NSPredicate { _, _ in deletes.allElementsBoundByIndex.contains { $0.canBeTapped(in: app) } }
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: opened, evaluatedWith: app)], timeout: 30), .completed,
+                       "The minus of \(name) opens the row to its Delete")
+        deletes.allElementsBoundByIndex.last { $0.canBeTapped(in: app) }?.tap()
+    }
+
+    /// The field of the skill that reads `name`.
+    @MainActor
+    private func skill(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.textFields.matching(identifier: "editor.field.skillName").matching(NSPredicate(format: "value == %@", name))
+            .firstMatch
+    }
+
+    /// In Edit every row of every section shows the minus that deletes it: in place, or on the line that opens its page.
+    @MainActor
+    func testEditShowsTheMinusOnTheRowsOfEverySection() throws {
+        let app = try launchAndOpen(holding: [
+            "experiences": #"[{"role":"Foreman","company":"Venn Build","location":"","description":"","current":false}]"#,
+            "education": #"[{"degree":"Surveying","school":"North College","description":"","current":false}]"#,
+            "skills": #"[{"name":"Welding"}]"#,
+            "languages": #"[{"language":"German","proficiency":"b2"}]"#,
+            "certifications": #"[{"name":"Rigging","issuer":"Crane Board","description":""}]"#,
+            "profiles": #"[{"platform":"Mastodon","link":"https://example.com/portfolio/dario-venn"}]"#,
+            "interests": #"["Cycling"]"#,
+        ])
+        tapEdit(in: app)
+
+        // In the order of the form, since a form builds only the rows near the screen
+        for section in sections {
+            let row = app.opensOnAPage(section.name) ? "editor.entry.\(section.name)" : section.first
+            let minus = app.deleteControl(ofRow: row, holding: section.text)
+            app.scrollForm(until: minus, named: "The minus of \(section.text) in \(section.name)")
+        }
+    }
+
+    /// The minus of a skill with text opens its Delete, which asks first in a dialog that names the skill, while the
+    /// skill stays. Cancel keeps it; Delete takes it, and only it.
+    @MainActor
+    func testTheMinusAsksAndNamesTheRow() throws {
+        let app = try launchAndOpen(holding: ["skills": #"[{"name":"Welding"},{"name":"Rigging"}]"#])
+        tapEdit(in: app)
+        let welding = app.deleteControl(ofRow: "editor.field.skillName", holding: "Welding")
+        let question = app.staticTexts["Delete “Welding”?"]
+
+        delete(byTheMinus: welding, named: "Welding", in: app)
+        XCTAssertTrue(question.waitForExistence(timeout: 30), "The dialog names the row")
+        XCTAssertTrue(skill("Welding", in: app).exists, "The row stays until the person confirms")
+        app.cancelDialog(showing: question)
+        XCTAssertTrue(skill("Welding", in: app).exists, "Cancel keeps the row")
+
+        delete(byTheMinus: welding, named: "Welding", in: app)
+        XCTAssertTrue(question.waitForExistence(timeout: 30))
+        confirmDelete(in: app)
+        XCTAssertTrue(skill("Welding", in: app).waitUntilGone(), "The row goes once the person confirms")
+        XCTAssertTrue(skill("Rigging", in: app).exists, "The other skill stays")
+    }
+
+    /// A CV whose only row is one interest has Edit on; the minus of that row deletes it, and it shows no handle, since
+    /// one row has nowhere to move.
+    @MainActor
+    func testTheMinusDeletesALoneRow() throws {
+        let app = try launchAndOpen(holding: ["interests": #"["Cycling"]"#])
+        tapEdit(in: app)
+        let cycling = app.deleteControl(ofRow: "editor.field.interest", holding: "Cycling")
+        app.scrollForm(until: cycling, named: "The minus of Cycling")
+        XCTAssertFalse(app.reorderHandles.firstMatch.exists, "A lone row shows no handle")
+
+        delete(byTheMinus: cycling, named: "Cycling", in: app)
+        XCTAssertTrue(app.staticTexts["Delete “Cycling”?"].waitForExistence(timeout: 30), "The dialog names the row")
+        confirmDelete(in: app)
+        XCTAssertTrue(cycling.waitUntilGone(), "The lone row goes")
+    }
+
+    /// A blank row goes from its minus at once: there is nothing to lose, so no dialog asks.
+    @MainActor
+    func testTheMinusDeletesABlankRowAtOnce() throws {
+        let app = try launchAndOpen()
+        addRow(to: "interests", in: app)
+        putKeyboardAway(in: app)
+        tapEdit(in: app)
+        let blank = app.deleteControl(ofRow: "editor.field.interest")
+
+        delete(byTheMinus: blank, named: "the blank interest", in: app)
+
+        XCTAssertTrue(blank.waitUntilGone(), "The blank row goes")
+        XCTAssertFalse(app.staticTexts["Delete “Unnamed interest”?"].exists, "No dialog asks")
     }
 
     // MARK: Swiping and tapping beside

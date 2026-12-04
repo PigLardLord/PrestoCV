@@ -37,10 +37,10 @@ extension EditorViewModel {
         isNarrow && section.opensOnAPage
     }
 
-    /// Whether the form says under the section's rows that a touch and hold moves one: where they open on a page, so that
-    /// a tap opens it, and there are two or more to put in order.
-    public func showsMoveHint(in section: EditorSection) -> Bool {
-        showsOnAPage(section) && form.rowIDs(in: section).count > 1
+    /// Whether the form says under the section's rows how to move or delete one: wherever the section has a row, on a
+    /// narrow screen or a wide one.
+    public func showsEditHint(in section: EditorSection) -> Bool {
+        !form.rowIDs(in: section).isEmpty
     }
 
     /// Opens the page of the row of `section` with `id`. A row that shows in place, or is not in the section, opens none.
