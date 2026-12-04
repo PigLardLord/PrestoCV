@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Xcode Cloud runs this after every xcodebuild action, and a failure here fails the build. The pull request check on the
-# Mac mini runs it too (docs/release/xcode-cloud.md), with CI_XCODEBUILD_ACTION=build-for-testing and
+# Xcode Cloud runs this after every xcodebuild action, and a failure here fails the build. The Mac check on the
+# Mac mini runs it too (docs/ci.md), with CI_XCODEBUILD_ACTION=build-for-testing and
 # CI_PULL_REQUEST_TARGET_BRANCH=main. Every step runs and the script fails at the end, so one build shows all that is wrong.
 # Each failed step is named in a line "ci_post_xcodebuild: FAILED: <step>", and the last line says how many steps ran:
 # a check that reads this output needs both, because a script that ran no step fails nothing.
@@ -123,11 +123,19 @@ trap 'on_signal SIGINT 130' INT
 trap 'on_signal SIGTERM 143' TERM
 trap 'on_signal SIGHUP 129' HUP
 
+# wait_for_jobs: waits for every background job, one by one. A bare wait run by a trap, while another wait is interrupted, spun
+# on Linux with bash 5.3 and printed "wait: pid N is not a child of this shell" without end; a wait for one pid returns at once
+# when the process is no longer a child.
+wait_for_jobs() {
+  local pid
+  for pid in $(jobs -p); do wait "$pid" 2>/dev/null || true; done
+}
+
 # report: waits for every job, prints the logs in the order of the steps, then the failed steps and the last line. Fails when
 # a step failed or did not end.
 report() {
   local id=0 name rc failed=0 failed_names=()
-  wait || true
+  wait_for_jobs
   reporting=1
   while [ "$id" -lt "$steps" ]; do
     id=$((id + 1))
@@ -197,10 +205,10 @@ case "$ACTION" in
     job swift build --package-path "$ROOT/CVPDFExporterExamples"
     # The exporter's tests run alone (see the top). The script waits for them in the background, as for the other steps,
     # so that a stop from outside ends them at once.
-    wait || true
+    wait_for_jobs
     steps=$((steps + 1))
     run_step "$steps" swift test --skip-build --package-path "$ROOT/CVPDFExporter" &
-    wait || true
+    wait_for_jobs
     ;;
   *)
     echo "ci_post_xcodebuild: action '$ACTION' has nothing to check"

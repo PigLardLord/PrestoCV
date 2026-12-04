@@ -67,9 +67,18 @@ struct CatalogTests {
         ".cv-entry{color:var(--color-text) !important}", "@supports (display:grid){.cv{display:grid}}", "@layer a{.cv{display:grid}}",
         "@container (min-width:1px){.cv{display:grid}}", ".cv-entry{visibility:hidden}", ".cv-entry{opacity:0}",
         ".cv-entry{DISPLAY :\tNONE}", ".cv{.cv-entry{color:var(--color-text)}}", ".cv-entry{width:calc(0px)}",
-        ".cv-entry{font-size:0}", ".cv-entry{font-size:+0}", ".cv-entry{font-size:0.0}",
+        ".cv-entry{font-size:0}", ".cv-entry{font-size:+0}", ".cv-entry{font-size:0.0}", ".cv-skill-level{visibility:hidden}",
     ])
     func hidingRejected(css: String) { #expect(rejected(css)) }
+
+    @Test("a design styles a skill's level through the level's own contract class (#619)", arguments: [
+        ".cv-skill-level{color:var(--color-primary);font-weight:600}", ".cv-skill .cv-skill-level{font-size:9pt}",
+        ".cv-skill[data-rating=\"5\"]>.cv-skill-level{font-style:italic}",
+    ])
+    func skillLevelStyled(css: String) {
+        #expect(MarkupContract.classes.contains("cv-skill-level"))
+        #expect(!rejected(css))
+    }
 
     @Test("huge numbers are rejected, never a crash", arguments: [
         ".cv-skill[data-rating=99999999999999999999]{color:var(--color-text)}", ".cv{margin:1234567890pt}",

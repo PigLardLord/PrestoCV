@@ -11,7 +11,12 @@ struct EntryPage: View {
     @FocusState private var focus: RowFocus?
     @AccessibilityFocusState private var spoken: RowFocus?
     /// The field VoiceOver goes back to once Done has put the keyboard away.
-    @State private var afterDone = FocusAfterDone<RowFocus>()
+    @State private var afterDone = AfterDone<RowFocus>()
+
+    /// The focuses of the row's fields: the keyboard's and VoiceOver's.
+    private var fieldFocus: FieldFocus<RowFocus> {
+        FieldFocus(keyboard: $focus, voiceOver: $spoken)
+    }
 
     var body: some View {
         Form {
@@ -44,15 +49,7 @@ struct EntryPage: View {
         .navigationTitle(Text(entry.section.entryWords.title))
         .inlineNavigationTitle()
         .accessibilityIdentifier("editor.entry.page")
-        .aboveTheKeyboard(shown: focus != nil) {
-            KeyboardDoneBar("editor.done") {
-                afterDone.done(leaving: focus)
-                focus = nil
-            }
-        } folded: {
-            if let field = afterDone.barFolded() { spoken = field }
-        }
-        .onChange(of: focus != nil) { _, typing in afterDone.keyboardFocusChanged(toAField: typing) }
+        .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: fieldFocus), afterDone: $afterDone)
         // A problem with a field's text is named once the person leaves it, as in the form
         .onChange(of: focus) { left, _ in
             if let left { editor.fieldWasLeft(left.field, row: left.row) }
@@ -67,7 +64,7 @@ struct EntryPage: View {
     /// The row's fields, while the row is in its section: once it goes, the editor closes the page.
     @ViewBuilder
     private var fields: some View {
-        let rowFields = RowFields(row: entry.row, focus: FieldFocus(keyboard: $focus, voiceOver: $spoken))
+        let rowFields = RowFields(row: entry.row, focus: fieldFocus)
         switch entry.section {
         case .experiences:
             if let row = editor.content.experiences[row: entry.row] {

@@ -20,8 +20,15 @@ public enum TradeCVCommand {
     public static let usage = """
         usage: trade-cv check <cv.json> [--norms <list.json>...]
                trade-cv fill <cv.json> --answers <answers.json> --seed <id> [--norms <list.json>...]
+               trade-cv generate --inputs <inputs.json> --config <config.json> --ledger <ledger.jsonl>
+                 --cap-usd <amount> --out <dir> [--secrets <secrets.json>] [--new-ledger] [--replace]
                trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html> [--verdicts <dir>] [--norms <list.json>...]
         fill checks the CV first and refuses it when the check finds an error.
+        generate asks the config's model for the trade's whole CV in at most 3 calls, and makes no call whose worst
+        case would take the ledger's sum over the cap. The key comes from a secrets bundle kept outside the
+        repository: --secrets, or the file TRADE_CV_SECRETS names. --ledger names a ledger that exists;
+        --new-ledger makes a new empty one and refuses a file that exists. A CV that passes is never written over
+        a CV already in --out, which may hold corrections: the run refuses before its first call, unless --replace.
         A word that starts with -- is an option name, never a value. The seed is not empty.
 
         """
@@ -65,7 +72,7 @@ public enum TradeCVCommand {
             status: errors > 0 ? 1 : 0)
     }
 
-    private static func lists(at paths: [String], reading: (String) throws -> Data) throws(Refusal) -> [NormList] {
+    static func lists(at paths: [String], reading: (String) throws -> Data) throws(Refusal) -> [NormList] {
         var lists: [NormList] = []
         for path in paths {
             lists.append(try read(path, as: NormList.decoded, reading: reading))
@@ -77,6 +84,16 @@ public enum TradeCVCommand {
     static func read<Value>(
         _ path: String, as decode: (Data) throws(FormError) -> Value, reading: (String) throws -> Data
     ) throws(Refusal) -> Value {
+        let data = try bytes(path, reading: reading)
+        do throws(FormError) {
+            return try decode(data)
+        } catch {
+            throw Refusal(message: error.path.isEmpty ? "\(path): \(error.reason)" : "\(path): \(error.path): \(error.reason)")
+        }
+    }
+
+    /// The bytes of a file, or the refusal that names it: it cannot be read, or it is larger than any form.
+    static func bytes(_ path: String, reading: (String) throws -> Data) throws(Refusal) -> Data {
         let data: Data
         do {
             data = try reading(path)
@@ -86,11 +103,7 @@ public enum TradeCVCommand {
         guard data.count <= maximumFileBytes else {
             throw Refusal(message: "\(path): the file is larger than \(maximumFileBytes / (1024 * 1024)) MiB")
         }
-        do throws(FormError) {
-            return try decode(data)
-        } catch {
-            throw Refusal(message: error.path.isEmpty ? "\(path): \(error.reason)" : "\(path): \(error.path): \(error.reason)")
-        }
+        return data
     }
 
     /// The filled CV as JSON, keys sorted and one per line, so that two runs compare line by line.

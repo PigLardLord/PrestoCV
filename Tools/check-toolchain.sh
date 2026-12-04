@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails unless the active Swift is a release of the one `.swift-version` pins (ADR 0026), so a local run, the Linux
-# CI job, the Mac pull request check and Xcode Cloud all build with the same compiler.
+# CI job, the Mac check and Xcode Cloud all build with the same compiler.
 # On Linux, swiftly reads `.swift-version` from the working directory, so the script runs from the root.
 # It runs under the bash of macOS too (3.2): the regular expressions live in variables, and nothing newer is used.
 set -euo pipefail

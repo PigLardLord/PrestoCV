@@ -110,6 +110,10 @@ extension MacPDFRendererTests {
 
         @Test("flex and grid keep inline entries apart", arguments: SeparationDesign.allCases)
         func inlineEntries(design: SeparationDesign) async throws { try await MacPDFRendererTests.checks().inlineEntriesStayApart(design: design) }
+
+        @Test("#619 · every bundled design prints a rated skill's level as n/5 after its name, and no level after an unrated skill",
+              arguments: ["minimal", "modern", "professional"])
+        func skillLevels(design: String) async throws { try await MacPDFRendererTests.checks().skillLevelsPrinted(design: design) }
     }
 
     @MainActor
@@ -154,7 +158,7 @@ extension MacPDFRendererTests {
     @MainActor
     @Suite("#467 · page breaks of the bundled designs and of an imported design at the contract's limits")
     struct PageBreakChecks {
-        @Test("no section's start at a page's foot, no blank page, no cut line and no lost text, wherever the page breaks",
+        @Test("no section's start at a page's foot or moved whole off a half-empty page, no blank page, no cut line and no lost text, wherever the page breaks",
               arguments: ["minimal", "modern", "professional"], PageBreakDocument.Body.allCases)
         func bundled(design: String, body: PageBreakDocument.Body) async throws {
             try await MacPDFRendererTests.checks().pageBreaks(design: design, body: body)

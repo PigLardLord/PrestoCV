@@ -9,6 +9,9 @@ indirect enum HTML: Sendable {
     /// One space between inline siblings, so their text never runs together whatever the design does.
     /// It is not a text node: completeness does not count it.
     case separator
+    /// A no-break space that keeps two inline parts on one line, such as a skill's name and its level (#619).
+    /// It is not a text node either.
+    case noBreakSpace
     /// Only built by the builder from a ValidatedStylesheet, a Palette or a FontScheme.
     case trustedStyle(String)
 
@@ -16,6 +19,7 @@ indirect enum HTML: Sendable {
         switch self {
         case .text(let t): return Self.escape(t)
         case .separator: return " "
+        case .noBreakSpace: return "&nbsp;"
         case .trustedStyle(let css):
             // Defence in depth: validated CSS cannot contain "<"; if it ever did, emit nothing.
             return css.unicodeScalars.contains("<") ? "<style></style>" : "<style>" + css + "</style>"
@@ -30,7 +34,7 @@ indirect enum HTML: Sendable {
     var textNodes: [String] {
         switch self {
         case .text(let t): return [t]
-        case .separator, .trustedStyle: return []
+        case .separator, .noBreakSpace, .trustedStyle: return []
         case let .element(_, _, children): return children.flatMap(\.textNodes)
         }
     }
