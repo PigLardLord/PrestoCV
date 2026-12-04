@@ -9,6 +9,9 @@ import Foundation
 /// as text takes a colour (`Color.primary`, `Color.secondary`), or the button takes `.tint(.primary)` and carries no hierarchical
 /// style of its own, and the rule below lets neither of the hierarchical ones into a label unannounced.
 ///
+/// The check covers `Button` labels only. A `Link`'s label in the tint is the look of a link, which acts: Settings' `LinkRow`
+/// keeps `.primary` and `.secondary` on purpose, so "Contact support", "Privacy policy" and "Source code" show in teal.
+///
 /// The check reads the code of the files, not their comments (`SwiftCode`).
 @Suite("Button labels - a hierarchical style in a label takes the button's tint")
 struct ButtonLabelStyleTests {
@@ -28,7 +31,7 @@ struct ButtonLabelStyleTests {
     private static let allowed: [String: String] = [
         "PrestoCVNext/Features/FirstRun/ExamplesSheet.swift":
             "The rows of the examples show a title and a summary that are the app's own; a row of a list shows them in the accent "
-            + "for the same reason as the editor's did. Left as it is by #622, which is about the editor: the same fix in a follow-up",
+            + "for the same reason as the editor's did. Left as it is by #622, which is about the editor: the same fix is in #633",
         "PrestoCVNext/Features/Settings/DiagnosticsView.swift":
             "The rows of the diagnostics list pick a run to read; they carry no text the person wrote. Left as they are by #622, "
             + "which is about the editor; their look is a question of its own",
@@ -192,6 +195,39 @@ struct ButtonLabelStyleTests {
         """
 
         #expect(Self.problems(in: source).isEmpty)
+    }
+
+    @Test("a member is found by its whole name, whatever its access modifier or attribute, and the first of a prefix is not taken")
+    func followsMembersByWholeName() {
+        let source = """
+        struct V {
+            var titleLine: some View { Text("a") }
+            var title: some View { Text("a").foregroundStyle(.secondary) }
+            func rows() -> some View { Text("a") }
+            func row() -> some View { Text("a").foregroundStyle(.tertiary) }
+            var body: some View {
+                Button(action: go) { title }
+                Button(action: go) { row() }
+            }
+        }
+        """
+        let hidden = """
+        struct V {
+            fileprivate var title: some View { Text("a").foregroundStyle(.secondary) }
+            @ViewBuilder var row: some View { Text("a").foregroundStyle(.primary) }
+            @ViewBuilder private func line() -> some View { Text("a").foregroundStyle(.tertiary) }
+            public private(set) var note: some View { Text("a").foregroundStyle(.quaternary) }
+            var body: some View {
+                Button(action: go) { title }
+                Button(action: go) { row }
+                Button(action: go) { line() }
+                Button(action: go) { note }
+            }
+        }
+        """
+
+        #expect(Self.problems(in: source) == [3, 5])
+        #expect(Self.problems(in: hidden) == [2, 3, 4, 5])
     }
 
     @Test("no label of a button in the new stack has a hierarchical foreground style")

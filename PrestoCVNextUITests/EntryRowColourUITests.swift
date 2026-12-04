@@ -31,7 +31,7 @@ final class EntryRowColourUITests: RuntimeIssueFailingTestCase {
         for section in ["experiences", "education"] {
             let row = app.buttons.matching(identifier: "editor.entry.\(section)").firstMatch
             app.scrollForm(until: row, named: "The first row of \(section)")
-            let picture = Picture(of: row, in: app)
+            guard let picture = Picture(of: row, in: app) else { return }
             let width = Double(picture.width)
             let height = Double(picture.height)
             // The title is in the upper half, the line in the lower half, the arrow at the trailing edge
@@ -62,7 +62,7 @@ final class EntryRowColourUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "The row opens its page")
         let menu = app.buttons.matching(identifier: "editor.field.languageProficiency").firstMatch
         app.scrollForm(until: menu, named: "The level of the language")
-        let picture = Picture(of: menu, in: app)
+        guard let picture = Picture(of: menu, in: app) else { return }
         let width = Double(picture.width)
         // The value is on the trailing side, before the arrows of the menu
         let ink = picture.ink(in: CGRect(x: width * 0.5, y: 0, width: width * 0.4, height: Double(picture.height)))
@@ -135,13 +135,18 @@ struct Picture {
 
     /// The pixels of `element` as the screen shows them: the app's screenshot, cut to the element's frame. An element's own
     /// screenshot is drawn light whatever the appearance of the device.
+    /// Nil, with an issue recorded, when the element's frame lies outside the screenshot.
     @MainActor
-    init(of element: XCUIElement, in app: XCUIApplication) {
+    init?(of element: XCUIElement, in app: XCUIApplication) {
         let image = app.screenshot().image
         let scale = image.scale
         let frame = element.frame
         let area = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
-        self.init(UIImage(cgImage: image.cgImage!.cropping(to: area)!))
+        guard let cropped = image.cgImage?.cropping(to: area) else {
+            XCTFail("The frame \(frame) of the element is outside the screenshot")
+            return nil
+        }
+        self.init(UIImage(cgImage: cropped))
     }
 
     init(_ image: UIImage) {

@@ -16,10 +16,14 @@ struct FilledControlColourTests {
     private static let catalog = "PrestoCV/Assets.xcassets/"
     private static let definition = "PrestoCVNext/DesignSystem/FilledControl.swift"
 
-    /// The files of the controls that fill: the editor bar's Done, which is the Edit button in its Done state, and Share.
-    private static let controls = [
-        "PrestoCVNext/Platform/EditRowsButton.swift",
-        "PrestoCVNext/Features/Export/ExportSheetView.swift",
+    /// The files of the controls that fill, with the code that gives each its fill: the editor bar's Done, which is the Edit
+    /// button in its Done state (the tint takes `Color.filledControl` under `isEditing`), and Share (the tint comes straight
+    /// after the prominent style).
+    private static let controls: [(path: String, tint: NSRegularExpression)] = [
+        ("PrestoCVNext/Platform/EditRowsButton.swift",
+         try! NSRegularExpression(pattern: #"\.tint\([^\n]*isEditing[^\n]*Color\.filledControl"#)),
+        ("PrestoCVNext/Features/Export/ExportSheetView.swift",
+         try! NSRegularExpression(pattern: #"\.buttonStyle\(\.glassProminent\)\s*\.tint\(\.filledControl\)"#)),
     ]
 
     /// One colour of an asset: its red, green and blue from 0 to 1, with the appearances it is for.
@@ -66,8 +70,8 @@ struct FilledControlColourTests {
 
     /// The name of the colour asset a control of `path` fills with: the one `Color.filledControl` names when the file asks for
     /// it, else the accent.
-    static func fillAsset(ofControlIn path: String) throws -> String {
-        guard try Repository.text(path).contains(".filledControl") else { return "AccentColor" }
+    static func fillAsset(ofControlIn path: String, tint: NSRegularExpression) throws -> String {
+        guard hasTint(tint, in: try Repository.text(path)) else { return "AccentColor" }
         let source = try Repository.text(definition)
         let name = try NSRegularExpression(
             pattern: #"static var filledControl: Color \{\s*Color\(ColorResource\(name: "([A-Za-z]+)""#)
@@ -75,7 +79,26 @@ struct FilledControlColourTests {
         return (source as NSString).substring(with: match.range(at: 1))
     }
 
+    /// Whether the code of `source`, comments left out, has the tint that gives the control its fill.
+    static func hasTint(_ tint: NSRegularExpression, in source: String) -> Bool {
+        let code = SwiftCode(source).code.joined(separator: "\n")
+        return tint.firstMatch(in: code, range: NSRange(code.startIndex..., in: code)) != nil
+    }
+
     // MARK: - Tests
+
+    @Test("the fill of a control is found in its code: a tint in a comment, or on another view, is not the fill")
+    func tintIsRead() {
+        let share = Self.controls[1].tint
+        let done = Self.controls[0].tint
+
+        #expect(Self.hasTint(share, in: "Button {}\n    .buttonStyle(.glassProminent)\n    .tint(.filledControl)\n    .disabled(x)"))
+        #expect(!Self.hasTint(share, in: "Button {}\n    .buttonStyle(.glassProminent)\n    // .tint(.filledControl)"))
+        #expect(!Self.hasTint(share, in: "Button {}\n    .tint(.filledControl)\n    .buttonStyle(.glassProminent)"))
+        #expect(Self.hasTint(done, in: "EditButton()\n    .tint(editMode?.wrappedValue.isEditing == true ? Color.filledControl : nil)"))
+        #expect(!Self.hasTint(done, in: "EditButton()\n    // .tint(editMode?.wrappedValue.isEditing == true ? Color.filledControl : nil)"))
+        #expect(!Self.hasTint(done, in: "EditButton()\n    .tint(Color.filledControl)"))
+    }
 
     @Test("the contrast of white is the one WCAG gives: 21:1 on black, 1:1 on white, 1.8:1 on the dark-mode accent")
     func contrastIsRight() {
@@ -90,10 +113,17 @@ struct FilledControlColourTests {
         #expect(abs(Self.contrastOfWhite(on: deep) - 4.55) < 0.01)
     }
 
+    @Test("each filled control takes the fill of Color.filledControl, as the code gives it")
+    func controlsTakeTheFilledControlFill() throws {
+        for (path, tint) in Self.controls {
+            #expect(try Self.fillAsset(ofControlIn: path, tint: tint) == "FilledControlFill", "\(path) has no tint of Color.filledControl")
+        }
+    }
+
     @Test("white on the fill of each filled control reaches 3:1 in every appearance of the fill")
     func whiteOnTheFillReadsAsAGraphic() throws {
-        for path in Self.controls {
-            let asset = try Self.fillAsset(ofControlIn: path)
+        for (path, tint) in Self.controls {
+            let asset = try Self.fillAsset(ofControlIn: path, tint: tint)
             for variant in try Self.variants(ofAsset: asset) {
                 let contrast = Self.contrastOfWhite(on: variant)
                 #expect(
