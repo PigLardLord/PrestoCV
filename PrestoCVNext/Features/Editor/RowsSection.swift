@@ -14,8 +14,8 @@ struct RowFocus: Hashable {
 /// by a drag (on iOS only once the person taps Edit), which the editor takes as a move of the section's rows; a section
 /// with one row shows no handle. In edit mode each row shows the system's delete control, which `onDelete` turns on: a
 /// tap on it opens the row to the Delete of its swipe (iOS 26 and 27), so the row goes as a swipe makes it go. A delete
-/// the system reports by places goes to the same removal; the places only find the rows' ids. The editor adds, opens,
-/// moves and removes the rows; the section only shows them.
+/// the system reports by places goes to the editor, which finds the rows' ids before it removes any. The editor adds,
+/// opens, moves and removes the rows; the section only shows them.
 struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID {
     let editor: EditorViewModel
     let section: EditorSection
