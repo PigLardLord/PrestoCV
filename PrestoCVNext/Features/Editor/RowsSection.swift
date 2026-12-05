@@ -49,7 +49,7 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
                 editor.moveRows(in: section, from: offsets, to: destination)
             }
             .onDelete { offsets in
-                for offset in offsets { editor.removeRow(in: section, id: rows[offset].id) }
+                editor.removeRows(in: section, at: offsets)
             }
             Button {
                 editor.addRow(to: section)

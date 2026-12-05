@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import PrestoCVCoreTestSupport
 import PrestoCVDomain
@@ -69,6 +70,60 @@ struct EditorRowTests {
 
         #expect(editor.pendingRemoval == nil)
         #expect(editor.content.education.isEmpty)
+    }
+
+    @Test("one offset of a row with text asks about that row and removes nothing")
+    func removingRowsAtAnOffsetWithTextAsks() async throws {
+        let world = Editing()
+        let editor = await world.editor(on: try await world.storedCV())
+        editor.addRow(to: .skills)
+        editor.content.skills[0].name = "Prototyping"
+        let id = editor.content.skills[0].id
+
+        editor.removeRows(in: .skills, at: IndexSet(integer: 0))
+
+        #expect(editor.content.skills.map(\.name) == ["Prototyping"])
+        #expect(editor.pendingRemoval == RowRemoval(section: .skills, row: id, name: .text("Prototyping")))
+    }
+
+    @Test("one offset of a blank row removes it at once")
+    func removingRowsAtAnOffsetBlankGoes() async throws {
+        let world = Editing()
+        let editor = await world.editor(on: try await world.storedCV())
+        editor.addRow(to: .skills)
+
+        editor.removeRows(in: .skills, at: IndexSet(integer: 0))
+
+        #expect(editor.content.skills.isEmpty)
+        #expect(editor.pendingRemoval == nil)
+    }
+
+    @Test("a blank row first and a row with text after it: the blank goes, the question is about the other row")
+    func removingRowsAtOffsetsReadsTheIDsFirst() async throws {
+        let world = Editing()
+        let editor = await world.editor(on: try await world.storedCV())
+        editor.addRow(to: .skills)
+        editor.addRow(to: .skills)
+        let ids = editor.content.skills.map(\.id)
+        editor.content.skills[1].name = "Welding"
+
+        editor.removeRows(in: .skills, at: IndexSet([0, 1]))
+
+        #expect(editor.content.skills.map(\.id) == [ids[1]])
+        #expect(editor.pendingRemoval == RowRemoval(section: .skills, row: ids[1], name: .text("Welding")))
+    }
+
+    @Test("an offset outside the section does nothing")
+    func removingRowsAtAnOffsetOutOfRange() async throws {
+        let world = Editing()
+        let editor = await world.editor(on: try await world.storedCV())
+        editor.addRow(to: .skills)
+        editor.content.skills[0].name = "Welding"
+
+        editor.removeRows(in: .skills, at: IndexSet(integer: 3))
+
+        #expect(editor.content.skills.map(\.name) == ["Welding"])
+        #expect(editor.pendingRemoval == nil)
     }
 
     @Test("adding a row is an edit: the autosave stores the CV with the entry, and the status says it waits")

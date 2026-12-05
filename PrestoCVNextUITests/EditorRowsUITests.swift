@@ -487,7 +487,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         delete(byTheMinus: blank, named: "the blank interest", in: app)
 
         XCTAssertTrue(blank.waitUntilGone(), "The blank row goes")
-        XCTAssertFalse(app.staticTexts["Delete “Unnamed interest”?"].exists, "No dialog asks")
+        XCTAssertFalse(app.staticTexts["Delete “Unnamed interest”?"].waitForExistence(timeout: 2), "No dialog asks")
     }
 
     // MARK: Swiping and tapping beside

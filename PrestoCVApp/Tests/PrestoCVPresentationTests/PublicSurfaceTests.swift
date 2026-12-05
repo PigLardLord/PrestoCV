@@ -91,6 +91,7 @@ func useEveryPublicMember(of editor: EditorViewModel) async {
     editor.rowWasShown()
     let added: RowID = editor.content.skills[0].id
     editor.removeRow(in: .skills, id: added)
+    editor.removeRows(in: .skills, at: IndexSet())
     editor.confirmRemoval()
     editor.cancelRemoval()
     let _: Bool = editor.canMoveRow(in: .skills, id: added, by: -1)
