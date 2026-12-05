@@ -6,7 +6,7 @@ import Testing
 /// #467: what the native renderers' page-break check reads in the layout of a printed CV.
 @Suite("#467 · page breaks read from a layout")
 struct PageBreaksTests {
-    static let starts = ["Profile", "Experience", "Senior developer", "Example GmbH"]
+    static let starts = ["Profile", "Experience", "Senior developer", "Example GmbH", "Developer", "Sample AG"]
     static let margin = 36.0
 
     static func line(_ text: String, page: Int, y: Double) -> PDFTextLine {
@@ -25,6 +25,74 @@ struct PageBreaksTests {
             + largestTitleFont * lineHeight
         let page = PageSetup.a4, between = page.heightPoints - 2 * page.verticalMarginPoints
         #expect(moved <= PageBreaks.largestEmptyFoot * between)
+    }
+
+    @Test("the empty foot the check allows covers the reserve that moves a later long entry's head")
+    func largestEmptyFootCoversTheEntryReserve() {
+        let largestTitleFont = CSSValue.fontSize.pt.upperBound, lineHeight = 1.2
+        let moved = Double(DocumentHTMLBuilder.entryHeadReservePoints) + largestTitleFont * lineHeight
+        let page = PageSetup.a4, between = page.heightPoints - 2 * page.verticalMarginPoints
+        #expect(moved <= PageBreaks.largestEmptyFoot * between)
+    }
+
+    static func duty(_ n: Int, role: String = "developer", page: Int, y: Double) -> PDFTextLine {
+        line("Duty \(n < 10 ? "00" : "0")\(n) of the \(role), one line long.", page: page, y: y)
+    }
+
+    @Test("a page ending on a later role's head has that head alone at its foot")
+    func laterHeadAlone() {
+        let layout = PDFLayout(pages: [a4Page, a4Page], lines: [
+            Self.line("Developer", page: 0, y: 70), Self.line("Sample AG", page: 0, y: 55),
+            Self.duty(1, page: 1, y: 760),
+        ])
+        #expect(Self.faults(layout) == [.startSplit(page: 0, line: "Sample AG")])
+    }
+
+    @Test("a break inside a later role with one duty above it, or one below it, leaves too few lines of the role on that side")
+    func entryLines() {
+        let oneAbove = PDFLayout(pages: [a4Page, a4Page], lines: [
+            Self.line("Developer", page: 0, y: 70), Self.line("Sample AG", page: 0, y: 55), Self.duty(1, page: 0, y: 40),
+            Self.duty(2, page: 1, y: 760), Self.duty(3, page: 1, y: 740),
+        ])
+        #expect(Self.faults(oneAbove) == [.entryLines(page: 0, entry: "developer", above: 1, below: 2)])
+        let oneBelow = PDFLayout(pages: [a4Page, a4Page], lines: [
+            Self.line("Developer", page: 0, y: 90), Self.duty(1, page: 0, y: 70), Self.duty(2, page: 0, y: 55),
+            Self.duty(3, page: 0, y: 40), Self.duty(4, page: 1, y: 760),
+        ])
+        #expect(Self.faults(oneBelow) == [.entryLines(page: 0, entry: "developer", above: 3, below: 1)])
+    }
+
+    @Test("a break with two lines of the role on each side is no fault, nor is a short role moved whole")
+    func twoAndTwo() {
+        let layout = PDFLayout(pages: [a4Page, a4Page], lines: [
+            Self.line("Developer", page: 0, y: 90), Self.duty(1, page: 0, y: 70), Self.duty(2, page: 0, y: 55),
+            Self.duty(3, page: 1, y: 760), Self.duty(4, page: 1, y: 740),
+            Self.duty(1, role: "trainee", page: 1, y: 700), Self.duty(2, role: "trainee", page: 1, y: 680),
+        ])
+        #expect(Self.faults(layout).isEmpty)
+    }
+
+    @Test("a role may leave the first role's way: one duty above the break is allowed for the first role, one below is not")
+    func firstRoleLines() {
+        let oneAbove = PDFLayout(pages: [a4Page, a4Page], lines: [
+            Self.line("Senior developer", page: 0, y: 70), Self.duty(1, role: "senior developer", page: 0, y: 40),
+            Self.duty(2, role: "senior developer", page: 1, y: 760), Self.duty(3, role: "senior developer", page: 1, y: 740),
+        ])
+        #expect(Self.faults(oneAbove).isEmpty)
+        let oneBelow = PDFLayout(pages: [a4Page, a4Page], lines: [
+            Self.line("Senior developer", page: 0, y: 70), Self.duty(1, role: "senior developer", page: 0, y: 55),
+            Self.duty(2, role: "senior developer", page: 0, y: 40), Self.duty(3, role: "senior developer", page: 1, y: 760),
+        ])
+        #expect(Self.faults(oneBelow) == [.entryLines(page: 0, entry: "senior developer", above: 2, below: 1)])
+    }
+
+    @Test("a later role's head moved to the next page after a foot empty by more than the share moved that start whole")
+    func laterHeadMoved() {
+        let layout = PDFLayout(pages: [a4Page, a4Page], lines: [
+            Self.line("Line 1 of a profile that fills the page.", page: 0, y: 760), Self.duty(1, role: "senior developer", page: 0, y: 400),
+            Self.line("Developer", page: 1, y: 760), Self.duty(1, page: 1, y: 740),
+        ])
+        #expect(Self.faults(layout) == [.startMoved(page: 0, line: "Developer", emptyFoot: 364)])
     }
 
     @Test("a page whose lowest line is a section title has that title alone at its foot, whatever the order of the lines")
@@ -90,8 +158,8 @@ struct PageBreaksTests {
             Self.line("Line 1 of a profile that fills the page.", page: 0, y: 760),
             Self.line("Line 20 of a profile that fills the page.", page: 0, y: withinTheShare),
             Self.line("Experience", page: 1, y: 760),
-            Self.line("Duty 9 of the role, one line long.", page: 1, y: 500),
-            Self.line("Duty 10 of the role, one line long.", page: 2, y: 760),
+            Self.line("Skill 9 with a long name", page: 1, y: 500),
+            Self.line("Skill 10 with a long name", page: 2, y: 760),
         ])
         #expect(Self.faults(layout).isEmpty)
     }
@@ -124,9 +192,9 @@ struct PageBreaksTests {
             Self.line("Experience", page: 0, y: 22),
             Self.line("Experience", page: 1, y: 791.6),
             Self.line("Senior developer", page: 1, y: 770),
-            Self.line("Duty 8 of the role, one line long.", page: 1, y: 40),
-            Self.line("Duty 8 of the role, one line long.", page: 2, y: 810.4),
-            Self.line("Duty 9 of the role, one line long.", page: 2, y: 760),
+            Self.line("Skill 8 with a long name", page: 1, y: 40),
+            Self.line("Skill 8 with a long name", page: 2, y: 810.4),
+            Self.line("Skill 9 with a long name", page: 2, y: 760),
         ])
         #expect(Self.faults(layout).isEmpty)
     }

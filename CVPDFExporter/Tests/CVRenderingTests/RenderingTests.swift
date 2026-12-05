@@ -335,6 +335,31 @@ struct BuilderTests {
         #expect(Set(reset.split(separator: ",").map(String.init)) == Set(chains))
     }
 
+    @Test("the base style splits a long later entry between two lines, two on each side, and leaves the designs' rule for short entries (#467)")
+    func baseStyleSplitsLongEntries() throws {
+        let html = DocumentHTMLBuilder().build(fixture, stylesheet: try stylesheet(), palette: palette, headings: try headingsCatalog.headings(for: "it"))
+        let base = try #require(html.firstMatch(of: #/<style>([^<]*)</style>/#)?.1)
+        let constants: [Int] = [DocumentHTMLBuilder.longEntryDescriptions, DocumentHTMLBuilder.entryHeadReservePoints,
+                                DocumentHTMLBuilder.entryTailReservePoints]
+        #expect(constants == [6, 170, 60])
+        let d = ".cv-entry-description"
+        let long = ".cv-entry:has(>\(d)+\(d)+\(d)+\(d)+\(d)+\(d))", later = ".cv-section-start~\(long)"
+        func reserve(_ block: String, _ points: Int) -> String {
+            block + "{display:flow-root!important;break-inside:avoid!important}"
+                + block + #"::after{content:"";display:block;height:\#(points)pt;margin-bottom:calc(1px - \#(points)pt);break-inside:avoid}"#
+        }
+        // A later long entry may break inside; its head holds the room for the rest of the head and two lines, and its third
+        // description from the end the room for the last two.
+        let split = later + "{break-inside:auto!important}" + reserve(later + ">:first-child", 170)
+            + reserve("\(long)>\(d):nth-last-child(3)", 60)
+        #expect(base.contains(split))
+        // Entries of five lines or fewer keep the design's rule: nothing in the base style names a bare entry.
+        #expect(!base.contains(".cv-entry{"))
+        // The reset of the last elements still wins over the split rules.
+        let reset = try #require(base.range(of: "body,.cv{margin-bottom:0!important}"))
+        #expect(try #require(base.range(of: split)).upperBound <= reset.lowerBound)
+    }
+
     /// How deep the elements nest below `main.cv`: 1 for a section, 2 for what a section holds, and so on. Text is escaped,
     /// so every `<` opens a tag.
     static func depthBelowMain(_ html: String) -> Int {
