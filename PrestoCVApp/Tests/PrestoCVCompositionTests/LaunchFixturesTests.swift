@@ -77,7 +77,7 @@ struct LaunchFixturesTests {
     }
 
     @Test("The given tips are on sale unless the answer says the store sells none")
-    func givenTipsOnSale() async {
+    func givenTipsOnSale() async throws {
         for answer in LaunchFixtures.TipsAnswer.allCases where answer != .notOnSale {
             #expect(await GivenTips(given: answer).isOnSale(), "\(answer)")
         }
