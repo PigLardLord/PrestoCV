@@ -354,15 +354,19 @@ enum StringChecks {
     }
 
     /// The words of a text that start with a capital letter as in an English title: inside a sentence, and neither
-    /// an abbreviation nor a proper name. "Crea Tu CV Perfecto" has "Tu" and "Perfecto".
+    /// an abbreviation nor a proper name. "Crea Tu CV Perfecto" has "Tu" and "Perfecto". A quote starts anew whether
+    /// it stands apart ("« Modifier »") or opens the word ("«Editar»", "“Modifica”"); a bracket or a dash opening a word
+    /// does not ("(Tu").
     static func titleCaseWords(in text: String, properNames: Set<String>) throws -> [String] {
         let sentenceBreaks: Set<Character> = [".", "!", "?", ":", "-", "–", "—", "(", "«", "“", "\""]
+        let openingQuotes: Set<Character> = ["«", "“", "\"", "‘", "„", "‹"]
         let words = try NSRegularExpression(pattern: #"\S+"#)
         var titleCase: [String] = []
         for match in words.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
             guard let range = Range(match.range, in: text), range.lowerBound > text.startIndex else { continue }
             let before = text[..<range.lowerBound].trimmingCharacters(in: .whitespaces)
             if let last = before.last, sentenceBreaks.contains(last) || last.isNewline { continue }
+            if let opening = text[range].first, openingQuotes.contains(opening) { continue }
             let word = text[range].trimmingCharacters(in: .punctuationCharacters)
             guard let first = word.first, first.isUppercase else { continue }
             let isAbbreviation = word.filter(\.isUppercase).count > 1 || word.contains(where: \.isNumber)

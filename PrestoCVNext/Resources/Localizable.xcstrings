@@ -4640,37 +4640,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halten Sie einen Eintrag gedrückt, um ihn zu verschieben."
+            "value" : "Tippen Sie auf „Bearbeiten“, um einen Eintrag zu verschieben oder zu löschen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch and hold an entry to move it."
+            "value" : "Tap Edit to move or delete an entry."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantén presionada una entrada para moverla."
+            "value" : "Toca «Editar» para mover o eliminar una entrada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maintenez le doigt sur une entrée pour la déplacer."
+            "value" : "Touchez « Modifier » pour déplacer ou supprimer une entrée."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tieni premuta una voce per spostarla."
+            "value" : "Tocca “Modifica” per spostare o eliminare una voce."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque e mantenha pressionada uma entrada para movê-la."
+            "value" : "Toque em “Editar” para mover ou excluir uma entrada."
           }
         }
       }

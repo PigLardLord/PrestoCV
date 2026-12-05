@@ -58,6 +58,21 @@ extension EditorViewModel {
         }
     }
 
+    /// Asks to remove the rows of the section at `offsets`, as a list's delete reports them. Every id is read from the
+    /// section's current rows before anything goes, so a removal does not shift the places of the rest. Blank rows go at
+    /// once; of the rows with text, only the first is asked about, because `pendingRemoval` holds one request. Nothing
+    /// is deleted without the question, so the list's own delete, which hands over one row at a time, asks about each.
+    /// An offset outside the section is ignored.
+    public func removeRows(in section: EditorSection, at offsets: IndexSet) {
+        let ids = form.rowIDs(in: section)
+        let chosen = offsets.compactMap { ids.indices.contains($0) ? ids[$0] : nil }
+        let (blank, withText) = chosen.reduce(into: ([RowID](), [RowID]())) { split, id in
+            if form.rowIsBlank(in: section, id: id) { split.0.append(id) } else { split.1.append(id) }
+        }
+        for id in blank { removeRow(in: section, id: id) }
+        if let first = withText.first { removeRow(in: section, id: first) }
+    }
+
     /// Removes the row last asked for, if it is still in its section. Without a request, or if the row went meanwhile
     /// (another form took its place, or the view replaced the rows), it does nothing.
     public func confirmRemoval() {
@@ -91,9 +106,9 @@ extension EditorViewModel {
         form.rowIDs(in: section).count > 1
     }
 
-    /// Whether some section has rows that can change their order.
-    public var reordersRows: Bool {
-        EditorSection.allCases.contains { canReorderRows(in: $0) }
+    /// Whether some section has a row, which the person can then delete, or move where its section has two.
+    public var editsRows: Bool {
+        EditorSection.allCases.contains { !form.rowIDs(in: $0).isEmpty }
     }
 
     /// Moves the row of the section with `id` `offset` places, up for a negative offset. It is an edit like typing; a

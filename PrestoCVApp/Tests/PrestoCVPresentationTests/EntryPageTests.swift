@@ -87,21 +87,22 @@ struct EntryPageTests {
         #expect(ids(editor, .education).count == 2)
     }
 
-    @Test("the hint to move a row shows where rows open on a page and there are two to order")
-    func moveHint() {
-        let narrow = editor(narrow: true)
-        narrow.addRow(to: .experiences)
-        #expect(!narrow.showsMoveHint(in: .experiences))
-        narrow.addRow(to: .experiences)
-        narrow.addRow(to: .skills)
-        narrow.addRow(to: .skills)
-        #expect(narrow.showsMoveHint(in: .experiences))
-        #expect(!narrow.showsMoveHint(in: .skills))
-        #expect(!narrow.showsMoveHint(in: .education))
+    @Test("the hint to tap Edit shows under every section with a row, on a narrow or a wide screen, and goes with the row")
+    func editHint() throws {
+        for narrow in [true, false] {
+            let editor = editor(narrow: narrow)
+            for section in EditorSection.allCases {
+                #expect(!editor.showsEditHint(in: section), "\(section) has no row, narrow: \(narrow)")
+                editor.addRow(to: section)
+                #expect(editor.showsEditHint(in: section), "one row of \(section), narrow: \(narrow)")
+            }
+            editor.closeEntry()
 
-        narrow.layoutChanged(isNarrow: false)
-
-        #expect(!narrow.showsMoveHint(in: .experiences))
+            // A blank row goes at once
+            editor.removeRow(in: .skills, id: try #require(ids(editor, .skills).first))
+            #expect(!editor.showsEditHint(in: .skills), "the skill went, narrow: \(narrow)")
+            #expect(editor.showsEditHint(in: .interests), "the interest stays, narrow: \(narrow)")
+        }
     }
 
     @Test("the page finds its row by id wherever it stands, and nothing once the row went")

@@ -2,7 +2,8 @@ import XCTest
 
 /// The order of a section's rows: a row moves up or down from its context menu, which stands in for its VoiceOver
 /// actions (XCUITest has no call for a custom action), or by a drag of its handle once the person taps Edit. A move the
-/// row cannot make is not offered, and Edit is off until a section has two rows.
+/// row cannot make is not offered. Edit is on once a section has a row, which it can delete; a handle shows only in a
+/// section of two rows or more.
 final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     private let identity = "5B0C2F7E-91D4-4C6A-8E3B-2A7D9F1C4E60"
@@ -66,20 +67,30 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Edit
 
-    /// Edit is off while no section has two rows: with no skill and with one. A second skill turns it on.
+    /// Edit is off while no section has a row. One skill turns it on: in Edit the lone row shows the minus that deletes
+    /// it and no handle, since it has nowhere to move. With a second skill, Edit shows the handles.
     @MainActor
-    func testEditNeedsTwoRows() throws {
+    func testEditNeedsARow() throws {
         let app = try launchAndOpen()
         let edit = app.buttons["editor.edit"]
         XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
-        XCTAssertFalse(edit.isEnabled, "No row: nothing to move")
+        XCTAssertFalse(edit.isEnabled, "No row: nothing to move or delete")
 
         addSkill(skills[0], in: app)
-        XCTAssertFalse(edit.isEnabled, "One row cannot move")
+        let on = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: edit)
+        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "One row can be deleted")
+        edit.tap()
+        let minus = app.deleteControl(ofRow: "editor.field.skillName", holding: skills[0])
+        XCTAssertTrue(minus.waitForExistence(timeout: 30), "The lone skill shows its minus")
+        XCTAssertFalse(app.reorderHandles.firstMatch.exists, "One row cannot move: no handle")
+        edit.tap()
+        XCTAssertTrue(waitUntilGone(minus), "Done leaves Edit")
 
         addSkill(skills[1], in: app)
-        let on = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: edit)
-        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "Two rows can move")
+        edit.tap()
+        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30),
+                      "Two rows can move: Edit shows handles")
+        edit.tap()
     }
 
     // MARK: Moving
@@ -118,7 +129,7 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
         edit.tap()
 
-        let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reorder"))
+        let handles = app.reorderHandles
         XCTAssertTrue(handles.firstMatch.waitForExistence(timeout: 30), "Edit shows the handles of the rows")
         let first = try handle(of: "Sketching", among: handles, in: app)
         let last = try handle(of: "Research", among: handles, in: app)

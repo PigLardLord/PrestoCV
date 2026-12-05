@@ -1,18 +1,29 @@
 import SwiftUI
 
 extension View {
-    /// Puts the Edit button in the bar: while it reads Done, each row that can move shows a handle to drag it. It is
-    /// off while no section has two rows, except while it reads Done, so that edit mode can always be left. A Mac
-    /// moves a row by a drag with no edit mode, so there it changes nothing.
-    func editRowsButton(canReorder: Bool) -> some View {
+    /// Puts the Edit button in the bar: while it reads Done, each row shows the system's delete control, and each row
+    /// that can move a handle to drag it. It is off while no section has a row, except while it reads Done, so that
+    /// edit mode can always be left. A Mac moves a row by a drag with no edit mode, so there it changes nothing.
+    func editRowsButton(editsRows: Bool) -> some View {
         #if os(iOS)
         toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                EditRowsButton(canReorder: canReorder)
+                EditRowsButton(editsRows: editsRows)
             }
         }
         #else
         self
+        #endif
+    }
+
+    /// Shows the view where the Edit button is, on iOS: a hint that names the button. A Mac has no Edit button, so
+    /// there it shows nothing.
+    @ViewBuilder
+    func besideTheEditButton() -> some View {
+        #if os(iOS)
+        self
+        #else
+        EmptyView()
         #endif
     }
 
@@ -42,16 +53,16 @@ private struct RowMoves: ViewModifier {
 }
 
 #if os(iOS)
-/// The system's Edit button, off while there is nothing to reorder and edit mode is off.
+/// The system's Edit button, off while there is no row to edit and edit mode is off.
 private struct EditRowsButton: View {
-    let canReorder: Bool
+    let editsRows: Bool
     @Environment(\.editMode) private var editMode
 
     var body: some View {
         EditButton()
             // Only while it reads Done, which the bar fills: Edit is text, and stays in the accent
             .tint(editMode?.wrappedValue.isEditing == true ? Color.filledControl : nil)
-            .disabled(!canReorder && editMode?.wrappedValue.isEditing != true)
+            .disabled(!editsRows && editMode?.wrappedValue.isEditing != true)
             .accessibilityIdentifier("editor.edit")
     }
 }

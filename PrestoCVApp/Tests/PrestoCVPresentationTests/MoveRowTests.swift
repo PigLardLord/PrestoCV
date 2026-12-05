@@ -116,23 +116,20 @@ struct MoveRowTests {
         #expect(EditorSection.allCases.filter { editor.canReorderRows(in: $0) } == [.skills])
     }
 
-    @Test("the rows can be reordered only while some section has two rows or more")
-    func reordersRowsWhileASectionHasTwo() async throws {
-        let world = Editing()
-        let (editor, _) = try await editor(withSkills: [], in: world)
-        #expect(!editor.reordersRows)
-
+    @Test("the rows can be edited, moved or deleted, while some section has a row: one is enough, and it does not move")
+    func editsRowsWhileASectionHasOne() async throws {
         for section in EditorSection.allCases {
+            let (editor, _) = try await editor(withSkills: [], in: Editing())
+            #expect(!editor.editsRows, "no section has a row")
+
             editor.addRow(to: section)
+            #expect(editor.editsRows, "one row of \(section)")
+            #expect(!editor.canReorderRows(in: section), "a lone row of \(section) has nowhere to go")
+
+            // A blank row goes at once
+            editor.removeRow(in: section, id: try #require(editor.addedRow))
+            #expect(!editor.editsRows, "the row of \(section) went")
         }
-        #expect(!editor.reordersRows, "one row in each section")
-
-        editor.addRow(to: .languages)
-        #expect(editor.reordersRows)
-
-        // A blank row goes at once
-        editor.removeRow(in: .languages, id: try #require(editor.content.languages.first).id)
-        #expect(!editor.reordersRows)
     }
 
     // MARK: Drag

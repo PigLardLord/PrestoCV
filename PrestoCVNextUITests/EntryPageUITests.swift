@@ -2,7 +2,7 @@ import XCTest
 
 /// The page of a row on a narrow screen. A new job opens on a page titled for it, with the cursor in its first field
 /// and the save status at the top; back shows it in the form as a line that names it, and a new job goes first. With
-/// two or more rows the section says how to move one. The page deletes its row once the person confirms, and closes.
+/// a row the section says how to move or delete one. The page deletes its row once the person confirms, and closes.
 /// A language's line shows its level, and its context menu names it. The menu of the back button goes from a page
 /// straight to the list, and a CV tapped right after it opens and stays open. The edge swipe goes back from a page as
 /// Back does, and the CV stays open. On a wide screen the rows stay in the form, so these tests are skipped there.
@@ -205,19 +205,23 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(job.label.contains("Foreman"), "\(job.label) names the job")
     }
 
-    /// A new job goes first. With one row the section says nothing about moving; with two it says how.
+    /// A new job goes first. With no row the section says nothing about editing; with one it says how to move or
+    /// delete a row, since Edit deletes it, and with two it still does.
     @MainActor
-    func testMoveHintShowsWithTwoRows() throws {
+    func testEditHintShowsWithARow() throws {
         let app = try launchAndOpen()
         let hint = app.staticTexts["editor.rows.hint.experiences"]
 
-        addRow(to: "experiences", typing: "Foreman", in: app)
         app.scrollForm(until: app.buttons["editor.add.experiences"], named: "The add button of the jobs")
-        XCTAssertFalse(hint.exists, "One row needs no hint")
+        XCTAssertFalse(hint.exists, "No row needs no hint")
+
+        addRow(to: "experiences", typing: "Foreman", in: app)
+        app.scrollForm(until: hint, named: "The hint of the jobs")
+        XCTAssertEqual(hint.label, "Tap Edit to move or delete an entry.")
 
         addRow(to: "experiences", typing: "Rigger", in: app)
         app.scrollForm(until: hint, named: "The hint of the jobs")
-        XCTAssertEqual(hint.label, "Touch and hold an entry to move it.")
+        XCTAssertEqual(hint.label, "Tap Edit to move or delete an entry.")
         let labels = rows(of: "experiences", in: app).map(\.label)
         XCTAssertEqual(labels.count, 2, "\(labels)")
         XCTAssertTrue(labels.first?.contains("Rigger") ?? false, "The new job goes first: \(labels)")

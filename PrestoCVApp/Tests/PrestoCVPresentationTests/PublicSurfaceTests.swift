@@ -91,16 +91,17 @@ func useEveryPublicMember(of editor: EditorViewModel) async {
     editor.rowWasShown()
     let added: RowID = editor.content.skills[0].id
     editor.removeRow(in: .skills, id: added)
+    editor.removeRows(in: .skills, at: IndexSet())
     editor.confirmRemoval()
     editor.cancelRemoval()
     let _: Bool = editor.canMoveRow(in: .skills, id: added, by: -1)
     let _: Bool = editor.canReorderRows(in: .skills)
-    let _: Bool = editor.reordersRows
+    let _: Bool = editor.editsRows
     editor.moveRow(in: .skills, id: added, by: 1)
     editor.moveRows(in: .skills, from: IndexSet(integer: 0), to: 1)
     editor.layoutChanged(isNarrow: true)
     let _: Bool = editor.showsOnAPage(.experiences)
-    let _: Bool = editor.showsMoveHint(in: .experiences)
+    let _: Bool = editor.showsEditHint(in: .experiences)
     editor.openEntry(in: .skills, id: added)
     if let entry: EditorEntry = editor.openedEntry {
         let _: EditorSection = entry.section

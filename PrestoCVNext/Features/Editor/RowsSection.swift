@@ -9,10 +9,13 @@ struct RowFocus: Hashable {
 }
 
 /// A section of rows: its rows, each in a `ForEach` over its id, and the button that adds one, below them. A row shows its
-/// fields in place, or, where the editor says the section's rows open on a page of their own, a line that opens it, and
-/// then the section says under its rows how to move one. A row moves by a drag (on iOS only once the person taps Edit),
-/// which the editor takes as a move of the section's rows; a section with one row shows no handle. The editor adds, opens,
-/// moves and removes the rows; the section only shows them.
+/// fields in place, or, where the editor says the section's rows open on a page of their own, a line that opens it. A
+/// section with a row says under its rows how to move or delete one (on iOS, where the Edit button does it). A row moves
+/// by a drag (on iOS only once the person taps Edit), which the editor takes as a move of the section's rows; a section
+/// with one row shows no handle. In edit mode each row shows the system's delete control, which `onDelete` turns on: a
+/// tap on it opens the row to the Delete of its swipe (iOS 26 and 27), so the row goes as a swipe makes it go. A delete
+/// the system reports by places goes to the editor, which finds the rows' ids before it removes any. The editor adds,
+/// opens, moves and removes the rows; the section only shows them.
 struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID {
     let editor: EditorViewModel
     let section: EditorSection
@@ -45,6 +48,9 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
             .onMove { offsets, destination in
                 editor.moveRows(in: section, from: offsets, to: destination)
             }
+            .onDelete { offsets in
+                editor.removeRows(in: section, at: offsets)
+            }
             Button {
                 editor.addRow(to: section)
             } label: {
@@ -55,9 +61,10 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
         } header: {
             Text(section.words.title)
         } footer: {
-            if editor.showsMoveHint(in: section) {
+            if editor.showsEditHint(in: section) {
                 Text("editor.rows.hint")
                     .accessibilityIdentifier("editor.rows.hint.\(section)")
+                    .besideTheEditButton()
             }
         }
     }
@@ -65,8 +72,9 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
 
 /// One row: its fields together, or the line that opens its page. Move up, Move down and Delete are in its context menu
 /// and among the actions of VoiceOver, named after the row; a move shows only where the row can go. Delete is behind a
-/// swipe too, and a row with something in it goes only once the person confirms, here unless its page is open. The row
-/// just added takes the focus in its first field, where its fields show in place.
+/// swipe too, which the delete control of edit mode opens, and a row with something in it goes only once the person
+/// confirms, here unless its page is open. The row just added takes the focus in its first field, where its
+/// fields show in place.
 struct EditorRowView<Content: View>: View {
     let editor: EditorViewModel
     let section: EditorSection
