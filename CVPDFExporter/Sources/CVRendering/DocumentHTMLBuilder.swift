@@ -50,6 +50,12 @@ public struct DocumentHTMLBuilder: Sendable {
     /// - The text keeps the design's sizes. On an iPhone, WebKit's text autosizing enlarges the text of a page wider than
     ///   the screen (a 24px title to 30px), and with it on, the iOS print path left titles alone at a page's foot that
     ///   it keeps with their sections once it is off (#467).
+    /// - An entry of five descriptions or fewer is kept whole, as its design says. A later entry (not the first of its
+    ///   section) of six descriptions or more breaks between two lines instead of moving whole, which left up to most of
+    ///   a page empty: its head, kept whole, holds a reserve for the rest of the head and two lines, and its third
+    ///   description from the end holds a reserve for the last two lines, so two lines of the entry sit on each side of
+    ///   the break (`splitStyle`). A design cannot change that. The first entry of a section keeps the rules above, and
+    ///   the tail reserve.
     static let baseStyle = "html{-webkit-text-size-adjust:none!important}a{overflow-wrap:anywhere}"
         + ".cv-section-start{break-inside:avoid!important}.cv-section-start>*{break-inside:auto!important}"
         + ".cv-section-start:has(>.cv-entry>.cv-entry-description){break-inside:auto!important}"
@@ -60,9 +66,39 @@ public struct DocumentHTMLBuilder: Sendable {
         + ".cv-section-title{break-after:auto!important}.cv-section-title~*,.cv-section-title~* *{break-before:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"
+        + splitStyle
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
         + (1...maxDepth).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
+
+    /// An entry of this many descriptions or more may break between two of them (#467).
+    static let longEntryDescriptions = 6
+    /// The points that must follow the last line of a later long entry's first block: the rest of its head and two
+    /// description lines. The bundled designs need 129 to 134 pt; the head and first line need 143 pt at the contract's
+    /// limits. `PageBreaks.largestEmptyFoot` is checked against it.
+    static let entryHeadReservePoints = 170
+    /// The points the two last descriptions of a long entry need: two lines of 1.6 x 10 pt and the space between them.
+    static let entryTailReservePoints = 60
+
+    /// The rules for a long entry (see `baseStyle`). The entries after a section's first one are the siblings of
+    /// `div.cv-section-start`; the first is inside it and keeps the rules of its start. A count of children is not CSS,
+    /// so a long entry is one with six descriptions in a row. A block that holds an empty `::after` which overhangs the
+    /// page's end by 1px moves whole with the lines the reserve covers, as a title does. `.cv-section-start~` also
+    /// matches the first entry of an inline section (skills, profiles, interests), whose start holds only the title;
+    /// those entries have no description lines, so the rules never apply to them. A certification whose last child is
+    /// its link gets the tail reserve on the description before the link's two lines, so the next page can hold one
+    /// description and the link.
+    static var splitStyle: String {
+        let description = ".cv-entry-description"
+        let long = ".cv-entry:has(>" + Array(repeating: description, count: longEntryDescriptions).joined(separator: "+") + ")"
+        let later = ".cv-section-start~" + long, tail = "\(long)>\(description):nth-last-child(3)"
+        func reserve(_ block: String, _ points: Int) -> String {
+            block + "{display:flow-root!important;break-inside:avoid!important}"
+                + block + "::after{content:\"\";display:block;height:\(points)pt;margin-bottom:calc(1px - \(points)pt);break-inside:avoid}"
+        }
+        return later + "{break-inside:auto!important}" + reserve(later + ">:first-child", entryHeadReservePoints)
+            + reserve(tail, entryTailReservePoints)
+    }
 
     /// How deep the builder nests elements below `main.cv`: a section, its start, an entry, then a line of the entry
     /// (`p.cv-language > span` is as deep). The builder tests measure it on a document with every kind of section.

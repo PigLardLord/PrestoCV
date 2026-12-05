@@ -24,22 +24,41 @@ public enum PageBreakDocument {
         /// A first role of fifteen one-line duties, shorter than a page, then two short roles at other firms (#620). Under
         /// a short profile the first role starts on the first page and breaks to the next one, so the first page is full.
         case threeRoles
+        /// A short first role (one duty), then a role of `summaryLines + 16` one-line duties, then a short one: the long
+        /// role's start falls at every height of a page's foot as the profile grows, and it splits (#467).
+        case longLaterRole
+        /// Two roles of twenty one-line duties: a long role also follows a long one (#467).
+        case twoLongRoles
+    }
+
+    /// The role whose head is in a section's start: it may have one line above a page break (#620).
+    public static let firstRole = "senior developer"
+    /// What every duty of a role starts with.
+    public static let bodyPrefix = "Duty "
+
+    /// The role a duty line names, in lower case, or nil for any other line.
+    public static func role(of line: String) -> String? {
+        guard line.hasPrefix(bodyPrefix), let start = line.range(of: " of the "),
+              let end = line.range(of: ", one line long.", range: start.upperBound..<line.endIndex) else { return nil }
+        return String(line[start.upperBound..<end.lowerBound])
     }
 
     /// An imported design that sets the most the markup contract lets a section title set below its last line: the
     /// bottom padding and the bottom margin at `MarkupContract.titleBottomSpacing`, and a bottom border at
-    /// `MarkupContract.borderWidth`, in em or, on a small title, in pt.
+    /// `MarkupContract.borderWidth`, in em or, on a small title, in pt. Like the bundled designs, it keeps an entry whole with
+    /// `break-inside: avoid`, which the base style overrides for a long later entry.
     public enum LimitDesign: String, Sendable, CaseIterable {
         case em, pt
 
         public var css: String {
             let spacing = MarkupContract.titleBottomSpacing, border = MarkupContract.borderWidth
-            return switch self {
+            let title = switch self {
             case .em: ".cv-section-title{padding-bottom:\(spacing.em)em;margin-bottom:\(spacing.em)em;"
                 + "border-bottom:\(border.em)em solid var(--color-primary)}"
             case .pt: ".cv-section-title{font-size:7pt;padding-bottom:\(spacing.pt)pt;margin-bottom:\(spacing.pt)pt;"
                 + "border-bottom:\(border.pt)pt solid var(--color-primary)}"
             }
+            return ".cv-entry{break-inside:avoid}" + title
         }
     }
 
@@ -50,10 +69,11 @@ public enum PageBreakDocument {
                           sections: [profile] + sections(body, summaryLines: summaryLines))
     }
 
-    /// The lines of the sections' starts that must never end a page: the titles, and the head of the first role.
+    /// The lines that must never end a page: the titles, and the heads of the roles.
     public static func startLines(_ headings: Headings) -> [String] {
         [headings.summary, headings.experience, headings.skills, "Senior developer", "Example GmbH", "Berlin",
-         "01/2020 – \(headings.present)"]
+         "01/2020 – \(headings.present)", "Developer", "Sample AG", "Hamburg", "03/2015 – \(headings.present)",
+         "Trainee", "Demo KG", "Munich", "09/2012 – \(headings.present)"]
     }
 
     private static func sections(_ body: Body, summaryLines: Int) -> [Section] {
@@ -69,7 +89,16 @@ public enum PageBreakDocument {
             [.experience([firstRole(duties: 15),
                           role("Developer", at: "Sample AG", in: "Hamburg", from: DocumentDate(year: 2015, month: 3), duties: 4),
                           role("Trainee", at: "Demo KG", in: "Munich", from: DocumentDate(year: 2012, month: 9), duties: 4)])]
+        case .longLaterRole:
+            [.experience([firstRole(duties: 1), later("Developer", at: "Sample AG", duties: summaryLines + 16),
+                          role("Trainee", at: "Demo KG", in: "Munich", from: DocumentDate(year: 2012, month: 9), duties: 3)])]
+        case .twoLongRoles:
+            [.experience([firstRole(duties: 20), later("Developer", at: "Sample AG", duties: 20)])]
         }
+    }
+
+    private static func later(_ name: String, at company: String, duties: Int) -> ExperienceItem {
+        role(name, at: company, in: "Hamburg", from: DocumentDate(year: 2015, month: 3), duties: duties)
     }
 
     /// The first role, whose head is in `startLines`.

@@ -14,6 +14,10 @@ public enum PageBreakFault: Sendable, Equatable {
     /// a sidebar line can hide the case, as for `startSplit`. A design that forces a page break before a section would
     /// report it; the documents the check prints force none.
     case startMoved(page: Int, line: String, emptyFoot: Double)
+    /// A page break falls inside an entry (a role of `PageBreakDocument`, `entry` in lower case) that has `above` of its
+    /// lines on the page and `below` on the next one: fewer than two on either side (the first role of a section, whose
+    /// start keeps head and first line, may have one above the break). An entry that moves whole is no fault.
+    case entryLines(page: Int, entry: String, above: Int, below: Int)
     /// The page shows no text.
     case blankPage(page: Int)
     /// A line the page shows reaches into its top or bottom margin: the page's edge cut through it.
@@ -61,7 +65,24 @@ public enum PageBreaks {
             let cut = shown.filter { $0.box.y < box.y + margin - tolerance || $0.box.maxY > box.maxY - margin + tolerance }
                 .map { PageBreakFault.cut(page: page, text: $0.text) }
             let split = startKeys.contains(key(lowest.text)) ? [PageBreakFault.startSplit(page: page, line: lowest.text)] : []
-            return cut + hidden + split + moved(from: page, foot: lowest, in: layout, startKeys: startKeys, margin: margin)
+            return cut + hidden + split + entryLines(from: page, in: layout, margin: margin)
+                + moved(from: page, foot: lowest, in: layout, startKeys: startKeys, margin: margin)
+        }
+    }
+
+    /// `entryLines` for each entry that has lines on `page` and on the next one: the lines of its body that each page
+    /// shows, read from the role the line names (`PageBreakDocument.role(of:)`).
+    private static func entryLines(from page: Int, in layout: PDFLayout, margin: Double) -> [PageBreakFault] {
+        guard page + 1 < layout.pages.count else { return [] }
+        func counts(_ page: Int) -> [String: Int] {
+            Dictionary(shownLines(on: page, of: layout, margin: margin).compactMap { PageBreakDocument.role(of: $0.text) }.map { ($0, 1) },
+                       uniquingKeysWith: +)
+        }
+        let here = counts(page), next = counts(page + 1)
+        return here.keys.sorted().compactMap { role in
+            guard let above = here[role], let below = next[role] else { return nil }
+            let least = role == PageBreakDocument.firstRole ? 1 : 2
+            return above < least || below < 2 ? .entryLines(page: page, entry: role, above: above, below: below) : nil
         }
     }
 
