@@ -83,7 +83,11 @@ public struct DocumentHTMLBuilder: Sendable {
     /// The rules for a long entry (see `baseStyle`). The entries after a section's first one are the siblings of
     /// `div.cv-section-start`; the first is inside it and keeps the rules of its start. A count of children is not CSS,
     /// so a long entry is one with six descriptions in a row. A block that holds an empty `::after` which overhangs the
-    /// page's end by 1px moves whole with the lines the reserve covers, as a title does.
+    /// page's end by 1px moves whole with the lines the reserve covers, as a title does. `.cv-section-start~` also
+    /// matches the first entry of an inline section (skills, profiles, interests), whose start holds only the title;
+    /// those entries have no description lines, so the rules never apply to them. A certification whose last child is
+    /// its link gets the tail reserve on the description before the link's two lines, so the next page can hold one
+    /// description and the link.
     static var splitStyle: String {
         let description = ".cv-entry-description"
         let long = ".cv-entry:has(>" + Array(repeating: description, count: longEntryDescriptions).joined(separator: "+") + ")"

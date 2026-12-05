@@ -72,7 +72,7 @@ struct PageBreaksTests {
         #expect(Self.faults(layout).isEmpty)
     }
 
-    @Test("a role may leave the first role's way: one duty above the break is allowed for the first role, one below is not")
+    @Test("the first role may leave one duty above a page break, but not one below it")
     func firstRoleLines() {
         let oneAbove = PDFLayout(pages: [a4Page, a4Page], lines: [
             Self.line("Senior developer", page: 0, y: 70), Self.duty(1, role: "senior developer", page: 0, y: 40),

@@ -360,6 +360,31 @@ struct BuilderTests {
         #expect(try #require(base.range(of: split)).upperBound <= reset.lowerBound)
     }
 
+    /// The `~` rules of the split style rely on this: in a section of blocks, the first entry is inside `div.cv-section-start`
+    /// and every later entry is a sibling of that div, a child of the section.
+    @Test("the first entry of a blocks section is in its start div and the later entries follow the div as siblings")
+    func entriesAfterTheStartAreSiblingsOfIt() throws {
+        let document = CVDocument(language: "it", person: Person(name: "Ada"), sections: [
+            .experience([ExperienceItem(role: "A", company: "X"), ExperienceItem(role: "B", company: "Y"), ExperienceItem(role: "C", company: "Z")]),
+            .education([EducationItem(degree: "D", school: "S"), EducationItem(degree: "E", school: "T")]),
+        ])
+        let html = DocumentHTMLBuilder().build(document, stylesheet: try stylesheet(), palette: palette, headings: try headingsCatalog.headings(for: "it"))
+        // For each `article.cv-entry`: its section, the class of its parent and whether it is inside a start div.
+        var open: [String] = [], entries: [(section: String, parent: String, inStart: Bool)] = []
+        var section = ""
+        for tag in html[(try #require(html.range(of: "<main"))).lowerBound...].matches(of: #/<(/?)([a-z0-9]+)([^>]*)>/#) {
+            if !tag.1.isEmpty { if open.popLast() == nil { break }; continue }   // past `</main>`
+            let cls = tag.3.firstMatch(of: #/class="([^"]*)"/#).map { String($0.1) } ?? ""
+            if let kind = tag.3.firstMatch(of: #/data-section="([^"]*)"/#)?.1 { section = String(kind) }
+            if cls == "cv-entry" { entries.append((section, open.last ?? "", open.contains("cv-section-start"))) }
+            open.append(cls)
+        }
+        #expect(entries.map(\.section) == ["experience", "experience", "experience", "education", "education"])
+        // The first entry of each section is a child of the start div; the others are children of the section.
+        #expect(entries.map(\.parent) == ["cv-section-start", "cv-section", "cv-section", "cv-section-start", "cv-section"])
+        #expect(entries.map(\.inStart) == [true, false, false, true, false])
+    }
+
     /// How deep the elements nest below `main.cv`: 1 for a section, 2 for what a section holds, and so on. Text is escaped,
     /// so every `<` opens a tag.
     static func depthBelowMain(_ html: String) -> Int {
