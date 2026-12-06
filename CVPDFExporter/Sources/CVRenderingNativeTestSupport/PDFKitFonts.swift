@@ -1,6 +1,7 @@
 #if canImport(PDFKit)   // Apple platforms only (R11)
 import Foundation
 import PDFKit
+import CVRenderingPDFKitCatching
 #if os(macOS)
 import AppKit
 private typealias PlatformFont = NSFont
@@ -37,10 +38,20 @@ public enum PDFKitFonts {
             for line in selection.selectionsByLine() {
                 let text = (line.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty else { continue }
-                lines.append(Line(page: index, text: text, height: smallestFontSize(of: line.attributedString)))
+                lines.append(Line(page: index, text: text, height: smallestFontSize(of: attributedString(of: line))))
             }
         }
         return lines
+    }
+
+    /// A line's attributed string, or nil when PDFKit cannot build it: it sometimes raises an Objective-C exception while
+    /// it does (#428), and the line then has no size, as one with a character with no font.
+    private static func attributedString(of line: PDFSelection) -> NSAttributedString? {
+        do {
+            return try CVRenderingPDFKitCatching.attributedString(ofSelection: line)
+        } catch {
+            return nil
+        }
     }
 
     private static func smallestFontSize(of text: NSAttributedString?) -> Double? {

@@ -2,6 +2,7 @@
 import Foundation
 import PDFKit
 import CVRendering
+import CVRenderingPDFKitCatching
 #if os(macOS)
 import AppKit
 private typealias PlatformFont = NSFont
@@ -69,7 +70,7 @@ public struct PDFKitInspector: PDFLayoutInspecting {
             for (line, size) in zip(printed, sizes) {
                 var glyphHeight = size
                 if glyphHeight == nil {
-                    glyphHeight = Self.glyphHeight(of: line.line.attributedString)
+                    glyphHeight = Self.glyphHeight(of: Self.attributedString(of: line.line))
                     sizedByAttributedText += 1
                 }
                 lines.append(PDFTextLine(pageIndex: index, text: line.text, box: Self.box(line.box), glyphHeight: glyphHeight))
@@ -131,6 +132,16 @@ public struct PDFKitInspector: PDFLayoutInspecting {
         let corners = [(rect.minX, rect.minY), (rect.maxX, rect.minY), (rect.minX, rect.maxY), (rect.maxX, rect.maxY)]
         let sides = corners.map { dx * (Double($0.1) - y) - dy * (Double($0.0) - x) }
         return sides.contains { $0 <= 0 } && sides.contains { $0 >= 0 }
+    }
+
+    /// The attributed string of a line, or nil when PDFKit cannot build it: it sometimes raises an Objective-C exception
+    /// while it does (#428), which the line takes as it takes a character with no font.
+    private static func attributedString(of line: PDFSelection) -> NSAttributedString? {
+        do {
+            return try CVRenderingPDFKitCatching.attributedString(ofSelection: line)
+        } catch {
+            return nil
+        }
     }
 
     /// The smallest font size in `text`, or nil when `text` is empty or any of its characters has no font.

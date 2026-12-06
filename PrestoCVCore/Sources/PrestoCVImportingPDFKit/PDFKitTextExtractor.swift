@@ -3,6 +3,7 @@ import DiagnosticLogging
 import Foundation
 import PDFKit
 import PrestoCVImporting
+import PrestoCVPDFKitCatching
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)
@@ -47,9 +48,40 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
         for index in 0..<document.pageCount {
             try Task.checkCancellation()
             guard let page = document.page(at: index) else { continue }
-            pages.append(try Self.words(of: page, budget: &budget))
+            pages.append(try words(of: page, at: index, budget: &budget))
         }
         return pages
+    }
+
+    // MARK: Style
+
+    /// The attributed string of a page, which holds the styles of its text, or nil when PDFKit cannot build it. PDFKit
+    /// sometimes raises an Objective-C exception while it does (#428), which the shim turns into an error: the page is
+    /// then read as plain text, each word sized from the height of its letters, and the failure is logged with the
+    /// page and the kind of exception, never a word of the PDF. A page with no attributed string and no exception is
+    /// read the same way and logs nothing.
+    private func attributedString(of page: PDFPage, at pageIndex: Int) -> NSAttributedString? {
+        do {
+            return try PrestoCVPDFKitCatching.attributedString(ofPage: page)
+        } catch {
+            let failure = error as NSError
+            if failure.domain == PrestoCVPDFKitCatchingErrorDomain, failure.code == PrestoCVPDFKitCatchingErrorCode.exceptionRaised.rawValue {
+                logger.notice(.importing, "pdf.style", .count("page", pageIndex), .error(StyleUnreadable(failure)))
+            }
+            return nil
+        }
+    }
+
+    /// Why PDFKit could not give a page's style, by the kind of exception it raised: `invalidArgument` or `otherException`.
+    struct StyleUnreadable: LoggableError {
+        let logCode: StaticString
+
+        init(_ error: NSError) {
+            switch error.userInfo[PrestoCVPDFKitCatchingExceptionNameKey] as? String {
+            case NSExceptionName.invalidArgumentException.rawValue: logCode = "invalidArgument"
+            default: logCode = "otherException"
+            }
+        }
     }
 
     // MARK: Words
@@ -77,7 +109,7 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
     /// its style and its glyphs are read. Its words are counted as they are read, and the reading stops once its task
     /// is cancelled.
     /// - Throws: `LimitReached` over the characters or the words left; `CancellationError`.
-    static func words(of page: PDFPage, budget: inout Budget) throws -> ExtractedPage {
+    func words(of page: PDFPage, at pageIndex: Int, budget: inout Budget) throws -> ExtractedPage {
         let bounds = page.bounds(for: .cropBox)
         let size = page.rotation % 180 == 0 ? bounds.size : CGSize(width: bounds.height, height: bounds.width)
         guard let string = page.string else { return ExtractedPage(width: size.width, height: size.height, words: []) }
@@ -85,7 +117,7 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
         guard text.length <= budget.characters else { throw LimitReached(.characters) }
         budget.characters -= text.length
         try Task.checkCancellation()
-        let attributed = page.attributedString
+        let attributed = attributedString(of: page, at: pageIndex)
         let styled = attributed?.length == text.length
         var colours = Colours(attributed: styled ? attributed : nil)
 
@@ -122,7 +154,7 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
         var read = 0
         while index < text.length {
             read += 1
-            if read % charactersBetweenChecks == 0 { try Task.checkCancellation() }
+            if read % Self.charactersBetweenChecks == 0 { try Task.checkCancellation() }
             let unit = text.character(at: index)
             let length = CFStringIsSurrogateHighCharacter(unit) && index + 1 < text.length ? 2 : 1
             let character = text.substring(with: NSRange(location: index, length: length))
@@ -161,7 +193,7 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
         try close()
         budget.words -= words.count
         return ExtractedPage(
-            width: size.width, height: size.height, words: try withInkWeights(words, levels: levels, on: page, bounds: bounds)
+            width: size.width, height: size.height, words: try Self.withInkWeights(words, levels: levels, on: page, bounds: bounds)
         )
     }
 

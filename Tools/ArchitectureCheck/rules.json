@@ -315,12 +315,29 @@
    "path": "PrestoCVCore/Sources/PrestoCVImportingPDFKit",
    "allowedImports": [
     "PrestoCVImporting",
+    "PrestoCVPDFKitCatching",
     "PDFKit",
     "UIKit",
     "AppKit",
     "CoreGraphics",
     "Foundation",
     "DiagnosticLogging"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17"
+   ]
+  },
+  {
+   "name": "PrestoCVPDFKitCatching",
+   "path": "PrestoCVCore/Sources/PrestoCVPDFKitCatching",
+   "allowedImports": [
+    "PDFKit",
+    "Foundation"
    ],
    "rules": [
     "R1",
@@ -346,6 +363,22 @@
     "DiagnosticLogging",
     "DiagnosticLoggingTestSupport",
     "DiagnosticTrace"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
+   "name": "PrestoCVPDFKitCatchingTests",
+   "path": "PrestoCVCore/Tests/PrestoCVPDFKitCatchingTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "PDFKit",
+    "CoreGraphics",
+    "CoreText",
+    "PrestoCVPDFKitCatching"
    ],
    "rules": [
     "R16"
@@ -555,6 +588,7 @@
    "path": "CVPDFExporter/Sources/CVRenderingPDFKitInspector",
    "allowedImports": [
     "CVRendering",
+    "CVRenderingPDFKitCatching",
     "PDFKit",
     "AppKit",
     "UIKit",
@@ -569,6 +603,38 @@
     "R14",
     "R17"
    ]
+  },
+  {
+   "name": "CVRenderingPDFKitCatching",
+   "path": "CVPDFExporter/Sources/CVRenderingPDFKitCatching",
+   "allowedImports": [
+    "PDFKit",
+    "Foundation"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17"
+   ]
+  },
+  {
+   "name": "CVRenderingPDFKitCatchingTests",
+   "path": "CVPDFExporter/Tests/CVRenderingPDFKitCatchingTests",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "PDFKit",
+    "CoreGraphics",
+    "CoreText",
+    "CVRenderingPDFKitCatching"
+   ],
+   "rules": [
+    "R16"
+   ],
+   "kind": "test"
   },
   {
    "name": "CVRenderingTestSupport",
@@ -592,6 +658,7 @@
     "CVRendering",
     "CVRenderingTestSupport",
     "CVRenderingPDFKitInspector",
+    "CVRenderingPDFKitCatching",
     "CVDocumentModel",
     "CVDesignCatalog",
     "CVBundledHeadings",
