@@ -82,7 +82,7 @@ The tables list every event the code writes; the source checks fail when the cod
 | `import.file.copyNotDeleted` | error | `error` (`notTheFile`, `leftAside`, or a system error by name) | A copy the system made of the chosen file, in one of the app's copy folders, could not be deleted when the last import of that file ended. One line per copy. |
 | `pdf.read` | info | `pages`, `words` | PDFKit read the words of a PDF's pages. |
 | `pdf.limit` | notice | `limit` | The PDF reader stopped at a bound of the reading: `bytes`, `pages`, `characters` or `words`. It throws that bound as a `LimitReached`, so `import.failed` names it too. |
-| `pdf.style` | notice | `page`, `error` | PDFKit raised an exception while it built the style of a page (#428); the page is read as plain text, its words sized from their letters. `page` is the page's index and `error` the kind of exception: `StyleUnreadable.invalidArgument`, `.otherException` or `.noAttributedString`. |
+| `pdf.style` | notice | `page`, `error` | PDFKit raised an exception while it built the style of a page (#428); the page is read as plain text, its words sized from their letters. `page` is the page's index and `error` the kind of exception: `StyleUnreadable.invalidArgument` or `.otherException`. A page PDFKit gives no attributed string for, with no exception, logs nothing. |
 | `import.sections` | info | one count per kind of section recognised, such as `experience=2` | The text was read into sections. |
 | `import.unrecognised` | notice | `headings`, `unplaced` | A heading the vocabulary does not know, or text that no rule placed. |
 | `import.finished` | info | `kind` (`pdf` or `text`), `pages` (a PDF only), `characters`, `sections`, `elapsed` | The draft is ready for the review. |

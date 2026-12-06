@@ -6,19 +6,13 @@ import Testing
 import CVRenderingPDFKitCatching
 
 /// PDFKit sometimes raises an Objective-C exception while it builds an attributed string (#428). Swift cannot catch it,
-/// so `CVRenderingPDFKitCatching` calls PDFKit inside `@try` and gives back an error. The stand-ins here raise the exception PDFKit raised.
+/// so `CVRenderingPDFKitCatching` calls PDFKit inside `@try` and gives back an error. The stand-ins here raise from a Swift override, so
+/// they prove the catch and the error, not the property that no Swift frame lies between the `@try` and the throw:
+/// that holds because PDFKit raises from its own Objective-C frames.
 @Suite("Reading PDFKit's attributed strings without an exception ending the process")
 struct CVRenderingPDFKitCatchingTests {
 
     private static let reason = "*** -[__NSDictionaryM setObject:forKey:]: object cannot be nil (key: NSFont)"
-
-    /// A page whose attributed string raises, as PDFKit's did.
-    private final class RaisingPage: PDFPage, @unchecked Sendable {
-        override var attributedString: NSAttributedString? {
-            NSException(name: .invalidArgumentException, reason: CVRenderingPDFKitCatchingTests.reason, userInfo: nil).raise()
-            return nil
-        }
-    }
 
     /// A selection whose attributed string raises, as PDFKit's did.
     private final class RaisingSelection: PDFSelection, @unchecked Sendable {
@@ -26,6 +20,11 @@ struct CVRenderingPDFKitCatchingTests {
             NSException(name: .invalidArgumentException, reason: CVRenderingPDFKitCatchingTests.reason, userInfo: nil).raise()
             return nil
         }
+    }
+
+    /// A selection that gives no attributed string and raises nothing.
+    private final class EmptySelection: PDFSelection, @unchecked Sendable {
+        override var attributedString: NSAttributedString? { nil }
     }
 
     /// A one-page PDF drawn when the test runs, with a line of text.
@@ -43,36 +42,15 @@ struct CVRenderingPDFKitCatchingTests {
         return try #require(PDFDocument(data: data as Data)?.page(at: 0))
     }
 
-    @Test("A page that raises gives an error with the exception's name and reason, and no attributed string")
-    func pageRaises() throws {
-        let error = try #require(throws: NSError.self) { try CVRenderingPDFKitCatching.attributedString(ofPage: RaisingPage()) }
-
-        #expect(error.domain == CVRenderingPDFKitCatchingErrorDomain)
-        #expect(error.code == CVRenderingPDFKitCatchingErrorCode.exceptionRaised.rawValue)
-        #expect(error.userInfo[CVRenderingPDFKitCatchingExceptionNameKey] as? String == NSExceptionName.invalidArgumentException.rawValue)
-        #expect(error.localizedFailureReason == Self.reason)
-    }
-
-    @Test("A selection that raises gives an error with the exception's name and reason, and no attributed string")
+    @Test("A selection that raises gives an error with the exception's name only, and no attributed string")
     func selectionRaises() throws {
         let error = try #require(throws: NSError.self) { try CVRenderingPDFKitCatching.attributedString(ofSelection: RaisingSelection(document: PDFDocument())) }
 
         #expect(error.domain == CVRenderingPDFKitCatchingErrorDomain)
         #expect(error.code == CVRenderingPDFKitCatchingErrorCode.exceptionRaised.rawValue)
         #expect(error.userInfo[CVRenderingPDFKitCatchingExceptionNameKey] as? String == NSExceptionName.invalidArgumentException.rawValue)
-        #expect(error.localizedFailureReason == Self.reason)
-    }
-
-    @Test("A normal page gives the attributed string PDFKit gives")
-    func normalPage() throws {
-        let page = try drawnPage()
-        let expected = try #require(page.attributedString)
-
-        let read = try CVRenderingPDFKitCatching.attributedString(ofPage: page)
-
-        #expect(read.string == expected.string)
-        #expect(read.string.contains("Lena Hartmann"))
-        #expect(read.length == expected.length)
+        #expect(error.localizedFailureReason == nil)
+        #expect(!error.userInfo.values.contains { "\($0)".contains("NSFont") })
     }
 
     @Test("A normal selection gives the attributed string PDFKit gives")
@@ -87,9 +65,9 @@ struct CVRenderingPDFKitCatchingTests {
         #expect(read.length == expected.length)
     }
 
-    @Test("A page that gives no attributed string, and raises nothing, is an error of its own")
+    @Test("A selection that gives no attributed string, and raises nothing, is an error of its own")
     func noAttributedString() throws {
-        let error = try #require(throws: NSError.self) { try CVRenderingPDFKitCatching.attributedString(ofPage: PDFPage()) }
+        let error = try #require(throws: NSError.self) { try CVRenderingPDFKitCatching.attributedString(ofSelection: EmptySelection(document: PDFDocument())) }
 
         #expect(error.domain == CVRenderingPDFKitCatchingErrorDomain)
         #expect(error.code == CVRenderingPDFKitCatchingErrorCode.noAttributedString.rawValue)

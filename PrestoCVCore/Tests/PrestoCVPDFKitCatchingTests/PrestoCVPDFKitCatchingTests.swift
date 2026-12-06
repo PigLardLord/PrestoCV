@@ -6,7 +6,9 @@ import Testing
 import PrestoCVPDFKitCatching
 
 /// PDFKit sometimes raises an Objective-C exception while it builds an attributed string (#428). Swift cannot catch it,
-/// so `PrestoCVPDFKitCatching` calls PDFKit inside `@try` and gives back an error. The stand-ins here raise the exception PDFKit raised.
+/// so `PrestoCVPDFKitCatching` calls PDFKit inside `@try` and gives back an error. The stand-ins here raise from a Swift override, so
+/// they prove the catch and the error, not the property that no Swift frame lies between the `@try` and the throw:
+/// that holds because PDFKit raises from its own Objective-C frames.
 @Suite("Reading PDFKit's attributed strings without an exception ending the process")
 struct PrestoCVPDFKitCatchingTests {
 
@@ -14,14 +16,6 @@ struct PrestoCVPDFKitCatchingTests {
 
     /// A page whose attributed string raises, as PDFKit's did.
     private final class RaisingPage: PDFPage, @unchecked Sendable {
-        override var attributedString: NSAttributedString? {
-            NSException(name: .invalidArgumentException, reason: PrestoCVPDFKitCatchingTests.reason, userInfo: nil).raise()
-            return nil
-        }
-    }
-
-    /// A selection whose attributed string raises, as PDFKit's did.
-    private final class RaisingSelection: PDFSelection, @unchecked Sendable {
         override var attributedString: NSAttributedString? {
             NSException(name: .invalidArgumentException, reason: PrestoCVPDFKitCatchingTests.reason, userInfo: nil).raise()
             return nil
@@ -43,24 +37,15 @@ struct PrestoCVPDFKitCatchingTests {
         return try #require(PDFDocument(data: data as Data)?.page(at: 0))
     }
 
-    @Test("A page that raises gives an error with the exception's name and reason, and no attributed string")
+    @Test("A page that raises gives an error with the exception's name only, and no attributed string")
     func pageRaises() throws {
         let error = try #require(throws: NSError.self) { try PrestoCVPDFKitCatching.attributedString(ofPage: RaisingPage()) }
 
         #expect(error.domain == PrestoCVPDFKitCatchingErrorDomain)
         #expect(error.code == PrestoCVPDFKitCatchingErrorCode.exceptionRaised.rawValue)
         #expect(error.userInfo[PrestoCVPDFKitCatchingExceptionNameKey] as? String == NSExceptionName.invalidArgumentException.rawValue)
-        #expect(error.localizedFailureReason == Self.reason)
-    }
-
-    @Test("A selection that raises gives an error with the exception's name and reason, and no attributed string")
-    func selectionRaises() throws {
-        let error = try #require(throws: NSError.self) { try PrestoCVPDFKitCatching.attributedString(ofSelection: RaisingSelection(document: PDFDocument())) }
-
-        #expect(error.domain == PrestoCVPDFKitCatchingErrorDomain)
-        #expect(error.code == PrestoCVPDFKitCatchingErrorCode.exceptionRaised.rawValue)
-        #expect(error.userInfo[PrestoCVPDFKitCatchingExceptionNameKey] as? String == NSExceptionName.invalidArgumentException.rawValue)
-        #expect(error.localizedFailureReason == Self.reason)
+        #expect(error.localizedFailureReason == nil)
+        #expect(!error.userInfo.values.contains { "\($0)".contains("NSFont") })
     }
 
     @Test("A normal page gives the attributed string PDFKit gives")
@@ -72,18 +57,6 @@ struct PrestoCVPDFKitCatchingTests {
 
         #expect(read.string == expected.string)
         #expect(read.string.contains("Lena Hartmann"))
-        #expect(read.length == expected.length)
-    }
-
-    @Test("A normal selection gives the attributed string PDFKit gives")
-    func normalSelection() throws {
-        let page = try drawnPage()
-        let selection = try #require(page.selection(for: NSRange(location: 0, length: page.numberOfCharacters)))
-        let expected = try #require(selection.attributedString)
-
-        let read = try PrestoCVPDFKitCatching.attributedString(ofSelection: selection)
-
-        #expect(read.string == expected.string)
         #expect(read.length == expected.length)
     }
 

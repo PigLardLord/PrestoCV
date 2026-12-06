@@ -10,7 +10,7 @@ extern NSErrorUserInfoKey const CVRenderingPDFKitCatchingExceptionNameKey;
 
 /// The codes of the errors in `CVRenderingPDFKitCatchingErrorDomain`.
 typedef NS_ENUM(NSInteger, CVRenderingPDFKitCatchingErrorCode) {
-    /// PDFKit raised an Objective-C exception; its name is in the user info and its reason is the failure reason.
+    /// PDFKit raised an Objective-C exception; its name is in the user info, and nothing else of the exception (its reason can hold document text).
     CVRenderingPDFKitCatchingErrorCodeExceptionRaised = 1,
     /// PDFKit raised nothing and gave no attributed string.
     CVRenderingPDFKitCatchingErrorCodeNoAttributedString = 2,
@@ -19,13 +19,9 @@ typedef NS_ENUM(NSInteger, CVRenderingPDFKitCatchingErrorCode) {
 /// PDFKit's attributed strings, read so that an exception PDFKit raises while it builds one cannot end the process.
 ///
 /// PDFKit sometimes raises `NSInvalidArgumentException` ("object cannot be nil (key: NSFont)") inside
-/// `-[PDFSelection attributedString]`, which Swift cannot catch. Each method calls PDFKit itself inside `@try`, so no
+/// `-[PDFSelection attributedString]`, which Swift cannot catch. `attributedStringOfSelection:error:` calls PDFKit itself inside `@try`, so no
 /// Swift frame lies between the `@try` and the throw, and returns nil with an error for the exception.
 @interface CVRenderingPDFKitCatching : NSObject
-
-/// The attributed string of `page`, or nil with `error` set when PDFKit raised an exception or gave none.
-+ (nullable NSAttributedString *)attributedStringOfPage:(PDFPage *)page
-                                                  error:(NSError **)error NS_SWIFT_NAME(attributedString(ofPage:));
 
 /// The attributed string of `selection`, or nil with `error` set when PDFKit raised an exception or gave none.
 + (nullable NSAttributedString *)attributedStringOfSelection:(PDFSelection *)selection

@@ -25,9 +25,19 @@ struct StyleFailureTests {
         }
     }
 
+    /// A page whose attributed string is nil, and raises nothing.
+    private final class NoStylePage: PDFPage, @unchecked Sendable {
+        override var attributedString: NSAttributedString? { nil }
+    }
+
     /// Makes `UnstyledPage`s of a document.
     private final class UnstyledPages: NSObject, PDFDocumentDelegate {
         func classForPage() -> AnyClass { UnstyledPage.self }
+    }
+
+    /// Makes `NoStylePage`s of a document.
+    private final class NoStylePages: NSObject, PDFDocumentDelegate {
+        func classForPage() -> AnyClass { NoStylePage.self }
     }
 
     private func drawnPDF() throws -> Data {
@@ -61,31 +71,52 @@ struct StyleFailureTests {
     @Test("A page whose style cannot be read still gives its words, sized from their letters, and logs the failure")
     func unreadableStyle() throws {
         let logger = RecordingLogger()
-        let pages = UnstyledPages()
+        let raising = UnstyledPages()
+        let silent = NoStylePages()
         let data = try drawnPDF()
-        let (document, unstyled) = try page(1, of: data, delegate: pages)
-        _ = document
+        let (raisingDocument, unstyled) = try page(1, of: data, delegate: raising)
+        let (silentDocument, noStyle) = try page(1, of: data, delegate: silent)
+        _ = (raisingDocument, silentDocument)
         #expect(unstyled is UnstyledPage)
-        let (_, normal) = try page(1, of: data, delegate: nil)
+        #expect(noStyle is NoStylePage)
         var left = budget()
-        var leftNormal = budget()
+        var leftNoStyle = budget()
 
         let read = try PDFKitTextExtractor(logger: logger).words(of: unstyled, at: 1, budget: &left)
-        let styled = try PDFKitTextExtractor(logger: SilentLogger()).words(of: normal, at: 1, budget: &leftNormal)
+        let reference = try PDFKitTextExtractor(logger: SilentLogger()).words(of: noStyle, at: 1, budget: &leftNoStyle)
 
         #expect(read.words.map(\.text) == ["Berufserfahrung"])
-        #expect(read.words.map(\.text) == styled.words.map(\.text))
-        let word = try #require(read.words.first)
-        #expect(word.fontSize > 0)
-        #expect(!word.isBold)
-        #expect(left.words == leftNormal.words)
+        #expect(read.words.count == reference.words.count)
+        for (word, expected) in zip(read.words, reference.words) {
+            #expect(word.text == expected.text)
+            #expect(word.fontSize == expected.fontSize)
+            #expect(word.isBold == expected.isBold)
+            #expect(word.frame == expected.frame)
+        }
+        #expect(left.words == leftNoStyle.words)
 
         let failure = try #require(logger.entry("pdf.style"))
         #expect(failure.level == .notice)
         #expect(failure.category == LogCategory("import"))
         #expect(failure.value("page") == .count(1))
         #expect(failure.value("error") == .error(type: "StyleUnreadable", code: "invalidArgument"))
-        #expect(!failure.line.contains("NSFont"))
+        for drawn in ["Lena", "Hartmann", "Elektrikerin", "Leipzig", "Berufserfahrung"] {
+            #expect(!failure.line.contains(drawn))
+        }
+    }
+
+    @Test("A page with no attributed string and no exception gives its words and logs nothing")
+    func noAttributedString() throws {
+        let logger = RecordingLogger()
+        let silent = NoStylePages()
+        let (document, noStyle) = try page(1, of: drawnPDF(), delegate: silent)
+        _ = document
+        var left = budget()
+
+        let read = try PDFKitTextExtractor(logger: logger).words(of: noStyle, at: 1, budget: &left)
+
+        #expect(read.words.map(\.text) == ["Berufserfahrung"])
+        #expect(logger.entry("pdf.style") == nil)
     }
 
     @Test("A page whose style is read logs nothing of the kind")

@@ -57,26 +57,29 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
 
     /// The attributed string of a page, which holds the styles of its text, or nil when PDFKit cannot build it. PDFKit
     /// sometimes raises an Objective-C exception while it does (#428), which the shim turns into an error: the page is
-    /// then read as plain text, each word sized from the height of its letters. The log has the page and the kind of
-    /// the failure, never a word of the PDF.
+    /// then read as plain text, each word sized from the height of its letters, and the failure is logged with the
+    /// page and the kind of exception, never a word of the PDF. A page with no attributed string and no exception is
+    /// read the same way and logs nothing.
     private func attributedString(of page: PDFPage, at pageIndex: Int) -> NSAttributedString? {
         do {
             return try PrestoCVPDFKitCatching.attributedString(ofPage: page)
         } catch {
-            logger.notice(.importing, "pdf.style", .count("page", pageIndex), .error(StyleUnreadable(error as NSError)))
+            let failure = error as NSError
+            if failure.domain == PrestoCVPDFKitCatchingErrorDomain, failure.code == PrestoCVPDFKitCatchingErrorCode.exceptionRaised.rawValue {
+                logger.notice(.importing, "pdf.style", .count("page", pageIndex), .error(StyleUnreadable(failure)))
+            }
             return nil
         }
     }
 
-    /// Why PDFKit could not give a page's style, by the kind of exception it raised.
+    /// Why PDFKit could not give a page's style, by the kind of exception it raised: `invalidArgument` or `otherException`.
     struct StyleUnreadable: LoggableError {
         let logCode: StaticString
 
         init(_ error: NSError) {
             switch error.userInfo[PrestoCVPDFKitCatchingExceptionNameKey] as? String {
             case NSExceptionName.invalidArgumentException.rawValue: logCode = "invalidArgument"
-            case .some: logCode = "otherException"
-            case .none: logCode = "noAttributedString"
+            default: logCode = "otherException"
             }
         }
     }
