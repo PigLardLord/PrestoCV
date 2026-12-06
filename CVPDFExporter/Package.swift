@@ -44,12 +44,15 @@ targets += [
     .target(name: "CVRenderingWebKitSupport", dependencies: ["CVRendering"]),
     .target(name: "CVRenderingIOS", dependencies: ["CVRenderingWebKitSupport", "CVRendering"]),
     .target(name: "CVRenderingMacOS", dependencies: ["CVRenderingWebKitSupport", "CVRendering"]),
-    .target(name: "CVRenderingPDFKitInspector", dependencies: ["CVRendering"]),
+    // PDFKit raises an Objective-C exception that Swift cannot catch while it builds a selection's attributed string (#428).
+    .target(name: "CVRenderingPDFKitCatching"),
+    .testTarget(name: "CVRenderingPDFKitCatchingTests", dependencies: ["CVRenderingPDFKitCatching"]),
+    .target(name: "CVRenderingPDFKitInspector", dependencies: ["CVRendering", "CVRenderingPDFKitCatching"]),
     // The native renderer checks both platforms run (#78, #80): a library, since Swift Testing runs no tests from one,
     // and each platform's test target wraps every check in a one-line test.
     .target(name: "CVRenderingNativeTestSupport", dependencies: [
-        "CVRendering", "CVRenderingTestSupport", "CVRenderingPDFKitInspector", "CVDocumentModel", "CVDesignCatalog", "CVBundledHeadings",
-        "CVBundledDesigns",
+        "CVRendering", "CVRenderingTestSupport", "CVRenderingPDFKitInspector", "CVRenderingPDFKitCatching", "CVDocumentModel",
+        "CVDesignCatalog", "CVBundledHeadings", "CVBundledDesigns",
     ]),
     .testTarget(name: "CVRenderingPDFKitInspectorTests", dependencies: [
         "CVRenderingPDFKitInspector", "CVRendering", "CVRenderingNativeTestSupport",

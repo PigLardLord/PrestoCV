@@ -39,7 +39,10 @@ var targets: [Target] = [
 products.append(.library(name: "PrestoCVImportingPDFKit", targets: ["PrestoCVImportingPDFKit"]))
 products.append(.library(name: "PrestoCVApplicationNaturalLanguage", targets: ["PrestoCVApplicationNaturalLanguage"]))
 targets += [
-    .target(name: "PrestoCVImportingPDFKit", dependencies: ["PrestoCVImporting", logging]),
+    // PDFKit raises an Objective-C exception that Swift cannot catch while it builds a page's attributed string (#428).
+    .target(name: "PrestoCVPDFKitCatching"),
+    .testTarget(name: "PrestoCVPDFKitCatchingTests", dependencies: ["PrestoCVPDFKitCatching"]),
+    .target(name: "PrestoCVImportingPDFKit", dependencies: ["PrestoCVImporting", "PrestoCVPDFKitCatching", logging]),
     .testTarget(
         name: "PrestoCVImportingPDFKitTests",
         dependencies: ["PrestoCVImportingPDFKit", "PrestoCVImporting", logging, loggingTestSupport, trace],

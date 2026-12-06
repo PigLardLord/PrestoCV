@@ -123,13 +123,17 @@ struct ReleaseHygieneTests {
         let isDebugOnly: Bool
     }
 
+    /// The extensions of the source files the scans read: Swift, and the Objective-C of the two PDFKit shims (#428), which
+    /// share Swift's `//` comments and `#if DEBUG`.
+    static let codeExtensions: Set<String> = ["swift", "m", "h"]
+
     /// The code lines of the shipped sources, without comments and without the previews at the end of a file.
     static func shippedLines(in folders: [String] = shippedFolders) -> [Line] {
         var lines: [Line] = []
         for folder in folders {
             let url = root.appendingPathComponent(folder)
             guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil) else { continue }
-            for case let file as URL in enumerator where file.pathExtension == "swift" {
+            for case let file as URL in enumerator where codeExtensions.contains(file.pathExtension) {
                 guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
                 let path = String(file.path.dropFirst(root.path.count + 1))
                 var conditions: [Bool] = []
@@ -169,7 +173,7 @@ struct ReleaseHygieneTests {
             for target in targets {
                 let folder = Self.root.appendingPathComponent(target.folder)
                 let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?
-                    .compactMap { ($0 as? URL)?.pathExtension == "swift" ? $0 : nil } ?? []
+                    .compactMap { ($0 as? URL).flatMap { Self.codeExtensions.contains($0.pathExtension) ? $0 : nil } } ?? []
                 #expect(!files.isEmpty, "\(app.name): the scan reads no code at \(target.folder) (target \(target.name))")
             }
         }
