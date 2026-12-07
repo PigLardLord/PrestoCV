@@ -107,6 +107,13 @@ enum ImportGrounding {
         }
 
         func isPeriod(_ value: Sourced<ImportedPeriod>) -> Bool {
+            if document.format == .linkedInArchive {
+                // An archive's period quotes its date cells: the start, and the end unless the job goes on
+                let cells = value.spans.map { document.text(of: $0) }
+                guard value.reading == .period, let started = cells.first, cells.count <= 2 else { return false }
+                let finished = cells.count == 2 ? cells[1] : ""
+                return LinkedInArchive.period(started: started, finished: finished) == value.value
+            }
             let text = document.text(of: value.spans, joinedBy: "")
             guard value.reading == .period, let match = DateReader.periods(in: text).first else { return false }
             return match.period == value.value && text[match.range] == text[...]

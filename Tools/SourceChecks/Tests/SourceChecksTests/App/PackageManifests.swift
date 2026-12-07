@@ -17,14 +17,15 @@
 ///   name, an optional type, `=` and a value; `name += value`; `name.append(value)`.
 /// - **Values:** a string; a list `[...]` (a trailing comma allowed); `.name`; `.name(arguments)`;
 ///   `Target.Dependency.name(arguments)`; `Package(arguments)`; a word.
-/// - **Declarations:** `.target` (name, dependencies, path, resources) and `.library` (name, type, targets) are read;
+/// - **Declarations:** `.target` (name, dependencies, path, resources, and exclude when it lists regular Markdown files
+///   of the target's folder only, which leaves out no code) and `.library` (name, type, targets) are read;
 ///   `.testTarget` is skipped, as it never ships; the labels of `.package` (path) and of `Package` (name, platforms,
 ///   products, dependencies, targets) are allowed. Any other member, label, or name that is not a literal is reported.
 ///
 /// Every accepted statement ends in a word, a string, `)` or `]`, and none starts with an operator or a `.`, or holds a
 /// brace or a semicolon, so the compiler splits the text into the same statements. With no brace there is no closure,
 /// function or loop, and a list or a target changes only through `+=` or `append` on a name.
-struct PackageManifests {
+struct PackageManifests: Sendable {
 
     struct Target: Hashable {
         let package: String
@@ -48,8 +49,11 @@ struct PackageManifests {
     private(set) var products: [String: [String: [String]]] = [:]
     /// What the reader does not follow, as `<package>: <text>`, with its white space folded to single spaces
     private(set) var unreadable: [String] = []
+    private let isFile: @Sendable (String) -> Bool
 
-    init(packages: [String], read: (String) throws -> String) rethrows {
+    /// - Parameter isFile: whether a path from the repository root is a regular file (not a folder, not missing).
+    init(packages: [String], isFile: @escaping @Sendable (String) -> Bool, read: (String) throws -> String) rethrows {
+        self.isFile = isFile
         for package in packages {
             let bytes = Array(try read(package).utf8)
             var statements: [Statement] = []
@@ -155,13 +159,16 @@ struct PackageManifests {
     /// `.target(name: "A", dependencies: [...], path: "Sources/Elsewhere")`; a target declared again (in the other
     /// branch of an `#if`) keeps the dependencies of both. Another label is reported, and the target is still read.
     private mutating func readTarget(_ node: Node, _ given: [Argument], in package: String, aliases: [String: [ProductReference]]) {
-        let (labelled, stray) = Self.byLabel(given, allowed: ["name", "dependencies", "path", "resources"])
+        let (labelled, stray) = Self.byLabel(given, allowed: ["name", "dependencies", "path", "resources", "exclude"])
         guard let name = labelled["name"].flatMap({ Self.name($0.node) }) else { return report(node.text, in: package) }
         for argument in stray { report("\(name) \(argument.text)", in: package) }
         var folder = "\(package)/Sources/\(name)"
         if let path = labelled["path"] {
             guard case let .string(literal) = path.node.value else { return report(node.text, in: package) }
             folder = "\(package)/\(literal)"
+        }
+        if let excluded = labelled["exclude"], !leavesOutPagesOnly(excluded.node, in: folder) {
+            report("\(name) \(excluded.text)", in: package)
         }
         var local: [String] = []
         var external: [ProductReference] = []
@@ -246,6 +253,17 @@ struct PackageManifests {
             found[alias] = earlier + products.filter { !earlier.contains($0) }
         }
         return found.filter { declared[$0.key] == read[$0.key] }
+    }
+
+    /// `exclude: ["README.md", "Reader/README.md"]`: a list of Markdown files, which leaves out no code. Each path is
+    /// resolved against the target's folder and must be a regular file there: a folder named `x.md`, a Swift file or a
+    /// list that is not written out could leave out code the scan would still count as compiled.
+    private func leavesOutPagesOnly(_ node: Node, in folder: String) -> Bool {
+        guard case let .list(elements) = node.value else { return false }
+        return elements.allSatisfy { element in
+            guard case let .string(path) = element.value else { return false }
+            return path.hasSuffix(".md") && isFile("\(folder)/\(path)")
+        }
     }
 
     /// A name written as a string literal (`"CVRendering"`, `"swift-syntax"`).

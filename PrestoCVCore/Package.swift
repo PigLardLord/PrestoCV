@@ -9,6 +9,7 @@ var products: [Product] = [
     .library(name: "PrestoCVCoreTestSupport", targets: ["PrestoCVCoreTestSupport"]),
     .library(name: "PrestoCVImporting", targets: ["PrestoCVImporting"]),
     .library(name: "PrestoCVImportingTestSupport", targets: ["PrestoCVImportingTestSupport"]),
+    .library(name: "BoundedZip", targets: ["BoundedZip"]),
 ]
 let logging = Target.Dependency.product(name: "DiagnosticLogging", package: "DiagnosticLogging")
 let loggingTestSupport = Target.Dependency.product(name: "DiagnosticLoggingTestSupport", package: "DiagnosticLogging")
@@ -23,15 +24,27 @@ var targets: [Target] = [
     .testTarget(name: "PrestoCVPersistenceTests", dependencies: ["PrestoCVPersistence", "PrestoCVDomain", "PrestoCVApplication", "PrestoCVCoreTestSupport"]),
     // CV Import (ADR 0027): downstream of Authoring, whose value objects it reads.
     // It logs its decisions through the logger it is given (ADR 0030), and traces a text import's steps (ADR 0032).
-    .target(name: "PrestoCVImporting", dependencies: ["PrestoCVDomain", logging, trace]),
+    // The page beside the LinkedIn reader says which files and columns it reads; its tests hold the reader to it.
+    .target(
+        name: "PrestoCVImporting", dependencies: ["PrestoCVDomain", logging, trace], exclude: ["LinkedIn/README.md"]
+    ),
     // Imports that no reader read, for the tests of what consumes them: it uses what the package keeps to itself.
     .target(name: "PrestoCVImportingTestSupport", dependencies: ["PrestoCVImporting", "PrestoCVDomain"]),
-    // The synthetic corpus is shared with the PDFKit reader's tests, so it sits next to both test targets.
+    // The synthetic corpus is shared with the PDFKit reader's tests, so it sits next to both test targets. The tests of
+    // LinkedIn's archive read invented archives through the ZIP reader.
     .testTarget(
         name: "PrestoCVImportingTests",
-        dependencies: ["PrestoCVImporting", "PrestoCVDomain", logging, loggingTestSupport, trace, traceTestSupport],
-        resources: [.copy("../ImportFixtures")]
+        dependencies: [
+            "PrestoCVImporting", "PrestoCVDomain", "BoundedZip", "BoundedZipTestSupport", logging, loggingTestSupport,
+            trace, traceTestSupport,
+        ],
+        resources: [.copy("../ImportFixtures"), .copy("../../Sources/PrestoCVImporting/LinkedIn/README.md")]
     ),
+    // Reads the wanted entries of a ZIP archive in memory, within bounds (#166): its own module, with no dependency.
+    .target(name: "BoundedZip", exclude: ["README.md"]),
+    // Builds invented archives, with every field a damaged or hostile one can hold.
+    .target(name: "BoundedZipTestSupport"),
+    .testTarget(name: "BoundedZipTests", dependencies: ["BoundedZip", "BoundedZipTestSupport"]),
 ]
 
 // Apple-only adapters (the platform column of docs/architecture/modules.md): not part of a Linux build.
