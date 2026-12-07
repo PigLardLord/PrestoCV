@@ -152,6 +152,31 @@ struct ZipReaderTests {
 
         #expect(throws: ZipFailure.tooLarge(.entryBytes)) { try Self.read(ZipWriter([entry])) }
     }
+
+    @Test("A central directory in another order than the local headers gives each wanted entry its own bytes, the last in the file too")
+    func directoryInAnotherOrder() throws {
+        let names = ["Positions.csv", "Education.csv", "Skills.csv", "Languages.csv"]
+        let texts = names.map { "Contents of \($0), longer than the others by a little: \(String(repeating: "x", count: $0.count))" }
+        var writer = ZipWriter(zip(names, texts).map { ZipWriter.Entry($0, $1) })
+        writer.centralOrder = [3, 1, 0, 2]
+
+        let entries = try Self.read(writer)
+
+        #expect(Self.texts(entries) == Dictionary(uniqueKeysWithValues: zip(names, texts)))
+    }
+
+    @Test("Thousands of wanted entries are all read, each with its own bytes")
+    func manyWantedEntries() throws {
+        let names = (0..<3_000).map { "entry-\($0).csv" }
+        var writer = ZipWriter(names.indices.map { ZipWriter.Entry(names[$0], "n\n\($0)\n") })
+        writer.centralOrder = Array(names.indices.reversed())
+
+        let entries = try ZipReader.entries(named: Set(names), in: writer.archive(), limits: Self.limits)
+
+        #expect(entries.count == names.count)
+        let wrong = names.indices.filter { entries[names[$0]] != Data("n\n\($0)\n".utf8) }
+        #expect(wrong.isEmpty, "entries with other bytes, first five: \(wrong.prefix(5))")
+    }
 }
 
 /// Two archives another tool wrote, with the entries `Export/Positions.csv` and `Export/Notes.txt`, stored: Python's

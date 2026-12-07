@@ -62,6 +62,7 @@ public enum ZipReader {
         let wanted = Dictionary(names.map { ($0.lowercased(), $0) }, uniquingKeysWith: { min($0, $1) })
         let directory = try bytes.window(end.directory)
         var found: [(name: String, record: CentralRecord)] = []
+        var foundNames: Set<String> = []
         var total = 0
         var offsets: [Int] = []
         var position = end.directory.lowerBound
@@ -70,7 +71,7 @@ public enum ZipReader {
             position = record.end
             offsets.append(Int(record.localHeaderOffset))
             guard let name = record.wantedName(in: wanted) else { continue }
-            guard !found.contains(where: { $0.name == name }) else { throw .duplicateName }
+            guard foundNames.insert(name).inserted else { throw .duplicateName }
             try record.checkReadable(limits: limits)
             total += record.size
             guard total <= limits.maximumTotalBytes else { throw .tooLarge(.totalBytes) }
@@ -84,9 +85,10 @@ public enum ZipReader {
         // The entries' bytes lie before the central directory. Their places are all checked before any is read, in the
         // directory's order: a failure is always the same
         let before = try bytes.window(0..<end.directory.lowerBound)
+        let successor = Dictionary(uniqueKeysWithValues: zip(offsets, offsets.dropFirst()))
         var places: [Range<Int>] = []
         for (_, record) in found {
-            let next = offsets.first { $0 > Int(record.localHeaderOffset) } ?? before.count
+            let next = successor[Int(record.localHeaderOffset)] ?? before.count
             places.append(try record.payload(in: before, endingBy: next))
         }
         var entries: [String: Data] = [:]

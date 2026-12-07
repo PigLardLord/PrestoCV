@@ -66,6 +66,9 @@ public struct ZipWriter: Sendable {
     public var gap: [UInt8] = []
     /// Writes a ZIP64 end locator before the end record, as a ZIP64 archive does.
     public var zip64Locator = false
+    /// Nil: the central directory lists the entries in the order of their local headers. Otherwise the indices of
+    /// `entries`, in the order the central directory lists them.
+    public var centralOrder: [Int]?
 
     public init(_ entries: [Entry]) {
         self.entries = entries
@@ -87,7 +90,8 @@ public struct ZipWriter: Sendable {
         }
         bytes += gap
         let directoryStart = bytes.count
-        for (entry, offset) in zip(entries, offsets) {
+        for index in centralOrder ?? Array(entries.indices) {
+            let entry = entries[index], offset = offsets[index]
             bytes += Self.le(entry.centralSignature) + Self.le(UInt16(20)) + Self.le(UInt16(20)) + Self.le(entry.flags)
             bytes += Self.le(entry.method) + Self.le(UInt16(0)) + Self.le(UInt16(0x21))
             bytes += Self.le(entry.crc ?? Self.crc32(entry.data))
