@@ -17,6 +17,12 @@ public struct ZipWriter: Sendable {
         public var compressedSize: UInt32?
         /// Nil: the size of the data.
         public var uncompressedSize: UInt32?
+        /// Nil: the CRC-32 of the central record.
+        public var localCRC: UInt32?
+        /// Nil: the compressed size of the central record.
+        public var localCompressedSize: UInt32?
+        /// Nil: the size of the central record.
+        public var localUncompressedSize: UInt32?
         /// Nil: the name of the central record.
         public var localName: [UInt8]?
         /// Nil: the method of the central record.
@@ -74,9 +80,9 @@ public struct ZipWriter: Sendable {
             let name = entry.localName ?? entry.name
             bytes += Self.le(entry.localSignature) + Self.le(UInt16(20)) + Self.le(entry.flags)
             bytes += Self.le(entry.localMethod ?? entry.method) + Self.le(UInt16(0)) + Self.le(UInt16(0x21))
-            bytes += Self.le(entry.crc ?? Self.crc32(entry.data))
-            bytes += Self.le(entry.compressedSize ?? UInt32(entry.data.count))
-            bytes += Self.le(entry.uncompressedSize ?? UInt32(entry.data.count))
+            bytes += Self.le(entry.localCRC ?? entry.crc ?? Self.crc32(entry.data))
+            bytes += Self.le(entry.localCompressedSize ?? entry.compressedSize ?? UInt32(entry.data.count))
+            bytes += Self.le(entry.localUncompressedSize ?? entry.uncompressedSize ?? UInt32(entry.data.count))
             bytes += Self.le(UInt16(name.count)) + Self.le(UInt16(0)) + name + entry.data
         }
         bytes += gap

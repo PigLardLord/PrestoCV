@@ -63,10 +63,12 @@ public enum ZipReader {
         let directory = try bytes.window(end.directory)
         var found: [(name: String, record: CentralRecord)] = []
         var total = 0
+        var offsets: [Int] = []
         var position = end.directory.lowerBound
         for _ in 0..<end.entries {
             let record = try CentralRecord(in: directory, at: position)
             position = record.end
+            offsets.append(Int(record.localHeaderOffset))
             guard let name = record.wantedName(in: wanted) else { continue }
             guard !found.contains(where: { $0.name == name }) else { throw .duplicateName }
             try record.checkReadable(limits: limits)
@@ -75,11 +77,21 @@ public enum ZipReader {
             found.append((name, record))
         }
         guard position == end.directory.upperBound else { throw .damaged }
-        // The entries' bytes lie before the central directory. They are read in its order: a failure is always the same
+        // Each entry's local header is at a place of its own, and a wanted entry's bytes end before the next entry's
+        // header, or before the central directory: no entry reaches into another
+        offsets.sort()
+        guard !zip(offsets, offsets.dropFirst()).contains(where: { $0 == $1 }) else { throw .damaged }
+        // The entries' bytes lie before the central directory. Their places are all checked before any is read, in the
+        // directory's order: a failure is always the same
         let before = try bytes.window(0..<end.directory.lowerBound)
+        var places: [Range<Int>] = []
+        for (_, record) in found {
+            let next = offsets.first { $0 > Int(record.localHeaderOffset) } ?? before.count
+            places.append(try record.payload(in: before, endingBy: next))
+        }
         var entries: [String: Data] = [:]
-        for (name, record) in found {
-            entries[name] = try record.data(in: before)
+        for ((name, record), place) in zip(found, places) {
+            entries[name] = try record.data(at: place, in: before)
         }
         return entries
     }
@@ -187,17 +199,29 @@ private struct CentralRecord {
         guard size <= limits.maximumEntryBytes else { throw .tooLarge(.entryBytes) }
     }
 
-    /// The entry's bytes, from its local header in the part of the archive before the central directory. The local
-    /// header must name the entry as the central record does; its sizes, which a writer may leave out, are not read.
-    func data(in archive: ByteWindow) throws(ZipFailure) -> Data {
+    /// Where the entry's bytes are, by its local header in the part of the archive before the central directory. The
+    /// local header must name the entry and give its method as the central record does, and the bytes must end by
+    /// `limit`, the place of the next local header or of the central directory. Unless bit 3 is set, whose writer
+    /// leaves the CRC-32 and the sizes out, the local header's must be the central record's.
+    func payload(in archive: ByteWindow, endingBy limit: Int) throws(ZipFailure) -> Range<Int> {
         let place = Int(localHeaderOffset)
         guard try archive.uint32(at: place) == Self.localSignature else { throw .damaged }
         guard try archive.uint16(at: place + 8) == method else { throw .damaged }
+        if try archive.uint16(at: place + 6) & 0x0008 == 0 {
+            guard try archive.uint32(at: place + 14) == crc, try archive.uint32(at: place + 18) == compressedSize,
+                try archive.uint32(at: place + 22) == uncompressedSize else { throw .damaged }
+        }
         let nameLength = try Int(archive.uint16(at: place + 26))
         let extraLength = try Int(archive.uint16(at: place + 28))
         guard try Array(archive.bytes(place + 30..<place + 30 + nameLength)) == name else { throw .damaged }
         let start = place + 30 + nameLength + extraLength
-        let data = try archive.bytes(start..<start + size)
+        guard start + size <= limit else { throw .damaged }
+        return start..<start + size
+    }
+
+    /// The entry's bytes, once their place is checked.
+    func data(at place: Range<Int>, in archive: ByteWindow) throws(ZipFailure) -> Data {
+        let data = try archive.bytes(place)
         guard !data.starts(with: [0x50, 0x4B, 0x03, 0x04]) else { throw .nestedArchive }
         guard CRC32.checksum(data) == crc else { throw .damaged }
         return data

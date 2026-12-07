@@ -80,6 +80,91 @@ struct DamagedArchiveTests {
         #expect(throws: ZipFailure.damaged) { try ZipReaderTests.read(Self.archive(change)) }
     }
 
+    // MARK: Overlapping entries
+
+    /// An archive of `Positions.csv` then `Profile.csv`, and the bytes that run from the first one's data to the end of
+    /// the second one's, as a forger would claim them for the first (the second's local header lies inside them).
+    private static func overlapping(extraBytes: Int? = nil) -> (writer: ZipWriter, claimed: Data) {
+        let profile = ZipWriter.Entry("Profile.csv", "Address,Birth Date\nVia Esempio 1,1980-01-01\n")
+        var writer = ZipWriter([ZipWriter.Entry("Positions.csv", Self.positions), profile])
+        let honest = writer.archive()
+        let start = 30 + "Positions.csv".utf8.count
+        let reach = extraBytes.map { Self.positions.utf8.count + $0 }
+            ?? Self.positions.utf8.count + 30 + "Profile.csv".utf8.count + profile.data.count
+        let claimed = honest.subdata(in: start..<start + reach)
+        writer.entries[0].compressedSize = UInt32(claimed.count)
+        writer.entries[0].uncompressedSize = UInt32(claimed.count)
+        writer.entries[0].crc = ZipWriter.crc32(claimed)
+        return (writer, claimed)
+    }
+
+    @Test("A wanted entry whose sizes and CRC-32 are forged to cover the next entry is refused, and none of it is returned")
+    func forgedSizesCoveringTheNextEntry() {
+        let (writer, claimed) = Self.overlapping()
+        #expect(claimed.count > Self.positions.utf8.count)
+
+        #expect(throws: ZipFailure.damaged) {
+            try ZipReader.entries(named: ["Positions.csv"], in: writer.archive(), limits: ZipReaderTests.limits)
+        }
+    }
+
+    @Test("A wanted entry whose range reaches into any later entry's local header is refused, wanted or not")
+    func rangeReachingIntoALocalHeader() {
+        for reach in [1, 4, 30] {
+            let (writer, _) = Self.overlapping(extraBytes: reach)
+            for names in [Set(["Positions.csv"]), ["Positions.csv", "Profile.csv"]] {
+                #expect(throws: ZipFailure.damaged) {
+                    try ZipReader.entries(named: names, in: writer.archive(), limits: ZipReaderTests.limits)
+                }
+            }
+        }
+    }
+
+    @Test("Two entries whose local headers are at one place are refused, though neither is wanted")
+    func coincidingLocalHeaders() {
+        var writer = ZipWriter([
+            ZipWriter.Entry("Notes.txt", "first"), ZipWriter.Entry("Other.txt", "second"),
+            ZipWriter.Entry("Positions.csv", Self.positions),
+        ])
+        writer.entries[1].localHeaderOffset = 0
+
+        #expect(throws: ZipFailure.damaged) { try ZipReaderTests.read(writer) }
+    }
+
+    static let contradictingLocalHeaders = [
+        ArchiveChange(name: "another CRC-32") { $0.entries[1].localCRC = 0x1234_5678 },
+        ArchiveChange(name: "another compressed size") { $0.entries[1].localCompressedSize = 5 },
+        ArchiveChange(name: "another size") { $0.entries[1].localUncompressedSize = 5 },
+    ]
+
+    @Test("A local header whose CRC-32 or sizes differ from the central record's is damaged, when bit 3 is not set", arguments: contradictingLocalHeaders)
+    func localHeaderContradictsTheDirectory(_ change: ArchiveChange) {
+        #expect(throws: ZipFailure.damaged) { try ZipReaderTests.read(Self.archive(change)) }
+    }
+
+    @Test("With bit 3 set the local header's CRC-32 and sizes are not read, and the entry reads", arguments: contradictingLocalHeaders)
+    func localHeaderOfAStreamedEntry(_ change: ArchiveChange) throws {
+        let streamed = ArchiveChange(name: change.name) {
+            change.change(&$0)
+            $0.entries[1].flags = 0x0008
+        }
+
+        #expect(ZipReaderTests.texts(try ZipReaderTests.read(Self.archive(streamed))) == ["Positions.csv": Self.positions])
+    }
+
+    @Test("Several entries, wanted and not, each ending where the next one's header begins, all read")
+    func severalEntries() throws {
+        let archive = ZipWriter([
+            ZipWriter.Entry("Notes.txt", "first"), ZipWriter.Entry("Positions.csv", Self.positions),
+            ZipWriter.Entry("Empty.txt", ""), ZipWriter.Entry("Export/Skills.csv", "Name\nCucito\n"),
+            ZipWriter.Entry("Profile.csv", "Address\nVia Esempio 1\n"),
+        ])
+
+        #expect(ZipReaderTests.texts(try ZipReaderTests.read(archive)) == [
+            "Positions.csv": Self.positions, "Skills.csv": "Name\nCucito\n",
+        ])
+    }
+
     // MARK: Forms it does not read
 
     static let unsupported = [

@@ -25,6 +25,10 @@ The archive is untrusted input (R8 in `docs/architecture/rules.md`). The reader:
 - **Sizes after the data:** a writer that streams its output leaves the sizes and the CRC-32 out of the local header
   (bit 3) and writes them after the data. The reader reads them from the central directory, so such an archive reads
   the same.
+- **No overlap:** no two entries, wanted or not, have their local headers at one place, and a wanted entry's bytes end
+  at or before the next entry's local header (or the central directory), so a forged size cannot reach into another
+  entry. When bit 3 is not set, the local header's CRC-32 and sizes must be the central record's. All of it is checked
+  before any entry's bytes are read.
 
 A compressed entry (deflate, method 8) is not read yet: it is refused as `unsupported` until the reader inflates.
 
@@ -46,7 +50,7 @@ ends the reading.
 
 | Failure | When |
 |---|---|
-| `damaged` | No end record in the last 65,557 bytes; a central directory outside the archive, or whose records do not fill it exactly; a local header without its signature, or that names the entry or its method otherwise; bytes that run past the central directory; a stored entry whose two sizes differ; a CRC-32 that does not match. A cut archive is damaged. |
+| `damaged` | No end record in the last 65,557 bytes; a central directory outside the archive, or whose records do not fill it exactly; a local header without its signature, or that names the entry or its method otherwise, or whose CRC-32 or sizes differ from the central record's (bit 3 not set); two local headers at one place; bytes that run into the next entry or past the central directory; a stored entry whose two sizes differ; a CRC-32 that does not match. A cut archive is damaged. |
 | `unsafeName` | Any entry, wanted or not, whose name has a `..` part, a leading `/`, a backslash or a control character. |
 | `duplicateName` | Two entries with the same wanted name, whatever their folder or case. |
 | `encrypted` | A wanted entry with an encryption flag (bit 0 or bit 6) or the AES method (99). |
