@@ -6,8 +6,8 @@ import Testing
 @Suite("Package manifests")
 struct PackageManifestsTests {
 
-    private func read(_ manifests: [String: String]) -> PackageManifests {
-        PackageManifests(packages: manifests.keys.sorted()) { manifests[$0] ?? "" }
+    private func read(_ manifests: [String: String], files: Set<String> = []) -> PackageManifests {
+        PackageManifests(packages: manifests.keys.sorted(), isFile: { files.contains($0) }) { manifests[$0] ?? "" }
     }
 
     private func folded(_ text: String) -> String {
@@ -391,6 +391,10 @@ struct PackageManifestsTests {
         (#"targets.append(.target(name: "A", path: "Sources/A", path: "Sources/B"))"#, #"A path: "Sources/B""#),
         (#"targets.append(.target(name: "A", "B"))"#, #"A "B""#),
         (#"targets.append(.target(name: "A", dependencies: [.target(name: "B", platforms: [.iOS])]))"#, #".target(name: "B", platforms: [.iOS])"#),
+        (#"targets.append(.target(name: "A", exclude: ["Debug.swift"]))"#, #"A exclude: ["Debug.swift"]"#),
+        (#"targets.append(.target(name: "A", exclude: ["Generated"]))"#, #"A exclude: ["Generated"]"#),
+        (#"targets.append(.target(name: "A", exclude: ["README.md", "Debug.swift"]))"#, #"A exclude: ["README.md", "Debug.swift"]"#),
+        (#"targets.append(.target(name: "A", exclude: pages))"#, #"A exclude: pages"#),
     ])
     func aLabelTheReaderDoesNotFollowIsReported(line: String, reported: String) {
         let manifests = read(["P": """
@@ -401,6 +405,44 @@ struct PackageManifestsTests {
 
         #expect(manifests.unreadable == ["P: \(reported)"])
         #expect(manifests.targets["P/A"] != nil)
+    }
+
+    @Test("A target that leaves out Markdown pages only is read with nothing reported: it leaves out no code")
+    func aTargetThatLeavesOutItsPagesIsRead() {
+        let manifests = read(["P": """
+            products.append(.library(name: "Lib", targets: ["A"]))
+            targets.append(.target(name: "A", dependencies: ["B"], exclude: ["README.md", "Reader/README.md"]))
+            targets.append(.target(name: "B", exclude: []))
+            """], files: ["P/Sources/A/README.md", "P/Sources/A/Reader/README.md"])
+
+        #expect(manifests.unreadable.isEmpty, "\(manifests.unreadable)")
+        #expect(manifests.targets["P/A"]?.targets == ["B"])
+        #expect(manifests.targets["P/A"]?.folder == "P/Sources/A")
+        #expect(manifests.targets["P/B"] != nil)
+    }
+
+    @Test("An exclude of a name that ends in .md is read only when it is a regular file of the target's folder", arguments: [
+        // a folder named x.md holding Swift files, or a file that is not there
+        (#".target(name: "A", exclude: ["x.md"])"#, #"A exclude: ["x.md"]"#),
+        (#".target(name: "A", exclude: ["README.md", "x.md"])"#, #"A exclude: ["README.md", "x.md"]"#),
+        // a path is resolved against the target's own folder, given by `path:`
+        (#".target(name: "A", path: "Sources/Elsewhere", exclude: ["README.md"])"#, #"A exclude: ["README.md"]"#),
+    ])
+    func anExcludeThatIsNoRegularFileIsReported(declaration: String, reported: String) {
+        // "P/Sources/A/x.md" is a folder: it is not in the set of files
+        let manifests = read(["P": "targets.append(\(declaration))"], files: ["P/Sources/A/README.md"])
+
+        #expect(manifests.unreadable == ["P: \(reported)"])
+    }
+
+    @Test("An exclude resolves against the folder a target's path names")
+    func anExcludeResolvesAgainstThePathOfTheTarget() {
+        let manifests = read(
+            ["P": #"targets.append(.target(name: "A", path: "Sources/Elsewhere", exclude: ["README.md"]))"#],
+            files: ["P/Sources/Elsewhere/README.md"]
+        )
+
+        #expect(manifests.unreadable.isEmpty, "\(manifests.unreadable)")
     }
 
     @Test("A package setting the reader does not follow is reported", arguments: [
