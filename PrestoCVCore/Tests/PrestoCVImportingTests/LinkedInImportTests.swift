@@ -102,6 +102,18 @@ struct LinkedInImportTests {
         #expect(result.cv.experience.map { $0.employer?.value } == ["Esempio"])
     }
 
+    @Test("A row with a value but neither an employer nor a role is still a position, for the review list to flag")
+    func rowWithoutEmployerAndRole() throws {
+        let result = try Self.read("Company Name,Title,Location,Description\n,,Torino,Turni di notte\nEsempio,Infermiera,,\n")
+
+        let entry = try #require(result.cv.experience.first)
+        #expect(result.cv.experience.count == 2)
+        #expect(entry.employer == nil && entry.role == nil)
+        #expect(entry.location?.value == "Torino")
+        #expect(entry.details.map(\.value) == ["Turni di notte"])
+        #expect(result.unplaced.isEmpty)
+    }
+
     @Test("Without its Company Name column, no row of Positions.csv is placed: its cells are text not imported")
     func missingColumn() throws {
         let result = try Self.read("Title,Location\nInfermiera,Torino\n")
@@ -135,7 +147,7 @@ struct LinkedInImportTests {
 
     @Test("A file over its bytes, rows, columns or a cell's characters is refused at that bound")
     func bounds() {
-        let tight = CSVLimits(maximumBytes: 200, maximumRows: 3, maximumColumns: 4, maximumCellCharacters: 20)
+        let tight = CSVLimits(maximumBytes: 200, maximumRows: 3, maximumColumns: 4, maximumCellCharacters: 20, maximumLines: 5)
         let files: [(String, LimitReached)] = [
             (String(repeating: "a", count: 201), LimitReached(.bytes)),
             ("A\nb\nc\nd\n", LimitReached(.lines)),
@@ -147,6 +159,26 @@ struct LinkedInImportTests {
         }
         // A blank row is skipped, so it counts toward no bound
         #expect(throws: Never.self) { try Self.read("Company Name,Title\n\n\r\n" + String(repeating: "x", count: 20), limits: tight) }
+    }
+
+    @Test("The lines the archive's text makes are bounded, so a small file of line breaks cannot make a huge text")
+    func linesBound() throws {
+        let tight = CSVLimits(maximumBytes: 200, maximumRows: 10, maximumColumns: 4, maximumCellCharacters: 50, maximumLines: 5)
+        let lines = { (count: Int) in "Company Name,Title\nEsempio,\"" + String(repeating: "a\n", count: count) + "\"\n" }
+        // The employer's line and the role's count too: 1 + 4 lines is the bound
+        #expect(throws: Never.self) { try Self.read(lines(4), limits: tight) }
+        #expect(throws: LimitReached(.lines)) { try Self.read(lines(5), limits: tight) }
+
+        // A file of the standard bytes, whose cells are all line breaks: a million lines
+        let row = "Esempio,Infermiera,\"" + String(repeating: "a\n", count: 4_000) + "\"\n"
+        let big = "Company Name,Title,Description\n" + String(repeating: row, count: 245)
+        #expect(big.utf8.count > 1_900_000 && big.utf8.count <= CSVLimits.standard.maximumBytes)
+        #expect(throws: LimitReached(.lines)) { try Self.read(big) }
+        // Exactly the standard bound it reads, a line more is refused
+        let limit = CSVLimits.standard.maximumLines
+        let half = "\"" + String(repeating: "a\n", count: limit / 2 - 2) + "\"\n"
+        #expect(throws: Never.self) { try Self.read("Company Name,Title,Description\nE,R," + half + "E,R," + half) }
+        #expect(throws: LimitReached(.lines)) { try Self.read("Company Name,Title,Description\nE,R," + half + "E,R," + half + "E\n") }
     }
 
     @Test("A reading whose task is cancelled stops with the cancellation")

@@ -18,8 +18,9 @@ The archive is untrusted input (R8 in `docs/architecture/rules.md`). The reader:
 
 - **Wanted entries:** an entry is wanted when its name, ignoring case, is one of the names asked for, at the root of
   the archive or in one folder (`Positions.csv`, `Export/positions.csv`). A deeper entry, a folder entry and a name
-  that is not UTF-8 are not wanted. Of two asked names that differ only in case, the one that sorts first names the
-  entry.
+  that is not UTF-8 are not wanted. An entry more than one folder deep (`Export/Deep/Positions.csv`) is ignored: it is
+  never opened (not checked for encryption, its method, its size or its CRC-32), and it does not refuse the archive.
+  Of two asked names that differ only in case, the one that sorts first names the entry.
 - **Stored entries** (method 0), whose bytes are kept as they are. Their CRC-32 is checked.
 - **Sizes after the data:** a writer that streams its output leaves the sizes and the CRC-32 out of the local header
   (bit 3) and writes them after the data. The reader reads them from the central directory, so such an archive reads

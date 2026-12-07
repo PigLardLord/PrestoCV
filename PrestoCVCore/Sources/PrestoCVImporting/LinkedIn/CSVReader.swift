@@ -1,17 +1,22 @@
 import Foundation
 
 /// The bounds of one CSV file of an archive (R8): its bytes, checked before it is read, then its rows, its header
-/// included, the columns of a row and the characters of a cell, checked as it is read.
+/// included, the columns of a row and the characters of a cell, checked as it is read, and the lines its cells make,
+/// checked as the archive builds its text.
 struct CSVLimits: Hashable, Sendable {
     let maximumBytes: Int
     let maximumRows: Int
     let maximumColumns: Int
     let maximumCellCharacters: Int
+    /// The lines of text the file's cells make, a cell of several lines counting each: the canonical text and its
+    /// blocks grow with them, not with the bytes.
+    let maximumLines: Int
 
     /// A career holds tens of positions of a few columns, and a description a few thousand characters: the bounds are
     /// well above them.
     static let standard = CSVLimits(
-        maximumBytes: 2_000_000, maximumRows: 5_000, maximumColumns: 100, maximumCellCharacters: 10_000
+        maximumBytes: 2_000_000, maximumRows: 5_000, maximumColumns: 100, maximumCellCharacters: 10_000,
+        maximumLines: 10_000
     )
 }
 
@@ -74,6 +79,7 @@ enum CSVReader {
             row.append(String(cell))
             cell = String.UnicodeScalarView()
             cellCount = 0
+            // A column counts as a cell of `LimitReached`'s kinds: it has no kind of its own
             guard row.count <= limits.maximumColumns else { throw LimitReached(.cells) }
         }
 
@@ -82,6 +88,7 @@ enum CSVReader {
             try endCell()
             if row != [""] { rows.append(row) }
             row = []
+            // A row counts as a line of `LimitReached`'s kinds: it has no kind of its own
             guard rows.count <= limits.maximumRows else { throw LimitReached(.lines) }
         }
     }

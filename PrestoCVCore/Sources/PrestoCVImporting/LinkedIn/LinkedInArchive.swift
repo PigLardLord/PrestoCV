@@ -14,7 +14,7 @@ struct LinkedInArchive {
     ///   ignored, and a missing one is no error.
     /// - Throws: what `CSVReader` throws for a file; `ImportError.empty` when no cell it reads holds text.
     init(_ files: [String: Data], limits: CSVLimits) throws {
-        var text = CanonicalText()
+        var text = CanonicalText(maximumLines: limits.maximumLines)
         var positions: [Cells] = []
         let file = LinkedInColumns.positions
         if let data = files[file.name] {
@@ -26,7 +26,7 @@ struct LinkedInArchive {
                 // A cell past the header's columns is read, to be shown as text not imported; one of a column the
                 // table does not name is never read
                 for (column, cell) in row.enumerated() where column >= fields.count || fields[column] != nil {
-                    let lines = text.append(cell)
+                    let lines = try text.append(cell)
                     if column < fields.count, let field = fields[column] { cells[field] = lines }
                 }
                 if placeable { positions.append(cells) }
@@ -94,9 +94,17 @@ struct LinkedInArchive {
         private(set) var scalars = String.UnicodeScalarView()
         private(set) var blocks: [SourceBlock] = []
         private var count = 0
+        private let maximumLines: Int
 
-        mutating func append(_ cell: String) -> [Piece] {
-            cell.split(separator: "\n").map { $0.trimmingSpaces() }.filter { !$0.isEmpty }.map { line in
+        init(maximumLines: Int) {
+            self.maximumLines = maximumLines
+        }
+
+        /// - Throws: `LimitReached(.lines)` when the text would pass its bound of lines (R8): a block, its piece and
+        ///   its scalars are made for each, so the memory follows the lines, not the bytes of the file.
+        mutating func append(_ cell: String) throws -> [Piece] {
+            try cell.split(separator: "\n").map { $0.trimmingSpaces() }.filter { !$0.isEmpty }.map { line in
+                guard blocks.count < maximumLines else { throw LimitReached(.lines) }
                 if !blocks.isEmpty {
                     scalars.append("\n")
                     count += 1

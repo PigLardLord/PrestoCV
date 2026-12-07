@@ -10,12 +10,19 @@ when the two lists differ, or when the reader reads a column this page does not 
 - A column not listed here is never read: its cells are not in the draft, nor in the text not imported.
 - A file without one of its required columns places none of its rows: their cells become text not imported.
 - A cell past the last column of the header becomes text not imported.
+- A row with a value in any column it reads is a position, even with neither an employer nor a role: nothing is lost
+  silently, and the draft's review list flags the job.
 - The headers are LinkedIn's as a public parser of real exports gives them. No real export's header lines have been
   checked yet; when one differs, this page and `LinkedInColumns` change together.
 
 The CSV rules: a UTF-8 byte order mark is skipped; a line ends at LF, CRLF or CR; a quoted cell may hold commas and
 line breaks, and a doubled quote in it is a quote; a blank row is skipped; a cell that looks like a formula stays text.
 A file that is not UTF-8, or whose quote never closes, is not read at all.
+
+The bounds of one file (`CSVLimits.standard`): 2,000,000 bytes, 5,000 rows (the header included), 100 columns, 10,000
+characters in a cell, and 10,000 lines of text for all its cells together, each line of a cell counting one. A file over
+a bound is refused, and nothing of it is read. A row counts as a line and a column as a cell of the import's limits
+(`LimitReached`).
 
 ## Positions.csv
 

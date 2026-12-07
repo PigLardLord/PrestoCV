@@ -47,6 +47,26 @@ struct ZipReaderTests {
         #expect(Self.texts(entries) == ["Positions.csv": Self.positions, "Education.csv": "School Name\nScuola Esempio\n"])
     }
 
+    @Test("An entry more than one folder deep is ignored: it is never opened, and it does not refuse the archive")
+    func entriesDeeperThanOneFolderAreIgnored() throws {
+        // Opened, each of these would refuse the archive: it is compressed, has a wrong CRC-32, or is a nested archive
+        var compressed = ZipWriter.Entry("Export/Deep/Positions.csv", "never read")
+        compressed.method = 8
+        var wrongCRC = ZipWriter.Entry("A/B/C/Positions.csv", "never read")
+        wrongCRC.crc = 0
+        let archive = ZipWriter([
+            ZipWriter.Entry("Export/Positions.csv", Self.positions),
+            compressed,
+            wrongCRC,
+            ZipWriter.Entry("Export/Deep/Education.csv", Data([0x50, 0x4B, 0x03, 0x04])),
+        ])
+
+        let entries = try Self.read(archive)
+
+        #expect(Self.texts(entries) == ["Positions.csv": Self.positions])
+        #expect(entries["Education.csv"] == nil)
+    }
+
     @Test("Archives another tool wrote read the same: a seekable one, and a streamed one whose local headers leave sizes out")
     func archivesOfAnotherTool() throws {
         for archive in [ForeignArchives.seekable, ForeignArchives.streamed] {

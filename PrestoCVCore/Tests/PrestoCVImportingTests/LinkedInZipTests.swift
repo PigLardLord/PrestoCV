@@ -24,6 +24,13 @@ struct LinkedInZipTests {
 
     """
 
+    /// A profile with an address and a birth date: the import never reads them.
+    static let profile = """
+    First Name,Last Name,Address,Birth Date,Headline
+    Giulia,Esempio,Via Inventata 12 Torino,14 Mar 1987,Capo officina
+
+    """
+
     /// A job as one line, then a line for each of its details.
     static func describe(_ job: ImportedExperience) -> String {
         let parts = [job.role?.value, job.employer?.value, job.location?.value, job.period?.value.traceText]
@@ -34,7 +41,7 @@ struct LinkedInZipTests {
     @Test("An archive's stored Positions.csv becomes the draft's jobs, and the archive's other files are never read")
     func positionsFromTheArchive() throws {
         let archive = ZipWriter([
-            ZipWriter.Entry("Profile.csv", "First Name,Last Name\nGiulia,Esempio\n"),
+            ZipWriter.Entry("Profile.csv", Self.profile),
             ZipWriter.Entry("Positions.csv", Self.positions),
             ZipWriter.Entry("Connections.csv", "First Name,Last Name,Connected On\nMario,Prova,01 Jan 2020\n"),
             ZipWriter.Entry("Rich Media/photo.jpg", Data([0xFF, 0xD8, 0xFF, 0xE0])),
@@ -56,5 +63,10 @@ struct LinkedInZipTests {
         """)
         #expect(result.unplaced.isEmpty)
         #expect(result.ungrounded.isEmpty)
+        // Neither the address nor the birth date of the profile is in any text of the result
+        let everything = [result.document.text, String(describing: result)]
+        for value in ["Inventata", "Via", "14 Mar 1987", "1987", "Giulia"] {
+            #expect(everything.allSatisfy { !$0.contains(value) }, "\(value)")
+        }
     }
 }

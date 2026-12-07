@@ -50,7 +50,11 @@ struct ReleaseHygieneTests {
             Range(match.range(at: 1), in: project).map { String(project[$0]) }
         }
         do {
-            return try PackageManifests(packages: packages) { package in
+            return try PackageManifests(packages: packages, isFile: { path in
+                var isFolder: ObjCBool = false
+                return FileManager.default.fileExists(atPath: root.appendingPathComponent(path).path, isDirectory: &isFolder)
+                    && !isFolder.boolValue
+            }) { package in
                 try String(contentsOf: root.appendingPathComponent("\(package)/Package.swift"), encoding: .utf8)
             }
         } catch {
