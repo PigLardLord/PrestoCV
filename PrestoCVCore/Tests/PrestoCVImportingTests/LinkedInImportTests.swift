@@ -16,8 +16,16 @@ struct LinkedInDates: Sendable, CustomTestStringConvertible {
 struct LinkedInImportTests {
 
     static func read(_ positions: String, limits: CSVLimits = .standard) throws -> ImportResult {
-        try LinkedInArchive(["Positions.csv": Data(positions.utf8)], limits: limits).reading().result
+        try read(["Positions.csv": positions], limits: limits)
     }
+
+    /// The files of an archive by name, with their text.
+    static func read(_ files: [String: String], limits: CSVLimits = .standard) throws -> ImportResult {
+        try LinkedInArchive(files.mapValues { Data($0.utf8) }, limits: limits).reading().result
+    }
+
+    private static let profileHeader = "First Name,Last Name,Maiden Name,Address,Birth Date,Headline,Summary,Industry,Zip Code,Geo Location,Twitter Handles,Websites\n"
+    private static let educationHeader = "School Name,Start Date,End Date,Notes,Degree Name,Activities\n"
 
     private static let header = "Company Name,Title,Description,Location,Started On,Finished On\n"
 
@@ -128,6 +136,126 @@ struct LinkedInImportTests {
 
         #expect(result.cv.experience.map { $0.employer?.value } == ["Esempio"])
         #expect(!result.document.text.contains("Prova"))
+    }
+
+    // MARK: Profile.csv
+
+    @Test("Profile.csv gives the name, the headline as the title, the summary and the place, each quoting its cell")
+    func profile() throws {
+        let result = try Self.read(["Profile.csv": Self.profileHeader + """
+        Lucia,Esempio,,,,Infermiera di reparto,"Dieci anni in ospedale.
+        Turni di notte.",Sanità,,"Torino, Italia",,
+        """])
+
+        let person = result.cv.person
+        #expect(person.name?.value == "Lucia Esempio")
+        #expect(person.title?.value == "Infermiera di reparto")
+        #expect(person.summary?.value == "Dieci anni in ospedale. Turni di notte.")
+        #expect(person.location?.value == "Torino, Italia")
+        #expect(person.name?.check == nil)
+        #expect(person.title?.check == nil)
+        #expect(result.ungrounded.isEmpty)
+        #expect(result.unplaced.isEmpty)
+    }
+
+    @Test("An address, a birth date and the other columns of Profile.csv never reach the result")
+    func profileNeverReadsPrivateColumns() throws {
+        let result = try Self.read(["Profile.csv": Self.profileHeader
+            + "Lucia,Esempio,Rossi,Via Inventata 12,1 Jan 1980,Infermiera,,Sanità,10100,Torino,@lucia_inventata,https://esempio.invalid\n"])
+
+        let text = result.document.text
+        for never in ["Via Inventata", "1 Jan 1980", "10100", "Rossi", "Sanità", "@lucia_inventata", "esempio.invalid"] {
+            #expect(!text.contains(never))
+        }
+        #expect(result.unplaced.isEmpty)
+        #expect(result.cv.person.links.isEmpty)
+        #expect(result.cv.person.phone == nil && result.cv.person.email == nil)
+    }
+
+    @Test("Only the first row of Profile.csv is the person; a first name alone is the name")
+    func profileRows() throws {
+        let result = try Self.read(["Profile.csv": "First Name,Last Name\nLucia,\nMarco,Prova\n"])
+
+        #expect(result.cv.person.name?.value == "Lucia")
+        #expect(result.cv.person.name?.spans.count == 1)
+    }
+
+    // MARK: Education.csv
+
+    @Test("Each row of Education.csv is a study: school, degree, notes and the dates, an empty end being current")
+    func education() throws {
+        let result = try Self.read(["Education.csv": Self.educationHeader + """
+        Università Esempio,Sep 2012,2015,"Tesi sul turno di notte
+        Voto alto",Laurea in Infermieristica,Rappresentante
+        Liceo Prova,2008,,,,
+        """])
+
+        let studies = result.cv.education
+        #expect(studies.map { $0.school?.value } == ["Università Esempio", "Liceo Prova"])
+        #expect(studies.map { $0.degree?.value } == ["Laurea in Infermieristica", nil])
+        #expect(studies.map { $0.details.map(\.value) } == [["Tesi sul turno di notte", "Voto alto"], []])
+        #expect(studies.map { $0.period?.value.traceText } == ["2012-09 – 2015", "2008 – current"])
+        #expect(studies.map(\.check) == [nil, nil])
+        #expect(!result.document.text.contains("Rappresentante"))
+        #expect(result.ungrounded.isEmpty)
+        #expect(result.unplaced.isEmpty)
+    }
+
+    @Test("A date of Education.csv that is no period is text not imported, and the study is marked to check")
+    func educationDates() throws {
+        let result = try Self.read(["Education.csv": Self.educationHeader + "Scuola Esempio,2020,2018,,,\nScuola Prova,soon,,,,\n"])
+
+        #expect(result.cv.education.map(\.check) == [.periodUnreadable, .periodUnreadable])
+        #expect(result.cv.education.allSatisfy { $0.period == nil })
+        #expect(result.unplaced.map(\.text) == ["2020", "2018", "soon"])
+        #expect(result.unplaced.allSatisfy { $0.section == .education })
+    }
+
+    @Test("Without its School Name column, no row of Education.csv is placed: its cells are text not imported")
+    func educationMissingColumn() throws {
+        let result = try Self.read(["Education.csv": "Degree Name,Notes\nLaurea,Lode\n"])
+
+        #expect(result.cv.education.isEmpty)
+        #expect(result.unplaced.map(\.text) == ["Laurea", "Lode"])
+    }
+
+    // MARK: The files together
+
+    @Test("Each file is read when present and none is needed: the others of an archive still give their part")
+    func filesPresentOrMissing() throws {
+        let files = [
+            "Profile.csv": Self.profileHeader + "Lucia,Esempio,,,,Infermiera,,,,,,\n",
+            "Positions.csv": Self.header + "Ospedale Esempio,Infermiera,,,2019,\n",
+            "Education.csv": Self.educationHeader + "Liceo Prova,2008,2013,,,\n",
+        ]
+        for missing in [nil] + files.keys.map(Optional.some) {
+            let result = try Self.read(files.filter { $0.key != missing })
+            #expect((result.cv.person.name != nil) == (missing != "Profile.csv"))
+            #expect(result.cv.experience.isEmpty == (missing == "Positions.csv"))
+            #expect(result.cv.education.isEmpty == (missing == "Education.csv"))
+            #expect(result.ungrounded.isEmpty && result.unplaced.isEmpty)
+        }
+    }
+
+    @Test("A file the import does not read is ignored, whatever it holds")
+    func undocumentedFile() throws {
+        let files = ["Profile.csv": "First Name\nLucia\n", "Skills.csv": "Name\nNever read\n", "Address.csv": "Street\nNever\n"]
+        let result = try Self.read(files)
+
+        #expect(!result.document.text.contains("Never"))
+        #expect(result.cv.person.name?.value == "Lucia")
+    }
+
+    @Test("The lines bound counts the lines of all the files together")
+    func linesBoundAcrossFiles() throws {
+        let tight = CSVLimits(maximumBytes: 200, maximumRows: 10, maximumColumns: 4, maximumCellCharacters: 50, maximumLines: 4)
+        let files = [
+            "Profile.csv": "First Name,Last Name\nLucia,Esempio\n",
+            "Positions.csv": "Company Name,Title\nA,B\n",
+            "Education.csv": "School Name\nScuola\n",
+        ]
+        #expect(throws: Never.self) { try Self.read(files.filter { $0.key != "Education.csv" }, limits: tight) }
+        #expect(throws: LimitReached(.lines)) { try Self.read(files, limits: tight) }
     }
 
     // MARK: Outcomes
