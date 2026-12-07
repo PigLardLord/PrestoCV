@@ -49,9 +49,10 @@ struct ZipReaderTests {
 
     @Test("An entry more than one folder deep is ignored: it is never opened, and it does not refuse the archive")
     func entriesDeeperThanOneFolderAreIgnored() throws {
-        // Opened, each of these would refuse the archive: it is compressed, has a wrong CRC-32, or is a nested archive
+        // Opened, each of these would refuse the archive: it is in a method the reader does not read (Deflate64), has a
+        // wrong CRC-32, or is a nested archive
         var compressed = ZipWriter.Entry("Export/Deep/Positions.csv", "never read")
-        compressed.method = 8
+        compressed.method = 9
         var wrongCRC = ZipWriter.Entry("A/B/C/Positions.csv", "never read")
         wrongCRC.crc = 0
         let archive = ZipWriter([

@@ -10,12 +10,18 @@ public struct ZipLimits: Hashable, Sendable {
     public let maximumEntryBytes: Int
     /// The bytes of the wanted entries together, once read.
     public let maximumTotalBytes: Int
+    /// The bytes of one wanted entry once read, for each byte it takes in the archive: 200 to 1 for LinkedIn's archive.
+    public let maximumCompressionRatio: Int
 
-    public init(maximumArchiveBytes: Int, maximumEntries: Int, maximumEntryBytes: Int, maximumTotalBytes: Int) {
+    public init(
+        maximumArchiveBytes: Int, maximumEntries: Int, maximumEntryBytes: Int, maximumTotalBytes: Int,
+        maximumCompressionRatio: Int = 200
+    ) {
         self.maximumArchiveBytes = maximumArchiveBytes
         self.maximumEntries = maximumEntries
         self.maximumEntryBytes = maximumEntryBytes
         self.maximumTotalBytes = maximumTotalBytes
+        self.maximumCompressionRatio = maximumCompressionRatio
     }
 }
 
@@ -23,7 +29,7 @@ public struct ZipLimits: Hashable, Sendable {
 public enum ZipFailure: Error, Hashable, Sendable {
     /// The bound of `ZipLimits` that the archive is over.
     public enum Bound: Hashable, Sendable {
-        case archiveBytes, entries, entryBytes, totalBytes
+        case archiveBytes, entries, entryBytes, totalBytes, compressionRatio
     }
 
     case tooLarge(Bound)
@@ -37,7 +43,8 @@ public enum ZipFailure: Error, Hashable, Sendable {
     case duplicateName
     /// A wanted entry is encrypted.
     case encrypted
-    /// A wanted entry in a form this reader does not read: compressed, ZIP64, or an archive split across disks.
+    /// A wanted entry in a form this reader does not read: compressed in another method than deflate, ZIP64, or an
+    /// archive split across disks.
     case unsupported
     /// A wanted entry is a ZIP archive itself.
     case nestedArchive
@@ -45,7 +52,8 @@ public enum ZipFailure: Error, Hashable, Sendable {
 
 /// Reads the wanted entries of a ZIP archive in memory, within `ZipLimits` (#166). It takes the entries' sizes and
 /// places from the central directory and never trusts a local header's; it opens no other entry, follows no path and
-/// writes nothing. It reads stored entries, whose bytes are kept as they are. The rules are in this folder's README.
+/// writes nothing. It reads stored entries, whose bytes are kept as they are, and deflated ones, which `Inflater`
+/// inflates within their declared size. The rules are in this folder's README.
 public enum ZipReader {
 
     /// The wanted entries, by their wanted name. An entry is wanted when its name, ignoring case, is one of `names`, at
@@ -155,6 +163,9 @@ private struct CentralRecord {
     /// The bytes of the entry once read.
     var size: Int { Int(uncompressedSize) }
 
+    private static let stored: UInt16 = 0
+    private static let deflated: UInt16 = 8
+
     init(in directory: ByteWindow, at place: Int) throws(ZipFailure) {
         guard try directory.uint32(at: place) == Self.signature else { throw .damaged }
         flags = try directory.uint16(at: place + 8)
@@ -196,9 +207,12 @@ private struct CentralRecord {
         // Bit 0 is encryption, bit 6 strong encryption, and method 99 AES
         guard flags & 0x0041 == 0, method != 99 else { throw .encrypted }
         let isZip64 = [compressedSize, uncompressedSize, localHeaderOffset].contains(0xFFFF_FFFF)
-        guard !isZip64, diskStart == 0, method == 0 else { throw .unsupported }
-        guard compressedSize == uncompressedSize else { throw .damaged }
+        guard !isZip64, diskStart == 0, method == Self.stored || method == Self.deflated else { throw .unsupported }
+        guard method == Self.deflated || compressedSize == uncompressedSize else { throw .damaged }
         guard size <= limits.maximumEntryBytes else { throw .tooLarge(.entryBytes) }
+        // A ratio so large that the product passes Int's range bounds nothing
+        let most = Int(compressedSize).multipliedReportingOverflow(by: limits.maximumCompressionRatio)
+        guard most.overflow || size <= most.partialValue else { throw .tooLarge(.compressionRatio) }
     }
 
     /// Where the entry's bytes are, by its local header in the part of the archive before the central directory. The
@@ -217,13 +231,15 @@ private struct CentralRecord {
         let extraLength = try Int(archive.uint16(at: place + 28))
         guard try Array(archive.bytes(place + 30..<place + 30 + nameLength)) == name else { throw .damaged }
         let start = place + 30 + nameLength + extraLength
-        guard start + size <= limit else { throw .damaged }
-        return start..<start + size
+        guard start + Int(compressedSize) <= limit else { throw .damaged }
+        return start..<start + Int(compressedSize)
     }
 
-    /// The entry's bytes, once their place is checked.
+    /// The entry's bytes, once their place is checked: a deflated entry's inflated, then checked as a stored one's.
     func data(at place: Range<Int>, in archive: ByteWindow) throws(ZipFailure) -> Data {
-        let data = try archive.bytes(place)
+        let data = method == Self.deflated
+            ? try Inflater.inflate(archive.slice(place), size: size)
+            : try archive.bytes(place)
         guard !data.starts(with: [0x50, 0x4B, 0x03, 0x04]) else { throw .nestedArchive }
         guard CRC32.checksum(data) == crc else { throw .damaged }
         return data
@@ -266,8 +282,13 @@ struct ByteWindow {
 
     /// A copy of the bytes of a part, indexed from 0.
     func bytes(_ part: Range<Int>) throws(ZipFailure) -> Data {
+        Data(try slice(part))
+    }
+
+    /// The bytes of a part without a copy, indexed as in the archive's `Data`.
+    func slice(_ part: Range<Int>) throws(ZipFailure) -> Data {
         try check(part)
-        return Data(data[(data.startIndex + part.lowerBound)..<(data.startIndex + part.upperBound)])
+        return data[(data.startIndex + part.lowerBound)..<(data.startIndex + part.upperBound)]
     }
 
     private func littleEndian(at place: Int, bytes count: Int) throws(ZipFailure) -> UInt64 {
