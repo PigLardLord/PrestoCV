@@ -301,6 +301,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
+        app.copiesAtLaunch(text)
         app.launch()
         let start = app.buttons["start.import"]
         XCTAssertTrue(start.waitForExistence(timeout: 30), "The first run offers the import")
