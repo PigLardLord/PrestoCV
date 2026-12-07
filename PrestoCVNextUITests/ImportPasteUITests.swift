@@ -125,6 +125,24 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
     }
 
+    /// Import in the bar stays active and in reach with the keyboard up: the box has the focus, the keyboard shows, and
+    /// a tap on Import opens the draft in the editor.
+    @MainActor
+    func testImportWorksWithTheKeyboardUp() throws {
+        let app = try openImport(copying: cv)
+        app.pasteInImport(cv)
+        focusBox(in: app, "with the keyboard up")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "The keyboard is up")
+        XCTAssertTrue(app.importButton.isEnabled, "Import is active with the keyboard up")
+        XCTAssertTrue(app.importButton.canBeTapped(in: app), "Import is in reach with the keyboard up")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard is still up")
+        app.importButton.tap()
+
+        let name = app.textFields["editor.field.fullName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 30), "The draft opens in the editor")
+        XCTAssertEqual(name.value as? String, "Ada Lovelace")
+    }
+
     /// A text longer than a CV is the one problem a paste can bring: the alert says why, OK closes it, and the text
     /// stays in the box with the keyboard focus, ready for another try.
     @MainActor
