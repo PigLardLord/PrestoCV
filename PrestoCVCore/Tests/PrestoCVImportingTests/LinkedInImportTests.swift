@@ -178,6 +178,40 @@ struct LinkedInImportTests {
 
         #expect(result.cv.person.name?.value == "Lucia")
         #expect(result.cv.person.name?.spans.count == 1)
+        #expect(result.unplaced.map(\.text) == ["Marco", "Prova"])
+    }
+
+    @Test("A last name alone is the name")
+    func profileLastNameOnly() throws {
+        let result = try Self.read(["Profile.csv": "First Name,Last Name\n,Esempio\n"])
+
+        #expect(result.cv.person.name?.value == "Esempio")
+        #expect(result.unplaced.isEmpty)
+    }
+
+    @Test("A Profile.csv with a header and no row gives an empty person, and invents nothing")
+    func profileWithoutRow() throws {
+        let result = try Self.read(["Profile.csv": "First Name,Last Name\n", "Positions.csv": Self.header + "Esempio,Infermiera,,,,\n"])
+
+        #expect(result.cv.person.name == nil && result.cv.person.title == nil)
+        #expect(result.cv.person.summary == nil && result.cv.person.location == nil)
+        #expect(result.cv.experience.count == 1)
+        #expect(result.unplaced.isEmpty)
+    }
+
+    @Test("An archive whose only file is a Profile.csv without a row holds nothing to import")
+    func profileWithoutRowAlone() {
+        #expect(throws: ImportError.empty) {
+            try LinkedInArchive(["Profile.csv": Data("First Name,Last Name\n".utf8)], limits: .standard)
+        }
+    }
+
+    @Test("A column named twice in Profile.csv is read once, at its first place: the second is never read")
+    func profileColumnNamedTwice() throws {
+        let result = try Self.read(["Profile.csv": "First Name,Last Name,first name\nLucia,Esempio,Prova\n"])
+
+        #expect(result.cv.person.name?.value == "Lucia Esempio")
+        #expect(!result.document.text.contains("Prova"))
     }
 
     // MARK: Education.csv
@@ -209,6 +243,18 @@ struct LinkedInImportTests {
         #expect(result.cv.education.allSatisfy { $0.period == nil })
         #expect(result.unplaced.map(\.text) == ["2020", "2018", "soon"])
         #expect(result.unplaced.allSatisfy { $0.section == .education })
+    }
+
+    @Test("A study with a degree and dates but an empty school is kept, for the review list to flag; nothing is lost")
+    func studyWithoutSchool() throws {
+        let result = try Self.read(["Education.csv": Self.educationHeader + ",2012,2015,,Laurea in Infermieristica,\n"])
+
+        let study = try #require(result.cv.education.first)
+        #expect(result.cv.education.count == 1)
+        #expect(study.school == nil)
+        #expect(study.degree?.value == "Laurea in Infermieristica")
+        #expect(study.period?.value.traceText == "2012 – 2015")
+        #expect(result.unplaced.isEmpty)
     }
 
     @Test("Without its School Name column, no row of Education.csv is placed: its cells are text not imported")

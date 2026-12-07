@@ -10,8 +10,8 @@ when the two lists differ, or when the reader reads a column this page does not 
 - A column not listed here is never read: its cells are not in the draft, nor in the text not imported.
 - A file without one of its required columns places none of its rows: their cells become text not imported.
 - A cell past the last column of the header becomes text not imported.
-- A row of Positions.csv or Education.csv with a value in any column it reads is a position or a study, even with neither an employer nor a role: nothing is lost
-  silently, and the draft's review list flags the job.
+- A row of Positions.csv or Education.csv with a value in any column it reads is a position or a study, even with
+  neither an employer nor a role (or no school): nothing is lost silently, and the draft's review list flags it.
 - The headers are LinkedIn's as a public parser of real exports gives them. No real export's header lines have been
   checked yet; when one differs, this page and `LinkedInColumns` change together.
 
