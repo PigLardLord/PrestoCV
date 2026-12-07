@@ -68,4 +68,6 @@ public struct Rect: Hashable, Sendable, Codable {
 public enum SourceFormat: String, Hashable, Sendable, Codable {
     case pastedText
     case pdf
+    /// LinkedIn's data archive: a line for each line of a cell it reads (#166).
+    case linkedInArchive
 }

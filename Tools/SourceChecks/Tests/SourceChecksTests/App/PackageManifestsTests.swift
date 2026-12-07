@@ -391,6 +391,10 @@ struct PackageManifestsTests {
         (#"targets.append(.target(name: "A", path: "Sources/A", path: "Sources/B"))"#, #"A path: "Sources/B""#),
         (#"targets.append(.target(name: "A", "B"))"#, #"A "B""#),
         (#"targets.append(.target(name: "A", dependencies: [.target(name: "B", platforms: [.iOS])]))"#, #".target(name: "B", platforms: [.iOS])"#),
+        (#"targets.append(.target(name: "A", exclude: ["Debug.swift"]))"#, #"A exclude: ["Debug.swift"]"#),
+        (#"targets.append(.target(name: "A", exclude: ["Generated"]))"#, #"A exclude: ["Generated"]"#),
+        (#"targets.append(.target(name: "A", exclude: ["README.md", "Debug.swift"]))"#, #"A exclude: ["README.md", "Debug.swift"]"#),
+        (#"targets.append(.target(name: "A", exclude: pages))"#, #"A exclude: pages"#),
     ])
     func aLabelTheReaderDoesNotFollowIsReported(line: String, reported: String) {
         let manifests = read(["P": """
@@ -401,6 +405,20 @@ struct PackageManifestsTests {
 
         #expect(manifests.unreadable == ["P: \(reported)"])
         #expect(manifests.targets["P/A"] != nil)
+    }
+
+    @Test("A target that leaves out Markdown pages only is read with nothing reported: it leaves out no code")
+    func aTargetThatLeavesOutItsPagesIsRead() {
+        let manifests = read(["P": """
+            products.append(.library(name: "Lib", targets: ["A"]))
+            targets.append(.target(name: "A", dependencies: ["B"], exclude: ["README.md", "Reader/README.md"]))
+            targets.append(.target(name: "B", exclude: []))
+            """])
+
+        #expect(manifests.unreadable.isEmpty, "\(manifests.unreadable)")
+        #expect(manifests.targets["P/A"]?.targets == ["B"])
+        #expect(manifests.targets["P/A"]?.folder == "P/Sources/A")
+        #expect(manifests.targets["P/B"] != nil)
     }
 
     @Test("A package setting the reader does not follow is reported", arguments: [

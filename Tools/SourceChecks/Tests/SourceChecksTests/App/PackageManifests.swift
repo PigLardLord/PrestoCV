@@ -17,7 +17,8 @@
 ///   name, an optional type, `=` and a value; `name += value`; `name.append(value)`.
 /// - **Values:** a string; a list `[...]` (a trailing comma allowed); `.name`; `.name(arguments)`;
 ///   `Target.Dependency.name(arguments)`; `Package(arguments)`; a word.
-/// - **Declarations:** `.target` (name, dependencies, path, resources) and `.library` (name, type, targets) are read;
+/// - **Declarations:** `.target` (name, dependencies, path, resources, and exclude when it lists Markdown files only,
+///   which leaves out no code) and `.library` (name, type, targets) are read;
 ///   `.testTarget` is skipped, as it never ships; the labels of `.package` (path) and of `Package` (name, platforms,
 ///   products, dependencies, targets) are allowed. Any other member, label, or name that is not a literal is reported.
 ///
@@ -155,9 +156,12 @@ struct PackageManifests {
     /// `.target(name: "A", dependencies: [...], path: "Sources/Elsewhere")`; a target declared again (in the other
     /// branch of an `#if`) keeps the dependencies of both. Another label is reported, and the target is still read.
     private mutating func readTarget(_ node: Node, _ given: [Argument], in package: String, aliases: [String: [ProductReference]]) {
-        let (labelled, stray) = Self.byLabel(given, allowed: ["name", "dependencies", "path", "resources"])
+        let (labelled, stray) = Self.byLabel(given, allowed: ["name", "dependencies", "path", "resources", "exclude"])
         guard let name = labelled["name"].flatMap({ Self.name($0.node) }) else { return report(node.text, in: package) }
         for argument in stray { report("\(name) \(argument.text)", in: package) }
+        if let excluded = labelled["exclude"], !Self.leavesOutPagesOnly(excluded.node) {
+            report("\(name) \(excluded.text)", in: package)
+        }
         var folder = "\(package)/Sources/\(name)"
         if let path = labelled["path"] {
             guard case let .string(literal) = path.node.value else { return report(node.text, in: package) }
@@ -246,6 +250,16 @@ struct PackageManifests {
             found[alias] = earlier + products.filter { !earlier.contains($0) }
         }
         return found.filter { declared[$0.key] == read[$0.key] }
+    }
+
+    /// `exclude: ["README.md", "Reader/README.md"]`: a list of Markdown files, which leaves out no code. A Swift
+    /// file, a folder or a list that is not written out could leave out code the scan would still count as compiled.
+    private static func leavesOutPagesOnly(_ node: Node) -> Bool {
+        guard case let .list(elements) = node.value else { return false }
+        return elements.allSatisfy { element in
+            guard case let .string(path) = element.value else { return false }
+            return path.hasSuffix(".md")
+        }
     }
 
     /// A name written as a string literal (`"CVRendering"`, `"swift-syntax"`).

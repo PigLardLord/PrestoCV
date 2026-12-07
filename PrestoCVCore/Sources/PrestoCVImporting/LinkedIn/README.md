@@ -1,0 +1,34 @@
+# LinkedIn's data archive: what the import reads
+
+A member can ask LinkedIn for a copy of their data, and gets a ZIP archive of CSV files (#166). The import reads a few
+of those files into a draft. This page lists what it reads: each file, its columns and the field each column fills.
+`LinkedInColumns` is the same list in code, and the reader reads a column only through it. `LinkedInColumnsTests` fails
+when the two lists differ, or when the reader reads a column this page does not name.
+
+- A file not listed here is never read. A listed file the archive does not hold is no error.
+- A header names its column ignoring case and spaces: `Company Name`, `company name` and `CompanyName` are one column.
+- A column not listed here is never read: its cells are not in the draft, nor in the text not imported.
+- A file without one of its required columns places none of its rows: their cells become text not imported.
+- A cell past the last column of the header becomes text not imported.
+- The headers are LinkedIn's as a public parser of real exports gives them. No real export's header lines have been
+  checked yet; when one differs, this page and `LinkedInColumns` change together.
+
+The CSV rules: a UTF-8 byte order mark is skipped; a line ends at LF, CRLF or CR; a quoted cell may hold commas and
+line breaks, and a doubled quote in it is a quote; a blank row is skipped; a cell that looks like a formula stays text.
+A file that is not UTF-8, or whose quote never closes, is not read at all.
+
+## Positions.csv
+
+One row for each job, in the order of the file.
+
+| Column | Field | What it fills |
+|---|---|---|
+| Company Name | `employer` | The employer. Required. |
+| Title | `role` | The role. Required. |
+| Location | `location` | Where the job was. |
+| Description | `details` | The job's details: each line of the cell is one. |
+| Started On | `start` | The start of the period: a month and a year, such as `Mar 2021`, or a year alone. |
+| Finished On | `end` | The end of the period, in the same forms. Empty: the person still holds the job. |
+
+A date the reader does not know, a year outside 1900 to 2200, or an end before the start gives no period: the date
+cells become text not imported, and the job is marked to check.
