@@ -137,7 +137,7 @@ struct LegacyImportAtLaunchTests {
         #expect(firstRun.state == .returning)
     }
 
-    @Test("The report lists the CV that lost a detail, and Confirm removes its old copy")
+    @Test("The report lists the CV that lost a detail, and its removal, once confirmed, removes its old copy")
     func theReportConfirms() async throws {
         let paths = CompositionTests.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
@@ -150,13 +150,14 @@ struct LegacyImportAtLaunchTests {
         await report.load()
         #expect(report.leftOut.map(\.details) == [[.look]] && report.toCheck.isEmpty)
         #expect(report.state == .review && report.notice == nil)
-        await report.confirm()
+        report.askToRemove()
+        await report.confirmRemoval()?.value
 
         #expect(report.state == .removed)
         #expect(try Self.files(folder).isEmpty)
     }
 
-    @Test("A CV whose period is no clear range is listed to check, with nothing lost, and Confirm removes its old copy")
+    @Test("A CV whose period is no clear range is listed to check, with nothing lost, and its old copy can be removed")
     func theReportListsAPeriodToCheck() async throws {
         let paths = CompositionTests.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
@@ -168,7 +169,8 @@ struct LegacyImportAtLaunchTests {
         await report.load()
         #expect(report.leftOut.isEmpty && report.toCheck.map(\.details) == [[.period]])
         #expect(report.state == .review)
-        await report.confirm()
+        report.askToRemove()
+        await report.confirmRemoval()?.value
 
         #expect(report.state == .removed)
         #expect(try Self.files(folder).isEmpty)

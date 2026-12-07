@@ -4,8 +4,9 @@ internal import PrestoCVDomain
 import PrestoCVWorkflowPorts
 
 /// What the launch's import of the released app's CVs left out: the sheet with the details each CV lost, and the notice of
-/// the CVs it did not import. Confirm removes the old copies; Not now keeps them, and the sheet returns at the next launch
-/// unless the person asked not to be reminded. The causes are the application's (R6); this presents them.
+/// the CVs it did not import. The removal of the old copies asks first, and goes only once the person confirms; Cancel and
+/// Not now keep them, and the sheet returns at the next launch unless the person asked not to be reminded. The causes are
+/// the application's (R6); this presents them.
 @MainActor
 @Observable
 public final class LegacyImportReportViewModel {
@@ -22,7 +23,9 @@ public final class LegacyImportReportViewModel {
     /// The old CVs the import did not bring in, by cause.
     public private(set) var notImported: [NotImportedCount] = []
     public private(set) var notice: LegacyImportNotice?
-    /// "Don't remind me again". It counts only when the person closes the report without confirming: the old copies then
+    /// The question before the old copies are removed shows: they go only once the person confirms.
+    public private(set) var asksToRemove = false
+    /// "Don't remind me again". It counts only when the person closes the report without removing them: the old copies then
     /// stay on the device and the report does not show again.
     public var remindsNoMore = false
 
@@ -90,16 +93,31 @@ public final class LegacyImportReportViewModel {
         incomplete.contains(reference)
     }
 
-    /// Removes the old copies of the CVs the sheet shows, whatever the check says; a CV the sheet does not show keeps its old
-    /// copy. The CVs whose old copy stays keep their mark. A second call while they are removed does nothing. When the
-    /// report was dismissed for the launch while they were removed, the copies kept do not show it again: it closes.
-    public func confirm() async {
+    /// The person asked to remove the old copies: the question shows, and nothing goes before they confirm. Only from the
+    /// review: nothing is asked while the old copies are removed, nor after.
+    public func askToRemove() {
         guard state == .review else { return }
+        asksToRemove = true
+    }
+
+    /// The person kept the old copies at the question, or it closed without an answer: the sheet stays on the report.
+    public func cancelRemoval() {
+        asksToRemove = false
+    }
+
+    /// The person confirmed at the question: removes the old copies of the CVs the sheet shows, whatever the check says; a
+    /// CV the sheet does not show keeps its old copy. The CVs whose old copy stays keep their mark. Called at the tap: the
+    /// question is answered and the removal starts at once, so the dialog that reports itself closed after its button
+    /// (`cancelRemoval()`) takes nothing back; the returned task ends with the removal. Without the question, or while the
+    /// old copies are removed, it removes nothing and returns nil. When the report was dismissed for the launch while they
+    /// were removed, the copies kept do not show it again: it closes.
+    @discardableResult
+    public func confirmRemoval() -> Task<Void, Never>? {
+        guard state == .review, asksToRemove else { return nil }
+        asksToRemove = false
         state = .removing
         let shown = Set((leftOut + toCheck).map(\.id.id))
-        let kept = await reviewing.removeOldCopies(of: shown)
-        incomplete = incomplete.filter { !shown.contains($0.id) || kept.contains($0.id) }
-        state = kept.isEmpty ? .removed : dismissedForTheLaunch ? .hidden : .keptSome(kept.count)
+        return Task { await removeOldCopies(of: shown) }
     }
 
     /// Not now, Done, or the sheet pulled down. From the review it keeps the choice not to be reminded, when made. Nothing
@@ -108,6 +126,7 @@ public final class LegacyImportReportViewModel {
         switch state {
         case .review:
             state = .hidden
+            asksToRemove = false
             if remindsNoMore { storingChoice = Task { await stopReminding() } }
         case .keptSome:
             state = .hidden
@@ -135,6 +154,12 @@ public final class LegacyImportReportViewModel {
             guard let named = details[cv.id], !named.isEmpty else { return nil }
             return LegacyReportRow(id: CVReference(id: cv.id), label: labels[cv.id] ?? untitled, details: LegacyDetail.ordered(named))
         }
+    }
+
+    private func removeOldCopies(of shown: Set<CVID>) async {
+        let kept = await reviewing.removeOldCopies(of: shown)
+        incomplete = incomplete.filter { !shown.contains($0.id) || kept.contains($0.id) }
+        state = kept.isEmpty ? .removed : dismissedForTheLaunch ? .hidden : .keptSome(kept.count)
     }
 
     private func stopReminding() async {
