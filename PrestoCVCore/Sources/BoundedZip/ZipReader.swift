@@ -6,9 +6,9 @@ public struct ZipLimits: Hashable, Sendable {
     public let maximumArchiveBytes: Int
     /// Entries in the central directory, wanted or not.
     public let maximumEntries: Int
-    /// The bytes of one wanted entry, once read.
+    /// The bytes of one wanted entry: its inflated size, and its compressed size if it is deflated, each by itself.
     public let maximumEntryBytes: Int
-    /// The bytes of the wanted entries together, once read.
+    /// The bytes of the wanted entries together, each counted at the larger of its compressed and inflated sizes.
     public let maximumTotalBytes: Int
     /// The bytes of one wanted entry once read, for each byte it takes in the archive: 200 to 1 for LinkedIn's archive.
     public let maximumCompressionRatio: Int
@@ -81,7 +81,7 @@ public enum ZipReader {
             guard let name = record.wantedName(in: wanted) else { continue }
             guard foundNames.insert(name).inserted else { throw .duplicateName }
             try record.checkReadable(limits: limits)
-            total += record.size
+            total += record.workBytes
             guard total <= limits.maximumTotalBytes else { throw .tooLarge(.totalBytes) }
             found.append((name, record))
         }
@@ -163,19 +163,10 @@ struct CentralRecord {
     /// The bytes of the entry once read.
     var size: Int { Int(uncompressedSize) }
 
-    /// The bytes a DEFLATE stream holds beyond the size's eighth more: the header of the largest dynamic block (3 +
-    /// 5 + 5 + 4 bits, 19 code length lengths of 3 bits and 286 + 30 code lengths of at most 7 bits: 2,286 bits, 286
-    /// bytes), a stored block's 5-byte header, and the rest of a last block, up to 320.
-    static let deflatedSlack = 320
-
-    /// The most bytes a real DEFLATE writer makes of `size` bytes: a literal costs 9 bits at most (the fixed code's
-    /// longest), one eighth more than its byte, and a block's header the slack. Without overflow: the size is the
-    /// archive's.
-    static func mostDeflatedBytes(forSize size: Int) -> Int {
-        let more = size.addingReportingOverflow(size / 8)
-        let most = more.partialValue.addingReportingOverflow(deflatedSlack)
-        return more.overflow || most.overflow ? .max : most.partialValue
-    }
+    /// The bytes the entry's work is bounded by: the larger of its compressed and its inflated size. Every compressed
+    /// byte is read, and every inflated one written, so the work follows this number; it counts against the entry's
+    /// bound and the total.
+    var workBytes: Int { max(Int(compressedSize), size) }
 
     private static let stored: UInt16 = 0
     private static let deflated: UInt16 = 8
@@ -223,15 +214,12 @@ struct CentralRecord {
         let isZip64 = [compressedSize, uncompressedSize, localHeaderOffset].contains(0xFFFF_FFFF)
         guard !isZip64, diskStart == 0, method == Self.stored || method == Self.deflated else { throw .unsupported }
         guard method == Self.deflated || compressedSize == uncompressedSize else { throw .damaged }
-        guard size <= limits.maximumEntryBytes else { throw .tooLarge(.entryBytes) }
+        // A deflated entry's compressed bytes count against the same bound as its inflated ones: a stream far longer
+        // than its size can only be made of blocks that hold nothing, and the work of inflating it follows its length
+        guard workBytes <= limits.maximumEntryBytes else { throw .tooLarge(.entryBytes) }
         // A ratio so large that the product passes Int's range bounds nothing
         let most = Int(compressedSize).multipliedReportingOverflow(by: limits.maximumCompressionRatio)
         guard most.overflow || size <= most.partialValue else { throw .tooLarge(.compressionRatio) }
-        // The ratio bounds the size by the compressed bytes, not the compressed bytes by the size: a stream far longer
-        // than its size can only be made of blocks that hold nothing, each rebuilding its tables when inflated. A real
-        // writer never makes one (a sync or partial flush adds a few bytes, not a long run), so it is damaged, and it
-        // is refused before any of it is inflated.
-        guard method == Self.stored || Int(compressedSize) <= Self.mostDeflatedBytes(forSize: size) else { throw .damaged }
     }
 
     /// Where the entry's bytes are, by its local header in the part of the archive before the central directory. The

@@ -144,14 +144,52 @@ struct DeflatedArchiveTests {
         return writer.data
     }
 
-    @Test("A deflated entry that declares nothing and holds well-formed empty blocks is refused before it is inflated")
-    func emptyBlocksAreRefused() {
-        let stream = Self.emptyDynamicBlocks(200)
-        let entry = ZipWriter.Entry("Positions.csv", deflated: stream, of: Data())
+    /// Limits small enough to cross with a few hundred bytes: 1,000 for an entry, 1,500 for all.
+    static let smallLimits = ZipLimits(
+        maximumArchiveBytes: 100_000, maximumEntries: 10, maximumEntryBytes: 1_000, maximumTotalBytes: 1_500
+    )
 
-        #expect(stream.count > CentralRecord.mostDeflatedBytes(forSize: 0))
+    @Test("A deflated entry whose compressed size is over the entry's bound is refused before it is inflated, whatever its declared size")
+    func compressedSizeOverTheEntryBound() {
+        let stream = Self.emptyDynamicBlocks(200)
+        var declared = ZipWriter.Entry("Positions.csv", deflated: stream, of: Data())
+        declared.uncompressedSize = 10
+        let atBound = Self.emptyDynamicBlocks(40)
+
+        #expect(stream.count > Self.smallLimits.maximumEntryBytes)
+        #expect(atBound.count <= Self.smallLimits.maximumEntryBytes)
+        // The stream is well formed: the inflater alone takes it, so it is the bound that refuses it, not the stream
         #expect(throws: Never.self) { try Inflater.inflate(stream, size: 0) }
-        #expect(throws: ZipFailure.damaged) { try Self.read([entry]) }
+        #expect(throws: ZipFailure.tooLarge(.entryBytes)) { try Self.read([declared], limits: Self.smallLimits) }
+        #expect(throws: ZipFailure.tooLarge(.entryBytes)) {
+            try Self.read([ZipWriter.Entry("Positions.csv", deflated: stream, of: Data())], limits: Self.smallLimits)
+        }
+        // At the bound, the entry reaches its bytes: it declares 0 and the stream is the one of nothing
+        #expect(throws: Never.self) {
+            try Self.read([ZipWriter.Entry("Positions.csv", deflated: atBound, of: Data())], limits: Self.smallLimits)
+        }
+    }
+
+    @Test("The total counts each wanted entry at the larger of its compressed and inflated sizes, before any is inflated")
+    func compressedSizeAgainstTheTotal() {
+        let empty = Self.emptyDynamicBlocks(70)
+        let text = Data(repeating: 0x41, count: 600)
+        var stored = DeflateWriter()
+        stored.stored(Array(text), final: true)
+        let entries = [
+            // Compressed bytes the larger: about 800 against 0
+            ZipWriter.Entry("Positions.csv", deflated: empty, of: Data()),
+            // Inflated bytes the larger: 600 against 605
+            ZipWriter.Entry("Skills.csv", deflated: stored.data, of: text),
+            ZipWriter.Entry("Education.csv", deflated: empty, of: Data()),
+        ]
+        let two = Array(entries[0...1])
+
+        #expect(empty.count > 750 && empty.count < 900, "\(empty.count)")
+        #expect(throws: Never.self) { try Self.read(two, limits: Self.smallLimits) }
+        #expect(throws: ZipFailure.tooLarge(.totalBytes)) { try Self.read(entries, limits: Self.smallLimits) }
+        // Were compressed bytes not counted, the three would total 600 and be read
+        #expect(throws: Never.self) { try Inflater.inflate(empty, size: 0) }
     }
 
     @Test("A real writer's empty blocks, a sync flush's and a partial flush's, still read")
@@ -166,37 +204,15 @@ struct DeflatedArchiveTests {
             == ["Positions.csv": Data("AB".utf8)])
     }
 
-    @Test("The most compressed bytes of a size: an eighth more than the size, and the slack of a dynamic block's header")
-    func mostCompressedBytes() {
-        // 3 + 5 + 5 + 4 bits, 19 code length lengths of 3 bits, and 286 + 30 code lengths of at most 7 bits
-        let headerBits = 3 + 5 + 5 + 4 + 19 * 3 + (286 + 30) * 7
-        #expect(headerBits == 2_286)
-        #expect(CentralRecord.deflatedSlack >= (headerBits + 7) / 8 + 5)
-        #expect(CentralRecord.mostDeflatedBytes(forSize: 0) == CentralRecord.deflatedSlack)
-        #expect(CentralRecord.mostDeflatedBytes(forSize: 800) == 800 + 100 + CentralRecord.deflatedSlack)
-        #expect(CentralRecord.mostDeflatedBytes(forSize: .max) == .max)
-    }
+    @Test("A writer that flushes after every line makes a stream several times its content, and it reads byte for byte", arguments: [
+        (ForeignDeflatedArchives.syncFlushed, "Z_SYNC_FLUSH"), (ForeignDeflatedArchives.fullFlushed, "Z_FULL_FLUSH"),
+    ])
+    func flushedAfterEveryLine(_ fixture: ([String], String)) throws {
+        let stream = try #require(Data(base64Encoded: fixture.0.joined()))
+        let text = Data(ForeignDeflatedArchives.flushedText.utf8)
 
-    @Test("A compressed size exactly at the most is read, and one over it is refused before the stream is read")
-    func compressedSizeBoundary() throws {
-        let size = 800, most = CentralRecord.mostDeflatedBytes(forSize: size)
-        // Empty stored blocks of 5 bytes pad a valid stream of the whole text up to the bound
-        let padding = (most - (size + 5)) / 5
-        #expect(size + 5 + padding * 5 == most)
-        var writer = DeflateWriter()
-        for _ in 0..<padding { writer.stored([], final: false) }
-        writer.stored(Array(repeating: 0x41, count: size), final: true)
-        let text = Data(repeating: 0x41, count: size)
-        let atBound = ZipWriter.Entry("Positions.csv", deflated: writer.data, of: text)
-        // One byte over: a byte of nothing after the stream, which the inflater would refuse as damage too: the
-        // failure is the same, so the boundary itself is held by `mostDeflatedBytes` above and the first line here
-        var over = atBound
-        over.data = writer.data + [0]
-        over.compressedSize = UInt32(most + 1)
-
-        #expect(writer.data.count == most)
-        #expect(try Self.read([atBound], limits: Self.limits(ratio: 1_000)) == ["Positions.csv": text])
-        #expect(throws: ZipFailure.damaged) { try Self.read([over], limits: Self.limits(ratio: 1_000)) }
+        #expect(text.count == 205 && stream.count == 813, "\(fixture.1)")
+        #expect(try Self.read([ZipWriter.Entry("Positions.csv", deflated: stream, of: text)]) == ["Positions.csv": text])
     }
 
     // MARK: The ratio
@@ -316,5 +332,39 @@ enum ForeignDeflatedArchives {
         "TUwBAFBLBwhEr9w1CgAAAAgAAABQSwECHgMUAAgACAAAUIddOAWU5iAAAAAgAAAAFAAAAAAAAAABAAAAtIEAAAAARXhwb3J0L1Bv",
         "c2l0aW9ucy5jc3ZQSwECHgMUAAgACAAAUIddRK/cNQoAAAAIAAAAEAAAAAAAAAABAAAAtIFiAAAARXhwb3J0L05vdGVzLnR4dFBL",
         "BQYAAAAAAgACAIAAAACqAAAAAAA=",
+    ]
+}
+
+/// Two raw DEFLATE streams of one text, `Name` and 100 lines of `A`, 205 bytes, that zlib 1.3.1 (Python 3.14's `zlib`)
+/// wrote with a flush after each line: 813 bytes, four times the text. Python's `zipfile` reads an archive of either, and
+/// its `testzip()` passes. The command (`FLUSH` is `zlib.Z_SYNC_FLUSH` or `zlib.Z_FULL_FLUSH`):
+/// `python3 -I -c "import zlib,base64; c=zlib.compressobj(6, zlib.DEFLATED, -15); o=c.compress(b'Name\n')+c.flush(FLUSH); o+=b''.join(c.compress(b'A\n')+c.flush(FLUSH) for _ in range(100)); print(base64.b64encode(o+c.flush(zlib.Z_FINISH)).decode())"`
+extension ForeignDeflatedArchives {
+    static let flushedText = "Name\n" + String(repeating: "A\n", count: 100)
+    static let syncFlushed = [
+        "8kvMTeUCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA",
+        "//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD/",
+        "/3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//",
+        "cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y",
+        "5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3Lk",
+        "AgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQC",
+        "AAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIA",
+        "AAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAA",
+        "AP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA",
+        "//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD/",
+        "/wMA",
+    ]
+    static let fullFlushed = [
+        "8kvMTeUCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA",
+        "//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD/",
+        "/3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//",
+        "cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y",
+        "5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3Lk",
+        "AgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQC",
+        "AAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIA",
+        "AAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAA",
+        "AP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA",
+        "//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD//3LkAgAAAP//cuQCAAAA//9y5AIAAAD/",
+        "/wMA",
     ]
 }

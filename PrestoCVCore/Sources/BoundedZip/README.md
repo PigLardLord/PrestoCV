@@ -44,16 +44,16 @@ code a bit at a time, as zlib's reference decoder `puff` does. It reads the arch
   is twice the entry's declared size. That size has passed the entry's bound, the total and the ratio before the
   stream is read, so no stream allocates past the limits.
 - **Bounded work.** Every code reads one bit at least and every copy writes the output, so the work follows the
-  entry's compressed bytes and its declared size. The compressed bytes are bounded by the size too: a deflated entry
-  whose compressed size is over its declared size plus an eighth plus 320 bytes is refused as `damaged` before any of
-  it is inflated. A literal costs 9 bits at most (the fixed code's longest), one eighth more than its byte, and 320
-  bytes cover the largest dynamic block header (3 + 5 + 5 + 4 bits, 19 code length lengths of 3 bits and 286 + 30
-  code lengths of at most 7 bits: 2,286 bits, 286 bytes), a stored block's 5-byte header and the end of the last
-  block. Without it a stream of empty blocks (non-final dynamic blocks of 11 bytes that code nothing, each
-  rebuilding its tables) would be ratio-checked against a declared size of 0 and cost about 70 ns per compressed byte,
-  7 s of one core for 100 MB. Empty blocks are not refused as such: a sync flush writes an empty stored block and a
-  partial flush an empty fixed one, so real archives hold them. At the bound, the worst stream (5 MB declared, filled
-  to 5.57 MB with empty dynamic blocks) inflates in 0.41 s in a release build on Linux (x86-64).
+  entry's compressed bytes and its declared size, and the reader bounds both by the same limits: a deflated entry's
+  compressed size counts against `maximumEntryBytes`, and the total counts each wanted entry at the larger of its two
+  sizes, all before any of it is inflated (see the bounds below). Without it a stream of empty blocks (non-final
+  dynamic blocks of 11 or 12 bytes that code nothing, each rebuilding its tables) would be ratio-checked against a
+  declared size of 0 and cost about 70 ns per compressed byte, 7 s of one core for 100 MB. Empty blocks are not refused
+  as such, nor is a stream longer than its content: a sync flush writes an empty stored block and a partial flush an
+  empty fixed one, and a writer that flushes after every line makes a stream several times its text, so real archives
+  hold both. Measured in a release build on Linux (x86-64), the worst stream the limits of LinkedIn's archive let in
+  (empty dynamic blocks, declared size 0) inflates in 0.35 s at 4.8 MB, the most one entry may hold of the 5 MB bound,
+  and in 0.67 s at 9.6 MB, the most all the entries together may hold of the 10 MB bound.
 - **The whole stream, exactly.** The last block must fill the declared size, and no byte may follow it: a stream that
   ends early, falls short of its size or has bytes after its end is damaged.
 - **Never a trap.** A stream that breaks the format is `damaged`: a block of type 3; a stored block whose length's
@@ -71,8 +71,8 @@ code a bit at a time, as zlib's reference decoder `puff` does. It reads the arch
 |---|---|---|
 | `maximumArchiveBytes` | before anything is read | `tooLarge(.archiveBytes)` |
 | `maximumEntries` | from the end record, before the central directory is read | `tooLarge(.entries)` |
-| `maximumEntryBytes` | for each wanted entry, before its bytes are read | `tooLarge(.entryBytes)` |
-| `maximumTotalBytes` | for the wanted entries together, before any of their bytes is read | `tooLarge(.totalBytes)` |
+| `maximumEntryBytes` | for each wanted entry, its declared size and its compressed size (a stored entry's is the same), before its bytes are read | `tooLarge(.entryBytes)` |
+| `maximumTotalBytes` | for the wanted entries together, each counted at the larger of its declared and its compressed size, before any of their bytes is read | `tooLarge(.totalBytes)` |
 | `maximumCompressionRatio` | for each wanted entry: its declared size against its compressed bytes (200 to 1 unless the caller gives another; a stored entry is at 1 to 1) | `tooLarge(.compressionRatio)` |
 
 ## What it refuses
@@ -82,7 +82,7 @@ ends the reading.
 
 | Failure | When |
 |---|---|
-| `damaged` | No end record in the last 65,557 bytes; a central directory outside the archive, or whose records do not fill it exactly; a local header without its signature, or that names the entry or its method otherwise, or whose CRC-32 or sizes differ from the central record's (bit 3 not set); two local headers at one place; bytes that run into the next entry or past the central directory; a stored entry whose two sizes differ; a deflated entry whose compressed size is over what a real writer makes of its declared size (the inflater above), whose stream breaks the format or inflates to another size than it declares (the inflater above); a CRC-32 that does not match. A cut archive is damaged. |
+| `damaged` | No end record in the last 65,557 bytes; a central directory outside the archive, or whose records do not fill it exactly; a local header without its signature, or that names the entry or its method otherwise, or whose CRC-32 or sizes differ from the central record's (bit 3 not set); two local headers at one place; bytes that run into the next entry or past the central directory; a stored entry whose two sizes differ; a deflated entry whose stream breaks the format or inflates to another size than it declares (the inflater above); a CRC-32 that does not match. A cut archive is damaged. |
 | `unsafeName` | Any entry, wanted or not, whose name has a `..` part, a leading `/`, a backslash or a control character. |
 | `duplicateName` | Two entries with the same wanted name, whatever their folder or case. |
 | `encrypted` | A wanted entry with an encryption flag (bit 0 or bit 6) or the AES method (99). |
