@@ -144,8 +144,8 @@ struct LegacyImportReportTests {
         #expect(report.state == .hidden && report.isIncomplete(world.reference(ada)))
     }
 
-    @Test("Confirm removes only the old copies of the CVs the sheet shows: one missing from the list keeps its copy")
-    func confirmNamesTheShown() async throws {
+    @Test("the removal takes only the old copies of the CVs the sheet shows: one missing from the list keeps its copy")
+    func removalNamesTheShown() async throws {
         let ada = try await world.stored(title: "Ada")
         let linus = try await world.stored(title: "Linus")
         let unlisted = world.editing.ids.next()
@@ -154,11 +154,67 @@ struct LegacyImportReportTests {
         await report.load()
         #expect(report.leftOut.map(\.id) == [world.reference(ada)] && report.toCheck.map(\.id) == [world.reference(linus)])
 
-        await report.confirm()
+        report.askToRemove()
+        await report.confirmRemoval()?.value
 
         #expect(reviewing.removals.withLock { $0 } == [[ada.id, linus.id]])
         #expect(report.state == .removed && !report.isIncomplete(world.reference(ada)))
         #expect(report.isIncomplete(CVReference(id: unlisted)))
+    }
+
+    @Test("removing the old copies asks first: nothing goes before the person confirms, and Cancel keeps them")
+    func removalAsksFirst() async throws {
+        let ada = try await world.stored(title: "Ada")
+        let reviewing = ReviewingFake(drops: [ada.id: [.look]])
+        let report = report(reviewing)
+        await report.load()
+        #expect(!report.asksToRemove)
+        #expect(report.confirmRemoval() == nil, "no answer without the question")
+
+        report.askToRemove()
+        #expect(report.asksToRemove && report.state == .review)
+        report.cancelRemoval()
+        #expect(!report.asksToRemove && report.state == .review && report.isPresented)
+        #expect(report.confirmRemoval() == nil, "Cancel answered the question")
+        #expect(reviewing.removals.withLock { $0 }.isEmpty && report.isIncomplete(world.reference(ada)))
+
+        report.askToRemove()
+        await report.confirmRemoval()?.value
+        #expect(!report.asksToRemove && report.state == .removed)
+        #expect(reviewing.removals.withLock { $0 } == [[ada.id]] && !report.isIncomplete(world.reference(ada)))
+    }
+
+    @Test("the question closing after its answer takes nothing back: the removal has started")
+    func closingAfterTheAnswer() async throws {
+        let ada = try await world.stored(title: "Ada")
+        let reviewing = ReviewingFake(drops: [ada.id: [.look]])
+        let report = report(reviewing)
+        await report.load()
+        report.askToRemove()
+
+        // A confirmation dialog reports itself closed after the action of its button, as when it is closed without one
+        let removal = report.confirmRemoval()
+        #expect(report.state == .removing && !report.asksToRemove)
+        report.cancelRemoval()
+        await removal?.value
+
+        #expect(report.state == .removed)
+        #expect(reviewing.removals.withLock { $0 } == [[ada.id]])
+    }
+
+    @Test("the question goes with the sheet: a report closed while it asks removes nothing, and asks nothing later")
+    func closedWhileAsking() async throws {
+        let ada = try await world.stored(title: "Ada")
+        let reviewing = ReviewingFake(drops: [ada.id: [.look]])
+        let report = report(reviewing)
+        await report.load()
+        report.askToRemove()
+
+        report.dismissForTheLaunch()
+
+        #expect(report.state == .hidden && !report.asksToRemove)
+        #expect(report.confirmRemoval() == nil)
+        #expect(reviewing.removals.withLock { $0 }.isEmpty && report.isIncomplete(world.reference(ada)))
     }
 
     @Test("the CVs not imported are counted by cause, and their notice stays until hidden")
@@ -183,8 +239,8 @@ struct LegacyImportReportTests {
         #expect(report.state == .hidden && report.notImported.isEmpty)
     }
 
-    @Test("Confirm removes the old copies once, whatever the check says, and closes the sheet when none stay")
-    func confirm() async throws {
+    @Test("once confirmed, the old copies go once, whatever the check says, and the sheet closes when none stay")
+    func removal() async throws {
         let ada = try await world.stored(title: "Ada")
         let reviewing = ReviewingFake(drops: [ada.id: [.look]])
         let reminder = ReminderFake()
@@ -193,15 +249,17 @@ struct LegacyImportReportTests {
         report.remindsNoMore = true
         await reviewing.gate.close()
 
-        let first = Task { await report.confirm() }
+        report.askToRemove()
+        let first = report.confirmRemoval()
         await waitUntil("the removal to start") { await reviewing.gate.waiting == 1 }
         #expect(report.state == .removing && report.isBusy && report.isPresented)
-        let second = Task { await report.confirm() }
+        report.askToRemove()
+        #expect(!report.asksToRemove, "nothing to ask while the old copies are removed")
+        #expect(report.confirmRemoval() == nil, "a second answer removes nothing more")
         report.close()
         #expect(report.state == .removing)
         await reviewing.gate.open()
-        await first.value
-        await second.value
+        await first?.value
 
         #expect(report.state == .removed && !report.isPresented)
         #expect(reviewing.removals.withLock { $0 } == [[ada.id]])
@@ -218,7 +276,8 @@ struct LegacyImportReportTests {
         ))
         await report.load()
 
-        await report.confirm()
+        report.askToRemove()
+        await report.confirmRemoval()?.value
         #expect(report.state == .keptSome(2) && report.isPresented)
         #expect(report.isIncomplete(world.reference(ada)))
         #expect(!report.isIncomplete(world.reference(grace)) && !report.isIncomplete(world.reference(linus)))

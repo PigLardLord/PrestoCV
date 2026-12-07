@@ -2,22 +2,19 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// What the import of the released app's CVs left out, in a sheet over the list: the CVs that lost details, those that
-/// keep details for the person to check, the CVs not imported by cause, and Confirm, which removes the old copies. Not now
-/// keeps them; with "Don't remind me again" the sheet does not come back. The view model decides what shows and when; this
-/// view picks the words. At the accessibility sizes Confirm is the last item of the scroll, so it never fills the screen.
+/// keep details for the person to check, the CVs not imported by cause, and Remove the old copies, which asks first and
+/// removes them once the person confirms. Not now keeps them; with "Don't remind me again" the sheet does not come back.
+/// The view model decides what shows and when; this view picks the words. At the accessibility sizes the button is the
+/// last item of the scroll, so it never fills the screen.
 struct LegacyImportReportView: View {
     @Bindable var report: LegacyImportReportViewModel
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.locale) private var locale
-    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.large) {
-                    ScreenTitle("legacyImport.title")
-                        .frame(maxWidth: .infinity)
-                        .accessibilityFocused($titleFocused)
                     leftOut
                     toCheck
                     notImported
@@ -30,6 +27,8 @@ struct LegacyImportReportView: View {
                 .readableWidth()
             }
             .scrollBounceBehavior(.basedOnSize)
+            .navigationTitle(Text("legacyImport.title"))
+            .inlineNavigationTitle()
             .safeAreaInset(edge: .bottom) {
                 if !textSize.isAccessibilitySize {
                     actions
@@ -47,8 +46,6 @@ struct LegacyImportReportView: View {
         .accessibilityIdentifier("legacyImport.sheet")
         .interactiveDismissDisabled(report.isBusy)
         .presentationSizing(.form)
-        // The sheet opens over the list at launch: VoiceOver starts from its heading
-        .task { titleFocused = true }
     }
 
     // MARK: Groups
@@ -149,9 +146,7 @@ struct LegacyImportReportView: View {
     private var actions: some View {
         switch report.state {
         case .review:
-            PrimaryButton("legacyImport.confirm") { Task { await report.confirm() } }
-                .accessibilityHint(Text("legacyImport.confirm.hint"))
-                .accessibilityIdentifier("legacyImport.confirm")
+            remove
         case .removing:
             HStack(spacing: Spacing.small) {
                 ProgressView()
@@ -172,6 +167,40 @@ struct LegacyImportReportView: View {
         }
     }
 
+    /// Removes the released app's copies of the CVs for good: red, never the filled main action, and with no icon of a bin,
+    /// since the CVs stay in the app. It asks first, in a question that comes from the button: on an iPhone and an iPad a
+    /// popover with no Cancel, which a tap outside it closes.
+    private var remove: some View {
+        Button(role: .destructive) {
+            report.askToRemove()
+        } label: {
+            WholeWordsText("legacyImport.remove")
+                .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
+        .controlSize(.large)
+        .accessibilityHint(Text("legacyImport.remove.hint"))
+        .accessibilityIdentifier("legacyImport.remove")
+        .confirmationDialog(Text("legacyImport.remove.title"), isPresented: asksToRemove, titleVisibility: .visible) {
+            Button("legacyImport.remove", role: .destructive) { _ = report.confirmRemoval() }
+                .accessibilityIdentifier("legacyImport.remove.confirm")
+            Button("legacyImport.cancel", role: .cancel) { report.cancelRemoval() }
+        } message: {
+            Text("legacyImport.remove.message")
+        }
+    }
+
+    /// The question before the removal while the view model asks it. A dialog closed without an answer keeps the copies;
+    /// closed after Remove, it takes nothing back, since the removal has started.
+    private var asksToRemove: Binding<Bool> {
+        Binding {
+            report.asksToRemove
+        } set: { shown in
+            if !shown { report.cancelRemoval() }
+        }
+    }
+
     /// Not now, while the person has not chosen; disabled while the old copies are removed.
     @ViewBuilder
     private var notNow: some View {
@@ -187,7 +216,7 @@ struct LegacyImportReportView: View {
 
     // MARK: Words
 
-    /// What VoiceOver says when Confirm has done its work: the sheet closes, or stays on the line of the copies kept.
+    /// What VoiceOver says when the removal has done its work: the sheet closes, or stays on the line of the copies kept.
     static func announcement(of state: LegacyReportState) -> LocalizedStringResource? {
         switch state {
         case .removed: "legacyImport.result.removed"
