@@ -1,9 +1,10 @@
 import XCTest
 
-/// The first launch after an upgrade imports the released app's CVs. A sheet over the list names what each CV left out;
-/// Confirm removes the old copies, Not now keeps them and the sheet comes back at the next launch, unless the person
-/// asked not to be reminded. While the old copy stays, the list marks the CV as incomplete. Old CVs the import could not bring in are told in a notice over the list, never as an empty
-/// list, and their files stay for the next launch.
+/// The first launch after an upgrade imports the released app's CVs. A sheet over the list, titled in its bar, names what
+/// each CV left out. Remove the old copies asks first and removes them once the person confirms; Cancel and Not now keep
+/// them, and the sheet comes back at the next launch, unless the person asked not to be reminded. While the old copy
+/// stays, the list marks the CV as incomplete. Old CVs the import could not bring in are told in a notice over the list,
+/// never as an empty list, and their files stay for the next launch.
 final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
 
     /// A launch folder of the test's own, kept across its relaunches.
@@ -70,6 +71,37 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
         return XCTWaiter().wait(for: [shown], timeout: 30) == .completed
     }
 
+    /// The words of the question before the removal.
+    private let question = "Remove the old copies?"
+
+    /// Taps Remove the old copies, and returns the question it asks, once it shows.
+    @MainActor
+    private func askToRemove(in app: XCUIApplication) -> XCUIElement {
+        let remove = app.buttons["legacyImport.remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 30), "The sheet offers to remove the old copies")
+        remove.tap()
+        let asked = app.staticTexts[question]
+        XCTAssertTrue(asked.waitForExistence(timeout: 30), "Remove the old copies asks first")
+        return asked
+    }
+
+    /// The question's own Remove the old copies. The sheet's button has the same words, and the identifier
+    /// `legacyImport.remove`, which tells the two apart.
+    @MainActor
+    private func answerRemove(in app: XCUIApplication) -> XCUIElement? {
+        let words = NSPredicate(format: "label == %@ AND identifier != %@", "Remove the old copies", "legacyImport.remove")
+        return app.buttons.matching(words).allElementsBoundByIndex.last { $0.canBeTapped(in: app) }
+    }
+
+    /// The points between `button` and the question, from its words to its Remove, above or below the button: a popover
+    /// from the button stands right beside it, with its arrow on it.
+    @MainActor
+    private func gap(between button: XCUIElement, andTheQuestion asked: XCUIElement, answer: XCUIElement) -> CGFloat {
+        let top = min(asked.frame.minY, answer.frame.minY)
+        let bottom = max(asked.frame.maxY, answer.frame.maxY)
+        return max(button.frame.minY - bottom, top - button.frame.maxY)
+    }
+
     @MainActor
     private func waitUntilGone(_ element: XCUIElement) -> Bool {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
@@ -99,14 +131,17 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
 
     // MARK: The sheet
 
-    /// The sheet names each detail left out; Not now keeps the old copy, so the sheet is back at the next launch, until
-    /// Confirm removes it.
+    /// The sheet, titled once in its bar, names each detail left out; Not now keeps the old copy, so the sheet is back at
+    /// the next launch, until the person removes it and confirms.
     @MainActor
-    func testTheSheetComesBackUntilConfirmed() throws {
+    func testTheSheetComesBackUntilTheOldCopyIsRemoved() throws {
         var app = try launch(legacy: backend)
         let row = element("legacyImport.row", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The sheet shows over the list")
         XCTAssertEqual(row.label, "Backend, left out Design and Email")
+        let title = "Imported with changes"
+        XCTAssertTrue(app.navigationBars.staticTexts[title].waitForExistence(timeout: 5), "The title is in the sheet's bar")
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", title)).count, 1, "and only there")
 
         app.buttons["legacyImport.notNow"].tap()
         XCTAssertTrue(waitUntilGone(row), "Not now closes the sheet")
@@ -114,15 +149,39 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilRow(in: app, isMarked: true), "The list marks the CV while its old copy stays")
 
         app = try relaunch(app)
-        let confirm = app.buttons["legacyImport.confirm"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 30), "The old copy stayed, so the sheet is back")
-        confirm.tap()
-        XCTAssertTrue(waitUntilGone(confirm), "Confirm closes the sheet once the old copy is removed")
-        XCTAssertTrue(waitUntilRow(in: app, isMarked: false), "Confirm takes the mark away")
+        let remove = app.buttons["legacyImport.remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 30), "The old copy stayed, so the sheet is back")
+        XCTAssertEqual(remove.label, "Remove the old copies")
+        _ = askToRemove(in: app)
+        XCTAssertTrue(app.staticTexts["Your CVs stay in the app. This cannot be undone."].exists)
+        try XCTUnwrap(answerRemove(in: app), "The question offers to remove the old copies").tap()
+        XCTAssertTrue(waitUntilGone(remove), "The sheet closes once the old copy is removed")
+        XCTAssertTrue(waitUntilRow(in: app, isMarked: false), "The removal takes the mark away")
 
         app = try relaunch(app)
         assertListWithoutSheet(app)
         XCTAssertTrue(waitUntilRow(in: app, isMarked: false), "No mark once the old copy is gone")
+    }
+
+    /// Remove the old copies asks first, in a popover from the button with no Cancel: a tap outside it keeps the old copy,
+    /// so the sheet stays, and is back at the next launch.
+    @MainActor
+    func testCancellingTheQuestionKeepsTheOldCopy() throws {
+        var app = try launch(legacy: backend)
+        let remove = app.buttons["legacyImport.remove"]
+        let asked = askToRemove(in: app)
+        let answer = try XCTUnwrap(answerRemove(in: app), "The question offers to remove the old copies")
+        // Two tap heights at most: a question asked from elsewhere stands half a screen away
+        let distance = gap(between: remove, andTheQuestion: asked, answer: answer)
+        XCTAssertLessThan(distance, 2 * 44, "The question stands by the button")
+
+        app.cancelDialog(showing: asked)
+        XCTAssertTrue(remove.exists, "Cancel keeps the sheet on the report")
+        XCTAssertTrue(element("legacyImport.row", in: app).exists)
+
+        app = try relaunch(app)
+        let back = app.buttons["legacyImport.remove"]
+        XCTAssertTrue(back.waitForExistence(timeout: 30), "The old copy stayed, so the sheet is back")
     }
 
     /// With "Don't remind me again", Not now keeps the old copy and the sheet does not come back.
@@ -143,7 +202,7 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
 
     /// Pulling the sheet down closes it as Not now does: it never removes the old copy.
     @MainActor
-    func testPullingTheSheetDownDoesNotConfirm() throws {
+    func testPullingTheSheetDownDoesNotRemove() throws {
         let app = try launch(legacy: backend)
         let row = element("legacyImport.row", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30))
@@ -158,19 +217,21 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(element("legacyImport.row", in: try relaunch(app)).waitForExistence(timeout: 30), "The sheet is back")
     }
 
-    /// At the largest accessibility text size Confirm is the last item of the sheet: it scrolls into reach.
+    /// At the largest accessibility text size Remove the old copies is the last item of the sheet: it scrolls into reach,
+    /// and its question can be answered.
     @MainActor
-    func testConfirmCanBeTappedAtTheLargestTextSize() throws {
+    func testRemoveCanBeTappedAtTheLargestTextSize() throws {
         let app = try launch(legacy: backend, largestText: true)
-        let confirm = app.buttons["legacyImport.confirm"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 30))
+        let remove = app.buttons["legacyImport.remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 30))
 
-        for _ in 0..<5 where !confirm.canBeTapped(in: app) {
+        for _ in 0..<5 where !remove.canBeTapped(in: app) {
             app.swipeUp()
         }
-        XCTAssertTrue(confirm.canBeTapped(in: app), "Confirm scrolls into reach")
-        confirm.tap()
-        XCTAssertTrue(waitUntilGone(confirm))
+        XCTAssertTrue(remove.canBeTapped(in: app), "Remove the old copies scrolls into reach")
+        _ = askToRemove(in: app)
+        try XCTUnwrap(answerRemove(in: app), "The question's Remove the old copies can be tapped").tap()
+        XCTAssertTrue(waitUntilGone(remove))
     }
 
     // MARK: CVs not imported
