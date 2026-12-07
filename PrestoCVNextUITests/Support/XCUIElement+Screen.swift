@@ -69,7 +69,9 @@ extension XCUIApplication {
     /// Closes a confirmation dialog without its action, and asserts that it closed within 30 s of the tap: by its Cancel
     /// where it has one, else by a tap outside it. On an iPhone a dialog asked from a button shows as a popover from that
     /// button, with no Cancel. The tap goes to the middle of the larger room above or below the popover, so the popover
-    /// never covers it wherever its button sits. `question` is a text of the dialog, which
+    /// never covers it wherever its button sits. Asked from a sheet on an iPad, the tree holds three regions that dismiss,
+    /// two of them three times the screen around it (#642): the room is measured on the screen only, and the region in
+    /// front of the point takes the tap. `question` is a text of the dialog, which
     /// stands for the popover when the tree does not show one. When the question is still there 10 s after the tap, the
     /// test keeps what the screen held (the frames used, a screenshot, the app's tree, the system app's tree, each with
     /// its seconds after the tap), because the tap was once not delivered (#599), then waits for the rest of the 30 s.
@@ -85,20 +87,21 @@ extension XCUIApplication {
                           "Cancel closes the dialog", file: file, line: line)
             return
         }
-        let outside = otherElements["PopoverDismissRegion"]
+        let outside = otherElements.matching(identifier: "PopoverDismissRegion").firstMatch
         XCTAssertTrue(outside.waitForExistence(timeout: 5), "The dialog closes with a tap outside it", file: file,
                       line: line)
         let popover = popovers.firstMatch
         let fromPopover = popover.exists
         let dialog = fromPopover ? popover.frame : question.frame
-        let region = outside.frame
+        let origin = outside.frame.origin
+        let region = outside.frame.intersection(windows.firstMatch.frame)
         let above = dialog.minY - region.minY
         let below = region.maxY - dialog.maxY
         XCTAssertGreaterThan(max(above, below), 44, "The dialog leaves room for a tap", file: file, line: line)
         let y = above > below ? region.minY + above / 2 : dialog.maxY + below / 2
         let deadline = Date().addingTimeInterval(30)
         outside.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: region.width / 2, dy: y - region.minY)).tap()
+            .withOffset(CGVector(dx: region.midX - origin.x, dy: y - origin.y)).tap()
         let tapped = Date()
         if question.waitForNonExistence(timeout: min(10, max(0, deadline.timeIntervalSinceNow))) { return }
         keepEvidenceOfAnOpenDialog(tap: CGPoint(x: region.midX, y: y), dialog: dialog, region: region,

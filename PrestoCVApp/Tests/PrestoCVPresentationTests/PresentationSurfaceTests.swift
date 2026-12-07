@@ -113,7 +113,12 @@ func useEveryPublicMember(of report: LegacyImportReportViewModel) async {
     let _: Int = report.notImportedTotal
     let _: LegacyImportNotice? = report.notice
     report.remindsNoMore = true
-    await report.confirm()
+    report.askToRemove()
+    let _: Bool = report.asksToRemove
+    report.cancelRemoval()
+    report.askToRemove()
+    let removal: Task<Void, Never>? = report.confirmRemoval()
+    await removal?.value
     report.close()
     report.hideNotice()
 }

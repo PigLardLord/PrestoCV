@@ -154,13 +154,14 @@ struct HeldFileSheetsTests {
         held.shell.legacyReport = report
         await report.load()
         await reviewing.gate.close()
-        let removing = Task { await report.confirm() }
+        report.askToRemove()
+        let removing = report.confirmRemoval()
         await waitUntil("the removal to wait") { await reviewing.gate.waiting == 1 }
 
         held.shell.receive(file: Self.file)
         #expect(report.isPresented, "nothing closes while the old copies are removed")
         await reviewing.gate.open()
-        await removing.value
+        await removing?.value
 
         #expect(report.state == .hidden)
         #expect(!report.isPresented)
