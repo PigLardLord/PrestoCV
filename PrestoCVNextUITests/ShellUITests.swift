@@ -64,24 +64,27 @@ final class ShellUITests: RuntimeIssueFailingTestCase {
 
         row.tap()
 
-        let heading = app.staticTexts["shell.detail.title"]
-        XCTAssertTrue(heading.waitForExistence(timeout: 30))
-        XCTAssertEqual(heading.label, title)
+        // The bar may hold the name twice while it moves between its large and small styles
+        let name = app.navigationBars.staticTexts[title].firstMatch
+        let status = app.staticTexts["editor.status"]
+        XCTAssertTrue(name.waitForExistence(timeout: 30), "The bar names the open CV")
+        XCTAssertTrue(status.waitForExistence(timeout: 30), "The form of the open CV shows")
         if isCompact(app) {
             XCTAssertFalse(row.isHittable, "One column at a time")
             app.backButton.tap()
             XCTAssertTrue(row.waitForExistence(timeout: 30))
             XCTAssertTrue(row.isHittable)
-            XCTAssertFalse(heading.exists)
+            XCTAssertTrue(name.waitForNonExistence(timeout: 30), "Back leaves the CV")
+            XCTAssertFalse(status.exists)
 
             // The person can open the CV again: going back left nothing selected, so the row is a new selection
             row.tap()
-            XCTAssertTrue(heading.waitForExistence(timeout: 30))
-            XCTAssertEqual(heading.label, title)
+            XCTAssertTrue(name.waitForExistence(timeout: 30), "The bar names the CV opened again")
+            XCTAssertTrue(status.waitForExistence(timeout: 30), "The form of the CV opened again shows")
             XCTAssertFalse(row.isHittable, "One column at a time")
         } else {
             XCTAssertTrue(row.isHittable, "Both columns")
-            XCTAssertTrue(heading.isHittable)
+            XCTAssertTrue(status.isHittable, "The form shows beside the list")
         }
     }
 
@@ -133,6 +136,6 @@ final class ShellUITests: RuntimeIssueFailingTestCase {
 
         row.tap()
 
-        XCTAssertTrue(app.staticTexts["shell.detail.title"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
     }
 }

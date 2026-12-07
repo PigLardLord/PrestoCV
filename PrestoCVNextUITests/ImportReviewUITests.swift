@@ -26,6 +26,9 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         Hobbies: chess, sailing
         """
 
+    /// The draft's name in the bar, in English.
+    private let newCV = "New CV"
+
     /// A CV whose every line fits a field, with one value to check.
     private let cvToCheck = """
         Ada Lovelace
@@ -264,7 +267,45 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
     }
 
+    // MARK: Title
+
+    /// The notice stands above the form, and the form still carries the screen's title: the draft opens with its name
+    /// large, and scrolling the form moves it into the bar's line (#641). A wide window keeps the title in the bar's
+    /// line.
+    @MainActor
+    func testScrollingTheDraftMovesItsNameIntoTheBar() throws {
+        let app = importCV(cvToCheckAndCopy)
+        try XCTSkipUnless(app.isCompactWidth, "A wide window keeps the title in the bar's line")
+        assertScrollingMovesTheNameIntoTheBar(in: app)
+    }
+
+    /// At the largest text size the notice scrolls inside, and the bar does not follow the form there: the draft's name
+    /// stays in the bar, shown once, as the draft opens and once the form has scrolled.
+    @MainActor
+    func testTheDraftShowsItsNameOnceAtTheLargestTextSize() throws {
+        let app = importCV(cvToCheckAndCopy, largestText: true)
+        let notice = element("import.review.notice", in: app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+        assertTheDraftShowsItsNameOnce(in: app, context: "as the draft opens")
+        app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
+        assertTheDraftShowsItsNameOnce(in: app, context: "once the form has scrolled")
+    }
+
     // MARK: VoiceOver
+
+    /// VoiceOver reaches the notice before the form's first line, as the person sees them, now that the form's first
+    /// line is the status and the name is the screen's title (#641).
+    @MainActor
+    func testVoiceOverReachesTheNoticeBeforeTheForm() throws {
+        let app = importCV(cvToCheckAndCopy)
+        let shown = element("import.review.notice", in: app)
+        XCTAssertTrue(shown.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+        let order = try identifiersInOrder(of: element("shell.detail.opened", in: app)).filter { !$0.isEmpty }
+        let notice = try XCTUnwrap(
+            order.firstIndex(of: "import.review.notice"), "The editor holds the notice: \(order)")
+        let status = try XCTUnwrap(order.firstIndex(of: "editor.status"), "The editor holds the status: \(order)")
+        XCTAssertLessThan(notice, status, "The notice comes before the form's first line: \(order)")
+    }
 
     /// The notice's actions say what they act on, each value to check is one element read as where, what and why, and
     /// both parts of the sheet have their titles.
@@ -313,6 +354,39 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         let opened = largestText ? element("shell.detail.opened", in: app) : textInput("editor.field.fullName", in: app)
         XCTAssertTrue(opened.waitForExistence(timeout: 30), "The draft opens")
         return app
+    }
+
+    /// With the notice above the form, the draft opens with its name large, as the import screen before it shows its
+    /// own, and the editor's bar is a line shorter once the form has scrolled: the large name has moved into the bar's
+    /// line.
+    @MainActor
+    private func assertScrollingMovesTheNameIntoTheBar(in app: XCUIApplication) {
+        let notice = element("import.review.notice", in: app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+        let bar = app.editorBar
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar")
+        let large = bar.restingHeight()
+        let frames = "bar \(bar.frame), notice \(notice.frame)"
+        XCTAssertTrue(
+            bar.showsLargeTitle(newCV), "The draft opens with its name large: \(app.describeBars(showing: newCV))")
+
+        app.scrollForm(
+            until: { bar.frame.height < large - XCUIApplication.largeTitleLine },
+            named: "The draft's name in the bar's line, from \(frames)")
+    }
+
+    /// The bar names the draft, and the form does not name it again.
+    @MainActor
+    private func assertTheDraftShowsItsNameOnce(
+        in app: XCUIApplication, context: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(
+            app.navigationBars.staticTexts[newCV].firstMatch.exists,
+            "The bar names the draft \(context): \(app.describeBars(showing: newCV))", file: file, line: line)
+        let again = app.openForm.staticTexts.matching(NSPredicate(format: "label == %@", newCV))
+        let frames = again.allElementsBoundByIndex.map(\.frame)
+        XCTAssertEqual(
+            again.count, 0, "The form does not name the draft again \(context): \(frames)", file: file, line: line)
     }
 
     /// Opens the review's sheet from the notice.
@@ -366,6 +440,19 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// The identifiers of `element` and of all it holds, in the order the accessibility tree gives them, which is the
+    /// order VoiceOver moves through them: read at once, from one snapshot.
+    @MainActor
+    private func identifiersInOrder(of element: XCUIElement) throws -> [String] {
+        var order: [String] = []
+        func walk(_ snapshot: any XCUIElementSnapshot) {
+            order.append(snapshot.identifier)
+            snapshot.children.forEach(walk)
+        }
+        walk(try element.snapshot())
+        return order
     }
 
     /// The text input with this identifier, of either kind: a field of one line wraps at the largest text sizes, and

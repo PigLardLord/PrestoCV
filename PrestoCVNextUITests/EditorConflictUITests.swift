@@ -76,7 +76,8 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(
             textInput("editor.field.title", in: app).value as? String, copyTitle, "The editor now holds the copy")
         XCTAssertTrue(
-            waitUntil(app.staticTexts["shell.detail.title"], reads: copyTitle), "The open CV is named as the copy's row")
+            app.navigationBars.staticTexts[copyTitle].firstMatch.waitForExistence(timeout: 30),
+            "The bar names the open CV as the copy's row")
         showList(in: app)
         XCTAssertTrue(row(titled: copyTitle, in: app).waitForExistence(timeout: 30), "The list shows the copy")
         XCTAssertTrue(
