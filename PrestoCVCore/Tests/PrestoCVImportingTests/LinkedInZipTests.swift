@@ -71,4 +71,32 @@ struct LinkedInZipTests {
             #expect(everything.allSatisfy { !$0.contains(value) }, "\(value)")
         }
     }
+
+    @Test("An archive whose files are deflated, as archiving tools write them, gives the jobs its stored copy gives")
+    func deflatedPositions() throws {
+        let deflated = try #require(Data(base64Encoded: Self.deflatedArchive.joined()))
+        let stored = ZipWriter([ZipWriter.Entry("Positions.csv", Self.positions)]).archive()
+        let names = Set(LinkedInColumns.files.map(\.name))
+
+        let files = try [deflated, stored].map { try ZipReader.entries(named: names, in: $0, limits: Self.limits) }
+        let jobs = try files.map { try LinkedInArchive($0, limits: .standard).reading().result.cv.experience.map(Self.describe) }
+
+        #expect(deflated.range(of: Data("Capo officina".utf8)) == nil, "the archive holds no text as it is")
+        #expect(files[0] == ["Positions.csv": Data(Self.positions.utf8)])
+        #expect(jobs[0].count == 3)
+        #expect(jobs[0] == jobs[1])
+    }
+
+    /// `Connections.csv` and `Positions.csv` (the texts of `positionsFromTheArchive`), deflated at the default level by
+    /// Python 3.14's `zipfile`: `z.writestr(zipfile.ZipInfo(name, (2026, 12, 7, 10, 0, 0)), text, zipfile.ZIP_DEFLATED)`
+    /// for each, in a `zipfile.ZipFile(io.BytesIO(), "w")`, then base64.
+    static let deflatedArchive = [
+        "UEsDBBQAAAAIAABQh13mLCYlNQAAADoAAAAPAAAAQ29ubmVjdGlvbnMuY3N2c8ssKi5R8EvMTdXxSYSxnPPz8lKTS1JTFPzzuHwT",
+        "izLzdQKK8ssSdQwMFbwS8xSMDIwMuABQSwMEFAAAAAgAAFCHXcAMVRjhAAAAQAEAAA0AAABQb3NpdGlvbnMuY3N2PZBBTsNADEX3",
+        "OYXVtYloUQ9QpS0bQpGSC5iJGyxNxoNnGgGnZxIVNtaXv//TlxudIoVveKWJsZfsGY+cnEnMogFf1NEqukyWeYBLwLMESR+rri7X",
+        "qzgJBKfEUxSFrrba19hQVNC7iZtG1QYJCp83ytkUJnaOQnGrBzgKjUGTAHtezLImGFhgZnHqZYO9WgljSwa7x90Wq8Mtl1Uko59S",
+        "TuDNdCZs71DFnkYvFIbCBONZ0nKFrQZHXtgEO44Ftd3jmd9XZvVcYCPD6YumWJ5wiNG4AFKm/7KKf01K9GkZ++oXUEsBAhQDFAAA",
+        "AAgAAFCHXeYsJiU1AAAAOgAAAA8AAAAAAAAAAAAAAIABAAAAAENvbm5lY3Rpb25zLmNzdlBLAQIUAxQAAAAIAABQh13ADFUY4QAA",
+        "AEABAAANAAAAAAAAAAAAAACAAWIAAABQb3NpdGlvbnMuY3N2UEsFBgAAAAACAAIAeAAAAG4BAAAAAA==",
+    ]
 }

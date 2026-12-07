@@ -47,6 +47,15 @@ public struct ZipWriter: Sendable {
             self.name = name
             self.data = data
         }
+
+        /// A deflated entry (method 8): `stream` is its bytes in the archive, and its headers give the CRC-32 and the
+        /// size of `original`, what the stream inflates to.
+        public init(_ name: String, deflated stream: Data, of original: Data) {
+            self.init(bytes: Array(name.utf8), stream)
+            method = 8
+            crc = ZipWriter.crc32(original)
+            uncompressedSize = UInt32(original.count)
+        }
     }
 
     public var entries: [Entry]

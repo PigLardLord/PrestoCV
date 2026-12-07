@@ -72,6 +72,9 @@ struct DamagedArchiveTests {
             $0.entries[1].uncompressedSize = 7
             $0.entries[1].crc = ZipWriter.crc32(Data("Company".utf8))
         },
+        ArchiveChange(name: "stored bytes whose compressed size is the larger, the CRC-32 that of all of them") {
+            $0.entries[1].uncompressedSize = 7
+        },
         ArchiveChange(name: "a wrong CRC-32") { $0.entries[1].crc = ZipWriter.crc32(Data("another text".utf8)) },
     ]
 
@@ -176,15 +179,16 @@ struct DamagedArchiveTests {
         ArchiveChange(name: "a second disk") { $0.diskNumber = 1 },
         ArchiveChange(name: "the directory on a second disk") { $0.centralDirectoryDisk = 1 },
         ArchiveChange(name: "entries on other disks") { $0.entriesOnDisk = 1 },
-        ArchiveChange(name: "a compressed wanted entry") { $0.entries[1].method = 8 },
-        ArchiveChange(name: "a wanted entry in another method") { $0.entries[1].method = 12 },
+        ArchiveChange(name: "a wanted entry in Deflate64") { $0.entries[1].method = 9 },
+        ArchiveChange(name: "a wanted entry in bzip2") { $0.entries[1].method = 12 },
+        ArchiveChange(name: "a wanted entry in LZMA") { $0.entries[1].method = 14 },
         ArchiveChange(name: "ZIP64's compressed size") { $0.entries[1].compressedSize = 0xFFFF_FFFF },
         ArchiveChange(name: "ZIP64's size") { $0.entries[1].uncompressedSize = 0xFFFF_FFFF },
         ArchiveChange(name: "ZIP64's place of the local header") { $0.entries[1].localHeaderOffset = 0xFFFF_FFFF },
         ArchiveChange(name: "a wanted entry on another disk") { $0.entries[1].diskStart = 1 },
     ]
 
-    @Test("A ZIP64 archive, one split across disks, or a wanted entry stored in another form is not read", arguments: unsupported)
+    @Test("A ZIP64 archive, one split across disks, or a wanted entry in another form than stored or deflated is not read", arguments: unsupported)
     func unsupportedForm(_ change: ArchiveChange) {
         #expect(throws: ZipFailure.unsupported) { try ZipReaderTests.read(Self.archive(change)) }
     }
