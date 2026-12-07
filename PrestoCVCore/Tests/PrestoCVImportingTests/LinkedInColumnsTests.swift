@@ -49,20 +49,22 @@ struct LinkedInColumnsTests {
         #expect(documented.values.allSatisfy { Set($0.map(\.header)).count == $0.count })
     }
 
-    @Test("The reader reads every column the page names, ignoring case and spaces, and never one the page does not name")
-    func readerReadsTheDocumentedColumns() throws {
-        let documented = try #require(try Self.documentedColumns()["Positions.csv"])
+    @Test("The reader reads every column the page names, ignoring case and spaces, and never one the page does not name", arguments: LinkedInColumns.files.map(\.name))
+    func readerReadsTheDocumentedColumns(file: String) throws {
+        let documented = try #require(try Self.documentedColumns()[file])
         // The other columns are those of LinkedIn's other files, and words a column could hold
-        let others = ["Connected On", "Email Address", "Company", "Position", "URL", "Notes", "Start Date"]
+        let others = ["Connected On", "Email Address", "Company", "Position", "URL", "Remarks", "Began", "Address", "Birth Date"]
         let dates = ["start": "2019", "end": "2020"]
         let header = documented.map { $0.header.uppercased().split(separator: " ").joined() } + others
         let row = documented.map { dates[$0.field] ?? "Cell \($0.header)" } + others.map { "Never \($0)" }
         let csv = [header, row].map { $0.joined(separator: ",") + "\n" }.joined()
 
-        let result = try LinkedInImportTests.read(csv)
+        let result = try LinkedInImportTests.read([file: csv])
 
         #expect(result.document.text.split(separator: "\n").map(String.init) == Array(row.prefix(documented.count)))
-        #expect(result.cv.experience.count == 1)
+        let cv = result.cv
+        #expect([cv.person.name != nil, !cv.experience.isEmpty, !cv.education.isEmpty].filter { $0 }.count == 1)
+        #expect(cv.experience.count + cv.education.count <= 1)
         #expect(result.unplaced.isEmpty)
         #expect(result.ungrounded.isEmpty)
     }

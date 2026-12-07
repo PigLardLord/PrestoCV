@@ -7,57 +7,107 @@ struct LinkedInArchive {
     typealias Cells = [LinkedInColumns.Field: [Piece]]
 
     let document: SourceDocument
-    /// The lines of each row's cells by field, for the rows of a file that has its required columns.
-    private let positions: [Cells]
+    /// The rows of each file the import reads, as the lines of their cells by field: those of a file that has its
+    /// required columns, and the blocks of the file's lines.
+    private let rows: [String: [Cells]]
+    private let sections: [Section]
 
     /// - Parameter files: the archive's files by name, such as "Positions.csv"; a file the import does not read is
     ///   ignored, and a missing one is no error.
     /// - Throws: what `CSVReader` throws for a file; `ImportError.empty` when no cell it reads holds text.
     init(_ files: [String: Data], limits: CSVLimits) throws {
         var text = CanonicalText(maximumLines: limits.maximumLines)
-        var positions: [Cells] = []
-        let file = LinkedInColumns.positions
-        if let data = files[file.name] {
-            let rows = try CSVReader.rows(of: data, limits: limits)
-            let fields = LinkedInColumns.fields(of: rows.first ?? [], in: file)
-            let placeable = file.required.isSubset(of: fields.compactMap { $0 })
-            for row in rows.dropFirst() {
-                var cells: Cells = [:]
-                // A cell past the header's columns is read, to be shown as text not imported; one of a column the
-                // table does not name is never read
-                for (column, cell) in row.enumerated() where column >= fields.count || fields[column] != nil {
-                    let lines = try text.append(cell)
-                    if column < fields.count, let field = fields[column] { cells[field] = lines }
-                }
-                if placeable { positions.append(cells) }
-            }
+        var rows: [String: [Cells]] = [:]
+        var sections: [Section] = []
+        for file in LinkedInColumns.files {
+            guard let data = files[file.name] else { continue }
+            let first = text.blocks.count
+            rows[file.name] = try Self.cells(of: file, in: data, limits: limits, into: &text)
+            sections.append(Section(kind: Self.kind(of: file), heading: nil, blocks: Array(text.blocks[first...]), languages: []))
         }
         guard !text.blocks.isEmpty else { throw ImportError.empty }
         document = SourceDocument(format: .linkedInArchive, text: String(text.scalars), blocks: text.blocks)
-        self.positions = positions
+        self.rows = rows
+        self.sections = sections
     }
 
-    /// The positions, through the final gate; what no value holds is text not imported.
+    private static func kind(of file: LinkedInColumns.File) -> SectionKind {
+        switch file.name {
+        case LinkedInColumns.profile.name: .header
+        case LinkedInColumns.education.name: .education
+        default: .experience
+        }
+    }
+
+    /// The cells of the rows of a file, its lines added to the text; no row when the file lacks a required column.
+    private static func cells(
+        of file: LinkedInColumns.File, in data: Data, limits: CSVLimits, into text: inout CanonicalText
+    ) throws -> [Cells] {
+        var placed: [Cells] = []
+        let rows = try CSVReader.rows(of: data, limits: limits)
+        let fields = LinkedInColumns.fields(of: rows.first ?? [], in: file)
+        let placeable = file.required.isSubset(of: fields.compactMap { $0 })
+        for row in rows.dropFirst() {
+            var cells: Cells = [:]
+            // A cell past the header's columns is read, to be shown as text not imported; one of a column the
+            // table does not name is never read
+            for (column, cell) in row.enumerated() where column >= fields.count || fields[column] != nil {
+                let lines = try text.append(cell)
+                if column < fields.count, let field = fields[column] { cells[field] = lines }
+            }
+            if placeable { placed.append(cells) }
+        }
+        return placed
+    }
+
+    /// The draft, through the final gate; what no value holds is text not imported.
     func reading() throws -> CVReader.Reading {
         var cv = ImportedCV()
-        for cells in positions where cells.values.contains(where: { !$0.isEmpty }) {
+        if let cells = rows[LinkedInColumns.profile.name]?.first { cv.person = Self.person(cells) }
+        for cells in rows[LinkedInColumns.positions.name] ?? [] where cells.values.contains(where: { !$0.isEmpty }) {
             try Task.checkCancellation()
             var entry = ImportedExperience()
             entry.employer = Self.quote(cells[.employer])
             entry.role = Self.quote(cells[.role])
             entry.location = Self.quote(cells[.location])
-            entry.details = (cells[.details] ?? []).map { $0.trimmed() }.filter { !$0.isEmpty }.map { $0.quote() }
-            let start = cells[.start] ?? [], end = cells[.end] ?? []
-            if !start.isEmpty || !end.isEmpty {
-                entry.period = Self.period(start, end)
-                if entry.period == nil { entry.check = .periodUnreadable }
-            }
+            entry.details = Self.lines(cells[.details])
+            (entry.period, entry.check) = Self.period(of: cells)
             cv.experience.append(entry)
         }
-        let section = Section(kind: .experience, heading: nil, blocks: document.blocks, languages: [])
+        for cells in rows[LinkedInColumns.education.name] ?? [] where cells.values.contains(where: { !$0.isEmpty }) {
+            try Task.checkCancellation()
+            var entry = ImportedEducation()
+            entry.school = Self.quote(cells[.school])
+            entry.degree = Self.quote(cells[.degree])
+            entry.details = Self.lines(cells[.details])
+            (entry.period, entry.check) = Self.period(of: cells)
+            cv.education.append(entry)
+        }
         let result = ImportResult(document: document, cv: cv, language: nil, unplaced: [], leftOut: [])
-        let swept = Remainder.swept(ImportGrounding.enforced(result), sections: [section])
-        return CVReader.Reading(result: swept, sections: [section])
+        let swept = Remainder.swept(ImportGrounding.enforced(result), sections: sections)
+        return CVReader.Reading(result: swept, sections: sections)
+    }
+
+    /// The person of the first row of Profile.csv: the name is the first name and the last, the title the headline.
+    private static func person(_ cells: Cells) -> ImportedPerson {
+        var person = ImportedPerson()
+        person.name = quote((cells[.firstName] ?? []) + (cells[.lastName] ?? []))
+        person.title = quote(cells[.headline])
+        person.location = quote(cells[.location])
+        person.summary = quote(cells[.summary])
+        return person
+    }
+
+    private static func lines(_ cell: [Piece]?) -> [Sourced<String>] {
+        (cell ?? []).map { $0.trimmed() }.filter { !$0.isEmpty }.map { $0.quote() }
+    }
+
+    /// The period of a row's date cells, or the reason to check it when they give none; neither when it has no date.
+    private static func period(of cells: Cells) -> (Sourced<ImportedPeriod>?, CheckReason?) {
+        let start = cells[.start] ?? [], end = cells[.end] ?? []
+        guard !start.isEmpty || !end.isEmpty else { return (nil, nil) }
+        let period = period(start, end)
+        return (period, period == nil ? .periodUnreadable : nil)
     }
 
     /// The period of two date cells, "Jan 2020" or "2020" each. An empty end is the job the person holds now, as

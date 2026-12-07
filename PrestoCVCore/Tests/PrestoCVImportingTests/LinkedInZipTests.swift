@@ -38,7 +38,7 @@ struct LinkedInZipTests {
         return ([line] + job.details.map { "  - " + $0.value }).joined(separator: "\n")
     }
 
-    @Test("An archive's stored Positions.csv becomes the draft's jobs, and the archive's other files are never read")
+    @Test("An archive's stored Positions.csv becomes the draft's jobs, its Profile.csv the person without the address and birth date, and its other files are never read")
     func positionsFromTheArchive() throws {
         let archive = ZipWriter([
             ZipWriter.Entry("Profile.csv", Self.profile),
@@ -52,7 +52,9 @@ struct LinkedInZipTests {
 
         let jobs = result.cv.experience.map(Self.describe).joined(separator: "\n")
         Attachment.record(jobs, named: "linkedin-jobs.txt")
-        #expect(Array(files.keys) == ["Positions.csv"])
+        #expect(files.keys.sorted() == ["Positions.csv", "Profile.csv"])
+        #expect(result.cv.person.name?.value == "Giulia Esempio")
+        #expect(result.cv.person.title?.value == "Capo officina")
         #expect(jobs == """
         Capo officina · Officina Esempio S.r.l. · Torino · 2021-03 – current
           - Coordino quattro meccanici
@@ -65,7 +67,7 @@ struct LinkedInZipTests {
         #expect(result.ungrounded.isEmpty)
         // Neither the address nor the birth date of the profile is in any text of the result
         let everything = [result.document.text, String(describing: result)]
-        for value in ["Inventata", "Via", "14 Mar 1987", "1987", "Giulia"] {
+        for value in ["Inventata", "Via", "14 Mar 1987", "1987", "Mario", "Connected"] {
             #expect(everything.allSatisfy { !$0.contains(value) }, "\(value)")
         }
     }
