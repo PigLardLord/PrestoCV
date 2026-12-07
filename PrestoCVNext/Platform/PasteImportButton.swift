@@ -1,8 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The system's paste button for the import: a text, or a PDF such as one copied in Files. Bordered and at least as tall
-/// as the smallest tap target. The system draws its words and asks no permission: the tap is the person's own paste. It
+/// The system's paste button for the import: a text, or a PDF such as one copied in Files. It shows its icon and its
+/// title on a quiet grey, as a secondary action, and the screen shows it only while the clipboard holds one of them
+/// (`clipboardOffersImport`). The system draws its words and asks no permission: the tap is the person's own paste. It
 /// hands over what each item of the clipboard holds, on the main actor, as a view model takes it; the system calls its
 /// own action off it.
 struct PasteImportButton: View {
@@ -19,9 +20,11 @@ struct PasteImportButton: View {
             let strings = items.compactMap(\.string), pdfs = items.compactMap(\.pdf)
             Task { @MainActor in onPaste(strings, pdfs) }
         }
-        .labelStyle(.titleOnly)
+        .labelStyle(.titleAndIcon)
+        // The system's paste button takes no button style: its tint is its fill, under white words
+        .tint(.pasteButton)
         .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-        .controlSize(.large)
+        .controlSize(.extraLarge)
         .frame(minHeight: TapTarget.minimumHeight)
         .accessibilityIdentifier("import.paste")
     }
