@@ -38,12 +38,22 @@ The archive is untrusted input (R8 in `docs/architecture/rules.md`). The reader:
 `Inflater` decodes a raw DEFLATE stream (RFC 1951): stored blocks, and blocks of fixed and dynamic Huffman codes, a
 code a bit at a time, as zlib's reference decoder `puff` does. It reads the archive's bytes in place, without a copy.
 
-- **Bounded output.** The output is one buffer of the declared size, allocated once before the first block, and it
-  never grows. A byte, a copy or a stored block that would pass it is refused at once, so a stream that holds more
-  than it declares (a ZIP bomb) stops at its declared size. That size has passed the entry's bound, the total and the
-  ratio before the stream is read, so no stream allocates past the limits.
+- **Bounded output.** The output is one buffer of the declared size, allocated before the first block, and it never
+  grows. A byte, a copy or a stored block that would pass it is refused at once, so a stream that holds more than it
+  declares (a ZIP bomb) stops at its declared size. The result is a `Data` copied once from that buffer, so the peak
+  is twice the entry's declared size. That size has passed the entry's bound, the total and the ratio before the
+  stream is read, so no stream allocates past the limits.
 - **Bounded work.** Every code reads one bit at least and every copy writes the output, so the work follows the
-  entry's compressed bytes and its declared size.
+  entry's compressed bytes and its declared size. The compressed bytes are bounded by the size too: a deflated entry
+  whose compressed size is over its declared size plus an eighth plus 320 bytes is refused as `damaged` before any of
+  it is inflated. A literal costs 9 bits at most (the fixed code's longest), one eighth more than its byte, and 320
+  bytes cover the largest dynamic block header (3 + 5 + 5 + 4 bits, 19 code length lengths of 3 bits and 286 + 30
+  code lengths of at most 7 bits: 2,286 bits, 286 bytes), a stored block's 5-byte header and the end of the last
+  block. Without it a stream of empty blocks (non-final dynamic blocks of 11 bytes that code nothing, each
+  rebuilding its tables) would be ratio-checked against a declared size of 0 and cost about 70 ns per compressed byte,
+  7 s of one core for 100 MB. Empty blocks are not refused as such: a sync flush writes an empty stored block and a
+  partial flush an empty fixed one, so real archives hold them. At the bound, the worst stream (5 MB declared, filled
+  to 5.57 MB with empty dynamic blocks) inflates in 0.41 s in a release build on Linux (x86-64).
 - **The whole stream, exactly.** The last block must fill the declared size, and no byte may follow it: a stream that
   ends early, falls short of its size or has bytes after its end is damaged.
 - **Never a trap.** A stream that breaks the format is `damaged`: a block of type 3; a stored block whose length's
@@ -72,7 +82,7 @@ ends the reading.
 
 | Failure | When |
 |---|---|
-| `damaged` | No end record in the last 65,557 bytes; a central directory outside the archive, or whose records do not fill it exactly; a local header without its signature, or that names the entry or its method otherwise, or whose CRC-32 or sizes differ from the central record's (bit 3 not set); two local headers at one place; bytes that run into the next entry or past the central directory; a stored entry whose two sizes differ; a deflated entry whose stream breaks the format or inflates to another size than it declares (the inflater above); a CRC-32 that does not match. A cut archive is damaged. |
+| `damaged` | No end record in the last 65,557 bytes; a central directory outside the archive, or whose records do not fill it exactly; a local header without its signature, or that names the entry or its method otherwise, or whose CRC-32 or sizes differ from the central record's (bit 3 not set); two local headers at one place; bytes that run into the next entry or past the central directory; a stored entry whose two sizes differ; a deflated entry whose compressed size is over what a real writer makes of its declared size (the inflater above), whose stream breaks the format or inflates to another size than it declares (the inflater above); a CRC-32 that does not match. A cut archive is damaged. |
 | `unsafeName` | Any entry, wanted or not, whose name has a `..` part, a leading `/`, a backslash or a control character. |
 | `duplicateName` | Two entries with the same wanted name, whatever their folder or case. |
 | `encrypted` | A wanted entry with an encryption flag (bit 0 or bit 6) or the AES method (99). |

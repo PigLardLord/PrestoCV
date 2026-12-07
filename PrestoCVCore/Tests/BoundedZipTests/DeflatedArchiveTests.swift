@@ -127,6 +127,78 @@ struct DeflatedArchiveTests {
         #expect(throws: ZipFailure.damaged) { try Self.read([forged, ZipWriter.Entry("Notes.txt", "after")]) }
     }
 
+    // MARK: The compressed size
+
+    /// `count` non-final dynamic blocks that hold no symbol, then an empty last block of fixed codes. Each dynamic block
+    /// is 2,286 bits at most and rebuilds its tables when inflated; the blocks follow each other bit by bit.
+    static func emptyDynamicBlocks(_ count: Int) -> Data {
+        var writer = DeflateWriter()
+        var literals = Array(repeating: 0, count: 257)
+        literals[0] = 1
+        literals[256] = 1
+        for _ in 0..<count {
+            writer.dynamicHeader(final: false, literalLengths: literals, distanceLengths: [1, 1])
+            writer.write([], literals: literals, distances: [1, 1])
+        }
+        writer.fixed([], final: true)
+        return writer.data
+    }
+
+    @Test("A deflated entry that declares nothing and holds well-formed empty blocks is refused before it is inflated")
+    func emptyBlocksAreRefused() {
+        let stream = Self.emptyDynamicBlocks(200)
+        let entry = ZipWriter.Entry("Positions.csv", deflated: stream, of: Data())
+
+        #expect(stream.count > CentralRecord.mostDeflatedBytes(forSize: 0))
+        #expect(throws: Never.self) { try Inflater.inflate(stream, size: 0) }
+        #expect(throws: ZipFailure.damaged) { try Self.read([entry]) }
+    }
+
+    @Test("A real writer's empty blocks, a sync flush's and a partial flush's, still read")
+    func flushBlocksRead() throws {
+        var stream = DeflateWriter()
+        stream.fixed([.literal(0x41)], final: false)
+        stream.stored([], final: false)
+        stream.fixed([], final: false)
+        stream.fixed([.literal(0x42)], final: true)
+
+        #expect(try Self.read([ZipWriter.Entry("Positions.csv", deflated: stream.data, of: Data("AB".utf8))])
+            == ["Positions.csv": Data("AB".utf8)])
+    }
+
+    @Test("The most compressed bytes of a size: an eighth more than the size, and the slack of a dynamic block's header")
+    func mostCompressedBytes() {
+        // 3 + 5 + 5 + 4 bits, 19 code length lengths of 3 bits, and 286 + 30 code lengths of at most 7 bits
+        let headerBits = 3 + 5 + 5 + 4 + 19 * 3 + (286 + 30) * 7
+        #expect(headerBits == 2_286)
+        #expect(CentralRecord.deflatedSlack >= (headerBits + 7) / 8 + 5)
+        #expect(CentralRecord.mostDeflatedBytes(forSize: 0) == CentralRecord.deflatedSlack)
+        #expect(CentralRecord.mostDeflatedBytes(forSize: 800) == 800 + 100 + CentralRecord.deflatedSlack)
+        #expect(CentralRecord.mostDeflatedBytes(forSize: .max) == .max)
+    }
+
+    @Test("A compressed size exactly at the most is read, and one over it is refused before the stream is read")
+    func compressedSizeBoundary() throws {
+        let size = 800, most = CentralRecord.mostDeflatedBytes(forSize: size)
+        // Empty stored blocks of 5 bytes pad a valid stream of the whole text up to the bound
+        let padding = (most - (size + 5)) / 5
+        #expect(size + 5 + padding * 5 == most)
+        var writer = DeflateWriter()
+        for _ in 0..<padding { writer.stored([], final: false) }
+        writer.stored(Array(repeating: 0x41, count: size), final: true)
+        let text = Data(repeating: 0x41, count: size)
+        let atBound = ZipWriter.Entry("Positions.csv", deflated: writer.data, of: text)
+        // One byte over: a byte of nothing after the stream, which the inflater would refuse as damage too: the
+        // failure is the same, so the boundary itself is held by `mostDeflatedBytes` above and the first line here
+        var over = atBound
+        over.data = writer.data + [0]
+        over.compressedSize = UInt32(most + 1)
+
+        #expect(writer.data.count == most)
+        #expect(try Self.read([atBound], limits: Self.limits(ratio: 1_000)) == ["Positions.csv": text])
+        #expect(throws: ZipFailure.damaged) { try Self.read([over], limits: Self.limits(ratio: 1_000)) }
+    }
+
     // MARK: The ratio
 
     @Test("The ratio of LinkedIn's archive is 200 to 1 unless the caller gives another")

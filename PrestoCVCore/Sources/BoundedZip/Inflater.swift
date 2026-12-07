@@ -2,17 +2,13 @@ import Foundation
 
 /// Inflates a raw DEFLATE stream (RFC 1951) in memory, within the size its entry declares (#166). It reads stored blocks
 /// and blocks of fixed and dynamic Huffman codes, decoding a code a bit at a time as zlib's reference decoder `puff`
-/// does. The rules are in this folder's README.
+/// does. This folder's README lists what it accepts and refuses.
 ///
-/// - The output is allocated once, with the declared size, and never grows: a byte, a copy or a stored block that would
-///   pass it throws, so a stream that holds more than it declares (a ZIP bomb) stops there. `ZipReader` has held the
-///   declared size to the entry's bytes, the total and the ratio before any byte of the entry is read.
-/// - A stream that breaks the format throws `damaged`: a block of type 3, a stored block whose length's complement is
-///   wrong, counts of codes past the format's, a code length code that is not complete, a repeat with no length before
-///   it or past the counts, codes that are over-subscribed or incomplete (but the format's one code of one bit, or no
-///   distance code), a code that the code leaves unused, the fixed codes no stream uses, a copy from before the
-///   output's start, a stream that ends early (a block with no end-of-block code never ends), one that does not fill
-///   its declared size, and one with bytes after its last block. Nothing traps: every index is checked before use.
+/// - The output is one buffer of the declared size that never grows: a byte, a copy or a stored block that would pass
+///   it throws, so a stream that holds more than it declares (a ZIP bomb) stops there. `ZipReader` has held the
+///   declared size to the entry's bytes, the total and the ratio before any byte of the entry is read. The result is a
+///   `Data` copied once from that buffer, so the peak is twice the declared size.
+/// - A stream that breaks the format throws `damaged`, and nothing traps: every index is checked before use.
 /// - Its work is bounded by the stream's bits and the declared size: each code reads a bit at least, and each copy
 ///   writes the output.
 struct Inflater {
@@ -64,59 +60,69 @@ struct Inflater {
     private mutating func storedBlock() throws(ZipFailure) {
         reader.skipToByte()
         let length = try reader.bits(16)
-        guard try reader.bits(16) == length ^ 0xFFFF, length <= room else { throw .damaged }
+        guard try reader.bits(16) == length ^ Self.maximumStoredLength, length <= room else { throw .damaged }
         for byte in try reader.bytes(length) { write(byte) }
     }
 
     /// A block of Huffman codes (RFC 1951, 3.2.5): bytes, and copies of earlier output, up to the end-of-block code.
     private mutating func codedBlock(literals: HuffmanCode, distances: HuffmanCode) throws(ZipFailure) {
-        var symbol = try reader.symbol(of: literals)
-        while symbol != 256 {
-            if symbol < 256 {
+        var symbol = try literals.symbol(from: &reader)
+        while symbol != Self.endOfBlock {
+            if symbol < Self.endOfBlock {
                 guard room > 0 else { throw .damaged }
                 write(UInt8(symbol))
             } else {
                 // The fixed code has two length codes (286, 287) and two distance codes (30, 31) no stream uses
-                let lengthCode = symbol - 257
+                let lengthCode = symbol - Self.endOfBlock - 1
                 guard lengthCode < Self.lengthBases.count else { throw .damaged }
                 let length = try Self.lengthBases[lengthCode] + reader.bits(Self.lengthExtraBits[lengthCode])
-                let distanceCode = try reader.symbol(of: distances)
+                let distanceCode = try distances.symbol(from: &reader)
                 guard distanceCode < Self.distanceBases.count else { throw .damaged }
                 let distance = try Self.distanceBases[distanceCode] + reader.bits(Self.distanceExtraBits[distanceCode])
                 guard distance <= produced, length <= room else { throw .damaged }
                 // A copy longer than its distance repeats the bytes it has just copied, so it goes a byte at a time
                 for _ in 0..<length { write(output[produced - distance]) }
             }
-            symbol = try reader.symbol(of: literals)
+            symbol = try literals.symbol(from: &reader)
         }
     }
 
-    /// The codes of a dynamic block, from its header (RFC 1951, 3.2.7).
+    // MARK: Dynamic codes (RFC 1951, 3.2.7)
+
+    /// The codes of a dynamic block, from its header.
     private mutating func dynamicCodes() throws(ZipFailure) -> (literals: HuffmanCode, distances: HuffmanCode) {
         let literalCount = try reader.bits(5) + 257
         let distanceCount = try reader.bits(5) + 1
         let codeLengthCount = try reader.bits(4) + 4
-        guard literalCount <= 286, distanceCount <= 30 else { throw .damaged }
-        var codeLengthLengths = Array(repeating: 0, count: 19)
-        for symbol in Self.codeLengthOrder.prefix(codeLengthCount) { codeLengthLengths[symbol] = try reader.bits(3) }
+        guard literalCount <= Self.maximumLiteralCodes, distanceCount <= Self.maximumDistanceCodes else { throw .damaged }
+        let lengths = try codeLengths(total: literalCount + distanceCount, headerCount: codeLengthCount)
+        let literals = HuffmanCode(lengths: lengths[..<literalCount])
+        let distances = HuffmanCode(lengths: lengths[literalCount...])
+        try Self.check(literals: literals, distances: distances)
+        return (literals, distances)
+    }
+
+    /// The lengths of `total` codes, read with the code length code, whose own lengths come first, `headerCount` of them.
+    private mutating func codeLengths(total: Int, headerCount: Int) throws(ZipFailure) -> [Int] {
+        var codeLengthLengths = Array(repeating: 0, count: Self.codeLengthSymbols)
+        for symbol in Self.codeLengthOrder.prefix(headerCount) { codeLengthLengths[symbol] = try reader.bits(3) }
         let codeLengthCode = HuffmanCode(lengths: codeLengthLengths)
         guard codeLengthCode.isComplete else { throw .damaged }
-        let total = literalCount + distanceCount
         var lengths: [Int] = []
         lengths.reserveCapacity(total)
         while lengths.count < total {
-            let symbol = try reader.symbol(of: codeLengthCode)
-            if symbol < 16 {
+            let symbol = try codeLengthCode.symbol(from: &reader)
+            if symbol < Self.repeatPrevious {
                 lengths.append(symbol)
                 continue
             }
             let length: Int, times: Int
             switch symbol {
-            case 16:
+            case Self.repeatPrevious:
                 guard let previous = lengths.last else { throw .damaged }
                 length = previous
                 times = try 3 + reader.bits(2)
-            case 17:
+            case Self.repeatZeroShort:
                 length = 0
                 times = try 3 + reader.bits(3)
             default:
@@ -126,12 +132,13 @@ struct Inflater {
             guard times <= total - lengths.count else { throw .damaged }
             lengths += repeatElement(length, count: times)
         }
-        let literals = HuffmanCode(lengths: lengths[..<literalCount])
-        let distances = HuffmanCode(lengths: lengths[literalCount...])
-        // The only incomplete codes the format allows: one code of one bit, and for distances no code at all
+        return lengths
+    }
+
+    /// The only incomplete codes the format allows: one code of one bit, and for distances no code at all.
+    private static func check(literals: HuffmanCode, distances: HuffmanCode) throws(ZipFailure) {
         guard literals.isComplete || literals.isOneBit else { throw .damaged }
         guard distances.isComplete || distances.isOneBit || distances.isEmpty else { throw .damaged }
-        return (literals, distances)
     }
 
     // MARK: The format's tables (RFC 1951, 3.2.5 to 3.2.7)
@@ -154,6 +161,14 @@ struct Inflater {
     private static let distanceExtraBits = [
         0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13,
     ]
+    private static let endOfBlock = 256
+    private static let maximumLiteralCodes = 286
+    private static let maximumDistanceCodes = 30
+    private static let maximumStoredLength = 0xFFFF
+    /// The symbols of the code length code: the lengths 0 to 15, and the three repeats (RFC 1951, 3.2.7).
+    private static let codeLengthSymbols = 19
+    private static let repeatPrevious = 16
+    private static let repeatZeroShort = 17
     /// The order of the code length code's lengths in a dynamic block's header.
     private static let codeLengthOrder = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
 }
@@ -161,6 +176,9 @@ struct Inflater {
 /// A canonical Huffman code (RFC 1951, 3.2.2), from the lengths of its symbols' codes, 0 to 15 bits: how many codes
 /// each length has, and the symbols in the order of their codes.
 private struct HuffmanCode {
+    /// The longest code, in bits.
+    static let maximumLength = 15
+
     /// The number of codes of each length, by length (the count of length 0 is the symbols that have no code).
     let counts: [Int]
     let symbols: [Int]
@@ -169,13 +187,13 @@ private struct HuffmanCode {
     private let unused: Int
 
     init(lengths: some Collection<Int>) {
-        var counts = Array(repeating: 0, count: 16)
+        var counts = Array(repeating: 0, count: Self.maximumLength + 1)
         for length in lengths { counts[length] += 1 }
         // Each length doubles the codes left and takes its own; once over-subscribed, the code stays so
         var unused = 1
-        for length in 1...15 { unused = unused * 2 - counts[length] }
-        var next = Array(repeating: 0, count: 16)
-        for length in 1..<15 { next[length + 1] = next[length] + counts[length] }
+        for length in 1...Self.maximumLength { unused = unused * 2 - counts[length] }
+        var next = Array(repeating: 0, count: Self.maximumLength + 1)
+        for length in 1..<Self.maximumLength { next[length + 1] = next[length] + counts[length] }
         var symbols = Array(repeating: 0, count: lengths.count - counts[0])
         for (symbol, length) in zip(0..., lengths) where length > 0 {
             symbols[next[length]] = symbol
@@ -190,6 +208,24 @@ private struct HuffmanCode {
     /// One code, of one bit: the incomplete code the format allows for one symbol.
     var isOneBit: Bool { symbols.count == 1 && counts[1] == 1 }
     var isEmpty: Bool { symbols.isEmpty }
+
+    /// The symbol of the next code in `reader`, a bit at a time, its highest bit first: the codes of each length are
+    /// consecutive numbers after those of the shorter lengths, so a code is found by its length and its place among
+    /// them (`puff`).
+    func symbol(from reader: inout BitReader) throws(ZipFailure) -> Int {
+        var value = 0, first = 0, index = 0
+        for length in 1...Self.maximumLength {
+            value |= try reader.bits(1)
+            let count = counts[length]
+            // `value` is never under `first`: a shorter code would have matched
+            if value < first + count { return symbols[index + value - first] }
+            index += count
+            first = (first + count) << 1
+            value <<= 1
+        }
+        // A code of none of the lengths: one that an incomplete code leaves unused
+        throw .damaged
+    }
 }
 
 /// The bits of a DEFLATE stream, each byte's lowest bit first (RFC 1951, 3.1.1). A read past the stream's end throws
@@ -234,22 +270,5 @@ private struct BitReader {
         guard length <= stream.endIndex - next else { throw .damaged }
         defer { next += length }
         return stream[next..<next + length]
-    }
-
-    /// The symbol of the next code, a bit at a time, its highest bit first: the codes of each length are consecutive
-    /// numbers after those of the shorter lengths, so a code is found by its length and its place among them (`puff`).
-    mutating func symbol(of code: HuffmanCode) throws(ZipFailure) -> Int {
-        var value = 0, first = 0, index = 0
-        for length in 1...15 {
-            value |= try bits(1)
-            let count = code.counts[length]
-            // `value` is never under `first`: a shorter code would have matched
-            if value < first + count { return code.symbols[index + value - first] }
-            index += count
-            first = (first + count) << 1
-            value <<= 1
-        }
-        // A code of none of the lengths: one that an incomplete code leaves unused
-        throw .damaged
     }
 }
