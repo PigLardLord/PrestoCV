@@ -44,6 +44,26 @@ struct ImportScanTests {
         #expect(world.importer.calls == 0, "Nothing is read before the pages are saved")
     }
 
+    @Test("a second tap while the question about the camera is open, or while the camera is open, asks nothing more")
+    func aSecondTapAsksNothingMore() async {
+        let world = ImportWorld()
+        let model = world.model()
+        await world.scanning.gate.close()
+        model.scan()
+        await waitUntil("the question about the camera") { await world.scanning.gate.waiting == 1 }
+
+        model.scan()
+        await settle()
+        #expect(world.scanning.asks == 1, "A tap while the question is open asks nothing")
+
+        await world.scanning.gate.open()
+        await waitUntil("the camera") { model.isScanning }
+        model.scan()
+        await settle()
+        #expect(world.scanning.asks == 1, "A tap while the camera is open asks nothing")
+        #expect(model.isScanning && model.status == .idle)
+    }
+
     @Test("a camera the person does not allow opens nothing and says so, and the text stays")
     func cameraNotAllowed() async {
         let world = ImportWorld(scanning: ScanningFake(access: .denied))
