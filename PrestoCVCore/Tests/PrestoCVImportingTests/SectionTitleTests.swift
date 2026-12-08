@@ -29,6 +29,8 @@ enum SectionTitles {
         "BOLOGNA, ITALIA", "Lavoro di squadra", "LAUREA IN INFORMATICA",
         "TÉCNICA DE ENFERMAGEM", "SUPERVISOR DE ALIMENTOS E BEBIDAS", "EDUCAÇÃO PARA TODOS LDA.", "Mariana Costa",
         "PORTO, PORTUGAL", "Principais Responsabilidades e Contribuições:", "Trabalho em equipe",
+        // An added title inside a longer line of the text stays a line of the text
+        "Where I've worked as a nurse", "What I bring to the team", "Mes atouts majeurs", "Dove ho lavorato: ospedale",
     ]
 
     /// The first job of the invented CVs, by language: its employer.
