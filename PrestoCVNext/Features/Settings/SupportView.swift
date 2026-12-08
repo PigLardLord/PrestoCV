@@ -12,6 +12,9 @@ struct SupportView: View {
     @State private var showsFile = false
     /// Whether the focus of VoiceOver is on the line that says the record is empty: after a Clear, the button it was on is gone
     @AccessibilityFocusState private var emptyHasFocus: Bool
+    /// Where the focus of VoiceOver is among the notice and the row that writes: after a composer closes, the model says
+    /// where it goes
+    @AccessibilityFocusState private var focused: SupportFocusTarget?
 
     var body: some View {
         content
@@ -21,7 +24,9 @@ struct SupportView: View {
             .announce(support.cleared, words: { _ in "support.empty" })
             .announce(support.clearFailures, words: { _ in "support.clear.failed" })
             .announce(support.notice, words: { $0.words })
+            .announce(support.copyConfirmation, words: { _ in "support.copied" })
             .onChange(of: support.cleared) { emptyHasFocus = true }
+            .onChange(of: support.focus) { focused = support.focus?.target }
     }
 
     @ViewBuilder
@@ -74,6 +79,7 @@ struct SupportView: View {
             InlineNotice(actions: []) {
                 WholeWordsText(notice.words)
             }
+            .accessibilityFocused($focused, equals: .notice)
             .accessibilityIdentifier("support.notice")
         }
         if support.offersMailWithFile {
@@ -85,6 +91,7 @@ struct SupportView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityHint(Text("support.with.hint"))
+            .accessibilityFocused($focused, equals: .writing)
             .accessibilityIdentifier("support.with")
             .mailPresentation(support.mail)
         }

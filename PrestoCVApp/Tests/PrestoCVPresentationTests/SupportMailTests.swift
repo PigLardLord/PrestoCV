@@ -83,6 +83,60 @@ struct SupportMailTests {
         #expect(reading.removed.map(\.id) == [1])
     }
 
+    @Test("The result is published only once the composer has closed: finishing opens no second mail and tells nothing, the end tells once and moves the focus to the notice")
+    func theResultComesAfterTheComposerClosed() async throws {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        await support.writeWithFile()
+        let mail = try #require(support.mail)
+
+        mail.finish(.sent)
+
+        #expect(support.mail == nil, "The composer is closing")
+        #expect(support.notice == nil && support.focus == nil, "Nothing is told while the screen changes")
+        await support.writeWithFile()
+        #expect(support.mail == nil && reading.copied.count == 1, "No second composer opens while the first one closes")
+
+        mail.end(.cancelled)
+
+        #expect(support.notice?.kind == .mailSent, "The result finish recorded is the one told")
+        #expect(support.focus?.target == .notice)
+        let told = support.focus
+        mail.end(.failed)
+        #expect(support.focus == told && support.notice?.kind == .mailSent, "Told once")
+    }
+
+    @Test("When the composer ends with nothing to tell, the focus goes to the row that writes", arguments: [
+        SupportMailResult.saved, .cancelled, .handedOver,
+    ])
+    func theFocusGoesToTheWritingRow(result: SupportMailResult) async throws {
+        let support = SupportViewModel.over(SupportFake([.failedImport]))
+        await support.load()
+        await support.writeWithFile()
+        #expect(support.focus == nil)
+
+        try #require(support.mail).end(result)
+
+        #expect(support.notice == nil)
+        #expect(support.focus?.target == .writing)
+    }
+
+    @Test("Each end of a composer is a new move of the focus, so that the view makes it again")
+    func eachEndMovesTheFocusAgain() async throws {
+        let support = SupportViewModel.over(SupportFake([.failedImport]))
+        await support.load()
+        await support.writeWithFile()
+        try #require(support.mail).end(.cancelled)
+        let first = support.focus
+
+        await support.writeWithFile()
+        try #require(support.mail).end(.cancelled)
+
+        #expect(first?.target == .writing && support.focus?.target == .writing)
+        #expect(support.focus != first)
+    }
+
     @Test("A second end of the same mail does nothing: one notice, one removal")
     func oneEndPerMail() async throws {
         let reading = SupportFake([.failedImport])
@@ -214,10 +268,24 @@ struct SupportMailTests {
         let support = SupportViewModel.over(SupportFake([.failedImport]), mail: false)
         await support.load()
         #expect(!support.didCopyAddress)
+        #expect(support.copyConfirmation == nil)
 
         let copied = support.addressToCopy()
 
         #expect(copied == "help@example.org")
         #expect(support.didCopyAddress)
+        #expect(support.copyConfirmation != nil, "The view announces the copy")
+    }
+
+    @Test("Each copy of the address is a new confirmation, so that the view announces each one")
+    func eachCopyIsConfirmed() async {
+        let support = SupportViewModel.over(SupportFake([.failedImport]), mail: false)
+        await support.load()
+
+        _ = support.addressToCopy()
+        let first = support.copyConfirmation
+        _ = support.addressToCopy()
+
+        #expect(support.copyConfirmation != first)
     }
 }

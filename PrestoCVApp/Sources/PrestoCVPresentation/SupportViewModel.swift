@@ -37,8 +37,11 @@ public final class SupportViewModel {
     public private(set) var notice: SupportNotice?
     /// Whether the device could write a mail when the screen last opened
     private(set) var canWriteMail = false
-    /// Counts the copies of the address, so that the button says the address was copied
-    private(set) var addressCopies = 0
+    /// The last copy of the address, which the button says and the view announces; nil before the first one
+    public private(set) var copyConfirmation: SupportCopyConfirmation?
+    /// Where the focus of VoiceOver goes after the last composer closed; nil before the first one. It is set with the
+    /// result, once the composer has finished closing, so that the focus does not move while the screen changes.
+    public private(set) var focus: SupportFocus?
 
     @ObservationIgnored private let reading: any SupportFileReading
     @ObservationIgnored private let mailAvailability: any MailAvailability
@@ -49,6 +52,10 @@ public final class SupportViewModel {
     /// True while a copy for a mail or a share is written, so that a second tap writes no second one
     @ObservationIgnored private var isPreparing = false
     @ObservationIgnored private var notices = 0
+    @ObservationIgnored private var copies = 0
+    @ObservationIgnored private var focusMoves = 0
+    /// The mail whose composer is closing and has not ended yet, so that no second composer opens meanwhile
+    @ObservationIgnored private var closing: SupportMail?
 
     /// - Parameters:
     ///   - mail: Whether this device can write a mail, asked each time the screen opens.
@@ -79,7 +86,7 @@ public final class SupportViewModel {
     }
 
     /// Whether the address was copied since the screen was made, so that the button says so.
-    public var didCopyAddress: Bool { addressCopies > 0 }
+    public var didCopyAddress: Bool { copyConfirmation != nil }
 
     /// Reads the file as it would be sent now, and asks the device whether it can write a mail. A read that a later one
     /// overtook shows nothing.
@@ -138,14 +145,15 @@ public final class SupportViewModel {
 
     /// The address the view puts on the clipboard, counted as copied so that the button says so.
     public func addressToCopy() -> String {
-        addressCopies += 1
+        copies += 1
+        copyConfirmation = SupportCopyConfirmation(ordinal: copies)
         return supportAddress
     }
 
     /// Writes the copy of `text` for one mail or one share, once at a time and never while one is open; nil when nothing
     /// is to be shown, after telling `failing` when the copy could not be written.
     private func prepareCopy(of text: String, failing: SupportNotice.Kind) async -> SupportCopy? {
-        guard !isPreparing, mail == nil, share == nil else { return nil }
+        guard !isPreparing, mail == nil, closing == nil, share == nil else { return nil }
         isPreparing = true
         defer { isPreparing = false }
         notice = nil
@@ -159,15 +167,26 @@ public final class SupportViewModel {
         }
     }
 
-    /// The composer of `ended` closed: a mail in the outbox and one that could not be prepared are told; a draft, a cancel
-    /// and a Mac's hand-over to its mail app are not, as the person saw them happen.
+    /// The composer of `finishing` began to close: the mail is no longer open, and no second one may open until it ends.
+    /// Nothing is told yet.
+    func mailFinishing(_ finishing: SupportMail) {
+        if mail === finishing { mail = nil }
+        closing = finishing
+    }
+
+    /// The composer of `ended` has finished closing: a mail in the outbox and one that could not be prepared are told; a
+    /// draft, a cancel and a Mac's hand-over to its mail app are not, as the person saw them happen. The focus of
+    /// VoiceOver then goes to the notice, or, with none, to the row that writes.
     func mailEnded(_ ended: SupportMail, with result: SupportMailResult) {
         if mail === ended { mail = nil }
+        if closing === ended { closing = nil }
         switch result {
         case .sent: tell(.mailSent)
         case .failed: tell(.mailFailed)
         case .saved, .cancelled, .handedOver: break
         }
+        focusMoves += 1
+        focus = SupportFocus(target: notice == nil ? .writing : .notice, ordinal: focusMoves)
     }
 
     /// The share sheet of `ended` closed: only a share that could not go through is told.

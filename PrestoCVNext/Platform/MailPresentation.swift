@@ -25,12 +25,16 @@ private struct MailPresentation: ViewModifier {
     let mail: SupportMail?
     #if DEBUG
     @Environment(\.mailsWithStandIn) private var mailsWithStandIn
+    /// The mail the stand-in shows, held until its sheet has closed: the screen lets go of it when it begins to close
+    @State private var shown: SupportMail?
     #endif
 
     func body(content: Content) -> some View {
         #if DEBUG
         if mailsWithStandIn {
-            content.sheet(item: standIn) { MailStandIn(mail: $0) }
+            content
+                .sheet(item: standIn, onDismiss: standInDismissed) { MailStandIn(mail: $0) }
+                .onChange(of: mail?.id) { if let mail { shown = mail } }
         } else {
             content.background(SystemComposer(mail: mail))
         }
@@ -40,12 +44,18 @@ private struct MailPresentation: ViewModifier {
     }
 
     #if DEBUG
-    /// The stand-in closed by a swipe is a mail closed without sending; after a choice, the mail has already ended, and
-    /// this end does nothing.
+    /// The stand-in closed by a swipe is a mail closed without sending; after a choice, the mail has already finished
+    /// with that choice, and this does nothing.
     private var standIn: Binding<SupportMail?> {
-        Binding(get: { mail }, set: { shown in
-            if shown == nil { mail?.end(.cancelled) }
+        Binding(get: { mail }, set: { value in
+            if value == nil { mail?.finish(.cancelled) }
         })
+    }
+
+    /// The sheet has finished closing, as the composer has on a device: the mail ends now, and the screen tells it.
+    private func standInDismissed() {
+        shown?.end(.cancelled)
+        shown = nil
     }
     #endif
 }
@@ -116,9 +126,22 @@ private final class ComposerEnd: NSObject, MFMailComposeViewControllerDelegate {
         Self.open.insert(self)
     }
 
+    /// The composer closes first, and the mail ends once it has finished closing: what the screen tells and the focus
+    /// that moves to it come after the dismissal, not while the screen changes.
     private func end(_ result: SupportMailResult) {
-        composer?.dismiss(animated: true)
-        mail?.end(result)
+        guard let mail else { return }
+        mail.finish(result)
+        guard let composer, composer.presentingViewController != nil else {
+            finished(mail, result)
+            return
+        }
+        composer.dismiss(animated: true) { [self] in
+            Task { @MainActor in self.finished(mail, result) }
+        }
+    }
+
+    private func finished(_ ended: SupportMail, _ result: SupportMailResult) {
+        ended.end(result)
         mail = nil
         Self.open.remove(self)
     }
@@ -223,13 +246,13 @@ private struct MailStandIn: View {
             Text(verbatim: String(decoding: mail.attachment.data, as: UTF8.self))
                 .font(.footnote.monospaced())
                 .accessibilityIdentifier("mail.standIn.attachment")
-            Button { mail.end(.sent) } label: { Text(verbatim: "Send") }
+            Button { mail.finish(.sent) } label: { Text(verbatim: "Send") }
                 .accessibilityIdentifier("mail.standIn.send")
-            Button { mail.end(.saved) } label: { Text(verbatim: "Save draft") }
+            Button { mail.finish(.saved) } label: { Text(verbatim: "Save draft") }
                 .accessibilityIdentifier("mail.standIn.save")
-            Button { mail.end(.failed) } label: { Text(verbatim: "Fail") }
+            Button { mail.finish(.failed) } label: { Text(verbatim: "Fail") }
                 .accessibilityIdentifier("mail.standIn.fail")
-            Button(role: .cancel) { mail.end(.cancelled) } label: { Text(verbatim: "Cancel") }
+            Button(role: .cancel) { mail.finish(.cancelled) } label: { Text(verbatim: "Cancel") }
                 .accessibilityIdentifier("mail.standIn.cancel")
         }
     }

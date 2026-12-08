@@ -682,6 +682,20 @@ struct ScreenFactoryTests {
         #expect(!FileManager.default.fileExists(atPath: leftover.path))
     }
 
+    @Test("A launch that fails after the copies of the support file were left still removes them")
+    func supportCopiesGoWhenTheLaunchFails() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let leftover = paths.supportShare.appendingPathComponent("Earlier", isDirectory: true)
+        try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try Data("App: 0.9 (1)\n".utf8).write(to: leftover.appendingPathComponent("PrestoCV-support.txt"))
+
+        let state = await Composition.make(CompositionTests.inputs(paths, compileRules: CompositionTests.failing))
+
+        guard case .failed = state else { Issue.record("expected failed, got \(state)"); return }
+        #expect(!FileManager.default.fileExists(atPath: leftover.path), "The copies go before the setup that can fail")
+    }
+
     @Test("Through the composed log, the support file keeps the entries of notice and above, and none of debug and info", .timeLimit(.minutes(1)))
     func supportFileKeepsNoticeAndAbove() async throws {
         let fixture = try await Self.fixture()

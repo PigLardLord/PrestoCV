@@ -280,6 +280,9 @@ public final class Composition {
     private static func assemble(
         _ inputs: Inputs, tips: any TipsListening, trace: TraceChain, record: any EventStoring
     ) async -> CompositionState {
+        // The copies of the support file are share files too: made like the export's, they remove what an earlier launch
+        // left. First of all, before any step that can fail, so that a launch that fails still leaves no copy behind
+        let supportFiles = await exportFiles(root: inputs.paths.supportShare, logger: trace.logger)
         do {
             try inputs.prepare()
         } catch {
@@ -311,9 +314,6 @@ public final class Composition {
             return .failed(error)
         }
         parts.designs.start()
-        // The copies of the support file are share files too: made like the export's, they remove what an earlier launch
-        // left, so that no copy outlives the launch after the one that wrote it
-        let supportFiles = await exportFiles(root: inputs.paths.supportShare, logger: trace.logger)
         return .ready(Composition(
             inputs: inputs, repository: repository, legacyImport: legacyImport, parts: parts, tips: tips, trace: trace,
             record: record, supportFiles: supportFiles

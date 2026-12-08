@@ -17,6 +17,8 @@ public final class SupportMail: Identifiable {
     private let copy: SupportCopy
     /// The screen the mail was asked from; it is told how the mail ended while it is there
     private weak var screen: SupportViewModel?
+    /// How the composer ended, from the moment it began to close until `end` publishes it
+    private var finished: SupportMailResult?
 
     init(recipient: String, subject: String, text: String, copy: SupportCopy, screen: SupportViewModel) {
         self.recipient = recipient
@@ -26,10 +28,20 @@ public final class SupportMail: Identifiable {
         self.screen = screen
     }
 
-    /// The composer closed: the copy goes, and the screen tells how the mail ended. Only the first call counts.
+    /// The composer began to close with `result`: the screen no longer shows the mail as open, and tells nothing yet, so
+    /// that what it tells does not come while the screen changes. The presenter calls `end` once the composer has
+    /// finished closing. Only the first call counts.
+    public func finish(_ result: SupportMailResult) {
+        guard finished == nil else { return }
+        finished = result
+        screen?.mailFinishing(self)
+    }
+
+    /// The composer has finished closing: the copy goes, and the screen tells how the mail ended, that being the result
+    /// `finish` was given if it was called, else `result`. Only the first call counts.
     public func end(_ result: SupportMailResult) {
         guard copy.remove() else { return }
-        screen?.mailEnded(self, with: result)
+        screen?.mailEnded(self, with: finished ?? result)
     }
 }
 
@@ -104,6 +116,23 @@ public struct SupportNotice: Hashable, Sendable {
 
     public let kind: Kind
     /// Which notice of the screen this is, counted from one
+    let ordinal: Int
+}
+
+/// Where the focus of VoiceOver goes once a composer has closed: to the notice of the result, or, with none, to the row
+/// that writes.
+public enum SupportFocusTarget: Hashable, Sendable { case notice, writing }
+
+/// One move of the focus of VoiceOver after a composer closed. Each one is a new value, so that the view makes it again.
+public struct SupportFocus: Hashable, Sendable {
+    public let target: SupportFocusTarget
+    /// Which move of the screen this is, counted from one
+    let ordinal: Int
+}
+
+/// The address was copied, which the view tells. Each copy is a new value, so that the view tells each one.
+public struct SupportCopyConfirmation: Hashable, Sendable {
+    /// Which copy of the screen this is, counted from one
     let ordinal: Int
 }
 
