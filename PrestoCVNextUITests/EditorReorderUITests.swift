@@ -57,7 +57,7 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func addSkill(_ name: String, in app: XCUIApplication) {
         let add = app.buttons["editor.add.skills"]
-        scrollUntilHittable(add, in: app)
+        app.scrollForm(until: add, named: "The add button of the skills")
         add.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A new skill takes the keyboard")
         app.typeText(name)
@@ -178,20 +178,6 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
     private func waitUntilGone(_ element: XCUIElement) -> Bool {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
         return XCTWaiter().wait(for: [gone], timeout: 30) == .completed
-    }
-
-    /// Scrolls the form up in steps shorter than the screen until the element can be tapped. A form shows only the rows
-    /// on screen. The drag stays in the form, away from the list beside it.
-    @MainActor
-    private func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication) {
-        let form = app.descendants(matching: .any).matching(identifier: "shell.detail.opened").firstMatch
-        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-        for _ in 0..<15 where !(element.exists && element.isHittable) {
-            // Held at the end, so the form does not glide on
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        XCTAssertTrue(element.exists && element.isHittable, "The add button of the skills comes into view")
     }
 
     /// Scrolls the form in short steps until the rows from `top` to `bottom` stand clear of the bar and of the form's

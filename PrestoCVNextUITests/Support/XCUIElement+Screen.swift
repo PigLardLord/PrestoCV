@@ -144,8 +144,17 @@ extension XCUIApplication {
         XCTAssertTrue(page.waitForNonExistence(timeout: 30), "Back closes the page", file: file, line: line)
     }
 
-    /// The part of `area` where a tap lands on what lies in it: below the bar at its top, and above the keyboard and
-    /// the Done button over the keyboard. XCTest's `isHittable` sees neither: on an iPhone with the keyboard up, a field
+    /// The height of the band along the window's bottom edge that the system keeps for its own gesture, the swipe from
+    /// the home indicator: a tap there reaches nothing in the app, while XCTest's `isHittable` says yes (on an 874 pt
+    /// iPhone the add button of the skills, its middle at y 866.7, added no row). XCUITest tells neither the safe area
+    /// nor where that band lies (XCTest and XCUIAutomation have no call for either), so the band is the smallest tap
+    /// target, 44 pt: more than the 34 pt of the home indicator on an iPhone upright, and than the 20 or 21 pt on an
+    /// iPad or on an iPhone on its side.
+    static let systemGestureBand: CGFloat = 44
+
+    /// The part of `area` where a tap lands on what lies in it: below the bar at its top, above the band the system
+    /// keeps for its gesture at the window's bottom edge (`systemGestureBand`), and above the keyboard and the Done
+    /// button over the keyboard. XCTest's `isHittable` sees none of them: on an iPhone with the keyboard up, a field
     /// whose middle lay under the Done button's strip read hittable, and a tap on it gave it no focus. With the keyboard
     /// up, the form's own frame ends at the bottom of that button, so the room ends at the button's top. With the
     /// keyboard down, the button stays in XCUITest's tree, folded away out of reach of a tap (`aboveTheKeyboard`), and
@@ -156,7 +165,7 @@ extension XCUIApplication {
         let whole = area.exists ? window.intersection(area.frame) : window
         guard !whole.isNull, !whole.isEmpty else { return .null }
         var top = whole.minY
-        var bottom = whole.maxY
+        var bottom = min(whole.maxY, window.maxY - Self.systemGestureBand)
         for bar in navigationBars.allElementsBoundByIndex where bar.exists {
             let frame = bar.frame
             // A bar over the area: not the bar of a column beside it, nor one off the screen
