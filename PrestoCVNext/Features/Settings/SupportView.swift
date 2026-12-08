@@ -21,6 +21,7 @@ struct SupportView: View {
             .navigationTitle(Text("settings.support.contact"))
             .inlineNavigationTitle()
             .task { await support.load() }
+            .onDisappear { support.screenDeparted() }
             .announce(support.cleared, words: { _ in "support.empty" })
             .announce(support.clearFailures, words: { _ in "support.clear.failed" })
             .announce(support.announcement, words: { $0.words })

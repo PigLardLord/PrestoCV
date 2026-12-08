@@ -50,6 +50,9 @@ public final class SupportViewModel {
     @ObservationIgnored private let subject: String
     /// Counts the reads begun, so that only the latest one shows
     @ObservationIgnored private var reads = 0
+    /// Counts the openings and departures of the screen, so that a copy written for one opening is never shown on another
+    /// or after the screen is gone; the model outlives the screen, so its own end cannot decide this
+    @ObservationIgnored private var sessions = 0
     @ObservationIgnored private var isClearing = false
     /// True while a copy for a mail or a share is written, so that a second tap writes no second one
     @ObservationIgnored private var isPreparing = false
@@ -93,6 +96,7 @@ public final class SupportViewModel {
     /// Reads the file as it would be sent now, and asks the device whether it can write a mail. A read that a later one
     /// overtook shows nothing.
     public func load() async {
+        sessions += 1
         reads += 1
         let read = reads
         let made = await reading.file()
@@ -122,6 +126,12 @@ public final class SupportViewModel {
         let made = await reading.file()
         if read == reads { show(made) }
         cleared += 1
+    }
+
+    /// The screen was left. A copy still being written for a mail or a share is removed when it is done, and opens nothing;
+    /// a composer or a share sheet already shown keeps its copy until it ends.
+    public func screenDeparted() {
+        sessions += 1
     }
 
     // MARK: - Writing
@@ -159,8 +169,14 @@ public final class SupportViewModel {
         isPreparing = true
         defer { isPreparing = false }
         notice = nil
+        let session = sessions
         do {
-            return SupportCopy(file: try await reading.copy(of: text), reading: reading)
+            let copy = SupportCopy(file: try await reading.copy(of: text), reading: reading)
+            guard session == sessions else {
+                _ = copy.remove()
+                return nil
+            }
+            return copy
         } catch is CancellationError {
             return nil
         } catch {

@@ -24,6 +24,8 @@ final class SupportFake: SupportFileReading {
     let reading = Gate()
     /// Holds each `clear()` call while closed
     let clearing = Gate()
+    /// Holds each `copy(of:)` call while closed, after the copy is written
+    let copying = Gate()
 
     init(_ files: [SupportFile]) {
         state = Mutex(State(files: files))
@@ -56,7 +58,7 @@ final class SupportFake: SupportFileReading {
 
     /// Each copy is a file of its own, numbered from one, named as the adapter names it.
     func copy(of text: String) async throws -> SharedFile {
-        try state.withLock { state in
+        let written = try state.withLock { state in
             if state.failsCopy { throw CopyFailed() }
             state.copied.append(text)
             return SharedFile(
@@ -64,6 +66,8 @@ final class SupportFake: SupportFileReading {
                 url: URL(fileURLWithPath: "/copies/\(state.copied.count)/PrestoCV-support.txt", isDirectory: false)
             )
         }
+        await copying.pass()
+        return written
     }
 
     func remove(_ copy: SharedFile) async {

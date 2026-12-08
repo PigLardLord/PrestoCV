@@ -235,6 +235,77 @@ struct SupportMailTests {
         await waitUntil("the copy to be removed") { reading.removed.count == 1 }
     }
 
+    @Test("A mail whose copy is being written when the screen is left is dropped, its copy removed, though the model stays")
+    func aMailPreparedAfterTheScreenLeftIsDropped() async {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        await reading.copying.close()
+
+        let writing = Task { await support.writeWithFile() }
+        while await reading.copying.waiting < 1 { await Task.yield() }
+        support.screenDeparted()
+        await reading.copying.open()
+        await writing.value
+
+        #expect(support.mail == nil, "No composer is shown for a screen that is gone")
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
+        #expect(support.notice == nil)
+    }
+
+    @Test("A share whose copy is being written when the screen is left is dropped, its copy removed, though the model stays")
+    func aSharePreparedAfterTheScreenLeftIsDropped() async {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading, mail: false)
+        await support.load()
+        await reading.copying.close()
+
+        let writing = Task { await support.shareFile() }
+        while await reading.copying.waiting < 1 { await Task.yield() }
+        support.screenDeparted()
+        await reading.copying.open()
+        await writing.value
+
+        #expect(support.share == nil, "No share sheet is shown for a screen that is gone")
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
+        #expect(support.notice == nil)
+    }
+
+    @Test("A copy begun before the screen was left is not shown on the screen that opened again meanwhile")
+    func aQuickReturnDoesNotShowTheOldCopy() async {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        await reading.copying.close()
+
+        let writing = Task { await support.writeWithFile() }
+        while await reading.copying.waiting < 1 { await Task.yield() }
+        support.screenDeparted()
+        await support.load()
+        await reading.copying.open()
+        await writing.value
+
+        #expect(support.mail == nil)
+        await waitUntil("the old copy to be removed") { reading.removed.count == 1 }
+    }
+
+    @Test("A mail already open when the screen is left keeps its copy until the composer ends")
+    func anOpenMailKeepsItsCopy() async throws {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        await support.writeWithFile()
+        let mail = try #require(support.mail)
+
+        support.screenDeparted()
+        await Task.yield()
+
+        #expect(support.mail === mail)
+        #expect(reading.removed.isEmpty)
+        mail.end(.sent)
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
+    }
+
     @Test("The composer's end as MessageUI reports it: only its sent is sent, and an error or an unknown value is a failure", arguments: [
         (0, false, SupportMailResult.cancelled), (1, false, .saved), (2, false, .sent), (3, false, .failed), (4, false, .failed),
         (2, true, .failed), (0, true, .failed), (-1, false, .failed),
