@@ -23,7 +23,7 @@ struct SupportView: View {
             .task { await support.load() }
             .announce(support.cleared, words: { _ in "support.empty" })
             .announce(support.clearFailures, words: { _ in "support.clear.failed" })
-            .announce(support.notice, words: { $0.words })
+            .announce(support.announcement, words: { $0.words })
             .announce(support.copyConfirmation, words: { _ in "support.copied" })
             .onChange(of: support.cleared) { emptyHasFocus = true }
             .onChange(of: support.focus) { focused = support.focus?.target }

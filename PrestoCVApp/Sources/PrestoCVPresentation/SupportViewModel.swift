@@ -35,6 +35,8 @@ public final class SupportViewModel {
     public private(set) var share: SupportShare?
     /// What the screen tells after the last mail or share; a new mail or share takes it away
     public private(set) var notice: SupportNotice?
+    /// The notice the view announces: every notice but one that the focus moves to, since the moved focus reads it
+    public private(set) var announcement: SupportNotice?
     /// Whether the device could write a mail when the screen last opened
     private(set) var canWriteMail = false
     /// The last copy of the address, which the button says and the view announces; nil before the first one
@@ -181,8 +183,8 @@ public final class SupportViewModel {
         if mail === ended { mail = nil }
         if closing === ended { closing = nil }
         switch result {
-        case .sent: tell(.mailSent)
-        case .failed: tell(.mailFailed)
+        case .sent: tell(.mailSent, announced: false)
+        case .failed: tell(.mailFailed, announced: false)
         case .saved, .cancelled, .handedOver: break
         }
         focusMoves += 1
@@ -195,9 +197,11 @@ public final class SupportViewModel {
         if result == .failed { tell(.shareFailed) }
     }
 
-    private func tell(_ kind: SupportNotice.Kind) {
+    /// Shows the notice; `announced` is false when the focus is moved to it, which reads it.
+    private func tell(_ kind: SupportNotice.Kind, announced: Bool = true) {
         notices += 1
         notice = SupportNotice(kind: kind, ordinal: notices)
+        if announced { announcement = notice }
     }
 
     private func show(_ made: SupportFile) {

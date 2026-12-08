@@ -107,6 +107,25 @@ struct SupportMailTests {
         #expect(support.focus == told && support.notice?.kind == .mailSent, "Told once")
     }
 
+    @Test("A notice the focus moves to is not announced as well, since the focus reads it; one that moves no focus is", arguments: [
+        SupportMailResult.sent, .failed,
+    ])
+    func aFocusedNoticeIsNotAnnounced(result: SupportMailResult) async throws {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        await support.writeWithFile()
+
+        try #require(support.mail).end(result)
+
+        #expect(support.notice != nil && support.focus?.target == .notice)
+        #expect(support.announcement == nil, "Read once, by the focus")
+
+        reading.failCopy()
+        await support.writeWithFile()
+        #expect(support.announcement?.kind == .mailFailed, "A notice with no focus move is announced")
+    }
+
     @Test("When the composer ends with nothing to tell, the focus goes to the row that writes", arguments: [
         SupportMailResult.saved, .cancelled, .handedOver,
     ])
