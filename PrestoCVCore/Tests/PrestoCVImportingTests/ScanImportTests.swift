@@ -14,10 +14,13 @@ struct ScriptedRecognizer: TextRecognizing {
 
     var layout: ExtractedLayout = .pages([])
     var error: (any Error & Sendable)?
+    /// Cancels the task that asked, before it answers: the recognizer's own error then comes while the import is cancelled.
+    var cancelsFirst = false
     let calls = Calls()
 
     func layout(ofScannedPDF data: Data, limits: ImportLimits) async throws -> ExtractedLayout {
         await calls.record()
+        if cancelsFirst { withUnsafeCurrentTask { $0?.cancel() } }
         if let error { throw error }
         return layout
     }
@@ -201,6 +204,38 @@ struct ScanImportTests {
         await #expect(throws: CancellationError.self) {
             try await importer(ScriptedRecognizer(error: CancellationError())).importPDF(Data([1]))
         }
+    }
+
+    @Test("A recognizer's own error while the import is cancelled is the cancellation, not an unreadable PDF")
+    func errorWhileCancelled() async throws {
+        struct Broken: Error {}
+        let recognizer = ScriptedRecognizer(error: Broken(), cancelsFirst: true)
+        await #expect(throws: CancellationError.self) { try await importer(recognizer).importPDF(Data([1])) }
+    }
+
+    // MARK: One unclear page
+
+    /// A page of a few letters, a stamp or a page number, in a word the recognizer is unsure of.
+    private static func stamp(letters: Int) -> ExtractedPage {
+        ExtractedPage(width: 595, height: 842, words: [ExtractedWord(
+            text: String(repeating: "a", count: letters), frame: Rect(x: 280, y: 810, width: 30, height: 8), fontSize: 8,
+            isBold: false, confidence: 0.2
+        )])
+    }
+
+    @Test("A page of one unsure word beside a sharp page does not refuse the scan")
+    func stampPageIsNoBlur() async throws {
+        let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.stamp(letters: 6)]))
+        let result = try await importer(recognizer, pages: 2).importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == "Lena Hartmann")
+    }
+
+    @Test("A page is judged from twenty letters: nineteen unsure ones pass, twenty are unclear")
+    func unclearFromTwentyLetters() async throws {
+        let few = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.stamp(letters: 19)]))
+        #expect(try await importer(few, pages: 2).importPDF(Data([1])).cv.person.name?.value == "Lena Hartmann")
+        let enough = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.stamp(letters: 20)]))
+        await #expect(throws: ImportError.unclear) { try await importer(enough, pages: 2).importPDF(Data([1])) }
     }
 
     // MARK: Log

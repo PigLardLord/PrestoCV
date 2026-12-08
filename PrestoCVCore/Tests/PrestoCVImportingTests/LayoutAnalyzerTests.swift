@@ -74,6 +74,30 @@ struct LayoutAnalyzerTests {
         #expect(try texts([row(label: 3, value: 3)]) == ["Date (da - a) 2013 - 2016"])
     }
 
+    /// Two words side by side, `gap` apart, in two sizes, whether or not a recognizer read them as two lines.
+    private func pair(gap: Double, lines: (Int, Int)?) -> ExtractedPage {
+        func word(_ text: String, _ x: Double, size: Double, line: Int?) -> ExtractedWord {
+            ExtractedWord(text: text, frame: Rect(x: x, y: 100, width: 40, height: size), fontSize: size, isBold: false,
+                          confidence: lines == nil ? nil : 0.7, recognizedLine: line)
+        }
+        return ExtractedPage(width: 595, height: 842, words: [
+            word("Datum", 100, size: 12, line: lines?.0), word("Beispiel", 140 + gap, size: 14, line: lines?.1),
+        ])
+    }
+
+    @Test("Two lines a recognizer read with a gap at or below the smaller size stay one cell; wider, they are two")
+    func recognizedLinesCloseTogether() throws {
+        #expect(try texts([pair(gap: 12, lines: (1, 2))]) == ["Datum Beispiel"])
+        #expect(try texts([pair(gap: 13, lines: (1, 2))]) == ["Datum\tBeispiel"])
+    }
+
+    @Test("Words with no recognized line keep a cell's gap of one and a half of the larger size")
+    func gapOfWordsWithoutALine() throws {
+        // 20 is above the smaller size, which would split recognized lines, and below 1.5 x 14
+        #expect(try texts([pair(gap: 20, lines: nil)]) == ["Datum Beispiel"])
+        #expect(try texts([pair(gap: 22, lines: nil)]) == ["Datum\tBeispiel"])
+    }
+
     @Test("A sidebar is read after the main column, the column with the name first")
     func sidebar() throws {
         var sketch = PageSketch()

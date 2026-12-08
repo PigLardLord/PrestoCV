@@ -172,6 +172,8 @@ public struct ImportCV: Sendable {
         }
         guard pages.count <= limits.maximumPages else { throw LimitReached(.pages) }
         let recognized = try await Self.read { try await textRecognizer.layout(ofScannedPDF: data, limits: limits) }
+        // A cancelled recognition may come back whole: the layout analysis of a cancelled import is work for no one
+        try Task.checkCancellation()
         if case .pages(let pages) = recognized { log.recognized(pages) }
         return try reading(recognized, isRecognized: true)
     }
@@ -188,6 +190,8 @@ public struct ImportCV: Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            // A port's failure while the task is cancelled is the cancellation's: the person left, the PDF is not unreadable
+            try Task.checkCancellation()
             throw ImportError.unreadable
         }
     }
@@ -209,7 +213,10 @@ public struct ImportCV: Sendable {
         guard pages.reduce(0, { $0 + $1.words.count }) <= limits.maximumWords else { throw LimitReached(.words) }
         let characters = pages.reduce(0) { $0 + $1.words.reduce(0) { $0 + $1.text.unicodeScalars.count } }
         guard characters <= limits.maximumCharacters else { throw LimitReached(.characters) }
-        if isRecognized, pages.contains(where: RecognizedPage.isUnclear) { throw ImportError.unclear }
+        // A page with only a few letters, a stamp or a page number, says nothing of how sharp the scan is
+        if isRecognized, pages.contains(where: { Self.letters(in: [$0]) >= Self.fewestLetters && RecognizedPage.isUnclear($0) }) {
+            throw ImportError.unclear
+        }
         guard Self.letters(in: pages) >= Self.fewestLetters else { throw ImportError.noText }
         var work = AnalysisWork(budget: limits.maximumAnalysisSteps)
         let analysis = try LayoutAnalyzer.analyze(pages, limits: limits, work: &work)
