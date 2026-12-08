@@ -90,6 +90,9 @@ struct ImportLog {
         }
     }
 
+    /// The sections an import places before its end is worth a notice: one or none read almost nothing of the CV.
+    static let fewSections = 2
+
     let logger: any DiagnosticLogger
     let source: Source
 
@@ -112,7 +115,10 @@ struct ImportLog {
             .count("characters", reading.result.document.scalarCount), .count("sections", reading.sections.count),
             .duration("elapsed", elapsed),
         ]
-        logger.log(LogEntry(level: .info, category: .importing, event: "import.finished", fields: fields))
+        // An import that places fewer than `fewSections` is one the person may write to support about, so its end is a
+        // notice, which the support record keeps (ADR 0043); a full one stays at info.
+        let level: LogLevel = reading.sections.count < Self.fewSections ? .notice : .info
+        logger.log(LogEntry(level: level, category: .importing, event: "import.finished", fields: fields))
     }
 
     /// Logs a failure and gives the error to throw: a reached limit becomes the `ImportError` the app words, and a

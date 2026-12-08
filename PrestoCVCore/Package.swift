@@ -18,10 +18,14 @@ let traceTestSupport = Target.Dependency.product(name: "DiagnosticTraceTestSuppo
 var targets: [Target] = [
     .target(name: "PrestoCVDomain"),
     .target(name: "PrestoCVApplication", dependencies: ["PrestoCVDomain"]),
-    .target(name: "PrestoCVPersistence", dependencies: ["PrestoCVApplication", "PrestoCVDomain"]),
+    // The store logs what it sets aside as damaged through the logger it is given (ADR 0030).
+    .target(name: "PrestoCVPersistence", dependencies: ["PrestoCVApplication", "PrestoCVDomain", logging]),
     .target(name: "PrestoCVCoreTestSupport", dependencies: ["PrestoCVApplication", "PrestoCVDomain"]),
     .testTarget(name: "PrestoCVAuthoringTests", dependencies: ["PrestoCVDomain", "PrestoCVApplication", "PrestoCVCoreTestSupport"]),
-    .testTarget(name: "PrestoCVPersistenceTests", dependencies: ["PrestoCVPersistence", "PrestoCVDomain", "PrestoCVApplication", "PrestoCVCoreTestSupport"]),
+    .testTarget(
+        name: "PrestoCVPersistenceTests",
+        dependencies: ["PrestoCVPersistence", "PrestoCVDomain", "PrestoCVApplication", "PrestoCVCoreTestSupport", logging, loggingTestSupport]
+    ),
     // CV Import (ADR 0027): downstream of Authoring, whose value objects it reads.
     // It logs its decisions through the logger it is given (ADR 0030), and traces a text import's steps (ADR 0032).
     // The page beside the LinkedIn reader says which files and columns it reads; its tests hold the reader to it.

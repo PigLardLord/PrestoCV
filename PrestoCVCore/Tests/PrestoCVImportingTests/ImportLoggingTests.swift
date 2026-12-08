@@ -82,6 +82,34 @@ struct ImportLoggingTests {
         #expect(!logger.events.contains("import.unrecognised"))
     }
 
+    @Test("An import that places fewer than two sections logs its end as a notice, so that the support file keeps it")
+    func fewSections() throws {
+        let logger = RecordingLogger()
+        _ = try importer(logger: logger).importText("Giulia Bianchi\nInfermiera")
+
+        let finished = try #require(logger.entry("import.finished"))
+        #expect(finished.level == .notice)
+        #expect(finished.fields.contains(.count("sections", 1)))
+    }
+
+    @Test("An import that reads a single line and places nothing logs its end as a notice too")
+    func noSections() throws {
+        let logger = RecordingLogger()
+        _ = try importer(logger: logger).importText("zxq wvu ptn")
+
+        let finished = try #require(logger.entry("import.finished"))
+        #expect(finished.level == .notice)
+        #expect(finished.fields.contains(.count("sections", 1)))
+    }
+
+    @Test("An import that places two sections or more stays at info")
+    func enoughSections() throws {
+        let logger = RecordingLogger()
+        _ = try importer(logger: logger).importText("Giulia Bianchi\nInfermiera\n\n## Esperienza\nInfermiera | Ospedale Esempio | 2019 – oggi")
+
+        #expect(logger.entry("import.finished")?.level == .info)
+    }
+
     @Test("A PDF logs its kind, its pages, the characters read and the time taken")
     func pdf() async throws {
         var sketch = PageSketch()

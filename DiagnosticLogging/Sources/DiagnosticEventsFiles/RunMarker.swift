@@ -1,0 +1,87 @@
+import DiagnosticEvents
+import DiagnosticLogging
+import Foundation
+import Synchronization
+
+/// Tells the next launch whether this run ended unexpectedly: a file written when the run is in the foreground and removed
+/// when the app moves to the background or ends cleanly (ADR 0043). A launch that finds the file still there knows that
+/// the run before it was cut off, by a crash, a hang the system ended or a kill, while it was in the foreground.
+///
+/// An app the system ends after it moved to the background is no crash: it removed its marker when it moved. It writes the
+/// marker again when it comes back. The file is empty and sits in the support folder of the record, which the store keeps
+/// out of the backup and protected; a marker a backup restored would tell of a crash that never happened.
+///
+/// Every call is quick and never throws: a marker that cannot be written or removed is logged to the unified log only,
+/// under the record's category, and a missing marker only means a crash is not told.
+public final class RunMarker: Sendable {
+    private struct State {
+        /// False once the app moved to the background, until it comes back.
+        var running = true
+    }
+
+    private let file: URL
+    private let logger: any DiagnosticLogger
+    private let protection: any RecordFolderProtecting
+    private let state = Mutex(State())
+
+    /// - Parameters:
+    ///   - file: the marker's file, in the support folder of the record.
+    ///   - logger: where the marker's failures go. It must not lead into the record.
+    ///   - protection: what keeps the folder out of the backup and protected.
+    public init(file: URL, logger: any DiagnosticLogger, protection: any RecordFolderProtecting) {
+        self.file = file
+        self.logger = logger
+        self.protection = protection
+    }
+
+    /// The marker of the system: its folder out of the backup, protected as the record's is.
+    public convenience init(file: URL, logger: any DiagnosticLogger) {
+        self.init(file: file, logger: logger, protection: SystemRecordProtection())
+    }
+
+    /// Starts a run. Returns whether the run before it ended unexpectedly: the marker was still there. Then marks this run,
+    /// unless the app already moved to the background.
+    public func begin() -> Bool {
+        state.withLock { state in
+            let previous = FileManager.default.fileExists(atPath: file.path)
+            if state.running { write() }
+            return previous
+        }
+    }
+
+    /// The app moved to the background, or ends: the run ends cleanly from here.
+    public func rest() {
+        state.withLock { state in
+            state.running = false
+            remove()
+        }
+    }
+
+    /// The app came back to the foreground: a run that is cut off from here on is told.
+    public func resume() {
+        state.withLock { state in
+            state.running = true
+            write()
+        }
+    }
+
+    private func write() {
+        let folder = file.deletingLastPathComponent()
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try protection.protect(folder)
+            try Data().write(to: file, options: .atomic)
+        } catch {
+            logger.error(.record, "record.markerFailed", .error(EventRecordFailure.write))
+        }
+    }
+
+    private func remove() {
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: file)
+        } catch {
+            logger.error(.record, "record.markerFailed", .error(EventRecordFailure.write))
+        }
+    }
+}

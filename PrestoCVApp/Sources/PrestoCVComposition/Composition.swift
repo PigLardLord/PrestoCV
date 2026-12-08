@@ -168,6 +168,8 @@ public final class Composition {
     #endif
     /// What listens to the store's tip transactions: started once at launch, and held for as long as the app runs
     let tips: any TipsListening
+    /// The mark of this run, which tells the next launch whether it was cut off (`launch.previousEndedUnclean`)
+    private let runMarker: RunMarker
 
     /// What `assemble` made before the composition: the rendering, and the designs with what the export offers.
     private struct Parts {
@@ -183,9 +185,10 @@ public final class Composition {
 
     private init(
         inputs: Inputs, repository: FileCVRepository, legacyImport: LegacyImportAtLaunch, parts: Parts, tips: any TipsListening,
-        trace: TraceChain, record: any EventStoring, supportFiles: ExportFileAdapter
+        trace: TraceChain, record: any EventStoring, supportFiles: ExportFileAdapter, runMarker: RunMarker
     ) {
         paths = inputs.paths
+        self.runMarker = runMarker
         self.tips = tips
         self.repository = repository
         self.legacyImport = legacyImport.outcome
@@ -216,7 +219,8 @@ public final class Composition {
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
-            backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport
+            backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
+            logger: trace.logger
         )
     }
 
@@ -293,7 +297,7 @@ public final class Composition {
         } catch {
             return .failed(CompositionFailure(error))
         }
-        let repository = FileCVRepository(directory: inputs.paths.store, clock: inputs.clock)
+        let repository = FileCVRepository(directory: inputs.paths.store, clock: inputs.clock, logger: trace.logger)
         let importer = ImportLegacyStore(source: inputs.legacyStore, target: repository)
         let outcome = await importLegacy(with: importer)
         await cleanLeftovers(after: outcome, with: inputs.legacyLeftovers(trace.logger))
@@ -314,10 +318,37 @@ public final class Composition {
             return .failed(error)
         }
         parts.designs.start()
+        // Last, so that a launch that fails leaves no mark for its retry to read as a crash. The run before this one ended
+        // unexpectedly when its mark is still there: a notice, which the support record keeps (ADR 0043).
+        let runMarker = RunMarker(file: inputs.paths.runMarker, logger: inputs.log)
+        if await begin(runMarker) { trace.logger.notice(.launch, "launch.previousEndedUnclean") }
         return .ready(Composition(
             inputs: inputs, repository: repository, legacyImport: legacyImport, parts: parts, tips: tips, trace: trace,
-            record: record, supportFiles: supportFiles
+            record: record, supportFiles: supportFiles, runMarker: runMarker
         ))
+    }
+
+    /// Starts the mark of this run, which waits for the file system, off the main actor (R19).
+    @concurrent private nonisolated static func begin(_ marker: RunMarker) async -> Bool {
+        marker.begin()
+    }
+
+    /// The app is in the foreground again: a run cut off from here on is told by the next launch. It waits for the file
+    /// system, so it runs off the main actor (R19).
+    @concurrent public func appBecameActive() async {
+        runMarker.resume()
+    }
+
+    /// The app moved to the background: its run ends cleanly from here, so that the system ending it is no crash. It waits
+    /// for the file system, so it runs off the main actor (R19).
+    @concurrent public func appMovedToBackground() async {
+        runMarker.rest()
+    }
+
+    /// The process ends. It cannot await anything, so the mark is removed at once: the one call that does file work on its
+    /// caller, which is the notification that the app terminates (macOS).
+    nonisolated public func appEnds() {
+        runMarker.rest()
     }
 
     /// Moves the CVs of the released app's store into the new store before any screen reads it, so the first-run decision
@@ -365,9 +396,12 @@ public final class Composition {
             inspector: inspector,
             headings: headings,
             designs: designs,
-            exporter: DesignResolvingExporter(
-                store: store, designs: designs, renderer: turns.exporting(renderer), inspector: inspector, headings: headings,
-                policy: .standard
+            exporter: LoggedExporter(
+                DesignResolvingExporter(
+                    store: store, designs: designs, renderer: turns.exporting(renderer), inspector: inspector, headings: headings,
+                    policy: .standard
+                ),
+                logger: logger, clock: ContinuousClock()
             ),
             lookOptions: CatalogLookOptions(designs: designs),
             languages: languages.compactMap(ExportLanguage.init),

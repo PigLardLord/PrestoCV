@@ -80,12 +80,12 @@ The tables list every event the code writes; the source checks fail when the cod
 | `import.file.notRead` | error | `reason` (`notReceived`, `noIdentity` or `releasedDuringRead`), or `error` (`notTheFile`, or a system error by name, such as `ENOENT`) | The file the person chose could not be read: the screen never received it, its identity could not be taken when it came, the path no longer names that regular file, or it was let go while it was read. The import then fails with `fileNotRead`. |
 | `import.file.releasedAgain` | notice | none | A file was let go twice, or one never received was let go; nothing else happens. |
 | `import.file.copyNotDeleted` | error | `error` (`notTheFile`, `leftAside`, or a system error by name) | A copy the system made of the chosen file, in one of the app's copy folders, could not be deleted when the last import of that file ended. One line per copy. |
-| `pdf.read` | info | `pages`, `words` | PDFKit read the words of a PDF's pages. |
+| `pdf.read` | info, notice when `words` is 0 | `pages`, `words` | PDFKit read the words of a PDF's pages. No word at all means a scan or a PDF of pictures, which the import then fails as `noText`, and the notice puts the reason in the support file. |
 | `pdf.limit` | notice | `limit` | The PDF reader stopped at a bound of the reading: `bytes`, `pages`, `characters` or `words`. It throws that bound as a `LimitReached`, so `import.failed` names it too. |
 | `pdf.style` | notice | `page`, `error` | PDFKit raised an exception while it built the style of a page (#428); the page is read as plain text, its words sized from their letters. `page` is the page's index and `error` the kind of exception: `StyleUnreadable.invalidArgument` or `.otherException`. A page PDFKit gives no attributed string for, with no exception, logs nothing. |
 | `import.sections` | info | one count per kind of section recognised, such as `experience=2` | The text was read into sections. |
 | `import.unrecognised` | notice | `headings`, `unplaced` | A heading the vocabulary does not know, or text that no rule placed. |
-| `import.finished` | info | `kind` (`pdf` or `text`), `pages` (a PDF only), `characters`, `sections`, `elapsed` | The draft is ready for the review. |
+| `import.finished` | info, notice when `sections` is fewer than 2 | `kind` (`pdf` or `text`), `pages` (a PDF only), `characters`, `sections`, `elapsed` | The draft is ready for the review. An import that places one section or none read almost nothing of the CV, which the support file should show. |
 | `import.failed` | error | `kind`, `error`, `limit` (when a bound was reached, whether the core or the PDF reader found it: `bytes`, `pages`, `characters`, `words`, `lines`, `cells` or `steps`), `elapsed` | The import failed, and the person is told why. |
 | `import.cancelled` | info | `kind`, `elapsed` | The screen went away while the import ran. |
 
@@ -113,10 +113,28 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | `draft.cancelled` | info | `stage`, `elapsed` | The person left, or asked again, while the draft was written. |
 | `draft.failed` | error | `stage` (`model`, `grounding`, `claimCheck` or `result`; a first pass that runs out of time fails at `model` with `generationFailed`), `error`, `elapsed` | A step failed. |
 
-### The launch of a UI test (category `launch`, Debug builds only)
+### The launch (category `launch`)
 
 | Event | Level | Fields | When |
 |---|---|---|---|
+| `launch.previousEndedUnclean` | notice | none | The run before this launch was cut off while the app was in the foreground: its mark was still in the support folder. The app removes the mark when it moves to the background or quits, and makes it again when it comes back, so an app the system ends in the background, after it moved there, is no crash. A crash, a hang the system ended and a kill all read the same here; the line says that it happened, not why. |
+
+The mark is made when a launch is ready, so a launch that fails leaves none for its retry to read.
+
+### The CV store (category `store`)
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `store.quarantined` | notice | `reason` (`noEnvelope`, `noDraftEnvelope`, `idMismatch`, `notACVFile`, `draft` or `invalid`) | The store found a CV file that does not read as one and set it aside in the quarantine. One line per file. |
+| `store.quarantineFailed` | error | `reason`, as above | The store found such a file and could not set it aside, so it is left where it is and reported at every listing. |
+
+The reason is the group of the damage, never the text of the check that found it, which can name a value of the file. The events name no file and no path.
+
+### The editor (category `editor`)
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `editor.saveFailed` | error | `step` (`text`, `look` or `language`), `error` (`unavailable`, `conflict`, `deletedElsewhere`, `tooLarge`, `cvTooLarge`, `textTooLong`, `tooManyEntries`, `notEnoughContent` or `other`) | A write of the open CV failed: the editor shows it as a status, and without this line nothing says the change was not stored. A write that is cancelled is no failure. |
 
 ### The trace store (category `trace`, TestFlight and Debug builds only)
 
@@ -131,9 +149,10 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | Event | Level | Fields | When |
 |---|---|---|---|
 | `record.writeFailed` | error | `error` (`write`) | The support record could not be written to the device, or could not be emptied. The entries wait in memory and are written with the next one. |
+| `record.markerFailed` | error | `error` (`write`) | The mark of a run in the foreground (`launch.previousEndedUnclean`) could not be written or removed. A mark that is missing only means a crash is not told. |
 | `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
 
-These two lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success.
+These lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success; the mark's failures are logged at each try, which are few (a launch, a move to the background).
 
 ### The designs (category `designs`)
 
@@ -158,6 +177,13 @@ The export sheet writes the PDF to a file of its own for the system's share shee
 
 The `export.share.*` events name no path and no file name: the file's name holds the person's name.
 
+The PDF itself is written where the app calls the exporter, so the exporter package, which stays free of the app's logger, logs nothing of its own. Both events are notices: a PDF that is wrong, cut or never made is what a mail to support is about.
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `export.finished` | notice | `pages`, `required` (the pages the CV needs, more than `pages` when the PDF is cut), `elapsed` | A PDF was made. |
+| `export.failed` | error | `error` (`unsupportedLanguage`, `notReady`, `invalidDocument`, `incomplete`, `textNotVisible`, `renderingFailed`, `designsUnavailable` or `other`), `elapsed` | No PDF was made. A cancelled export is neither. |
+
 ### The released app's leftovers (category `legacy`)
 
 After an import that left nothing out, the launch removes the released app's design files, their cache and its export settings, which hold nothing the person wrote.
@@ -176,7 +202,7 @@ At launch the app listens to the store's tip transactions and finishes each one 
 |---|---|---|---|
 | `tips.unfinished.finished` | info | `count` (the transactions finished), `unverified` (how many of them the store did not verify) | Once per launch, after the transactions the store still held from an earlier run have all been finished. A count of zero is logged too. |
 | `tips.update.finished` | info | `verified` (flag) | A transaction that arrived while the app ran was finished. |
-| `tips.purchase.ended` | info | `outcome` (`completed`, `unverified`, `cancelled`, `windowClosed`, `pending`, `notAllowed`, `unreachable` or `failed`) | A purchase from the tip jar ended. A tip the store sold is finished first, the unverified one too, which grants nothing. `windowClosed`: the window of the tap closed before the store's sheet opened, so no purchase started. |
+| `tips.purchase.ended` | info, notice unless `completed`, `cancelled` or `windowClosed` | `outcome` (`completed`, `unverified`, `cancelled`, `windowClosed`, `pending`, `notAllowed`, `unreachable` or `failed`) | A purchase from the tip jar ended. A tip the store sold is finished first, the unverified one too, which grants nothing. `windowClosed`: the window of the tap closed before the store's sheet opened, so no purchase started. |
 
 The events carry counts, flags and outcome codes only: no product, price, identifier or account.
 
@@ -198,7 +224,7 @@ A TestFlight or Debug build also keeps a **trace**: each step of every AI draft 
 Every build also keeps a **support record** ([ADR 0043](architecture/adr/0043-keep-a-bounded-record-of-the-log-for-support.md)): the entries of this log at `notice` and above, from which Contact support makes a short file the person can read, clear, and choose to send. It is not the trace: it keeps the typed fields of the entries, never a text, and it lives in its own targets, `DiagnosticEvents` and `DiagnosticEventsFiles`.
 
 - **What it keeps:** for each entry its level, category, event and fields, without the identifiers. Its time is kept to the minute. An entry equal to an earlier one but for its durations is counted on that one, which moves last and keeps the later fields ("3 times since …"). The 100 newest events of the last 14 days are kept. Older events are erased from the file when it is read or added to, not only hidden; if that cannot be written, Contact support shows the record as unreadable, with Clear.
-- **Where it is:** `Library/Application Support/PrestoCVNext/Support/record.json` in the app's container. The folder is excluded from backup (set, and checked, before the first write of each launch) and has complete protection on iOS; it is deleted with the app. "Clear the record" on the Contact support screen removes the whole folder, a temporary file of an interrupted write included.
+- **Where it is:** `Library/Application Support/PrestoCVNext/Support/record.json` in the app's container. Beside it is `running`, an empty file that marks a run in the foreground (`RunMarker`), kept out of the backup the same way. The folder is excluded from backup (set, and checked, before the first write of each launch) and has complete protection on iOS; it is deleted with the app. "Clear the record" on the Contact support screen removes the whole folder, a temporary file of an interrupted write included.
 - **What the file shows:** the app's version and build, the system and its version, and the device's family, never its model; then the events, newest first, with their times in UTC.
 
 ## Adding a line

@@ -1,3 +1,4 @@
+import DiagnosticLogging
 import Foundation
 import PrestoCVApplication
 import PrestoCVDomain
@@ -25,7 +26,8 @@ struct LegacyImportAtLaunch: Sendable {
 @MainActor
 public final class ScreenFactory {
     private let browsing: BrowseCVsWorkflow
-    private let editing: EditCVWorkflow
+    /// The editing of the app, with every store of the open CV that fails in the log.
+    private let editing: any CVEditing
     /// What the list edits through: `editing`, or the wrapper the composition gives it.
     private let listEditing: any CVEditing
     /// What the import screens read through: the workflow, or the wrapper the composition gives it.
@@ -76,17 +78,19 @@ public final class ScreenFactory {
     ///     its words tell none.
     ///   - legacyImport: What the launch's import of the released app's store did: the first run and the import report
     ///     read it.
+    ///   - logger: Where the editors write a store that failed (`editor.saveFailed`).
     init(
         repository: any CVRepository, samples: any SampleCVSource, ids: any IDGenerator, clock: any TimeSource,
         editorClock: any Clock<Duration>, importer: any CVTextImporting, importFiles: any ImportFileReading,
         exportFiles: any ExportFileSharing, exporter: any CVExporting, lookOptions: any LookOptionsProviding,
         languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
-        autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch
+        autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch,
+        logger: any DiagnosticLogger
     ) {
         browsing = BrowseCVsWorkflow(repository: repository, samples: samples, ids: ids, legacyImport: legacyImport.outcome)
         self.legacyImport = legacyImport
-        editing = EditCVWorkflow(repository: repository, ids: ids)
+        editing = LoggedEditing(EditCVWorkflow(repository: repository, ids: ids), logger: logger)
         listEditing = wrapListEditing(editing)
         importing = wrapImport(ImportCVWorkflow(importer: importer, ids: ids))
         self.importFiles = importFiles

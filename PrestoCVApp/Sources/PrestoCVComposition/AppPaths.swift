@@ -22,6 +22,11 @@ struct AppPaths: Equatable, Sendable {
     var record: URL {
         root.appendingPathComponent("Support", isDirectory: true).appendingPathComponent("record.json", isDirectory: false)
     }
+    /// The mark of a run in the foreground (`RunMarker`), in the support folder of the record: still there at the next launch
+    /// when the app was cut off
+    var runMarker: URL {
+        root.appendingPathComponent("Support", isDirectory: true).appendingPathComponent("running", isDirectory: false)
+    }
     /// The runs of the trace, made by its store on the first run the gate lets through
     var trace: URL { root.appendingPathComponent("Diagnostics", isDirectory: true) }
     /// The copies of a run made to share
