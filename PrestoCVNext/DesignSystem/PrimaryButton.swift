@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The main action of a screen: filled with the tint, at least as tall as the smallest tap target.
+/// The main action of a screen, as wide as its column: the preferred look of `ActionButton`, Apple's large filled button.
 struct PrimaryButton: View {
     private let title: LocalizedStringResource
     private let action: () -> Void
@@ -11,12 +11,9 @@ struct PrimaryButton: View {
     }
 
     var body: some View {
-        Button(action: action) {
+        ActionButton(emphasis: .preferred, action: action) {
             WholeWordsText(title)
-                .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight)
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-        .controlSize(.large)
     }
 }

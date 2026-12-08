@@ -23,11 +23,12 @@ struct ActionButtonTests {
     private static let large: ClosedRange<CGFloat> = 44...56
     private static let emphases: [ButtonEmphasis] = [.preferred, .standard, .destructive]
 
-    /// The large buttons of the design system, each with a title the app shows on one line.
+    /// The large buttons of the design system, each with a title the app shows on one line: one of each emphasis, and
+    /// the main action of a screen, as wide as its column.
     private func buttons() -> [(name: String, view: AnyView)] {
         Self.emphases.map { emphasis -> (name: String, view: AnyView) in
             (name: "\(emphasis)", view: AnyView(ActionButton("editor.action.saveAsCopy", emphasis: emphasis) {}))
-        }
+        } + [(name: "primary", view: AnyView(PrimaryButton("start.import") {}))]
     }
 
     /// The height the view takes in a column as wide as an iPhone's, at the text size given, as its parent sees it.

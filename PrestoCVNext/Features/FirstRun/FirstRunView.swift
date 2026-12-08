@@ -35,7 +35,7 @@ struct FirstRunView: View {
             if !isDense {
                 Image(systemName: "doc.text")
                     .font(.system(size: heroSize))
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 welcome
             }

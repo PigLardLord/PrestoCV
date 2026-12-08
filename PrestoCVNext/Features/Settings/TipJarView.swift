@@ -65,7 +65,7 @@ struct TipJarView: View {
                         }
                     } icon: {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .accessibilityIdentifier("settings.tips.thanks")
