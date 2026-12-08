@@ -54,7 +54,7 @@ extension View {
     /// person saves the pages, cancels, or it stops; only once it is gone is the screen told of the pages saved
     /// (`onSave`) or of the camera that stopped (`onFailure`), so that what follows, the reading layer or an alert, shows
     /// over the screen and not over a camera that is closing. A cancel tells nothing but the closing, which sets
-    /// `isPresented` to false.
+    /// `isPresented` to false. A Mac shows nothing.
     ///
     /// A Debug build launched with scan pages for the UI tests shows a stand-in instead (`cameraStandIn`): the
     /// simulator has no camera.
@@ -86,7 +86,8 @@ private struct DocumentCameraPresentation: ViewModifier {
         #if os(iOS)
         content.fullScreenCover(isPresented: $isPresented, onDismiss: tell) { camera }
         #else
-        content.sheet(isPresented: $isPresented, onDismiss: tell) { camera }
+        // A Mac has no document camera, and its import offers no scan (`canScan`)
+        content
         #endif
     }
 
