@@ -17,10 +17,13 @@ struct AccentOnActionsTests {
 
     private static let folder = "PrestoCVNext/"
 
-    /// A colour given to a view that is the accent: the tint as a style, or the accent colour by name.
-    private static let accent = try! NSRegularExpression(
-        pattern: #"\.(foregroundStyle|foregroundColor|fill|stroke|strokeBorder|background)\([^)\n]*(\.tint\b|accentColor)"#
+    /// The start of a call that gives a view a colour.
+    private static let colourCall = try! NSRegularExpression(
+        pattern: #"\.(foregroundStyle|foregroundColor|fill|stroke|strokeBorder|background)\("#
     )
+
+    /// A colour in the arguments of such a call that is the accent: the tint as a style, or the accent colour by name.
+    private static let accent = try! NSRegularExpression(pattern: #"\.tint\b|accentColor"#)
 
     /// Where the accent marks a control that acts: a file, and what it marks. Each entry covers every hit of its file, so
     /// a new one in that file needs a new look at the entry.
@@ -33,11 +36,36 @@ struct AccentOnActionsTests {
             "the check of the chosen run, on the row that chooses it",
     ]
 
-    /// The lines of `source` that give a view the accent, counted from 1.
+    /// The lines of `source` where a call that gives a view a colour starts and the accent is among its arguments, from
+    /// the opening parenthesis to the one that closes it, over as many lines as the call takes, counted from 1.
     static func problems(in source: String) -> [Int] {
-        SwiftCode(source).skeleton.enumerated().compactMap { index, line in
-            accent.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) == nil ? nil : index + 1
+        let text = SwiftCode(source).skeleton.joined(separator: "\n")
+        let whole = NSRange(text.startIndex..., in: text)
+        return colourCall.matches(in: text, range: whole).compactMap { call in
+            guard let open = Range(call.range, in: text)?.upperBound else { return nil }
+            let arguments = arguments(of: text, from: open)
+            guard accent.firstMatch(in: arguments, range: NSRange(arguments.startIndex..., in: arguments)) != nil else {
+                return nil
+            }
+            return text[..<open].filter { $0 == "\n" }.count + 1
         }
+    }
+
+    /// The text from `start`, just after an opening parenthesis, to its matching closing one (or to the end of the text,
+    /// when none matches).
+    private static func arguments(of text: String, from start: String.Index) -> String {
+        var depth = 1
+        var index = start
+        while index < text.endIndex {
+            switch text[index] {
+            case "(": depth += 1
+            case ")": depth -= 1
+            default: break
+            }
+            if depth == 0 { return String(text[start..<index]) }
+            index = text.index(after: index)
+        }
+        return String(text[start...])
     }
 
     private static func swiftFiles() throws -> [String] {
@@ -69,6 +97,31 @@ struct AccentOnActionsTests {
             """
 
         #expect(Self.problems(in: source) == [2, 3, 4, 5, 6])
+    }
+
+    @Test("the accent is found after a call inside the arguments, and in a call split over lines")
+    func accentIsFoundPastTheFirstParenthesis() {
+        let source = """
+            Image(systemName: "star").foregroundStyle(Color("Brand"), .tint)
+            Image(systemName: "star")
+                .foregroundStyle(
+                    Color("Brand"),
+                    .tint
+                )
+            Circle().fill(Color(red: 0.1, green: 0.2, blue: 0.3).opacity(0.5).mix(with: Color.accentColor, by: 0.5))
+            Image(systemName: "star").foregroundStyle(Color("Brand"), .secondary)
+            Image(systemName: "star")
+                .foregroundStyle(
+                    Color("Brand"),
+                    .secondary
+                )
+            Button("Delete") { }
+                .tint(.accentColor)
+                .background(Color("Plain"))
+            Text("a .tint in a string").foregroundStyle(.primary)
+            """
+
+        #expect(Self.problems(in: source) == [1, 3, 7])
     }
 
     @Test("every file allowed the accent still gives it, so that an entry does not outlive its code")
