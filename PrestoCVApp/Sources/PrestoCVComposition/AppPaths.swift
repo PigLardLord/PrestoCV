@@ -18,6 +18,10 @@ struct AppPaths: Equatable, Sendable {
     var designs: URL { root.appendingPathComponent("Designs", isDirectory: true) }
     /// The mark that the person asked not to see the report of the released app's import again (`LegacyReportMarker`)
     var legacyReportOff: URL { root.appendingPathComponent("LegacyReportOff", isDirectory: false) }
+    /// The record of the support file (ADR 0043), in a folder of its own that its store makes on the first event
+    var record: URL {
+        root.appendingPathComponent("Support", isDirectory: true).appendingPathComponent("record.json", isDirectory: false)
+    }
     /// The runs of the trace, made by its store on the first run the gate lets through
     var trace: URL { root.appendingPathComponent("Diagnostics", isDirectory: true) }
     /// The copies of a run made to share

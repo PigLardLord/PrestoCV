@@ -7,8 +7,23 @@ import PrestoCVPresentation
 /// Every public member of the Settings sheet and of the Licences screen, each with its type spelled out. It compiles only
 /// while each type is the presentation's own.
 @MainActor
-func useEveryPublicMember(of settings: SettingsViewModel, licences: LicencesViewModel, diagnostics: DiagnosticsViewModel, tips: TipJarViewModel) async {
+func useEveryPublicMember(
+    of settings: SettingsViewModel, licences: LicencesViewModel, diagnostics: DiagnosticsViewModel, tips: TipJarViewModel,
+    support: SupportViewModel
+) async {
     await settings.appear()
+    await support.load()
+    switch support.state as SupportState {
+    case .loading, .shown: break
+    }
+    switch support.record as SupportRecord {
+    case .holdsEvents, .empty, .unreadable: break
+    }
+    let _: String = support.file
+    let _: Bool = support.offersClear || support.clearFailed
+    let _: Int = support.cleared
+    let _: URL? = support.mailWithoutFile
+    await support.clear()
     let _: String = settings.appName + settings.supportAddress
     for group in settings.groups as [SettingsGroup] {
         switch group.kind {
@@ -16,8 +31,8 @@ func useEveryPublicMember(of settings: SettingsViewModel, licences: LicencesView
         }
         for row in group.rows as [SettingsRow] {
             switch row {
-            case .contactSupport(let link), .privacyPolicy(let link), .sourceCode(let link): let _: URL = link
-            case .openSourceStatement, .licences, .tips, .diagnostics: break
+            case .privacyPolicy(let link), .sourceCode(let link): let _: URL = link
+            case .contactSupport, .openSourceStatement, .licences, .tips, .diagnostics: break
             case .version(let text), .build(let text): let _: String = text
             }
         }
@@ -94,7 +109,8 @@ struct SettingsSurfaceTests {
 
         await useEveryPublicMember(
             of: settings, licences: licences, diagnostics: DiagnosticsViewModel(reading: DiagnosticsFake(runs: [.run(1, at: 0)])),
-            tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([])))
+            tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([]))),
+            support: SupportViewModel(reading: SupportFake([.failedImport]), supportAddress: "help@example.org")
         )
 
         #expect(licences.state == .failed)

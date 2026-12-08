@@ -1,6 +1,7 @@
 import CVBundledDesigns
 import CVRenderingTestSupport
 import CVRenderingWebKitSupport
+import DiagnosticEvents
 import DiagnosticLogging
 import DiagnosticLoggingTestSupport
 import DiagnosticTrace
@@ -36,7 +37,7 @@ struct TraceOnFailureTests {
             ids: SequentialIDGenerator(),
             log: RecordingLogger(),
             gate: gate,
-            device: TraceDevice(appVersion: "1.0", build: "1", osVersion: "iOS 26.5", model: "iPhone17,1"),
+            device: DeviceFacts(appVersion: "1.0", build: "1", systemVersion: "26.5", family: .iPhone, model: "iPhone17,1"),
             settlement: settlement,
             samples: paths.root.appendingPathComponent("Samples", isDirectory: true),
             importFiles: Composition.importFiles(copyFolders: [], logger: RecordingLogger()),
@@ -76,7 +77,7 @@ struct TraceOnFailureTests {
     private static func storeARun(in paths: AppPaths) async {
         let earlier = TraceChain(
             directory: paths.trace, shareDirectory: paths.traceShare, gate: .asking(FixedDistribution(.sandbox)),
-            device: TraceDevice(appVersion: "1.0", build: "1", osVersion: "iOS 26.5", model: "iPhone17,1"),
+            device: DeviceFacts(appVersion: "1.0", build: "1", systemVersion: "26.5", family: .iPhone, model: "iPhone17,1"),
             log: RecordingLogger(), after: nil
         )
         #expect(await earlier.access.isOn())

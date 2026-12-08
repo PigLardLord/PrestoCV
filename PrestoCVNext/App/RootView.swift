@@ -65,12 +65,14 @@ private final class ShellModels: ObservableObject {
     let licences: LicencesViewModel
     let diagnostics: DiagnosticsViewModel
     let tips: TipJarViewModel
+    let support: SupportViewModel
 
     init(screens: ScreenFactory, settings factory: SettingsFactory) {
         settings = factory.makeSettings()
         licences = factory.makeLicences()
         diagnostics = factory.makeDiagnostics()
         tips = factory.makeTips()
+        support = factory.makeSupport()
         firstRun = screens.makeFirstRun()
         let untitled = String(localized: "shell.untitled")
         // The order and the punctuation of a title and its number are the translation's
@@ -109,7 +111,7 @@ private struct ReadyShell: View {
         ShellView(
             shell: models.shell, list: models.list, firstRun: models.firstRun, report: models.report,
             settings: models.settings, licences: models.licences, diagnostics: models.diagnostics,
-            tips: models.tips
+            tips: models.tips, support: models.support
         )
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("root.ready")

@@ -120,6 +120,8 @@ targets.append(.target(name: "PrestoCVComposition", dependencies: [
     .product(name: "CVBundledHeadings", package: "CVPDFExporter"),
     .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
     .product(name: "DiagnosticLoggingOSLog", package: "DiagnosticLogging"),
+    .product(name: "DiagnosticEvents", package: "DiagnosticLogging"),
+    .product(name: "DiagnosticEventsFiles", package: "DiagnosticLogging"),
     .product(name: "DiagnosticTrace", package: "DiagnosticTrace"),
     .product(name: "DiagnosticTraceFiles", package: "DiagnosticTrace"),
     .product(name: "DiagnosticTraceDistribution", package: "DiagnosticTrace"),
@@ -138,6 +140,7 @@ targets.append(.testTarget(name: "PrestoCVCompositionTests", dependencies: [
     .product(name: "CVRenderingWebKitSupport", package: "CVPDFExporter"),
     .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
     .product(name: "DiagnosticLoggingTestSupport", package: "DiagnosticLogging"),
+    .product(name: "DiagnosticEvents", package: "DiagnosticLogging"),
     .product(name: "DiagnosticTrace", package: "DiagnosticTrace"),
     .product(name: "DiagnosticTraceTestSupport", package: "DiagnosticTrace"),
 ]))

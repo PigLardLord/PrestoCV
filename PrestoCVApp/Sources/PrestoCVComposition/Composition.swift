@@ -5,6 +5,8 @@ import CVDesignCatalogFileStore
 import CVRendering
 import CVRenderingPDFKitInspector
 import CVRenderingWebKitSupport
+import DiagnosticEvents
+import DiagnosticEventsFiles
 import DiagnosticLogging
 import DiagnosticLoggingOSLog
 import DiagnosticTrace
@@ -77,7 +79,8 @@ public final class Composition {
         /// The log the entries finally go to
         let log: any DiagnosticLogger
         let gate: TraceLaunchGate
-        let device: TraceDevice
+        /// The build and the device, which the trace and the support file name
+        let device: DeviceFacts
         /// Where the trace of the launches before this one stands: this launch's trace waits for them
         let settlement: TraceSettlement
         /// The folder of the sample CVs that ship with the app
@@ -174,7 +177,7 @@ public final class Composition {
 
     private init(
         inputs: Inputs, repository: FileCVRepository, legacyImport: LegacyImportAtLaunch, parts: Parts, tips: any TipsListening,
-        trace: TraceChain
+        trace: TraceChain, record: any EventStoring
     ) {
         paths = inputs.paths
         self.tips = tips
@@ -191,7 +194,10 @@ public final class Composition {
         tracer = trace.tracer
         traceAccess = trace.access
         sharesWithStandIn = inputs.sharesWithStandIn
-        settings = SettingsFactory(facts: inputs.settings, trace: trace.access, tips: tips)
+        settings = SettingsFactory(
+            facts: inputs.settings, trace: trace.access, tips: tips,
+            support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock)
+        )
         let importer = ImportCV(
             pdfReader: PDFKitTextExtractor(logger: trace.logger), limits: .standard, logger: trace.logger,
             clock: ContinuousClock(), tracer: trace.tracer
@@ -237,12 +243,19 @@ public final class Composition {
         } catch {
             return .failed(error)
         }
+        // The record of the support file keeps the entries of notice and above (ADR 0043); its own failures go to the
+        // unified log only, so that a failure of the record never enters it.
+        let record = inputs.settlement.supportRecord { EventFileStore(file: inputs.paths.record, logger: inputs.log) }
+        let clock = inputs.clock
+        let log = FanOutLogger([
+            inputs.log, MinimumLevelLogger(minimum: .notice, next: StoringLogger(store: record, now: { clock.now() })),
+        ])
         let trace = TraceChain(
             directory: inputs.paths.trace, shareDirectory: inputs.paths.traceShare, gate: inputs.gate,
-            device: inputs.device, log: inputs.log, after: inputs.settlement.previous()
+            device: inputs.device, log: log, after: inputs.settlement.previous()
         )
         inputs.settlement.record(trace.startup, logger: trace.logger)
-        let state = await assemble(inputs, tips: tips, trace: trace)
+        let state = await assemble(inputs, tips: tips, trace: trace, record: record)
         if case .failed = state { await first(of: { await trace.settle() }, or: inputs.settleDeadline) }
         return state
     }
@@ -257,7 +270,9 @@ public final class Composition {
         }
     }
 
-    private static func assemble(_ inputs: Inputs, tips: any TipsListening, trace: TraceChain) async -> CompositionState {
+    private static func assemble(
+        _ inputs: Inputs, tips: any TipsListening, trace: TraceChain, record: any EventStoring
+    ) async -> CompositionState {
         do {
             try inputs.prepare()
         } catch {
@@ -290,7 +305,8 @@ public final class Composition {
         }
         parts.designs.start()
         return .ready(Composition(
-            inputs: inputs, repository: repository, legacyImport: legacyImport, parts: parts, tips: tips, trace: trace
+            inputs: inputs, repository: repository, legacyImport: legacyImport, parts: parts, tips: tips, trace: trace,
+            record: record
         ))
     }
 

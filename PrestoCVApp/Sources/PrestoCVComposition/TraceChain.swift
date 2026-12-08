@@ -1,3 +1,4 @@
+import DiagnosticEvents
 import DiagnosticLogging
 import DiagnosticTrace
 import DiagnosticTraceFiles
@@ -26,7 +27,7 @@ struct TraceChain {
     ///   - earlier: The startup of the launch before this one, if there was one. Until it has ended this launch records
     ///     nothing and purges nothing, so the purge of the earlier launch cannot remove what this one writes.
     init(
-        directory: URL, shareDirectory: URL, gate launch: TraceLaunchGate, device: TraceDevice, log: any DiagnosticLogger,
+        directory: URL, shareDirectory: URL, gate launch: TraceLaunchGate, device: DeviceFacts, log: any DiagnosticLogger,
         after earlier: Task<Void, Never>?
     ) {
         let store = TraceFileStore(directory: directory, shareDirectory: shareDirectory, logger: log)
@@ -35,7 +36,7 @@ struct TraceChain {
             build: {
                 TraceBuild(
                     appVersion: device.appVersion, build: device.build, distribution: launch.distribution(),
-                    osVersion: device.osVersion, deviceModel: device.model
+                    osVersion: device.system, deviceModel: device.model
                 )
             },
             clock: ContinuousClock(),
@@ -119,38 +120,5 @@ struct TraceLaunchGate: Sendable {
         return TraceLaunchGate(
             gate: gate, answered: { await answer.value }, distribution: { gate.answer?.rawValue ?? "unanswered" }
         )
-    }
-}
-
-/// The build and the device a run names, so that a report says which app and which device it comes from
-struct TraceDevice: Sendable {
-    let appVersion: String
-    let build: String
-    /// The system and its version, such as `iOS 26.5`
-    let osVersion: String
-    /// The model identifier, such as `iPhone17,1`
-    let model: String
-
-    /// This build, on this device
-    static var current: TraceDevice {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let process = ProcessInfo.processInfo
-        let version = process.operatingSystemVersion
-        let patch = version.patchVersion > 0 ? ".\(version.patchVersion)" : ""
-        return TraceDevice(
-            appVersion: info["CFBundleShortVersionString"] as? String ?? "unknown",
-            build: info["CFBundleVersion"] as? String ?? "unknown",
-            osVersion: "\(process.isiOSAppOnMac ? "macOS" : "iOS") \(version.majorVersion).\(version.minorVersion)\(patch)",
-            model: process.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine()
-        )
-    }
-
-    /// The model identifier of the hardware
-    private static func machine() -> String {
-        var system = utsname()
-        uname(&system)
-        return withUnsafeBytes(of: system.machine) { bytes in
-            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
-        }
     }
 }

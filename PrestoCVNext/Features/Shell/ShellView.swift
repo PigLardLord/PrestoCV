@@ -17,6 +17,7 @@ struct ShellView: View {
     let licences: LicencesViewModel
     let diagnostics: DiagnosticsViewModel
     let tips: TipJarViewModel
+    let support: SupportViewModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
@@ -69,7 +70,9 @@ struct ShellView: View {
             NewCVSheet(firstRun: firstRun) { choice in shell.choose(choice) }
         }
         .sheet(isPresented: $shell.showsSettings) {
-            SettingsView(settings: settings, licences: licences, diagnostics: diagnostics, tips: tips)
+            SettingsView(
+                settings: settings, licences: licences, diagnostics: diagnostics, tips: tips, support: support
+            )
         }
         .sheet(item: exportSheet) { sheet in
             ExportSheetView(sheet: sheet, close: { shell.closeExport() })

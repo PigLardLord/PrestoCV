@@ -24,7 +24,7 @@ struct SettingsViewModelTests {
 
         #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about])
         #expect(settings.groups.map(\.rows) == [
-            [.contactSupport(try #require(URL(string: "mailto:help@example.org")))],
+            [.contactSupport],
             [.tips],
             [.privacyPolicy(try #require(URL(string: "https://example.org/privacy.html")))],
             [.openSourceStatement, .licences, .sourceCode(try #require(URL(string: "https://example.org/source.html")))],
@@ -40,19 +40,19 @@ struct SettingsViewModelTests {
         #expect(settings.appName == "PrestoCV")
     }
 
-    @Test("the support row is a mail link to the address with nothing attached, and the address shows under it")
-    func supportRowIsAMailLink() throws {
+    @Test("the support row opens Contact support, and the address shows under it as written")
+    func supportRowOpensContactSupport() throws {
         let settings = try settings(address: "help+cv@example.org")
 
-        #expect(settings.groups.first?.rows.map(\.mailLink) == ["mailto:help+cv@example.org"])
+        #expect(settings.groups.first == SettingsGroup(kind: .support, rows: [.contactSupport]))
         #expect(settings.supportAddress == "help+cv@example.org")
     }
 
-    @Test("an address that makes no mail link leaves the row out and still shows the address")
-    func addressWithoutLinkKeepsTheAddress() throws {
+    @Test("an address that makes no mail link keeps the row, whose screen shows the file, and still shows the address")
+    func addressWithoutLinkKeepsTheRow() throws {
         let settings = try settings(address: "//help")
 
-        #expect(settings.groups.first == SettingsGroup(kind: .support, rows: []))
+        #expect(settings.groups.first == SettingsGroup(kind: .support, rows: [.contactSupport]))
         #expect(settings.supportAddress == "//help")
     }
 
@@ -318,12 +318,5 @@ extension SettingsViewModelTests {
         await appearing.value
 
         #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about, .diagnostics])
-    }
-}
-
-private extension SettingsRow {
-    /// The link of a support row as text, nil for any other row.
-    var mailLink: String? {
-        if case .contactSupport(let link) = self { link.absoluteString } else { nil }
     }
 }

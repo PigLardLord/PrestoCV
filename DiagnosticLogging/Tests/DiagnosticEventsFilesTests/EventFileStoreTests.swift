@@ -1,0 +1,251 @@
+import DiagnosticEvents
+import DiagnosticEventsFiles
+import DiagnosticLogging
+import DiagnosticLoggingTestSupport
+import Foundation
+import Synchronization
+import Testing
+
+extension LogCategory {
+    static let sample = LogCategory("sample")
+}
+
+/// A time this many minutes after 2026-12-07 00:00 UTC.
+private func minute(_ minutes: Double) -> Date {
+    Date(timeIntervalSince1970: 1_796_601_600 + minutes * 60)
+}
+
+/// An error whose description holds what a person wrote, as an error of the import can.
+private struct ReadingFailure: Error, CustomStringConvertible, LocalizedError {
+    var description: String { "could not read Zwetschgenkuchen at ada@example.com" }
+    var errorDescription: String? { description }
+}
+
+/// A failure with a code chosen in code.
+private enum SampleFailure: LoggableError {
+    case broken
+
+    var logCode: StaticString { "broken" }
+}
+
+/// Records the folders it protects, and fails when told to.
+private final class ProtectionSpy: RecordFolderProtecting {
+    private let calls = Mutex<[URL]>([])
+    private let failing = Mutex(false)
+
+    var protected: [URL] { calls.withLock { $0 } }
+
+    func fail(_ fails: Bool) {
+        failing.withLock { $0 = fails }
+    }
+
+    func protect(_ folder: URL) throws {
+        calls.withLock { $0.append(folder) }
+        if failing.withLock({ $0 }) { throw EventRecordFailure.write }
+    }
+}
+
+@Suite("The record's file")
+struct EventFileStoreTests {
+    private let folder: URL
+    private let file: URL
+    private let log = RecordingLogger()
+    private let protection = ProtectionSpy()
+
+    init() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("record-\(UUID().uuidString)", isDirectory: true)
+        file = folder.appendingPathComponent("Support", isDirectory: true).appendingPathComponent("record.json")
+    }
+
+    private func store() -> EventFileStore {
+        EventFileStore(file: file, logger: log, protection: protection)
+    }
+
+    private func write(_ text: String) throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file)
+    }
+
+    private func stored() throws -> String {
+        try String(contentsOf: file, encoding: .utf8)
+    }
+
+    private func clean() {
+        do {
+            try FileManager.default.removeItem(at: folder)
+        } catch {
+            // Nothing was written
+        }
+    }
+
+    // MARK: Keeping
+
+    @Test("A store makes nothing until an entry comes, then the folder, protected once, and the file")
+    func theFolderComesWithTheFirstEntry() async throws {
+        defer { clean() }
+        let store = store()
+
+        await store.flush()
+        #expect(!FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path))
+        #expect(try await store.events(at: minute(0)).isEmpty)
+
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: []), at: minute(0))
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.again", fields: []), at: minute(1))
+        await store.flush()
+
+        #expect(FileManager.default.fileExists(atPath: file.path))
+        #expect(protection.protected == [file.deletingLastPathComponent()])
+    }
+
+    @Test("The file is the events as JSON, keys sorted, times in minutes, and another store reads them back")
+    func theFileReadsBack() async throws {
+        defer { clean() }
+        let first = store()
+        first.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: [
+            .token("kind", "text"), .error(SampleFailure.broken), .duration("elapsed", .microseconds(12_340)), .count("pages", 2),
+            .flag("partial", false),
+        ]), at: minute(0.5))
+        await first.flush()
+
+        #expect(try stored() == #"{"events":[{"category":"sample","count":1,"event":"sample.failed","fields":["#
+            + #"{"key":"kind","kind":"token","word":"text"},{"code":"broken","key":"error","kind":"error","word":"SampleFailure"},"#
+            + #"{"key":"elapsed","kind":"duration","number":12340},{"key":"pages","kind":"count","number":2},"#
+            + #"{"flag":false,"key":"partial","kind":"flag"}],"first":29943360,"last":29943360,"level":"error"}],"schemaVersion":1}"#)
+        let again = try await store().events(at: minute(1))
+        #expect(again == (try await first.events(at: minute(1))))
+        #expect(again.count == 1)
+    }
+
+    @Test("A new store adds to the record an earlier one wrote, under its bounds")
+    func aLaterStoreAddsToTheRecord() async throws {
+        defer { clean() }
+        let first = store()
+        for index in 0..<99 {
+            first.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: [.count("index", index)]), at: minute(0))
+        }
+        await first.flush()
+
+        let second = store()
+        second.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: [.count("index", 0)]), at: minute(2))
+        second.record(LogEntry(level: .error, category: .sample, event: "sample.new", fields: []), at: minute(3))
+        second.record(LogEntry(level: .error, category: .sample, event: "sample.newer", fields: []), at: minute(4))
+
+        let events = try await second.events(at: minute(5))
+        #expect(events.count == 100)
+        #expect(events.suffix(3).map(\.event.text) == ["sample.failed", "sample.new", "sample.newer"])
+        #expect(events.suffix(3).first?.count == 2)
+        #expect(events.first?.fields.first?.value == .count(2))
+    }
+
+    // MARK: What it never keeps
+
+    @Test("No identifier and no word of an error's description reach the file or the support file")
+    func nothingFreeIsKept() async throws {
+        defer { clean() }
+        let cv = try #require(UUID(uuidString: "6F1C2A3B-4D5E-4F60-8A9B-0C1D2E3F4A5B"))
+        let store = store()
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: [
+            .count("pages", 2), .duration("elapsed", .milliseconds(3)), .flag("partial", true), .token("kind", "pdf"),
+            .identifier("cv", cv), .error(ReadingFailure()),
+        ]), at: minute(0))
+        await store.flush()
+
+        let report = SupportReport.text(
+            facts: DeviceFacts(appVersion: "1.1", build: "205", systemVersion: "26.5", family: .iPhone, model: "iPhone17,1"),
+            events: try await store.events(at: minute(1))
+        )
+        for text in [try stored(), report] {
+            for marker in ["Zwetschgenkuchen", "example.com", cv.uuidString, cv.uuidString.lowercased(), "6F1C2A3B"] {
+                #expect(!text.contains(marker), "\(marker) is kept")
+            }
+        }
+        #expect(report.contains("sample.failed pages=2 elapsed=3.0ms partial=true kind=pdf error=ReadingFailure\n"))
+    }
+
+    // MARK: A file that does not read
+
+    @Test("A file that does not read as a record is reported and listed as unreadable, and the next entry replaces it", arguments: [
+        "not json",
+        #"{"schemaVersion":2,"events":[]}"#,
+        #"{"schemaVersion":1,"events":[{"level":"warning","category":"sample","event":"sample.failed","fields":[],"first":1,"last":1,"count":1}]}"#,
+        #"{"schemaVersion":1,"events":[{"level":"error","category":"sample","event":"Lena Hartmann","fields":[],"first":1,"last":1,"count":1}]}"#,
+        #"{"schemaVersion":1,"events":[{"level":"error","category":"sample","event":"sample.failed","fields":[{"key":"name","kind":"token","word":"ada@example.com"}],"first":1,"last":1,"count":1}]}"#,
+        #"{"schemaVersion":1,"events":[{"level":"error","category":"sample","event":"sample.failed","fields":[{"key":"name","kind":"text","word":"Ada"}],"first":1,"last":1,"count":1}]}"#,
+        #"{"schemaVersion":1,"events":[{"level":"error","category":"sample","event":"sample.failed","fields":[{"key":"n","kind":"count","number":1,"word":"Ada"}],"first":1,"last":1,"count":1}]}"#,
+        #"{"schemaVersion":1,"events":[{"level":"error","category":"sample","event":"sample.failed","fields":[],"first":1,"last":1,"count":0}]}"#,
+        #"{"schemaVersion":1,"events":[{"level":"error","category":"sample","event":"sample.failed","fields":[],"first":5,"last":1,"count":1}]}"#,
+    ])
+    func unreadableFiles(text: String) async throws {
+        defer { clean() }
+        try write(text)
+        let store = store()
+
+        await #expect(throws: EventRecordFailure.unreadable) { try await store.events(at: minute(0)) }
+        #expect(log.events == ["record.readFailed"])
+        #expect(try stored() == text, "The file is left as it is")
+
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: []), at: minute(0))
+        #expect(try await store.events(at: minute(1)).map(\.event.text) == ["sample.failed"])
+    }
+
+    @Test("A file with more events than the record keeps, or larger than it can be, does not read")
+    func overlargeFiles() async throws {
+        defer { clean() }
+        let event = #"{"level":"error","category":"sample","event":"sample.failed","fields":[],"first":1,"last":1,"count":1}"#
+        for text in [
+            #"{"schemaVersion":1,"events":["# + Array(repeating: event, count: 101).joined(separator: ",") + "]}",
+            #"{"schemaVersion":1,"events":[],"pad":""# + String(repeating: " ", count: 600_000) + #""}"#,
+        ] {
+            try write(text)
+            await #expect(throws: EventRecordFailure.unreadable) { try await store().events(at: minute(0)) }
+        }
+    }
+
+    // MARK: Failures and clearing
+
+    @Test("A write that fails is logged to the store's logger, never into the record, and the events stay to be written")
+    func aFailedWriteStaysOut() async throws {
+        defer { clean() }
+        protection.fail(true)
+        let store = store()
+
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: []), at: minute(0))
+        await store.flush()
+
+        #expect(log.events == ["record.writeFailed"])
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(try await store.events(at: minute(1)).map(\.event.text) == ["sample.failed"])
+
+        protection.fail(false)
+        await store.flush()
+        #expect(FileManager.default.fileExists(atPath: file.path), "The next drain writes what waited")
+        #expect(try await self.store().events(at: minute(1)).map(\.event.text) == ["sample.failed"])
+    }
+
+    @Test("Clear removes the file and what waited to be written, and the record is empty")
+    func clearEmptiesTheRecord() async throws {
+        defer { clean() }
+        let store = store()
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: []), at: minute(0))
+        await store.flush()
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.later", fields: []), at: minute(1))
+
+        try await store.clear()
+
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(try await store.events(at: minute(2)).isEmpty)
+        #expect(try await self.store().events(at: minute(2)).isEmpty)
+    }
+
+    @Test("Clear empties a record that does not read")
+    func clearRemovesAnUnreadableFile() async throws {
+        defer { clean() }
+        try write("not json")
+        let store = store()
+
+        try await store.clear()
+
+        #expect(try await store.events(at: minute(0)).isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+}

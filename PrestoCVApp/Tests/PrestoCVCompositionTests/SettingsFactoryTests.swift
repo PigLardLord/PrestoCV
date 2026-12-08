@@ -1,3 +1,4 @@
+import DiagnosticEvents
 import DiagnosticLogging
 import DiagnosticTrace
 import Foundation
@@ -18,9 +19,17 @@ struct SettingsFactoryTests {
                   "text": "The notice."}]}
     """.utf8)
 
+    /// The factory over the launch's facts, a closed trace, no tips and an empty record, but what a test gives.
+    private static func factory(
+        facts: SettingsFactory.Facts = CompositionTests.settings, trace: TraceAccess = TraceDiagnosticsTests.closedTrace(),
+        tips: any TipsListening = NoTips(), support: any SupportFileReading = EmptySupport()
+    ) -> SettingsFactory {
+        SettingsFactory(facts: facts, trace: trace, tips: tips, support: support)
+    }
+
     @Test("The tip jar asks the tips the launch made")
     func tipJarFromTheLaunch() async {
-        let factory = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: NoTips())
+        let factory = Self.factory()
         let tips = factory.makeTips()
         #expect(tips.state == .loading)
         await tips.load()
@@ -29,7 +38,7 @@ struct SettingsFactoryTests {
 
     @Test("Settings shows the facts the launch read")
     func settingsFromTheFacts() async throws {
-        let settings = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: NoTips()).makeSettings()
+        let settings = Self.factory().makeSettings()
         await settings.appear()
 
         #expect(settings.supportAddress == "help@example.org")
@@ -43,7 +52,7 @@ struct SettingsFactoryTests {
     // MARK: The tips row (#630)
 
     private func tipsGroupShows(offering tips: StoreTips) async -> Bool {
-        let settings = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: tips).makeSettings()
+        let settings = Self.factory(tips: tips).makeSettings()
         await settings.appear()
         return settings.groups.contains { $0.kind == .tips }
     }
@@ -71,7 +80,7 @@ struct SettingsFactoryTests {
     @Test("Opening Settings again once the store answers shows the row")
     func tipsRowAppearsWhenTheStoreAnswersLater() async {
         let tips = StoreTips(.failure(.unreachable))
-        let factory = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: tips)
+        let factory = Self.factory(tips: tips)
         let first = factory.makeSettings()
         await first.appear()
         tips.answer(.success([TipOffer(size: .small, price: "€1,99")]))
@@ -85,7 +94,7 @@ struct SettingsFactoryTests {
     @Test("Settings asks the store for its offers once per sheet")
     func oneQuestionPerSheet() async {
         let tips = StoreTips(.success([TipOffer(size: .small, price: "€1,99")]))
-        let settings = SettingsFactory(facts: CompositionTests.settings, trace: TraceDiagnosticsTests.closedTrace(), tips: tips).makeSettings()
+        let settings = Self.factory(tips: tips).makeSettings()
 
         await settings.appear()
         await settings.appear()
@@ -99,7 +108,7 @@ struct SettingsFactoryTests {
             supportAddress: "help@example.org", privacyPolicy: nil, sourceCode: nil, version: "1.0", build: "1",
             appName: "PrestoCV", notices: { Self.notices }
         )
-        let licences = SettingsFactory(facts: facts, trace: TraceDiagnosticsTests.closedTrace(), tips: NoTips()).makeLicences()
+        let licences = Self.factory(facts: facts).makeLicences()
 
         await licences.load()
 
@@ -115,7 +124,7 @@ struct SettingsFactoryTests {
             isOn: { true },
             reader: TraceReaderFake(runs: [TraceRunListing(id: UUID(), kind: .aiDraft, started: started, outcome: .finished, summary: "S")])
         )
-        let factory = SettingsFactory(facts: CompositionTests.settings, trace: access, tips: NoTips())
+        let factory = Self.factory(trace: access)
         let settings = factory.makeSettings()
         let diagnostics = factory.makeDiagnostics()
 
@@ -133,12 +142,12 @@ struct SettingsFactoryTests {
         let paths = AppPaths(root: base.appendingPathComponent("Root", isDirectory: true), temporary: base)
         defer { try? FileManager.default.removeItem(at: base) }
         await InventedTraceRuns.store(into: paths)
-        let device = TraceDevice(appVersion: "1.0", build: "1", osVersion: "iOS 26.5", model: "iPhone17,1")
+        let device = DeviceFacts(appVersion: "1.0", build: "1", systemVersion: "26.5", family: .iPhone, model: "iPhone17,1")
         let chain = TraceChain(
             directory: paths.trace, shareDirectory: paths.traceShare, gate: .debug, device: device, log: SilentLogger(), after: nil
         )
         await chain.settle()
-        let factory = SettingsFactory(facts: CompositionTests.settings, trace: chain.access, tips: NoTips())
+        let factory = Self.factory(trace: chain.access)
         let window = factory.makeDiagnostics()
         let otherWindow = factory.makeDiagnostics()
         func offered(_ files: [URL]) -> Bool { !files.isEmpty && files.allSatisfy { FileManager.default.fileExists(atPath: $0.path) } }
@@ -186,4 +195,10 @@ private final class StoreTips: TipsListening {
     }
     @MainActor func watched(_ window: TipWindow) -> TipWindow { window }
     func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase { throw .notAllowed }
+}
+
+/// A support port with an empty record, for the tests that do not look at it.
+struct EmptySupport: SupportFileReading {
+    func file() async -> SupportFile { SupportFile(text: "", record: .empty) }
+    func clear() async throws {}
 }

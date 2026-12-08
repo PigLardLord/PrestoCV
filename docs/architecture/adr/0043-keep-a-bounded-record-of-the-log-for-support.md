@@ -1,0 +1,72 @@
+# 0043. Keep a bounded record of the log for support
+
+- **Status:** Proposed
+- **Date:** 2026-12-07
+- **Related:** [ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md) (its §4: each backend is its own decision), [ADR 0032](0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md), [ADR 0008](0008-single-composition-root.md), [ADR 0026](0026-keep-the-core-portable-to-android.md), [R4](../rules.md#r4-one-composition-root), [R5](../rules.md#r5-views-render-view-models-present-neither-decides), [R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema), [R18](../rules.md#r18-pure-targets-stay-portable-to-android), issue #621
+
+## Context
+
+- **A mail to support says little about what failed.** The person writes "the import does not work"; the app's version, the device and the error's code are what support needs first, and the person rarely knows them.
+- **An App Store build keeps nothing about its errors.** Its log goes to the unified log only ([ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md)), which a person cannot read without a Mac. The trace keeps the steps of each draft and import, with the text read and written, so it is on in test builds only and must never be reused for this ([ADR 0032](0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)).
+- **The log's entries carry no CV content by construction.** The event is a `StaticString`, and the fields are a closed set of kinds: counts, durations, flags, tokens chosen in code, identifiers and errors by type and code (ADR 0030 §2). Kept as they are, they say what happened and nothing the person wrote.
+- **ADR 0030 §4 left each later backend to a decision of its own**, and named a record of the last entries for a "Copy diagnostics" button as one.
+- **The trace named the device wrongly on a Mac.** `TraceDevice` wrote "iOS" and the processor architecture, the same on every Mac.
+- **The owner decided (issue #621, 2026-12-07):** a pushed Contact support screen shows the file, and the person chooses each time to write with it or without it; the record keeps 100 events or 14 days, with repeated events counted as one.
+
+## Decision
+
+### 1. A second backend of the log: the support record
+
+- **Every build keeps a record of the entries at `notice` and above.** The composition root (R4) puts `MinimumLevelLogger(minimum: .notice, next: StoringLogger(store:now:))` beside the unified log in a `FanOutLogger`, and gives that chain to the trace as its log, so a test build's trace sees the same entries.
+- **One record per process.** `TraceSettlement`, which the composition holds for the whole process, makes the store once, so a launch tried again writes into the same record.
+
+### 2. What an event holds
+
+- **The entry's level, category, event and fields, without its identifiers.** An identifier says nothing about the person, but the record does not need one, and it could tie one mail to another.
+- **The minute of its first and of its last time, and how many times it came.** The file shows the times in UTC.
+- **Words, never text.** The category, the event, a token, an error's type and its code are kept as a `RecordWord`: letters, digits, `_`, `.`, `<` and `>`, at most 128 of them; any other character becomes `_`. A type name with a space or a comma in it cannot bring text in.
+- **A new field kind of ADR 0030 needs a decision here too.** `RecordedField` converts `LogField` in a switch with no default, so a new kind does not compile until it is placed.
+
+### 3. Bounds
+
+- **The 100 newest events, and none whose last time is older than 14 days.**
+- **A repeated event is counted on the first.** An entry equal to a kept event but for its durations moves that event last, takes its later fields and counts one more, up to 999,999.
+
+### 4. The store
+
+- **`DiagnosticEvents` is pure and portable** (Linux, Android: R18): the port `EventStoring`, `StoringLogger`, `RecordedEvent`, `EventRetention`, `DeviceFacts` and `SupportReport`.
+- **`DiagnosticEventsFiles` keeps the record in one JSON file,** `Support/record.json` under the app's folder, with Foundation only, so it runs on Linux too. `record` never waits ([ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md) §2): it queues the entry, at most 100 of them, and one actor writes. Each write is atomic; on iOS the file has complete protection. The folder is excluded from backup, and the exclusion is set and checked before the first write of each process.
+- **The file is read strictly** (R8, R12): its schema version, at most 100 events, each field with the value of its kind, each word as above, the times in range and in order. A file that fails is unreadable: the screen shows the device's facts only, and the next entry replaces it. A file the device cannot read for now, while it is locked, is left as it is, and the entries wait.
+- **The store's own failures go to the unified log only,** as `record.writeFailed` and `record.readFailed`, never into the record.
+
+### 5. The support file
+
+- **`SupportReport.text(facts:events:)` makes it:** `App: <version> (<build>)`, `System: <system> <version>`, `Device: <family>`, then the events, newest first: `<UTC minute> <level> <event> <key>=<value>… (<n> times since <UTC minute>)`.
+- **The device is named by its family, never its model:** a model narrows down who wrote.
+- **The file is in English,** for support; the screen around it is localised (R13).
+- **`DeviceFacts` replaces `TraceDevice`:** the trace names the family's system (macOS on a Mac, iPadOS on an iPad) and the model.
+
+### 6. The person decides
+
+- **Contact support shows the file before anything leaves,** as selectable text, and **Clear the record** removes it. "Write without the file" opens a mail with no subject and no body. The mail with the file attached comes in a second step of #621, with its own privacy page.
+- **Nothing is sent by the app.** The record leaves the device only in a mail the person writes and sends.
+
+## Consequences
+
+- **Support gets the version, the device and the recent error codes** with the first mail, and the person sees exactly what goes.
+- **An App Store build keeps a file about its own errors.** The privacy page says so in the second step of #621. The answer in App Store Connect stays "Data Not Collected": the file goes only by the person's own act, each time.
+- **Entries made while the device is locked and the file cannot be read wait in memory,** and are lost if the app ends first.
+- **The checks:**
+  - tests of the retention, of the file line by line, of the record's JSON form and of its strict reading;
+  - a word put in an imported CV is absent from the file and from the record, through the real import and the composition;
+  - a source check that the store's API takes no `String`;
+  - [modules.md](../modules.md) lists the two targets and their edges, and the architecture checker's `rules.json` gives them their rules.
+
+## Alternatives considered
+
+- **The trace in every build.** It holds the text the person typed ([ADR 0032](0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)).
+- **A record in memory only.** It is gone when the app ends, and a person often closes the app after a failure, before writing.
+- **Reading the unified log back with `OSLogStore`.** On iOS it reads the current process only, so it loses the same entries, and it brings the system frameworks' lines, whose text the app does not control.
+- **MetricKit.** It reports crashes and hangs a day later, not the app's error codes.
+- **A crash-reporting service.** It sends data off the device without the person's act and changes the privacy answers; it would need its own decision.
+- **50 events or 7 days.** The owner chose 100 events or 14 days.

@@ -3,8 +3,9 @@ import PrestoCVIntegration
 import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 
-/// Makes the view models of the Settings sheet (#405), its Licences screen (#504) and the Diagnostics screen of a test
-/// build (#405) from what the launch read about the app, so that none reads a bundle itself (R17).
+/// Makes the view models of the Settings sheet (#405), its Licences screen (#504), its Contact support screen (#621) and
+/// the Diagnostics screen of a test build (#405) from what the launch read about the app, so that none reads a bundle
+/// itself (R17).
 @MainActor
 public struct SettingsFactory {
     /// What the sheet shows about the app, chosen by `launch`.
@@ -24,12 +25,16 @@ public struct SettingsFactory {
     private let facts: Facts
     private let trace: TraceAccess
     private let tips: any TipsListening
+    private let support: any SupportFileReading
 
-    /// - Parameter trace: The gate and the stored runs of a test build's trace, which `TraceDiagnostics` adapts.
-    init(facts: Facts, trace: TraceAccess, tips: any TipsListening) {
+    /// - Parameters:
+    ///   - trace: The gate and the stored runs of a test build's trace, which `TraceDiagnostics` adapts.
+    ///   - support: The support file over the record of the process (`RecordSupportFile`).
+    init(facts: Facts, trace: TraceAccess, tips: any TipsListening, support: any SupportFileReading) {
         self.facts = facts
         self.trace = trace
         self.tips = tips
+        self.support = support
     }
 
     public func makeSettings() -> SettingsViewModel {
@@ -41,6 +46,10 @@ public struct SettingsFactory {
 
     public func makeLicences() -> LicencesViewModel {
         LicencesViewModel(reading: LicenceNoticesFile(contents: facts.notices))
+    }
+
+    public func makeSupport() -> SupportViewModel {
+        SupportViewModel(reading: support, supportAddress: facts.supportAddress)
     }
 
     public func makeTips() -> TipJarViewModel {

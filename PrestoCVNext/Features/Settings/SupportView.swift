@@ -1,0 +1,88 @@
+import PrestoCVPresentation
+import SwiftUI
+
+/// The Contact support screen (#621): what the support file holds and what it never holds, the way to write without the
+/// file, the file as it would be sent, and the emptying of the record it is made from. The file shows as written,
+/// monospaced and selectable, so the person reads what support would read. It reads the file each time it opens; the
+/// model says what to offer, the view words it (R5).
+struct SupportView: View {
+    let support: SupportViewModel
+    /// Whether the file shows under its row; it opens on a tap, so the screen starts short
+    @State private var showsFile = false
+
+    var body: some View {
+        content
+            .navigationTitle(Text("settings.support.contact"))
+            .inlineNavigationTitle()
+            .task { await support.load() }
+            .announce(support.cleared, words: { _ in "support.empty" })
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch support.state {
+        case .loading:
+            LoadingView("support.loading")
+                .accessibilityIdentifier("support.loading")
+        case .shown:
+            shown
+        }
+    }
+
+    private var shown: some View {
+        Form {
+            Section {
+                WholeWordsText("support.explain")
+                    .accessibilityIdentifier("support.explain")
+            } footer: {
+                Text("support.kept")
+            }
+            if let mail = support.mailWithoutFile {
+                Section {
+                    LinkRow("support.without", hint: "settings.support.contact.hint", destination: mail)
+                        .accessibilityIdentifier("support.without")
+                }
+            }
+            Section {
+                DisclosureGroup(isExpanded: $showsFile) {
+                    Text(verbatim: support.file)
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("support.file")
+                } label: {
+                    // On the label, not the group: the group's identifier would also name the file under it
+                    Text("support.preview")
+                        .frame(minHeight: TapTarget.minimumHeight)
+                        .accessibilityIdentifier("support.preview")
+                }
+            }
+            Section {
+                record
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// Clear while the record holds something to empty, else that it is empty; and when the last Clear failed, that.
+    @ViewBuilder
+    private var record: some View {
+        if support.offersClear {
+            Button(role: .destructive) {
+                Task { await support.clear() }
+            } label: {
+                Text("support.clear")
+                    .frame(minHeight: TapTarget.minimumHeight)
+            }
+            .accessibilityIdentifier("support.clear")
+        } else {
+            Text("support.empty")
+                .frame(minHeight: TapTarget.minimumHeight)
+                .accessibilityIdentifier("support.empty")
+        }
+        if support.clearFailed {
+            Text("support.clear.failed")
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("support.clear.failed")
+        }
+    }
+}

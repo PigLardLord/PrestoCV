@@ -575,6 +575,39 @@ struct ScreenFactoryTests {
         #expect(FileManager.default.fileExists(atPath: file.path), "a file the person chose is theirs")
     }
 
+    @Test(
+        "A failed import leaves its code in the support file and the record, none of its text; Clear empties both",
+        .timeLimit(.minutes(1))
+    )
+    func supportFileAfterAFailedImport() async throws {
+        let fixture = try await Self.fixture()           // the App Store answer: no trace, the record only
+        defer { fixture.clean() }
+        let screen = fixture.composition.screens.makeImport()
+        screen.paste([String(repeating: "Zwetschgenkuchen, analyst at Example Engines\n", count: 3_000)], pdfs: [])
+        screen.importText()
+        await Self.ended(screen)
+        #expect(screen.status == .failed(.tooLarge))
+        let support = fixture.composition.settings.makeSupport()
+
+        await support.load()
+
+        let lines = support.file.split(separator: "\n", omittingEmptySubsequences: false)
+        #expect(lines.prefix(4) == ["App: 1.0 (1)", "System: iOS 26.5", "Device: iPhone", "Events, newest first (UTC):"])
+        let failure = try #require(lines.first { $0.contains("import.failed") })
+        #expect(failure.contains(" error import.failed kind=text error=ImportError.tooLarge limit=characters elapsed="))
+        #expect(support.record == .holdsEvents)
+        let stored = try String(contentsOf: fixture.paths.record, encoding: .utf8)
+        for written in ["Zwetschgenkuchen", "Example Engines", "analyst"] {
+            #expect(!support.file.contains(written) && !stored.contains(written), "\(written) is in the file or the record")
+        }
+
+        await support.clear()
+
+        #expect(support.record == .empty)
+        #expect(support.file == "App: 1.0 (1)\nSystem: iOS 26.5\nDevice: iPhone\nEvents: none\n")
+        #expect(!FileManager.default.fileExists(atPath: fixture.paths.record.path))
+    }
+
     @Test("The rules are compiled once, also after every factory was used")
     func rulesCompiledOnce() async throws {
         let fixture = try await Self.fixture()
