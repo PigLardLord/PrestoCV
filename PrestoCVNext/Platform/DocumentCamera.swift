@@ -176,7 +176,7 @@ private final class CameraDelegate: NSObject, @MainActor VNDocumentCameraViewCon
 
 /// The pages a person saved in the camera, which the import counts before it asks for any (R8). `pdf()` then makes one
 /// PDF of them off the main actor (R19), a page at a time: each picture at most 2200 pixels on its longer side, as a
-/// JPEG, on a page as wide as an A4 page, 595 points, and no taller than a PDF holds.
+/// JPEG, on a page as wide as an A4 page, 595 points, and of a size a PDF holds.
 struct CameraScan: ScannedPages {
     let pictures: any ScanPictures
     let count: Int
@@ -187,6 +187,8 @@ struct CameraScan: ScannedPages {
     static let pageWidth: CGFloat = 595
     /// The tallest page a PDF holds, in points
     static let longestPage: CGFloat = 14_400
+    /// The shortest side of a page a PDF holds, in points
+    static let shortestPage: CGFloat = 3
 
     @concurrent func pdf() async throws -> Data {
         let data = NSMutableData()
@@ -204,12 +206,20 @@ struct CameraScan: ScannedPages {
         return data as Data
     }
 
-    /// A page as wide as an A4 page, in the picture's proportions; a picture so long and thin that its page would be
-    /// taller than a PDF holds has a page as tall as that, and narrower.
+    /// A page as wide as an A4 page, in the picture's proportions. A picture so long and thin that its page would be
+    /// taller than a PDF holds has a page as tall as that, and narrower; one so wide and flat that its page would be
+    /// shorter than a PDF holds has a page as short as that, and wider. The picture is at most 2200 pixels long and at
+    /// least one wide, so the other side stays within the PDF's sizes too.
     private static func box(width: Int, height: Int) -> CGRect {
-        let tall = pageWidth * CGFloat(height) / CGFloat(width)
-        let shrink = min(1, longestPage / tall)
-        return CGRect(x: 0, y: 0, width: pageWidth * shrink, height: tall * shrink)
+        let wide = CGFloat(width) / CGFloat(height)
+        let tall = pageWidth / wide
+        if tall > longestPage {
+            return CGRect(x: 0, y: 0, width: longestPage * wide, height: longestPage)
+        }
+        if tall < shortestPage {
+            return CGRect(x: 0, y: 0, width: shortestPage * wide, height: shortestPage)
+        }
+        return CGRect(x: 0, y: 0, width: pageWidth, height: tall)
     }
 
     /// The picture, upright and scaled down, as a JPEG the PDF keeps as it is; a side is at least a pixel, however thin
@@ -223,6 +233,8 @@ struct CameraScan: ScannedPages {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
+        // Eight bits a channel, as the JPEG keeps: a wide-colour device would draw in twice the memory for nothing
+        format.preferredRange = .standard
         let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: quality) { _ in
             picture.draw(in: CGRect(origin: .zero, size: size))
         }
