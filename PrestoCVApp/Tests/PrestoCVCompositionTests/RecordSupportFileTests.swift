@@ -1,5 +1,4 @@
 import DiagnosticEvents
-import DiagnosticEventsFiles
 import DiagnosticLogging
 import Foundation
 import PrestoCVCoreTestSupport
@@ -17,8 +16,6 @@ struct RecordSupportFileTests {
     private struct Record: EventStoring {
         let kept: [RecordedEvent]?
         var clearFails = false
-        /// What Clear does to the device: the real store removes the record's whole folder
-        var onClear: @Sendable () -> Void = {}
 
         func record(_ entry: LogEntry, at time: Date) {}
 
@@ -28,7 +25,6 @@ struct RecordSupportFileTests {
         }
 
         func clear() async throws(EventRecordFailure) {
-            onClear()
             if clearFails { throw .write }
         }
     }
@@ -58,58 +54,8 @@ struct RecordSupportFileTests {
         }
     }
 
-    private static func support(_ record: Record, copies: Copies = Copies(), marker: RunMarker? = nil) -> RecordSupportFile {
-        let spare = FileManager.default.temporaryDirectory.appendingPathComponent("spare-\(UUID().uuidString)")
-        let marker = marker ?? RunMarker(file: spare, logger: SilentLogger())
-        return RecordSupportFile(record: record, device: iPad, clock: SteppingClock(), copies: copies, marker: marker)
-    }
-
-    @Test("A Clear removes the folder of the record and the mark of the run with it: the run in the foreground is marked again")
-    func clearKeepsTheMark() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clear-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let file = folder.appendingPathComponent("running")
-        let marker = RunMarker(file: file, logger: SilentLogger(), protection: NoProtection())
-        _ = marker.begin(isActive: true)
-        var record = Record(kept: [])
-        record.onClear = { try? FileManager.default.removeItem(at: folder) }
-
-        try await Self.support(record, marker: marker).clear()
-
-        #expect(FileManager.default.fileExists(atPath: file.path))
-    }
-
-    @Test("A Clear that fails after it removed the folder still marks the run again")
-    func failedClearKeepsTheMark() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clear-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let file = folder.appendingPathComponent("running")
-        let marker = RunMarker(file: file, logger: SilentLogger(), protection: NoProtection())
-        _ = marker.begin(isActive: true)
-        var record = Record(kept: [], clearFails: true)
-        record.onClear = { try? FileManager.default.removeItem(at: folder) }
-
-        await #expect(throws: EventRecordFailure.write) { try await Self.support(record, marker: marker).clear() }
-
-        #expect(FileManager.default.fileExists(atPath: file.path))
-    }
-
-    @Test("A Clear in the background leaves no mark: the app is not in the foreground")
-    func clearInTheBackground() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clear-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let file = folder.appendingPathComponent("running")
-        let marker = RunMarker(file: file, logger: SilentLogger(), protection: NoProtection())
-        _ = marker.begin(isActive: true)
-        marker.rest()
-
-        try await Self.support(Record(kept: []), marker: marker).clear()
-
-        #expect(!FileManager.default.fileExists(atPath: file.path))
-    }
-
-    private struct NoProtection: RecordFolderProtecting {
-        func protect(_ folder: URL) throws {}
+    private static func support(_ record: Record, copies: Copies = Copies()) -> RecordSupportFile {
+        RecordSupportFile(record: record, device: iPad, clock: SteppingClock(), copies: copies)
     }
 
     @Test("A copy holds the text as given, in UTF-8, under the one English name; removing it removes that file")

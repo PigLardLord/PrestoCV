@@ -113,13 +113,10 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | `draft.cancelled` | info | `stage`, `elapsed` | The person left, or asked again, while the draft was written. |
 | `draft.failed` | error | `stage` (`model`, `grounding`, `claimCheck` or `result`; a first pass that runs out of time fails at `model` with `generationFailed`), `error`, `elapsed` | A step failed. |
 
-### The launch (category `launch`)
+### The launch of a UI test (category `launch`, Debug builds only)
 
 | Event | Level | Fields | When |
 |---|---|---|---|
-| `launch.previousEndedUnclean` | notice | none | The run before this launch was cut off while the app was in the foreground: its mark was still in the support folder. The app removes the mark when it moves to the background or quits, and makes it again when it comes back, so an app the system ends in the background, after it moved there, is no crash. A crash, a hang the system ended and a kill all read the same here; the line says that it happened, not why. |
-
-The mark is made when a launch is ready, so a launch that fails leaves none for its retry to read. The changes of phase reach the mark in the order they happened, and a launch the system makes in the background is not marked. "Clear the record" removes the mark with the folder, so it is made again at once while the app is in the foreground. With several windows only the phase of the app as a whole counts: a crash while one window is in the background goes untold.
 
 ### The CV store (category `store`)
 
@@ -150,10 +147,9 @@ The reason is the group of the damage, never the text of the check that found it
 | Event | Level | Fields | When |
 |---|---|---|---|
 | `record.writeFailed` | error | `error` (`write`) | The support record could not be written to the device, or could not be emptied. The entries wait in memory and are written with the next one. |
-| `record.markerFailed` | error | `error` (`RunMarkerFailure.write` or `RunMarkerFailure.remove`) | The mark of a run in the foreground (`launch.previousEndedUnclean`) could not be written or removed. A mark that is missing only means a crash is not told; one that could not be removed is tried again at the next move to the background. |
 | `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
 
-These lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success; the mark's failures are logged at each try, which are few (a launch, a move to the background).
+These two lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success.
 
 ### The designs (category `designs`)
 
@@ -225,7 +221,7 @@ A TestFlight or Debug build also keeps a **trace**: each step of every AI draft 
 Every build also keeps a **support record** ([ADR 0043](architecture/adr/0043-keep-a-bounded-record-of-the-log-for-support.md)): the entries of this log at `notice` and above, from which Contact support makes a short file the person can read, clear, and choose to send. It is not the trace: it keeps the typed fields of the entries, never a text, and it lives in its own targets, `DiagnosticEvents` and `DiagnosticEventsFiles`.
 
 - **What it keeps:** for each entry its level, category, event and fields, without the identifiers. Its time is kept to the minute. An entry equal to an earlier one but for its durations is counted on that one, which moves last and keeps the later fields ("3 times since …"). The 100 newest events of the last 14 days are kept. Older events are erased from the file when it is read or added to, not only hidden; if that cannot be written, Contact support shows the record as unreadable, with Clear.
-- **Where it is:** `Library/Application Support/PrestoCVNext/Support/record.json` in the app's container. Beside it is `running`, an empty file that marks a run in the foreground (`RunMarker`), kept out of the backup the same way. The folder is excluded from backup (set, and checked, before the first write of each launch) and has complete protection on iOS; it is deleted with the app. "Clear the record" on the Contact support screen removes the whole folder, a temporary file of an interrupted write included.
+- **Where it is:** `Library/Application Support/PrestoCVNext/Support/record.json` in the app's container. The folder is excluded from backup (set, and checked, before the first write of each launch) and has complete protection on iOS; it is deleted with the app. "Clear the record" on the Contact support screen removes the whole folder, a temporary file of an interrupted write included.
 - **What the file shows:** the app's version and build, the system and its version, and the device's family, never its model; then the events, newest first, with their times in UTC.
 
 ## Adding a line

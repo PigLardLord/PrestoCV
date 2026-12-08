@@ -141,7 +141,6 @@ targets.append(.testTarget(name: "PrestoCVCompositionTests", dependencies: [
     .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
     .product(name: "DiagnosticLoggingTestSupport", package: "DiagnosticLogging"),
     .product(name: "DiagnosticEvents", package: "DiagnosticLogging"),
-    .product(name: "DiagnosticEventsFiles", package: "DiagnosticLogging"),
     .product(name: "DiagnosticTrace", package: "DiagnosticTrace"),
     .product(name: "DiagnosticTraceTestSupport", package: "DiagnosticTrace"),
 ]))

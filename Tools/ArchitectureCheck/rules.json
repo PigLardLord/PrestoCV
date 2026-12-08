@@ -1243,8 +1243,7 @@
     "DiagnosticLoggingTestSupport",
     "DiagnosticTrace",
     "DiagnosticTraceTestSupport",
-    "DiagnosticEvents",
-    "DiagnosticEventsFiles"
+    "DiagnosticEvents"
    ],
    "rules": [],
    "kind": "test"

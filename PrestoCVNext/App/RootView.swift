@@ -16,7 +16,6 @@ struct RootView: View {
         content
             .task { holder.start() }
             .onOpenURL { opened.inbox.receive($0) }
-            .onAppQuit { holder.appEnds() }
     }
 
     @ViewBuilder

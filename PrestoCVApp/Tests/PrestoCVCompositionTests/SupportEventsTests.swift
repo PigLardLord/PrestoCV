@@ -47,6 +47,7 @@ struct SupportEventsTests {
     @Test("a write the store refused logs an error with its step and its code", arguments: [
         (EditFailure.unavailable, "unavailable"), (.conflict(storedRevision: 3), "conflict"), (.deletedElsewhere, "deletedElsewhere"),
         (.tooLarge, "tooLarge"), (.cvTooLarge, "cvTooLarge"), (.textTooLong(.summary), "textTooLong"),
+        (.notEnoughContent, "notEnoughContent"), (.tooManyEntries(.experiences), "tooManyEntries"),
     ])
     func writeFailed(failure: EditFailure, code: String) async throws {
         let logger = RecordingLogger()

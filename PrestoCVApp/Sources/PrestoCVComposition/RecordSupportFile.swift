@@ -1,5 +1,4 @@
 import DiagnosticEvents
-import DiagnosticEventsFiles
 import Foundation
 import PrestoCVApplication
 import PrestoCVWorkflowPorts
@@ -17,8 +16,6 @@ struct RecordSupportFile: SupportFileReading {
     let device: DeviceFacts
     let clock: any TimeSource
     let copies: any ExportFileSharing
-    /// The mark of the run, which lives in the folder Clear removes
-    let marker: RunMarker
 
     @concurrent func file() async -> SupportFile {
         do throws(EventRecordFailure) {
@@ -32,9 +29,6 @@ struct RecordSupportFile: SupportFileReading {
     }
 
     @concurrent func clear() async throws {
-        // The folder of the record held the mark of this run, and a Clear that fails may have removed it too: a crash after
-        // a Clear is still told
-        defer { marker.restore() }
         try await record.clear()
     }
 
