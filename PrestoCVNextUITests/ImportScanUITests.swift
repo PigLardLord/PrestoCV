@@ -123,7 +123,7 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
         app.pasteInImport("Leeds")
         openCamera(in: app).buttons["scan.standIn.save"].tap()
 
-        checkAlert(in: app, title: "Scan Not Sharp", message: "Hold the phone still, in good light, and scan again.",
+        checkAlert(in: app, title: "Scan Not Sharp", message: "Hold the device still, in good light, and scan again.",
                    screenshot: "alert-scan-not-sharp")
     }
 

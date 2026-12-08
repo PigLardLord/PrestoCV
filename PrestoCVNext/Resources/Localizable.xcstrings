@@ -8544,7 +8544,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir Réglages"
+            "value" : "Ouvrir les Réglages"
           }
         },
         "it" : {
@@ -8649,7 +8649,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Kamera wurde beendet. Versuchen Sie es noch einmal."
+            "value" : "Die Kamera ist ausgefallen. Versuchen Sie es noch einmal."
           }
         },
         "en" : {
@@ -8802,7 +8802,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Páginas digitalizadas demais"
+            "value" : "Muitas páginas digitalizadas"
           }
         }
       }
@@ -8977,37 +8977,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Halten Sie das Telefon ruhig, sorgen Sie für gutes Licht und scannen Sie noch einmal."
+            "value" : "Halten Sie das Gerät ruhig, sorgen Sie für gutes Licht und scannen Sie noch einmal."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold the phone still, in good light, and scan again."
+            "value" : "Hold the device still, in good light, and scan again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantén el celular quieto, con buena luz, y vuelve a escanear."
+            "value" : "Mantén el dispositivo quieto, con buena luz, y vuelve a escanear."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tenez le téléphone immobile, avec un bon éclairage, et numérisez de nouveau."
+            "value" : "Tenez l’appareil immobile, avec un bon éclairage, et numérisez de nouveau."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tieni fermo il telefono, con buona luce, e scansiona di nuovo."
+            "value" : "Tieni fermo il dispositivo, con buona luce, e scansiona di nuovo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Segure o celular parado, com boa luz, e digitalize novamente."
+            "value" : "Segure o dispositivo parado, com boa luz, e digitalize novamente."
           }
         }
       }
@@ -9018,7 +9018,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scan nicht scharf"
+            "value" : "Scan unscharf"
           }
         },
         "en" : {
