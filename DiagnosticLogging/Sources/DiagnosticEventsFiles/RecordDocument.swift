@@ -12,10 +12,11 @@ enum RecordDocument {
     }
 
     static let schemaVersion = 1
-    /// The largest file read: the record's 100 events take some 40 KB
-    static let maximumBytes = 512 * 1_024
+    /// The largest file read: the record's 100 events take some 40 KB, and the largest they can be, with 32 fields of the
+    /// longest words, some 1.5 MB
+    static let maximumBytes = 2 * 1_024 * 1_024
     /// The most fields an event may have
-    static let maximumFields = 32
+    static let maximumFields = RecordedEvent.maximumFields
     /// The latest minute a time may be, in the year 2200
     static let latestMinute = 120_000_000
 

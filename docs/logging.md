@@ -133,7 +133,7 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | `record.writeFailed` | error | `error` (`write`) | The support record could not be written to the device, or could not be emptied. The entries wait in memory and are written with the next one. |
 | `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
 
-These two lines go to the unified log only, never into the record, so that a failing record does not fill itself.
+These two lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success.
 
 ### The designs (category `designs`)
 
@@ -198,7 +198,7 @@ A TestFlight or Debug build also keeps a **trace**: each step of every AI draft 
 Every build also keeps a **support record** ([ADR 0043](architecture/adr/0043-keep-a-bounded-record-of-the-log-for-support.md)): the entries of this log at `notice` and above, from which Contact support makes a short file the person can read, clear, and choose to send. It is not the trace: it keeps the typed fields of the entries, never a text, and it lives in its own targets, `DiagnosticEvents` and `DiagnosticEventsFiles`.
 
 - **What it keeps:** for each entry its level, category, event and fields, without the identifiers. Its time is kept to the minute. An entry equal to an earlier one but for its durations is counted on that one, which moves last and keeps the later fields ("3 times since …"). The 100 newest events of the last 14 days are kept.
-- **Where it is:** `Library/Application Support/PrestoCVNext/Support/record.json` in the app's container. The folder is excluded from backup (set, and checked, before the first write of each launch) and has complete protection on iOS; it is deleted with the app. "Clear the record" on the Contact support screen removes the file.
+- **Where it is:** `Library/Application Support/PrestoCVNext/Support/record.json` in the app's container. The folder is excluded from backup (set, and checked, before the first write of each launch) and has complete protection on iOS; it is deleted with the app. "Clear the record" on the Contact support screen removes the whole folder, a temporary file of an interrupted write included.
 - **What the file shows:** the app's version and build, the system and its version, and the device's family, never its model; then the events, newest first, with their times in UTC.
 
 ## Adding a line

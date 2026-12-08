@@ -20,6 +20,8 @@ public struct RecordedEvent: Sendable, Equatable {
 
     /// The most times an event is counted: a count that reaches it stays there.
     package static let maximumCount = 999_999
+    /// The most fields an event keeps: the file reads back no more, so the entry's later ones are left out.
+    package static let maximumFields = 32
 
     /// An event of the record as the store read it back. The store checks each word and each number before it makes one.
     package init(
@@ -39,14 +41,16 @@ public struct RecordedEvent: Sendable, Equatable {
         let minute = Self.minute(of: time)
         self.init(
             level: entry.level, category: RecordWord(code: entry.category.name), event: RecordWord(code: entry.event.description),
-            fields: entry.fields.compactMap(RecordedField.init), first: minute, last: minute, count: 1
+            fields: Array(entry.fields.compactMap(RecordedField.init).prefix(Self.maximumFields)), first: minute, last: minute, count: 1
         )
     }
 
-    /// The same event, come once more at `time`: counted, with the fields it came with now.
+    /// The same event, come once more as `later`: counted, with the fields it came with now. Its times stay in order
+    /// whichever came first, as two threads or a clock set back can make `later` the earlier.
     func repeated(as later: RecordedEvent) -> RecordedEvent {
         RecordedEvent(
-            level: level, category: category, event: event, fields: later.fields, first: first, last: later.last,
+            level: level, category: category, event: event, fields: later.fields, first: min(first, later.first),
+            last: max(last, later.last),
             count: min(count, Self.maximumCount - 1) + 1
         )
     }

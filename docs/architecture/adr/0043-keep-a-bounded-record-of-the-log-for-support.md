@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
-- **Related:** [ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md) (its §4: each backend is its own decision), [ADR 0032](0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md), [ADR 0008](0008-single-composition-root.md), [ADR 0026](0026-keep-the-core-portable-to-android.md), [R4](../rules.md#r4-one-composition-root), [R5](../rules.md#r5-views-render-view-models-present-neither-decides), [R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema), [R18](../rules.md#r18-pure-targets-stay-portable-to-android), issue #621
+- **Related:** [ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md) (its §4: each backend is its own decision), [ADR 0032](0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md), [ADR 0008](0008-single-composition-root.md), [ADR 0026](0026-keep-the-core-portable-to-android.md), [R4](../rules.md#r4-one-composition-root), [R5](../rules.md#r5-views-render-view-models-present-neither-decides), [R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema), [R13](../rules.md#r13-localisation-happens-at-the-edges), [R18](../rules.md#r18-pure-targets-stay-portable-to-android), issue #621
 
 ## Context
 
@@ -29,14 +29,15 @@
 
 ### 3. Bounds
 
-- **The 100 newest events, and none whose last time is older than 14 days.**
+- **The 100 newest events, none whose last time is older than 14 days, and none dated more than a day ahead of now:** a clock set ahead would leave events that never age out. An event keeps at most 32 fields, the first ones: the file is read back with that bound.
+- **A flood evicts older events.** A loop that logs many distinct events pushes the older ones out of the 100, and the entries wait in a queue of 100 between two writes, so the count of a repeat past 100 between writes is undercounted. The record is not throttled: it is a record of what the person met, not an audit.
 - **A repeated event is counted on the first.** An entry equal to a kept event but for its durations moves that event last, takes its later fields and counts one more, up to 999,999.
 
 ### 4. The store
 
 - **`DiagnosticEvents` is pure and portable** (Linux, Android: R18): the port `EventStoring`, `StoringLogger`, `RecordedEvent`, `EventRetention`, `DeviceFacts` and `SupportReport`.
-- **`DiagnosticEventsFiles` keeps the record in one JSON file,** `Support/record.json` under the app's folder, with Foundation only, so it runs on Linux too. `record` never waits ([ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md) §2): it queues the entry, at most 100 of them, and one actor writes. Each write is atomic; on iOS the file has complete protection. The folder is excluded from backup, and the exclusion is set and checked before the first write of each process.
-- **The file is read strictly** (R8, R12): its schema version, at most 100 events, each field with the value of its kind, each word as above, the times in range and in order. A file that fails is unreadable: the screen shows the device's facts only, and the next entry replaces it. A file the device cannot read for now, while it is locked, is left as it is, and the entries wait.
+- **`DiagnosticEventsFiles` keeps the record in one JSON file,** `Support/record.json` under the app's folder, with Foundation and `Synchronization` (a `Mutex`) only, so it runs on Linux too. `record` never waits ([ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md) §2): it queues the entry, at most 100 of them, and one actor writes. Each write is atomic, and Clear removes the whole folder, so that no temporary file of a write cut short outlives it (the next write makes the folder again and protects it); on iOS the file has complete protection. The folder is excluded from backup, and the exclusion is set and checked before the first write of each process.
+- **The file is read strictly** (R8, R12): its schema version, at most 100 events, each field with the value of its kind, each word as above, the times in range and in order, at most 2 MB. A file that fails is unreadable: the screen shows the device's facts only, and the next entry replaces it. A file the device cannot read for now, while it is locked, is left as it is, and the entries wait.
 - **The store's own failures go to the unified log only,** as `record.writeFailed` and `record.readFailed`, never into the record.
 
 ### 5. The support file
@@ -48,7 +49,7 @@
 
 ### 6. The person decides
 
-- **Contact support shows the file before anything leaves,** as selectable text, and **Clear the record** removes it. "Write without the file" opens a mail with no subject and no body. The mail with the file attached comes in a second step of #621, with its own privacy page.
+- **Contact support shows the file before anything leaves,** as selectable text, and **Clear the record** removes it. "Write without the file" opens a mail with no subject and no body. The mail with the file attached, the share path on a Mac and the privacy page come in story B of #621, which merges together with this one.
 - **Nothing is sent by the app.** The record leaves the device only in a mail the person writes and sends.
 
 ## Consequences

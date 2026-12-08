@@ -73,6 +73,7 @@ struct SupportViewModelTests {
         #expect(support.state == .shown)
         #expect(support.file == SupportFile.failedImport.text)
         #expect(support.record == .holdsEvents)
+        #expect(support.fileLanguage == "en", "The file is in English inside a screen in the person's language")
     }
 
     @Test("Clear is offered while the record holds events or cannot be read, and not when it is empty", arguments: [
@@ -126,6 +127,37 @@ struct SupportViewModelTests {
         #expect(support.record == .holdsEvents)
         #expect(support.cleared == 0)
         #expect(reading.reads == 1)
+    }
+
+    @Test("Each Clear that fails is counted, so that the view tells each one, and a Clear that works is not one of them")
+    func eachFailedClearIsCounted() async {
+        let reading = SupportFake([.failedImport])
+        reading.failClear()
+        let support = SupportViewModel(reading: reading, supportAddress: "help@example.org")
+        await support.load()
+
+        await support.clear()
+        await support.clear()
+
+        #expect(support.clearFailures == 2)
+        #expect(support.cleared == 0)
+    }
+
+    @Test("A Clear is counted once the file shows what it left, so that the view can move the focus to the empty line it shows")
+    func aClearIsCountedWhenTheFileShows() async {
+        let reading = SupportFake([.failedImport, .empty])
+        let support = SupportViewModel(reading: reading, supportAddress: "help@example.org")
+        await support.load()
+        await reading.reading.close()
+
+        let clearing = Task { await support.clear() }
+        while await reading.reading.waiting < 1 { await Task.yield() }
+        #expect(support.cleared == 0)
+        await reading.reading.open()
+        await clearing.value
+
+        #expect(support.cleared == 1)
+        #expect(support.record == .empty)
     }
 
     @Test("A Clear while one runs does nothing")

@@ -13,9 +13,10 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// The app over one stored CV, so that the list and its bar show, in English, at the largest text size when asked.
+    /// The app over one stored CV, so that the list and its bar show, in English, at the largest text size when asked, with a
+    /// text on the clipboard for the import's Paste when given.
     @MainActor
-    private func launch(largestText: Bool = false) throws -> XCUIApplication {
+    private func launch(copying text: String? = nil, largestText: Bool = false) throws -> XCUIApplication {
         let cv = """
         {"schemaVersion":1,"id":"\(identity)","revision":1,
          "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","title":"Site Electrician",
@@ -30,6 +31,7 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
+        if let text { app.copiesAtLaunch(text) }
         app.launch()
         return app
     }
@@ -95,9 +97,10 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
     /// code; the words of the pasted text are in no line. Clear empties it, and says the record is empty.
     @MainActor
     func testAfterAFailedImportTheFileHoldsTheCodeAndNoTextAndClearEmptiesIt() throws {
-        let app = try launch()
         // 3,000 lines of 45 characters, 135,000: past the 100,000 an import reads (ImportLimits), so it fails as too large
-        failAnImport(of: String(repeating: "Zwetschgenkuchen, analyst at Example Engines\n", count: 3_000), in: app)
+        let text = String(repeating: "Zwetschgenkuchen, analyst at Example Engines\n", count: 3_000)
+        let app = try launch(copying: text)
+        failAnImport(of: text, in: app)
         openSupport(in: app)
 
         let file = openFile(in: app).label

@@ -148,6 +148,47 @@ struct EventRetentionTests {
         #expect(stored.count == 999_999)
         #expect(kept.map(\.count) == [999_999])
     }
+
+    @Test("An event that comes with an earlier time than the one kept, as two threads or a clock set back make it, keeps first before last")
+    func anEarlierRepeatKeepsTheTimesInOrder() throws {
+        let kept = recorded([
+            (entry(.error, "sample.failed"), minute(5)),
+            (entry(.error, "sample.failed"), minute(3)),
+        ])
+
+        let event = try #require(kept.first)
+        #expect(kept.count == 1)
+        #expect(event.count == 2)
+        #expect(event.first == minute(3, seconds: 0))
+        #expect(event.last == minute(5, seconds: 0))
+    }
+
+    @Test("An entry with more fields than the record reads back is kept with the first ones only")
+    func fieldsAreCapped() throws {
+        let fields = (0..<40).map { LogField.count("field", $0) }
+
+        let kept = recorded([(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: fields), minute(0))])
+
+        #expect(kept[0].fields.count == RecordedEvent.maximumFields)
+        #expect(kept[0].fields.first?.value == .count(0))
+        #expect(kept[0].fields.last?.value == .count(31))
+    }
+
+    @Test("An event dated more than a day after now, as a clock set ahead leaves it, is forgotten, and one within the day is kept")
+    func eventsFromTheFutureAreForgotten() throws {
+        let day = 24.0 * 60
+        let kept = recorded([
+            (entry(.error, "sample.now"), minute(0)),
+            (entry(.error, "sample.tomorrow"), minute(day, seconds: 0)),
+            (entry(.error, "sample.later"), minute(day + 2, seconds: 0)),
+        ])
+
+        #expect(EventRetention.current(kept, at: minute(0)).map(\.event) == [try word("sample.now"), try word("sample.tomorrow")])
+        #expect(
+            EventRetention.current(kept, at: minute(3)).map(\.event)
+                == [try word("sample.now"), try word("sample.tomorrow"), try word("sample.later")]
+        )
+    }
 }
 
 @Suite("The words of the record")

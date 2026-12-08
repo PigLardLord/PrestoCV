@@ -16004,47 +16004,6 @@
         }
       }
     },
-    "settings.support.contact.hint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet Ihre Mail-App mit einer neuen Nachricht"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens your mail app with a new message"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre tu app de correo con un mensaje nuevo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre votre app de messagerie avec un nouveau message"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apre la tua app di posta con un nuovo messaggio"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre seu app de e-mail com uma nova mensagem"
-          }
-        }
-      }
-    },
     "settings.support.footer %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17927,6 +17886,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escrever sem o arquivo"
+          }
+        }
+      }
+    },
+    "support.without.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet Ihre Mail-App mit einer neuen Nachricht ohne Datei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens your mail app with a new message, with no file attached"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre tu app de correo con un mensaje nuevo, sin archivo adjunto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre votre app de messagerie avec un nouveau message, sans fichier joint"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la tua app di posta con un nuovo messaggio, senza file allegato"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre seu app de e-mail com uma nova mensagem, sem arquivo anexado"
           }
         }
       }

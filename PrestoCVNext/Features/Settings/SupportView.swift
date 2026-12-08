@@ -9,6 +9,8 @@ struct SupportView: View {
     let support: SupportViewModel
     /// Whether the file shows under its row; it opens on a tap, so the screen starts short
     @State private var showsFile = false
+    /// Whether the focus of VoiceOver is on the line that says the record is empty: after a Clear, the button it was on is gone
+    @AccessibilityFocusState private var emptyHasFocus: Bool
 
     var body: some View {
         content
@@ -16,6 +18,8 @@ struct SupportView: View {
             .inlineNavigationTitle()
             .task { await support.load() }
             .announce(support.cleared, words: { _ in "support.empty" })
+            .announce(support.clearFailures, words: { _ in "support.clear.failed" })
+            .onChange(of: support.cleared) { emptyHasFocus = true }
     }
 
     @ViewBuilder
@@ -39,13 +43,13 @@ struct SupportView: View {
             }
             if let mail = support.mailWithoutFile {
                 Section {
-                    LinkRow("support.without", hint: "settings.support.contact.hint", destination: mail)
+                    LinkRow("support.without", hint: "support.without.hint", destination: mail)
                         .accessibilityIdentifier("support.without")
                 }
             }
             Section {
                 DisclosureGroup(isExpanded: $showsFile) {
-                    Text(verbatim: support.file)
+                    Text(english(support.file))
                         .font(.footnote.monospaced())
                         .textSelection(.enabled)
                         .accessibilityIdentifier("support.file")
@@ -63,9 +67,22 @@ struct SupportView: View {
         .formStyle(.grouped)
     }
 
-    /// Clear while the record holds something to empty, else that it is empty; and when the last Clear failed, that.
+    /// The file's text in the language it is written in, for VoiceOver: English for support, inside a localised screen.
+    private func english(_ text: String) -> AttributedString {
+        var spoken = AttributedString(text)
+        spoken.languageIdentifier = support.fileLanguage
+        return spoken
+    }
+
+    /// When the last Clear failed, that, before the button; then Clear while the record holds something to empty, else that it
+    /// is empty.
     @ViewBuilder
     private var record: some View {
+        if support.clearFailed {
+            Text("support.clear.failed")
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("support.clear.failed")
+        }
         if support.offersClear {
             Button(role: .destructive) {
                 Task { await support.clear() }
@@ -77,12 +94,8 @@ struct SupportView: View {
         } else {
             Text("support.empty")
                 .frame(minHeight: TapTarget.minimumHeight)
+                .accessibilityFocused($emptyHasFocus)
                 .accessibilityIdentifier("support.empty")
-        }
-        if support.clearFailed {
-            Text("support.clear.failed")
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("support.clear.failed")
         }
     }
 }

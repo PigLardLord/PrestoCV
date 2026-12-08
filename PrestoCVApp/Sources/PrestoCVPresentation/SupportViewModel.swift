@@ -12,12 +12,16 @@ public final class SupportViewModel {
     public private(set) var state: SupportState = .loading
     /// The file's text, as it would be sent
     public private(set) var file = ""
+    /// The language the file is written in, as a language tag: always English, for support, whatever the screen's language
+    public let fileLanguage = "en"
     /// What the record held when the file was made
     public private(set) var record: SupportRecord = .empty
     /// The last Clear could not empty the record; the record and the file are as they were
     public private(set) var clearFailed = false
-    /// Counts the Clears that emptied the record, so that the view tells each one once
+    /// Counts the Clears that emptied the record, so that the view tells each one once, when the file shows what it left
     public private(set) var cleared = 0
+    /// Counts the Clears that could not, so that the view tells each one once, also when one fails after another
+    public private(set) var clearFailures = 0
     /// The mail with nothing attached, to the support address with no subject and no body; nil when the address makes no
     /// mail link, and the screen then offers no way to write
     public let mailWithoutFile: URL?
@@ -60,14 +64,14 @@ public final class SupportViewModel {
             return
         } catch {
             clearFailed = true
+            clearFailures += 1
             return
         }
-        cleared += 1
         reads += 1
         let read = reads
         let made = await reading.file()
-        guard read == reads else { return }
-        show(made)
+        if read == reads { show(made) }
+        cleared += 1
     }
 
     private func show(_ made: SupportFile) {

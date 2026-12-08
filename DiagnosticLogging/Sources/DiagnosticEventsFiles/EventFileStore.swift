@@ -131,6 +131,10 @@ private actor RecordFileWriter {
     private var isUnwritten = false
     /// Whether the folder was protected and the protection checked since the store started
     private var folderIsProtected = false
+    /// Whether the file's failing to read, and the write's failing, were logged and no success has followed: a failure that
+    /// goes on is logged once, not at every try
+    private var readFailureIsLogged = false
+    private var writeFailureIsLogged = false
 
     init(file: URL, pending: PendingEntries, logger: any DiagnosticLogger, protection: any RecordFolderProtecting) {
         self.file = file
@@ -156,8 +160,10 @@ private actor RecordFileWriter {
             try RecordDocument.data(of: events).write(to: file, options: Self.writingOptions)
             isUnwritten = false
             storedIsUnreadable = false
+            writeFailureIsLogged = false
         } catch {
-            logger.error(.record, "record.writeFailed", .error(EventRecordFailure.write))
+            if !writeFailureIsLogged { logger.error(.record, "record.writeFailed", .error(EventRecordFailure.write)) }
+            writeFailureIsLogged = true
         }
     }
 
@@ -197,9 +203,11 @@ private actor RecordFileWriter {
         } catch RecordDocument.Failure.tooLarge {
             return unreadable()
         } catch {
-            logger.error(.record, "record.readFailed", .error(EventRecordFailure.write))
+            if !readFailureIsLogged { logger.error(.record, "record.readFailed", .error(EventRecordFailure.write)) }
+            readFailureIsLogged = true
             return nil
         }
+        readFailureIsLogged = false
         do throws(EventRecordFailure) {
             let events = try RecordDocument.events(in: data)
             kept = events
@@ -225,17 +233,23 @@ private actor RecordFileWriter {
 
     // MARK: Clearing
 
+    /// Removes the record's whole folder, so that a temporary file of a write cut short goes with the file; the next write
+    /// makes and protects it again. What was recorded and not written is dropped only once the folder is gone: a Clear that
+    /// fails leaves the record as it was.
     func clear() throws(EventRecordFailure) {
-        pending.drop()
-        waiting = []
         do {
-            if files.fileExists(atPath: file.path) { try files.removeItem(at: file) }
+            if files.fileExists(atPath: folder.path) { try files.removeItem(at: folder) }
         } catch {
             logger.error(.record, "record.writeFailed", .error(EventRecordFailure.write))
             throw .write
         }
+        pending.drop()
+        waiting = []
         kept = []
         isUnwritten = false
         storedIsUnreadable = false
+        folderIsProtected = false
+        readFailureIsLogged = false
+        writeFailureIsLogged = false
     }
 }

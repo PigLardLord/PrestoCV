@@ -70,7 +70,27 @@ struct EventFileStoreTests {
         try String(contentsOf: file, encoding: .utf8)
     }
 
+    /// Forbids what the system forbids a locked device: reading the record's file, or removing what the folder holds.
+    private func forbid(readingTheFile: Bool = false, removingTheFolder: Bool = false) throws {
+        if readingTheFile { try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path) }
+        if removingTheFolder {
+            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: file.deletingLastPathComponent().path)
+        }
+    }
+
+    /// Gives back what `forbid` took, as far as it exists.
+    private func allow() {
+        for (url, mode) in [(folder, 0o755), (file.deletingLastPathComponent(), 0o755), (file, 0o644)] where FileManager.default.fileExists(atPath: url.path) {
+            do {
+                try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+            } catch {
+                Issue.record("\(url.lastPathComponent) stays forbidden: \(error)")
+            }
+        }
+    }
+
     private func clean() {
+        allow()
         do {
             try FileManager.default.removeItem(at: folder)
         } catch {
@@ -194,7 +214,7 @@ struct EventFileStoreTests {
         let event = #"{"level":"error","category":"sample","event":"sample.failed","fields":[],"first":1,"last":1,"count":1}"#
         for text in [
             #"{"schemaVersion":1,"events":["# + Array(repeating: event, count: 101).joined(separator: ",") + "]}",
-            #"{"schemaVersion":1,"events":[],"pad":""# + String(repeating: " ", count: 600_000) + #""}"#,
+            #"{"schemaVersion":1,"events":[],"pad":""# + String(repeating: " ", count: 2_200_000) + #""}"#,
         ] {
             try write(text)
             await #expect(throws: EventRecordFailure.unreadable) { try await store().events(at: minute(0)) }
@@ -247,5 +267,158 @@ struct EventFileStoreTests {
 
         #expect(try await store.events(at: minute(0)).isEmpty)
         #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("Clear removes every file of the record's folder, a temporary file a killed write left included, and the next write protects the folder again")
+    func clearLeavesNothingBehind() async throws {
+        defer { clean() }
+        let store = store()
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: []), at: minute(0))
+        await store.flush()
+        let stray = file.deletingLastPathComponent().appendingPathComponent(".record.json.tmp-1234")
+        try Data(#"{"events":"kept after a Clear"}"#.utf8).write(to: stray)
+
+        try await store.clear()
+
+        #expect(!FileManager.default.fileExists(atPath: stray.path))
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path)) ?? []
+        #expect(left.isEmpty, "\(left) stay")
+
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.again", fields: []), at: minute(1))
+        await store.flush()
+        #expect(protection.protected == [file.deletingLastPathComponent(), file.deletingLastPathComponent()])
+    }
+
+    @Test("A Clear that cannot remove the record throws, and keeps what was recorded and not written", .enabled(if: geteuid() != 0))
+    func aFailedClearKeepsTheEntries() async throws {
+        defer { clean() }
+        let first = store()
+        first.record(LogEntry(level: .error, category: .sample, event: "sample.first", fields: []), at: minute(0))
+        await first.flush()
+        let second = store()
+        try forbid(readingTheFile: true)                        // the locked device: the entries wait, unmerged
+        second.record(LogEntry(level: .error, category: .sample, event: "sample.waiting", fields: []), at: minute(1))
+        await second.flush()
+        try forbid(removingTheFolder: true)
+
+        await #expect(throws: EventRecordFailure.write) { try await second.clear() }
+
+        allow()
+        #expect(try await second.events(at: minute(2)).map(\.event.text) == ["sample.first", "sample.waiting"])
+        #expect(log.events.filter { $0 == "record.writeFailed" }.count == 1)
+    }
+
+    // MARK: Bounds on what is written
+
+    @Test("An event that came with an earlier time than the one kept is written, and a new store reads it back")
+    func anEarlierRepeatReadsBack() async throws {
+        defer { clean() }
+        let store = store()
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: []), at: minute(5))
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: []), at: minute(3))
+        await store.flush()
+
+        let events = try await self.store().events(at: minute(6))
+
+        #expect(events.map(\.count) == [2])
+        #expect(events.first?.first == minute(3))
+        #expect(events.first?.last == minute(5))
+    }
+
+    @Test("An entry with more fields than the record reads back is written with the first ones, and a new store reads it back")
+    func anEntryWithManyFieldsReadsBack() async throws {
+        defer { clean() }
+        let store = store()
+        store.record(LogEntry(
+            level: .error, category: .sample, event: "sample.failed", fields: (0..<40).map { LogField.count("field", $0) }
+        ), at: minute(0))
+        await store.flush()
+
+        let events = try await self.store().events(at: minute(1))
+
+        #expect(events.count == 1)
+        #expect(events.first?.fields.count == 32)
+        #expect(events.first?.fields.last?.value == .count(31))
+    }
+
+    // MARK: Many callers, and a device that locks
+
+    @Test("Entries recorded from many tasks at once are all counted")
+    func entriesFromManyTasks() async throws {
+        defer { clean() }
+        let store = store()
+
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<8 {
+                group.addTask {
+                    for _ in 0..<10 {
+                        store.record(LogEntry(level: .error, category: .sample, event: "sample.failed", fields: []), at: minute(0))
+                    }
+                }
+            }
+        }
+        await store.flush()
+
+        let events = try await self.store().events(at: minute(1))
+        #expect(events.map(\.count) == [80])
+        #expect(log.events.isEmpty)
+    }
+
+    @Test("A Clear removes what came before it and none of what comes after it")
+    func clearAgainstEntriesInFlight() async throws {
+        defer { clean() }
+        let store = store()
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.before", fields: []), at: minute(0))
+
+        try await store.clear()
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.after", fields: []), at: minute(1))
+
+        #expect(try await store.events(at: minute(2)).map(\.event.text) == ["sample.after"])
+    }
+
+    @Test(
+        "A record the locked device keeps closed is left as it is, the entries wait, and the failure is logged once, not at every try",
+        .enabled(if: geteuid() != 0)
+    )
+    func aLockedDeviceKeepsTheRecordForNow() async throws {
+        defer { clean() }
+        let earlier = store()
+        earlier.record(LogEntry(level: .error, category: .sample, event: "sample.earlier", fields: []), at: minute(0))
+        await earlier.flush()
+        let before = try stored()
+        try forbid(readingTheFile: true)
+        let store = store()
+
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.one", fields: []), at: minute(1))
+        await store.flush()
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.two", fields: []), at: minute(2))
+        await store.flush()
+        await #expect(throws: EventRecordFailure.unreadable) { try await store.events(at: minute(3)) }
+        #expect(log.events == ["record.readFailed"])
+
+        allow()
+        #expect(try self.stored() == before, "The file is left as it is")
+        #expect(try await store.events(at: minute(3)).map(\.event.text) == ["sample.earlier", "sample.one", "sample.two"])
+        #expect(log.events == ["record.readFailed"])
+    }
+
+    @Test("A write that keeps failing is logged once, and again when it fails after it worked")
+    func aFailingWriteIsLoggedOnce() async throws {
+        defer { clean() }
+        protection.fail(true)
+        let store = store()
+
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.one", fields: []), at: minute(0))
+        await store.flush()
+        await store.flush()
+        #expect(log.events == ["record.writeFailed"])
+
+        protection.fail(false)
+        await store.flush()
+        try await store.clear()
+        protection.fail(true)
+        store.record(LogEntry(level: .error, category: .sample, event: "sample.two", fields: []), at: minute(1))
+        await store.flush()
+        #expect(log.events == ["record.writeFailed", "record.writeFailed"])
     }
 }

@@ -1,4 +1,5 @@
 import CVRendering
+import DiagnosticLogging
 import Foundation
 import Observation
 import PrestoCVApplication
@@ -606,6 +607,22 @@ struct ScreenFactoryTests {
         #expect(support.record == .empty)
         #expect(support.file == "App: 1.0 (1)\nSystem: iOS 26.5\nDevice: iPhone\nEvents: none\n")
         #expect(!FileManager.default.fileExists(atPath: fixture.paths.record.path))
+    }
+
+    @Test("Through the composed log, the support file keeps the entries of notice and above, and none of debug and info", .timeLimit(.minutes(1)))
+    func supportFileKeepsNoticeAndAbove() async throws {
+        let fixture = try await Self.fixture()
+        defer { fixture.clean() }
+        let sample = LogCategory("sample")
+        fixture.composition.logger.debug(sample, "sample.debugStep")
+        fixture.composition.logger.info(sample, "sample.infoStep")
+        fixture.composition.logger.notice(sample, "sample.noticeDecision")
+        let support = fixture.composition.settings.makeSupport()
+
+        await support.load()
+
+        #expect(support.file.contains(" notice sample.noticeDecision"))
+        #expect(!support.file.contains("sample.debugStep") && !support.file.contains("sample.infoStep"))
     }
 
     @Test("The rules are compiled once, also after every factory was used")
