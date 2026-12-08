@@ -12,7 +12,7 @@ struct ImportProblemWordsTests {
     @Test("Each problem has a title of its own, and its message under it")
     func eachProblemHasItsOwnTitle() {
         let titles = keys(ImportProblemAlert.title(of:))
-        #expect(titles.count == 13, "Every problem has a title")
+        #expect(titles.count == 15, "Every problem has a title")
         #expect(Set(titles.values).count == titles.count, "No two problems share a title: \(titles.values.sorted())")
         let messages = keys(ImportProblemAlert.message(of:))
         #expect(Set(titles.values).isDisjoint(with: messages.values), "A title is never its message")
@@ -43,13 +43,29 @@ struct ImportProblemWordsTests {
         #expect(Self.text(of: ImportProblemAlert.message(of: .cameraRestricted), in: language) == message)
     }
 
+    @Test("A scan too large and a scan not read have the scan's words, and no camera's", arguments: [
+        ("en", "Scan Too Large", "Scan fewer pages, only those of your CV.", "Scan Not Read",
+         "The scan could not be read. Scan again."),
+        ("it", "Scansione troppo grande", "Scansiona meno pagine, solo quelle del CV.", "Scansione non letta",
+         "Non è stato possibile leggere la scansione. Scansiona di nuovo."),
+    ])
+    func aScanTooLargeOrNotReadHasItsWords(
+        language: String, largeTitle: String, largeMessage: String, unreadTitle: String, unreadMessage: String
+    ) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: .scanTooLarge), in: language) == largeTitle)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .scanTooLarge), in: language) == largeMessage)
+        #expect(Self.text(of: ImportProblemAlert.title(of: .scanUnreadable), in: language) == unreadTitle)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .scanUnreadable), in: language) == unreadMessage)
+    }
+
     @Test("A scan's problems have the scan's words, apart from a PDF's (#167)")
     func aScanHasItsOwnWords() {
         // The test target sees the problems only through the alert, which names their type
         let pdf = [ImportProblemAlert.message(of: .noText), ImportProblemAlert.message(of: .tooManyPages),
-                   ImportProblemAlert.message(of: .unreadable)]
+                   ImportProblemAlert.message(of: .unreadable), ImportProblemAlert.message(of: .tooLarge)]
         let scan = [ImportProblemAlert.message(of: .scanEmpty), ImportProblemAlert.message(of: .scanTooManyPages),
-                    ImportProblemAlert.message(of: .scanFailed), ImportProblemAlert.message(of: .unclear)]
+                    ImportProblemAlert.message(of: .scanFailed), ImportProblemAlert.message(of: .unclear),
+                    ImportProblemAlert.message(of: .scanTooLarge), ImportProblemAlert.message(of: .scanUnreadable)]
 
         #expect(Set(scan.map(\.key)).count == scan.count)
         #expect(Set(pdf.map(\.key)).isDisjoint(with: Set(scan.map(\.key))))

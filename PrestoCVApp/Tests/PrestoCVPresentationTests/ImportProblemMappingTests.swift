@@ -25,8 +25,9 @@ struct ImportProblemMappingTests {
     @Test("a camera scan's failures have the scan's words, where they differ from a PDF's")
     func aScanHasItsOwnWords() {
         let pairs: [(ImportFailure, ImportProblem)] = [
-            (.empty, .scanEmpty), (.tooLarge, .tooLarge), (.tooManyPages, .scanTooManyPages), (.encrypted, .encrypted),
-            (.unreadable, .scanFailed), (.noText, .scanEmpty), (.unclear, .unclear), (.fileNotRead, .fileNotRead),
+            (.empty, .scanEmpty), (.tooLarge, .scanTooLarge), (.tooManyPages, .scanTooManyPages),
+            (.encrypted, .encrypted), (.unreadable, .scanUnreadable), (.noText, .scanEmpty), (.unclear, .unclear),
+            (.fileNotRead, .fileNotRead),
         ]
         #expect(pairs.map(\.0) == ImportValues.everyFailure)
         for (failure, problem) in pairs {
@@ -34,11 +35,11 @@ struct ImportProblemMappingTests {
         }
     }
 
-    @Test("every problem is told for some failure, but the camera's, which no import gives")
+    @Test("every problem is told for some failure, but the camera's, which no import gives: also a camera that stops")
     func everyProblemIsReached() {
         let sources: [ImportSource] = [.pasted, .file, .scan]
         let reached = Set(sources.flatMap { source in ImportValues.everyFailure.map { ImportProblem($0, from: source) } })
-        let camera: Set<ImportProblem> = [.cameraDenied, .cameraRestricted]
+        let camera: Set<ImportProblem> = [.cameraDenied, .cameraRestricted, .scanFailed]
         #expect(reached.union(camera) == Set(ImportProblem.allCases))
         #expect(reached.isDisjoint(with: camera))
     }

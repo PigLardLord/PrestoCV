@@ -49,8 +49,10 @@ struct ImportProblemAlert: ViewModifier {
         case .fileNotRead: "import.error.fileNotRead.title"
         case .scanEmpty: "import.error.scanEmpty.title"
         case .scanTooManyPages: "import.error.scanPages.title"
+        case .scanTooLarge: "import.error.scanTooLarge.title"
         case .unclear: "import.error.unclear.title"
         case .scanFailed: "import.error.scanFailed.title"
+        case .scanUnreadable: "import.error.scanUnreadable.title"
         case .cameraDenied: "import.error.camera.title"
         case .cameraRestricted: "import.error.cameraRestricted.title"
         }
@@ -68,8 +70,10 @@ struct ImportProblemAlert: ViewModifier {
         case .fileNotRead: "import.error.fileNotRead"
         case .scanEmpty: "import.error.scanEmpty"
         case .scanTooManyPages: "import.error.scanPages"
+        case .scanTooLarge: "import.error.scanTooLarge"
         case .unclear: "import.error.unclear"
         case .scanFailed: "import.error.scanFailed"
+        case .scanUnreadable: "import.error.scanUnreadable"
         case .cameraDenied: "import.error.camera"
         case .cameraRestricted: "import.error.cameraRestricted"
         }

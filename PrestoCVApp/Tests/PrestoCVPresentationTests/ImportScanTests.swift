@@ -154,7 +154,7 @@ struct ImportScanTests {
     func scanFailuresHaveTheScanWords() async {
         let pairs: [(ImportFailure, ImportProblem)] = [
             (.noText, .scanEmpty), (.empty, .scanEmpty), (.tooManyPages, .scanTooManyPages), (.unclear, .unclear),
-            (.unreadable, .scanFailed), (.tooLarge, .tooLarge),
+            (.unreadable, .scanUnreadable), (.tooLarge, .scanTooLarge),
         ]
         for (failure, problem) in pairs {
             let world = ImportWorld(answers: [.failure(failure)])

@@ -30,10 +30,14 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     case scanEmpty
     /// A camera scan of more pages than a CV has.
     case scanTooManyPages
+    /// A camera scan larger than the import reads, in bytes: fewer pages make it smaller.
+    case scanTooLarge
     /// A camera scan too blurred to read: refused rather than read wrong, so that the person scans it again.
     case unclear
-    /// The camera stopped, or its pages could not be made into a document to read: nothing was imported.
+    /// The camera stopped before it handed over any page: nothing was imported.
     case scanFailed
+    /// The pages saved could not be made into a document, or the document could not be read: nothing was imported.
+    case scanUnreadable
     /// The person does not let the app use the camera: the app's page in Settings can allow it.
     case cameraDenied
     /// The device turns the camera off for the app (Screen Time, or a profile), which its page in Settings cannot undo.
