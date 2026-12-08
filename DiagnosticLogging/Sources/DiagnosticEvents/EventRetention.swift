@@ -12,11 +12,12 @@ public enum EventRetention {
     /// The furthest ahead of now an event may be dated: a day. A clock set ahead leaves events that would never age out.
     public static let skew: TimeInterval = 24 * 60 * 60
 
-    /// The record once `entry` came at `time`: a repeat of a kept event moves it last, counted once more; a new event goes
-    /// last. Then the events older than `age` at `time` go, and the oldest past `limit`.
+    /// The record once `entry` came at `time`: the events older than `age` at `time` go first, so that an event that comes
+    /// again after its record expired starts again; then a repeat of a kept event moves it last, counted once more, and a
+    /// new event goes last; then the oldest past `limit` go.
     public static func record(_ entry: LogEntry, at time: Date, into kept: [RecordedEvent]) -> [RecordedEvent] {
         let new = RecordedEvent(entry, at: time)
-        var events = kept
+        var events = current(kept, at: time)
         if let index = events.firstIndex(where: { $0.isRepeat(of: new) }) {
             let repeated = events.remove(at: index).repeated(as: new)
             events.append(repeated)

@@ -174,6 +174,15 @@ struct EventRetentionTests {
         #expect(kept[0].fields.last?.value == .count(31))
     }
 
+    @Test("The same event again after more than 14 days counts once and starts at the new time, the old count and first time forgotten")
+    func aRepeatAfterTheGapStartsAgain() {
+        let failed = entry(.error, "sample.failed")
+        let kept = recorded([(failed, minute(0)), (failed, minute(5)), (failed, minute(15 * 24 * 60))])
+
+        #expect(kept.map(\.count) == [1])
+        #expect(kept.first?.first == minute(15 * 24 * 60, seconds: 0))
+    }
+
     @Test("An event dated more than a day after now, as a clock set ahead leaves it, is forgotten, and one within the day is kept")
     func eventsFromTheFutureAreForgotten() throws {
         let day = 24.0 * 60

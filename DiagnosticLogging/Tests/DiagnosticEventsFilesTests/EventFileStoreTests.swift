@@ -308,6 +308,56 @@ struct EventFileStoreTests {
         #expect(log.events.filter { $0 == "record.writeFailed" }.count == 1)
     }
 
+    // MARK: Forgetting what expired
+
+    private static let fifteenDays = 15.0 * 24 * 60
+
+    @Test("Reading a record of expired events only removes them from the file, and a new store finds nothing even at the old time")
+    func expiredEventsAreErasedWhenRead() async throws {
+        defer { clean() }
+        let first = store()
+        first.record(LogEntry(level: .error, category: .sample, event: "sample.old", fields: []), at: minute(0))
+        await first.flush()
+
+        #expect(try await first.events(at: minute(Self.fifteenDays)).isEmpty)
+
+        #expect(!FileManager.default.fileExists(atPath: file.path), "No expired byte stays in the file")
+        #expect(try await store().events(at: minute(1)).isEmpty, "A new store reads no expired event, whatever the time it asks")
+    }
+
+    @Test("Reading rewrites the file with the events still current, and a new store reads those")
+    func expiredEventsAreDroppedFromTheFile() async throws {
+        defer { clean() }
+        let first = store()
+        first.record(LogEntry(level: .error, category: .sample, event: "sample.old", fields: []), at: minute(0))
+        first.record(LogEntry(level: .error, category: .sample, event: "sample.new", fields: []), at: minute(10))
+        await first.flush()
+
+        #expect(try await first.events(at: minute(14 * 24 * 60 + 5)).map(\.event.text) == ["sample.new"])
+
+        #expect(try await store().events(at: minute(1)).map(\.event.text) == ["sample.new"], "The old event is gone from the file")
+        #expect(!(try stored()).contains("sample.old"))
+    }
+
+    @Test("A prune that cannot be written throws, so that the screen does not call the record empty, and a later read writes it")
+    func aFailedPruneThrows() async throws {
+        defer { clean() }
+        let first = store()
+        first.record(LogEntry(level: .error, category: .sample, event: "sample.old", fields: []), at: minute(0))
+        first.record(LogEntry(level: .error, category: .sample, event: "sample.new", fields: []), at: minute(10))
+        await first.flush()
+        protection.fail(true)
+        let reopened = store()
+        let later = minute(14 * 24 * 60 + 5)
+
+        await #expect(throws: EventRecordFailure.write) { try await reopened.events(at: later) }
+        #expect(try stored().contains("sample.old"), "The file is as it was")
+
+        protection.fail(false)
+        #expect(try await reopened.events(at: later).map(\.event.text) == ["sample.new"])
+        #expect(!(try stored()).contains("sample.old"))
+    }
+
     // MARK: Bounds on what is written
 
     @Test("An event that came with an earlier time than the one kept is written, and a new store reads it back")

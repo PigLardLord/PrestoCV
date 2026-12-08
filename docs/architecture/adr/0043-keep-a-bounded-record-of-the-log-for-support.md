@@ -29,7 +29,7 @@
 
 ### 3. Bounds
 
-- **The 100 newest events, none whose last time is older than 14 days, and none dated more than a day ahead of now:** a clock set ahead would leave events that never age out. An event keeps at most 32 fields, the first ones: the file is read back with that bound.
+- **The 100 newest events, none whose last time is older than 14 days, and none dated more than a day ahead of now:** a clock set ahead would leave events that never age out. An event keeps at most 32 fields, the first ones: the file is read back with that bound. The bound holds in the file, not only on the screen: an entry drops the expired events before it is matched against them, so a repeat after the gap counts once; and a read that finds expired events replaces the file without them, or removes it when none are left. A read whose replacement cannot be written fails, so that the screen shows the record as unreadable, with Clear, and never as empty.
 - **A flood evicts older events.** A loop that logs many distinct events pushes the older ones out of the 100, and the entries wait in a queue of 100 between two writes, so the count of a repeat past 100 between writes is undercounted. The record is not throttled: it is a record of what the person met, not an audit.
 - **A repeated event is counted on the first.** An entry equal to a kept event but for its durations moves that event last, takes its later fields and counts one more, up to 999,999.
 

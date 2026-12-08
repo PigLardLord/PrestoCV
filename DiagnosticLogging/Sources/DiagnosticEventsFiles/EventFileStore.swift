@@ -129,6 +129,8 @@ private actor RecordFileWriter {
     private var storedIsUnreadable = false
     /// The record holds more than the file: a write failed, or entries were merged and not written
     private var isUnwritten = false
+    /// The file still holds events that expired: pruning them could not be written, and a read reports that
+    private var pruneIsUnwritten = false
     /// Whether the folder was protected and the protection checked since the store started
     private var folderIsProtected = false
     /// Whether the file's failing to read, and the write's failing, were logged and no success has followed: a failure that
@@ -156,15 +158,25 @@ private actor RecordFileWriter {
         kept = events
         isUnwritten = true
         do {
-            try prepareFolder()
-            try RecordDocument.data(of: events).write(to: file, options: Self.writingOptions)
+            try persist(events)
             isUnwritten = false
+            pruneIsUnwritten = false
             storedIsUnreadable = false
             writeFailureIsLogged = false
         } catch {
             if !writeFailureIsLogged { logger.error(.record, "record.writeFailed", .error(EventRecordFailure.write)) }
             writeFailureIsLogged = true
         }
+    }
+
+    /// Replaces the file with `events`, or removes it when none are left.
+    private func persist(_ events: [RecordedEvent]) throws {
+        if events.isEmpty {
+            if files.fileExists(atPath: file.path) { try files.removeItem(at: file) }
+            return
+        }
+        try prepareFolder()
+        try RecordDocument.data(of: events).write(to: file, options: Self.writingOptions)
     }
 
     /// Makes the folder if it is missing, and protects it before the first write of this launch even if it exists: a launch
@@ -224,11 +236,32 @@ private actor RecordFileWriter {
         return []
     }
 
+    /// The events current at `time`. Those that expired are forgotten in the file too, which is replaced, or removed when
+    /// none are left: a record nobody adds to still loses what it may not keep. When that cannot be written the read throws
+    /// `write`, rather than report a record that still holds the expired bytes as empty, and the next read tries again.
     func events(at time: Date) throws(EventRecordFailure) -> [RecordedEvent] {
         drain()
-        guard let kept = loaded() else { throw .unreadable }
+        guard let stored = loaded() else { throw .unreadable }
         guard !storedIsUnreadable else { throw .unreadable }
-        return EventRetention.current(kept, at: time)
+        let current = EventRetention.current(stored, at: time)
+        if current.count != stored.count {
+            kept = current
+            isUnwritten = true
+            pruneIsUnwritten = true
+        }
+        if pruneIsUnwritten {
+            do {
+                try persist(current)
+                isUnwritten = false
+                pruneIsUnwritten = false
+                writeFailureIsLogged = false
+            } catch {
+                if !writeFailureIsLogged { logger.error(.record, "record.writeFailed", .error(EventRecordFailure.write)) }
+                writeFailureIsLogged = true
+                throw .write
+            }
+        }
+        return current
     }
 
     // MARK: Clearing
@@ -247,6 +280,7 @@ private actor RecordFileWriter {
         waiting = []
         kept = []
         isUnwritten = false
+        pruneIsUnwritten = false
         storedIsUnreadable = false
         folderIsProtected = false
         readFailureIsLogged = false
