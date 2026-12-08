@@ -21,7 +21,7 @@ struct NoImporter: CVTextImporting {
 struct NoScanning: DocumentScanning {
     var canScan: Bool { false }
 
-    func cameraAllowed() async -> Bool { false }
+    func cameraAccess() async -> CameraAccess { .denied }
 }
 
 /// A file port for the tests that never import a file.

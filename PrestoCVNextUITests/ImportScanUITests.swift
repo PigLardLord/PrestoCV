@@ -166,10 +166,27 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
                    screenshot: "alert-camera-not-allowed")
     }
 
+    /// A camera the device turns off (Screen Time, or a profile) opens no camera: the alert says it is not available,
+    /// with OK alone, as the app's page in Settings cannot turn it on.
+    @MainActor
+    func testCameraRestrictedSaysNotAvailable() {
+        let app = openImport(scanning: "restricted", copying: "Leeds")
+        app.pasteInImport("Leeds")
+        let scan = app.importScanButton
+        app.scrollImport(until: scan, named: "Scan a CV")
+        scan.tap()
+
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["scan.standIn.save"].exists, "No camera opens")
+        checkAlert(in: app, title: "Camera Not Available", message: "The camera is turned off on this device.",
+                   screenshot: "alert-camera-not-available")
+    }
+
     // MARK: Helpers
 
     /// Launches on an empty store and opens the import from the first run, with the camera's fixture when one is given
-    /// (`europass`, `blank`, `blurred`, `eleven` or `denied`); with a text, the app copies it at launch.
+    /// (`europass`, `blank`, `blurred`, `eleven`, `denied` or `restricted`); with a text, the app copies it at launch.
     @MainActor
     private func openImport(scanning pages: String?, largestText: Bool = false,
                             copying text: String? = nil) -> XCUIApplication {
@@ -205,8 +222,8 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
         return app
     }
 
-    /// The alert names the problem in its title and says what to do in its message; once it is closed with OK, the
-    /// screen is back with the text of the box as it was.
+    /// The alert names the problem in its title and says what to do in its message; only a camera the person did not
+    /// allow offers Settings. Once it is closed with OK, the screen is back with the text of the box as it was.
     @MainActor
     private func checkAlert(in app: XCUIApplication, title: String, message: String, screenshot: String,
                             file: StaticString = #filePath, line: UInt = #line) {
@@ -214,6 +231,8 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(alert.waitForExistence(timeout: 60), "An alert says why", file: file, line: line)
         XCTAssertEqual(alert.label, title, "The title names the problem", file: file, line: line)
         XCTAssertTrue(alert.staticTexts[message].exists, "The message: \(message)", file: file, line: line)
+        XCTAssertEqual(alert.buttons["Open Settings"].exists, title == "Camera Not Allowed",
+                       "Only a camera not allowed offers Settings", file: file, line: line)
         keepScreenshot(screenshot, of: app)
         alert.buttons["OK"].tap()
 

@@ -18,20 +18,22 @@ struct SystemDocumentScanning: DocumentScanning {
         #endif
     }
 
-    @MainActor func cameraAllowed() async -> Bool {
+    @MainActor func cameraAccess() async -> CameraAccess {
         #if os(iOS)
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            return true
+            return .allowed
         case .notDetermined:
             // The system asks the person, with the camera's purpose string
-            return await AVCaptureDevice.requestAccess(for: .video)
+            return await AVCaptureDevice.requestAccess(for: .video) ? .allowed : .denied
+        case .restricted:
+            // Screen Time or a profile turns the camera off: the app's page in Settings cannot turn it on
+            return .restricted
         default:
-            // Denied by the person, or restricted on the device
-            return false
+            return .denied
         }
         #else
-        return false
+        return .denied
         #endif
     }
 }

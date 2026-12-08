@@ -48,6 +48,7 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(alert.label, "No Text in This PDF", "The title names the problem")
         XCTAssertTrue(alert.staticTexts[
             "No text could be read in this PDF. Choose a sharper copy, or paste your CV’s text."].exists)
+        XCTAssertFalse(alert.buttons["Open Settings"].exists, "Only a camera not allowed offers Settings")
         alert.buttons["OK"].tap()
 
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
@@ -65,6 +66,7 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(alert.label, "Password-Protected PDF")
         XCTAssertTrue(alert.staticTexts[
             "This PDF is protected by a password. Save it again without a password and choose it here."].exists)
+        XCTAssertFalse(alert.buttons["Open Settings"].exists, "Only a camera not allowed offers Settings")
         alert.buttons["OK"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
     }

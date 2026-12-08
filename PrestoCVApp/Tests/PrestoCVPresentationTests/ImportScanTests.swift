@@ -46,7 +46,7 @@ struct ImportScanTests {
 
     @Test("a camera the person does not allow opens nothing and says so, and the text stays")
     func cameraNotAllowed() async {
-        let world = ImportWorld(scanning: ScanningFake(allows: false))
+        let world = ImportWorld(scanning: ScanningFake(access: .denied))
         let model = world.model()
         model.text = "typed before"
 
@@ -192,10 +192,26 @@ struct ImportScanTests {
         #expect(model.status == .idle)
     }
 
-    @Test("only the camera's problem offers to open Settings")
+    @Test("a camera the device turns off opens nothing and says so, apart from one the person did not allow")
+    func cameraRestricted() async {
+        let world = ImportWorld(scanning: ScanningFake(access: .restricted))
+        let model = world.model()
+        model.text = "typed before"
+
+        model.scan()
+        await waitUntil("the problem") { model.status != .idle }
+
+        #expect(model.status == .failed(.cameraRestricted))
+        #expect(model.source == .scan)
+        #expect(!model.isScanning)
+        #expect(model.text == "typed before")
+    }
+
+    @Test("only a camera the person did not allow offers to open Settings: a camera the device turns off does not")
     func onlyTheCameraOffersSettings() {
         for problem in ImportProblem.allCases {
             #expect(problem.opensSettings == (problem == .cameraDenied), "\(problem)")
         }
+        #expect(!ImportProblem.cameraRestricted.opensSettings)
     }
 }

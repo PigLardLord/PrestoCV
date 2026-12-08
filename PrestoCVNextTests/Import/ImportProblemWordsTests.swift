@@ -12,7 +12,7 @@ struct ImportProblemWordsTests {
     @Test("Each problem has a title of its own, and its message under it")
     func eachProblemHasItsOwnTitle() {
         let titles = keys(ImportProblemAlert.title(of:))
-        #expect(titles.count == 12, "Every problem has a title")
+        #expect(titles.count == 13, "Every problem has a title")
         #expect(Set(titles.values).count == titles.count, "No two problems share a title: \(titles.values.sorted())")
         let messages = keys(ImportProblemAlert.message(of:))
         #expect(Set(titles.values).isDisjoint(with: messages.values), "A title is never its message")
@@ -32,6 +32,15 @@ struct ImportProblemWordsTests {
     func aCameraNotAllowedIsInTheTitle(language: String, title: String, message: String) {
         #expect(Self.text(of: ImportProblemAlert.title(of: .cameraDenied), in: language) == title)
         #expect(Self.text(of: ImportProblemAlert.message(of: .cameraDenied), in: language) == message)
+    }
+
+    @Test("A camera the device turns off says it is not available, and names no Settings", arguments: [
+        ("en", "Camera Not Available", "The camera is turned off on this device."),
+        ("it", "Fotocamera non disponibile", "La fotocamera è disattivata su questo dispositivo."),
+    ])
+    func aCameraTurnedOffIsNotAvailable(language: String, title: String, message: String) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: .cameraRestricted), in: language) == title)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .cameraRestricted), in: language) == message)
     }
 
     @Test("A scan's problems have the scan's words, apart from a PDF's (#167)")

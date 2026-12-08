@@ -102,16 +102,17 @@ public final class ImportViewModel {
         status = .failed(.fileNotRead)
     }
 
-    /// "Scan a CV": the camera opens once the person allows it, or the screen says that it is not allowed, with the text
-    /// kept. Nothing happens on a device whose camera cannot scan, while the camera is open or an import runs, or once the
-    /// screen was let go; an answer that comes after that opens nothing.
+    /// "Scan a CV": the camera opens once the app may use it, or the screen says that the person did not allow it, or
+    /// that the device turns it off, with the text kept. Nothing happens on a device whose camera cannot scan, while
+    /// the camera is open or an import runs, or once the screen was let go; an answer that comes after that opens
+    /// nothing.
     public func scan() {
         guard canScan, !askingCamera, !isScanning, status != .importing, !discarded else { return }
         askingCamera = true
         let scanning = scanning
         Task { [weak self] in
-            let allowed = await scanning.cameraAllowed()
-            self?.cameraAnswered(allowed)
+            let access = await scanning.cameraAccess()
+            self?.cameraAnswered(access)
         }
     }
 
@@ -129,9 +130,7 @@ public final class ImportViewModel {
     public func scanFailed() {
         isScanning = false
         guard status != .importing, !discarded else { return }
-        source = .scan
-        result = nil
-        status = .failed(.scanFailed)
+        scanGaveNoDraft(.scanFailed)
     }
 
     /// The camera closed: the person cancelled it, or it handed over the pages or stopped. Nothing else changes.
@@ -172,18 +171,23 @@ public final class ImportViewModel {
 
     // MARK: - Running
 
-    /// The person's answer about the camera: the camera opens, or the screen says it is not allowed. An answer that comes
-    /// once an import runs or the screen was let go changes nothing.
-    private func cameraAnswered(_ allowed: Bool) {
+    /// The answer about the camera: the camera opens, or the screen says who keeps it closed, the person or the device.
+    /// An answer that comes once an import runs or the screen was let go changes nothing.
+    private func cameraAnswered(_ access: CameraAccess) {
         askingCamera = false
         guard status != .importing, !discarded else { return }
-        if allowed {
-            isScanning = true
-        } else {
-            source = .scan
-            result = nil
-            status = .failed(.cameraDenied)
+        switch access {
+        case .allowed: isScanning = true
+        case .denied: scanGaveNoDraft(.cameraDenied)
+        case .restricted: scanGaveNoDraft(.cameraRestricted)
         }
+    }
+
+    /// A scan that ends before any import: the screen tells the problem of the scan, and keeps the text.
+    private func scanGaveNoDraft(_ problem: ImportProblem) {
+        source = .scan
+        result = nil
+        status = .failed(problem)
     }
 
     private func importPDF(_ data: Data) {

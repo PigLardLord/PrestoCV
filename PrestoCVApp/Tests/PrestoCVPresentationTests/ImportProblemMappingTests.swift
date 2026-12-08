@@ -38,8 +38,9 @@ struct ImportProblemMappingTests {
     func everyProblemIsReached() {
         let sources: [ImportSource] = [.pasted, .file, .scan]
         let reached = Set(sources.flatMap { source in ImportValues.everyFailure.map { ImportProblem($0, from: source) } })
-        #expect(reached.union([.cameraDenied]) == Set(ImportProblem.allCases))
-        #expect(!reached.contains(.cameraDenied))
+        let camera: Set<ImportProblem> = [.cameraDenied, .cameraRestricted]
+        #expect(reached.union(camera) == Set(ImportProblem.allCases))
+        #expect(reached.isDisjoint(with: camera))
     }
 
     @Test("every reason to check a value has a mirror of the same name, and no two share one")

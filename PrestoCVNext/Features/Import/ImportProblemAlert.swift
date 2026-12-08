@@ -52,6 +52,7 @@ struct ImportProblemAlert: ViewModifier {
         case .unclear: "import.error.unclear.title"
         case .scanFailed: "import.error.scanFailed.title"
         case .cameraDenied: "import.error.camera.title"
+        case .cameraRestricted: "import.error.cameraRestricted.title"
         }
     }
 
@@ -70,6 +71,7 @@ struct ImportProblemAlert: ViewModifier {
         case .unclear: "import.error.unclear"
         case .scanFailed: "import.error.scanFailed"
         case .cameraDenied: "import.error.camera"
+        case .cameraRestricted: "import.error.cameraRestricted"
         }
     }
 }

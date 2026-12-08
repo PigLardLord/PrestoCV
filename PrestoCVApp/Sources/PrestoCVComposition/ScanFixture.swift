@@ -21,12 +21,12 @@ struct CorpusScan: ScannedPages {
     }
 }
 
-/// The device's document camera for the UI tests: it scans, and the person answers about the camera as the fixture says.
+/// The device's document camera for the UI tests: it scans, and the app may use it as the fixture says.
 struct GivenScanning: DocumentScanning {
-    let allows: Bool
+    let access: CameraAccess
 
     var canScan: Bool { true }
 
-    func cameraAllowed() async -> Bool { allows }
+    func cameraAccess() async -> CameraAccess { access }
 }
 #endif

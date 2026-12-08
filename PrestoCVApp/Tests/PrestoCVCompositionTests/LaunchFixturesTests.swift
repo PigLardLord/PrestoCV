@@ -3,6 +3,7 @@ import DiagnosticTrace
 import Foundation
 import PrestoCVApplication
 import PrestoCVLegacyLeftovers
+import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Testing
 @testable import PrestoCVComposition
@@ -304,12 +305,13 @@ struct LaunchFixturesTests {
     @Test("The scan a stand-in of the camera hands over is read, and needs no folder: it writes nothing")
     func scanPages() async throws {
         let resources = URL(filePath: "/bundle/Resources", directoryHint: .isDirectory)
-        let expected: [(LaunchFixtures.ScanPages, String, Int, Bool)] = [
-            (.europass, "it-giulia-europass", 1, true), (.blank, "blank", 1, true), (.blurred, "it-marco-blurred", 1, true),
-            (.eleven, "it-giulia-europass", 11, true), (.denied, "it-giulia-europass", 1, false),
+        let expected: [(LaunchFixtures.ScanPages, String, Int, CameraAccess)] = [
+            (.europass, "it-giulia-europass", 1, .allowed), (.blank, "blank", 1, .allowed),
+            (.blurred, "it-marco-blurred", 1, .allowed), (.eleven, "it-giulia-europass", 11, .allowed),
+            (.denied, "it-giulia-europass", 1, .denied), (.restricted, "it-giulia-europass", 1, .restricted),
         ]
         #expect(expected.map(\.0) == LaunchFixtures.ScanPages.allCases)
-        for (pages, name, count, allows) in expected {
+        for (pages, name, count, access) in expected {
             let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextScanPages", pages.rawValue])
             #expect(fixtures.scanPages == pages)
             #expect(fixtures.storage == .device)
@@ -319,7 +321,7 @@ struct LaunchFixturesTests {
             #expect(scan.count == count, "\(pages)")
             let camera = fixtures.scanning(NoScanning())
             #expect(await camera.canScan, "\(pages)")
-            #expect(await camera.cameraAllowed() == allows, "\(pages)")
+            #expect(await camera.cameraAccess() == access, "\(pages)")
         }
         let plain = try LaunchFixtures.parse([Self.program])
         #expect(plain.scanPages == nil && plain.scanFixture(in: resources) == nil)

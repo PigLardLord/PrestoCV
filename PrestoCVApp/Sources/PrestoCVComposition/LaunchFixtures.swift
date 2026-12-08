@@ -45,11 +45,12 @@ import PrestoCVWorkflowPorts
 ///   It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextOpenedFile <linkedin>`: each time a window becomes active, it is handed the PDF of the corpus of that
 ///   name, which only a Debug build carries, as if another app opened it there. It writes nothing, so it needs no folder.
-/// - `-PrestoCVNextScanPages <europass|blank|blurred|eleven|denied>`: the device scans documents, and a stand-in of the
-///   camera hands over, on its Save, the scan of the corpus of that name, which only a Debug build carries: the Italian
-///   Europass CV, a blank sheet, a blurred CV, or the Europass CV counted as eleven pages. With `denied` the person does not
-///   let the app use the camera, so it never opens (#167). The simulator has no camera that scans, so without the fixture
-///   the import offers no scan. It writes nothing, so it needs no folder.
+/// - `-PrestoCVNextScanPages <europass|blank|blurred|eleven|denied|restricted>`: the device scans documents, and a
+///   stand-in of the camera hands over, on its Save, the scan of the corpus of that name, which only a Debug build
+///   carries: the Italian Europass CV, a blank sheet, a blurred CV, or the Europass CV counted as eleven pages. With
+///   `denied` the person does not let the app use the camera, and with `restricted` the device turns it off, so it
+///   never opens (#167). The simulator has no camera that scans, so without the fixture the import offers no scan. It
+///   writes nothing, so it needs no folder.
 /// - `-PrestoCVNextPasteboard <base 64>`: once the shell shows, the app puts that UTF-8 text on the clipboard as its
 ///   own copy, so that a paste of it is the app's and the system shows no notice of a paste from another app over a
 ///   store screenshot (#408). It writes no file, so it needs no folder.
@@ -94,6 +95,8 @@ struct LaunchFixtures: Equatable, Sendable {
         case eleven
         /// The person does not let the app use the camera
         case denied
+        /// The device turns the camera off for the app
+        case restricted
     }
 
     enum Failure: Error, Equatable, Sendable {
@@ -326,17 +329,24 @@ struct LaunchFixtures: Equatable, Sendable {
         openedFile.map { OpenedFileFixture(file: resources.appendingPathComponent("\($0.rawValue).pdf")) }
     }
 
-    /// The device's document camera: the one it is given, or with the fixture one that scans, and that the person allows
-    /// unless the fixture says `denied`.
+    /// The device's document camera: the one it is given, or with the fixture one that scans, and that the app may use
+    /// unless the fixture says `denied` or `restricted`.
     func scanning(_ camera: any DocumentScanning) -> any DocumentScanning {
-        scanPages.map { GivenScanning(allows: $0 != .denied) } ?? camera
+        scanPages.map { pages in
+            let access: CameraAccess = switch pages {
+            case .denied: .denied
+            case .restricted: .restricted
+            case .europass, .blank, .blurred, .eleven: .allowed
+            }
+            return GivenScanning(access: access)
+        } ?? camera
     }
 
     /// What the stand-in of the camera hands over on its Save: the scan of that name among `resources`, the bundle's.
     func scanFixture(in resources: URL) -> ScanFixture? {
         scanPages.map { pages in
             let (name, count): (String, Int) = switch pages {
-            case .europass, .denied: ("it-giulia-europass", 1)
+            case .europass, .denied, .restricted: ("it-giulia-europass", 1)
             case .blank: ("blank", 1)
             case .blurred: ("it-marco-blurred", 1)
             case .eleven: ("it-giulia-europass", 11)

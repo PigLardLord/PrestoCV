@@ -34,8 +34,10 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     case unclear
     /// The camera stopped, or its pages could not be made into a document to read: nothing was imported.
     case scanFailed
-    /// The person does not let the app use the camera, or the device restricts it: Settings can allow it.
+    /// The person does not let the app use the camera: the app's page in Settings can allow it.
     case cameraDenied
+    /// The device turns the camera off for the app (Screen Time, or a profile), which its page in Settings cannot undo.
+    case cameraRestricted
 
     /// Whether the alert offers to open the app's page in Settings, where the problem can be undone.
     public var opensSettings: Bool { self == .cameraDenied }

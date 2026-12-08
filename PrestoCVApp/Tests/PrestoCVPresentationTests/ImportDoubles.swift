@@ -62,25 +62,25 @@ struct ScannedPagesStub: ScannedPages {
     func pdf() async throws -> Data { throw NotScripted() }
 }
 
-/// The device's document camera, scripted: whether it can scan, and the person's answer about the camera, given after a
-/// gate a test can close. It counts the times it was asked.
+/// The device's document camera, scripted: whether it can scan, and the answer about the camera, given after a gate a
+/// test can close. It counts the times it was asked.
 final class ScanningFake: DocumentScanning {
     let gate = Gate()
     let canScan: Bool
-    private let allows: Bool
+    private let access: CameraAccess
     private let asked = Mutex(0)
 
-    init(canScan: Bool = true, allows: Bool = true) {
+    init(canScan: Bool = true, access: CameraAccess = .allowed) {
         self.canScan = canScan
-        self.allows = allows
+        self.access = access
     }
 
     var asks: Int { asked.withLock { $0 } }
 
-    func cameraAllowed() async -> Bool {
+    func cameraAccess() async -> CameraAccess {
         asked.withLock { $0 += 1 }
         await gate.pass()
-        return allows
+        return access
     }
 }
 
