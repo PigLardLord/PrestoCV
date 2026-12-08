@@ -53,7 +53,7 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
 
     /// A name longer than the bar's line is cut to "…" by the bar, in German, where Edit and Export have long words:
     /// both stay whole and in reach beside it, with the name large and with the name in the bar. In a wide window
-    /// XCUITest also lists a large copy of the name that the system does not draw, so there only the buttons count.
+    /// the name is only in the bar's line, and no large copy of it lies over either button.
     @MainActor
     func testALongNameLeavesEditAndExportWhole() throws {
         let long = "Fachkraft für Lagerlogistik im Zentrallager Musterstadt Nord"
@@ -61,11 +61,8 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         let bar = app.editorBar
         XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar")
         let large = bar.restingHeight()
-        guard app.isCompactWidth else {
-            assertEditAndExportWhole(beside: nil, in: app, context: "in a wide window")
-            return
-        }
         assertEditAndExportWhole(beside: long, in: app, context: "with the name large")
+        guard app.isCompactWidth else { return }
 
         app.scrollForm(
             until: { bar.frame.height < large - XCUIApplication.largeTitleLine }, named: "The name in the bar")
@@ -128,9 +125,6 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         let field = app.textInput("editor.field.title")
         XCTAssertTrue(field.waitForExistence(timeout: 30), "The form holds the title field")
         XCTAssertEqual(field.value as? String, long, "The title field holds the whole name")
-        // On an iPad the bar at this size does not show Edit where XCUITest finds it (cause not determined), so only
-        // an iPhone's bar is asserted
-        guard app.isCompactWidth else { return }
         assertEditAndExportWhole(beside: long, in: app, context: "at the largest text size")
     }
 
