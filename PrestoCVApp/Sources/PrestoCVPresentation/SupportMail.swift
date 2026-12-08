@@ -1,0 +1,139 @@
+import Foundation
+import PrestoCVWorkflowPorts
+
+/// The mail to support with the support file attached (#621, ADR 0043), from the moment its copy of the file is written
+/// until the system's composer is done with it. The platform presents it (`mailPresentation`): the composer of MessageUI
+/// on iPhone and iPad, which attaches `attachment.data`, and on a Mac the mail app through the Compose Email service,
+/// which attaches the file at `attachment.url`. The person can remove the attachment there before they send. The
+/// presenter holds the mail until it calls `end`, and the copy goes then, or when the mail goes, whichever comes first.
+@MainActor
+public final class SupportMail: Identifiable {
+    /// The support address, the only recipient
+    public let recipient: String
+    /// The subject, with the app's version and build, in the language the app shows
+    public let subject: String
+    /// The support file, as the screen showed it when the person asked for the mail
+    public let attachment: SupportAttachment
+    private let copy: SupportCopy
+    /// The screen the mail was asked from; it is told how the mail ended while it is there
+    private weak var screen: SupportViewModel?
+
+    init(recipient: String, subject: String, text: String, copy: SupportCopy, screen: SupportViewModel) {
+        self.recipient = recipient
+        self.subject = subject
+        attachment = SupportAttachment(fileName: copy.file.url.lastPathComponent, data: Data(text.utf8), url: copy.file.url)
+        self.copy = copy
+        self.screen = screen
+    }
+
+    /// The composer closed: the copy goes, and the screen tells how the mail ended. Only the first call counts.
+    public func end(_ result: SupportMailResult) {
+        guard copy.remove() else { return }
+        screen?.mailEnded(self, with: result)
+    }
+}
+
+/// The support file a mail attaches: its name, its bytes for the composer of iPhone and iPad, and the copy on disk a Mac's
+/// mail app reads.
+public struct SupportAttachment: Hashable, Sendable {
+    public let fileName: String
+    public let data: Data
+    public let url: URL
+}
+
+/// How the composer ended, as the platform tells it.
+public enum SupportMailResult: Hashable, Sendable {
+    /// iPhone and iPad: the mail went to the outbox of Mail, which sends it.
+    case sent
+    /// iPhone and iPad: the mail was kept as a draft.
+    case saved
+    /// iPhone and iPad: the person closed the composer without sending.
+    case cancelled
+    /// A Mac: the mail app took the new message, which the person sends from there. The app cannot know whether it was sent.
+    case handedOver
+    /// The composer could not be shown, or the system reported an error.
+    case failed
+
+    /// The end of the composer of iPhone and iPad as MessageUI reports it: the raw value of its `MFMailComposeResult`
+    /// (0 cancelled, 1 saved, 2 sent, 3 failed) and whether it reported an error. An error, and a value MessageUI may add
+    /// later, are a failure: a mail is said to be in the outbox only when MessageUI says it is.
+    public init(composerResult: Int, failed: Bool) {
+        self = switch (composerResult, failed) {
+        case (_, true): .failed
+        case (0, false): .cancelled
+        case (1, false): .saved
+        case (2, false): .sent
+        default: .failed
+        }
+    }
+}
+
+/// One share of the support file through the system's share sheet (#621): the way to send it when this device has no
+/// account in Mail. As `PDFShare`, it holds its copy of the file until the share sheet ends it.
+@MainActor
+public final class SupportShare: FileShare {
+    public let url: URL
+    public let fileName: String
+    private let copy: SupportCopy
+    /// The screen the share was asked from; it is told how the share ended while it is there
+    private weak var screen: SupportViewModel?
+
+    init(copy: SupportCopy, screen: SupportViewModel) {
+        url = copy.file.url
+        fileName = copy.file.url.lastPathComponent
+        self.copy = copy
+        self.screen = screen
+    }
+
+    /// The share sheet closed: the copy goes, and the screen tells a share that could not go through. Only the first call
+    /// counts.
+    public func end(_ result: ShareResult) {
+        guard copy.remove() else { return }
+        screen?.shareEnded(self, with: result)
+    }
+}
+
+/// What the Contact support screen tells after a mail or a share: the mail is in the outbox, it could not be prepared, or
+/// the file could not be shared. Each one is a new value, so that the same one twice in a row is told twice.
+public struct SupportNotice: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        case mailSent
+        case mailFailed
+        case shareFailed
+    }
+
+    public let kind: Kind
+    /// Which notice of the screen this is, counted from one
+    let ordinal: Int
+}
+
+/// The copy of the support file that one mail or one share reads. It is removed once, off the main actor (R19): by the
+/// end of the mail or the share, or, when they go without an end, as when the composer was never shown, when it goes.
+@MainActor
+final class SupportCopy {
+    let file: SharedFile
+    private let reading: any SupportFileReading
+    private var removed = false
+
+    init(file: SharedFile, reading: any SupportFileReading) {
+        self.file = file
+        self.reading = reading
+    }
+
+    /// Removes the copy; false when it was removed already, so that a second end does nothing.
+    func remove() -> Bool {
+        guard !removed else { return false }
+        removed = true
+        let reading = reading, file = file
+        Task { await reading.remove(file) }
+        return true
+    }
+
+    isolated deinit {
+        guard !removed else { return }
+        // A deinit cannot wait for the removal: a detached task, which holds only the port and the file, removes it off
+        // the main actor (R19)
+        let reading = reading, file = file
+        Task.detached { await reading.remove(file) }
+    }
+}

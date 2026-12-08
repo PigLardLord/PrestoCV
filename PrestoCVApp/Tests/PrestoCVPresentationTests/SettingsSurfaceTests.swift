@@ -23,6 +23,27 @@ func useEveryPublicMember(
     let _: Bool = support.offersClear || support.clearFailed
     let _: Int = support.cleared
     let _: URL? = support.mailWithoutFile
+    let _: Bool = support.offersMailWithFile || support.offersAddressAndShare || support.didCopyAddress
+    let _: String = support.addressToCopy()
+    await support.writeWithFile()
+    if let mail = support.mail as SupportMail? {
+        let _: String = mail.recipient + mail.subject
+        let attachment: SupportAttachment = mail.attachment
+        let _: (String, Data, URL) = (attachment.fileName, attachment.data, attachment.url)
+        switch SupportMailResult.sent {
+        case .sent, .saved, .cancelled, .handedOver, .failed: mail.end(.cancelled)
+        }
+    }
+    await support.shareFile()
+    if let share = support.share as SupportShare? {
+        let _: (URL, String) = (share.url, share.fileName)
+        share.end(.cancelled)
+    }
+    if let notice = support.notice as SupportNotice? {
+        switch notice.kind {
+        case .mailSent, .mailFailed, .shareFailed: break
+        }
+    }
     await support.clear()
     let _: String = settings.appName + settings.supportAddress
     for group in settings.groups as [SettingsGroup] {
@@ -110,7 +131,7 @@ struct SettingsSurfaceTests {
         await useEveryPublicMember(
             of: settings, licences: licences, diagnostics: DiagnosticsViewModel(reading: DiagnosticsFake(runs: [.run(1, at: 0)])),
             tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([]))),
-            support: SupportViewModel(reading: SupportFake([.failedImport]), supportAddress: "help@example.org")
+            support: SupportViewModel.over(SupportFake([.failedImport]))
         )
 
         #expect(licences.state == .failed)

@@ -41,6 +41,16 @@ struct NoBackgroundTime: BackgroundTime {
     @MainActor func hold() -> BackgroundHold { BackgroundHold(end: {}) }
 }
 
+/// A device that cannot write a mail, for the tests that do not write to support: no account in Mail.
+struct NoMail: MailAvailability {
+    @MainActor func canWriteMail() -> Bool { false }
+}
+
+/// A device that can write a mail: an account in Mail.
+struct CanMail: MailAvailability {
+    @MainActor func canWriteMail() -> Bool { true }
+}
+
 /// Look options for the tests that never show a look picker: no design to choose, and the default design's id.
 struct FixedLookOptions: LookOptionsProviding {
     func options() -> LookOptions {

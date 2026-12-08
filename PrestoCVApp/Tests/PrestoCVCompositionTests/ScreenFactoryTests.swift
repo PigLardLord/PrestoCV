@@ -29,11 +29,15 @@ struct ScreenFactoryTests {
         func clean() { try? FileManager.default.removeItem(at: paths.temporary) }
     }
 
-    private static func fixture(_ paths: AppPaths = CompositionTests.paths(), copyFolders: [URL] = []) async throws -> Fixture {
+    private static func fixture(
+        _ paths: AppPaths = CompositionTests.paths(), copyFolders: [URL] = [], mail: any MailAvailability = NoMail()
+    ) async throws -> Fixture {
         let ids = SequentialIDGenerator()
         let counter = CompositionTests.CompileCounter()
         let state = await Composition.make(
-            CompositionTests.inputs(paths, ids: ids, copyFolders: copyFolders, compileRules: CompositionTests.counting(counter))
+            CompositionTests.inputs(
+                paths, ids: ids, copyFolders: copyFolders, compileRules: CompositionTests.counting(counter), mail: mail
+            )
         )
         return Fixture(composition: try CompositionTests.ready(state), paths: paths, ids: ids, counter: counter)
     }
@@ -588,7 +592,7 @@ struct ScreenFactoryTests {
         screen.importText()
         await Self.ended(screen)
         #expect(screen.status == .failed(.tooLarge))
-        let support = fixture.composition.settings.makeSupport()
+        let support = fixture.composition.settings.makeSupport(subject: Self.subject)
 
         await support.load()
 
@@ -609,6 +613,75 @@ struct ScreenFactoryTests {
         #expect(!FileManager.default.fileExists(atPath: fixture.paths.record.path))
     }
 
+    /// The subject of the mail to support, worded as a test reads it
+    private static let subject: (String, String) -> String = { version, build in "Support \(version) \(build)" }
+
+    @Test("With the App Store answer, the mail to support attaches the file the screen shows, through a copy under the support share folder that goes once the mail ends", .timeLimit(.minutes(1)))
+    func supportMailAttachesTheFileShown() async throws {
+        let fixture = try await Self.fixture(mail: CanMail())    // the App Store answer: no trace, the record only
+        defer { fixture.clean() }
+        fixture.composition.logger.error(LogCategory("sample"), "sample.failed", .count("attempts", 2))
+        let support = fixture.composition.settings.makeSupport(subject: Self.subject)
+        await support.load()
+        #expect(support.offersMailWithFile)
+        #expect(support.file.contains(" error sample.failed attempts=2"))
+
+        await support.writeWithFile()
+
+        let mail = try #require(support.mail)
+        #expect(mail.recipient == "help@example.org")
+        #expect(mail.subject == "Support 1.0 1")
+        #expect(mail.attachment.data == Data(support.file.utf8))
+        #expect(mail.attachment.fileName == "PrestoCV-support.txt")
+        let folder = mail.attachment.url.deletingLastPathComponent().deletingLastPathComponent()
+        #expect(folder.standardizedFileURL.path == fixture.paths.supportShare.standardizedFileURL.path)
+        #expect(try Data(contentsOf: mail.attachment.url) == mail.attachment.data, "The copy holds the file as shown")
+
+        mail.end(.handedOver)
+
+        for _ in 0..<500 where FileManager.default.fileExists(atPath: mail.attachment.url.path) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(!FileManager.default.fileExists(atPath: mail.attachment.url.path), "The copy goes once the mail ends")
+        #expect(support.mail == nil)
+    }
+
+    @Test("On a device that cannot write a mail, the share sheet gets a copy of the file as shown, which goes once it ends", .timeLimit(.minutes(1)))
+    func supportShareSendsTheFileShown() async throws {
+        let fixture = try await Self.fixture(mail: NoMail())
+        defer { fixture.clean() }
+        let support = fixture.composition.settings.makeSupport(subject: Self.subject)
+        await support.load()
+        #expect(support.offersAddressAndShare)
+        #expect(support.addressToCopy() == "help@example.org")
+
+        await support.shareFile()
+
+        let share = try #require(support.share)
+        #expect(share.fileName == "PrestoCV-support.txt")
+        #expect(try String(contentsOf: share.url, encoding: .utf8) == support.file)
+
+        share.end(.cancelled)
+
+        for _ in 0..<500 where FileManager.default.fileExists(atPath: share.url.path) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(!FileManager.default.fileExists(atPath: share.url.path), "The copy goes once the share ends")
+    }
+
+    @Test("A launch removes the copies of the support file an earlier launch left")
+    func supportCopiesOfAnEarlierLaunchGo() async throws {
+        let paths = CompositionTests.paths()
+        let leftover = paths.supportShare.appendingPathComponent("Earlier", isDirectory: true)
+        try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try Data("App: 0.9 (1)\n".utf8).write(to: leftover.appendingPathComponent("PrestoCV-support.txt"))
+
+        let fixture = try await Self.fixture(paths)
+        defer { fixture.clean() }
+
+        #expect(!FileManager.default.fileExists(atPath: leftover.path))
+    }
+
     @Test("Through the composed log, the support file keeps the entries of notice and above, and none of debug and info", .timeLimit(.minutes(1)))
     func supportFileKeepsNoticeAndAbove() async throws {
         let fixture = try await Self.fixture()
@@ -617,7 +690,7 @@ struct ScreenFactoryTests {
         fixture.composition.logger.debug(sample, "sample.debugStep")
         fixture.composition.logger.info(sample, "sample.infoStep")
         fixture.composition.logger.notice(sample, "sample.noticeDecision")
-        let support = fixture.composition.settings.makeSupport()
+        let support = fixture.composition.settings.makeSupport(subject: Self.subject)
 
         await support.load()
 

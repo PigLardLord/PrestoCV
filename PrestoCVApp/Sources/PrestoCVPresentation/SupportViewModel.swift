@@ -2,9 +2,11 @@ import Foundation
 import Observation
 import PrestoCVWorkflowPorts
 
-/// The Contact support screen (#621, ADR 0043): the support file the person can read before they write, the way to write
-/// without it, and the emptying of the record the file is made from, as codes the view words (R13). Each time the screen
-/// opens it reads the file again, so it shows what would be sent now.
+/// The Contact support screen (#621, ADR 0043): the support file the person can read before they write, the ways to write
+/// with it or without it, and the emptying of the record the file is made from, as codes the view words (R13). Each time
+/// the screen opens it reads the file again, so it shows what would be sent now, and asks the device again whether it can
+/// write a mail: with an account in Mail the person writes with the file attached, without one they copy the address and
+/// share the file. What leaves is always the file as the screen shows it.
 @MainActor
 @Observable
 public final class SupportViewModel {
@@ -23,17 +25,40 @@ public final class SupportViewModel {
     /// Counts the Clears that could not, so that the view tells each one once, also when one fails after another
     public private(set) var clearFailures = 0
     /// The mail with nothing attached, to the support address with no subject and no body; nil when the address makes no
-    /// mail link, and the screen then offers no way to write
+    /// mail link, and the screen then offers no way to write without the file
     public let mailWithoutFile: URL?
+    /// The address support answers at, which the person copies when this device cannot write a mail
+    public let supportAddress: String
+    /// The mail with the file the system's composer shows, from the moment its copy is written until the composer ends it
+    public private(set) var mail: SupportMail?
+    /// The share of the file the system's share sheet shows, from the moment its copy is written until the sheet ends it
+    public private(set) var share: SupportShare?
+    /// What the screen tells after the last mail or share; a new mail or share takes it away
+    public private(set) var notice: SupportNotice?
+    /// Whether the device could write a mail when the screen last opened
+    private(set) var canWriteMail = false
+    /// Counts the copies of the address, so that the button says the address was copied
+    private(set) var addressCopies = 0
 
     @ObservationIgnored private let reading: any SupportFileReading
+    @ObservationIgnored private let mailAvailability: any MailAvailability
+    @ObservationIgnored private let subject: String
     /// Counts the reads begun, so that only the latest one shows
     @ObservationIgnored private var reads = 0
     @ObservationIgnored private var isClearing = false
+    /// True while a copy for a mail or a share is written, so that a second tap writes no second one
+    @ObservationIgnored private var isPreparing = false
+    @ObservationIgnored private var notices = 0
 
-    public init(reading: any SupportFileReading, supportAddress: String) {
+    /// - Parameters:
+    ///   - mail: Whether this device can write a mail, asked each time the screen opens.
+    ///   - subject: The subject of the mail with the file, worded by the caller in the app's language (R13).
+    public init(reading: any SupportFileReading, mail: any MailAvailability, supportAddress: String, subject: String) {
         self.reading = reading
-        mailWithoutFile = SupportMail.link(to: supportAddress)
+        mailAvailability = mail
+        self.supportAddress = supportAddress
+        self.subject = subject
+        mailWithoutFile = SupportMailLink.link(to: supportAddress)
     }
 
     /// Whether Clear is offered: once the file shows, while the record holds something to empty, an unreadable record
@@ -42,12 +67,28 @@ public final class SupportViewModel {
         state == .shown && record != .empty
     }
 
-    /// Reads the file as it would be sent now. A read that a later one overtook shows nothing.
+    /// Whether the screen offers to write with the file attached: once the file shows, on a device that can write a mail.
+    public var offersMailWithFile: Bool {
+        state == .shown && canWriteMail
+    }
+
+    /// Whether the screen says that this device has no account in Mail, and offers to copy the address and share the file
+    /// instead: once the file shows, on a device that cannot write a mail.
+    public var offersAddressAndShare: Bool {
+        state == .shown && !canWriteMail
+    }
+
+    /// Whether the address was copied since the screen was made, so that the button says so.
+    public var didCopyAddress: Bool { addressCopies > 0 }
+
+    /// Reads the file as it would be sent now, and asks the device whether it can write a mail. A read that a later one
+    /// overtook shows nothing.
     public func load() async {
         reads += 1
         let read = reads
         let made = await reading.file()
         guard read == reads else { return }
+        canWriteMail = mailAvailability.canWriteMail()
         show(made)
     }
 
@@ -74,6 +115,72 @@ public final class SupportViewModel {
         cleared += 1
     }
 
+    // MARK: - Writing
+
+    /// Opens the mail to support with the file attached, as the screen shows it: a copy of it is written for the composer.
+    /// Nothing happens before the file shows, on a device that cannot write a mail, or while a mail or a share is open or
+    /// being prepared. A copy that cannot be written opens no composer, and the screen says the email could not be prepared.
+    public func writeWithFile() async {
+        guard offersMailWithFile else { return }
+        let text = file
+        guard let copy = await prepareCopy(of: text, failing: .mailFailed) else { return }
+        mail = SupportMail(recipient: supportAddress, subject: subject, text: text, copy: copy, screen: self)
+    }
+
+    /// Opens the share sheet with a copy of the file as the screen shows it, on a device that cannot write a mail. Nothing
+    /// happens while a mail or a share is open or being prepared. A copy that cannot be written opens no share sheet, and
+    /// the screen says the file could not be shared.
+    public func shareFile() async {
+        guard offersAddressAndShare else { return }
+        guard let copy = await prepareCopy(of: file, failing: .shareFailed) else { return }
+        share = SupportShare(copy: copy, screen: self)
+    }
+
+    /// The address the view puts on the clipboard, counted as copied so that the button says so.
+    public func addressToCopy() -> String {
+        addressCopies += 1
+        return supportAddress
+    }
+
+    /// Writes the copy of `text` for one mail or one share, once at a time and never while one is open; nil when nothing
+    /// is to be shown, after telling `failing` when the copy could not be written.
+    private func prepareCopy(of text: String, failing: SupportNotice.Kind) async -> SupportCopy? {
+        guard !isPreparing, mail == nil, share == nil else { return nil }
+        isPreparing = true
+        defer { isPreparing = false }
+        notice = nil
+        do {
+            return SupportCopy(file: try await reading.copy(of: text), reading: reading)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            tell(failing)
+            return nil
+        }
+    }
+
+    /// The composer of `ended` closed: a mail in the outbox and one that could not be prepared are told; a draft, a cancel
+    /// and a Mac's hand-over to its mail app are not, as the person saw them happen.
+    func mailEnded(_ ended: SupportMail, with result: SupportMailResult) {
+        if mail === ended { mail = nil }
+        switch result {
+        case .sent: tell(.mailSent)
+        case .failed: tell(.mailFailed)
+        case .saved, .cancelled, .handedOver: break
+        }
+    }
+
+    /// The share sheet of `ended` closed: only a share that could not go through is told.
+    func shareEnded(_ ended: SupportShare, with result: ShareResult) {
+        if share === ended { share = nil }
+        if result == .failed { tell(.shareFailed) }
+    }
+
+    private func tell(_ kind: SupportNotice.Kind) {
+        notices += 1
+        notice = SupportNotice(kind: kind, ordinal: notices)
+    }
+
     private func show(_ made: SupportFile) {
         file = made.text
         record = switch made.record {
@@ -93,7 +200,7 @@ public enum SupportRecord: Hashable, Sendable { case holdsEvents, empty, unreada
 
 /// The mail link to support, with no subject and no body, so that nothing about the person or the device goes with it
 /// unless they attach the file themselves.
-enum SupportMail {
+enum SupportMailLink {
     static func link(to address: String) -> URL? {
         var link = URLComponents()
         link.scheme = "mailto"

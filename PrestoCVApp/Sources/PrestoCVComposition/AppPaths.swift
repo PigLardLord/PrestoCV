@@ -28,6 +28,9 @@ struct AppPaths: Equatable, Sendable {
     var traceShare: URL { temporary.appendingPathComponent("DiagnosticsShare", isDirectory: true) }
     /// The PDFs written for an export's share, each in a folder of its own; the next launch removes what is left
     var exportShare: URL { temporary.appendingPathComponent("ExportShare", isDirectory: true) }
+    /// The copies of the support file that a mail attaches or the share sheet sends (#621), each in a folder of its own; the
+    /// next launch removes what is left
+    var supportShare: URL { temporary.appendingPathComponent("SupportShare", isDirectory: true) }
 
     /// Makes the root and the store; making them again changes nothing. It waits for the file system, so it runs off the
     /// main actor (R19) while the app shows that it is loading.

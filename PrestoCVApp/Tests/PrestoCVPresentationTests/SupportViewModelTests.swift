@@ -8,11 +8,15 @@ import PrestoCVWorkflowPorts
 /// counts the clears and fails them when told to.
 final class SupportFake: SupportFileReading {
     struct ClearFailed: Error {}
+    struct CopyFailed: Error {}
     private struct State {
         var files: [SupportFile]
         var reads = 0
         var clears = 0
         var failsClear = false
+        var failsCopy = false
+        var copied: [String] = []
+        var removed: [SharedFile] = []
     }
 
     private let state: Mutex<State>
@@ -27,8 +31,13 @@ final class SupportFake: SupportFileReading {
 
     var reads: Int { state.withLock { $0.reads } }
     var clears: Int { state.withLock { $0.clears } }
+    /// The texts of the copies written, in order
+    var copied: [String] { state.withLock { $0.copied } }
+    /// The copies removed, in order
+    var removed: [SharedFile] { state.withLock { $0.removed } }
 
     func failClear() { state.withLock { $0.failsClear = true } }
+    func failCopy() { state.withLock { $0.failsCopy = true } }
 
     func file() async -> SupportFile {
         let file = state.withLock { state in
@@ -43,6 +52,44 @@ final class SupportFake: SupportFileReading {
         state.withLock { $0.clears += 1 }
         await clearing.pass()
         if state.withLock({ $0.failsClear }) { throw ClearFailed() }
+    }
+
+    /// Each copy is a file of its own, numbered from one, named as the adapter names it.
+    func copy(of text: String) async throws -> SharedFile {
+        try state.withLock { state in
+            if state.failsCopy { throw CopyFailed() }
+            state.copied.append(text)
+            return SharedFile(
+                id: state.copied.count,
+                url: URL(fileURLWithPath: "/copies/\(state.copied.count)/PrestoCV-support.txt", isDirectory: false)
+            )
+        }
+    }
+
+    func remove(_ copy: SharedFile) async {
+        state.withLock { $0.removed.append(copy) }
+    }
+}
+
+/// The answer of the device about writing a mail, which a test changes between two openings of the screen.
+final class MailFake: MailAvailability {
+    private let available: Mutex<Bool>
+
+    init(_ available: Bool) {
+        self.available = Mutex(available)
+    }
+
+    func set(_ answer: Bool) { available.withLock { $0 = answer } }
+
+    func canWriteMail() -> Bool { available.withLock { $0 } }
+}
+
+extension SupportViewModel {
+    /// The screen over `reading`, on a device that can write a mail or not, to help@example.org.
+    static func over(_ reading: SupportFake, mail: Bool = true) -> SupportViewModel {
+        SupportViewModel(
+            reading: reading, mail: MailFake(mail), supportAddress: "help@example.org", subject: "PrestoCV support (1.1, 205)"
+        )
     }
 }
 
@@ -64,7 +111,7 @@ struct SupportViewModelTests {
 
     @Test("The screen loads, then shows the file as it would be sent and what the record held")
     func showsTheFile() async {
-        let support = SupportViewModel(reading: SupportFake([.failedImport]), supportAddress: "help@example.org")
+        let support = SupportViewModel.over(SupportFake([.failedImport]))
         #expect(support.state == .loading)
         #expect(!support.offersClear)
 
@@ -80,7 +127,7 @@ struct SupportViewModelTests {
         (SupportFile.failedImport, SupportRecord.holdsEvents, true), (.unreadable, .unreadable, true), (.empty, .empty, false),
     ])
     func clearIsOfferedWhenThereIsSomethingToEmpty(file: SupportFile, record: SupportRecord, offered: Bool) async {
-        let support = SupportViewModel(reading: SupportFake([file]), supportAddress: "help@example.org")
+        let support = SupportViewModel.over(SupportFake([file]))
 
         await support.load()
 
@@ -90,8 +137,10 @@ struct SupportViewModelTests {
 
     @Test("Writing without the file is a mail to the address with nothing else, and none when the address makes no link")
     func mailWithoutTheFile() {
-        let support = SupportViewModel(reading: SupportFake([.empty]), supportAddress: "help+cv@example.org")
-        let noLink = SupportViewModel(reading: SupportFake([.empty]), supportAddress: "//help")
+        let support = SupportViewModel(
+            reading: SupportFake([.empty]), mail: MailFake(true), supportAddress: "help+cv@example.org", subject: "Support"
+        )
+        let noLink = SupportViewModel(reading: SupportFake([.empty]), mail: MailFake(true), supportAddress: "//help", subject: "Support")
 
         #expect(support.mailWithoutFile?.absoluteString == "mailto:help+cv@example.org")
         #expect(noLink.mailWithoutFile == nil)
@@ -100,7 +149,7 @@ struct SupportViewModelTests {
     @Test("Clear empties the record, then shows the file as it now is, and counts the Clear for the view to tell")
     func clearEmptiesTheRecord() async {
         let reading = SupportFake([.failedImport, .empty])
-        let support = SupportViewModel(reading: reading, supportAddress: "help@example.org")
+        let support = SupportViewModel.over(reading)
         await support.load()
 
         await support.clear()
@@ -117,7 +166,7 @@ struct SupportViewModelTests {
     func aFailedClearSaysSo() async {
         let reading = SupportFake([.failedImport])
         reading.failClear()
-        let support = SupportViewModel(reading: reading, supportAddress: "help@example.org")
+        let support = SupportViewModel.over(reading)
         await support.load()
 
         await support.clear()
@@ -133,7 +182,7 @@ struct SupportViewModelTests {
     func eachFailedClearIsCounted() async {
         let reading = SupportFake([.failedImport])
         reading.failClear()
-        let support = SupportViewModel(reading: reading, supportAddress: "help@example.org")
+        let support = SupportViewModel.over(reading)
         await support.load()
 
         await support.clear()
@@ -146,7 +195,7 @@ struct SupportViewModelTests {
     @Test("A Clear is counted once the file shows what it left, so that the view can move the focus to the empty line it shows")
     func aClearIsCountedWhenTheFileShows() async {
         let reading = SupportFake([.failedImport, .empty])
-        let support = SupportViewModel(reading: reading, supportAddress: "help@example.org")
+        let support = SupportViewModel.over(reading)
         await support.load()
         await reading.reading.close()
 
@@ -163,7 +212,7 @@ struct SupportViewModelTests {
     @Test("A Clear while one runs does nothing")
     func oneClearAtATime() async throws {
         let reading = SupportFake([.failedImport, .empty])
-        let support = SupportViewModel(reading: reading, supportAddress: "help@example.org")
+        let support = SupportViewModel.over(reading)
         await support.load()
         await reading.clearing.close()
 
@@ -180,7 +229,7 @@ struct SupportViewModelTests {
     @Test("A read that a later one overtook shows nothing: the screen shows the latest file")
     func theLatestReadShows() async throws {
         let reading = SupportFake([.failedImport, .empty])
-        let support = SupportViewModel(reading: reading, supportAddress: "help@example.org")
+        let support = SupportViewModel.over(reading)
         await reading.reading.close()
 
         let older = Task { await support.load() }

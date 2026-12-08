@@ -1,10 +1,11 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The Contact support screen (#621): what the support file holds and what it never holds, the way to write without the
-/// file, the file as it would be sent, and the emptying of the record it is made from. The file shows as written,
-/// monospaced and selectable, so the person reads what support would read. It reads the file each time it opens; the
-/// model says what to offer, the view words it (R5).
+/// The Contact support screen (#621): what the support file holds and what it never holds, the ways to write with the
+/// file attached or without it (or, with no account in Mail, to copy the address and share the file), the file as it
+/// would be sent, and the emptying of the record it is made from. The file shows as written, monospaced and selectable,
+/// so the person reads what support would read. It reads the file each time it opens; the model says what to offer, the
+/// view words it (R5).
 struct SupportView: View {
     let support: SupportViewModel
     /// Whether the file shows under its row; it opens on a tap, so the screen starts short
@@ -19,6 +20,7 @@ struct SupportView: View {
             .task { await support.load() }
             .announce(support.cleared, words: { _ in "support.empty" })
             .announce(support.clearFailures, words: { _ in "support.clear.failed" })
+            .announce(support.notice, words: { $0.words })
             .onChange(of: support.cleared) { emptyHasFocus = true }
     }
 
@@ -41,11 +43,8 @@ struct SupportView: View {
             } footer: {
                 Text("support.kept")
             }
-            if let mail = support.mailWithoutFile {
-                Section {
-                    LinkRow("support.without", hint: "support.without.hint", destination: mail)
-                        .accessibilityIdentifier("support.without")
-                }
+            Section {
+                writing
             }
             Section {
                 DisclosureGroup(isExpanded: $showsFile) {
@@ -65,6 +64,61 @@ struct SupportView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// What the last mail or share left to tell; then, with an account in Mail, writing with the file attached, else that
+    /// there is none, with the address to copy and the file to share; then writing without the file.
+    @ViewBuilder
+    private var writing: some View {
+        if let notice = support.notice {
+            InlineNotice(actions: []) {
+                WholeWordsText(notice.words)
+            }
+            .accessibilityIdentifier("support.notice")
+        }
+        if support.offersMailWithFile {
+            Button {
+                Task { await support.writeWithFile() }
+            } label: {
+                Text("support.with")
+                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityHint(Text("support.with.hint"))
+            .accessibilityIdentifier("support.with")
+            .mailPresentation(support.mail)
+        }
+        if support.offersAddressAndShare {
+            WholeWordsText("support.noMail")
+                .accessibilityIdentifier("support.noMail")
+            Button {
+                copyToPasteboard(support.addressToCopy())
+            } label: {
+                Group {
+                    if support.didCopyAddress {
+                        Label("support.copied", systemImage: "checkmark")
+                    } else {
+                        Label("support.copyAddress", systemImage: "doc.on.doc")
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("support.copyAddress")
+            Button {
+                Task { await support.shareFile() }
+            } label: {
+                Label("support.share", systemImage: "square.and.arrow.up")
+                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("support.share")
+            .sharePresentation(support.share)
+        }
+        if let mail = support.mailWithoutFile {
+            LinkRow("support.without", hint: "support.without.hint", destination: mail)
+                .accessibilityIdentifier("support.without")
+        }
     }
 
     /// The file's text in the language it is written in, for VoiceOver: English for support, inside a localised screen.
@@ -96,6 +150,17 @@ struct SupportView: View {
                 .frame(minHeight: TapTarget.minimumHeight)
                 .accessibilityFocused($emptyHasFocus)
                 .accessibilityIdentifier("support.empty")
+        }
+    }
+}
+
+extension SupportNotice {
+    /// What the screen tells: the mail is in the outbox of Mail, it could not be prepared, or the file could not be shared.
+    var words: LocalizedStringResource {
+        switch kind {
+        case .mailSent: "support.mail.sent"
+        case .mailFailed: "support.mail.failed"
+        case .shareFailed: "support.share.failed"
         }
     }
 }

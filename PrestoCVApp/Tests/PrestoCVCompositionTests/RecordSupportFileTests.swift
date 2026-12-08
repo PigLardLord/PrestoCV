@@ -3,6 +3,7 @@ import DiagnosticLogging
 import Foundation
 import PrestoCVCoreTestSupport
 import PrestoCVWorkflowPorts
+import Synchronization
 import Testing
 @testable import PrestoCVComposition
 
@@ -32,8 +33,44 @@ struct RecordSupportFileTests {
         appVersion: "1.1", build: "205", systemVersion: "26.5", family: .iPad, model: "iPad16,3"
     )
 
-    private static func support(_ record: Record) -> RecordSupportFile {
-        RecordSupportFile(record: record, device: iPad, clock: SteppingClock())
+    /// The share files' port, which keeps each written file in memory and counts the removals.
+    private final class Copies: ExportFileSharing {
+        private let written = Mutex<[(name: String, bytes: Data)]>([])
+        private let removed = Mutex<[SharedFile]>([])
+
+        var files: [(name: String, bytes: Data)] { written.withLock { $0 } }
+        var removals: [SharedFile] { removed.withLock { $0 } }
+
+        func write(_ pdf: Data, named fileName: String) async throws -> SharedFile {
+            let count = written.withLock { files in
+                files.append((fileName, pdf))
+                return files.count
+            }
+            return SharedFile(id: count, url: URL(fileURLWithPath: "/copies/\(count)/\(fileName)", isDirectory: false))
+        }
+
+        func remove(_ file: SharedFile) async {
+            removed.withLock { $0.append(file) }
+        }
+    }
+
+    private static func support(_ record: Record, copies: Copies = Copies()) -> RecordSupportFile {
+        RecordSupportFile(record: record, device: iPad, clock: SteppingClock(), copies: copies)
+    }
+
+    @Test("A copy holds the text as given, in UTF-8, under the one English name; removing it removes that file")
+    func copies() async throws {
+        let copies = Copies()
+        let support = Self.support(Record(kept: []), copies: copies)
+        let text = "App: 1.1 (205)\nSystem: iPadOS 26.5\nDevice: iPad\nEvents: none\n"
+
+        let copy = try await support.copy(of: text)
+        await support.remove(copy)
+
+        #expect(copies.files.map { $0.name } == ["PrestoCV-support.txt"])
+        #expect(copies.files.map { $0.bytes } == [Data(text.utf8)])
+        #expect(copy.url.lastPathComponent == "PrestoCV-support.txt")
+        #expect(copies.removals == [copy])
     }
 
     @Test("An empty record gives the device's facts, its family and never its model, and no event")

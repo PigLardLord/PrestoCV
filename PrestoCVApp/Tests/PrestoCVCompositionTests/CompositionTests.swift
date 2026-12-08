@@ -11,6 +11,7 @@ import Foundation
 import PrestoCVApplication
 import PrestoCVCoreTestSupport
 import PrestoCVIntegration
+import PrestoCVPresentation
 import Testing
 import WebKit
 @testable import PrestoCVComposition
@@ -91,7 +92,8 @@ struct CompositionTests {
         legacyStore: any LegacyStore = EmptyLegacyStore(),
         legacyLeftovers: @escaping Composition.MakeLegacyLeftovers = { _ in NoLeftovers() },
         check: @escaping @MainActor () throws(CompositionFailure) -> Void = {},
-        makeTips: @escaping Composition.MakeTips = { _ in NoTips() }
+        makeTips: @escaping Composition.MakeTips = { _ in NoTips() },
+        mail: any MailAvailability = NoMail()
     ) -> Composition.Inputs {
         Composition.Inputs(
             paths: paths,
@@ -114,6 +116,7 @@ struct CompositionTests {
             wrapImport: { $0 },
             autosavePause: .seconds(1),
             backgroundTime: NoBackgroundTime(),
+            mail: mail,
             appLanguage: .preferred(["en"]),
             sharesWithStandIn: false,
             legacyStore: legacyStore,

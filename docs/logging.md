@@ -149,7 +149,7 @@ The app opens before the designs that ship with it are checked (#566). Once it i
 
 ### The share of an export (category `export`)
 
-The export sheet writes the PDF to a file of its own for the system's share sheet, and removes it when the share sheet closes. When the app starts, it removes what an earlier launch left.
+The export sheet writes the PDF to a file of its own for the system's share sheet, and removes it when the share sheet closes. When the app starts, it removes what an earlier launch left. Contact support writes its copies of the support file, which a mail attaches or the share sheet sends, through the same adapter in a folder of their own (#621), so a copy that cannot be written or removed is logged with these events too.
 
 | Event | Level | Fields | When |
 |---|---|---|---|

@@ -573,6 +573,11 @@ setup; src 'let x = 1'
 rules_edit extend targets.0.allowedImports '["Glibc","Darwin","Android"]'
 printf '| Target | Layer | Platforms | May import |\n|---|---|---|---|\n| `Pure` | adapter | all | Foundation, Glibc, Darwin, Android |\n| `Other` | x | all | Foundation |\n' > "$ROOT/modules.md"
 expect "modules.md: Android is a module name, as Glibc and Darwin are" 0 "" --modules "$ROOT/modules.md"
+# A framework named as a plain word in modules.md counts as allowed, MessageUI too (#621: the mail composer in Platform/).
+setup; src 'let x = 1'
+rules_edit extend targets.0.allowedImports '["SwiftUI","MessageUI"]'
+printf '| Target | Layer | Platforms | May import |\n|---|---|---|---|\n| `Pure` | adapter | all | SwiftUI, MessageUI |\n| `Other` | x | all | Foundation |\n' > "$ROOT/modules.md"
+expect "modules.md: MessageUI is a module name, as SwiftUI is" 0 "" --modules "$ROOT/modules.md"
 # --- R19: long work stays off the main actor (ADR 0039)
 r19_setup() {   # the Pure target has the three R19 rules only; $1 is the quickRequirements object
   # The empty object is a variable: macOS bash 3.2 keeps the backslash of "${1:-{\}}", bash 5 drops it.

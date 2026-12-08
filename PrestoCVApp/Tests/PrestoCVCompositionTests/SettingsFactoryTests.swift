@@ -22,9 +22,23 @@ struct SettingsFactoryTests {
     /// The factory over the launch's facts, a closed trace, no tips and an empty record, but what a test gives.
     private static func factory(
         facts: SettingsFactory.Facts = CompositionTests.settings, trace: TraceAccess = TraceDiagnosticsTests.closedTrace(),
-        tips: any TipsListening = NoTips(), support: any SupportFileReading = EmptySupport()
+        tips: any TipsListening = NoTips(), support: any SupportFileReading = EmptySupport(),
+        mail: any MailAvailability = NoMail()
     ) -> SettingsFactory {
-        SettingsFactory(facts: facts, trace: trace, tips: tips, support: support)
+        SettingsFactory(facts: facts, trace: trace, tips: tips, support: support, mail: mail)
+    }
+
+    @Test("Contact support writes to the launch's address, and asks the device the launch was given about mail")
+    func supportFromTheLaunch() async {
+        let mail = Self.factory(mail: CanMail()).makeSupport(subject: { version, build in "\(version) \(build)" })
+        let noMail = Self.factory(mail: NoMail()).makeSupport(subject: { version, build in "\(version) \(build)" })
+
+        await mail.load()
+        await noMail.load()
+
+        #expect(mail.supportAddress == "help@example.org")
+        #expect(mail.offersMailWithFile && !mail.offersAddressAndShare)
+        #expect(!noMail.offersMailWithFile && noMail.offersAddressAndShare)
     }
 
     @Test("The tip jar asks the tips the launch made")
@@ -199,6 +213,10 @@ private final class StoreTips: TipsListening {
 
 /// A support port with an empty record, for the tests that do not look at it.
 struct EmptySupport: SupportFileReading {
+    struct NoCopy: Error {}
+
     func file() async -> SupportFile { SupportFile(text: "", record: .empty) }
     func clear() async throws {}
+    func copy(of text: String) async throws -> SharedFile { throw NoCopy() }
+    func remove(_ copy: SharedFile) async {}
 }

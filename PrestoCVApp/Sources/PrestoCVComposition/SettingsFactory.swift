@@ -26,15 +26,18 @@ public struct SettingsFactory {
     private let trace: TraceAccess
     private let tips: any TipsListening
     private let support: any SupportFileReading
+    private let mail: any MailAvailability
 
     /// - Parameters:
     ///   - trace: The gate and the stored runs of a test build's trace, which `TraceDiagnostics` adapts.
     ///   - support: The support file over the record of the process (`RecordSupportFile`).
-    init(facts: Facts, trace: TraceAccess, tips: any TipsListening, support: any SupportFileReading) {
+    ///   - mail: Whether this device can write a mail, which the app's platform layer answers.
+    init(facts: Facts, trace: TraceAccess, tips: any TipsListening, support: any SupportFileReading, mail: any MailAvailability) {
         self.facts = facts
         self.trace = trace
         self.tips = tips
         self.support = support
+        self.mail = mail
     }
 
     public func makeSettings() -> SettingsViewModel {
@@ -48,8 +51,12 @@ public struct SettingsFactory {
         LicencesViewModel(reading: LicenceNoticesFile(contents: facts.notices))
     }
 
-    public func makeSupport() -> SupportViewModel {
-        SupportViewModel(reading: support, supportAddress: facts.supportAddress)
+    /// - Parameter subject: Words the subject of the mail with the file from the app's version and build, in the app's
+    ///   language (R13).
+    public func makeSupport(subject: (_ version: String, _ build: String) -> String) -> SupportViewModel {
+        SupportViewModel(
+            reading: support, mail: mail, supportAddress: facts.supportAddress, subject: subject(facts.version, facts.build)
+        )
     }
 
     public func makeTips() -> TipJarViewModel {

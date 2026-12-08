@@ -112,6 +112,9 @@ public final class Composition {
         /// The time the system grants to end the writes once the app leaves the foreground: the app's platform layer
         /// gives it, since asking for it is the app's own (UIKit on iOS).
         let backgroundTime: any BackgroundTime
+        /// Whether this device can write a mail, which Contact support asks: the app's platform layer answers, since asking
+        /// is the app's own (MessageUI on iOS, AppKit on a Mac).
+        let mail: any MailAvailability
         /// The language of the app, which the export sheets offer first when a CV holds none.
         let appLanguage: ExportLanguage
         /// True when a share opens the stand-in of the system's share sheet: only a Debug build's launch argument sets it
@@ -153,6 +156,9 @@ public final class Composition {
     /// What the import of the released app's store did at this launch, before any screen read the store
     public let legacyImport: LegacyImportOutcome
     #if DEBUG
+    /// True when a mail to support opens a stand-in of the system's composer, which a UI test can read and answer: only in
+    /// a Debug build launched with `-PrestoCVNextMail standIn`. A Release build has no such member.
+    public private(set) var mailsWithStandIn = false
     /// The PDF of the bundle a window is handed each time it becomes active, as if another app opened it there; nil
     /// unless a Debug build was launched with `-PrestoCVNextOpenedFile`. A Release build has no such member.
     public private(set) var openedFile: OpenedFileFixture?
@@ -177,7 +183,7 @@ public final class Composition {
 
     private init(
         inputs: Inputs, repository: FileCVRepository, legacyImport: LegacyImportAtLaunch, parts: Parts, tips: any TipsListening,
-        trace: TraceChain, record: any EventStoring
+        trace: TraceChain, record: any EventStoring, supportFiles: ExportFileAdapter
     ) {
         paths = inputs.paths
         self.tips = tips
@@ -196,7 +202,8 @@ public final class Composition {
         sharesWithStandIn = inputs.sharesWithStandIn
         settings = SettingsFactory(
             facts: inputs.settings, trace: trace.access, tips: tips,
-            support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock)
+            support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock, copies: supportFiles),
+            mail: inputs.mail
         )
         let importer = ImportCV(
             pdfReader: PDFKitTextExtractor(logger: trace.logger), limits: .standard, logger: trace.logger,
@@ -304,9 +311,12 @@ public final class Composition {
             return .failed(error)
         }
         parts.designs.start()
+        // The copies of the support file are share files too: made like the export's, they remove what an earlier launch
+        // left, so that no copy outlives the launch after the one that wrote it
+        let supportFiles = await exportFiles(root: inputs.paths.supportShare, logger: trace.logger)
         return .ready(Composition(
             inputs: inputs, repository: repository, legacyImport: legacyImport, parts: parts, tips: tips, trace: trace,
-            record: record
+            record: record, supportFiles: supportFiles
         ))
     }
 
@@ -385,10 +395,12 @@ public final class Composition {
 
     /// Assembles the app for this launch. A Debug build reads the fixtures its launch arguments ask for; a Release build
     /// has no code that does (`ReleaseHygieneTests`).
-    /// - Parameter backgroundTime: The time the system grants to end the writes once the app leaves the foreground,
-    ///   which the app's platform layer asks for.
+    /// - Parameters:
+    ///   - backgroundTime: The time the system grants to end the writes once the app leaves the foreground, which the app's
+    ///     platform layer asks for.
+    ///   - mail: Whether this device can write a mail, which the app's platform layer answers.
     public static func launch(
-        arguments: [String], settlement: TraceSettlement, backgroundTime: any BackgroundTime
+        arguments: [String], settlement: TraceSettlement, backgroundTime: any BackgroundTime, mail: any MailAvailability
     ) async -> CompositionState {
         let device = AppPaths.onDevice()
         let paths: AppPaths
@@ -402,6 +414,7 @@ public final class Composition {
         let wrapGate: WrapGate
         let autosavePause: Duration
         let makeTips: MakeTips
+        let mailAvailability: any MailAvailability
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -449,6 +462,7 @@ public final class Composition {
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
         }
+        mailAvailability = fixtures.mail.map { GivenMail(answer: $0) } ?? mail
         // Before `make` starts the trace chain, whose closed gate purges the folder. A folder that fails its check is
         // left alone here, and `make` fails the launch through `check`.
         if rejected == nil, fixtures.passesCheck(paths) {
@@ -469,6 +483,7 @@ public final class Composition {
         wrapGate = { $0 }
         autosavePause = Autosave<CV>.pause
         makeTips = { StoreKitTips(logger: $0) }
+        mailAvailability = mail
         #endif
         let state = await make(Inputs(
             paths: paths,
@@ -504,6 +519,7 @@ public final class Composition {
             wrapImport: wrapImport,
             autosavePause: autosavePause,
             backgroundTime: backgroundTime,
+            mail: mailAvailability,
             appLanguage: .preferred(Bundle.main.preferredLocalizations),
             sharesWithStandIn: sharesWithStandIn,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
@@ -515,6 +531,7 @@ public final class Composition {
         if case .ready(let composition) = state {
             composition.openedFile = fixtures.openedFileFixture(in: resources)
             composition.pasteboardFixture = fixtures.pasteboardFixture()
+            composition.mailsWithStandIn = fixtures.mail == .standIn
         }
         // A launch with the invented runs returns once its trace has settled, so that a UI test that sees the first screen
         // knows what the gate did with them: a closed gate has purged them. The fixture's distribution answers at once.

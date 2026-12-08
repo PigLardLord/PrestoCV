@@ -49,16 +49,22 @@
 
 ### 6. The person decides
 
-- **Contact support shows the file before anything leaves,** as selectable text, and **Clear the record** removes it. "Write without the file" opens a mail with no subject and no body. The mail with the file attached, the share path on a Mac and the privacy page come in story B of #621, which merges together with this one.
-- **Nothing is sent by the app.** The record leaves the device only in a mail the person writes and sends.
+- **Contact support shows the file before anything leaves,** as selectable text, and **Clear the record** removes it. "Write without the file" opens a mail with no subject and no body.
+- **With an account in Mail, "Write with the file attached"** opens the system's composer to the support address, with the subject `PrestoCV support (<version>, <build>)` in the app's language and the file attached as `PrestoCV-support.txt`, which the person can remove before they send: MessageUI's composer on iPhone and iPad, and on a Mac a new message of the mail app through the Compose Email service, which attaches a copy of the file. The screen asks the device each time it opens (`MailAvailability`, a port the app's platform layer implements).
+- **Without one,** the screen says so and offers to copy the address and to share the file through the share sheet.
+- **What leaves is the file as the screen shows it,** not a later read. Each mail or share writes a copy of it in a folder of its own under the temporary folder, which goes when the composer or the share sheet ends, and the next launch removes what is left. A copy that cannot be written opens nothing and the screen says so.
+- **The screen tells how it ended:** "Your email is in the Mail outbox." only when MessageUI says the mail went there, and "The email could not be prepared." when it failed; a draft, a cancel and a Mac's hand-over to its mail app tell nothing.
+- **Sending empties nothing.** The record keeps its events until they age out or the person clears it, so the screen says the file stays on the device for at most 14 days and leaves only when the person sends it.
+- **Nothing is sent by the app.** The record leaves the device only in a mail the person writes and sends, or in a share the person makes.
 
 ## Consequences
 
 - **Support gets the version, the device and the recent error codes** with the first mail, and the person sees exactly what goes.
-- **An App Store build keeps a file about its own errors.** The privacy page says so in the second step of #621. The answer in App Store Connect stays "Data Not Collected": the file goes only by the person's own act, each time.
+- **An App Store build keeps a file about its own errors.** The privacy page says so, with the support mail, which support keeps for 12 months. The answer in App Store Connect stays "Data Not Collected": the file goes only by the person's own act, each time.
 - **Entries made while the device is locked and the file cannot be read wait in memory,** and are lost if the app ends first.
 - **The checks:**
   - tests of the retention, of the file line by line, of the record's JSON form and of its strict reading;
+  - tests of the screen's choices (with and without Mail, the composer's ends, the copy of the address), of the attachment and its copy through the composition, and UI tests with stand-ins of the composer and of the share sheet, as no test can drive the real composer;
   - a word put in an imported CV is absent from the file and from the record, through the real import and the composition;
   - a source check that the store's API takes no `String`;
   - [modules.md](../modules.md) lists the two targets and their edges, and the architecture checker's `rules.json` gives them their rules.
