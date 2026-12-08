@@ -19,32 +19,38 @@ struct StatusNotice: View {
     }
 
     private var notice: some View {
-        InlineNotice(actions: editor.saveStatus.statusActions.map(noticeAction)) {
+        InlineNotice(actions: editor.saveStatus.statusActions.map { $0.noticeAction(perform: perform($0)) }) {
             WholeWordsText(editor.saveStatus.notice(in: locale))
         }
         .disabled(editor.isReplacing)
         .accessibilityIdentifier("editor.notice")
     }
 
-    /// The button of a way on, in the look of its emphasis: the way that keeps the text filled, a way that drops it red.
-    private func noticeAction(_ action: StatusAction) -> NoticeAction {
-        let look = action.emphasis.look
-        return switch action {
+    /// What a way on does when its button is pressed.
+    private func perform(_ action: StatusAction) -> () -> Void {
+        switch action {
+        case .reload: { Task { await editor.reload() } }
+        case .saveAsCopy: { Task { await editor.saveAsCopy() } }
+        case .discard: discard
+        case .retry: { Task { await editor.saveNow() } }
+        }
+    }
+}
+
+extension StatusAction {
+    /// The button of this way on, in the look of its emphasis: the way that keeps the text filled, a way that drops it red.
+    func noticeAction(perform: @escaping () -> Void) -> NoticeAction {
+        let look = emphasis.look
+        return switch self {
         case .reload:
-            NoticeAction("editor.action.reload", actionIdentifier: "editor.notice.reload", emphasis: look) {
-                Task { await editor.reload() }
-            }
+            NoticeAction("editor.action.reload", actionIdentifier: "editor.notice.reload", emphasis: look, perform: perform)
         case .saveAsCopy:
-            NoticeAction("editor.action.saveAsCopy", actionIdentifier: "editor.notice.saveAsCopy", emphasis: look) {
-                Task { await editor.saveAsCopy() }
-            }
-        case .discard:
             NoticeAction(
-                "editor.action.discard", actionIdentifier: "editor.notice.discard", emphasis: look, perform: discard)
+                "editor.action.saveAsCopy", actionIdentifier: "editor.notice.saveAsCopy", emphasis: look, perform: perform)
+        case .discard:
+            NoticeAction("editor.action.discard", actionIdentifier: "editor.notice.discard", emphasis: look, perform: perform)
         case .retry:
-            NoticeAction("editor.action.retry", actionIdentifier: "editor.notice.retry", emphasis: look) {
-                Task { await editor.saveNow() }
-            }
+            NoticeAction("editor.action.retry", actionIdentifier: "editor.notice.retry", emphasis: look, perform: perform)
         }
     }
 }

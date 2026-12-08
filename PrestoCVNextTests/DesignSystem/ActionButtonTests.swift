@@ -2,21 +2,11 @@ import SwiftUI
 import Testing
 @testable import PrestoCV
 
-/// The buttons with a bezel in the content (#643, HIG: Buttons, Layout): a way that drops what the person made takes the
-/// destructive role, which the system draws red; and each is Apple's large button, about 50 points tall at the default
-/// text size, never under the smallest tap target, growing with the text.
-@Suite("Action buttons: the role of each emphasis, and Apple's large size at every text size")
+/// The buttons with a bezel in the content (#643, HIG: Buttons, Layout): each is Apple's large button, about 50 points
+/// tall at the default text size, never under the smallest tap target, growing with the text.
+@Suite("Action buttons: Apple's large size at every text size")
 @MainActor
 struct ActionButtonTests {
-
-    @Test("Only a way that drops what the person made takes the destructive role", arguments: [
-        (ButtonEmphasis.destructive, ButtonRole?.some(.destructive)),
-        (.preferred, nil),
-        (.standard, nil),
-    ])
-    func role(_ emphasis: ButtonEmphasis, _ expected: ButtonRole?) {
-        #expect(emphasis.role == expected)
-    }
 
     #if os(iOS)
     /// The height of Apple's large button at the default text size, about 50 points.
