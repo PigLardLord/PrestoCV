@@ -8995,13 +8995,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF de votre CV, avec texte ou scanné."
+            "value" : "Un PDF de votre CV, avec du texte ou scanné."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF del tuo CV, con testo o scansione."
+            "value" : "Un PDF del tuo CV, con testo o scansionato."
           }
         },
         "pt" : {
