@@ -60,11 +60,24 @@ enum ColumnSeparator {
         guard let (cut, count) = starts.max(by: { ($0.value, -$0.key) < ($1.value, -$1.key) }),
               cut >= minimumCut, count >= minimumSplitLines else { return nil }
         var shared = 0
+        var rights = 0
+        var attached = 0
         for line in lines {
             let pieces = split(Array(line), at: cut)
-            if let right = pieces.right, !right.isEmpty, let left = pieces.split?.left, !left.isEmpty { shared += 1 }
+            guard let right = pieces.right, !right.isEmpty else { continue }
+            rights += 1
+            if isAttached(right) { attached += 1 }
+            if let left = pieces.split?.left, !left.isEmpty { shared += 1 }
         }
-        return shared >= minimumSharedLines ? cut : nil
+        // A column of content is made of lines; dates, levels and short tokens beside their line are no second column
+        return shared >= minimumSharedLines && 2 * attached < rights ? cut : nil
+    }
+
+    /// A second piece that is a single word, or a date or a period of up to three tokens ("2019 – 2021"): a level, a date or a
+    /// token set beside its line, which a second column of content is not.
+    private static func isAttached(_ piece: String) -> Bool {
+        let tokens = piece.split(separator: " ")
+        return tokens.count == 1 || (tokens.count <= 3 && piece.contains(where: \.isNumber))
     }
 
     /// Where a piece starts after a run of spaces that follows text, or, in a line that starts with such a run, where its
