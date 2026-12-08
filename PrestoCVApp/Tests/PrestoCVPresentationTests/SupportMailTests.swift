@@ -371,6 +371,46 @@ struct SupportMailTests {
         await waitUntil("the copy to be removed") { reading.removed.count == 1 }
     }
 
+    @Test("A mail set as the screen is left, before a presenter took it, should lose its copy (#663)")
+    func aMailSetThenTheScreenLeft() async throws {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        await support.writeWithFile().value
+        _ = try #require(support.mail)
+
+        support.screenDeparted()
+        await support.writeWithFile().value
+        await Task.yield()
+
+        #expect(support.notice == nil)
+        #expect(reading.copied.count == 1, "No second mail is prepared")
+        withKnownIssue("#663: a copy made as the screen is left stays until the next launch") {
+            #expect(support.mail == nil)
+            #expect(reading.removed.count == 1)
+        }
+    }
+
+    @Test("A share set as the screen is left, before a presenter took it, should lose its copy (#663)")
+    func aShareSetThenTheScreenLeft() async throws {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading, mail: false)
+        await support.load()
+        await support.shareFile().value
+        _ = try #require(support.share)
+
+        support.screenDeparted()
+        await support.shareFile().value
+        await Task.yield()
+
+        #expect(support.notice == nil)
+        #expect(reading.copied.count == 1, "No second share is prepared")
+        withKnownIssue("#663: a copy made as the screen is left stays until the next launch") {
+            #expect(support.share == nil)
+            #expect(reading.removed.count == 1)
+        }
+    }
+
     @Test("A mail already open when the screen is left keeps its copy until the composer ends")
     func anOpenMailKeepsItsCopy() async throws {
         let reading = SupportFake([.failedImport])
