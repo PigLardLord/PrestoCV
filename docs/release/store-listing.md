@@ -4,7 +4,7 @@ The texts of PrestoCV's App Store product page for version 1.1.1, one section pe
 
 - **Where they go.** In App Store Connect, the name and the subtitle are under App Information. The keywords, the promotional text, the description and the screenshots are under the version (1.1.1), for each localization. The notes for App Review are under App Review Information, at the bottom of the version page.
 - **Limits.** Name and subtitle: 30 characters. Keywords: 100 bytes of UTF-8, each keyword longer than two characters, separated by commas without spaces. Promotional text: 170 characters. Description, What's New and review notes: 4,000 characters. App Review Guideline 2.3.7 rules out prices and "free" claims in the name, the subtitle and the screenshots, and competitors' names in the keywords; guideline 2.3.1 asks for review notes that say specifically how to reach every feature.
-- **What's New.** Version 1.1.1 is an update, so it has the field. Its text is a short lead line and five lines of what a person finds new, in this order: a scanned PDF is read on the device, the Compact design, Contact support (with its optional file, which holds nothing of the CVs), clearer buttons in the rare notices, and pasted CVs that read better. It names no price, no "free", no AI draft and no camera. The checker still lets What's New, and no other field, name the AI draft of version 1.0.
+- **What's New.** Version 1.1.1 is an update, so it has the field. Its text is a short lead line and five lines of what a person finds new, in this order: a scanned PDF is read on the device, the Compact design, the optional file of Contact support (it holds nothing of the CVs), clearer buttons in the rare notices, and pasted CVs that read better. It names no price, no "free", no AI draft and no camera. The checker still lets What's New, and no other field, name the AI draft of version 1.0.
 - **Counts.** The source checks (`Tools/SourceChecks`, `StoreListing`, run by `swift test --package-path Tools/SourceChecks`) count every text of this file, check it against those limits, and check that the table under [Character counts](#character-counts) is current. After changing a text, run `swift run --package-path Tools/SourceChecks store-listing-counts --write` from the repository root: it rewrites the table, and `swift test` then checks the texts.
 - **What each claim rests on.** Every feature named here is in the app as it ships (the new app, `PrestoCVNext/`), and the checker fails on a word of a feature that 1.1.1 lacks: the AI draft, Apple Intelligence, the on-device model, the LinkedIn import, the camera scan and the Mac. A scanned PDF is in 1.1.1, so "scanned" is allowed; the camera is not. The words, with the reason of each, are in `Tools/Release/store-listing-retired-words.json`; a locale still written for 1.0 would be on its list of pending locales until its texts were rewritten (the list is empty: every locale has its 1.1.1 texts), and the checks refuse a list with a locale that the target branch's list lacks (read with `git show origin/<target>:…`, from the ref in `PRESTOCV_TARGET_REF`), so the list only shrinks. The pull request that changes this file lists the file of each claim.
 - **The copy is written for each market, not translated.** The register follows the app's own texts: "Sie" in German, "vous" in French, "tu" in Italian and Spanish, "você" in Brazilian Portuguese, and the third person without "você" in European Portuguese, as Portuguese marketing copy does. The French texts put a no-break space (U+00A0) before a colon and inside « », as French typography does: keep it when copying them.
@@ -70,15 +70,15 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 <!-- counts:start -->
 | Locale | Name (30) | Subtitle (30) | Keywords (100 bytes) | Promotional text (170) | Description (4000) | Captions (longest title / line) | What's New (4000) |
 |---|---|---|---|---|---|---|---|
-| en-US | 27 | 29 | 98 | 137 | 1740 | 23 / 59 (6 captions) | 469 |
-| en-GB | 27 | 29 | 98 | 137 | 1731 | 23 / 60 (6 captions) | 475 |
-| de-DE | 30 | 30 | 96 | 162 | 2126 | 26 / 67 (6 captions) | 636 |
-| it | 24 | 29 | 99 | 146 | 1877 | 20 / 67 (6 captions) | 528 |
-| es-ES | 28 | 26 | 93 | 152 | 1865 | 20 / 57 (6 captions) | 522 |
-| es-MX | 28 | 26 | 97 | 157 | 1856 | 20 / 59 (6 captions) | 517 |
-| fr-FR | 25 | 28 | 91 | 159 | 2102 | 27 / 69 (6 captions) | 523 |
-| pt-PT | 30 | 29 | 94 | 157 | 1886 | 22 / 59 (6 captions) | 522 |
-| pt-BR | 28 | 29 | 95 | 153 | 1807 | 21 / 58 (6 captions) | 498 |
+| en-US | 27 | 29 | 98 | 137 | 1740 | 23 / 59 (6 captions) | 477 |
+| en-GB | 27 | 29 | 98 | 137 | 1731 | 23 / 60 (6 captions) | 483 |
+| de-DE | 30 | 30 | 96 | 162 | 2126 | 26 / 67 (6 captions) | 624 |
+| it | 24 | 29 | 99 | 146 | 1877 | 20 / 67 (6 captions) | 534 |
+| es-ES | 28 | 26 | 93 | 152 | 1865 | 20 / 57 (6 captions) | 531 |
+| es-MX | 28 | 26 | 97 | 157 | 1856 | 20 / 59 (6 captions) | 526 |
+| fr-FR | 25 | 28 | 91 | 159 | 2102 | 27 / 69 (6 captions) | 537 |
+| pt-PT | 30 | 29 | 94 | 157 | 1886 | 22 / 59 (6 captions) | 535 |
+| pt-BR | 28 | 29 | 95 | 153 | 1807 | 21 / 58 (6 captions) | 507 |
 
 Notes for App Review: 3367 characters (4000).
 <!-- counts:end -->
@@ -229,7 +229,7 @@ PrestoCV 1.1.1 reads scanned CVs and adds a Compact design.
 
 • A CV saved as a scanned PDF is now read on your device. Nothing leaves it.
 • Compact is a new design that fits a CV on fewer pages.
-• Settings has "Contact support", with an optional file that helps find a problem. It holds nothing of your CVs.
+• "Contact support" in Settings can now attach an optional file that helps find a problem. It holds nothing of your CVs.
 • The rare notices have clearer buttons: the safe choice is the one that stands out.
 • Pasted CVs read better: two columns side by side, and more section titles.
 ```
@@ -307,7 +307,7 @@ PrestoCV 1.1.1 reads scanned CVs and adds a Compact design.
 
 • A CV kept as a scanned PDF is now read on your device. Nothing leaves it.
 • Compact is a new design that puts a CV on fewer pages.
-• Settings has "Contact support", with an optional file that helps to find a problem. It holds nothing of your CVs.
+• "Contact support" in Settings can now attach an optional file that helps to find a problem. It holds nothing of your CVs.
 • The rare notices have clearer buttons: the safe choice is the one that stands out.
 • Pasted CVs are read better: two columns side by side, and more section titles.
 ```
@@ -385,7 +385,7 @@ PrestoCV 1.1.1 liest eingescannte Lebensläufe und bringt die Vorlage „Kompakt
 
 • Ein Lebenslauf als eingescanntes PDF wird jetzt auf Ihrem Gerät gelesen. Nichts verlässt es.
 • „Kompakt“ ist eine neue Vorlage, die einen Lebenslauf auf weniger Seiten unterbringt.
-• In den Einstellungen gibt es „Support kontaktieren“, mit einer Datei, die Sie beilegen können und die bei der Fehlersuche hilft. Sie enthält nichts aus Ihren Lebensläufen.
+• „Support kontaktieren“ in den Einstellungen kann jetzt eine optionale Datei anhängen, die bei der Fehlersuche hilft. Sie enthält nichts aus Ihren Lebensläufen.
 • In den seltenen Hinweisen sind die Schaltflächen klarer: Die sichere Wahl fällt am meisten auf.
 • Eingefügte Lebensläufe werden besser gelesen: zwei Spalten nebeneinander und mehr Abschnittstitel.
 ```
@@ -463,7 +463,7 @@ PrestoCV 1.1.1 legge i CV scansionati e aggiunge il modello Compatto.
 
 • Un CV in PDF scansionato ora viene letto sul tuo dispositivo. Niente ne esce.
 • Compatto è un nuovo modello che fa stare un CV in meno pagine.
-• In Impostazioni trovi «Contatta l’assistenza», con un file facoltativo che aiuta a trovare un problema. Non contiene nulla dei tuoi CV.
+• «Contatta l’assistenza» in Impostazioni ora può allegare un file facoltativo che aiuta a trovare un problema. Non contiene nulla dei tuoi CV.
 • Negli avvisi più rari i pulsanti sono più chiari: la scelta sicura è quella che risalta.
 • I CV incollati si leggono meglio: due colonne affiancate e più titoli di sezione.
 ```
@@ -541,7 +541,7 @@ PrestoCV 1.1.1 lee CV escaneados y añade la plantilla Compacta.
 
 • Un CV en un PDF escaneado ahora se lee en tu dispositivo. No sale de él.
 • Compacta es una plantilla nueva que ajusta un CV a menos páginas.
-• En Ajustes tienes «Contactar con soporte», con un archivo opcional que ayuda a encontrar un problema. No contiene nada de tus CV.
+• «Contactar con soporte» en Ajustes ahora puede adjuntar un archivo opcional que ayuda a encontrar un problema. No contiene nada de tus CV.
 • Los avisos poco frecuentes tienen botones más claros: la opción segura es la que destaca.
 • Los CV pegados se leen mejor: dos columnas una junto a la otra y más títulos de sección.
 ```
@@ -619,7 +619,7 @@ PrestoCV 1.1.1 lee CV escaneados y agrega la plantilla Compacta.
 
 • Un CV en un PDF escaneado ahora se lee en tu dispositivo. No sale de él.
 • Compacta es una plantilla nueva que acomoda un CV en menos páginas.
-• En Ajustes tienes «Contactar con soporte», con un archivo opcional que ayuda a encontrar una falla. No contiene nada de tus CV.
+• «Contactar con soporte» en Ajustes ahora puede adjuntar un archivo opcional que ayuda a encontrar una falla. No contiene nada de tus CV.
 • Los avisos poco frecuentes tienen botones más claros: la opción segura es la que resalta.
 • Los CV que pegas se leen mejor: dos columnas lado a lado y más títulos de sección.
 ```
@@ -697,7 +697,7 @@ PrestoCV 1.1.1 lit les CV scannés et ajoute le modèle Compact.
 
 • Un CV en PDF scanné est désormais lu sur votre appareil. Rien ne le quitte.
 • Compact : un nouveau modèle qui tient un CV sur moins de pages.
-• Dans Réglages, « Contacter l’assistance » propose un fichier facultatif qui aide à trouver un problème. Il ne contient rien de vos CV.
+• « Contacter l’assistance » dans Réglages peut désormais joindre un fichier facultatif qui aide à trouver un problème. Il ne contient rien de vos CV.
 • Dans les rares avis, les boutons sont plus clairs : le choix sûr est celui qui ressort.
 • Les CV collés sont mieux lus : deux colonnes côte à côte et plus de titres de section.
 ```
@@ -775,7 +775,7 @@ O PrestoCV 1.1.1 lê CV digitalizados e traz o modelo Compacto.
 
 • Um CV em PDF digitalizado passa a ser lido no seu dispositivo. Nada sai dele.
 • O Compacto é um modelo novo que põe um CV em menos páginas.
-• Nos ajustes da app, o botão de contactar o suporte oferece um ficheiro opcional que ajuda a encontrar um problema. Não contém nada dos seus CV.
+• Nas Definições da app, o botão de contactar o suporte pode agora juntar um ficheiro opcional que ajuda a encontrar um problema. Não contém nada dos seus CV.
 • Nos avisos raros, os botões estão mais claros: a escolha segura é a que se destaca.
 • Os CV colados são lidos melhor: duas colunas lado a lado e mais títulos de secção.
 ```
@@ -853,7 +853,7 @@ O PrestoCV 1.1.1 lê CVs digitalizados e traz o modelo Compacto.
 
 • Um CV em PDF digitalizado agora é lido no seu aparelho. Nada sai dele.
 • O Compacto é um modelo novo que acomoda um CV em menos páginas.
-• Em Ajustes, «Contatar o suporte» oferece um arquivo opcional que ajuda a achar um problema. Ele não tem nada dos seus CVs.
+• «Contatar o suporte» em Ajustes agora pode anexar um arquivo opcional que ajuda a achar um problema. Ele não tem nada dos seus CVs.
 • Nos avisos raros, os botões ficaram mais claros: a escolha segura é a que se destaca.
 • CVs colados são lidos melhor: duas colunas lado a lado e mais títulos de seção.
 ```
