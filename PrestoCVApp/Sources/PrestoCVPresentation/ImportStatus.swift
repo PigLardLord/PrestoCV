@@ -45,6 +45,17 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
 
     /// Whether the alert offers to open the app's page in Settings, where the problem can be undone.
     public var opensSettings: Bool { self == .cameraDenied }
+
+    /// Whether closing the alert goes back to the text, which takes the keyboard: true for a problem of a text or a PDF,
+    /// whose words say to paste the text or choose another PDF. A scan's or the camera's says to scan again or to go to
+    /// Settings, and a keyboard would come up over "Scan a CV".
+    public var returnsToText: Bool {
+        switch self {
+        case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: true
+        case .scanEmpty, .scanTooManyPages, .scanTooLarge, .unclear, .scanFailed, .scanUnreadable, .cameraDenied,
+             .cameraRestricted: false
+        }
+    }
 }
 
 /// Where the text of an import came from: typed or pasted, a PDF, from a file or the clipboard, or the pages of a camera

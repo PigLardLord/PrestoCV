@@ -234,4 +234,15 @@ struct ImportScanTests {
         }
         #expect(!ImportProblem.cameraRestricted.opensSettings)
     }
+
+    @Test("closing the alert of a text's or a PDF's problem goes back to the text; a scan's or the camera's does not")
+    func onlyATextOrAPDFGoesBackToTheText() {
+        // The keyboard of the text would come up and could hide "Scan a CV", which the person needs next
+        let toText: Set<ImportProblem> = [
+            .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead,
+        ]
+        for problem in ImportProblem.allCases {
+            #expect(problem.returnsToText == toText.contains(problem), "\(problem)")
+        }
+    }
 }
