@@ -100,6 +100,9 @@ struct BundledDesignsRenderingTests {
         #expect(faults(changed(" · Ravenna", to: "\nRavenna")) == ["Zephyr Freight and Ravenna on two lines"])
         #expect(faults(changed("Ravenna", to: "")) == ["Ravenna printed 0 times"])
         #expect(faults(twoLines + " 2021") == ["2021 printed 2 times"])
+        // A fault in one head leaves the line checks of the heads after it in place
+        let both = changed("Ravenna", to: "").replacingOccurrences(of: "2014\nTirrenia", with: "2014 Tirrenia")
+        #expect(faults(both) == ["Ravenna printed 0 times", "Tirrenia Institute on the line of 2010 – 2014"])
     }
 
     @Test("#619 · the skill-level check names a missing or wrong level and a level after an unrated skill; any white space separates the two")

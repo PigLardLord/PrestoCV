@@ -53,6 +53,7 @@ public enum EntryHeadDocument {
     public static func faults(in text: String, form: EntryHead, lines: Bool) -> [String] {
         var faults: [String] = []
         for head in heads {
+            let faultsBefore = faults.count
             let parts = order(of: head, in: form)
             let found = parts.map { part in text.ranges(of: part) }
             for (part, ranges) in zip(parts, found) where ranges.count != 1 {
@@ -63,7 +64,7 @@ public enum EntryHeadDocument {
             for i in 1..<starts.count where starts[i].lowerBound < starts[i - 1].upperBound {
                 faults.append("\(parts[i]) before \(parts[i - 1])")
             }
-            guard lines, form == .twoLines, faults.isEmpty else { continue }
+            guard lines, form == .twoLines, faults.count == faultsBefore else { continue }
             func breaks(_ a: Range<String.Index>, _ b: Range<String.Index>) -> Bool {
                 text[a.upperBound..<b.lowerBound].contains(where: \.isNewline)
             }

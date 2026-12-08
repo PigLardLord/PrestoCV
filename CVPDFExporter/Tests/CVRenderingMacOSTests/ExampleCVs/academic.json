@@ -1,0 +1,213 @@
+{
+ "schemaVersion": 1,
+ "language": "en",
+ "person": {
+  "name": "Dr. Sarah Johnson",
+  "professionalTitle": "Associate Professor of Computer Science",
+  "email": "s.johnson@university.edu",
+  "phone": "+1 (555) 246-8101",
+  "location": "Cambridge, MA",
+  "website": "https://sarahjohnson.academic.edu"
+ },
+ "sections": [
+  {
+   "kind": "summary",
+   "text": "Tenured associate professor with 10+ years of experience in artificial intelligence research and education. Published extensively in top-tier conferences and journals with over 50 peer-reviewed publications. Principal investigator on $3M in research grants. Dedicated to mentoring graduate students and advancing the field through innovative research."
+  },
+  {
+   "kind": "experience",
+   "items": [
+    {
+     "role": "Associate Professor",
+     "company": "MIT Computer Science Department",
+     "location": "Cambridge, MA",
+     "period": {
+      "start": {
+       "year": 2019,
+       "month": 8
+      },
+      "end": "present"
+     },
+     "description": "Lead research group in machine learning applications for healthcare. • Secured $1.8M in federal funding from NSF and NIH • Supervised 8 PhD students and 15 MS students to graduation • Published 25+ papers in top AI conferences (NeurIPS, ICML, AAAI)"
+    },
+    {
+     "role": "Assistant Professor",
+     "company": "Stanford University",
+     "location": "Stanford, CA",
+     "period": {
+      "start": {
+       "year": 2015,
+       "month": 9
+      },
+      "end": "date",
+      "endDate": {
+       "year": 2019,
+       "month": 7
+      }
+     },
+     "description": "Established research program in deep learning and computer vision. • Received NSF CAREER Award ($500K) for innovative research • Taught graduate and undergraduate courses in AI and machine learning • Built interdisciplinary collaborations with medical school and engineering departments"
+    },
+    {
+     "role": "Postdoctoral Researcher",
+     "company": "Google Research",
+     "location": "Mountain View, CA",
+     "period": {
+      "start": {
+       "year": 2013,
+       "month": 6
+      },
+      "end": "date",
+      "endDate": {
+       "year": 2015,
+       "month": 8
+      }
+     },
+     "description": "Advanced research in natural language processing and large language models. • Co-authored 12 papers during postdoc tenure • Developed novel algorithms for text summarization deployed in Google products • Collaborated with industry researchers on practical AI applications"
+    }
+   ]
+  },
+  {
+   "kind": "education",
+   "items": [
+    {
+     "degree": "Ph.D. in Computer Science",
+     "school": "Carnegie Mellon University",
+     "period": {
+      "start": {
+       "year": 2013
+      },
+      "end": "unspecified"
+     },
+     "description": "Dissertation: 'Scalable Algorithms for Multi-modal Machine Learning'. Advisor: Dr. Andrew Moore. Outstanding Dissertation Award."
+    },
+    {
+     "degree": "M.S. in Artificial Intelligence",
+     "school": "University of Edinburgh",
+     "period": {
+      "start": {
+       "year": 2009
+      },
+      "end": "unspecified"
+     },
+     "description": "Specialized in machine learning and neural networks. Thesis on deep reinforcement learning applications."
+    },
+    {
+     "degree": "B.S. in Computer Science",
+     "school": "University of California, Berkeley",
+     "period": {
+      "start": {
+       "year": 2007
+      },
+      "end": "unspecified"
+     },
+     "description": "Graduated summa cum laude. Minor in Mathematics. Senior thesis on computational complexity theory."
+    }
+   ]
+  },
+  {
+   "kind": "skills",
+   "items": [
+    {
+     "name": "Machine Learning",
+     "rating": 5
+    },
+    {
+     "name": "Python",
+     "rating": 5
+    },
+    {
+     "name": "Research Methodology",
+     "rating": 5
+    },
+    {
+     "name": "Statistical Analysis",
+     "rating": 5
+    },
+    {
+     "name": "Academic Writing",
+     "rating": 5
+    },
+    {
+     "name": "Grant Writing",
+     "rating": 4
+    },
+    {
+     "name": "TensorFlow/PyTorch",
+     "rating": 5
+    },
+    {
+     "name": "Data Science",
+     "rating": 4
+    },
+    {
+     "name": "Public Speaking",
+     "rating": 4
+    },
+    {
+     "name": "Teaching",
+     "rating": 5
+    }
+   ]
+  },
+  {
+   "kind": "languages",
+   "items": [
+    {
+     "language": "English",
+     "level": "native"
+    },
+    {
+     "language": "German",
+     "level": "b2"
+    },
+    {
+     "language": "Mandarin",
+     "level": "a2"
+    }
+   ]
+  },
+  {
+   "kind": "certifications",
+   "items": [
+    {
+     "name": "Google Professional Machine Learning Engineer",
+     "issuer": "Google Cloud",
+     "year": 2021,
+     "url": "https://cloud.google.com/certification/machine-learning-engineer",
+     "description": "Certification validating expertise in designing, building, and productionizing ML models."
+    }
+   ]
+  },
+  {
+   "kind": "profiles",
+   "items": [
+    {
+     "platform": "Google Scholar",
+     "url": "https://scholar.google.com/citations?user=sarahjohnson"
+    },
+    {
+     "platform": "Academic Website",
+     "url": "https://sarahjohnson.academic.edu"
+    },
+    {
+     "platform": "LinkedIn",
+     "url": "https://linkedin.com/in/sarahjohnsonacademic"
+    },
+    {
+     "platform": "ORCID",
+     "url": "https://orcid.org/0000-0000-0000-0000"
+    }
+   ]
+  },
+  {
+   "kind": "interests",
+   "items": [
+    "AI Ethics",
+    "Open Science",
+    "Science Communication",
+    "Classical Music",
+    "Hiking"
+   ]
+  }
+ ]
+}

@@ -49,10 +49,14 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         waitForEveryDesign(in: app)
         XCTAssertTrue(app.buttons["look.design.modern"].isSelected, "The design in use is chosen")
         XCTAssertFalse(app.buttons["look.design.minimal"].isSelected, "Only one design is chosen")
-        // Four designs take two lines of the grid on an iPhone, so the fonts sit below the sheet's half height (#644).
+        // The four designs take one line of the grid, so the fonts start above the fold of the sheet's first height, with
+        // no scroll: a second line of designs pushed them below it (#644).
+        let fonts = app.buttons["look.fonts.designsOwn"]
+        XCTAssertTrue(fonts.exists && fonts.isHittable, "The fonts' first item is in view at the sheet's first height")
+        keepScreenshot("The picker at the sheet's first height", of: app)
         XCTAssertTrue(reveal("look.fonts.serif", in: app).isSelected, "The fonts in use are chosen")
         XCTAssertTrue(reveal("look.palette.ocean", in: app).isSelected, "The colours in use are chosen")
-        XCTAssertFalse(app.buttons["look.palette.plum"].isSelected, "Only one palette is chosen")
+        XCTAssertFalse(reveal("look.palette.plum", in: app).isSelected, "Only one palette is chosen")
         XCTAssertFalse(element("look.footer.kept", in: app).exists, "Every choice of the CV is one the app offers")
         XCTAssertTrue(staysAtHalfTheHeight(app), "Scrolling to the colours leaves the sheet at half the height")
         keepScreenshot("The picker over the PDF", of: app)

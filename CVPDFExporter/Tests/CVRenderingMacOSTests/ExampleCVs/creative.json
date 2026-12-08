@@ -1,0 +1,209 @@
+{
+ "schemaVersion": 1,
+ "language": "en",
+ "person": {
+  "name": "Maya Chen",
+  "professionalTitle": "Senior UX/UI Designer",
+  "email": "maya.chen@example.com",
+  "phone": "+1 (555) 987-6543",
+  "location": "Brooklyn, NY",
+  "website": "https://mayachen.design"
+ },
+ "sections": [
+  {
+   "kind": "summary",
+   "text": "Creative designer with 7+ years of experience crafting intuitive digital experiences for startups and Fortune 500 companies. Specialized in user-centered design, design systems, and cross-platform experiences. Passionate about accessibility and creating beautiful, functional interfaces that solve real user problems."
+  },
+  {
+   "kind": "experience",
+   "items": [
+    {
+     "role": "Senior UX/UI Designer",
+     "company": "DesignForward Agency",
+     "location": "New York, NY",
+     "period": {
+      "start": {
+       "year": 2021,
+       "month": 4
+      },
+      "end": "present"
+     },
+     "description": "Lead design for fintech platform used by 2M+ customers. • Created comprehensive design system adopted by 15+ product teams • Increased user engagement by 35% through UX optimization and A/B testing • Managed team of 4 designers and established design review process"
+    },
+    {
+     "role": "Product Designer",
+     "company": "EcoTech Solutions",
+     "location": "Brooklyn, NY",
+     "period": {
+      "start": {
+       "year": 2018,
+       "month": 8
+      },
+      "end": "date",
+      "endDate": {
+       "year": 2021,
+       "month": 3
+      }
+     },
+     "description": "Designed sustainable technology platform for environmental monitoring. • Led end-to-end design process from user research to final implementation • Created interactive prototypes that improved stakeholder alignment by 50% • Collaborated with engineering team to ensure design feasibility and quality"
+    },
+    {
+     "role": "Junior Designer",
+     "company": "PixelPerfect Studio",
+     "location": "Chicago, IL",
+     "period": {
+      "start": {
+       "year": 2016,
+       "month": 6
+      },
+      "end": "date",
+      "endDate": {
+       "year": 2018,
+       "month": 7
+      }
+     },
+     "description": "Created visual assets and layouts for marketing campaigns. • Designed brand identities for 20+ clients across various industries • Developed wireframes and prototypes for mobile and web applications • Participated in user testing sessions and incorporated feedback into designs"
+    }
+   ]
+  },
+  {
+   "kind": "education",
+   "items": [
+    {
+     "degree": "M.F.A. in Graphic Design",
+     "school": "Rhode Island School of Design",
+     "period": {
+      "start": {
+       "year": 2016
+      },
+      "end": "unspecified"
+     },
+     "description": "Focus on digital interaction design and motion graphics. Thesis project on inclusive design for accessibility."
+    },
+    {
+     "degree": "B.F.A. in Visual Communication",
+     "school": "School of the Art Institute of Chicago",
+     "period": {
+      "start": {
+       "year": 2014
+      },
+      "end": "unspecified"
+     },
+     "description": "Emphasis on typography and user experience design. Graduated with distinction. Led design team for senior capstone project."
+    }
+   ]
+  },
+  {
+   "kind": "skills",
+   "items": [
+    {
+     "name": "Figma",
+     "rating": 5
+    },
+    {
+     "name": "Adobe Creative Suite",
+     "rating": 5
+    },
+    {
+     "name": "Sketch",
+     "rating": 4
+    },
+    {
+     "name": "Prototyping",
+     "rating": 5
+    },
+    {
+     "name": "User Research",
+     "rating": 4
+    },
+    {
+     "name": "Design Systems",
+     "rating": 5
+    },
+    {
+     "name": "Accessibility",
+     "rating": 4
+    },
+    {
+     "name": "Illustration",
+     "rating": 3
+    },
+    {
+     "name": "Motion Design",
+     "rating": 3
+    },
+    {
+     "name": "Brand Identity",
+     "rating": 5
+    }
+   ]
+  },
+  {
+   "kind": "languages",
+   "items": [
+    {
+     "language": "English",
+     "level": "native"
+    },
+    {
+     "language": "Mandarin",
+     "level": "c1"
+    },
+    {
+     "language": "French",
+     "level": "a2"
+    }
+   ]
+  },
+  {
+   "kind": "certifications",
+   "items": [
+    {
+     "name": "Nielsen Norman Group UX Certification",
+     "issuer": "NN/g",
+     "year": 2022,
+     "url": "https://www.nngroup.com/training/",
+     "description": "Advanced certification in usability and user experience principles."
+    },
+    {
+     "name": "Google UX Design Certificate",
+     "issuer": "Google",
+     "year": 2019,
+     "url": "https://grow.google/certificates/ux-design/",
+     "description": "Comprehensive training in UX design process and methodologies."
+    }
+   ]
+  },
+  {
+   "kind": "profiles",
+   "items": [
+    {
+     "platform": "Portfolio",
+     "url": "https://mayachen.design"
+    },
+    {
+     "platform": "Dribbble",
+     "url": "https://dribbble.com/mayachen"
+    },
+    {
+     "platform": "LinkedIn",
+     "url": "https://linkedin.com/in/mayachen"
+    },
+    {
+     "platform": "Behance",
+     "url": "https://behance.net/mayachen"
+    }
+   ]
+  },
+  {
+   "kind": "interests",
+   "items": [
+    "Typography",
+    "Digital Art",
+    "Photography",
+    "Travel",
+    "Sustainable Design"
+   ]
+  }
+ ]
+}

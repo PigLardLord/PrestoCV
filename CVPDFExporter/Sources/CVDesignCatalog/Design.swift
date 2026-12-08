@@ -280,10 +280,9 @@ public protocol BundledDesignSource: Sendable {
     func bundledPackages() async throws -> [(name: String, data: Data)]
 }
 
-/// CSS that passed validation. Only the validator can create one (internal init), so rendering
-/// cannot receive unvalidated CSS: R8 enforced by the type system.
 /// A design's CSS once the policy accepted it, with the form of entry head it was written for, which the builder emits:
-/// the two never part.
+/// the two never part. Only the validator can create one (internal init), so rendering cannot receive unvalidated CSS:
+/// R8 enforced by the type system.
 public struct ValidatedStylesheet: Sendable, Equatable {
     public let css: String
     public let entryHead: EntryHead
