@@ -12,16 +12,27 @@ extension View {
     }
 
     /// Shows the navigation title large, under the bar, where it is the screen's one title; the bar takes it in its
-    /// small style once the content scrolls. Where the window is wide (an iPad, a Mac window) the system keeps the title
-    /// small in the bar of the detail beside the list: the screen then asks for the small style, so that no large copy
-    /// of the title lies in the accessibility tree over the bar's buttons, out of reach of VoiceOver's touch. The large
-    /// style is iOS only; on macOS the title has one style, so there it changes nothing.
+    /// small style once the content scrolls. The large style is iOS only; on macOS the title has one style, so there it
+    /// changes nothing.
     func largeNavigationTitle() -> some View {
-        modifier(LargeNavigationTitle())
+        #if os(iOS)
+        navigationBarTitleDisplayMode(.large)
+        #else
+        self
+        #endif
+    }
+
+    /// Shows the navigation title large at a compact width, as `largeNavigationTitle()` does, and small at a regular
+    /// one. For the screen in the detail of the split view: where the window is wide (an iPad, a Mac window) the system
+    /// keeps the title small in the bar of the detail beside the list, and a screen that asked for the large style would
+    /// still leave a large copy of the title in the accessibility tree over the bar's buttons, out of reach of
+    /// VoiceOver's touch.
+    func detailNavigationTitle() -> some View {
+        modifier(DetailNavigationTitle())
     }
 }
 
-private struct LargeNavigationTitle: ViewModifier {
+private struct DetailNavigationTitle: ViewModifier {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     func body(content: Content) -> some View {

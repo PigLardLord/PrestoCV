@@ -47,7 +47,7 @@ struct EditorView: View {
     var body: some View {
         content
             .navigationTitle(title)
-            .largeNavigationTitle()
+            .detailNavigationTitle()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.detail.opened")
             .task { await editor.load() }
