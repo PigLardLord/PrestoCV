@@ -5,7 +5,7 @@ import UIKit
 
 /// The pages saved in the document camera become the one PDF the import reads (#167): a page per picture, in the order
 /// they were taken, as wide as an A4 page, each picture scaled down to at most 2200 pixels on its longer side and kept
-/// as a JPEG, so that ten pages stay well under the import's 20 MB.
+/// as a JPEG, so that ten pages stay well under the import's 20 MB; a page is never taller than a PDF holds.
 @MainActor
 @Suite("The PDF of a scan")
 struct CameraScanTests {
@@ -35,6 +35,22 @@ struct CameraScanTests {
         #expect(large.map(\.width) == [1650] && large.map(\.height) == [2200], "\(large)")
         #expect(small.map(\.width) == [800] && small.map(\.height) == [600], "\(small)")
         #expect((large + small).allSatisfy { $0.filter == "DCTDecode" }, "\(large + small)")
+    }
+
+    @Test("A long, thin picture is at least a pixel wide, on a page no taller than a PDF holds", arguments: [
+        (1, 6000, 1), (5, 6000, 2),
+    ])
+    func aLongThinPictureFitsAPage(width: Int, height: Int, storedWidth: Int) async throws {
+        let scan = CameraScan(pictures: Pictures([picture(width, height)]), count: 1)
+
+        let document = try #require(Self.document(try await scan.pdf()))
+        let page = try #require(document.page(at: 1))
+        let stored = Self.pictures(on: page)
+        #expect(stored.map(\.width) == [storedWidth] && stored.map(\.height) == [2200], "\(stored)")
+        let box = page.getBoxRect(.mediaBox)
+        #expect(box.height <= CameraScan.longestPage, "A PDF holds pages up to 14400 points: \(box)")
+        #expect(box.width > 0 && abs(box.width / box.height - CGFloat(storedWidth) / 2200) < 0.0001,
+                "The page keeps the picture's proportions: \(box)")
     }
 
     @Test("A scan cancelled before it is made asks for no picture")
