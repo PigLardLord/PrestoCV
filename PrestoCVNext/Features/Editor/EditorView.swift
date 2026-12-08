@@ -66,14 +66,14 @@ struct EditorView: View {
                 symbol: "doc.questionmark",
                 title: "editor.missing.title",
                 message: "editor.missing.message",
-                actions: [close]
+                actions: editor.opening.actions.map(openingAction)
             )
         case .failed:
             EmptyStateView(
                 symbol: "exclamationmark.triangle",
                 title: "editor.failed.title",
                 message: "editor.failed.message",
-                actions: [tryAgain, close]
+                actions: editor.opening.actions.map(openingAction)
             )
         case .open:
             VStack(spacing: 0) {
@@ -84,13 +84,16 @@ struct EditorView: View {
         }
     }
 
-    private var close: NoticeAction {
-        NoticeAction("editor.action.close", actionIdentifier: "editor.close", perform: discard)
-    }
-
-    private var tryAgain: NoticeAction {
-        NoticeAction("editor.action.retry", actionIdentifier: "editor.retryOpening") {
-            Task { await editor.load() }
+    /// The button of a way on while the CV is not open, in the look of its emphasis: reading again filled.
+    private func openingAction(_ action: OpeningAction) -> NoticeAction {
+        let look = action.emphasis.look
+        return switch action {
+        case .retry:
+            NoticeAction("editor.action.retry", actionIdentifier: "editor.retryOpening", emphasis: look) {
+                Task { await editor.load() }
+            }
+        case .close:
+            NoticeAction("editor.action.close", actionIdentifier: "editor.close", emphasis: look, perform: discard)
         }
     }
 

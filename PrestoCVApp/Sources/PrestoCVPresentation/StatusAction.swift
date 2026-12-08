@@ -11,6 +11,17 @@ public enum StatusAction: Hashable, Sendable {
     case retry
 }
 
+extension StatusAction {
+    /// How the way stands beside the others of its notice: Reload and Discard drop the changes made here; Save as a copy
+    /// and Retry keep them, and each notice offers one of the two as the way to take.
+    public var emphasis: ActionEmphasis {
+        switch self {
+        case .reload, .discard: .destructive
+        case .saveAsCopy, .retry: .preferred
+        }
+    }
+}
+
 extension SaveStatus {
     /// Whether this status keeps the person in the editor: no write can store the text as it is, so leaving would lose
     /// it. Another save conflicts, the CV is gone, the store refuses the text, or a text or the CV is above its limit.

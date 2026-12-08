@@ -26,20 +26,23 @@ struct StatusNotice: View {
         .accessibilityIdentifier("editor.notice")
     }
 
+    /// The button of a way on, in the look of its emphasis: the way that keeps the text filled, a way that drops it red.
     private func noticeAction(_ action: StatusAction) -> NoticeAction {
-        switch action {
+        let look = action.emphasis.look
+        return switch action {
         case .reload:
-            NoticeAction("editor.action.reload", actionIdentifier: "editor.notice.reload") {
+            NoticeAction("editor.action.reload", actionIdentifier: "editor.notice.reload", emphasis: look) {
                 Task { await editor.reload() }
             }
         case .saveAsCopy:
-            NoticeAction("editor.action.saveAsCopy", actionIdentifier: "editor.notice.saveAsCopy") {
+            NoticeAction("editor.action.saveAsCopy", actionIdentifier: "editor.notice.saveAsCopy", emphasis: look) {
                 Task { await editor.saveAsCopy() }
             }
         case .discard:
-            NoticeAction("editor.action.discard", actionIdentifier: "editor.notice.discard", perform: discard)
+            NoticeAction(
+                "editor.action.discard", actionIdentifier: "editor.notice.discard", emphasis: look, perform: discard)
         case .retry:
-            NoticeAction("editor.action.retry", actionIdentifier: "editor.notice.retry") {
+            NoticeAction("editor.action.retry", actionIdentifier: "editor.notice.retry", emphasis: look) {
                 Task { await editor.saveNow() }
             }
         }
