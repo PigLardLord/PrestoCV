@@ -626,7 +626,7 @@ struct ScreenFactoryTests {
         #expect(support.offersMailWithFile)
         #expect(support.file.contains(" error sample.failed attempts=2"))
 
-        await support.writeWithFile()
+        await support.writeWithFile().value
 
         let mail = try #require(support.mail)
         #expect(mail.recipient == "help@example.org")
@@ -655,7 +655,7 @@ struct ScreenFactoryTests {
         #expect(support.offersAddressAndShare)
         #expect(support.addressToCopy() == "help@example.org")
 
-        await support.shareFile()
+        await support.shareFile().value
 
         let share = try #require(support.share)
         #expect(share.fileName == "PrestoCV-support.txt")

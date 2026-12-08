@@ -85,7 +85,7 @@ struct SupportView: View {
         }
         if support.offersMailWithFile {
             Button {
-                Task { await support.writeWithFile() }
+                support.writeWithFile()
             } label: {
                 Text("support.with")
                     .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
@@ -114,7 +114,7 @@ struct SupportView: View {
             }
             .accessibilityIdentifier("support.copyAddress")
             Button {
-                Task { await support.shareFile() }
+                support.shareFile()
             } label: {
                 Label("support.share", systemImage: "square.and.arrow.up")
                     .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)

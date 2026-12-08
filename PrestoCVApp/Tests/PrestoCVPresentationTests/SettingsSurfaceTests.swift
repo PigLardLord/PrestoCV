@@ -25,7 +25,7 @@ func useEveryPublicMember(
     let _: URL? = support.mailWithoutFile
     let _: Bool = support.offersMailWithFile || support.offersAddressAndShare || support.didCopyAddress
     let _: String = support.addressToCopy()
-    await support.writeWithFile()
+    await support.writeWithFile().value
     if let mail = support.mail as SupportMail? {
         let _: String = mail.recipient + mail.subject
         let attachment: SupportAttachment = mail.attachment
@@ -34,7 +34,7 @@ func useEveryPublicMember(
         case .sent, .saved, .cancelled, .handedOver, .failed: mail.end(.cancelled)
         }
     }
-    await support.shareFile()
+    await support.shareFile().value
     if let share = support.share as SupportShare? {
         let _: (URL, String) = (share.url, share.fileName)
         share.end(.cancelled)

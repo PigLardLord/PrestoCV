@@ -53,6 +53,8 @@ public final class SupportViewModel {
     /// Counts the openings and departures of the screen, so that a copy written for one opening is never shown on another
     /// or after the screen is gone; the model outlives the screen, so its own end cannot decide this
     @ObservationIgnored private var sessions = 0
+    /// Whether the screen is open: set when it reads the file, cleared when it is left
+    @ObservationIgnored private var screenIsOpen = false
     @ObservationIgnored private var isClearing = false
     /// True while a copy for a mail or a share is written, so that a second tap writes no second one
     @ObservationIgnored private var isPreparing = false
@@ -97,6 +99,7 @@ public final class SupportViewModel {
     /// overtook shows nothing.
     public func load() async {
         sessions += 1
+        screenIsOpen = true
         reads += 1
         let read = reads
         let made = await reading.file()
@@ -132,26 +135,46 @@ public final class SupportViewModel {
     /// a composer or a share sheet already shown keeps its copy until it ends.
     public func screenDeparted() {
         sessions += 1
+        screenIsOpen = false
     }
+
+    /// The session a mail or a share asked for now belongs to, taken at the tap, before any task runs; nil when the screen
+    /// is not open. The only way a preparation starts, so every one is checked the same way (`isCurrent`).
+    private func ticket() -> Int? { screenIsOpen ? sessions : nil }
+
+    /// Whether the screen the ticket was taken on is the one open now: it was not left, nor left and opened again, since.
+    private func isCurrent(_ ticket: Int?) -> Bool { screenIsOpen && ticket == sessions }
 
     // MARK: - Writing
 
     /// Opens the mail to support with the file attached, as the screen shows it: a copy of it is written for the composer.
     /// Nothing happens before the file shows, on a device that cannot write a mail, or while a mail or a share is open or
     /// being prepared. A copy that cannot be written opens no composer, and the screen says the email could not be prepared.
-    public func writeWithFile() async {
+    @discardableResult
+    public func writeWithFile() -> Task<Void, Never> {
+        let ticket = ticket()
+        return Task { await self.prepareMail(ticket) }
+    }
+
+    private func prepareMail(_ ticket: Int?) async {
         guard offersMailWithFile else { return }
         let text = file
-        guard let copy = await prepareCopy(of: text, failing: .mailFailed) else { return }
+        guard let copy = await prepareCopy(of: text, ticket: ticket, failing: .mailFailed) else { return }
         mail = SupportMail(recipient: supportAddress, subject: subject, text: text, copy: copy, screen: self)
     }
 
     /// Opens the share sheet with a copy of the file as the screen shows it, on a device that cannot write a mail. Nothing
     /// happens while a mail or a share is open or being prepared. A copy that cannot be written opens no share sheet, and
     /// the screen says the file could not be shared.
-    public func shareFile() async {
+    @discardableResult
+    public func shareFile() -> Task<Void, Never> {
+        let ticket = ticket()
+        return Task { await self.prepareShare(ticket) }
+    }
+
+    private func prepareShare(_ ticket: Int?) async {
         guard offersAddressAndShare else { return }
-        guard let copy = await prepareCopy(of: file, failing: .shareFailed) else { return }
+        guard let copy = await prepareCopy(of: file, ticket: ticket, failing: .shareFailed) else { return }
         share = SupportShare(copy: copy, screen: self)
     }
 
@@ -164,15 +187,14 @@ public final class SupportViewModel {
 
     /// Writes the copy of `text` for one mail or one share, once at a time and never while one is open; nil when nothing
     /// is to be shown, after telling `failing` when the copy could not be written.
-    private func prepareCopy(of text: String, failing: SupportNotice.Kind) async -> SupportCopy? {
-        guard !isPreparing, mail == nil, closing == nil, share == nil else { return nil }
+    private func prepareCopy(of text: String, ticket: Int?, failing: SupportNotice.Kind) async -> SupportCopy? {
+        guard isCurrent(ticket), !isPreparing, mail == nil, closing == nil, share == nil else { return nil }
         isPreparing = true
         defer { isPreparing = false }
         notice = nil
-        let session = sessions
         do {
             let copy = SupportCopy(file: try await reading.copy(of: text), reading: reading)
-            guard session == sessions else {
+            guard isCurrent(ticket) else {
                 _ = copy.remove()
                 return nil
             }

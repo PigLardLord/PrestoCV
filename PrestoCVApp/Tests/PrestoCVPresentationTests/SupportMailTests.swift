@@ -52,7 +52,7 @@ struct SupportMailTests {
         let support = SupportViewModel.over(reading)
         await support.load()
 
-        await support.writeWithFile()
+        await support.writeWithFile().value
 
         let mail = try #require(support.mail)
         #expect(mail.recipient == "help@example.org")
@@ -72,7 +72,7 @@ struct SupportMailTests {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading)
         await support.load()
-        await support.writeWithFile()
+        await support.writeWithFile().value
         let mail = try #require(support.mail)
 
         mail.end(result)
@@ -88,14 +88,14 @@ struct SupportMailTests {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading)
         await support.load()
-        await support.writeWithFile()
+        await support.writeWithFile().value
         let mail = try #require(support.mail)
 
         mail.finish(.sent)
 
         #expect(support.mail == nil, "The composer is closing")
         #expect(support.notice == nil && support.focus == nil, "Nothing is told while the screen changes")
-        await support.writeWithFile()
+        await support.writeWithFile().value
         #expect(support.mail == nil && reading.copied.count == 1, "No second composer opens while the first one closes")
 
         mail.end(.cancelled)
@@ -114,7 +114,7 @@ struct SupportMailTests {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading)
         await support.load()
-        await support.writeWithFile()
+        await support.writeWithFile().value
 
         try #require(support.mail).end(result)
 
@@ -122,7 +122,7 @@ struct SupportMailTests {
         #expect(support.announcement == nil, "Read once, by the focus")
 
         reading.failCopy()
-        await support.writeWithFile()
+        await support.writeWithFile().value
         #expect(support.announcement?.kind == .mailFailed, "A notice with no focus move is announced")
     }
 
@@ -132,7 +132,7 @@ struct SupportMailTests {
     func theFocusGoesToTheWritingRow(result: SupportMailResult) async throws {
         let support = SupportViewModel.over(SupportFake([.failedImport]))
         await support.load()
-        await support.writeWithFile()
+        await support.writeWithFile().value
         #expect(support.focus == nil)
 
         try #require(support.mail).end(result)
@@ -145,11 +145,11 @@ struct SupportMailTests {
     func eachEndMovesTheFocusAgain() async throws {
         let support = SupportViewModel.over(SupportFake([.failedImport]))
         await support.load()
-        await support.writeWithFile()
+        await support.writeWithFile().value
         try #require(support.mail).end(.cancelled)
         let first = support.focus
 
-        await support.writeWithFile()
+        await support.writeWithFile().value
         try #require(support.mail).end(.cancelled)
 
         #expect(first?.target == .writing && support.focus?.target == .writing)
@@ -161,7 +161,7 @@ struct SupportMailTests {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading)
         await support.load()
-        await support.writeWithFile()
+        await support.writeWithFile().value
         let mail = try #require(support.mail)
 
         mail.end(.sent)
@@ -180,7 +180,7 @@ struct SupportMailTests {
         let support = SupportViewModel.over(reading)
         await support.load()
 
-        await support.writeWithFile()
+        await support.writeWithFile().value
 
         #expect(support.mail == nil)
         #expect(support.notice?.kind == .mailFailed)
@@ -191,11 +191,11 @@ struct SupportMailTests {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading)
         await support.load()
-        await support.writeWithFile()
+        await support.writeWithFile().value
         try #require(support.mail).end(.failed)
         let first = support.notice
 
-        await support.writeWithFile()
+        await support.writeWithFile().value
         #expect(support.notice == nil, "A new mail takes the last notice away")
         try #require(support.mail).end(.failed)
 
@@ -207,18 +207,18 @@ struct SupportMailTests {
     func oneMailAtATime() async {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading)
-        await support.writeWithFile()
+        await support.writeWithFile().value
         #expect(support.mail == nil, "Not before the file shows")
         await support.load()
 
-        await support.writeWithFile()
-        await support.writeWithFile()
+        await support.writeWithFile().value
+        await support.writeWithFile().value
 
         #expect(reading.copied.count == 1)
 
         let noMail = SupportViewModel.over(SupportFake([.failedImport]), mail: false)
         await noMail.load()
-        await noMail.writeWithFile()
+        await noMail.writeWithFile().value
         #expect(noMail.mail == nil, "Not on a device that cannot write a mail")
     }
 
@@ -227,7 +227,7 @@ struct SupportMailTests {
         let reading = SupportFake([.failedImport])
         var support: SupportViewModel? = SupportViewModel.over(reading)
         await support?.load()
-        await support?.writeWithFile()
+        await support?.writeWithFile().value
         #expect(support?.mail != nil)
 
         support = nil
@@ -242,7 +242,7 @@ struct SupportMailTests {
         await support.load()
         await reading.copying.close()
 
-        let writing = Task { await support.writeWithFile() }
+        let writing = support.writeWithFile()
         while await reading.copying.waiting < 1 { await Task.yield() }
         support.screenDeparted()
         await reading.copying.open()
@@ -260,7 +260,7 @@ struct SupportMailTests {
         await support.load()
         await reading.copying.close()
 
-        let writing = Task { await support.shareFile() }
+        let writing = support.shareFile()
         while await reading.copying.waiting < 1 { await Task.yield() }
         support.screenDeparted()
         await reading.copying.open()
@@ -278,7 +278,7 @@ struct SupportMailTests {
         await support.load()
         await reading.copying.close()
 
-        let writing = Task { await support.writeWithFile() }
+        let writing = support.writeWithFile()
         while await reading.copying.waiting < 1 { await Task.yield() }
         support.screenDeparted()
         await support.load()
@@ -289,12 +289,94 @@ struct SupportMailTests {
         await waitUntil("the old copy to be removed") { reading.removed.count == 1 }
     }
 
+    @Test("A mail or a share asked for, then the screen left before its preparation starts, is never made: no copy, nothing shown")
+    func aTapThenDepartureBeforeThePreparationStarts() async {
+        let readingMail = SupportFake([.failedImport])
+        let withMail = SupportViewModel.over(readingMail)
+        await withMail.load()
+        let readingShare = SupportFake([.failedImport])
+        let withShare = SupportViewModel.over(readingShare, mail: false)
+        await withShare.load()
+
+        let writing = withMail.writeWithFile()
+        let sharing = withShare.shareFile()
+        withMail.screenDeparted()
+        withShare.screenDeparted()
+        await writing.value
+        await sharing.value
+
+        #expect(withMail.mail == nil && withShare.share == nil)
+        #expect(readingMail.copied.isEmpty && readingShare.copied.isEmpty, "No copy of the file is written for a gone screen")
+    }
+
+    @Test("A tap, a departure and a return before the preparation starts do not show the old tap's mail on the new opening")
+    func aTapThenDepartureAndReturnBeforeThePreparationStarts() async {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+
+        let writing = support.writeWithFile()
+        support.screenDeparted()
+        await support.load()
+        await writing.value
+
+        #expect(support.mail == nil)
+        #expect(reading.copied.isEmpty)
+    }
+
+    @Test("Nothing is prepared while the screen is not open, whatever the model still holds")
+    func nothingIsPreparedAfterTheDeparture() async {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        support.screenDeparted()
+
+        await support.writeWithFile().value
+
+        #expect(support.mail == nil && reading.copied.isEmpty)
+    }
+
+    @Test("Two taps in flight make one copy, and a departure drops it")
+    func twoTapsInFlight() async {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        await reading.copying.close()
+
+        let first = support.writeWithFile()
+        let second = support.writeWithFile()
+        while await reading.copying.waiting < 1 { await Task.yield() }
+        support.screenDeparted()
+        await reading.copying.open()
+        await first.value
+        await second.value
+
+        #expect(support.mail == nil)
+        #expect(reading.copied.count == 1)
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
+    }
+
+    @Test("A composer open when the screen is left still ends as it should: its copy goes and its result is told")
+    func anOpenMailEndsAfterTheDeparture() async throws {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        await support.writeWithFile().value
+        let mail = try #require(support.mail)
+
+        support.screenDeparted()
+        mail.end(.sent)
+
+        #expect(support.notice?.kind == .mailSent)
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
+    }
+
     @Test("A mail already open when the screen is left keeps its copy until the composer ends")
     func anOpenMailKeepsItsCopy() async throws {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading)
         await support.load()
-        await support.writeWithFile()
+        await support.writeWithFile().value
         let mail = try #require(support.mail)
 
         support.screenDeparted()
@@ -322,7 +404,7 @@ struct SupportMailTests {
         let support = SupportViewModel.over(reading, mail: false)
         await support.load()
 
-        await support.shareFile()
+        await support.shareFile().value
 
         let share = try #require(support.share)
         #expect(share.fileName == "PrestoCV-support.txt")
@@ -341,14 +423,14 @@ struct SupportMailTests {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading, mail: false)
         await support.load()
-        await support.shareFile()
+        await support.shareFile().value
 
         try #require(support.share).end(.failed)
         #expect(support.notice?.kind == .shareFailed)
 
         reading.failCopy()
         let first = support.notice
-        await support.shareFile()
+        await support.shareFile().value
         #expect(support.share == nil)
         #expect(support.notice?.kind == .shareFailed && support.notice != first)
     }
