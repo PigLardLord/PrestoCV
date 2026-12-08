@@ -17,6 +17,8 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
     /// How far the red channel of a red text stands above its other two: the system's red has about three quarters,
     /// the accent none.
     private static let redLead = 0.35
+    /// The most two samples of one grey differ in a channel, from 0 to 1: a white band above a grey form is 0.05.
+    private static let sameGrey = 0.02
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -34,6 +36,7 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
         assertFilled(copy, named: "Save as a copy", in: app)
         assertLarge(reload, named: "Reload")
         assertLarge(copy, named: "Save as a copy")
+        assertTrailing(copy, named: "Save as a copy", after: reload)
         keep("The notice of a change elsewhere", app.screenshot())
     }
 
@@ -47,7 +50,48 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
         assertFilled(copy, named: "Save as a copy", in: app)
         assertLarge(discard, named: "Discard")
         assertLarge(copy, named: "Save as a copy")
+        assertTrailing(copy, named: "Save as a copy", after: discard)
         keep("The notice of a deletion elsewhere", app.screenshot())
+    }
+
+    /// The notice stands on the form's own grey, not on a white band above it: the margin beside the notice has the
+    /// colour of the margin beside the form's cells.
+    @MainActor
+    func testTheNoticeStandsOnTheBackgroundOfTheForm() throws {
+        let app = try blocked(by: "conflict")
+
+        let notice = app.element("editor.notice")
+        // On an iPad the list stands beside the editor: the margins are those of the editor's column
+        let column = app.element("shell.detail.opened").frame
+        let image = app.screenshot().image
+        let scale = image.scale
+        let picture = Picture(image)
+        func margin(beside frame: CGRect) -> InkColour {
+            picture.background(in: CGRect(
+                x: (column.minX + 1) * scale, y: frame.minY * scale, width: 5 * scale, height: frame.height * scale))
+        }
+        let beside = margin(beside: notice.frame)
+        let below = margin(beside: CGRect(x: 0, y: column.midY, width: 6, height: 40))
+        // A wide window draws the column over a translucent backdrop, a channel or two apart from one row to another
+        let apart = max(abs(beside.red - below.red), abs(beside.green - below.green), abs(beside.blue - below.blue))
+        XCTAssertLessThan(apart, Self.sameGrey,
+                          "The margin beside the notice is the form's grey: \(beside), the form's is \(below)")
+    }
+
+    /// The CV's name stays drawn while a notice stands above the form. The system dropped the large title once the keyboard
+    /// had scrolled the form and gone: the name stayed in the accessibility tree, and the screen showed no name until a pull
+    /// on the form. The name is read as ink in the middle of the bar, where the small title stands.
+    @MainActor
+    func testTheNameIsDrawnWhileTheNoticeShows() throws {
+        let app = try blocked(by: "conflict")
+
+        let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(bar.exists, "The editor has a navigation bar")
+        guard let picture = Picture(of: bar, in: app) else { return }
+        let width = Double(picture.width), height = Double(picture.height)
+        let middle = CGRect(x: width * 0.35, y: height * 0.2, width: width * 0.3, height: height * 0.6)
+        let ink = picture.ink(in: middle)
+        XCTAssertLessThan(ink.brightness, 0.5, "The name is drawn in the bar while the notice shows: the ink there is \(ink)")
     }
 
     // MARK: Checks
@@ -82,6 +126,14 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
         XCTAssertGreaterThanOrEqual(height, LargeButton.tapTarget, "\(name) is at least 44 points tall")
         XCTAssertLessThanOrEqual(height, LargeButton.height.upperBound,
                                  "\(name) is Apple's large button, about 50 points tall: it is \(height)")
+    }
+
+    /// The filled way stands in the same place in every notice: last, to the right of the other when they stand side by
+    /// side, below it when they stack.
+    private func assertTrailing(_ filled: XCUIElement, named name: String, after other: XCUIElement) {
+        let beside = filled.frame.minX >= other.frame.maxX && abs(filled.frame.midY - other.frame.midY) < 1
+        let below = filled.frame.minY >= other.frame.maxY
+        XCTAssertTrue(beside || below, "\(name) comes last: it is at \(filled.frame), the other at \(other.frame)")
     }
 
     // MARK: Launching

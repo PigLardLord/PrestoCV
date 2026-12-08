@@ -1,7 +1,8 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The open CV. Its name shows once, as the screen's large title, which moves into the bar as the form scrolls. The
+/// The open CV. Its name shows once, as the screen's large title, which moves into the bar as the form scrolls, or in the
+/// bar from the start while a notice stands above the form. The
 /// form is one form in the order the PDF shows it. It is stored by itself as the person types, and its first line says
 /// where the text stands. Export shows once the CV is open. While the text cannot be stored as it is, a notice above the
 /// form says what to do and offers the ways out (#402, decision 8). Under it, the draft of an import says what to check
@@ -47,7 +48,9 @@ struct EditorView: View {
     var body: some View {
         content
             .navigationTitle(title)
-            .detailNavigationTitle()
+            // While a notice stands above the form the title stays small: the bar loses a large title that the form's
+            // scrolling by the keyboard collapsed once the notice pushes the form down, and shows it again only after a pull
+            .detailNavigationTitle(large: !editor.saveStatus.blocksLeaving)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.detail.opened")
             .task { await editor.load() }
