@@ -7,8 +7,8 @@ import Foundation
 /// earlier preview printed the whole HTML of the CV and copied it to the pasteboard when the preview was made (#38): the
 /// text of a CV is the person's, and the pasteboard is read by every app that is open. `ReleaseHygieneTests` keeps the
 /// console output out of a Release build; this keeps both out of the feature, `#if DEBUG` or not, and out of the code the
-/// feature shares with the rest of the app (the design system, the packages), apart from the previews of a view and the
-/// one button that copies on a tap.
+/// feature shares with the rest of the app (the design system, the packages), apart from the previews of a view, the
+/// one button that copies on a tap, and the import's look at the kinds of the clipboard's items, never what they hold.
 ///
 /// The checks read the code of the files, not their comments (`SwiftCode`).
 @Suite("Export debug output - the feature neither prints nor copies")
@@ -18,10 +18,21 @@ struct ExportDebugOutputTests {
 
     private static let folder = "PrestoCVNext/Features/Export"
 
-    /// Where the pasteboard is used on purpose, and why: the person asks for the copy with a tap.
-    private static let copyOnTap = [
+    /// Where the pasteboard is used on purpose, and why: the person asks for the copy with a tap, or the import asks
+    /// only whether the clipboard holds something it can paste.
+    private static let onPurpose = [
         "PrestoCVNext/Platform/Pasteboard.swift": "the copy that the Copy button of an import's review asks for, of the text the import could not place",
+        clipboardOffer: "whether the clipboard holds a text or a PDF, so that the import shows Paste only when a paste brings something",
     ]
+
+    /// The file that asks the clipboard what kinds of items it holds
+    private static let clipboardOffer = "PrestoCVNext/Platform/ClipboardOffer.swift"
+
+    /// A read of what the clipboard holds: its text, its items, its data. The system announces such a read as a paste,
+    /// and the text is the person's.
+    private static let contentRead = try! NSRegularExpression(
+        pattern: #"\b(?:pasteboard|general)\s*\.\s*(?:string|strings|items|data|value|url|urls|image|images|color|colors|pasteboardItems|readObjects|propertyList)\b"#
+    )
 
     /// The functions that write to the console or to a standard stream: Swift's, Foundation's and C's
     private static let outputFunctions = "print|debugPrint|dump|NSLog|NSLogv|puts|putchar|printf|vprintf|fputs|fputc|fprintf|vfprintf|perror"
@@ -116,24 +127,47 @@ struct ExportDebugOutputTests {
         #expect(names.contains { $0.hasPrefix("PrestoCVCore/Sources/PrestoCVDomain/") }, "the core package")
     }
 
-    @Test("no code that ships prints or touches the pasteboard, in a Debug build either, apart from previews and a Copy button")
+    @Test("no code that ships prints or touches the pasteboard, in a Debug build either, apart from previews, a Copy button and the kinds Paste asks for")
     func shippedCodeNeitherPrintsNorCopies() throws {
         var found: [String] = []
         for file in try ReleaseHygieneTests.shippedFolders.flatMap({ try Self.swiftFiles(in: $0) }) {
             let name = Self.path(of: file)
             let source = Self.withoutPreviews(try String(contentsOf: file, encoding: .utf8))
-            found += Self.problems(in: source, allowsPasteboard: Self.copyOnTap[name] != nil).map { "\(name):\($0)" }
+            found += Self.problems(in: source, allowsPasteboard: Self.onPurpose[name] != nil).map { "\(name):\($0)" }
         }
 
         #expect(found.isEmpty, "Output meant for a developer, or a copy nobody asked for, in the code that ships: \(found)")
     }
 
-    @Test("the copy on a tap is still there, so that the exception is not left behind", arguments: copyOnTap.keys.sorted())
-    func copyOnTapIsStillThere(path: String) throws {
+    @Test("each use on purpose is still there, so that its exception is not left behind", arguments: onPurpose.keys.sorted())
+    func useOnPurposeIsStillThere(path: String) throws {
         let source = try String(contentsOf: Repository.root.appendingPathComponent(path), encoding: .utf8)
 
         #expect(Self.pasteboard.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)) != nil,
                 "\(path) no longer uses the pasteboard: remove it from the exceptions")
+    }
+
+    @Test("the import asks the clipboard only what kinds of items it holds, never what they hold")
+    func clipboardOfferReadsKindsOnly() throws {
+        let reads = SwiftCode(try Repository.text(Self.clipboardOffer)).lines(matching: Self.contentRead).map { $0 + 1 }
+
+        #expect(reads.isEmpty, "\(Self.clipboardOffer) reads what the clipboard holds, on lines \(reads)")
+    }
+
+    @Test("a read of what the clipboard holds is found, and a question about its kinds is not")
+    func findsAReadOfTheClipboard() {
+        let reads = SwiftCode("""
+        let text = UIPasteboard.general.string
+        let data = pasteboard.data(forPasteboardType: "com.adobe.pdf")
+        let items = pasteboard.items
+        """)
+        let kinds = SwiftCode("""
+        pasteboard.hasStrings || pasteboard.contains(pasteboardTypes: [UTType.pdf.identifier])
+        pasteboard.availableType(from: [.string, .pdf]) != nil
+        """)
+
+        #expect(reads.lines(matching: Self.contentRead) == [0, 1, 2])
+        #expect(kinds.lines(matching: Self.contentRead).isEmpty)
     }
 
     // MARK: - The check itself

@@ -10,8 +10,8 @@ when the two lists differ, or when the reader reads a column this page does not 
 - A column not listed here is never read: its cells are not in the draft, nor in the text not imported.
 - A file without one of its required columns places none of its rows: their cells become text not imported.
 - A cell past the last column of the header becomes text not imported.
-- A row with a value in any column it reads is a position, even with neither an employer nor a role: nothing is lost
-  silently, and the draft's review list flags the job.
+- A row of Positions.csv or Education.csv with a value in any column it reads is a position or a study, even with
+  neither an employer nor a role (or no school): nothing is lost silently, and the draft's review list flags it.
 - The headers are LinkedIn's as a public parser of real exports gives them. No real export's header lines have been
   checked yet; when one differs, this page and `LinkedInColumns` change together.
 
@@ -23,6 +23,19 @@ The bounds of one file (`CSVLimits.standard`): 2,000,000 bytes, 5,000 rows (the 
 characters in a cell, and 10,000 lines of text for all its cells together, each line of a cell counting one. A file over
 a bound is refused, and nothing of it is read. A row counts as a line and a column as a cell of the import's limits
 (`LimitReached`).
+
+## Profile.csv
+
+The first row only: LinkedIn writes one. Every other column of the file is never read, among them Address, Birth Date,
+Zip Code, Twitter Handles, Websites and Instant Messengers.
+
+| Column | Field | What it fills |
+|---|---|---|
+| First Name | `firstName` | The name: the first name, then the last. |
+| Last Name | `lastName` | The name, after the first name. |
+| Headline | `headline` | The professional title. |
+| Summary | `summary` | The summary. |
+| Geo Location | `location` | The person's place. |
 
 ## Positions.csv
 
@@ -39,3 +52,17 @@ One row for each job, in the order of the file.
 
 A date the reader does not know, a year outside 1900 to 2200, or an end before the start gives no period: the date
 cells become text not imported, and the job is marked to check.
+
+## Education.csv
+
+One row for each study, in the order of the file.
+
+| Column | Field | What it fills |
+|---|---|---|
+| School Name | `school` | The school. Required. |
+| Degree Name | `degree` | The degree. |
+| Notes | `details` | The study's details: each line of the cell is one. |
+| Start Date | `start` | The start of the period, in the forms of Positions.csv. |
+| End Date | `end` | The end of the period. Empty: the person still studies. |
+
+Dates read as in Positions.csv. Activities, and every other column, are never read.

@@ -2,10 +2,12 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// The import of a CV the person already has: they paste or type its text in the box and tap Import, or paste or
-/// choose a PDF, and the shell opens the draft in the editor. One scroll at the readable width: the text with its paste
-/// button, the PDF, then Import, which reads the text only. The box keeps its height and a long CV scrolls inside it,
-/// so the buttons stay one swipe away. While the CV is read, a layer over the screen says so and offers Cancel; a
-/// problem shows in an alert, and the text stays.
+/// choose a PDF, and the shell opens the draft in the editor. A form at the readable width under one large title: the
+/// box for the text, with Paste under it while the clipboard holds a text or a PDF, then the row that chooses a PDF,
+/// with the notes on the PDF and on privacy under it. Import, in the bar, reads the text only, and waits for a text it
+/// can read; the bar keeps it in reach with the keyboard up. The box keeps its height and a long CV scrolls inside it.
+/// While the CV is read, a layer over the screen says so and offers Cancel; a problem shows in an alert, and the text
+/// stays.
 struct ImportView: View {
     @Bindable var importer: ImportViewModel
     @FocusState private var focused: Bool
@@ -17,23 +19,33 @@ struct ImportView: View {
     @State private var room: CGFloat = 0
     /// Whether the system's picker of files is open, for a PDF
     @State private var choosingPDF = false
+    /// Whether the clipboard holds a text or a PDF, which Paste would bring
+    @State private var clipboardOffers = false
 
     var body: some View {
-        let importing = importer.status == .importing
-        ScrollView {
-            content
-                .padding(Spacing.large)
-                .readableWidth()
+        Form {
+            // The rows leave while a CV is read, under the layer that covers them: a form hosts each row apart, and a
+            // row under the layer stayed in the accessibility tree whatever hid the form or the row
+            if !reading {
+                textSection
+                pdfSection
+            }
         }
-        .disabled(importing)
-        .accessibilityHidden(importing)
+        .formStyle(.grouped)
+        .readableScrollContent()
         .overlay {
-            if importing {
+            if reading {
                 ImportingOverlay(cancel: { importer.cancel() })
             }
         }
         .navigationTitle(Text("import.title"))
-        .inlineNavigationTitle()
+        .largeNavigationTitle()
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                importButton
+            }
+        }
+        .clipboardOffersImport($clipboardOffers)
         .aboveTheKeyboard(shown: focused) { KeyboardDoneBar("import.done") { focused = false } }
         .background {
             // The keyboard does not shrink the box: it would move the text the person is typing
@@ -49,72 +61,62 @@ struct ImportView: View {
         })
     }
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: Spacing.medium) {
-            VStack(spacing: Spacing.small) {
-                ScreenTitle("import.title")
-                    .accessibilityIdentifier("import.title")
-                WholeWordsText("import.header")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+    /// The text of the CV, and Paste while the clipboard holds something to paste
+    private var textSection: some View {
+        Section {
+            box
+            if clipboardOffers {
+                PasteImportButton { importer.paste($0, pdfs: $1) }
             }
-            .frame(maxWidth: .infinity)
-            VStack(alignment: .leading, spacing: Spacing.small) {
-                FieldLabel("import.text.title")
-                box
-            }
-            PasteImportButton { importer.paste($0, pdfs: $1) }
-            pdfSection
-            PrimaryButton("import.button") {
-                focused = false
-                importer.importText()
-            }
-            .disabled(!importer.canImportText)
-            .accessibilityHint(Text("import.button.hint"))
-            .accessibilityIdentifier("import.button")
-            WholeWordsText("import.privacy")
-                .footerTextStyle()
+        } header: {
+            Text("import.text.title")
+                .accessibilityIdentifier("import.text.title")
         }
     }
 
-    /// The PDF, apart from the text: Import never reads it, so it has its own title and its own button
+    /// The PDF, apart from the text: Import never reads it, so its row starts the import of the PDF chosen at once
     private var pdfSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            Text("import.pdf.title")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("import.pdf.title")
-            WholeWordsText("import.pdf.description")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("import.pdf.description")
+        Section {
             Button {
                 focused = false
                 choosingPDF = true
             } label: {
-                WholeWordsText("import.pdf.button")
-                    .frame(minHeight: TapTarget.minimumHeight)
+                Label("import.pdf.button", systemImage: "doc")
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-            .controlSize(.large)
             .accessibilityHint(Text("import.pdf.button.hint"))
             .accessibilityIdentifier("import.pdf.button")
+        } footer: {
+            VStack(alignment: .leading, spacing: Spacing.medium) {
+                Text("import.pdf.footer")
+                    .accessibilityIdentifier("import.pdf.footer")
+                Text("import.privacy")
+                    .accessibilityIdentifier("import.privacy")
+            }
+            .footerTextStyle()
         }
-        .padding(.vertical, Spacing.small)
+    }
+
+    /// Import, the screen's main action, in the bar as the export sheet's Share is
+    private var importButton: some View {
+        Button {
+            focused = false
+            importer.importText()
+        } label: {
+            Text("import.button")
+        }
+        .buttonStyle(.glassProminent)
+        .tint(.filledControl)
+        .disabled(!importer.canImportText)
+        .accessibilityHint(Text("import.button.hint"))
+        .accessibilityIdentifier("import.button")
     }
 
     private var box: some View {
         TextEditor(text: $importer.text)
             .focused($focused)
+            .scrollContentBackground(.hidden)
             .overlay(alignment: .topLeading) { placeholder }
-            .padding(.horizontal, Spacing.small)
             .frame(height: boxHeight)
-            .overlay {
-                RoundedRectangle(cornerRadius: CornerRadius.control)
-                    .strokeBorder(focused ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), lineWidth: 1)
-            }
             .accessibilityLabel(Text("import.text.title"))
             .accessibilityHint(Text("import.text.hint"))
             .accessibilityIdentifier("import.text")
@@ -141,6 +143,11 @@ struct ImportView: View {
             : horizontalSizeClass == .regular ? ImportBoxHeight.regular : ImportBoxHeight.compact
         let grown = base * growth
         return room > 0 ? min(grown, room * ImportBoxHeight.maximumShare) : grown
+    }
+
+    /// Whether a CV is being read, which the layer over the form says
+    private var reading: Bool {
+        importer.status == .importing
     }
 
     private var problem: ImportProblem? {
