@@ -48,6 +48,14 @@ struct ImportProblemWordsTests {
          "The scan could not be read. Scan again."),
         ("it", "Scansione troppo grande", "Scansiona meno pagine, solo quelle del CV.", "Scansione non letta",
          "Non è stato possibile leggere la scansione. Scansiona di nuovo."),
+        ("de", "Scan zu groß", "Scannen Sie weniger Seiten, nur die Ihres Lebenslaufs.", "Scan nicht gelesen",
+         "Der Scan konnte nicht gelesen werden. Scannen Sie noch einmal."),
+        ("es", "Escaneo demasiado grande", "Escanea menos páginas, solo las de tu CV.", "Escaneo no leído",
+         "No se pudo leer el escaneo. Vuelve a escanear."),
+        ("fr", "Numérisation trop volumineuse", "Numérisez moins de pages, seulement celles de votre CV.",
+         "Numérisation non lue", "La numérisation n’a pas pu être lue. Numérisez de nouveau."),
+        ("pt", "Digitalização grande demais", "Digitalize menos páginas, apenas as do seu CV.",
+         "Digitalização não lida", "Não foi possível ler a digitalização. Digitalize novamente."),
     ])
     func aScanTooLargeOrNotReadHasItsWords(
         language: String, largeTitle: String, largeMessage: String, unreadTitle: String, unreadMessage: String
