@@ -50,7 +50,7 @@ struct TraceOnFailureTests {
             wrapStore: { $0 },
             wrapImport: { $0 },
             autosavePause: .seconds(1),
-            backgroundTime: NoBackgroundTime(),
+            backgroundTime: NoBackgroundTime(), scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
             sharesWithStandIn: false,
             legacyStore: EmptyLegacyStore(),

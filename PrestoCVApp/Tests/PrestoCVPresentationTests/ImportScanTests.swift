@@ -1,0 +1,201 @@
+import Foundation
+import Testing
+@testable import PrestoCVPresentation
+import PrestoCVWorkflowPorts
+
+/// "Scan a CV" (#167): on a device whose camera scans documents, the camera opens once the person allows it, the pages
+/// they save go to the import as a scan, and its problems are told in the scan's own words. Cancel in the camera changes
+/// nothing.
+@MainActor
+@Suite("Import of a camera scan")
+struct ImportScanTests {
+
+    // MARK: The row and the camera
+
+    @Test("a device whose camera cannot scan offers no scan, and a scan asked for opens nothing and asks nothing")
+    func noScanWithoutACamera() async {
+        let world = ImportWorld(scanning: ScanningFake(canScan: false))
+        let model = world.model()
+
+        model.scan()
+        await settle()
+
+        #expect(!model.canScan)
+        #expect(!model.isScanning)
+        #expect(model.status == .idle && model.source == nil)
+        #expect(world.scanning.asks == 0)
+    }
+
+    @Test("a device whose camera scans offers the scan, and the camera opens once the person allows it")
+    func cameraOpensOnceAllowed() async {
+        let world = ImportWorld()
+        let model = world.model()
+        #expect(model.canScan)
+
+        await world.scanning.gate.close()
+        model.scan()
+        await waitUntil("the question about the camera") { await world.scanning.gate.waiting == 1 }
+        #expect(!model.isScanning, "The camera waits for the person's answer")
+        await world.scanning.gate.open()
+
+        await waitUntil("the camera") { model.isScanning }
+        #expect(model.status == .idle)
+        #expect(world.scanning.asks == 1)
+        #expect(world.importer.calls == 0, "Nothing is read before the pages are saved")
+    }
+
+    @Test("a camera the person does not allow opens nothing and says so, and the text stays")
+    func cameraNotAllowed() async {
+        let world = ImportWorld(scanning: ScanningFake(allows: false))
+        let model = world.model()
+        model.text = "typed before"
+
+        model.scan()
+        await waitUntil("the problem") { model.status != .idle }
+
+        #expect(model.status == .failed(.cameraDenied))
+        #expect(model.source == .scan)
+        #expect(!model.isScanning)
+        #expect(model.text == "typed before")
+        model.clearProblem()
+        #expect(model.status == .idle && model.source == nil)
+    }
+
+    @Test("Cancel in the camera changes nothing: no read, no problem, the text as it was")
+    func cancelChangesNothing() async {
+        let world = ImportWorld()
+        let model = world.model()
+        model.text = "typed before"
+        model.scan()
+        await waitUntil("the camera") { model.isScanning }
+
+        model.scanEnded()
+        await settle()
+
+        #expect(!model.isScanning)
+        #expect(model.status == .idle && model.source == nil && model.result == nil)
+        #expect(world.importer.calls == 0)
+        #expect(model.text == "typed before")
+    }
+
+    @Test("a camera that stops says the scan was not saved, and the text stays")
+    func cameraThatStops() async {
+        let world = ImportWorld()
+        let model = world.model()
+        model.text = "typed before"
+        model.scan()
+        await waitUntil("the camera") { model.isScanning }
+
+        model.scanFailed()
+
+        #expect(!model.isScanning)
+        #expect(model.status == .failed(.scanFailed))
+        #expect(model.source == .scan)
+        #expect(world.importer.calls == 0)
+        #expect(model.text == "typed before")
+    }
+
+    // MARK: The pages saved
+
+    @Test("the pages saved go to the scan import with their count, never to the text or PDF one, and give the draft")
+    func pagesGoToTheScanImport() async {
+        let world = ImportWorld()
+        let model = world.model()
+        model.scan()
+        await waitUntil("the camera") { model.isScanning }
+
+        model.importScan(ScannedPagesStub(count: 3))
+        #expect(!model.isScanning, "The camera closes with the pages")
+        await waitUntil("the draft") { model.status == .ready }
+
+        #expect(world.importer.scans.withLock { $0 } == [3])
+        #expect(world.importer.texts.withLock { $0 }.isEmpty && world.importer.pdfs.withLock { $0 }.isEmpty)
+        #expect(model.source == .scan)
+        #expect(model.result?.review.source == .scan)
+    }
+
+    @Test("a scan's import shows the reading layer, and its Cancel ends it with nothing to tell")
+    func scanImportCanBeCancelled() async {
+        let world = ImportWorld()
+        let model = world.model()
+        model.text = "typed before"
+
+        await world.hold(model) { $0.importScan(ScannedPagesStub(count: 1)) }
+        #expect(model.status == .importing && model.source == .scan)
+        model.cancel()
+        await world.importer.gate.open()
+        await settle()
+
+        #expect(model.status == .idle && model.source == nil && model.result == nil)
+        #expect(model.text == "typed before")
+    }
+
+    @Test("each reason a scan gives no CV is told in the scan's words")
+    func scanFailuresHaveTheScanWords() async {
+        let pairs: [(ImportFailure, ImportProblem)] = [
+            (.noText, .scanEmpty), (.empty, .scanEmpty), (.tooManyPages, .scanTooManyPages), (.unclear, .unclear),
+            (.unreadable, .scanFailed), (.tooLarge, .tooLarge),
+        ]
+        for (failure, problem) in pairs {
+            let world = ImportWorld(answers: [.failure(failure)])
+            let model = world.model()
+            model.text = "typed before"
+
+            model.importScan(ScannedPagesStub(count: 1))
+            await waitUntil("the problem of \(failure)") { model.status != .importing }
+
+            #expect(model.status == .failed(problem), "\(failure)")
+            #expect(model.source == .scan)
+            #expect(model.text == "typed before")
+        }
+    }
+
+    // MARK: Nothing starts
+
+    @Test("while an import runs, a scan asked for opens no camera and pages handed over start nothing")
+    func nothingStartsWhileAnImportRuns() async {
+        let world = ImportWorld()
+        let model = world.model()
+        model.text = "Ada Ferro"
+        await world.hold(model) { $0.importText() }
+
+        model.scan()
+        model.importScan(ScannedPagesStub(count: 1))
+        await settle()
+
+        #expect(!model.isScanning)
+        #expect(world.scanning.asks == 0)
+        #expect(world.importer.scans.withLock { $0 }.isEmpty)
+        #expect(model.source == .pasted)
+        await world.importer.gate.open()
+    }
+
+    @Test("once the screen was let go, a scan opens nothing, and an answer or pages that come late start nothing")
+    func nothingStartsOnceLetGo() async {
+        let world = ImportWorld()
+        let model = world.model()
+        await world.scanning.gate.close()
+        model.scan()
+        await waitUntil("the question about the camera") { await world.scanning.gate.waiting == 1 }
+
+        model.discard()
+        await world.scanning.gate.open()
+        await settle()
+        model.scan()
+        model.importScan(ScannedPagesStub(count: 1))
+        model.scanFailed()
+        await settle()
+
+        #expect(!model.isScanning)
+        #expect(world.scanning.asks == 1)
+        #expect(world.importer.calls == 0)
+        #expect(model.status == .idle)
+    }
+
+    @Test("only the camera's problem offers to open Settings")
+    func onlyTheCameraOffersSettings() {
+        for problem in ImportProblem.allCases {
+            #expect(problem.opensSettings == (problem == .cameraDenied), "\(problem)")
+        }
+    }
+}

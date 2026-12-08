@@ -84,7 +84,8 @@ public enum ImportError: Error, Equatable, Sendable {
 // MARK: - The use case
 
 /// Imports a CV someone already has, with rules only, on every device (ADR 0027). A PDF whose pages hold almost no text
-/// is a scan: its pages go to the text recognizer, once they are known to be within the page limit (#167). It logs what it
+/// is a scan: its pages go to the text recognizer, once they are known to be within the page limit (#167). The pages of a
+/// camera scan are counted before they become such a PDF. It logs what it
 /// read and how it failed through the logger it is given, as counts, kinds and times (ADR 0030). A text import also
 /// records each step, with the text, through the tracer it is given, which keeps it only in a test build (ADR 0032).
 public struct ImportCV: Sendable {
@@ -150,6 +151,30 @@ public struct ImportCV: Sendable {
         }
     }
 
+    /// Imports the pages a person scanned with the camera (#167). Their count is checked against the page limit before
+    /// `pdf` encodes them and before any page is recognised (R8); then the PDF they make is read as `importPDF` reads a
+    /// scanned PDF. Pages that cannot be encoded are an unreadable scan. Lets `CancellationError` through; every other
+    /// failure is an `ImportError`.
+    /// - Parameters:
+    ///   - pages: How many pages the person scanned.
+    ///   - pdf: Encodes the pages as one PDF, a page for each; called once, and only for a count within the limit.
+    public func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult {
+        let stopwatch = Stopwatch(started: self.clock)
+        let log = ImportLog(logger: logger, source: .scan)
+        do {
+            guard pages > 0 else { throw ImportError.empty }
+            guard pages <= limits.maximumPages else { throw LimitReached(.pages) }
+            let data = try await Self.encoded(pdf)
+            // An import cancelled while its pages were encoded recognises none of them
+            try Task.checkCancellation()
+            let (reading, read) = try await readPDF(data, log: log)
+            log.finished(reading, pages: read, elapsed: stopwatch.elapsed)
+            return reading.result
+        } catch {
+            throw log.failed(error, elapsed: stopwatch.elapsed)
+        }
+    }
+
     // MARK: Reading
 
     private func readText(_ text: String) throws -> CVReader.Reading {
@@ -191,6 +216,19 @@ public struct ImportCV: Sendable {
             throw CancellationError()
         } catch {
             // A port's failure while the task is cancelled is the cancellation's: the person left, the PDF is not unreadable
+            try Task.checkCancellation()
+            throw ImportError.unreadable
+        }
+    }
+
+    /// The PDF a scan's pages make, or the failure the import throws: a cancellation passes, any other error is an
+    /// unreadable scan.
+    private static func encoded(_ pdf: () async throws -> Data) async throws -> Data {
+        do {
+            return try await pdf()
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
             try Task.checkCancellation()
             throw ImportError.unreadable
         }

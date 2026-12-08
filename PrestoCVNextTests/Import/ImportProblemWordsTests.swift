@@ -3,7 +3,8 @@ import Testing
 @testable import PrestoCV
 
 /// The alert of an import that gave no draft names its problem in its title, one title for each problem the import
-/// gives (#640): "Nothing to Import" said the same for a PDF with a password as for a text too long.
+/// gives (#640): "Nothing to Import" said the same for a PDF with a password as for a text too long. A scan's problems
+/// have words of their own (#167).
 @MainActor
 @Suite("Titles of the import's problems")
 struct ImportProblemWordsTests {
@@ -11,7 +12,7 @@ struct ImportProblemWordsTests {
     @Test("Each problem has a title of its own, and its message under it")
     func eachProblemHasItsOwnTitle() {
         let titles = keys(ImportProblemAlert.title(of:))
-        #expect(titles.count == 7, "Every problem has a title")
+        #expect(titles.count == 12, "Every problem has a title")
         #expect(Set(titles.values).count == titles.count, "No two problems share a title: \(titles.values.sorted())")
         let messages = keys(ImportProblemAlert.message(of:))
         #expect(Set(titles.values).isDisjoint(with: messages.values), "A title is never its message")
@@ -22,6 +23,27 @@ struct ImportProblemWordsTests {
     ])
     func aPasswordIsInTheTitle(language: String, title: String) {
         #expect(Self.text(of: ImportProblemAlert.title(of: .encrypted), in: language) == title)
+    }
+
+    @Test("A camera the person did not allow says so in the title, and where to allow it in the message", arguments: [
+        ("en", "Camera Not Allowed", "Allow PrestoCV to use the camera in Settings."),
+        ("it", "Fotocamera non consentita", "Consenti a PrestoCV di usare la fotocamera in Impostazioni."),
+    ])
+    func aCameraNotAllowedIsInTheTitle(language: String, title: String, message: String) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: .cameraDenied), in: language) == title)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .cameraDenied), in: language) == message)
+    }
+
+    @Test("A scan's problems have the scan's words, apart from a PDF's (#167)")
+    func aScanHasItsOwnWords() {
+        // The test target sees the problems only through the alert, which names their type
+        let pdf = [ImportProblemAlert.message(of: .noText), ImportProblemAlert.message(of: .tooManyPages),
+                   ImportProblemAlert.message(of: .unreadable)]
+        let scan = [ImportProblemAlert.message(of: .scanEmpty), ImportProblemAlert.message(of: .scanTooManyPages),
+                    ImportProblemAlert.message(of: .scanFailed), ImportProblemAlert.message(of: .unclear)]
+
+        #expect(Set(scan.map(\.key)).count == scan.count)
+        #expect(Set(pdf.map(\.key)).isDisjoint(with: Set(scan.map(\.key))))
     }
 
     /// The key of each problem's words, for every problem the import gives.

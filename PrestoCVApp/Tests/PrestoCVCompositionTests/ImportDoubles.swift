@@ -14,6 +14,14 @@ struct NoDetectedLanguage: CVLanguageDetecting {
 struct NoImporter: CVTextImporting {
     func importText(_ text: String) throws -> ImportResult { throw ImportError.unreadable }
     func importPDF(_ data: Data) async throws -> ImportResult { throw ImportError.unreadable }
+    func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult { throw ImportError.unreadable }
+}
+
+/// A device whose camera scans nothing, for the tests that never scan.
+struct NoScanning: DocumentScanning {
+    var canScan: Bool { false }
+
+    func cameraAllowed() async -> Bool { false }
 }
 
 /// A file port for the tests that never import a file.

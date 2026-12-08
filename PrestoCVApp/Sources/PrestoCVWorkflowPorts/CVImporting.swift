@@ -91,10 +91,13 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case fileNotRead
 }
 
-/// Reads the CV a person already has into a new CV, from a text or from the bytes of a PDF. The failure is an
-/// `ImportFailure`; a cancelled task stays a `CancellationError` (R3, R7).
+/// Reads the CV a person already has into a new CV, from a text, from the bytes of a PDF or from the pages of a camera
+/// scan. The failure is an `ImportFailure`; a cancelled task stays a `CancellationError` (R3, R7).
 public protocol CVImporting: Sendable {
     func importCV(fromText text: String) async throws -> ImportOutcome
     /// A PDF is read as a PDF, with the layout of its words, never as a text taken out of it first (ADR 0027).
     func importCV(fromPDF data: Data) async throws -> ImportOutcome
+    /// The pages are counted against the import's page limit before they are encoded, then read as a scanned PDF of them
+    /// (#167). Pages over the limit are `tooManyPages`, pages that cannot be encoded `unreadable`.
+    func importCV(fromScan pages: any ScannedPages) async throws -> ImportOutcome
 }

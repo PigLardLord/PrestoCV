@@ -26,10 +26,11 @@ struct RootView: View {
                 .accessibilityIdentifier("root.loading")
         case .ready(let composition):
             #if DEBUG
-            // A Debug build launched for the UI tests shares through a stand-in they can read, is handed a PDF as if
-            // another app opened it, and puts a text on the clipboard as its own copy
+            // A Debug build launched for the UI tests shares through a stand-in they can read, scans through a stand-in
+            // of the camera, is handed a PDF as if another app opened it, and puts a text on the clipboard as its own copy
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
                 .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
+                .environment(\.cameraStandIn, composition.scanFixture?.pages)
                 .modifier(OpenedFileDelivery(fixture: composition.openedFile, inbox: opened.inbox))
                 .modifier(PasteboardFixtureFill(fixture: composition.pasteboardFixture))
             #else
