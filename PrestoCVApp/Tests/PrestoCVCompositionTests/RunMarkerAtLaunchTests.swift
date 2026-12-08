@@ -129,7 +129,7 @@ struct RunMarkerAtLaunchTests {
         #expect(!exists(paths))
     }
 
-    @Test("a background and a return to the foreground that follow at once leave the run marked, whatever the writes' pace")
+    @Test("a background and a return to the foreground that follow at once leave the run marked")
     func backgroundThenActive() async throws {
         let paths = CompositionTests.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
@@ -168,6 +168,40 @@ struct RunMarkerAtLaunchTests {
         await started(holder)
 
         #expect(exists(paths))
+    }
+
+    @Test("a return to the foreground still queued when the app ends leaves no mark")
+    func endAfterQueuedActive() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let holder = await readyHolder(paths)
+        await started(holder)
+
+        holder.appMovedToBackground()
+        holder.appBecameActive()
+        holder.appEnds()
+        await holder.phasesApplied()
+
+        #expect(!exists(paths))
+    }
+
+    @Test("a launch the system makes in the background never marks the run, and still reads the run before it")
+    func backgroundLaunch() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let first = try await Self.launch(paths, log: RecordingLogger())
+        let settlement = TraceSettlement()
+        settlement.setInForeground(false)
+        let log = RecordingLogger()
+        let compile = CompositionTests.counting(CompositionTests.CompileCounter())
+
+        let second = try CompositionTests.ready(await Composition.make(
+            CompositionTests.inputs(paths, settlement: settlement, log: log, compileRules: compile)
+        ))
+
+        #expect(log.entry("launch.previousEndedUnclean") != nil)
+        #expect(!exists(paths))
+        withExtendedLifetime((first, second)) {}
     }
 
     @Test("the sequencer applies the changes in the order sent, though the first is slow")

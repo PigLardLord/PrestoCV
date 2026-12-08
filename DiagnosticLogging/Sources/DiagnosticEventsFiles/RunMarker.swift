@@ -16,6 +16,8 @@ public final class RunMarker: Sendable {
     private struct State {
         /// False once the app moved to the background, until it comes back.
         var running = true
+        /// True once the process ends: nothing marks the run after that.
+        var ended = false
     }
 
     private let file: URL
@@ -39,12 +41,23 @@ public final class RunMarker: Sendable {
     }
 
     /// Starts a run. Returns whether the run before it ended unexpectedly: the marker was still there. Then marks this run,
-    /// unless the app already moved to the background.
-    public func begin() -> Bool {
+    /// unless the app is not in the foreground (`isActive` false: a launch the system made in the background) or already
+    /// moved to the background. The mark that was there is removed in that case, since the run before it is told.
+    public func begin(isActive: Bool) -> Bool {
         state.withLock { state in
             let previous = FileManager.default.fileExists(atPath: file.path)
-            if state.running { write() }
+            if !isActive { state.running = false }
+            if state.running && !state.ended { write() } else { remove() }
             return previous
+        }
+    }
+
+    /// The process ends: the run ends cleanly, and no later change marks it again.
+    public func end() {
+        state.withLock { state in
+            state.ended = true
+            state.running = false
+            remove()
         }
     }
 
@@ -60,13 +73,14 @@ public final class RunMarker: Sendable {
     /// folder, the mark with it. In the background it does nothing.
     public func restore() {
         state.withLock { state in
-            if state.running { write() }
+            if state.running && !state.ended { write() }
         }
     }
 
     /// The app came back to the foreground: a run that is cut off from here on is told.
     public func resume() {
         state.withLock { state in
+            guard !state.ended else { return }
             state.running = true
             write()
         }

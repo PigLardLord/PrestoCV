@@ -321,7 +321,7 @@ public final class Composition {
         // Last, so that a launch that fails leaves no mark for its retry to read as a crash. The run before this one ended
         // unexpectedly when its mark is still there: a notice, which the support record keeps (ADR 0043).
         let runMarker = RunMarker(file: inputs.paths.runMarker, logger: inputs.log)
-        if await begin(runMarker) { trace.logger.notice(.launch, "launch.previousEndedUnclean") }
+        if await begin(runMarker, isActive: inputs.settlement.isInForeground) { trace.logger.notice(.launch, "launch.previousEndedUnclean") }
         return .ready(Composition(
             inputs: inputs, repository: repository, legacyImport: legacyImport, parts: parts, tips: tips, trace: trace,
             record: record, supportFiles: supportFiles, runMarker: runMarker
@@ -329,8 +329,8 @@ public final class Composition {
     }
 
     /// Starts the mark of this run, which waits for the file system, off the main actor (R19).
-    @concurrent private nonisolated static func begin(_ marker: RunMarker) async -> Bool {
-        marker.begin()
+    @concurrent private nonisolated static func begin(_ marker: RunMarker, isActive: Bool) async -> Bool {
+        marker.begin(isActive: isActive)
     }
 
     /// The app is in the foreground again: a run cut off from here on is told by the next launch. It waits for the file
@@ -348,7 +348,7 @@ public final class Composition {
     /// The process ends. It cannot await anything, so the mark is removed at once: the one call that does file work on its
     /// caller, which is the notification that the app terminates (macOS).
     nonisolated public func appEnds() {
-        runMarker.rest()
+        runMarker.end()
     }
 
     /// Moves the CVs of the released app's store into the new store before any screen reads it, so the first-run decision

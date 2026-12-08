@@ -28,8 +28,8 @@ struct RecordSupportFileTests {
         }
 
         func clear() async throws(EventRecordFailure) {
-            if clearFails { throw .write }
             onClear()
+            if clearFails { throw .write }
         }
     }
 
@@ -70,11 +70,26 @@ struct RecordSupportFileTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("running")
         let marker = RunMarker(file: file, logger: SilentLogger(), protection: NoProtection())
-        _ = marker.begin()
+        _ = marker.begin(isActive: true)
         var record = Record(kept: [])
         record.onClear = { try? FileManager.default.removeItem(at: folder) }
 
         try await Self.support(record, marker: marker).clear()
+
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("A Clear that fails after it removed the folder still marks the run again")
+    func failedClearKeepsTheMark() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clear-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("running")
+        let marker = RunMarker(file: file, logger: SilentLogger(), protection: NoProtection())
+        _ = marker.begin(isActive: true)
+        var record = Record(kept: [], clearFails: true)
+        record.onClear = { try? FileManager.default.removeItem(at: folder) }
+
+        await #expect(throws: EventRecordFailure.write) { try await Self.support(record, marker: marker).clear() }
 
         #expect(FileManager.default.fileExists(atPath: file.path))
     }
@@ -85,7 +100,7 @@ struct RecordSupportFileTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("running")
         let marker = RunMarker(file: file, logger: SilentLogger(), protection: NoProtection())
-        _ = marker.begin()
+        _ = marker.begin(isActive: true)
         marker.rest()
 
         try await Self.support(Record(kept: []), marker: marker).clear()

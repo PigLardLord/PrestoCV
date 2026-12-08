@@ -46,18 +46,21 @@ public final class CompositionHolder {
     /// The app came back to the foreground (the aggregate phase of all its scenes).
     public func appBecameActive() {
         inForeground = true
+        settlement.setInForeground(true)
         sequencer?.send(isActive: true)
     }
 
     /// The app moved to the background: its run ends cleanly, so the system ending it later is no crash.
     public func appMovedToBackground() {
         inForeground = false
+        settlement.setInForeground(false)
         sequencer?.send(isActive: false)
     }
 
     /// The process ends, as macOS says when the app quits.
     public func appEnds() {
         inForeground = false
+        settlement.setInForeground(false)
         guard case .ready(let composition) = phase else { return }
         composition.appEnds()
     }

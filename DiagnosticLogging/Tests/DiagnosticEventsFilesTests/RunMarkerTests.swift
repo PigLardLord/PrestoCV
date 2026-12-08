@@ -43,7 +43,7 @@ struct RunMarkerTests {
     func firstLaunch() {
         defer { try? FileManager.default.removeItem(at: folder) }
 
-        #expect(marker().begin() == false)
+        #expect(marker().begin(isActive: true) == false)
         #expect(exists)
     }
 
@@ -51,19 +51,19 @@ struct RunMarkerTests {
     func cleanEnd() {
         defer { try? FileManager.default.removeItem(at: folder) }
         let first = marker()
-        _ = first.begin()
+        _ = first.begin(isActive: true)
         first.rest()
         #expect(!exists)
 
-        #expect(marker().begin() == false)
+        #expect(marker().begin(isActive: true) == false)
     }
 
     @Test("a launch after a run that never moved to the background finds the marker: the run ended unexpectedly")
     func unexpectedEnd() {
         defer { try? FileManager.default.removeItem(at: folder) }
-        _ = marker().begin()
+        _ = marker().begin(isActive: true)
 
-        #expect(marker().begin() == true)
+        #expect(marker().begin(isActive: true) == true)
         #expect(exists)
     }
 
@@ -71,12 +71,12 @@ struct RunMarkerTests {
     func marksAgainOnResume() {
         defer { try? FileManager.default.removeItem(at: folder) }
         let run = marker()
-        _ = run.begin()
+        _ = run.begin(isActive: true)
         run.rest()
         run.resume()
 
         #expect(exists)
-        #expect(marker().begin() == true)
+        #expect(marker().begin(isActive: true) == true)
     }
 
     @Test("an app that went to the background while it launched is not marked: the system may end it")
@@ -85,7 +85,7 @@ struct RunMarkerTests {
         let run = marker()
         run.rest()
 
-        #expect(run.begin() == false)
+        #expect(run.begin(isActive: true) == false)
         #expect(!exists)
     }
 
@@ -93,16 +93,16 @@ struct RunMarkerTests {
     func killedWhileResting() {
         defer { try? FileManager.default.removeItem(at: folder) }
         let run = marker()
-        _ = run.begin()
+        _ = run.begin(isActive: true)
         run.rest()
 
-        #expect(marker().begin() == false)
+        #expect(marker().begin(isActive: true) == false)
     }
 
     @Test("the folder is kept out of the backup before the marker is written")
     func protectsTheFolder() {
         defer { try? FileManager.default.removeItem(at: folder) }
-        _ = marker().begin()
+        _ = marker().begin(isActive: true)
 
         #expect(protection.protected == [file.deletingLastPathComponent()])
     }
@@ -111,7 +111,7 @@ struct RunMarkerTests {
     func protectionFails() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
 
-        #expect(marker(FolderSpy(failing: true)).begin() == false)
+        #expect(marker(FolderSpy(failing: true)).begin(isActive: true) == false)
 
         #expect(!exists)
         let failed = try #require(log.entry("record.markerFailed"))
@@ -127,7 +127,7 @@ struct RunMarkerTests {
             try? FileManager.default.removeItem(at: folder)
         }
         let run = marker()
-        _ = run.begin()
+        _ = run.begin(isActive: true)
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: support.path)   // the file stays
 
         run.rest()
@@ -143,7 +143,7 @@ struct RunMarkerTests {
     func restore() {
         defer { try? FileManager.default.removeItem(at: folder) }
         let run = marker()
-        _ = run.begin()
+        _ = run.begin(isActive: true)
         try? FileManager.default.removeItem(at: file.deletingLastPathComponent())   // the record was cleared
 
         run.restore()
@@ -154,10 +154,37 @@ struct RunMarkerTests {
         #expect(!exists)
     }
 
+    @Test("a run begun in the background reads the marker of the run before, and marks nothing until it is in the foreground")
+    func beginInTheBackground() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        _ = marker().begin(isActive: true)
+        let run = marker()
+
+        #expect(run.begin(isActive: false) == true)
+        #expect(!exists, "the run before is read, and the mark it left is gone: this run is not in the foreground")
+
+        run.resume()
+        #expect(exists)
+    }
+
+    @Test("a run that ended leaves no mark, whatever change comes after it")
+    func endIsTerminal() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let run = marker()
+        _ = run.begin(isActive: true)
+
+        run.end()
+        run.resume()
+        run.restore()
+
+        #expect(!exists)
+        #expect(marker().begin(isActive: true) == false)
+    }
+
     @Test("the marker holds nothing, and the line names no path")
     func holdsNothing() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        _ = marker().begin()
+        _ = marker().begin(isActive: true)
 
         #expect(try Data(contentsOf: file).isEmpty)
         for entry in log.entries { #expect(!entry.line.contains(folder.path)) }

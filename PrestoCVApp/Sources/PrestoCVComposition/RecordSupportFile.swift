@@ -32,9 +32,10 @@ struct RecordSupportFile: SupportFileReading {
     }
 
     @concurrent func clear() async throws {
+        // The folder of the record held the mark of this run, and a Clear that fails may have removed it too: a crash after
+        // a Clear is still told
+        defer { marker.restore() }
         try await record.clear()
-        // The folder of the record held the mark of this run: a crash after a Clear is still told
-        marker.restore()
     }
 
     @concurrent func copy(of text: String) async throws -> SharedFile {

@@ -16,8 +16,17 @@ public final class TraceSettlement: Sendable {
     private let tips = Mutex<(any TipsListening)?>(nil)
     private let heldRecord = Mutex<(any EventStoring)?>(nil)
     private let traceLogger = Mutex<(any DiagnosticLogger)?>(nil)
+    private let foreground = Mutex(true)
 
     public init() {}
+
+    /// Whether the app is in the foreground, as far as the holder was told: a launch marks its run only when it is
+    /// (`RunMarker`).
+    var isInForeground: Bool { foreground.withLock { $0 } }
+
+    func setInForeground(_ isActive: Bool) {
+        foreground.withLock { $0 = isActive }
+    }
 
     /// The task that ends when the last launch's trace has settled, or none for the first launch
     func previous() -> Task<Void, Never>? {
