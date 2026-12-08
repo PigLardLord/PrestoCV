@@ -657,7 +657,7 @@ enum EntryReader {
     }
 
     /// Whether the CV's own period rule accepts the period (R6).
-    private static func isReadable(_ period: ImportedPeriod) -> Bool {
+    static func isReadable(_ period: ImportedPeriod) -> Bool {
         guard let end = period.end else { return PartialDate(year: period.start.year, month: period.start.month) != nil }
         let start = (year: period.start.year, month: period.start.month)
         do {

@@ -296,7 +296,49 @@
     "DiagnosticLogging",
     "DiagnosticLoggingTestSupport",
     "DiagnosticTrace",
-    "DiagnosticTraceTestSupport"
+    "DiagnosticTraceTestSupport",
+    "BoundedZip",
+    "BoundedZipTestSupport"
+   ],
+   "rules": []
+  },
+  {
+   "name": "BoundedZip",
+   "path": "PrestoCVCore/Sources/BoundedZip",
+   "allowedImports": [
+    "Foundation"
+   ],
+   "rules": [
+    "R1",
+    "R2",
+    "R4",
+    "R7",
+    "R9",
+    "R11",
+    "R13",
+    "R14",
+    "R17",
+    "R18"
+   ]
+  },
+  {
+   "name": "BoundedZipTestSupport",
+   "path": "PrestoCVCore/Sources/BoundedZipTestSupport",
+   "kind": "test",
+   "allowedImports": [
+    "Foundation"
+   ],
+   "rules": []
+  },
+  {
+   "name": "BoundedZipTests",
+   "path": "PrestoCVCore/Tests/BoundedZipTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "BoundedZip",
+    "BoundedZipTestSupport"
    ],
    "rules": []
   },

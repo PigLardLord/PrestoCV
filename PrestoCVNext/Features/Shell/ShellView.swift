@@ -84,7 +84,8 @@ struct ShellView: View {
         .announce(report.state) { LegacyImportReportView.announcement(of: $0) }
     }
 
-    /// The import report while its model presents it. A swipe down closes it as Not now does; it never confirms.
+    /// The import report while its model presents it. A swipe down closes it as Not now does; it never removes the old
+    /// copies.
     private var reportShown: Binding<Bool> {
         Binding(
             get: { report.isPresented },

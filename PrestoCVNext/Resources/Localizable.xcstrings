@@ -8028,6 +8028,47 @@
         }
       }
     },
+    "import.error.empty.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zu importieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to Import"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada que importar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à importer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente da importare"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada para importar"
+          }
+        }
+      }
+    },
     "import.error.encrypted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8065,6 +8106,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este PDF está protegido por senha. Salve-o novamente sem senha e escolha-o aqui."
+          }
+        }
+      }
+    },
+    "import.error.encrypted.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF mit Passwortschutz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password-Protected PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF protegido con contraseña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF protégé par un mot de passe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF protetto da password"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF protegido por senha"
           }
         }
       }
@@ -8110,6 +8192,47 @@
         }
       }
     },
+    "import.error.fileNotRead.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei nicht gelesen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File Not Read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo no leído"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier non lu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File non letto"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivo não lido"
+          }
+        }
+      }
+    },
     "import.error.noText" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8147,6 +8270,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este PDF não tem texto para ler. Pode ser uma digitalização ou uma foto. Cole o texto do seu CV em vez disso."
+          }
+        }
+      }
+    },
+    "import.error.noText.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Text in diesem PDF"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Text in This PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF no tiene texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun texte dans ce PDF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun testo in questo PDF"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF não tem texto"
           }
         }
       }
@@ -8192,47 +8356,6 @@
         }
       }
     },
-    "import.error.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nichts zu importieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing to Import"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nada que importar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien à importer"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niente da importare"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nada para importar"
-          }
-        }
-      }
-    },
     "import.error.tooLarge" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8270,6 +8393,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Isto é mais longo que um CV. Cole apenas o CV ou escolha um PDF menor."
+          }
+        }
+      }
+    },
+    "import.error.tooLarge.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu lang für einen Lebenslauf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too Long for a CV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado largo para un CV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop long pour un CV"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Troppo lungo per un CV"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longo demais para um CV"
           }
         }
       }
@@ -8315,6 +8479,47 @@
         }
       }
     },
+    "import.error.tooManyPages.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Seiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too Many Pages"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiadas páginas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de pages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Troppe pagine"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Páginas demais"
+          }
+        }
+      }
+    },
     "import.error.unreadable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8356,43 +8561,43 @@
         }
       }
     },
-    "import.header" : {
+    "import.error.unreadable.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fügen Sie den Text Ihres Lebenslaufs ein oder wählen Sie ein PDF aus. PrestoCV liest Ihren Lebenslauf und bringt jeden Teil an seinen Platz."
+            "value" : "Nicht lesbar"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paste the text of your CV, or choose a PDF. PrestoCV reads it and puts each part in its place."
+            "value" : "Cannot Be Read"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega el texto de tu CV o elige un PDF. PrestoCV lo lee y pone cada parte en su lugar."
+            "value" : "No se puede leer"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collez le texte de votre CV ou choisissez un PDF. PrestoCV le lit et range chaque partie à sa place."
+            "value" : "Illisible"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incolla il testo del tuo CV o scegli un PDF. PrestoCV lo legge e mette ogni parte al suo posto."
+            "value" : "Impossibile da leggere"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cole o texto do seu CV ou escolha um PDF. O PrestoCV o lê e coloca cada parte no lugar certo."
+            "value" : "Não é possível ler"
           }
         }
       }
@@ -8766,84 +8971,43 @@
         }
       }
     },
-    "import.pdf.description" : {
+    "import.pdf.footer" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein PDF, das Text enthält, etwa eines, das aus einer Textverarbeitung gespeichert wurde. Ein Scan oder ein Foto enthält keinen Text zum Lesen."
+            "value" : "Ein PDF mit Text, kein Scan und kein Foto."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A PDF that contains text, such as one saved from a word processor. A scan or a photo has no text to read."
+            "value" : "A PDF with text, not a scan or a photo."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF que contenga texto, como uno guardado desde un procesador de textos. Un escaneo o una foto no tiene texto que leer."
+            "value" : "Un PDF con texto, no un escaneo ni una foto."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF qui contient du texte, comme un PDF enregistré depuis un traitement de texte. Un scan ou une photo ne contient pas de texte à lire."
+            "value" : "Un PDF avec du texte, pas un scan ni une photo."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF che contiene testo, come uno salvato da un programma di videoscrittura. Una scansione o una foto non contiene testo da leggere."
+            "value" : "Un PDF con testo, non una scansione o una foto."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um PDF que contenha texto, como um salvo em um processador de texto. Uma digitalização ou uma foto não tem texto para ler."
-          }
-        }
-      }
-    },
-    "import.pdf.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oder ein PDF"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or a PDF"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O un PDF"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ou un PDF"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oppure un PDF"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ou um PDF"
+            "value" : "Um PDF com texto, não uma digitalização nem uma foto."
           }
         }
       }
@@ -10652,84 +10816,43 @@
         }
       }
     },
-    "legacyImport.confirm" : {
+    "legacyImport.cancel" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bestätigen"
+            "value" : "Abbrechen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confirm"
+            "value" : "Cancel"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confirmar"
+            "value" : "Cancelar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confirmer"
+            "value" : "Annuler"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conferma"
+            "value" : "Annulla"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confirmar"
-          }
-        }
-      }
-    },
-    "legacyImport.confirm.hint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entfernt die alten Kopien von diesem Gerät."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removes the old copies from this device."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina las copias antiguas de este dispositivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprime les anciennes copies de cet appareil."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuove le vecchie copie da questo dispositivo."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove as cópias antigas deste dispositivo."
+            "value" : "Cancelar"
           }
         }
       }
@@ -11571,37 +11694,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die alten Kopien bleiben auf diesem Gerät, bis Sie bestätigen."
+            "value" : "Die alten Kopien bleiben auf diesem Gerät, bis Sie sie entfernen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The old copies stay on this device until you confirm."
+            "value" : "The old copies stay on this device until you remove them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las copias antiguas se quedan en este dispositivo hasta que confirmes."
+            "value" : "Las copias antiguas se quedan en este dispositivo hasta que las elimines."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les anciennes copies restent sur cet appareil jusqu’à ce que vous confirmiez."
+            "value" : "Les anciennes copies restent sur cet appareil jusqu’à ce que vous les supprimiez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le vecchie copie restano su questo dispositivo finché non confermi."
+            "value" : "Le vecchie copie restano su questo dispositivo finché non le rimuovi."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As cópias antigas ficam neste dispositivo até você confirmar."
+            "value" : "As cópias antigas ficam neste dispositivo até você removê-las."
           }
         }
       }
@@ -11848,6 +11971,170 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não voltar a lembrar"
+          }
+        }
+      }
+    },
+    "legacyImport.remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alte Kopien entfernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the old copies"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar las copias antiguas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les anciennes copies"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi le vecchie copie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover as cópias antigas"
+          }
+        }
+      }
+    },
+    "legacyImport.remove.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt zuerst nach. Ihre Lebensläufe bleiben in der App."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks first. Your CVs stay in the app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide confirmación primero. Tus CV se quedan en la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande d’abord confirmation. Vos CV restent dans l’app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiede prima conferma. I tuoi CV restano nell’app."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pede confirmação antes. Seus CVs ficam no app."
+          }
+        }
+      }
+    },
+    "legacyImport.remove.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Lebensläufe bleiben in der App. Dies kann nicht rückgängig gemacht werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your CVs stay in the app. This cannot be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus CV se quedan en la app. Esta acción no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos CV restent dans l’app. Cette action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi CV restano nell’app. Questa azione non può essere annullata."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus CVs ficam no app. Esta ação não pode ser desfeita."
+          }
+        }
+      }
+    },
+    "legacyImport.remove.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alte Kopien entfernen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the old copies?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar las copias antiguas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les anciennes copies ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovere le vecchie copie?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover as cópias antigas?"
           }
         }
       }
