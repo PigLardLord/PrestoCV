@@ -32,12 +32,13 @@ extension SaveStatus {
         }
     }
 
-    /// The ways on the notice offers, in the order it shows them. A text or a CV above its limit offers none: the person
+    /// The ways on the notice offers, in the order it shows them: the way to take, which is filled, always last, so that
+    /// it stays where the person looks for it. A text or a CV above its limit offers none: the person
     /// shortens the text, and the next change is written as usual.
     public var statusActions: [StatusAction] {
         switch self {
         case .conflict: [.reload, .saveAsCopy]
-        case .deletedElsewhere: [.saveAsCopy, .discard]
+        case .deletedElsewhere: [.discard, .saveAsCopy]
         case .failed: [.retry]
         case .tooLarge, .textTooLong, .tooManyEntries, .saved, .pending, .saving, .notEnoughContent, .unreadable: []
         }

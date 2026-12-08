@@ -35,11 +35,34 @@ struct ActionEmphasisTests {
         #expect(preferred == [.saveAsCopy])
     }
 
-    @Test("An editor that could not read its CV offers Try again as the way to take, then Close, which drops nothing")
+    @Test("The way to take is always the last button of its notice, so that it stays in one place")
+    func theWayToTakeComesLast() {
+        for status in everySaveStatus() {
+            let actions = status.statusActions
+            guard let index = actions.firstIndex(where: { $0.emphasis == .preferred }) else { continue }
+            #expect(index == actions.count - 1, "\(status): \(actions)")
+        }
+        for status in [OpeningStatus.failed, .missing, .opening, .open] {
+            let actions = status.actions
+            guard let index = actions.firstIndex(where: { $0.emphasis == .preferred }) else { continue }
+            #expect(index == actions.count - 1, "\(status): \(actions)")
+        }
+    }
+
+    @Test("A notice of the editor offers its ways in a fixed order, the way to take last", arguments: [
+        (SaveStatus.conflict, [StatusAction.reload, .saveAsCopy]),
+        (.deletedElsewhere, [.discard, .saveAsCopy]),
+        (.failed, [.retry]),
+    ])
+    func statusOrder(_ status: SaveStatus, _ expected: [StatusAction]) {
+        #expect(status.statusActions == expected)
+    }
+
+    @Test("An editor that could not read its CV offers Close, which drops nothing, then Try again as the way to take")
     func failedOpening() {
         let actions = OpeningStatus.failed.actions
-        #expect(actions == [.retry, .close])
-        #expect(actions.map(\.emphasis) == [.preferred, .standard])
+        #expect(actions == [.close, .retry])
+        #expect(actions.map(\.emphasis) == [.standard, .preferred])
     }
 
     @Test("An editor whose CV is gone offers Close alone, and an editor that opens or is open offers nothing",

@@ -7,11 +7,11 @@ public enum OpeningAction: Hashable, Sendable {
 }
 
 extension OpeningStatus {
-    /// The ways on the editor offers while its CV is not open, in the order it shows them: none while it opens or once it
+    /// The ways on the editor offers while its CV is not open, in the order it shows them, the way to take last: none while it opens or once it
     /// is open.
     public var actions: [OpeningAction] {
         switch self {
-        case .failed: [.retry, .close]
+        case .failed: [.close, .retry]
         case .missing: [.close]
         case .opening, .open: []
         }
