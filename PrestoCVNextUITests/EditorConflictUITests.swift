@@ -182,7 +182,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(reload.isHittable, "Reload comes into view inside the notice")
         assertTall(reload, named: "Reload")
         keepScreenshot("The notice in landscape at the largest text size", of: app)
-        scrollUntilHittable(textInput("editor.field.title", in: app), named: "The title field", in: app)
+        app.scrollForm(until: textInput("editor.field.title", in: app), named: "The title field")
 
         reload.tap()
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
@@ -199,7 +199,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         open(backendEngineer, in: app)
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The CV opens stored")
         let title = textInput("editor.field.title", in: app)
-        scrollUntilHittable(title, named: "The title field", in: app)
+        app.scrollForm(until: title, named: "The title field")
         append(typed, to: title)
         XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The notice says what to do")
         let done = app.buttons["keyboard.done"]
@@ -365,27 +365,14 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         return XCTWaiter().wait(for: [gone], timeout: 30) == .completed
     }
 
-    /// Scrolls the form up in steps shorter than the screen until the element can be tapped.
-    @MainActor
-    private func scrollUntilHittable(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
-        scroll(until: element, named: name, in: app, from: 0.6, to: 0.3)
-    }
-
-    /// The same towards the top of the form. The drag starts below the notice, which scrolls by itself and would keep
-    /// the drag.
+    /// Scrolls the form back in steps shorter than the screen until the element shows, to be read, not tapped. Not
+    /// `scrollForm`, whose drag back starts higher, at three tenths of the editor: this one starts at its middle, below
+    /// the notice above the form, which scrolls by itself where the form is short of room and would keep the drag.
     @MainActor
     private func scrollBackUntilHittable(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
-        scroll(until: element, named: name, in: app, from: 0.5, to: 0.8)
-    }
-
-    /// Drags the form from one height to another, as fractions of its frame, until the element can be tapped.
-    @MainActor
-    private func scroll(
-        until element: XCUIElement, named name: String, in app: XCUIApplication, from start: CGFloat, to end: CGFloat
-    ) {
         let form = self.element("shell.detail.opened", in: app)
-        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
-        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end))
+        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
         for _ in 0..<15 where !(element.exists && element.isHittable) {
             // Held at the end, so the form does not glide on
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
