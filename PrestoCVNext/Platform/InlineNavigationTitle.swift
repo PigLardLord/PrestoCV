@@ -21,4 +21,25 @@ extension View {
         self
         #endif
     }
+
+    /// Shows the navigation title large at a compact width, as `largeNavigationTitle()` does, and small at a regular
+    /// one. For the screen in the detail of the split view: where the window is wide (an iPad, a Mac window) the system
+    /// keeps the title small in the bar of the detail beside the list, and a screen that asked for the large style would
+    /// still leave a large copy of the title in the accessibility tree over the bar's buttons, out of reach of
+    /// VoiceOver's touch.
+    func detailNavigationTitle() -> some View {
+        modifier(DetailNavigationTitle())
+    }
+}
+
+private struct DetailNavigationTitle: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.navigationBarTitleDisplayMode(horizontalSizeClass == .compact ? .large : .inline)
+        #else
+        content
+        #endif
+    }
 }

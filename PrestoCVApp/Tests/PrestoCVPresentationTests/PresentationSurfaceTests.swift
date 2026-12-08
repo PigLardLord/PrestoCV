@@ -169,6 +169,8 @@ func useEveryPublicMember(of chrome: EditorChrome) {
     let _: Double = EditorChrome.noticeShareOfHeight
     let _: Bool = chrome.isCompactHeight || chrome.isAccessibilitySize || chrome.isShortOfRoom
     let _: Double? = chrome.noticeHeight(fullHeight: 120, editorHeight: 760)
+    let _: Double = EditorChrome.leastChangeOfRoom
+    let _: Bool = EditorChrome.roomShrank(from: 840, to: 502)
 }
 
 func useEveryPublicMember(of fold: KeyboardBarFold) {
