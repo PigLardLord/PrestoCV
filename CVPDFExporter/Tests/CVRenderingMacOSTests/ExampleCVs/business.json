@@ -2,23 +2,23 @@
  "schemaVersion": 1,
  "language": "en",
  "person": {
-  "name": "James Rodriguez",
+  "name": "Torvald Quenby",
   "professionalTitle": "Director of Operations",
-  "email": "james.rodriguez@example.com",
+  "email": "torvald.quenby@example.com",
   "phone": "+1 (555) 456-7890",
   "location": "Chicago, IL"
  },
  "sections": [
   {
    "kind": "summary",
-   "text": "Results-driven operations executive with 12+ years of experience driving organizational efficiency and growth in Fortune 500 companies. Expert in process optimization, strategic planning, and cross-functional leadership. Proven track record of delivering double-digit improvements in operational metrics and leading teams of 100+ employees."
+   "text": "Results-driven operations executive with 12+ years of experience driving organizational efficiency and growth in multinational companies. Expert in process optimization, strategic planning, and cross-functional leadership. Proven track record of delivering double-digit improvements in operational metrics and leading teams of 100+ employees."
   },
   {
    "kind": "experience",
    "items": [
     {
      "role": "Director of Operations",
-     "company": "Global Manufacturing Corp",
+     "company": "Halvard Manufacturing Corp",
      "location": "Chicago, IL",
      "period": {
       "start": {
@@ -31,7 +31,7 @@
     },
     {
      "role": "Operations Manager",
-     "company": "SupplyChain Solutions Inc",
+     "company": "Brannock Supply Solutions Inc",
      "location": "Dallas, TX",
      "period": {
       "start": {
@@ -48,7 +48,7 @@
     },
     {
      "role": "Business Analyst",
-     "company": "Consulting Partners LLC",
+     "company": "Pelham Advisory Partners LLC",
      "location": "Boston, MA",
      "period": {
       "start": {
@@ -70,18 +70,18 @@
    "items": [
     {
      "degree": "MBA",
-     "school": "Northwestern University - Kellogg School of Management",
+     "school": "Ashgrove University - Pemberton School of Management",
      "period": {
       "start": {
        "year": 2012
       },
       "end": "unspecified"
      },
-     "description": "Specialization in Operations Management and Strategy. Dean's List. Led consulting project for Fortune 500 client."
+     "description": "Specialization in Operations Management and Strategy. Dean's List. Led consulting project for multinational client."
     },
     {
      "degree": "B.S. in Industrial Engineering",
-     "school": "Georgia Institute of Technology",
+     "school": "Thornbury Institute of Technology",
      "period": {
       "start": {
        "year": 2009
@@ -155,16 +155,16 @@
    "items": [
     {
      "name": "Six Sigma Black Belt",
-     "issuer": "American Society for Quality",
+     "issuer": "Society for Quality Practice",
      "year": 2018,
-     "url": "https://asq.org/",
+     "url": "https://quality.example.org/",
      "description": "Advanced certification in process improvement methodologies and statistical analysis."
     },
     {
-     "name": "Project Management Professional (PMP)",
-     "issuer": "Project Management Institute",
+     "name": "Delivery Management Professional (DMP)",
+     "issuer": "Institute for Delivery Practice",
      "year": 2015,
-     "url": "https://www.pmi.org/",
+     "url": "https://delivery.example.org/",
      "description": "Certification validating project management knowledge and experience."
     }
    ]
@@ -173,8 +173,8 @@
    "kind": "profiles",
    "items": [
     {
-     "platform": "LinkedIn",
-     "url": "https://linkedin.com/in/jamesrodriguez"
+     "platform": "Professional Network",
+     "url": "https://network.example.net/in/quenby"
     }
    ]
   },

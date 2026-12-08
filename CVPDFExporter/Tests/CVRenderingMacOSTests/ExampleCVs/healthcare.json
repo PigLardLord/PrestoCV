@@ -2,9 +2,9 @@
  "schemaVersion": 1,
  "language": "en",
  "person": {
-  "name": "Dr. Michael Thompson",
+  "name": "Dr. Ansgar Pellworth",
   "professionalTitle": "Senior Emergency Medicine Physician",
-  "email": "m.thompson@hospital.edu",
+  "email": "a.pellworth@halvorsen.example.org",
   "phone": "+1 (555) 357-9123",
   "location": "Boston, MA"
  },
@@ -18,7 +18,7 @@
    "items": [
     {
      "role": "Attending Physician",
-     "company": "Boston Medical Center",
+     "company": "Halvorsen Medical Centre",
      "location": "Boston, MA",
      "period": {
       "start": {
@@ -31,7 +31,7 @@
     },
     {
      "role": "Emergency Medicine Resident",
-     "company": "Johns Hopkins Hospital",
+     "company": "Wexcombe Memorial Hospital",
      "location": "Baltimore, MD",
      "period": {
       "start": {
@@ -48,7 +48,7 @@
     },
     {
      "role": "Medical Student",
-     "company": "Harvard Medical School",
+     "company": "Larkspur Medical School",
      "location": "Boston, MA",
      "period": {
       "start": {
@@ -61,7 +61,7 @@
        "month": 5
       }
      },
-     "description": "Graduated with honors and Alpha Omega Alpha recognition. • Completed clinical rotations in surgery, internal medicine, and psychiatry • Research assistant in emergency medicine department • Volunteer at community health centers serving underserved populations"
+     "description": "Graduated with honors and Silverbell recognition. • Completed clinical rotations in surgery, internal medicine, and psychiatry • Research assistant in emergency medicine department • Volunteer at community health centers serving underserved populations"
     }
    ]
   },
@@ -70,25 +70,25 @@
    "items": [
     {
      "degree": "M.D.",
-     "school": "Harvard Medical School",
+     "school": "Larkspur Medical School",
      "period": {
       "start": {
        "year": 2015
       },
       "end": "unspecified"
      },
-     "description": "Graduated magna cum laude. Alpha Omega Alpha Honor Society. Research thesis on emergency cardiac care protocols."
+     "description": "Graduated magna cum laude. Silverbell Honor Society. Research thesis on emergency cardiac care protocols."
     },
     {
      "degree": "B.S. in Biology",
-     "school": "Stanford University",
+     "school": "Westmarch University",
      "period": {
       "start": {
        "year": 2011
       },
       "end": "unspecified"
      },
-     "description": "Focus on molecular biology and pre-medical studies. Graduated with distinction. NCAA Division I swim team captain."
+     "description": "Focus on molecular biology and pre-medical studies. Graduated with distinction. varsity swim team captain."
     }
    ]
   },
@@ -154,24 +154,24 @@
    "kind": "certifications",
    "items": [
     {
-     "name": "American Board of Emergency Medicine - Certification",
-     "issuer": "American Board of Emergency Medicine",
+     "name": "Northern Board of Emergency Medicine - Certification",
+     "issuer": "Northern Board of Emergency Medicine",
      "year": 2018,
-     "url": "https://www.abem.org/",
+     "url": "https://board.example.org/",
      "description": "Board certification in Emergency Medicine demonstrating expertise and commitment to continuing education."
     },
     {
      "name": "Advanced Trauma Life Support (ATLS)",
-     "issuer": "American College of Surgeons",
+     "issuer": "College of Trauma Surgeons",
      "year": 2017,
-     "url": "https://www.amtrauma.org/",
+     "url": "https://trauma.example.org/",
      "description": "Advanced certification in trauma care and emergency treatment protocols."
     },
     {
      "name": "Basic Life Support (BLS) Instructor",
-     "issuer": "American Heart Association",
+     "issuer": "Heartward Association",
      "year": 2019,
-     "url": "https://www.heart.org/",
+     "url": "https://heartward.example.org/",
      "description": "Certified instructor for Basic Life Support courses for healthcare professionals."
     }
    ]
@@ -180,12 +180,12 @@
    "kind": "profiles",
    "items": [
     {
-     "platform": "LinkedIn",
-     "url": "https://linkedin.com/in/dr-michael-thompson"
+     "platform": "Professional Network",
+     "url": "https://network.example.net/in/dr-pellworth"
     },
     {
      "platform": "Professional Society",
-     "url": "https://www.acep.org/michael-thompson"
+     "url": "https://society.example.org/pellworth"
     }
    ]
   },

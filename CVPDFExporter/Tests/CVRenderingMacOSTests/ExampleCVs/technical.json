@@ -2,12 +2,12 @@
  "schemaVersion": 1,
  "language": "en",
  "person": {
-  "name": "Alex Morgan",
+  "name": "Corvin Ashdale",
   "professionalTitle": "Senior Software Engineer",
-  "email": "alex.morgan@example.com",
+  "email": "corvin.ashdale@example.com",
   "phone": "+1 (555) 123-4567",
   "location": "San Francisco, CA",
-  "website": "https://alex-morgan.dev"
+  "website": "https://ashdale.example.com"
  },
  "sections": [
   {
@@ -19,7 +19,7 @@
    "items": [
     {
      "role": "Senior Software Engineer",
-     "company": "TechFlow Inc.",
+     "company": "Vantrelle Inc.",
      "location": "San Francisco, CA",
      "period": {
       "start": {
@@ -32,7 +32,7 @@
     },
     {
      "role": "Software Engineer",
-     "company": "DataSphere Solutions",
+     "company": "Dataloom Solutions",
      "location": "Seattle, WA",
      "period": {
       "start": {
@@ -49,7 +49,7 @@
     },
     {
      "role": "Junior Developer",
-     "company": "StartUp Ventures",
+     "company": "Fledgling Ventures",
      "location": "Austin, TX",
      "period": {
       "start": {
@@ -71,7 +71,7 @@
    "items": [
     {
      "degree": "M.S. in Computer Science",
-     "school": "Stanford University",
+     "school": "Westmarch University",
      "period": {
       "start": {
        "year": 2015
@@ -82,7 +82,7 @@
     },
     {
      "degree": "B.S. in Software Engineering",
-     "school": "University of Texas at Austin",
+     "school": "Brennard State University",
      "period": {
       "start": {
        "year": 2013
@@ -155,17 +155,17 @@
    "kind": "certifications",
    "items": [
     {
-     "name": "AWS Certified Solutions Architect",
-     "issuer": "Amazon Web Services",
+     "name": "Cloud Certified Solutions Architect",
+     "issuer": "Stratus Web Services",
      "year": 2021,
-     "url": "https://aws.amazon.com/certification/",
+     "url": "https://cloud.example.com/certification/",
      "description": "Validates ability to design and deploy scalable, highly available, and fault-tolerant systems on AWS."
     },
     {
-     "name": "Certified Kubernetes Administrator",
-     "issuer": "Cloud Native Computing Foundation",
+     "name": "Certified Container Cluster Administrator",
+     "issuer": "Open Cluster Foundation",
      "year": 2020,
-     "url": "https://www.cncf.io/certification/cka/",
+     "url": "https://clusters.example.org/certification/",
      "description": "Demonstrates skills in configuring, deploying, and managing Kubernetes clusters."
     }
    ]
@@ -174,16 +174,16 @@
    "kind": "profiles",
    "items": [
     {
-     "platform": "GitHub",
-     "url": "https://github.com/alexmorgan"
+     "platform": "Code Repository",
+     "url": "https://code.example.net/ashdale"
     },
     {
-     "platform": "LinkedIn",
-     "url": "https://linkedin.com/in/alexmorgan"
+     "platform": "Professional Network",
+     "url": "https://network.example.net/in/ashdale"
     },
     {
      "platform": "Portfolio",
-     "url": "https://alex-morgan.dev"
+     "url": "https://ashdale.example.com"
     }
    ]
   },

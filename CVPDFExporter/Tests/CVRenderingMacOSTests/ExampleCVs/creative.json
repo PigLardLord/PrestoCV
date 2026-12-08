@@ -2,24 +2,24 @@
  "schemaVersion": 1,
  "language": "en",
  "person": {
-  "name": "Maya Chen",
+  "name": "Maelis Thornquist",
   "professionalTitle": "Senior UX/UI Designer",
-  "email": "maya.chen@example.com",
+  "email": "maelis.thornquist@example.com",
   "phone": "+1 (555) 987-6543",
   "location": "Brooklyn, NY",
-  "website": "https://mayachen.design"
+  "website": "https://thornquist.example.com"
  },
  "sections": [
   {
    "kind": "summary",
-   "text": "Creative designer with 7+ years of experience crafting intuitive digital experiences for startups and Fortune 500 companies. Specialized in user-centered design, design systems, and cross-platform experiences. Passionate about accessibility and creating beautiful, functional interfaces that solve real user problems."
+   "text": "Creative designer with 7+ years of experience crafting intuitive digital experiences for startups and multinational companies. Specialized in user-centered design, design systems, and cross-platform experiences. Passionate about accessibility and creating beautiful, functional interfaces that solve real user problems."
   },
   {
    "kind": "experience",
    "items": [
     {
      "role": "Senior UX/UI Designer",
-     "company": "DesignForward Agency",
+     "company": "Foldwright Agency",
      "location": "New York, NY",
      "period": {
       "start": {
@@ -32,7 +32,7 @@
     },
     {
      "role": "Product Designer",
-     "company": "EcoTech Solutions",
+     "company": "Verdane Solutions",
      "location": "Brooklyn, NY",
      "period": {
       "start": {
@@ -49,7 +49,7 @@
     },
     {
      "role": "Junior Designer",
-     "company": "PixelPerfect Studio",
+     "company": "Pixelhaven Studio",
      "location": "Chicago, IL",
      "period": {
       "start": {
@@ -71,7 +71,7 @@
    "items": [
     {
      "degree": "M.F.A. in Graphic Design",
-     "school": "Rhode Island School of Design",
+     "school": "Marlowe Island School of Design",
      "period": {
       "start": {
        "year": 2016
@@ -82,7 +82,7 @@
     },
     {
      "degree": "B.F.A. in Visual Communication",
-     "school": "School of the Art Institute of Chicago",
+     "school": "Calloway College of Visual Arts",
      "period": {
       "start": {
        "year": 2014
@@ -159,17 +159,17 @@
    "kind": "certifications",
    "items": [
     {
-     "name": "Nielsen Norman Group UX Certification",
-     "issuer": "NN/g",
+     "name": "Usability Practice UX Certification",
+     "issuer": "UPG",
      "year": 2022,
-     "url": "https://www.nngroup.com/training/",
+     "url": "https://training.example.org/",
      "description": "Advanced certification in usability and user experience principles."
     },
     {
-     "name": "Google UX Design Certificate",
-     "issuer": "Google",
+     "name": "Brightwater UX Design Certificate",
+     "issuer": "Brightwater",
      "year": 2019,
-     "url": "https://grow.google/certificates/ux-design/",
+     "url": "https://certs.example.com/ux-design/",
      "description": "Comprehensive training in UX design process and methodologies."
     }
    ]
@@ -179,19 +179,19 @@
    "items": [
     {
      "platform": "Portfolio",
-     "url": "https://mayachen.design"
+     "url": "https://thornquist.example.com"
     },
     {
-     "platform": "Dribbble",
-     "url": "https://dribbble.com/mayachen"
+     "platform": "Design Gallery",
+     "url": "https://gallery.example.net/thornquist"
     },
     {
-     "platform": "LinkedIn",
-     "url": "https://linkedin.com/in/mayachen"
+     "platform": "Professional Network",
+     "url": "https://network.example.net/in/thornquist"
     },
     {
-     "platform": "Behance",
-     "url": "https://behance.net/mayachen"
+     "platform": "Showcase",
+     "url": "https://showcase.example.net/thornquist"
     }
    ]
   },

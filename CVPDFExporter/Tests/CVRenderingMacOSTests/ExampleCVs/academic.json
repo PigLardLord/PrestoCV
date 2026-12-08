@@ -2,12 +2,12 @@
  "schemaVersion": 1,
  "language": "en",
  "person": {
-  "name": "Dr. Sarah Johnson",
+  "name": "Dr. Ilvane Marrowby",
   "professionalTitle": "Associate Professor of Computer Science",
-  "email": "s.johnson@university.edu",
+  "email": "i.marrowby@larkspur.example.org",
   "phone": "+1 (555) 246-8101",
   "location": "Cambridge, MA",
-  "website": "https://sarahjohnson.academic.edu"
+  "website": "https://marrowby.example.org"
  },
  "sections": [
   {
@@ -19,7 +19,7 @@
    "items": [
     {
      "role": "Associate Professor",
-     "company": "MIT Computer Science Department",
+     "company": "Larkspur Computer Science Department",
      "location": "Cambridge, MA",
      "period": {
       "start": {
@@ -32,8 +32,8 @@
     },
     {
      "role": "Assistant Professor",
-     "company": "Stanford University",
-     "location": "Stanford, CA",
+     "company": "Westmarch University",
+     "location": "Palo Alto, CA",
      "period": {
       "start": {
        "year": 2015,
@@ -49,7 +49,7 @@
     },
     {
      "role": "Postdoctoral Researcher",
-     "company": "Google Research",
+     "company": "Quillfeather Research",
      "location": "Mountain View, CA",
      "period": {
       "start": {
@@ -62,7 +62,7 @@
        "month": 8
       }
      },
-     "description": "Advanced research in natural language processing and large language models. • Co-authored 12 papers during postdoc tenure • Developed novel algorithms for text summarization deployed in Google products • Collaborated with industry researchers on practical AI applications"
+     "description": "Advanced research in natural language processing and large language models. • Co-authored 12 papers during postdoc tenure • Developed novel algorithms for text summarization deployed in Quillfeather products • Collaborated with industry researchers on practical AI applications"
     }
    ]
   },
@@ -71,18 +71,18 @@
    "items": [
     {
      "degree": "Ph.D. in Computer Science",
-     "school": "Carnegie Mellon University",
+     "school": "Ostrander Polytechnic University",
      "period": {
       "start": {
        "year": 2013
       },
       "end": "unspecified"
      },
-     "description": "Dissertation: 'Scalable Algorithms for Multi-modal Machine Learning'. Advisor: Dr. Andrew Moore. Outstanding Dissertation Award."
+     "description": "Dissertation: 'Scalable Algorithms for Multi-modal Machine Learning'. Advisor: Dr. Odalys Venn. Outstanding Dissertation Award."
     },
     {
      "degree": "M.S. in Artificial Intelligence",
-     "school": "University of Edinburgh",
+     "school": "University of Harrowmere",
      "period": {
       "start": {
        "year": 2009
@@ -93,7 +93,7 @@
     },
     {
      "degree": "B.S. in Computer Science",
-     "school": "University of California, Berkeley",
+     "school": "University of Northern Pellham",
      "period": {
       "start": {
        "year": 2007
@@ -170,10 +170,10 @@
    "kind": "certifications",
    "items": [
     {
-     "name": "Google Professional Machine Learning Engineer",
-     "issuer": "Google Cloud",
+     "name": "Brightwater Professional Machine Learning Engineer",
+     "issuer": "Brightwater Cloud",
      "year": 2021,
-     "url": "https://cloud.google.com/certification/machine-learning-engineer",
+     "url": "https://certs.example.com/machine-learning-engineer",
      "description": "Certification validating expertise in designing, building, and productionizing ML models."
     }
    ]
@@ -182,20 +182,20 @@
    "kind": "profiles",
    "items": [
     {
-     "platform": "Google Scholar",
-     "url": "https://scholar.google.com/citations?user=sarahjohnson"
+     "platform": "Publications",
+     "url": "https://publications.example.org/marrowby"
     },
     {
      "platform": "Academic Website",
-     "url": "https://sarahjohnson.academic.edu"
+     "url": "https://marrowby.example.org"
     },
     {
-     "platform": "LinkedIn",
-     "url": "https://linkedin.com/in/sarahjohnsonacademic"
+     "platform": "Professional Network",
+     "url": "https://network.example.net/in/marrowby"
     },
     {
-     "platform": "ORCID",
-     "url": "https://orcid.org/0000-0000-0000-0000"
+     "platform": "Researcher ID",
+     "url": "https://ids.example.org/0000-0000-0000-0000"
     }
    ]
   },
