@@ -53,6 +53,20 @@ struct SourceDocumentTests {
         #expect(texts(document) == ["Entwicklung von Apps", "Projektleitung", "E-Mail-Marketing"])
     }
 
+    /// A narrow column, as LinkedIn's sidebar, breaks a long web address after a hyphen of its own: the hyphen stays.
+    @Test("A web address broken at a hyphen at the end of a line is joined with its hyphen")
+    func addressBrokenAtAHyphen() {
+        let (document, _) = build("www.linkedin.com/in/emily-carter-\nexample (LinkedIn)\nhttps://example.org/jobs/ada-\nlovelace")
+        #expect(texts(document) == ["www.linkedin.com/in/emily-carter-example (LinkedIn)", "https://example.org/jobs/ada-lovelace"])
+        #expect(texts(build("linkedin.com/in/ada-\nlovelace").0) == ["linkedin.com/in/ada-lovelace"])
+    }
+
+    /// A slash alone makes no address: a word broken after it loses its hyphen as any word does.
+    @Test("A word with a slash broken at a hyphen is joined without the hyphen")
+    func slashWordBrokenAtAHyphen() {
+        #expect(texts(build("Marketing/Kommuni-\nkation").0) == ["Marketing/Kommunikation"])
+    }
+
     @Test("A wrapped line of a list item or of prose goes on in the same block")
     func wrappedLines() {
         let (document, _) = build("- Led the migration of the app to SwiftUI and\nshipped it to 2 million people\nSkills\nswift")

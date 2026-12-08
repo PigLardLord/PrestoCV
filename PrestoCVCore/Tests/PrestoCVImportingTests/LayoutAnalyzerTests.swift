@@ -53,6 +53,27 @@ struct LayoutAnalyzerTests {
         #expect(try texts([sketch.page]) == ["Senior iOS Developer\tMilan, Italy"])
     }
 
+    /// As Vision read a Europass row (#167): the label and its value are two lines to it, 15.7 points apart, and each
+    /// line's height, the only size a scan has, is unsure by a third. One and a half of the larger size would join them.
+    @Test("Two lines a text recognizer read side by side are two cells, though their sizes are unsure")
+    func recognizedCells() throws {
+        func word(_ text: String, _ x: Double, _ width: Double, size: Double, line: Int) -> ExtractedWord {
+            ExtractedWord(text: text, frame: Rect(x: x, y: 416, width: width, height: size), fontSize: size, isBold: false,
+                          confidence: 0.7, recognizedLine: line)
+        }
+        func row(label: Int, value: Int) -> ExtractedPage {
+            ExtractedPage(width: 595, height: 842, words: [
+                word("Date", 140, 22.3, size: 10.53, line: label), word("(da", 163.7, 17.1, size: 10.53, line: label),
+                word("-", 182.1, 6.6, size: 10.53, line: label), word("a)", 190, 11.8, size: 10.53, line: label),
+                word("2013", 217.5, 24.8, size: 14.89, line: value), word("-", 243.9, 5.4, size: 14.89, line: value),
+                word("2016", 250.9, 26.5, size: 14.89, line: value),
+            ])
+        }
+        #expect(try texts([row(label: 3, value: 4)]) == ["Date (da - a)\t2013 - 2016"])
+        // Read as one line, the gap is a gap inside a line, as in a PDF's text
+        #expect(try texts([row(label: 3, value: 3)]) == ["Date (da - a) 2013 - 2016"])
+    }
+
     @Test("A sidebar is read after the main column, the column with the name first")
     func sidebar() throws {
         var sketch = PageSketch()

@@ -293,7 +293,7 @@ if let only = config.compositionOnly {
 let frameworks: Set<String> = [
     "Glibc", "Darwin", "Android", "Dispatch", "Foundation", "Observation", "WebKit", "UIKit", "AppKit",
     "FoundationModels", "Testing", "SwiftUI", "PDFKit", "QuickLook", "UniformTypeIdentifiers", "Synchronization",
-    "CoreGraphics", "CoreText", "StoreKit", "NaturalLanguage",
+    "CoreGraphics", "CoreText", "StoreKit", "NaturalLanguage", "Vision",
 ]
 if let modulesPath = value(after: "--modules") {
     var documented: [String: Set<String>?] = [:]
