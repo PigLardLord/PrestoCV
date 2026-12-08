@@ -1,4 +1,3 @@
-import DiagnosticEvents
 import DiagnosticLogging
 import Foundation
 import Synchronization
@@ -57,6 +56,14 @@ public final class RunMarker: Sendable {
         }
     }
 
+    /// Writes the mark again if the run is in the foreground and it is gone: Clear on the support screen removes the whole
+    /// folder, the mark with it. In the background it does nothing.
+    public func restore() {
+        state.withLock { state in
+            if state.running { write() }
+        }
+    }
+
     /// The app came back to the foreground: a run that is cut off from here on is told.
     public func resume() {
         state.withLock { state in
@@ -72,7 +79,7 @@ public final class RunMarker: Sendable {
             try protection.protect(folder)
             try Data().write(to: file, options: .atomic)
         } catch {
-            logger.error(.record, "record.markerFailed", .error(EventRecordFailure.write))
+            logger.error(.record, "record.markerFailed", .error(RunMarkerFailure.write))
         }
     }
 
@@ -81,7 +88,20 @@ public final class RunMarker: Sendable {
         do {
             try FileManager.default.removeItem(at: file)
         } catch {
-            logger.error(.record, "record.markerFailed", .error(EventRecordFailure.write))
+            logger.error(.record, "record.markerFailed", .error(RunMarkerFailure.remove))
+        }
+    }
+}
+
+/// Why the mark could not be kept, as a word chosen in code. A mark that stays after a failed removal is tried again at the
+/// next move to the background.
+enum RunMarkerFailure: LoggableError {
+    case write, remove
+
+    var logCode: StaticString {
+        switch self {
+        case .write: "write"
+        case .remove: "remove"
         }
     }
 }

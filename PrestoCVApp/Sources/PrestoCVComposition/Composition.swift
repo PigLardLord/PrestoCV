@@ -205,7 +205,7 @@ public final class Composition {
         sharesWithStandIn = inputs.sharesWithStandIn
         settings = SettingsFactory(
             facts: inputs.settings, trace: trace.access, tips: tips,
-            support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock, copies: supportFiles),
+            support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock, copies: supportFiles, marker: runMarker),
             mail: inputs.mail
         )
         let importer = ImportCV(

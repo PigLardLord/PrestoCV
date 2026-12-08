@@ -2,6 +2,7 @@ import DiagnosticLogging
 import DiagnosticLoggingTestSupport
 import Foundation
 import Observation
+import Synchronization
 import Testing
 @testable import PrestoCVComposition
 
@@ -102,19 +103,100 @@ struct RunMarkerAtLaunchTests {
         withExtendedLifetime(retry) {}
     }
 
-    @Test("the holder tells a composition that becomes ready in the background to rest")
-    func holderInTheBackground() async throws {
-        let paths = CompositionTests.paths()
-        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+    /// A holder over a launch that is ready, the composition's marker and the folder to clean.
+    private func readyHolder(_ paths: AppPaths) async -> CompositionHolder {
         let state = await Composition.make(CompositionTests.inputs(
             paths, compileRules: CompositionTests.counting(CompositionTests.CompileCounter())
         ))
-        let holder = CompositionHolder(launch: { _ in state })
-        holder.appMovedToBackground()
+        return CompositionHolder(launch: { _ in state })
+    }
 
+    private func started(_ holder: CompositionHolder) async {
         holder.start()
         for await launching in Observations({ if case .launching = holder.phase { true } else { false } }) where !launching { break }
+        await holder.phasesApplied()
+    }
+
+    @Test("an app that launched in the background, and was told so before it was ready, rests once ready")
+    func holderInTheBackground() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let holder = await readyHolder(paths)
+        holder.appMovedToBackground()
+
+        await started(holder)
 
         #expect(!exists(paths))
+    }
+
+    @Test("a background and a return to the foreground that follow at once leave the run marked, whatever the writes' pace")
+    func backgroundThenActive() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let holder = await readyHolder(paths)
+        await started(holder)
+
+        holder.appMovedToBackground()
+        holder.appBecameActive()
+        await holder.phasesApplied()
+
+        #expect(exists(paths))
+    }
+
+    @Test("a return to the foreground and a background that follow at once leave no mark")
+    func activeThenBackground() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let holder = await readyHolder(paths)
+        await started(holder)
+
+        holder.appBecameActive()
+        holder.appMovedToBackground()
+        await holder.phasesApplied()
+
+        #expect(!exists(paths))
+    }
+
+    @Test("a return to the foreground told while the launch finishes marks the run, as a change after it does")
+    func activeDuringLaunch() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let holder = await readyHolder(paths)
+        holder.appMovedToBackground()
+        holder.appBecameActive()
+
+        await started(holder)
+
+        #expect(exists(paths))
+    }
+
+    @Test("the sequencer applies the changes in the order sent, though the first is slow")
+    func sequencerOrder() async {
+        let applied = Mutex<[Bool]>([])
+        let sequencer = PhaseSequencer { isActive in
+            if !isActive { try? await Task.sleep(for: .milliseconds(100)) }   // the first change takes longer than the next
+            applied.withLock { $0.append(isActive) }
+        }
+
+        sequencer.send(isActive: false)
+        sequencer.send(isActive: true)
+        await sequencer.settled()
+
+        #expect(applied.withLock { $0 } == [false, true])
+    }
+
+    @Test("the sequencer applies one change at a time")
+    func sequencerOneAtATime() async {
+        let running = Mutex(0), overlapped = Mutex(false)
+        let sequencer = PhaseSequencer { _ in
+            if running.withLock({ $0 += 1; return $0 }) > 1 { overlapped.withLock { $0 = true } }
+            await Task.yield()
+            running.withLock { $0 -= 1 }
+        }
+
+        for index in 0..<20 { sequencer.send(isActive: index.isMultiple(of: 2)) }
+        await sequencer.settled()
+
+        #expect(!overlapped.withLock { $0 })
     }
 }

@@ -116,10 +116,10 @@ struct RunMarkerTests {
         #expect(!exists)
         let failed = try #require(log.entry("record.markerFailed"))
         #expect(failed.level == .error)
-        #expect(failed.fields == [.error(EventRecordFailure.write)])
+        #expect(failed.line == "record.markerFailed error=RunMarkerFailure.write")
     }
 
-    @Test("a marker that cannot be removed is logged by its code", .enabled(if: NSUserName() != "root"))
+    @Test("a marker that cannot be removed is logged under its own code, and the next rest removes it", .enabled(if: NSUserName() != "root"))
     func removalFails() throws {
         let support = file.deletingLastPathComponent()
         defer {
@@ -132,8 +132,26 @@ struct RunMarkerTests {
 
         run.rest()
 
-        #expect(log.entry("record.markerFailed")?.fields == [.error(EventRecordFailure.write)])
+        #expect(log.entry("record.markerFailed")?.line == "record.markerFailed error=RunMarkerFailure.remove")
         #expect(exists)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: support.path)
+        run.rest()
+        #expect(!exists)
+    }
+
+    @Test("restoring writes the marker again while the run is in the foreground, and never in the background")
+    func restore() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let run = marker()
+        _ = run.begin()
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())   // the record was cleared
+
+        run.restore()
+        #expect(exists)
+
+        run.rest()
+        run.restore()
+        #expect(!exists)
     }
 
     @Test("the marker holds nothing, and the line names no path")

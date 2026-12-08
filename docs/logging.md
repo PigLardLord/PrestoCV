@@ -119,14 +119,14 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 |---|---|---|---|
 | `launch.previousEndedUnclean` | notice | none | The run before this launch was cut off while the app was in the foreground: its mark was still in the support folder. The app removes the mark when it moves to the background or quits, and makes it again when it comes back, so an app the system ends in the background, after it moved there, is no crash. A crash, a hang the system ended and a kill all read the same here; the line says that it happened, not why. |
 
-The mark is made when a launch is ready, so a launch that fails leaves none for its retry to read.
+The mark is made when a launch is ready, so a launch that fails leaves none for its retry to read. The changes of phase reach the mark in the order they happened, and a launch the system makes in the background is not marked. "Clear the record" removes the mark with the folder, so it is made again at once while the app is in the foreground. With several windows only the phase of the app as a whole counts: a crash while one window is in the background goes untold.
 
 ### The CV store (category `store`)
 
 | Event | Level | Fields | When |
 |---|---|---|---|
 | `store.quarantined` | notice | `reason` (`noEnvelope`, `noDraftEnvelope`, `idMismatch`, `notACVFile`, `draft` or `invalid`) | The store found a CV file that does not read as one and set it aside in the quarantine. One line per file. |
-| `store.quarantineFailed` | error | `reason`, as above | The store found such a file and could not set it aside, so it is left where it is and reported at every listing. |
+| `store.quarantineFailed` | error | `reason`, as above | The store found such a file and could not set it aside, so it is left where it is and reported at every listing. The line is written once per file and run, not at every listing, so that one file cannot fill the record. |
 
 The reason is the group of the damage, never the text of the check that found it, which can name a value of the file. The events name no file and no path.
 
@@ -134,7 +134,8 @@ The reason is the group of the damage, never the text of the check that found it
 
 | Event | Level | Fields | When |
 |---|---|---|---|
-| `editor.saveFailed` | error | `step` (`text`, `look` or `language`), `error` (`unavailable`, `conflict`, `deletedElsewhere`, `tooLarge`, `cvTooLarge`, `textTooLong`, `tooManyEntries`, `notEnoughContent` or `other`) | A write of the open CV failed: the editor shows it as a status, and without this line nothing says the change was not stored. A write that is cancelled is no failure. |
+| `editor.saveFailed` | error | `step` (`text`, `look` or `language`), `error` (`unavailable`, `conflict`, `deletedElsewhere`, `tooLarge`, `cvTooLarge`, `textTooLong`, `tooManyEntries`, `notEnoughContent` or `other`) | A write of the open CV (its autosave, its look or its language) failed: the editor shows it as a status, and without this line nothing says the change was not stored. A write that is cancelled is no failure. |
+| `editor.actionFailed` | error | `action` (`save`, `rename`, `duplicate` or `delete`), `error`, as above | A save, rename, copy or deletion the person asked for from the list or the editor failed. A load that fails logs nothing. |
 
 ### The trace store (category `trace`, TestFlight and Debug builds only)
 
@@ -149,7 +150,7 @@ The reason is the group of the damage, never the text of the check that found it
 | Event | Level | Fields | When |
 |---|---|---|---|
 | `record.writeFailed` | error | `error` (`write`) | The support record could not be written to the device, or could not be emptied. The entries wait in memory and are written with the next one. |
-| `record.markerFailed` | error | `error` (`write`) | The mark of a run in the foreground (`launch.previousEndedUnclean`) could not be written or removed. A mark that is missing only means a crash is not told. |
+| `record.markerFailed` | error | `error` (`RunMarkerFailure.write` or `RunMarkerFailure.remove`) | The mark of a run in the foreground (`launch.previousEndedUnclean`) could not be written or removed. A mark that is missing only means a crash is not told; one that could not be removed is tried again at the next move to the background. |
 | `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
 
 These lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success; the mark's failures are logged at each try, which are few (a launch, a move to the background).

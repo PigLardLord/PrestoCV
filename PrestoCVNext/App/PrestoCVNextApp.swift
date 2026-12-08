@@ -21,9 +21,10 @@ struct PrestoCVNextApp: App {
         WindowGroup {
             RootView(holder: Self.holder)
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase, initial: true) { _, phase in
             // The run's mark: removed in the background so that the system ending the app there is no crash, made again
-            // when the app comes back (`CompositionHolder`)
+            // when the app comes back (`CompositionHolder`). The first phase counts too: a launch the system makes in the
+            // background is never marked.
             switch phase {
             case .active: Self.holder.appBecameActive()
             case .background: Self.holder.appMovedToBackground()

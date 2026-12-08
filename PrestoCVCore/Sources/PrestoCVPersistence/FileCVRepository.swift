@@ -19,6 +19,8 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
     let clock: any TimeSource
     /// Where the store writes what it finds damaged: counts and words chosen in code, never a file name (`StoreLog.swift`).
     let logger: any DiagnosticLogger
+    /// The files already logged as not set aside, so that a listing repeats no line for them (once per file and run).
+    private var unquarantined: Set<String> = []
     let maxFileBytes: Int
     let lockWait: StoreOptions.LockWait
     /// The options of every write, from the protection class the composition root gave: complete unless it said otherwise.
@@ -233,7 +235,9 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
                         logger.notice(.store, "store.quarantined", .token("reason", token))
                     } else {
                         issues.append(.quarantineFailed(file: name))
-                        logger.error(.store, "store.quarantineFailed", .token("reason", token))
+                        if unquarantined.insert(name).inserted {
+                            logger.error(.store, "store.quarantineFailed", .token("reason", token))
+                        }
                     }
                 }
             }

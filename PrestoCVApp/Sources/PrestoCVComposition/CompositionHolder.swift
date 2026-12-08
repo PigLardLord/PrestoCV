@@ -19,6 +19,8 @@ public final class CompositionHolder {
     /// Whether the app is in the foreground, as far as the holder was told: a composition that becomes ready after the app
     /// moved to the background is told so, since its run's mark was made only when it was ready (`RunMarker`).
     private var inForeground = true
+    /// Applies the phase changes to the ready composition, in order.
+    private var sequencer: PhaseSequencer?
     private let launch: @Sendable (TraceSettlement) async -> CompositionState
     private let settlement = TraceSettlement()
 
@@ -44,15 +46,13 @@ public final class CompositionHolder {
     /// The app came back to the foreground (the aggregate phase of all its scenes).
     public func appBecameActive() {
         inForeground = true
-        guard case .ready(let composition) = phase else { return }
-        Task { await composition.appBecameActive() }
+        sequencer?.send(isActive: true)
     }
 
     /// The app moved to the background: its run ends cleanly, so the system ending it later is no crash.
     public func appMovedToBackground() {
         inForeground = false
-        guard case .ready(let composition) = phase else { return }
-        Task { await composition.appMovedToBackground() }
+        sequencer?.send(isActive: false)
     }
 
     /// The process ends, as macOS says when the app quits.
@@ -62,14 +62,25 @@ public final class CompositionHolder {
         composition.appEnds()
     }
 
+    /// Returns once every change of phase told so far has been applied to the composition.
+    func phasesApplied() async {
+        await sequencer?.settled()
+    }
+
     private func run() {
         phase = .launching
+        sequencer = nil
         let launch = launch, settlement = settlement
         Task {
             switch await launch(settlement) {
             case .ready(let composition):
-                // Told before it is shown, so that a ready composition has already rested
-                if !inForeground { await composition.appMovedToBackground() }
+                // The changes of phase from now on go to the composition in order. A launch that began in the background,
+                // or an app that moved there while it launched, is told so first: its run is marked once it is ready.
+                let sequencer = PhaseSequencer { isActive in
+                    if isActive { await composition.appBecameActive() } else { await composition.appMovedToBackground() }
+                }
+                self.sequencer = sequencer
+                if !inForeground { sequencer.send(isActive: false) }
                 phase = .ready(composition)
             case .failed(let failure): phase = .failed(failure)
             }

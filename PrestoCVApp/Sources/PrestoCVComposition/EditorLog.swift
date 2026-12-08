@@ -8,7 +8,7 @@ extension LogCategory {
     static let editor = LogCategory("editor")
 }
 
-/// The editing of the app with each failed store of the open CV in the log (ADR 0030, ADR 0043). The editor shows a failed
+/// The editing of the app with each failed store of a CV in the log (ADR 0030, ADR 0043). The editor shows a failed
 /// write only as a status on screen, so without this the support file cannot tell "my change is gone" from a screen that
 /// never lost it. The line holds the step that failed and a code, never the CV or the file.
 ///
@@ -24,10 +24,26 @@ struct LoggedEditing: CVEditing {
 
     func new() -> CV { inner.new() }
     @concurrent func load(_ id: CVID) async throws(EditFailure) -> CV { try await inner.load(id) }
-    @concurrent func save(_ cv: CV) async throws(EditFailure) -> CV { try await inner.save(cv) }
-    @concurrent func rename(_ cv: CV, to title: String) async throws(EditFailure) -> CV { try await inner.rename(cv, to: title) }
-    @concurrent func duplicate(_ cv: CV, title: String) async throws(EditFailure) -> CV { try await inner.duplicate(cv, title: title) }
-    @concurrent func delete(_ cv: CV) async throws(EditFailure) { try await inner.delete(cv) }
+    @concurrent func save(_ cv: CV) async throws(EditFailure) -> CV { try await logged("save") { () async throws(EditFailure) in try await inner.save(cv) } }
+    @concurrent func rename(_ cv: CV, to title: String) async throws(EditFailure) -> CV {
+        try await logged("rename") { () async throws(EditFailure) in try await inner.rename(cv, to: title) }
+    }
+    @concurrent func duplicate(_ cv: CV, title: String) async throws(EditFailure) -> CV {
+        try await logged("duplicate") { () async throws(EditFailure) in try await inner.duplicate(cv, title: title) }
+    }
+    @concurrent func delete(_ cv: CV) async throws(EditFailure) {
+        try await logged("delete") { () async throws(EditFailure) in try await inner.delete(cv) }
+    }
+
+    /// Runs one of the editing's own actions and logs the failure as `editor.actionFailed`, then throws it as it is.
+    @concurrent private func logged<T>(_ action: StaticString, _ operation: () async throws(EditFailure) -> T) async throws(EditFailure) -> T {
+        do {
+            return try await operation()
+        } catch {
+            logger.error(.editor, "editor.actionFailed", .token("action", action), .token("error", LoggedAutosaveWriter.code(of: error)))
+            throw error
+        }
+    }
 
     func autosaveWriter(startingFrom stored: CV?) -> any CVAutosaveWriting {
         LoggedAutosaveWriter(inner.autosaveWriter(startingFrom: stored), logger: logger)

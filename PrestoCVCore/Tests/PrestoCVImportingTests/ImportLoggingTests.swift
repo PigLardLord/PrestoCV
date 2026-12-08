@@ -92,8 +92,15 @@ struct ImportLoggingTests {
         #expect(finished.fields.contains(.count("sections", 1)))
     }
 
-    @Test("An import that reads a single line and places nothing logs its end as a notice too")
-    func noSections() throws {
+    @Test("The level of the end by the sections placed: none and one are notices, two stay at info", arguments: [
+        (0, LogLevel.notice), (1, .notice), (2, .info), (3, .info),
+    ])
+    func edges(sections: Int, level: LogLevel) {
+        #expect(ImportLog.finishedLevel(sections: sections) == level)
+    }
+
+    @Test("A single word is read as one section, and its end is a notice")
+    func singleWord() throws {
         let logger = RecordingLogger()
         _ = try importer(logger: logger).importText("zxq wvu ptn")
 

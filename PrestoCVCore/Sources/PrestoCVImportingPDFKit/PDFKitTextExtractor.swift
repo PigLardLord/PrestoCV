@@ -31,7 +31,7 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
             // A PDF with no words is a scan, or a page of pictures: the person is told the import found no text, and the
             // support record keeps the line that says why (ADR 0043).
             logger.log(LogEntry(
-                level: words == 0 ? .notice : .info, category: .importing, event: "pdf.read",
+                level: Self.readLevel(words: words), category: .importing, event: "pdf.read",
                 fields: [.count("pages", pages.count), .count("words", words)]
             ))
             return .pages(pages)
@@ -40,6 +40,9 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
             throw reached
         }
     }
+
+    /// A PDF with no word is a notice, one with a single word is not.
+    static func readLevel(words: Int) -> LogLevel { words == 0 ? .notice : .info }
 
     private func read(_ data: Data, limits: ImportLimits) throws -> [ExtractedPage] {
         try Task.checkCancellation()

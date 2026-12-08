@@ -56,6 +56,26 @@ struct StoreLoggingTests {
         #expect(logger.entry("store.quarantined") == nil)
     }
 
+    @Test("a file that cannot be set aside is logged once per file and run, not at every listing")
+    func quarantineFailedOnce() async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let logger = RecordingLogger()
+        let r = repo(dir, logger: logger)
+        _ = try await r.create(named("Ada"))
+        try Data("x".utf8).write(to: dir.appendingPathComponent("Quarantine"))
+        try Data("{".utf8).write(to: dir.appendingPathComponent(fileName(id2)))
+
+        _ = try await r.list()
+        _ = try await r.list()
+        #expect(logger.entries("store.quarantineFailed").count == 1)
+
+        try Data("{".utf8).write(to: dir.appendingPathComponent("33333333-3333-3333-3333-333333333333.cv.json"))
+        _ = try await r.list()
+        #expect(logger.entries("store.quarantineFailed").count == 2)
+        #expect(try await repo(dir, logger: logger).list().issues.count == 2)
+        #expect(logger.entries("store.quarantineFailed").count == 4)   // a new run reports both again
+    }
+
     @Test("a healthy store, a newer file and an unreadable one log nothing")
     func quiet() async throws {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }

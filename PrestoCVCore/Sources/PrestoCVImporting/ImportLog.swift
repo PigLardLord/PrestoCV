@@ -93,6 +93,9 @@ struct ImportLog {
     /// The sections an import places before its end is worth a notice: one or none read almost nothing of the CV.
     static let fewSections = 2
 
+    /// The level of the end of an import that placed `sections` sections.
+    static func finishedLevel(sections: Int) -> LogLevel { sections < fewSections ? .notice : .info }
+
     let logger: any DiagnosticLogger
     let source: Source
 
@@ -117,7 +120,7 @@ struct ImportLog {
         ]
         // An import that places fewer than `fewSections` is one the person may write to support about, so its end is a
         // notice, which the support record keeps (ADR 0043); a full one stays at info.
-        let level: LogLevel = reading.sections.count < Self.fewSections ? .notice : .info
+        let level = Self.finishedLevel(sections: reading.sections.count)
         logger.log(LogEntry(level: level, category: .importing, event: "import.finished", fields: fields))
     }
 

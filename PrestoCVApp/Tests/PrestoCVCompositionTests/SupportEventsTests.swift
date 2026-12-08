@@ -28,13 +28,14 @@ struct SupportEventsTests {
 
     private struct Editing: CVEditing {
         let writer: Writer
+        var failure: EditFailure?
 
         func new() -> CV { SupportEventsTests.cv }
         func load(_ id: CVID) async throws(EditFailure) -> CV { SupportEventsTests.cv }
-        func save(_ cv: CV) async throws(EditFailure) -> CV { cv }
-        func rename(_ cv: CV, to title: String) async throws(EditFailure) -> CV { cv }
-        func duplicate(_ cv: CV, title: String) async throws(EditFailure) -> CV { cv }
-        func delete(_ cv: CV) async throws(EditFailure) {}
+        func save(_ cv: CV) async throws(EditFailure) -> CV { if let failure { throw failure }; return cv }
+        func rename(_ cv: CV, to title: String) async throws(EditFailure) -> CV { if let failure { throw failure }; return cv }
+        func duplicate(_ cv: CV, title: String) async throws(EditFailure) -> CV { if let failure { throw failure }; return cv }
+        func delete(_ cv: CV) async throws(EditFailure) { if let failure { throw failure } }
         func autosaveWriter(startingFrom stored: CV?) -> any CVAutosaveWriting { writer }
     }
 
@@ -91,7 +92,7 @@ struct SupportEventsTests {
         #expect(logger.entries.isEmpty)
     }
 
-    @Test("the other calls of the editing go to the editing it wraps, and log nothing")
+    @Test("the calls that succeed go to the editing it wraps, and log nothing")
     func passesThrough() async throws {
         let logger = RecordingLogger()
         let editing = LoggedEditing(Editing(writer: Writer(outcome: .success(()))), logger: logger)
@@ -99,6 +100,34 @@ struct SupportEventsTests {
 
         #expect(try await editing.save(cv) == cv)
         #expect(try await editing.rename(cv, to: "x") == cv)
+        #expect(logger.entries.isEmpty)
+    }
+
+    @Test("a save, rename, duplicate or delete the store refused logs an error with its action and its code")
+    func actionFailed() async throws {
+        let logger = RecordingLogger()
+        let editing = LoggedEditing(Editing(writer: Writer(outcome: .success(())), failure: .unavailable), logger: logger)
+        let cv = Self.cv
+
+        await #expect(throws: EditFailure.unavailable) { _ = try await editing.save(cv) }
+        await #expect(throws: EditFailure.unavailable) { _ = try await editing.rename(cv, to: Self.secret) }
+        await #expect(throws: EditFailure.unavailable) { _ = try await editing.duplicate(cv, title: Self.secret) }
+        await #expect(throws: EditFailure.unavailable) { try await editing.delete(cv) }
+
+        #expect(logger.entries.map(\.line) == [
+            "editor.actionFailed action=save error=unavailable", "editor.actionFailed action=rename error=unavailable",
+            "editor.actionFailed action=duplicate error=unavailable", "editor.actionFailed action=delete error=unavailable",
+        ])
+        #expect(logger.entries.allSatisfy { $0.level == .error && $0.category == LogCategory("editor") })
+    }
+
+    @Test("a load that fails is not a lost change: it logs nothing")
+    func loadQuiet() async {
+        let logger = RecordingLogger()
+        let editing = LoggedEditing(Editing(writer: Writer(outcome: .success(()))), logger: logger)
+
+        _ = try? await editing.load(Self.cv.id)
+
         #expect(logger.entries.isEmpty)
     }
 
