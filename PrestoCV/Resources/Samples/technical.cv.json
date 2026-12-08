@@ -5,7 +5,7 @@
       "issued": {
         "year": 2021
       },
-      "issuer": "Brightwater Cloud Academy",
+      "issuer": "Tallowmere Cloud Academy",
       "link": "https://example.org/certification/cloud-architect",
       "name": "Certified Cloud Solutions Architect"
     },
@@ -53,7 +53,7 @@
       }
     },
     {
-      "company": "Dataloom Solutions",
+      "company": "Kyverne Analytics",
       "current": false,
       "description": "Developed data processing pipelines for financial analytics platform. • Built real-time data streaming solution using open-source stream and batch processing frameworks • Improved data accuracy by 99.9% through validation frameworks • Collaborated with product team to deliver features 30% faster using Agile methodologies",
       "end": {

@@ -14,7 +14,7 @@
       "issued": {
         "year": 2019
       },
-      "issuer": "Brightwater Learning",
+      "issuer": "Yarrowdell Learning",
       "link": "https://example.org/certificates/ux-design",
       "name": "UX Design Professional Certificate"
     }
@@ -53,7 +53,7 @@
       }
     },
     {
-      "company": "Verdane Solutions",
+      "company": "Oskwell Interactive",
       "current": false,
       "description": "Designed sustainable technology platform for environmental monitoring. • Led end-to-end design process from user research to final implementation • Created interactive prototypes that improved stakeholder alignment by 50% • Collaborated with engineering team to ensure design feasibility and quality",
       "end": {
@@ -68,7 +68,7 @@
       }
     },
     {
-      "company": "Pixelhaven Studio",
+      "company": "Brindlecast Studio",
       "current": false,
       "description": "Created visual assets and layouts for marketing campaigns. • Designed brand identities for 20+ clients across various industries • Developed wireframes and prototypes for mobile and web applications • Participated in user testing sessions and incorporated feedback into designs",
       "end": {

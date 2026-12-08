@@ -5,7 +5,7 @@
       "issued": {
         "year": 2021
       },
-      "issuer": "Brightwater Cloud Academy",
+      "issuer": "Quenmoor Cloud Academy",
       "link": "https://example.org/certification/machine-learning-engineer",
       "name": "Certified Machine Learning Engineer"
     }
@@ -42,7 +42,7 @@
   ],
   "experiences": [
     {
-      "company": "Larkspur Computer Science Department",
+      "company": "Orrinwick Computer Science Department",
       "current": true,
       "description": "Lead research group in machine learning applications for healthcare. • Secured $1.8M in public research funding from two national agencies • Supervised 8 PhD students and 15 MS students to graduation • Published 25+ papers in top peer-reviewed AI conferences",
       "location": "Cambridge, MA",
@@ -107,7 +107,7 @@
     }
   ],
   "personal": {
-    "email": "i.marrowby@larkspur.example.org",
+    "email": "i.marrowby@orrinwick.example.org",
     "fullName": "Dr. Ilvane Marrowby",
     "location": "Cambridge, MA",
     "phone": "+1 (617) 555-0142",
@@ -177,6 +177,6 @@
       "name": "Teaching"
     }
   ],
-  "title": "Associate Professor Application - Larkspur CS Department",
+  "title": "Associate Professor Application - Orrinwick CS Department",
   "updatedAt": "2026-09-29T00:00:00Z"
 }
