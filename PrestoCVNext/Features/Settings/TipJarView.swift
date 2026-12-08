@@ -116,7 +116,7 @@ struct TipJarView: View {
     }
 
     private func retryNotice(@ViewBuilder _ message: () -> some View) -> some View {
-        InlineNotice(actionTitle: "settings.tips.retry", actionIdentifier: "settings.tips.retry",
+        InlineNotice(actionTitle: "settings.tips.retry", actionIdentifier: "settings.tips.retry", emphasis: .preferred,
                      action: { Task { await tips.retry() } }, message: message)
     }
 }
