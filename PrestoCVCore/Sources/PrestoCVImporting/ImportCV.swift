@@ -137,7 +137,7 @@ public struct ImportCV: Sendable {
     private func readText(_ text: String) throws -> CVReader.Reading {
         guard text.unicodeScalars.count <= limits.maximumCharacters else { throw LimitReached(.characters) }
         guard text.contains(where: { $0.isLetter }) else { throw ImportError.empty }
-        let lines = PlainTextReader.lines(of: text).map { RawLine(text: $0) }
+        let lines = ColumnSeparator.separated(PlainTextReader.lines(of: text)).map { RawLine(text: $0) }
         let (document, leftOut) = DocumentBuilder.build(lines: lines, format: .pastedText)
         guard !document.blocks.isEmpty else { throw ImportError.empty }
         return try CVReader.read(document, leftOut: leftOut, work: AnalysisWork(budget: limits.maximumAnalysisSteps))

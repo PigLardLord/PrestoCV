@@ -1,0 +1,122 @@
+{
+ "id": "twocolumn/es-profesor-quimica",
+ "language": "es",
+ "form": "twocolumn",
+ "person": {
+  "name": "Carlos García",
+  "title": "Profesor de Química | Innovación Educativa | Aprendizaje Holístico",
+  "email": "help@example.com",
+  "phone": "+34 123 345 678",
+  "location": "Bilbao, España",
+  "links": [],
+  "summary": "Apasionado profesor de química con más de 10... Experto en metodologías de enseñanza innovadoras y adaptativas. Logré incrementar el rendimiento académico de mis estudiantes..."
+ },
+ "experience": [
+  {
+   "role": "Profesor de Química",
+   "employer": "British Council School",
+   "location": "Madrid, España",
+   "details": 6,
+   "start": [
+    2017,
+    1
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Profesor de Química",
+   "employer": "King's College",
+   "location": "Madrid, España",
+   "details": 5,
+   "start": [
+    2012,
+    9
+   ],
+   "end": [
+    2016,
+    12
+   ]
+  },
+  {
+   "role": "Profesor de Química",
+   "employer": "The English Montessori School",
+   "location": "Madrid, España",
+   "details": 4,
+   "start": [
+    2009,
+    7
+   ],
+   "end": [
+    2012,
+    8
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Master en Educación",
+   "school": "Universidad de Barcelona",
+   "location": "Barcelona, España",
+   "start": [
+    2007,
+    1
+   ],
+   "end": [
+    2009,
+    1
+   ]
+  },
+  {
+   "degree": "Licenciatura en Química",
+   "school": "Universidad del País Vasco",
+   "location": "Bilbao, España",
+   "start": [
+    2002,
+    1
+   ],
+   "end": [
+    2007,
+    1
+   ]
+  }
+ ],
+ "skills": [
+  "Química",
+  "Desarrollo Curricular",
+  "Laboratorios Prácticos",
+  "Planes de Educación Individualizados (IHEP)",
+  "Evaluación de Aprendizaje",
+  "Colaboración Interdisciplinaria"
+ ],
+ "languages": [
+  {
+   "name": "Español",
+   "level": "native"
+  },
+  {
+   "name": "Inglés",
+   "level": "native"
+  }
+ ],
+ "certifications": [
+  {
+   "name": "Teaching Science with Inquiry Based Learning",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  },
+  {
+   "name": "Managing ADHD, Autism, Learning Disabilities and Concussion in School",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  }
+ ],
+ "interests": [
+  "Experimentación Científica",
+  "Viajes y Cultura",
+  "Educación Inclusiva"
+ ]
+}
