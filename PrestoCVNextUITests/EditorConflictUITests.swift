@@ -189,6 +189,33 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
     }
 
+    /// With the notice above the form in landscape at the largest text size, every action of the notice comes into
+    /// reach inside it: the notice stays in a band of its own above the form, and the form does not carry it under its
+    /// bar (Reload was not hittable when the notice sat in the form's top inset, #641).
+    @MainActor
+    func testEveryNoticeButtonIsHittableInLandscape() throws {
+        let app = try launch(otherWindow: "conflict", largestText: true)
+        try XCTSkipUnless(isCompact(app), "Only an iPhone has a compact height on its side")
+        try blocked(by: changedElsewhere, in: app)
+
+        XCTAssertTrue(app.turn(to: .landscapeLeft), "The screen turned")
+        XCTAssertEqual(app.windows.firstMatch.verticalSizeClass, .compact, "The iPhone turned")
+
+        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
+        let band = notice.exists ? notice : element("editor.notice", in: app)
+        XCTAssertTrue(band.waitForExistence(timeout: 30), "The notice shows above the form")
+        // With the form scrolled, its rows pass under whatever lies over the top of it: the notice stays in reach
+        let form = element("shell.detail.opened", in: app)
+        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<3 { from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2) }
+        for (identifier, name) in [("editor.notice.reload", "Reload"), ("editor.notice.saveAsCopy", "Save as a copy")] {
+            let button = app.buttons[identifier]
+            guard scroll(band, toShow: button, named: name, in: app) else { return }
+            XCTAssertTrue(button.isHittable, "\(name) is in reach in landscape: \(button.frame), notice \(band.frame)")
+        }
+    }
+
     // MARK: Helpers
 
     /// Opens Backend Engineer, types at the end of its title, and waits for the status the other window's change gives,

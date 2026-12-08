@@ -4,7 +4,8 @@ import XCTest
 /// the form scrolls. The form does not repeat it, and its first line says where the text stands. A long name is cut by
 /// the bar, never Export or Edit; a row just added does not pull the form back when the name grows large again. A wide
 /// window, where the list stands beside the CV, keeps both titles in the bar's line, as the system draws them there:
-/// the tests of the large title run where the window is narrow.
+/// the tests of the large title run where the window is narrow, and a wide window is checked for the name showing
+/// once, in the detail's bar.
 final class EditorTitleUITests: RuntimeIssueFailingTestCase {
 
     private let engineer = (identity: "6B1F6C1E-1B8C-4C1B-9D55-1F3B2C8B7A01", title: "Backend Engineer")
@@ -36,7 +37,10 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testScrollingMovesTheNameIntoTheBar() throws {
         let app = try launchAndOpen(title: engineer.title, skills: 15)
-        try XCTSkipUnless(app.isCompactWidth, "A wide window keeps the title in the bar's line")
+        guard app.isCompactWidth else {
+            assertTheNameShowsOnceInTheDetailsBar(engineer.title, in: app)
+            return
+        }
         let bar = app.editorBar
         XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar")
         let large = bar.restingHeight()
@@ -75,7 +79,10 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testANewRowDoesNotPullTheFormBackWhenTheNameGrowsLarge() throws {
         let app = try launchAndOpen(title: engineer.title)
-        try XCTSkipUnless(app.isCompactWidth, "A wide window keeps the title in the bar's line")
+        guard app.isCompactWidth else {
+            assertTheNameShowsOnceInTheDetailsBar(engineer.title, in: app)
+            return
+        }
         let bar = app.editorBar
         XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar")
         let large = bar.restingHeight()
@@ -93,7 +100,59 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
             "The form stays at its top, with the name large: \(app.describeBars(showing: engineer.title))")
     }
 
+    /// A CV with no title shows the bar's word for it, large, as one with a name does.
+    @MainActor
+    func testAnUnnamedCVShowsUntitledCVLarge() throws {
+        let untitled = "Untitled CV"
+        let app = try launchAndOpen(title: "", person: "")
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30), "The form says where the text is")
+        guard app.isCompactWidth else {
+            assertTheNameShowsOnceInTheDetailsBar(untitled, in: app)
+            return
+        }
+        let bar = app.editorBar
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar")
+        _ = bar.restingHeight()
+        XCTAssertTrue(
+            bar.showsLargeTitle(untitled), "The word for a CV with no title is large: \(app.describeBars(showing: untitled))")
+    }
+
+    /// At the largest text size a name of sixty characters stays whole in the field that holds it, and Edit and Export
+    /// stay in reach beside the title the bar cuts.
+    @MainActor
+    func testALongNameAtTheLargestTextSizeStaysWholeInItsField() throws {
+        let long = "Senior Warehouse Logistics Coordinator for the Northern Distribution Hub"
+        let app = try launchAndOpen(title: long, skills: 15, largestText: true)
+        XCTAssertTrue(app.editorBar.waitForExistence(timeout: 30), "The editor has its bar")
+        _ = app.editorBar.restingHeight()
+        let field = app.textInput("editor.field.title")
+        XCTAssertTrue(field.waitForExistence(timeout: 30), "The form holds the title field")
+        XCTAssertEqual(field.value as? String, long, "The title field holds the whole name")
+        // On an iPad the bar at this size does not show Edit where XCUITest finds it (cause not determined), so only
+        // an iPhone's bar is asserted
+        guard app.isCompactWidth else { return }
+        assertEditAndExportWhole(beside: long, in: app, context: "at the largest text size")
+    }
+
     // MARK: Helpers
+
+    /// A wide window keeps the title small in the bar of the detail, where the system draws it, and the form does not
+    /// repeat it: the name shows once. XCUITest may also list a large copy there that the system does not draw, so the
+    /// check is that the detail's bar holds the name and the form does not.
+    @MainActor
+    private func assertTheNameShowsOnceInTheDetailsBar(
+        _ title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let bar = app.editorBar
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), "The detail has its bar", file: file, line: line)
+        XCTAssertTrue(
+            bar.staticTexts[title].firstMatch.waitForExistence(timeout: 30),
+            "The detail's bar shows the name: \(app.describeBars(showing: title))", file: file, line: line)
+        let again = app.openForm.staticTexts.matching(NSPredicate(format: "label == %@", title))
+        XCTAssertEqual(
+            again.count, 0, "The form does not repeat the name: \(again.allElementsBoundByIndex.map(\.frame))",
+            file: file, line: line)
+    }
 
     /// Edit and Export are in the bar, whole and in reach, and no copy of `title` lies over either; nil checks the
     /// buttons alone.
@@ -117,23 +176,35 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
     }
 
     /// A store folder of its own with one CV titled `title`, holding `skills` skills so that the form is longer than
-    /// any screen, in `language`, opened.
+    /// any screen, in `language` and at the largest text size if asked, opened. A CV with no title and
+    /// no person is the only row of the list, with no title to find it by.
     @MainActor
     private func launchAndOpen(
-        title: String, skills: Int = 0, language: (code: String, locale: String) = ("en", "en_US")
+        title: String, person: String = "Dario Venn", skills: Int = 0, largestText: Bool = false,
+        language: (code: String, locale: String) = ("en", "en_US")
     ) throws -> XCUIApplication {
         let names = (0..<skills).map { "{\"name\":\"Skill \($0 + 1)\"}" }
         let json = XCUIApplication.storedCV(
-            identity: engineer.identity, title: title, sections: ["skills": "[\(names.joined(separator: ","))]"])
+            identity: engineer.identity, title: title, person: person, sections: ["skills": "[\(names.joined(separator: ","))]"])
         let seed = try XCUIApplication.seed(["\(engineer.identity).cv.json": json])
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale, "-PrestoCVNextEmptyStorage",
             "-PrestoCVNextReadyDesigns", "-PrestoCVNextSeed", seed,
         ]
+        if largestText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        app.openCV(titled: title)
+        if title.isEmpty {
+            let row = app.element("shell.row")
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows the CV without a title")
+            row.tap()
+            XCTAssertTrue(app.textInput("editor.field.title").waitForExistence(timeout: 30), "The form opens")
+        } else {
+            app.openCV(titled: title)
+        }
         return app
     }
 }

@@ -293,17 +293,21 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: VoiceOver
 
-    /// VoiceOver reaches the notice before the form's first line, as the person sees them, now that the form's first
-    /// line is the status and the name is the screen's title (#641).
+    /// VoiceOver reaches the bar's title, then the notice, then the form's first line, as the person sees them, now that
+    /// the form's first line is the status and the name is the screen's title (#641). The order is that of one snapshot
+    /// of the whole app, whose tree XCUITest gives in the order of the accessibility elements.
     @MainActor
-    func testVoiceOverReachesTheNoticeBeforeTheForm() throws {
+    func testVoiceOverReachesTheTitleThenTheNoticeThenTheForm() throws {
         let app = importCV(cvToCheckAndCopy)
         let shown = element("import.review.notice", in: app)
         XCTAssertTrue(shown.waitForExistence(timeout: 30), "The imported draft opens with its notice")
-        let order = try identifiersInOrder(of: element("shell.detail.opened", in: app)).filter { !$0.isEmpty }
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30), "The form says where the text is")
+        let order = try elementsInOrder(of: app, titled: newCV)
+        let title = try XCTUnwrap(order.firstIndex(of: "bar.title"), "The bar holds the title: \(order)")
         let notice = try XCTUnwrap(
             order.firstIndex(of: "import.review.notice"), "The editor holds the notice: \(order)")
         let status = try XCTUnwrap(order.firstIndex(of: "editor.status"), "The editor holds the status: \(order)")
+        XCTAssertLessThan(title, notice, "The bar's title comes before the notice: \(order)")
         XCTAssertLessThan(notice, status, "The notice comes before the form's first line: \(order)")
     }
 
@@ -442,16 +446,21 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// The identifiers of `element` and of all it holds, in the order the accessibility tree gives them, which is the
-    /// order VoiceOver moves through them: read at once, from one snapshot.
+    /// The identifiers of all `app` holds, in the order the accessibility tree gives them, read at once from one
+    /// snapshot; a static text with the label `title` inside a navigation bar reads "bar.title".
     @MainActor
-    private func identifiersInOrder(of element: XCUIElement) throws -> [String] {
+    private func elementsInOrder(of app: XCUIApplication, titled title: String) throws -> [String] {
         var order: [String] = []
-        func walk(_ snapshot: any XCUIElementSnapshot) {
-            order.append(snapshot.identifier)
-            snapshot.children.forEach(walk)
+        func walk(_ snapshot: any XCUIElementSnapshot, inBar: Bool) {
+            let isBar = inBar || snapshot.elementType == .navigationBar
+            if isBar, snapshot.elementType == .staticText, snapshot.label == title {
+                order.append("bar.title")
+            } else if !snapshot.identifier.isEmpty {
+                order.append(snapshot.identifier)
+            }
+            snapshot.children.forEach { walk($0, inBar: isBar) }
         }
-        walk(try element.snapshot())
+        walk(try app.snapshot(), inBar: false)
         return order
     }
 

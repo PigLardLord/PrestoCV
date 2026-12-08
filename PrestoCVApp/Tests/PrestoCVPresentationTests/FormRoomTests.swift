@@ -7,9 +7,13 @@ import PrestoCVPresentation
 @Suite("The room of the form's rows")
 struct FormRoomTests {
 
+    @Test("a change of room counts from one point")
+    func leastChangeIsOnePoint() {
+        #expect(EditorChrome.leastChangeOfRoom == 1)
+    }
+
     @Test("the keyboard coming up shrinks the room, and so does a single point")
     func keyboardShrinksTheRoom() {
-        #expect(EditorChrome.leastChangeOfRoom == 1)
         #expect(EditorChrome.roomShrank(from: 840, to: 502))
         #expect(EditorChrome.roomShrank(from: 796, to: 795))
     }
@@ -24,5 +28,28 @@ struct FormRoomTests {
     func growingIsNoShrink() {
         #expect(!EditorChrome.roomShrank(from: 502, to: 840))
         #expect(!EditorChrome.roomShrank(from: 502, to: 502))
+    }
+
+    @Test("a room that is not a number never counts as shrinking")
+    func notANumberIsNoShrink() {
+        #expect(!EditorChrome.roomShrank(from: .nan, to: 502))
+        #expect(!EditorChrome.roomShrank(from: 502, to: .nan))
+        #expect(!EditorChrome.roomShrank(from: .nan, to: .nan))
+        #expect(!EditorChrome.roomShrank(from: .infinity, to: .infinity))
+    }
+
+    @Test("an infinite room shrinks only when it ends finite, and an unbounded one grows")
+    func infiniteRooms() {
+        #expect(EditorChrome.roomShrank(from: .infinity, to: 502))
+        #expect(!EditorChrome.roomShrank(from: 502, to: .infinity))
+        #expect(EditorChrome.roomShrank(from: 502, to: -.infinity))
+    }
+
+    @Test("a negative room shrinks and stays by the same rule as any other")
+    func negativeRooms() {
+        #expect(EditorChrome.roomShrank(from: -10, to: -20))
+        #expect(!EditorChrome.roomShrank(from: -20, to: -10))
+        #expect(!EditorChrome.roomShrank(from: -10, to: -10.5))
+        #expect(EditorChrome.roomShrank(from: 0, to: -1))
     }
 }

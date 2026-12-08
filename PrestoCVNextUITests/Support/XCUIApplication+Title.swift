@@ -27,8 +27,9 @@ extension XCUIElement {
     /// Whether this bar draws `title` large: on a line of its own, under the line that holds the bar's buttons.
     @MainActor
     func showsLargeTitle(_ title: String) -> Bool {
-        guard exists else { return false }
-        let line = buttons["editor.export"].frame.maxY
+        let export = buttons["editor.export"]
+        guard exists, export.exists else { return false }
+        let line = export.frame.maxY
         return staticTexts.matching(NSPredicate(format: "label == %@", title)).allElementsBoundByIndex
             .contains { $0.frame.minY >= line - 1 }
     }

@@ -1,17 +1,17 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The open CV: its name once, as the screen's large title, which moves into the bar as the form scrolls; one form in
-/// the order the PDF shows it, stored by itself as the person types, whose first line says where the text stands; and
-/// Export once the CV is open. While the text cannot be stored as it is, a notice above the form says what to do and
-/// offers the ways out (#402, decision 8); under it, the draft of an import says what to check and copy, and opens its
-/// review (#404). It waits while the CV is read, and says so when it
-/// cannot be, with a way to close it. VoiceOver is told of each change in one announcement, queued after what it is
-/// saying: where the status settled and, while the person cannot leave, what to do and the ways on
-/// (`SaveStatus.spoken(in:)`), then the problems met that the status does not name. A row the person adds comes into
-/// view, and its first field takes the focus; while the focus stays in it, it stays in view when the keyboard rises.
-/// Done puts the keyboard away, and once it is gone VoiceOver's focus goes back to the field Done closed (#479). On
-/// a narrow screen a job, a study, a language, a certification and a profile open on a page of their own.
+/// The open CV. Its name shows once, as the screen's large title, which moves into the bar as the form scrolls. The
+/// form is one form in the order the PDF shows it. It is stored by itself as the person types, and its first line says
+/// where the text stands. Export shows once the CV is open. While the text cannot be stored as it is, a notice above the
+/// form says what to do and offers the ways out (#402, decision 8). Under it, the draft of an import says what to check
+/// and copy, and opens its review (#404). The editor waits while the CV is read, and says so when it cannot be read,
+/// with a way to close it. VoiceOver is told of each change in one announcement, queued after what it is saying: where
+/// the status settled and, while the person cannot leave, what to do and the ways on (`SaveStatus.spoken(in:)`), then
+/// the problems met that the status does not name. A row the person adds comes into view, and its first field takes the
+/// focus; while the focus stays in it, it stays in view when the keyboard rises. Done puts the keyboard away, and once
+/// it is gone VoiceOver's focus goes back to the field Done closed (#479). On a narrow screen a job, a study, a
+/// language, a certification and a profile open on a page of their own.
 struct EditorView: View {
     @Bindable var editor: EditorViewModel
     /// The CV's name as the list shows it, or "New CV" for a draft: the screen's title, shown nowhere else.
