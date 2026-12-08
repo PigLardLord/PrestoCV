@@ -5,18 +5,18 @@
       "issued": {
         "year": 2022
       },
-      "issuer": "NN/g",
-      "link": "https://www.nngroup.com/training/",
-      "name": "Nielsen Norman Group UX Certification"
+      "issuer": "Fernhollow Usability Group",
+      "link": "https://example.org/training/usability",
+      "name": "Certified Usability Practitioner"
     },
     {
       "description": "Comprehensive training in UX design process and methodologies.",
       "issued": {
         "year": 2019
       },
-      "issuer": "Google",
-      "link": "https://grow.google/certificates/ux-design/",
-      "name": "Google UX Design Certificate"
+      "issuer": "Brightwater Learning",
+      "link": "https://example.org/certificates/ux-design",
+      "name": "UX Design Professional Certificate"
     }
   ],
   "createdAt": "2026-09-29T00:00:00Z",
@@ -25,7 +25,7 @@
       "current": false,
       "degree": "M.F.A. in Graphic Design",
       "description": "Focus on digital interaction design and motion graphics. Thesis project on inclusive design for accessibility.",
-      "school": "Rhode Island School of Design",
+      "school": "Marlowe School of Design",
       "start": {
         "year": 2016
       }
@@ -34,7 +34,7 @@
       "current": false,
       "degree": "B.F.A. in Visual Communication",
       "description": "Emphasis on typography and user experience design. Graduated with distinction. Led design team for senior capstone project.",
-      "school": "School of the Art Institute of Chicago",
+      "school": "Ardent College of Art and Design",
       "start": {
         "year": 2014
       }
@@ -42,7 +42,7 @@
   ],
   "experiences": [
     {
-      "company": "DesignForward Agency",
+      "company": "Foldwright Agency",
       "current": true,
       "description": "Lead design for fintech platform used by 2M+ customers. • Created comprehensive design system adopted by 15+ product teams • Increased user engagement by 35% through UX optimization and A/B testing • Managed team of 4 designers and established design review process",
       "location": "New York, NY",
@@ -53,7 +53,7 @@
       }
     },
     {
-      "company": "EcoTech Solutions",
+      "company": "Verdane Solutions",
       "current": false,
       "description": "Designed sustainable technology platform for environmental monitoring. • Led end-to-end design process from user research to final implementation • Created interactive prototypes that improved stakeholder alignment by 50% • Collaborated with engineering team to ensure design feasibility and quality",
       "end": {
@@ -68,7 +68,7 @@
       }
     },
     {
-      "company": "PixelPerfect Studio",
+      "company": "Pixelhaven Studio",
       "current": false,
       "description": "Created visual assets and layouts for marketing campaigns. • Designed brand identities for 20+ clients across various industries • Developed wireframes and prototypes for mobile and web applications • Participated in user testing sessions and incorporated feedback into designs",
       "end": {
@@ -107,30 +107,30 @@
     }
   ],
   "personal": {
-    "email": "maya.chen@example.com",
-    "fullName": "Maya Chen",
+    "email": "maelis.thornquist@example.com",
+    "fullName": "Maelis Thornquist",
     "location": "Brooklyn, NY",
-    "phone": "+1 (555) 987-6543",
+    "phone": "+1 (718) 555-0163",
     "professionalTitle": "Senior UX/UI Designer",
-    "summary": "Creative designer with 7+ years of experience crafting intuitive digital experiences for startups and Fortune 500 companies. Specialized in user-centered design, design systems, and cross-platform experiences. Passionate about accessibility and creating beautiful, functional interfaces that solve real user problems.",
-    "website": "https://mayachen.design"
+    "summary": "Creative designer with 7+ years of experience crafting intuitive digital experiences for startups and multinational companies. Specialized in user-centered design, design systems, and cross-platform experiences. Passionate about accessibility and creating beautiful, functional interfaces that solve real user problems.",
+    "website": "https://thornquist.example.com"
   },
   "profiles": [
     {
-      "link": "https://mayachen.design",
+      "link": "https://thornquist.example.com",
       "platform": "Portfolio"
     },
     {
-      "link": "https://dribbble.com/mayachen",
-      "platform": "Dribbble"
+      "link": "https://example.com/shots/thornquist",
+      "platform": "Design Gallery"
     },
     {
-      "link": "https://linkedin.com/in/mayachen",
+      "link": "https://example.com/in/thornquist",
       "platform": "LinkedIn"
     },
     {
-      "link": "https://behance.net/mayachen",
-      "platform": "Behance"
+      "link": "https://example.com/gallery/thornquist",
+      "platform": "Project Gallery"
     }
   ],
   "revision": 1,
@@ -138,15 +138,15 @@
   "skills": [
     {
       "level": 5,
-      "name": "Figma"
+      "name": "Interface Design Tools"
     },
     {
       "level": 5,
-      "name": "Adobe Creative Suite"
+      "name": "Graphics Software"
     },
     {
       "level": 4,
-      "name": "Sketch"
+      "name": "Vector Illustration"
     },
     {
       "level": 5,
@@ -177,6 +177,6 @@
       "name": "Brand Identity"
     }
   ],
-  "title": "Senior UX/UI Designer Application - DesignForward Agency",
+  "title": "Senior UX/UI Designer Application - Foldwright Agency",
   "updatedAt": "2026-09-29T00:00:00Z"
 }

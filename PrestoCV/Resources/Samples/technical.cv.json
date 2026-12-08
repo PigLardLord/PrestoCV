@@ -1,22 +1,22 @@
 {
   "certifications": [
     {
-      "description": "Validates ability to design and deploy scalable, highly available, and fault-tolerant systems on AWS.",
+      "description": "Validates ability to design and deploy scalable, highly available, and fault-tolerant systems on a public cloud.",
       "issued": {
         "year": 2021
       },
-      "issuer": "Amazon Web Services",
-      "link": "https://aws.amazon.com/certification/",
-      "name": "AWS Certified Solutions Architect"
+      "issuer": "Brightwater Cloud Academy",
+      "link": "https://example.org/certification/cloud-architect",
+      "name": "Certified Cloud Solutions Architect"
     },
     {
-      "description": "Demonstrates skills in configuring, deploying, and managing Kubernetes clusters.",
+      "description": "Demonstrates skills in configuring, deploying, and managing container clusters.",
       "issued": {
         "year": 2020
       },
-      "issuer": "Cloud Native Computing Foundation",
-      "link": "https://www.cncf.io/certification/cka/",
-      "name": "Certified Kubernetes Administrator"
+      "issuer": "Open Orchestration Foundation",
+      "link": "https://example.org/certification/container-admin",
+      "name": "Certified Container Platform Administrator"
     }
   ],
   "createdAt": "2026-09-29T00:00:00Z",
@@ -25,7 +25,7 @@
       "current": false,
       "degree": "M.S. in Computer Science",
       "description": "Specialized in Distributed Systems and Machine Learning. Capstone project on optimizing container orchestration in cloud environments.",
-      "school": "Stanford University",
+      "school": "Kestrel Valley University",
       "start": {
         "year": 2015
       }
@@ -34,7 +34,7 @@
       "current": false,
       "degree": "B.S. in Software Engineering",
       "description": "Focus on software architecture and design patterns. Graduated with honors. Lead developer for senior project - campus notification system.",
-      "school": "University of Texas at Austin",
+      "school": "Southplain State University",
       "start": {
         "year": 2013
       }
@@ -42,7 +42,7 @@
   ],
   "experiences": [
     {
-      "company": "TechFlow Inc.",
+      "company": "Vantrelle Inc.",
       "current": true,
       "description": "Led development of microservices platform serving 10M+ users. • Architected and implemented event-driven system processing 100K+ events/second • Reduced system latency by 40% through caching strategies and database optimization • Mentored 5 junior engineers and established coding standards across teams",
       "location": "San Francisco, CA",
@@ -53,9 +53,9 @@
       }
     },
     {
-      "company": "DataSphere Solutions",
+      "company": "Dataloom Solutions",
       "current": false,
-      "description": "Developed data processing pipelines for financial analytics platform. • Built real-time data streaming solution using Apache Kafka and Spark • Improved data accuracy by 99.9% through validation frameworks • Collaborated with product team to deliver features 30% faster using Agile methodologies",
+      "description": "Developed data processing pipelines for financial analytics platform. • Built real-time data streaming solution using open-source stream and batch processing frameworks • Improved data accuracy by 99.9% through validation frameworks • Collaborated with product team to deliver features 30% faster using Agile methodologies",
       "end": {
         "month": 2,
         "year": 2020
@@ -68,7 +68,7 @@
       }
     },
     {
-      "company": "StartUp Ventures",
+      "company": "Fledgling Ventures",
       "current": false,
       "description": "Full-stack development for MVP of SaaS product. • Implemented RESTful APIs using Node.js and Express • Developed responsive UI with React and Redux • Participated in code reviews and contributed to technical documentation",
       "end": {
@@ -102,25 +102,25 @@
     }
   ],
   "personal": {
-    "email": "alex.morgan@example.com",
-    "fullName": "Alex Morgan",
+    "email": "corvin.ashdale@example.com",
+    "fullName": "Corvin Ashdale",
     "location": "San Francisco, CA",
-    "phone": "+1 (555) 123-4567",
+    "phone": "+1 (415) 555-0114",
     "professionalTitle": "Senior Software Engineer",
     "summary": "Senior Software Engineer with 8+ years of experience in building scalable distributed systems and cloud-native applications. Expertise in microservices architecture, DevOps practices, and leading engineering teams. Passionate about clean code, system design, and mentoring junior developers.",
-    "website": "https://alex-morgan.dev"
+    "website": "https://example.com/corvin-ashdale"
   },
   "profiles": [
     {
-      "link": "https://github.com/alexmorgan",
+      "link": "https://example.com/code/corvin-ashdale",
       "platform": "GitHub"
     },
     {
-      "link": "https://linkedin.com/in/alexmorgan",
+      "link": "https://example.com/in/corvin-ashdale",
       "platform": "LinkedIn"
     },
     {
-      "link": "https://alex-morgan.dev",
+      "link": "https://example.com/corvin-ashdale",
       "platform": "Portfolio"
     }
   ],
@@ -145,7 +145,7 @@
     },
     {
       "level": 4,
-      "name": "AWS"
+      "name": "Cloud Architecture"
     },
     {
       "level": 4,
@@ -153,7 +153,7 @@
     },
     {
       "level": 3,
-      "name": "Kubernetes"
+      "name": "Container Orchestration"
     },
     {
       "level": 5,
@@ -168,6 +168,6 @@
       "name": "System Design"
     }
   ],
-  "title": "Senior Software Engineer - TechFlow Inc. Application",
+  "title": "Senior Software Engineer - Vantrelle Inc. Application",
   "updatedAt": "2026-09-29T00:00:00Z"
 }
