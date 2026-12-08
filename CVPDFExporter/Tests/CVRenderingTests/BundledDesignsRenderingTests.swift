@@ -15,6 +15,7 @@ struct BundledDesignsRenderingTests {
     /// same version, so a shipped package that changes needs a new version; `Designs/README.md` gives the steps, and the
     /// new hash is pinned here last.
     static let pins: [String: String] = [
+        "compact@1.0.0": "194bebcbbe7c429857139449f4859f1572f3b27bb2b42a22cdd7fbfe14dbcb13",
         "minimal@1.4.0": "df9fd572c5f921b3a9617d0bdd6677f623417e5e06106c273d75a056bf36cf48",
         "modern@1.4.0": "d72c04b671e5acedae619d8da03a9e8c7a84e54102ceca845d54eb7cb9e036ba",
         "professional@1.4.0": "9bb2525178296c8a475930d22e5785a9f00d4bf37a3477b69c94d5811ee5a36a",
@@ -44,7 +45,7 @@ struct BundledDesignsRenderingTests {
         let gate = FixtureRenderingGate(renderer: FakePDFRenderer(), inspector: MinimalPDFInspector(), fixture: ContractFixture.document,
                                         headings: headings)
         let designs = try await Self.packages()
-        #expect(designs.count == 3)
+        #expect(designs.count == 4)
         for (name, _, design) in designs {
             do { try await gate.verify(design) } catch { Issue.record("\(name): \(error)") }
         }
@@ -61,6 +62,44 @@ struct BundledDesignsRenderingTests {
             #expect(SkillLevelDocument.faults(in: text).isEmpty, "\(name): \(SkillLevelDocument.faults(in: text))")
             #expect(DocumentCompleteness.missing(in: text, expected: rendered.textNodes).isEmpty, "\(name)")
         }
+    }
+
+    /// The text check over the fake renderer's PDF, which prints the markup's text in its order; the real renderers print
+    /// the same document in the macOS and iOS suites and check the lines too (`NativeRendererChecks.entryHeadsRead`).
+    @Test("#644 · each bundled design's text reads every entry head in its form's order; compact has the two-line head")
+    func entryHeads() async throws {
+        let packages = try await Self.packages()
+        #expect(packages.filter { $0.design.stylesheet.entryHead == .twoLines }.map(\.name) == ["compact"])
+        for (name, _, design) in packages {
+            let rendered = try EntryHeadDocument.rendered(with: design)
+            let pdf = try await FakePDFRenderer().render(html: rendered.html, page: .a4)
+            let text = try #require(MinimalPDFInspector().text(of: pdf.data), "\(name)")
+            let faults = EntryHeadDocument.faults(in: text, form: design.stylesheet.entryHead, lines: false)
+            #expect(faults.isEmpty, "\(name): \(faults)")
+            #expect(DocumentCompleteness.missing(in: text, expected: rendered.textNodes).isEmpty, "\(name)")
+        }
+    }
+
+    @Test("#644 · the head check names a part printed twice or missing, two parts out of order, and a two-line head's lines")
+    func entryHeadFaults() {
+        func faults(_ text: String, _ form: EntryHead = .twoLines, lines: Bool = true) -> [String] {
+            EntryHeadDocument.faults(in: text, form: form, lines: lines)
+        }
+        let stacked = "Quartermaster Zephyr Freight Ravenna 03/2019 – Present\nOceanography Tirrenia Institute 2010 – 2014\n"
+            + "Rigging Licence Harbour Board 2021"
+        #expect(faults(stacked, .stacked, lines: false).isEmpty)
+        #expect(faults(stacked, lines: false).contains("Zephyr Freight before 03/2019 – Present"))
+        let twoLines = "Quartermaster 03/2019 – Present\nZephyr Freight · Ravenna\n"
+            + "Oceanography 2010 – 2014\nTirrenia Institute\nRigging Licence 2021\nHarbour Board"
+        func changed(_ part: String, to other: String) -> String { twoLines.replacingOccurrences(of: part, with: other) }
+        #expect(faults(twoLines).isEmpty)
+        #expect(faults(changed("Quartermaster ", to: "Quartermaster\n"))
+                == ["Quartermaster and 03/2019 – Present on two lines"])
+        #expect(faults(changed("Present\nZephyr", to: "Present Zephyr"))
+                == ["Zephyr Freight on the line of 03/2019 – Present"])
+        #expect(faults(changed(" · Ravenna", to: "\nRavenna")) == ["Zephyr Freight and Ravenna on two lines"])
+        #expect(faults(changed("Ravenna", to: "")) == ["Ravenna printed 0 times"])
+        #expect(faults(twoLines + " 2021") == ["2021 printed 2 times"])
     }
 
     @Test("#619 · the skill-level check names a missing or wrong level and a level after an unrated skill; any white space separates the two")
