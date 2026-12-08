@@ -383,7 +383,8 @@ public final class Composition {
     ///     app's platform layer asks for.
     ///   - scanning: The device's document camera, which the app's platform layer knows.
     public static func launch(
-        arguments: [String], settlement: TraceSettlement, backgroundTime: any BackgroundTime, scanning: any DocumentScanning
+        arguments: [String], settlement: TraceSettlement, backgroundTime: any BackgroundTime,
+        scanning: any DocumentScanning
     ) async -> CompositionState {
         let device = AppPaths.onDevice()
         let paths: AppPaths

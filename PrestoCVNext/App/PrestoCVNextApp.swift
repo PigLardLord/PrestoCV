@@ -9,8 +9,8 @@ struct PrestoCVNextApp: App {
     /// document camera of this platform: every window shows the same one, and a retry after a failure makes a new one.
     private static let holder = CompositionHolder(launch: { settlement in
         await Composition.launch(
-            arguments: ProcessInfo.processInfo.arguments, settlement: settlement, backgroundTime: SystemBackgroundTime(),
-            scanning: SystemDocumentScanning()
+            arguments: ProcessInfo.processInfo.arguments, settlement: settlement,
+            backgroundTime: SystemBackgroundTime(), scanning: SystemDocumentScanning()
         )
     })
 

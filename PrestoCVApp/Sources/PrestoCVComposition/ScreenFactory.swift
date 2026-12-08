@@ -82,10 +82,11 @@ public final class ScreenFactory {
     init(
         repository: any CVRepository, samples: any SampleCVSource, ids: any IDGenerator, clock: any TimeSource,
         editorClock: any Clock<Duration>, importer: any CVTextImporting, importFiles: any ImportFileReading,
-        scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting, lookOptions: any LookOptionsProviding,
-        languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
+        scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting,
+        lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
-        autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch
+        autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage,
+        legacyImport: LegacyImportAtLaunch
     ) {
         browsing = BrowseCVsWorkflow(repository: repository, samples: samples, ids: ids, legacyImport: legacyImport.outcome)
         self.legacyImport = legacyImport
