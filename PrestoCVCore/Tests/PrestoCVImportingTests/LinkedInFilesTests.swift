@@ -110,6 +110,27 @@ struct LinkedInFilesTests {
         #expect(result.ungrounded.isEmpty)
     }
 
+    @Test("Two rows with one skill name are two skills: the import follows the file")
+    func repeatedSkill() throws {
+        let result = try LinkedInImportTests.read(["Skills.csv": "Name\nTriage\nTriage\n"])
+
+        #expect(result.cv.skills.map(\.value) == ["Triage", "Triage"])
+    }
+
+    @Test("Control characters are removed from a cell, and a cell with nothing visible left is empty, in a new file and an old one")
+    func controlCharacters() throws {
+        let skills = try LinkedInImportTests.read(["Skills.csv": "Name\n\"\u{07}\u{200B}\"\nTriage\u{07}\n"])
+        #expect(skills.cv.skills.map(\.value) == ["Triage"])
+
+        let certifications = try LinkedInImportTests.read(["Certifications.csv": Self.certificationsHeader + "BLSD,,\"\u{07}Auth\u{0}x\",,,\n"])
+        #expect(certifications.cv.certifications.first?.issuer?.value == "Authx")
+
+        let positions = try LinkedInImportTests.read(["Positions.csv": "Company Name,Title\n\"\u{07}Ospedale\u{85}\",\"\u{200B} \u{7F}\"\n"])
+        #expect(positions.cv.experience.first?.employer?.value == "Ospedale")
+        #expect(positions.cv.experience.first?.role == nil)
+        #expect(!positions.document.text.unicodeScalars.contains { $0.value < 0x20 && $0 != "\n" && $0 != "\t" })
+    }
+
     // MARK: Languages
 
     @Test("Native or bilingual is the native level; every other LinkedIn level is words to check, with no level", arguments: [
@@ -119,6 +140,13 @@ struct LinkedInFilesTests {
         LinkedInProficiency(words: "Limited working proficiency", isNative: false),
         LinkedInProficiency(words: "Elementary proficiency", isNative: false),
         LinkedInProficiency(words: "Fluente", isNative: false),
+        LinkedInProficiency(words: "Not native", isNative: false),
+        LinkedInProficiency(words: "Non-native speaker", isNative: false),
+        LinkedInProficiency(words: "Elementary proficiency (not native)", isNative: false),
+        LinkedInProficiency(words: "Native proficiency", isNative: false),
+        LinkedInProficiency(words: "Native or bilingual", isNative: false),
+        LinkedInProficiency(words: "NATIVE OR BILINGUAL PROFICIENCY", isNative: true),
+        LinkedInProficiency(words: "native  or bilingual proficiency", isNative: true),
     ])
     func proficiency(_ level: LinkedInProficiency) throws {
         let result = try LinkedInImportTests.read(["Languages.csv": Self.languagesHeader + "Inglese,\(level.words)\n"])
@@ -135,6 +163,15 @@ struct LinkedInFilesTests {
             #expect(language.levelWords?.check == .levelNotCEFR)
         }
         #expect(result.unplaced.isEmpty)
+        #expect(result.ungrounded.isEmpty)
+    }
+
+    @Test("Case and the spaces around and inside LinkedIn's native words do not matter")
+    func nativeWithOddSpaces() throws {
+        let result = try LinkedInImportTests.read(["Languages.csv": Self.languagesHeader + "Italiano,\"  NATIVE OR BILINGUAL PROFICIENCY \"\n"])
+
+        #expect(result.cv.languages.first?.level?.value == .native)
+        #expect(result.cv.languages.first?.levelWords == nil)
         #expect(result.ungrounded.isEmpty)
     }
 
@@ -171,7 +208,7 @@ struct LinkedInFilesTests {
     }
 
     @Test("The year of a certification is the year of its start, in either date form", arguments: [
-        ("Jan 2021", 2021), ("2019", 2019), ("Dec 1999", 1999),
+        ("Jan 2021", 2021), ("JAN 2021", 2021), (" 2021 ", 2021), ("Sept 2020", 2020), ("2019", 2019), ("Dec 1999", 1999),
     ])
     func certificationYear(started: String, year: Int) throws {
         let result = try LinkedInImportTests.read(["Certifications.csv": Self.certificationsHeader + "BLSD,,,\(started),,\n"])

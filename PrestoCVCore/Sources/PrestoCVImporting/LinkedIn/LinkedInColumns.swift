@@ -31,7 +31,9 @@ enum LinkedInColumns {
 
     static let skills = File(name: "Skills.csv", columns: ["Name": .name], required: [.name])
 
-    static let languages = File(name: "Languages.csv", columns: ["Name": .name, "Proficiency": .proficiency], required: [.name])
+    static let languages = File(name: "Languages.csv", columns: [
+        "Name": .name, "Proficiency": .proficiency,
+    ], required: [.name])
 
     /// Its License Number fills no field of the draft: the cell is text not imported, for the person to copy.
     static let certifications = File(name: "Certifications.csv", columns: [

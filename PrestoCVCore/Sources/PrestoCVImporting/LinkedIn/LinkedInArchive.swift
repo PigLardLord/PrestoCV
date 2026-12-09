@@ -118,12 +118,19 @@ struct LinkedInArchive {
         guard let name = quote(cells[.name]) else { return nil }
         var language = ImportedLanguage(name: name)
         guard let level = cells[.proficiency], let first = level.first else { return language }
-        if level.count == 1, LanguageReader.isNative(first.text) {
+        if level.count == 1, isNativeLevel(first.text) {
             language.level = Sourced(value: .native, spans: [first.span], reading: .languageLevel)
         } else {
             language.levelWords = quote(level, check: .levelNotCEFR)
         }
         return language
+    }
+
+    /// Whether a cell is LinkedIn's native level, `Native or bilingual proficiency`, with case and the spaces around and
+    /// between its words ignored. Nothing like it is native: "Not native" or "Native proficiency" are not LinkedIn's
+    /// words, and going to check is the safe way to fail.
+    static func isNativeLevel(_ text: String) -> Bool {
+        text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ") == "native or bilingual proficiency"
     }
 
     /// A certification of a row of Certifications.csv: its name, the authority, the year it started and the address,
@@ -142,8 +149,7 @@ struct LinkedInArchive {
     /// The year of a date cell of one line, "Jan 2021" or "2021"; none for a cell that is no one date of the years the
     /// reader knows.
     private static func year(_ cell: [Piece]?) -> Sourced<Int>? {
-        guard let cell, cell.count == 1, let start = date(cell[0].text),
-              period(started: cell[0].text, finished: cell[0].text) != nil else { return nil }
+        guard let cell, cell.count == 1, let start = date(cell[0].text) else { return nil }
         return Sourced(value: start.year, spans: [cell[0].span], reading: .year)
     }
 
@@ -169,6 +175,8 @@ struct LinkedInArchive {
         return EntryReader.isReadable(period) ? period : nil
     }
 
+    /// The one date a cell is, "Jan 2020" or "2020", of the years the reader knows; none for anything else. A period and
+    /// a single date read through it.
     private static func date(_ cell: String) -> YearMonth? {
         let matches = DateReader.periods(in: cell)
         guard matches.count == 1, matches[0].period.end == nil, cell[matches[0].range] == cell[...] else { return nil }

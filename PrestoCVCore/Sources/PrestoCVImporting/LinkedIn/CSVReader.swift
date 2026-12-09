@@ -70,17 +70,28 @@ enum CSVReader {
         var cellIsEmpty: Bool { cellCount == 0 }
 
         mutating func add(_ scalar: Unicode.Scalar) throws {
+            // A control character, but for a tab and a line break, is no text
+            guard scalar == "\t" || scalar == "\n" || scalar.properties.generalCategory != .control else { return }
             cellCount += 1
             guard cellCount <= limits.maximumCellCharacters else { throw LimitReached(.characters) }
             cell.append(scalar)
         }
 
         mutating func endCell() throws {
-            row.append(String(cell))
+            // A cell with no visible character, only white space, zero-width or format characters, is empty
+            row.append(cell.contains(where: Self.isVisible) ? String(cell) : "")
             cell = String.UnicodeScalarView()
             cellCount = 0
             // A column counts as a cell of `LimitReached`'s kinds: it has no kind of its own
             guard row.count <= limits.maximumColumns else { throw LimitReached(.cells) }
+        }
+
+        private static func isVisible(_ scalar: Unicode.Scalar) -> Bool {
+            if scalar.properties.isWhitespace { return false }
+            switch scalar.properties.generalCategory {
+            case .control, .format, .spaceSeparator, .lineSeparator, .paragraphSeparator: return false
+            default: return true
+            }
         }
 
         /// Ends the row; a blank one, a single empty cell, is skipped.

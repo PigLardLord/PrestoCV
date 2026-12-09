@@ -18,6 +18,8 @@ when the two lists differ, or when the reader reads a column this page does not 
 
 The CSV rules: a UTF-8 byte order mark is skipped; a line ends at LF, CRLF or CR; a quoted cell may hold commas and
 line breaks, and a doubled quote in it is a quote; a blank row is skipped; a cell that looks like a formula stays text.
+A control character is removed from every cell, except a tab and a line break, and a cell with no visible character
+left (only spaces, zero-width or other format characters) is empty.
 A file that is not UTF-8, or whose quote never closes, is not read at all.
 
 The bounds of one file (`CSVLimits.standard`): 2,000,000 bytes, 5,000 rows (the header included), 100 columns, 10,000
@@ -70,7 +72,7 @@ Dates read as in Positions.csv. Activities, and every other column, are never re
 
 ## Skills.csv
 
-One row for each skill, in the order of the file. Every other column, such as a level, is never read.
+One row for each skill, in the order of the file; two rows with one name are two skills, as the file has them. Every other column, such as a level, is never read.
 
 | Column | Field | What it fills |
 |---|---|---|
@@ -83,7 +85,7 @@ One row for each language, in the order of the file.
 | Column | Field | What it fills |
 |---|---|---|
 | Name | `name` | The language. Required. |
-| Proficiency | `proficiency` | LinkedIn's level: `Native or bilingual proficiency` is the native level. |
+| Proficiency | `proficiency` | LinkedIn's level: `Native or bilingual proficiency`, with case and spaces ignored, is the native level; no other text is. |
 
 Every other level, such as `Professional working proficiency`, is not mapped to a CEFR level: the language has no
 level, LinkedIn's words are shown beside it, and the draft's review list flags them.
