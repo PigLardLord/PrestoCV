@@ -70,24 +70,43 @@ enum CSVReader {
         var cellIsEmpty: Bool { cellCount == 0 }
 
         mutating func add(_ scalar: Unicode.Scalar) throws {
-            // A control character, but for a tab and a line break, is no text
-            guard scalar == "\t" || scalar == "\n" || scalar.properties.generalCategory != .control else { return }
             cellCount += 1
             guard cellCount <= limits.maximumCellCharacters else { throw LimitReached(.characters) }
-            cell.append(scalar)
+            cell.append(contentsOf: Self.cleaned(scalar))
         }
 
         mutating func endCell() throws {
             // A cell with no visible character, only white space, zero-width or format characters, is empty
-            row.append(cell.contains(where: Self.isVisible) ? String(cell) : "")
+            row.append(Self.visibleLines(of: cell))
             cell = String.UnicodeScalarView()
             cellCount = 0
             // A column counts as a cell of `LimitReached`'s kinds: it has no kind of its own
             guard row.count <= limits.maximumColumns else { throw LimitReached(.cells) }
         }
 
+        /// What a scalar of a cell becomes, in this order: VT, FF and NEL are line breaks, as the domain's text rule has
+        /// them (`TextRules`, R6); every other control character but a tab, LF and CR is dropped, yet it counted as
+        /// content when it was read, so a quote after it opens no quoted cell.
+        private static func cleaned(_ scalar: Unicode.Scalar) -> [Unicode.Scalar] {
+            switch scalar {
+            case "\u{0B}", "\u{0C}", "\u{85}": ["\n"]
+            case "\t", "\n", "\r": [scalar]
+            default: scalar.properties.generalCategory == .control ? [] : [scalar]
+            }
+        }
+
+        /// Each line of a cell with no visible character is an empty line, and a cell of such lines is empty.
+        private static func visibleLines(of cell: String.UnicodeScalarView) -> String {
+            let lines = String(cell).split(separator: "\n", omittingEmptySubsequences: false).map { line in
+                line.unicodeScalars.contains(where: isVisible) ? String(line) : ""
+            }
+            return lines.allSatisfy(\.isEmpty) ? "" : lines.joined(separator: "\n")
+        }
+
+        /// A scalar that is not white space, a control, a format character, a default ignorable one (the Hangul fillers
+        /// among them) or the braille blank.
         private static func isVisible(_ scalar: Unicode.Scalar) -> Bool {
-            if scalar.properties.isWhitespace { return false }
+            if scalar.properties.isWhitespace || scalar.properties.isDefaultIgnorableCodePoint || scalar == "\u{2800}" { return false }
             switch scalar.properties.generalCategory {
             case .control, .format, .spaceSeparator, .lineSeparator, .paragraphSeparator: return false
             default: return true

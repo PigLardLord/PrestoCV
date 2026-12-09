@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import PrestoCVImporting
+import PrestoCVDomain
 
 /// A LinkedIn proficiency level and what the import makes of it (#166, the owner's decision D2): only the native level
 /// is read as a level; every other one is shown as LinkedIn's words, to check.
@@ -129,6 +130,57 @@ struct LinkedInFilesTests {
         #expect(positions.cv.experience.first?.employer?.value == "Ospedale")
         #expect(positions.cv.experience.first?.role == nil)
         #expect(!positions.document.text.unicodeScalars.contains { $0.value < 0x20 && $0 != "\n" && $0 != "\t" })
+    }
+
+    @Test("VT, FF and NEL are line breaks, as the domain's text rule has them; the two sets are the same")
+    func lineBreakControls() throws {
+        let positions = try LinkedInImportTests.read(["Positions.csv": "Company Name,Title,Description\nOspedale\u{85}Esempio,Infermiera,\"Triage\u{0B}Turni di notte\u{0C}Pronto soccorso\u{85}Reparto\"\n"])
+        let entry = try #require(positions.cv.experience.first)
+        #expect(entry.details.map(\.value) == ["Triage", "Turni di notte", "Pronto soccorso", "Reparto"])
+        #expect(entry.employer?.value == "Ospedale Esempio")
+
+        let certifications = try LinkedInImportTests.read(["Certifications.csv": Self.certificationsHeader + "BLSD,,Croce\u{0B}Rossa,,,\n"])
+        #expect(certifications.cv.certifications.first?.issuer?.value == "Croce Rossa")
+
+        #expect(TextRules.multiLine("a\u{0B}b\u{0C}c\u{85}d") == "a\nb\nc\nd")
+    }
+
+    @Test("A dropped control character still counts as content: a quote after it does not open a quoted cell")
+    func controlBeforeQuote() throws {
+        let result = try LinkedInImportTests.read(["Positions.csv": "Company Name,Title,Location\nEsempio,\u{07}\"Infermiera,x\n"])
+
+        #expect(result.cv.experience.first?.employer?.value == "Esempio")
+        #expect(result.cv.experience.first?.role?.value == "\"Infermiera")
+        #expect(result.cv.experience.first?.location?.value == "x")
+    }
+
+    @Test("A line with no visible character is an empty line; a cell of such lines is empty", arguments: [
+        "\u{3164}", "\u{2800}", "\u{115F}\u{1160}", "\u{FFA0}", "\u{200B}\n\u{2060}",
+    ])
+    func invisibleCell(cell: String) throws {
+        let result = try LinkedInImportTests.read(["Skills.csv": "Name\n\"\(cell)\"\nTriage\n"])
+
+        #expect(result.cv.skills.map(\.value) == ["Triage"])
+    }
+
+    @Test("An invisible line is dropped from a multi-line cell, and what is visible stays")
+    func invisibleLine() throws {
+        let result = try LinkedInImportTests.read(["Positions.csv": "Company Name,Title,Description\nA,B,\"Led team\n\u{200B}\nShipped\"\n"])
+        #expect(result.cv.experience.first?.details.map(\.value) == ["Led team", "Shipped"])
+
+        let skill = try LinkedInImportTests.read(["Skills.csv": "Name\n\"Triage\n\u{200B}\"\n"])
+        #expect(skill.cv.skills.map(\.value) == ["Triage"])
+    }
+
+    @Test("Text that is visible stays as it was: tabs, CRLF and CR in quotes, joiners, emoji, Devanagari and CJK", arguments: [
+        "می\u{200C}خواهم", "👩\u{200D}⚕\u{FE0F}", "नमस्ते", "看護師", "a\tb",
+    ])
+    func visibleStays(text: String) throws {
+        let result = try LinkedInImportTests.read(["Skills.csv": "Name\n\"\(text)\"\n"])
+        #expect(result.cv.skills.first?.value == text)
+
+        let breaks = try LinkedInImportTests.read(["Positions.csv": "Company Name,Title,Description\nA,B,\"x\r\ny\rz\"\n"])
+        #expect(breaks.cv.experience.first?.details.map(\.value) == ["x", "y", "z"])
     }
 
     // MARK: Languages

@@ -18,8 +18,10 @@ when the two lists differ, or when the reader reads a column this page does not 
 
 The CSV rules: a UTF-8 byte order mark is skipped; a line ends at LF, CRLF or CR; a quoted cell may hold commas and
 line breaks, and a doubled quote in it is a quote; a blank row is skipped; a cell that looks like a formula stays text.
-A control character is removed from every cell, except a tab and a line break, and a cell with no visible character
-left (only spaces, zero-width or other format characters) is empty.
+In a cell, in this order: a vertical tab, a form feed and a next-line character become line breaks, as in the CV's
+text rule; every other control character but a tab and a line break is dropped (it still counts as content, so a
+quote after it does not open a quoted cell); a line with no visible character left (only spaces, zero-width, format or
+invisible filler characters, or the braille blank) becomes an empty line, and a cell of empty lines is empty.
 A file that is not UTF-8, or whose quote never closes, is not read at all.
 
 The bounds of one file (`CSVLimits.standard`): 2,000,000 bytes, 5,000 rows (the header included), 100 columns, 10,000

@@ -126,6 +126,8 @@ enum ImportGrounding {
                 if value.value == .native {
                     return document.format == .linkedInArchive ? LinkedInArchive.isNativeLevel(text) : LanguageReader.isNative(text)
                 }
+                // The archive never maps a CEFR level (the owner's decision D2)
+                if document.format == .linkedInArchive { return false }
                 return LanguageReader.cefrLevels(in: Piece(text: text, span: span)).contains { $0.1 == value.value }
             }
         }
