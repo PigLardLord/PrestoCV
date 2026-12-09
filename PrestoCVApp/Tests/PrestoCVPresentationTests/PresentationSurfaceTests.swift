@@ -63,6 +63,7 @@ func useEveryPublicMember(of firstRun: FirstRunViewModel) async {
         var choices: [StartChoice] = []
         switch entry {
         case .importCV: choices = [.importCV]
+        case .scan: choices = [.scan]
         case .examples(let examples):
             for example in examples {
                 let _: String = example.title
@@ -76,7 +77,7 @@ func useEveryPublicMember(of firstRun: FirstRunViewModel) async {
             let destination: StartDestination? = firstRun.start(choice)
             switch destination {
             case .draft(let draft): let _: CVDraft = draft
-            case .importCV, nil: break
+            case .importCV, .scan, nil: break
             }
         }
     }
@@ -138,6 +139,7 @@ func useEveryPublicMember(of shell: ShellNavigationModel, rows: [CVRow]) async {
     let _: CVRow? = shell.selectedRow(in: rows)
     verdicts.append(shell.showImport())
     verdicts.append(shell.start(at: StartDestination?.none))
+    verdicts.append(shell.start(at: .scan))
     let importer: ImportViewModel? = shell.importer
     shell.importStatusChanged()
     shell.reconcile(with: rows)
@@ -223,6 +225,7 @@ func everyListCode() -> [Any] {
     actions.forEach { all.append($0) }
     statusActions.forEach { all.append($0) }
     all.append(StartChoice.importCV)
+    all.append(StartChoice.scan)
     all.append(StartChoice.blank)
     return all
 }
@@ -238,7 +241,7 @@ struct PresentationSurfaceTests {
         let list = world.list()
 
         await useEveryPublicMember(of: list, reference: world.reference(cv))
-        await useEveryPublicMember(of: world.firstRun())
+        await useEveryPublicMember(of: world.firstRun(offersScan: true))
         await useEveryPublicMember(of: world.look(of: world.editing.new()))
         await useEveryPublicMember(of: Editing().shell(), rows: list.rows)
         useEveryPublicMember(of: EditorChrome(isCompactHeight: true, isAccessibilitySize: false))
