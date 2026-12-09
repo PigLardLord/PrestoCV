@@ -12,8 +12,9 @@ when the two lists differ, or when the reader reads a column this page does not 
 - A cell past the last column of the header becomes text not imported.
 - A row of Positions.csv or Education.csv with a value in any column it reads is a position or a study, even with
   neither an employer nor a role (or no school): nothing is lost silently, and the draft's review list flags it.
-- The headers are LinkedIn's as a public parser of real exports gives them. No real export's header lines have been
-  checked yet; when one differs, this page and `LinkedInColumns` change together.
+- The headers are LinkedIn's as a public parser of real exports gives them (Reactive-Resume v4.4.0, its LinkedIn
+  schema). They are assumed: no real export's header lines have been checked yet; when one differs, this page and
+  `LinkedInColumns` change together.
 
 The CSV rules: a UTF-8 byte order mark is skipped; a line ends at LF, CRLF or CR; a quoted cell may hold commas and
 line breaks, and a doubled quote in it is a quote; a blank row is skipped; a cell that looks like a formula stays text.
@@ -66,3 +67,37 @@ One row for each study, in the order of the file.
 | End Date | `end` | The end of the period. Empty: the person still studies. |
 
 Dates read as in Positions.csv. Activities, and every other column, are never read.
+
+## Skills.csv
+
+One row for each skill, in the order of the file. Every other column, such as a level, is never read.
+
+| Column | Field | What it fills |
+|---|---|---|
+| Name | `name` | The skill. Required. |
+
+## Languages.csv
+
+One row for each language, in the order of the file.
+
+| Column | Field | What it fills |
+|---|---|---|
+| Name | `name` | The language. Required. |
+| Proficiency | `proficiency` | LinkedIn's level: `Native or bilingual proficiency` is the native level. |
+
+Every other level, such as `Professional working proficiency`, is not mapped to a CEFR level: the language has no
+level, LinkedIn's words are shown beside it, and the draft's review list flags them.
+
+## Certifications.csv
+
+One row for each certification, in the order of the file. Finished On, and every other column, is never read.
+
+| Column | Field | What it fills |
+|---|---|---|
+| Name | `name` | The certification. Required. |
+| Authority | `issuer` | The issuing body. |
+| Started On | `start` | The year of the certification: the year of a month and a year, such as `Jan 2021`, or a year alone. |
+| Url | `link` | The web address, when it is an http or https one; any other text is text not imported. |
+| License Number | `licenseNumber` | Nothing: the cell is text not imported, so the person can copy it. |
+
+A start the reader does not know, or a year outside 1900 to 2200, gives no year: the cell becomes text not imported.

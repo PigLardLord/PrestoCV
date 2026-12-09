@@ -54,18 +54,21 @@ struct LinkedInColumnsTests {
         let documented = try #require(try Self.documentedColumns()[file])
         // The other columns are those of LinkedIn's other files, and words a column could hold
         let others = ["Connected On", "Email Address", "Company", "Position", "URL", "Remarks", "Began", "Address", "Birth Date"]
-        let dates = ["start": "2019", "end": "2020"]
+        // A link must be a web address, and LinkedIn's dates are years or months and years
+        let values = ["start": "2019", "end": "2020", "link": "https://example.invalid/c"]
         let header = documented.map { $0.header.uppercased().split(separator: " ").joined() } + others
-        let row = documented.map { dates[$0.field] ?? "Cell \($0.header)" } + others.map { "Never \($0)" }
+        let row = documented.map { values[$0.field] ?? "Cell \($0.header)" } + others.map { "Never \($0)" }
         let csv = [header, row].map { $0.joined(separator: ",") + "\n" }.joined()
 
         let result = try LinkedInImportTests.read([file: csv])
 
         #expect(result.document.text.split(separator: "\n").map(String.init) == Array(row.prefix(documented.count)))
+        // A column that fills no field is shown as text not imported, such as a license number
+        #expect(result.unplaced.map(\.text) == zip(documented, row).filter { $0.0.field == "licenseNumber" }.map(\.1))
         let cv = result.cv
-        #expect([cv.person.name != nil, !cv.experience.isEmpty, !cv.education.isEmpty].filter { $0 }.count == 1)
-        #expect(cv.experience.count + cv.education.count <= 1)
-        #expect(result.unplaced.isEmpty)
+        let filled = [cv.person.name != nil, !cv.experience.isEmpty, !cv.education.isEmpty, !cv.skills.isEmpty, !cv.languages.isEmpty, !cv.certifications.isEmpty]
+        #expect(filled.filter { $0 }.count == 1)
+        #expect(cv.experience.count + cv.education.count + cv.skills.count + cv.languages.count + cv.certifications.count <= 1)
         #expect(result.ungrounded.isEmpty)
     }
 }
