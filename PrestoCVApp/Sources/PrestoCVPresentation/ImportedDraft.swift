@@ -21,9 +21,12 @@ public struct ImportReview: Hashable, Sendable {
     /// Empty when the import placed everything.
     public let notImported: String
     public let source: ImportSource
+    /// Whether the CV was read from a scan, the camera's or a PDF's whose pages were recognised: every field needs a
+    /// check, not only the entries (#682).
+    public let isScanned: Bool
 
-    init(entries: [ReviewEntry], notImported: String, source: ImportSource) {
-        self.entries = entries; self.notImported = notImported; self.source = source
+    init(entries: [ReviewEntry], notImported: String, source: ImportSource, isScanned: Bool) {
+        self.entries = entries; self.notImported = notImported; self.source = source; self.isScanned = isScanned
     }
 }
 

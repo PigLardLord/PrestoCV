@@ -1,8 +1,8 @@
 import Testing
 @testable import PrestoCVPresentation
 
-/// The review beside the editor: shown while it has something to check, until the person dismisses it or the editor
-/// stored the CV (ADR 0027).
+/// The review beside the editor: shown while it has something to check, and always after a scan (#682), until the
+/// person dismisses it or the editor stored the CV (ADR 0027).
 @MainActor
 @Suite("Import review")
 struct ImportReviewViewModelTests {
@@ -12,8 +12,9 @@ struct ImportReviewViewModelTests {
         ReviewEntry(field: .name, reason: .nameByPosition, text: "Ada Ferro"),
     ]
 
-    private func review(_ entries: [ReviewEntry], notImported: String) -> ImportReviewViewModel {
-        ImportReviewViewModel(review: ImportReview(entries: entries, notImported: notImported, source: .file))
+    private func review(_ entries: [ReviewEntry], notImported: String, scanned: Bool = false) -> ImportReviewViewModel {
+        ImportReviewViewModel(review: ImportReview(entries: entries, notImported: notImported, source: .file,
+                                                   isScanned: scanned))
     }
 
     @Test("it shows the entries in their order and the text not imported whole")
@@ -56,12 +57,13 @@ struct ImportReviewViewModelTests {
         #expect(onlyEntries.isShown && onlyText.isShown)
     }
 
-    @Test("a review with nothing to check is never shown")
+    @Test("the review of a text, or of a PDF's text, with nothing to check is never shown")
     func emptyReviewIsNotShown() {
         let model = review([], notImported: "")
 
         #expect(model.isShown == false)
         #expect(!model.hasEntries && !model.hasNotImported)
+        #expect(!model.offersSheet)
     }
 
     @Test("a second store, or a dismiss after it, changes nothing")
@@ -94,6 +96,7 @@ struct ImportReviewViewModelTests {
         let dismissed = review(entries, notImported: "Hobbies: chess")
         dismissed.dismiss()
 
+        #expect(model.offersSheet)
         model.openSheet()
         empty.openSheet()
         dismissed.openSheet()
@@ -132,5 +135,49 @@ struct ImportReviewViewModelTests {
         #expect(model.copyCount == 2, "the sheet on its way out tells nothing more")
         model.openSheet()
         #expect(model.copyCount == 0 && !model.didCopy)
+    }
+
+    // MARK: A scan
+
+    /// A scan's words may be misread or missing whatever the rules flagged (#677), so its review is always shown: the
+    /// blurred scan of the corpus gave a name alone, with nothing to check and nothing to copy (#682).
+    @Test("a scan's review with nothing to check or copy is shown, says to check every field, and offers no sheet")
+    func scanWithNothingListedIsShownWithoutASheet() {
+        let model = review([], notImported: "", scanned: true)
+
+        #expect(model.isShown)
+        #expect(model.noticeKind == .scanCheckOnly)
+        #expect(!model.offersSheet, "the sheet would be empty")
+        model.openSheet()
+        #expect(!model.isSheetShown)
+    }
+
+    @Test("a scan's notice says to check every field, and to copy the text that fits no field when there is one")
+    func scanNoticeKindFollowsTheTextToCopy() {
+        #expect(review(entries, notImported: "Hobbies: chess", scanned: true).noticeKind == .scanCheckAndCopy)
+        #expect(review([], notImported: "Hobbies: chess", scanned: true).noticeKind == .scanCheckAndCopy)
+        #expect(review(entries, notImported: "", scanned: true).noticeKind == .scanCheckOnly)
+    }
+
+    @Test("a scan with values to check or a text to copy offers the sheet, which opens")
+    func scanWithSomethingListedOffersTheSheet() {
+        for model in [review(entries, notImported: "", scanned: true),
+                      review([], notImported: "Hobbies: chess", scanned: true)] {
+            #expect(model.offersSheet)
+            model.openSheet()
+            #expect(model.isSheetShown)
+        }
+    }
+
+    @Test("a scan's review ends as any review does: on Dismiss, or once the editor stored a change")
+    func scanReviewEnds() {
+        let dismissed = review([], notImported: "", scanned: true)
+        let stored = review([], notImported: "", scanned: true)
+
+        dismissed.dismiss()
+        stored.editorStored()
+
+        #expect(!dismissed.isShown && dismissed.noticeKind == nil)
+        #expect(!stored.isShown && stored.noticeKind == nil)
     }
 }

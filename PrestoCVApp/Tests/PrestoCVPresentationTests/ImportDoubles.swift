@@ -172,8 +172,8 @@ enum ImportValues {
     }
 
     static func outcome(name: String = "Ada Ferro", review: [ImportReviewItem] = [], saving: SaveVerdict = .ok,
-                        notImported: String = "") -> ImportOutcome {
-        ImportOutcome(cv: cv(name), review: review, saving: saving, notImported: notImported)
+                        notImported: String = "", scanned: Bool = false) -> ImportOutcome {
+        ImportOutcome(cv: cv(name), review: review, saving: saving, notImported: notImported, isScanned: scanned)
     }
 
     /// Every field the import can name, with entry numbers that differ from field to field. Built with a switch that

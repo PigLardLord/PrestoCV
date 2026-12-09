@@ -151,8 +151,8 @@ public struct ImportCV: Sendable {
 
     /// Imports the pages a person scanned with the camera (#167). Their count is checked against the page limit before
     /// `pdf` encodes them and before any page is recognised (R8); then the PDF they make is read as `importPDF` reads a
-    /// scanned PDF. Pages that cannot be encoded are an unreadable scan. Lets `CancellationError` through; every other
-    /// failure is an `ImportError`.
+    /// scanned PDF, and its result is a scan's whatever the PDF reader found on them (#682). Pages that cannot be
+    /// encoded are an unreadable scan. Lets `CancellationError` through; every other failure is an `ImportError`.
     /// - Parameters:
     ///   - pages: How many pages the person scanned.
     ///   - pdf: Encodes the pages as one PDF, a page for each; called once, and only for a count within the limit.
@@ -167,7 +167,10 @@ public struct ImportCV: Sendable {
             try Task.checkCancellation()
             let (reading, read) = try await readPDF(data, log: log)
             log.finished(reading, pages: read, elapsed: stopwatch.elapsed)
-            return reading.result
+            // The camera's pages are pictures, whatever the PDF reader found on them
+            var result = reading.result
+            result.isScanned = true
+            return result
         } catch {
             throw log.failed(error, elapsed: stopwatch.elapsed)
         }
@@ -184,7 +187,7 @@ public struct ImportCV: Sendable {
         return try CVReader.read(document, leftOut: leftOut, work: AnalysisWork(budget: limits.maximumAnalysisSteps))
     }
 
-    /// The reading of a PDF, and its pages when the reader saw any.
+    /// The reading of a PDF, and its pages when the reader saw any. A reading of what the recognizer read is a scan's.
     private func readPDF(_ data: Data, log: ImportLog) async throws -> (reading: CVReader.Reading, pages: Int?) {
         guard !data.isEmpty else { throw ImportError.empty }
         guard data.count <= limits.maximumPDFBytes else { throw LimitReached(.bytes) }
@@ -198,7 +201,9 @@ public struct ImportCV: Sendable {
         // A cancelled recognition may come back whole: the layout analysis of a cancelled import is work for no one
         try Task.checkCancellation()
         if case .pages(let pages) = recognized { log.recognized(pages) }
-        return try reading(recognized)
+        var scan = try reading(recognized)
+        scan.reading.result.isScanned = true
+        return scan
     }
 
     /// What a port read, or the failure the import throws: its own `ImportError`, a bound it reached and a cancellation

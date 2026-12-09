@@ -51,7 +51,7 @@
     { "path": "PrestoCVCore/Tests/ImportFixtures/en-emily/linkedin.pdf", "target-membership": [ "PrestoCVNextUITests/resources", "PrestoCV/resources" ] },
     { "path": "PrestoCVCore/Tests/ImportFixtures/scan/scan.pdf", "target-membership": [ "PrestoCVNextUITests/resources" ] },
     { "path": "PrestoCVCore/Tests/ImportFixtures/scans/blank.pdf", "target-membership": [ "PrestoCV/resources" ] },
-    { "path": "PrestoCVCore/Tests/ImportFixtures/scans/it-giulia-europass.pdf", "target-membership": [ "PrestoCV/resources" ] },
+    { "path": "PrestoCVCore/Tests/ImportFixtures/scans/it-giulia-europass.pdf", "target-membership": [ "PrestoCVNextUITests/resources", "PrestoCV/resources" ] },
     { "path": "PrestoCVCore/Tests/ImportFixtures/scans/it-marco-blurred.pdf", "target-membership": [ "PrestoCV/resources" ] },
     { "kind": "folder", "path": "PrestoCVNextUITests", "target-membership": [ "PrestoCVNextUITests" ] },
     { "kind": "folder", "path": "PrestoCVNextTests", "target-membership": [ "PrestoCVNextTests" ] },

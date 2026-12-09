@@ -2,7 +2,8 @@ import UIKit
 import XCTest
 
 /// "Scan a CV" (#167): on a device whose camera scans, the import offers the row right under "Choose a PDF". It opens
-/// the camera, and the pages saved open in the editor with their review, a blurry scan's too. A blank scan, more than
+/// the camera, and the pages saved open in the editor with their review, a blurry scan's too, under a notice that says
+/// the CV was read from a scan and every field needs a check (#682). A blank scan, more than
 /// ten pages, a camera not allowed and a camera that stops each say so in an alert, and the text in the box stays;
 /// Cancel in the camera changes nothing.
 ///
@@ -12,6 +13,11 @@ import XCTest
 /// and Cancel end it as the camera can. The system's camera and its question about the camera run outside the app,
 /// where no UI test reaches. Each alert and the row keep a picture of the screen, for the review of what the person sees.
 final class ImportScanUITests: RuntimeIssueFailingTestCase {
+    /// The notice of a scan, in English, and what it adds when some text fits no field.
+    private let scanCheck = "Imported from a scan of your CV. Some words may be misread or missing, so check every "
+        + "field before you send it."
+    private let scanCopy = " Text that fits no field was not added, but you can copy it."
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -74,7 +80,8 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
 
     // MARK: A scan saved
 
-    /// The pages saved open in the editor as the CV they hold, with the notice of the review over it.
+    /// The pages saved open in the editor as the CV they hold, with the notice of the scan's review over it: read from
+    /// a scan, every field to check, and Review for the values flagged and the text to copy.
     @MainActor
     func testSavedScanOpensInTheEditorWithItsReview() {
         let app = openImport(scanning: "europass")
@@ -83,14 +90,16 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
         let name = app.textFields["editor.field.fullName"]
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The scan is read and opens in the editor")
         XCTAssertTrue((name.value as? String ?? "").contains("Giulia"), "The CV's name: \(name.value ?? "none")")
-        XCTAssertTrue(app.buttons["import.review.notice.review"].waitForExistence(timeout: 30),
-                      "The notice offers the review")
+        let notice = checkScanNotice(in: app)
+        XCTAssertTrue(app.buttons["import.review.notice.review"].exists, "The notice offers the review")
+        XCTAssertLessThanOrEqual(notice.frame.maxY, name.frame.minY + 1, "The notice stands above the form")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
+        keepScreenshot("scan-europass-editor", of: app)
     }
 
     /// A blurry scan is read too, never refused: how sure the recognizer is of its words does not tell how sharp the scan
-    /// is (#677). It opens in the editor, where the person checks what was read; a blurred reading may differ from the
-    /// CV, so no field is compared.
+    /// is (#677). It opens in the editor under the scan's notice, even when the reading flagged nothing (#682), and the
+    /// notice goes on Dismiss; a blurred reading may differ from the CV, so no field is compared.
     @MainActor
     func testBlurredScanOpensInTheEditor() {
         let app = openImport(scanning: "blurred")
@@ -100,7 +109,11 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
                       "The scan is read and opens in the editor")
         XCTAssertFalse(app.alerts.firstMatch.exists, "No alert refuses the scan")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
+        let notice = checkScanNotice(in: app)
         keepScreenshot("scan-blurred-editor", of: app)
+
+        app.buttons["import.review.notice.dismiss"].tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 30), "Dismiss ends the review")
     }
 
     /// Cancel in the camera leads back to the screen as it was: no alert, no import, the text in the box.
@@ -242,6 +255,38 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30), file: file, line: line)
         XCTAssertEqual(app.importBox.value as? String, "Leeds", "The text stays", file: file, line: line)
+    }
+
+    /// Waits for the notice of a scan's review and checks it: it says the CV was read from a scan and every field needs
+    /// a check, and that the text that fits no field can be copied when there is one. Review is offered when the sheet
+    /// has something to show, and opens it with a value to check or the text to copy; Dismiss is always offered.
+    @MainActor
+    @discardableResult
+    private func checkScanNotice(in app: XCUIApplication, file: StaticString = #filePath,
+                                 line: UInt = #line) -> XCUIElement {
+        let notice = app.descendants(matching: .any).matching(identifier: "import.review.notice").firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The scan opens with its notice", file: file, line: line)
+        let texts = notice.staticTexts.allElementsBoundByIndex.map(\.label)
+        let copies = texts.contains(scanCheck + scanCopy)
+        XCTAssertTrue(copies || texts.contains(scanCheck), "The notice reads \(texts)", file: file, line: line)
+        XCTAssertTrue(app.buttons["import.review.notice.dismiss"].exists, "The notice offers Dismiss",
+                      file: file, line: line)
+        let review = app.buttons["import.review.notice.review"]
+        if copies {
+            XCTAssertTrue(review.exists, "A text to copy is in the review's sheet", file: file, line: line)
+        }
+        guard review.exists else { return notice }
+        review.tap()
+        let done = app.buttons["import.review.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 30), "Review opens the sheet", file: file, line: line)
+        let listed = ["import.review.entry.1", "import.review.notImported"].contains {
+            app.descendants(matching: .any).matching(identifier: $0).firstMatch.exists
+        }
+        XCTAssertTrue(listed, "The sheet shows a value to check or the text to copy", file: file, line: line)
+        keepScreenshot("scan-review-sheet", of: app)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 30), "Done closes the sheet", file: file, line: line)
+        return notice
     }
 
     /// Keeps a picture of the whole screen, alerts included, for the review of what the person sees.

@@ -118,6 +118,28 @@ struct ScanImportTests {
         #expect(await recognizer.calls.count == 1)
     }
 
+    /// A word the recognizer read may be wrong or missing, whatever it says of its words (#677): the result says the
+    /// text is a scan's, so that the person is told to check every field, not only those the rules flagged (#682).
+    @Test("A PDF read by the recognizer is a scan; a PDF read from its text and a pasted text are not")
+    func recognisedPDFIsAScan() async throws {
+        var sketch = PageSketch()
+        sketch.put("Lena Hartmann", x: 50, y: 50, size: 20, bold: true)
+        sketch.put("Elektrikerin bei der Beispiel GmbH", x: 50, y: 80)
+        let textPDF = ImportCV(
+            pdfReader: ScriptedPDFReader(layout: .pages([sketch.page])), textRecognizer: ScriptedRecognizer(),
+            limits: limits, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+        )
+
+        let scanned = try await importer(ScriptedRecognizer(layout: .pages([Self.page(sure: 1)]))).importPDF(Data([1]))
+        let fromText = try await textPDF.importPDF(Data([1]))
+        let pasted = try textPDF.importText("Lena Hartmann\nElektrikerin bei der Beispiel GmbH")
+
+        #expect(scanned.isScanned)
+        #expect(fromText.cv.person.name?.value == "Lena Hartmann")
+        #expect(!fromText.isScanned)
+        #expect(!pasted.isScanned)
+    }
+
     @Test("A heading larger than the prose above it starts its own block, though a scan gives no weight to tell it")
     func largerHeadingAfterProse() async throws {
         var sketch = PageSketch()
