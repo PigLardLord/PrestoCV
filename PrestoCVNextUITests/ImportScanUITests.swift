@@ -137,6 +137,16 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
         // ends at 189.
         XCTAssertTrue(words.frame.minY >= notice.frame.minY - 1 && words.frame.minY < notice.frame.maxY - 44,
                       "The check to make shows first: words \(words.frame), notice \(notice.frame)")
+        // Before any scroll, the notice shows its words from their top over at least 0.4 of the room from there to the
+        // editor's end, or all of it when it is shorter: a quarter of the editor showed three words (#682). The frames
+        // of the words and of Dismiss are whole, wherever the scroll view cuts them.
+        let dismiss = app.buttons["import.review.notice.dismiss"]
+        let shown = notice.frame.maxY - words.frame.minY
+        let room = editor.frame.maxY - words.frame.minY
+        let whole = dismiss.frame.maxY - words.frame.minY
+        XCTAssertGreaterThanOrEqual(shown, min(room * 0.4, whole) - 1,
+                                    "The notice shows \(shown) of \(room) points below its first line, of \(whole) "
+                                    + "it needs: words \(words.frame), notice \(notice.frame), editor \(editor.frame)")
         keepScreenshot("scan-notice-largest-text", of: app)
 
         let actions = [("import.review.notice.review", "Review"), ("import.review.notice.dismiss", "Dismiss")]
