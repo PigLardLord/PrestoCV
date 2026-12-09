@@ -1,4 +1,5 @@
 import Foundation
+import PrestoCVImportingTestSupport
 import Testing
 @testable import PrestoCVImporting
 
@@ -48,15 +49,17 @@ struct ScanContractTests {
     }
 
     /// A scan is never refused for how sure the recognizer is of its words, which does not follow how sharp it is (#677).
-    /// The blurred copy's words may come out wrong, so its fields are not compared: it must be read without failing, with
-    /// nothing invented. A blank sheet has no text.
-    @Test("The blurred scan is read without failing, and the blank sheet has no text")
+    /// The blurred copy's words may come out wrong, so its fields are not compared with the PDF's: it must be read without
+    /// failing, into a CV with a name whose every value is in the words of its recorded layout (`ScanCorpus`, which the
+    /// Vision contract test shares). A blank sheet has no text.
+    @Test("The blurred scan is read into a CV with nothing invented, and the blank sheet has no text")
     func blurredAndBlank() async throws {
         let scans = try Corpus.scans()
-        #expect(Set(scans.map(\.outcome)) == ["cv", "read", "noText"], "every outcome is one this table checks")
+        #expect(Set(scans.map(\.outcome)) == ScanCorpus.outcomes, "every outcome is one this table checks")
         for scan in scans where scan.outcome == "read" {
             let result = try await Corpus.importResult(of: scan)
-            #expect(result.ungrounded.isEmpty, "\(scan.id): values the gate refused: \(result.ungrounded)")
+            let problems = ScanCorpus.problems(ofReading: result, recognized: try Corpus.pages(at: scan.layout))
+            #expect(problems.isEmpty, "\(scan.id): \(problems)")
         }
         for scan in scans where scan.outcome == "noText" {
             await #expect(throws: ImportError.noText, "\(scan.id)") { try await Corpus.importResult(of: scan) }

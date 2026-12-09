@@ -3,9 +3,10 @@
 
 A scan is a PDF whose pages are images only, with no text layer: each page of a fixture PDF of the corpus, drawn at
 150 dots per inch in shades of grey and saved as a JPEG inside the PDF. So a scan states the fields of the fixture it
-was drawn from, and imports to them. Beside them: a blurred copy of the Italian scan, as a shaken phone takes it, which
-must be read without failing (`read`: its words may come out wrong, and the person checks them in the review), and a
-blank sheet, which has no text (`noText`). `index.json` lists them with what each must give.
+was drawn from, and imports to them. Beside them: a blurred copy of the Italian scan, as a shaken phone takes it, and a
+blank sheet, which has no text (`noText`). The blurred copy is a degraded scan: it checks that such a scan still imports
+(`read`), into a CV with a name and nothing invented, though some of its words come out wrong; its fields are not
+compared with the PDF's (#677). `index.json` lists them with what each must give.
 
 Run it from the repository's root: python3 Tools/ImportFixtures/scans.py. It needs Poppler's pdftoppm and Pillow. The
 recorded layouts (`*.layout.json`) are what Apple's text recognition read from these PDFs: they are recorded on a Mac,
@@ -26,8 +27,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Pre
 OUT = os.path.join(ROOT, "scans")
 DPI = 150
 QUALITY = 60
-# How far the blurred copy spreads each dot, in dots: enough that the recognizer misreads words. At 3 it still reads
-# most words, a few of them wrong
+# How far the blurred copy spreads each dot, in dots: enough that the recognizer misreads words, so that the import of a
+# degraded scan is checked. At 3 it still reads most words, a few of them wrong
 BLUR = 3.5
 
 # The scan's name, its language, and the fixture of the corpus it is drawn from

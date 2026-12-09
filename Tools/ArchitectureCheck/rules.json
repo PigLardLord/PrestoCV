@@ -291,6 +291,7 @@
     "Testing",
     "Foundation",
     "PrestoCVImporting",
+    "PrestoCVImportingTestSupport",
     "PrestoCVDomain",
     "DiagnosticLogging",
     "DiagnosticLoggingTestSupport",
@@ -456,6 +457,7 @@
     "PrestoCVImporting",
     "PrestoCVImportingPDFKit",
     "PrestoCVImportingVision",
+    "PrestoCVImportingTestSupport",
     "DiagnosticLogging",
     "DiagnosticLoggingTestSupport",
     "DiagnosticTrace"

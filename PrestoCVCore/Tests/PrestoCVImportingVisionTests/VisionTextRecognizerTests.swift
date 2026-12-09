@@ -5,6 +5,7 @@ import DiagnosticTrace
 import Foundation
 import PrestoCVImporting
 import PrestoCVImportingPDFKit
+import PrestoCVImportingTestSupport
 import PrestoCVImportingVision
 import Testing
 
@@ -138,19 +139,27 @@ struct VisionTextRecognizerTests {
     }
 
     /// How sure Vision is of a word does not follow how sharp the scan is (#677), so a scan is never refused for it. What it
-    /// reads on a blurred page may differ from the PDF it was drawn from: no field is compared, the scan must be read
-    /// without failing, with nothing invented.
-    @Test("A blurred scan is read without failing and a blank one has no text")
+    /// reads on a blurred page may differ from the PDF it was drawn from, so no field is compared with the PDF's: the scan
+    /// must be read without failing, into a CV with a name whose every value is in the words Vision read (`ScanCorpus`,
+    /// which the Linux table shares).
+    @Test("A blurred scan is read into a CV with nothing invented, and a blank one has no text")
     func blurredAndBlank() async throws {
         let corpus = try scans()
-        #expect(Set(corpus.map(\.outcome)) == ["cv", "read", "noText"], "every outcome is one this test checks")
+        #expect(Set(corpus.map(\.outcome)) == ScanCorpus.outcomes, "every outcome is one this test checks")
         for scan in corpus where scan.outcome == "read" {
-            let result = try await importer().importPDF(pdf(scan.pdf))
-            #expect(result.ungrounded.isEmpty, "\(scan.id): values the gate refused: \(result.ungrounded)")
+            let data = try pdf(scan.pdf)
+            guard case .pages(let pages) = try await recognizer().layout(ofScannedPDF: data, limits: .standard) else {
+                Issue.record("\(scan.id): no pages")
+                continue
+            }
+            let problems = ScanCorpus.problems(ofReading: try await importer().importPDF(data), recognized: pages)
+            #expect(problems.isEmpty, "\(scan.id): \(problems)")
         }
         for scan in corpus where scan.outcome == "noText" {
             await #expect(throws: ImportError.noText, "\(scan.id)") { try await importer().importPDF(pdf(scan.pdf)) }
         }
+        // Not the corpus's blank sheet, whose page has no ink and never reaches Vision (`blankPage`): this page draws grey
+        // bars where lines of text would stand and no letter, so Vision reads it, finds no word, and the import has no text
         await #expect(throws: ImportError.noText) { try await importer().importPDF(pdf("scan/scan.pdf")) }
     }
 
