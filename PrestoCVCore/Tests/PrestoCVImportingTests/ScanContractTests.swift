@@ -34,6 +34,26 @@ struct ScanContractTests {
         print(ContractTableTests.report(rows))
     }
 
+    /// The scans of the section headings (#678): the rail CVs, the short last page, and the CVs whose headings the
+    /// recognizer's line heights would join to the line above.
+    static let headingScans: Set = [
+        "scans/en-james-rail", "scans/de-jonas-rail", "scans/fr-thomas-rail-camera", "scans/it-marco-rail-camera",
+        "scans/en-james-rail-tail", "scans/de-jonas-scanner", "scans/fr-camille-linkedin", "scans/en-james-scan",
+    ]
+
+    /// A heading split from the line beside it must invent nothing: every value of these scans stands whole in the words
+    /// the recognizer read, as a read scan's does (`ScanCorpus`).
+    @Test("The scans of the section headings invent nothing: every value stands whole in the words the recognizer read")
+    func headingScansInventNothing() async throws {
+        let scans = try Corpus.scans().filter { Self.headingScans.contains($0.id) }
+        #expect(Set(scans.map(\.id)) == Self.headingScans)
+        for scan in scans {
+            let result = try await Corpus.importResult(of: scan)
+            let problems = ScanCorpus.problems(ofReading: result, recognized: try Corpus.pages(at: scan.layout))
+            #expect(problems.isEmpty, "\(scan.id): \(problems)")
+        }
+    }
+
     /// The entries are told by their dates, which the recognizer reads as the text layer states them; a misread letter in an
     /// employer's name is the floor's business, not the columns'.
     @Test("The English scan in two columns keeps each column whole: its entries come in their order, its skills together")

@@ -53,6 +53,17 @@ enum SectionVocabulary {
         return bracketed(text) ?? qualified(text) ?? alternatives(text)
     }
 
+    /// The kind of section a heading names, when the text also has a heading's shape: it starts with a capital letter,
+    /// holds no digit, and ends in a letter, a closing bracket or a colon, but not in a word that joins two nouns: so it
+    /// ends no sentence, no item of a list and no part of a longer heading. A scan's lines have no look to tell a heading
+    /// by (#678): "Erfahrung." ends a sentence, "Training," lists a skill, "Istruzione e" goes on in "formazione".
+    static func kind(ofShapedHeading text: String) -> Match? {
+        guard let first = text.first, first.isUppercase, let last = text.last, last.isLetter || ")]:".contains(last),
+              !text.contains(where: \.isNumber), let lastWord = text.split(separator: " ").last,
+              !joiningWords.contains(String(lastWord).folded) else { return nil }
+        return kind(ofHeading: text)
+    }
+
     /// The labels of the Europass that open the languages: "Madrelingua", "Mother tongue(s)", "Altre lingue".
     static func isLanguageLabel(_ text: String) -> Bool {
         languageLabels.contains(key(text))

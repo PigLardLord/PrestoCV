@@ -73,7 +73,7 @@ extension LayoutAnalyzer {
         }
 
         /// The size of a page, in points.
-        private struct PageSize: Hashable {
+        struct PageSize: Hashable {
             let width: Double
             let height: Double
         }
@@ -97,9 +97,10 @@ extension LayoutAnalyzer {
             return nil
         }
 
-        /// The section of the words, if they are a heading of the vocabulary drawn bold or large.
+        /// The section of the words, if they are a heading of the vocabulary drawn bold or large. A recognizer's words
+        /// have no weight and an unsure size: `RecognizedHeadings` reads their headings.
         private static func section(of words: ArraySlice<ExtractedWord>, bodySize: Double) -> SectionKind? {
-            guard words.allSatisfy({ $0.isBold || $0.fontSize >= bodySize * 1.15 }) else { return nil }
+            guard words.allSatisfy({ !$0.isRecognized && ($0.isBold || $0.fontSize >= bodySize * 1.15) }) else { return nil }
             return SectionVocabulary.kind(ofHeading: words.map(\.text).joined(separator: " "))?.kind
         }
 

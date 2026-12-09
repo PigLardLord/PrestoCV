@@ -7,8 +7,11 @@ struct RawLine: Equatable {
     var page: Int?
     var frame: Rect?
     var column: Int?
-    /// The PDF draws it bold, or larger than the body text.
+    /// The PDF draws it bold, or larger than the body text. Never on a line a text recognizer read: a scan gives no weight,
+    /// and the height of its lines, its only size, is unsure by a third (#678).
     var isEmphasized: Bool = false
+    /// A text recognizer read the line on a scan.
+    var isRecognized = false
     /// A wider gap than between lines comes before it on the page.
     var followsGap: Bool = false
     /// Where the line's text starts, past a list marker, in a PDF: a wrapped line of a list item starts there too.
@@ -154,9 +157,11 @@ enum DocumentBuilder {
     /// by a hyphen, a wrapped line that goes on in lower case after a list item or prose, or, in a PDF, a line
     /// indented under a list item's text.
     private static func continues(_ block: Pending, with line: NormalizedLine, raw: RawLine, followsGap: Bool) -> Bool {
+        // A scan has no look to tell a heading from the text above it: a line a recognizer read that is a section's
+        // heading in a heading's shape starts a block of its own (#678)
+        if raw.isRecognized, line.cells.count == 1, SectionVocabulary.kind(ofShapedHeading: line.cells[0]) != nil { return false }
         // In a PDF, a line the layout wrapped goes on in the next line that starts where its last cell starts, in the
-        // same style: the same weight, and no emphasis (a larger size) when the text it goes on from has none. A scan
-        // gives no weight, so a heading after prose is told by its size alone (#167)
+        // same style: the same weight, and no emphasis (a larger size) when the text it goes on from has none
         // Only a table's cell or prose wraps: a list in a narrow column looks the same, line by line
         let isProse = (block.cells.last?.words.count ?? 0) >= 6
         if !followsGap, line.markup == .none, line.cells.count == 1, block.column == raw.column, block.cells.count >= 2 || isProse,
