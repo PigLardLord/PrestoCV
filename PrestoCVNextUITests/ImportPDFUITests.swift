@@ -48,8 +48,14 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         let name = app.textFields["editor.field.fullName"]
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The scanned PDF is read and opens in the editor")
         XCTAssertTrue((name.value as? String ?? "").contains("Giulia"), "The CV's name: \(name.value ?? "none")")
-        XCTAssertTrue(scanNotice(in: app).waitForExistence(timeout: 30), "The notice says the CV was read from a scan")
-        XCTAssertTrue(app.buttons["import.review.notice.dismiss"].exists, "The notice offers Dismiss")
+        let notice = scanNotice(in: app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice says to check every field of a scan")
+        XCTAssertEqual(notice.label, "Check every field before you send your CV. It was imported from a scan, so some "
+                       + "words may be misread or missing. Text that fits no field was not added; you can copy it.")
+        let actions = app.descendants(matching: .any).matching(identifier: "import.review.notice").firstMatch
+            .buttons.allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(actions, ["import.review.notice.review", "import.review.notice.dismiss"],
+                       "The values to check and the text to copy are in the review's sheet")
     }
 
     /// A PDF with no text that can be read shows why in the alert, and OK leads back to the screen with the text of the
@@ -199,11 +205,11 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         try paste(pdf: try Data(contentsOf: url), in: app)
     }
 
-    /// The words of the notice of a scan's review, in English: read from a scan, and every field to check.
+    /// The words of the notice of a scan's review, in English: every field to check, since the CV was read from a scan.
     private func scanNotice(in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "import.review.notice").staticTexts
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Imported from a scan of your CV. Some words may be "
-                                  + "misread or missing, so check every field before you send it.")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Check every field before you send your CV. It was "
+                                  + "imported from a scan, so some words may be misread or missing.")).firstMatch
     }
 
     /// Puts the PDF on the system's pasteboard, as Files copies one, comes back to the import as from Files, and pastes

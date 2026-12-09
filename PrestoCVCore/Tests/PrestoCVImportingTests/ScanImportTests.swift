@@ -104,6 +104,7 @@ struct ScanImportTests {
         #expect(await recognizer.calls.count == 0)
     }
 
+    /// Its result is a scan's, whose every field needs a check (#682), though the PDF reader found a few letters.
     @Test("A PDF whose text layer holds only a few stray letters is a scan too")
     func strayLettersAreAScan() async throws {
         var stray = PageSketch()
@@ -114,7 +115,9 @@ struct ScanImportTests {
             logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
         )
 
-        #expect(try await importer.importPDF(Data([1])).cv.person.name?.value == "Lena Hartmann")
+        let result = try await importer.importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == "Lena Hartmann")
+        #expect(result.isScanned)
         #expect(await recognizer.calls.count == 1)
     }
 

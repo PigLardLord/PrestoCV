@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The notices above the form, in one block: first the status notice, while the text cannot be stored as it is, since it
 /// keeps the person in the CV; then the notice of an import's review. Where the form is short of room, the block takes at
-/// most a quarter of the editor's height and scrolls inside (`EditorChrome`): one cap for both, so that two notices never
-/// take half the editor.
+/// most a share of the editor's height and scrolls inside (`EditorChrome`): a quarter in a compact height, half at an
+/// accessibility text size (#682), one cap for both notices, so that two never take more.
 struct EditorNotices: View {
     let editor: EditorViewModel
     /// The review of the import whose draft the editor shows, nil for any other CV.

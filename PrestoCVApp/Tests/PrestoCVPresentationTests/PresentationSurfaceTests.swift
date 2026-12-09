@@ -166,7 +166,7 @@ func useEveryPublicMember(of shell: ShellNavigationModel, rows: [CVRow]) async {
 }
 
 func useEveryPublicMember(of chrome: EditorChrome) {
-    let _: Double = EditorChrome.noticeShareOfHeight
+    let _: Double = EditorChrome.noticeShareOfHeight + EditorChrome.noticeShareAtAccessibilitySizes
     let _: Bool = chrome.isCompactHeight || chrome.isAccessibilitySize || chrome.isShortOfRoom
     let _: Double? = chrome.noticeHeight(fullHeight: 120, editorHeight: 760)
 }

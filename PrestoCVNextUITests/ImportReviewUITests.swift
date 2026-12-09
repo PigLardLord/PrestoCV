@@ -209,7 +209,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Room
 
-    /// At the largest text size the notice takes at most a quarter of the editor and scrolls inside, the form stays in
+    /// At the largest text size the notice takes at most half the editor and scrolls inside (#682), the form stays in
     /// reach, and the sheet opens tall, with every part and action in reach and the actions as tall as a tap target.
     @MainActor
     func testReviewAtTheLargestTextSize() throws {
@@ -217,12 +217,12 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         let editor = element("shell.detail.opened", in: app)
         let notice = app.scrollViews.containing(.any, identifier: "import.review.notice").firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
-        assertQuarterBelowTheBar(notice, of: editor, in: app)
+        assertNotice(notice, of: editor, takesAtMost: 0.5, in: app)
         let review = app.buttons["import.review.notice.review"]
-        guard scroll(notice, toShow: review, named: "Review", in: app) else { return }
+        guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
         assertTall(review, named: "Review")
         app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
-        guard scroll(notice, toShow: review, named: "Review", in: app) else { return }
+        guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
 
         review.tap()
         let done = app.buttons["import.review.done"]
@@ -256,9 +256,9 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         let editor = element("shell.detail.opened", in: app)
         let notice = app.scrollViews.containing(.any, identifier: "import.review.notice").firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
-        assertQuarterBelowTheBar(notice, of: editor, in: app)
+        assertNotice(notice, of: editor, takesAtMost: 0.25, in: app)
         let review = app.buttons["import.review.notice.review"]
-        guard scroll(notice, toShow: review, named: "Review", in: app) else { return }
+        guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
         XCTAssertTrue(review.isHittable, "Review comes into view inside the notice")
         assertTall(review, named: "Review")
         app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
@@ -385,62 +385,6 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
     private func waitUntil(_ element: XCUIElement, reads label: String) -> Bool {
         let reads = expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element)
         return XCTWaiter().wait(for: [reads], timeout: 30) == .completed
-    }
-
-    /// The notice takes at most a quarter of the editor, both measured below the navigation bar. A scroll view at the
-    /// top reaches under the bar, and so does the editor around it: both frames hold the bar's height, which the person
-    /// sees as neither. The frames are kept with the result, so that a failure says what was measured.
-    @MainActor
-    private func assertQuarterBelowTheBar(_ notice: XCUIElement, of editor: XCUIElement, in app: XCUIApplication) {
-        let (bars, top) = navigationBars(in: app)
-        let shown = notice.frame.maxY - max(notice.frame.minY, top)
-        let room = editor.frame.maxY - max(editor.frame.minY, top)
-        let window = app.windows.firstMatch.frame
-        let frames = "notice \(notice.frame), editor \(editor.frame), bars \(bars), window \(window)"
-        let record = XCTAttachment(string: frames)
-        record.name = "Frames of the notice"
-        record.lifetime = .keepAlways
-        add(record)
-        XCTAssertGreaterThan(room, 0, "The editor shows below the bar: \(frames)")
-        XCTAssertLessThanOrEqual(shown, room * 0.25 + 1, "The notice takes at most a quarter of the editor: \(frames)")
-    }
-
-    /// The navigation bars over the window, and the line below them, where what the person sees of the screen begins.
-    @MainActor
-    private func navigationBars(in app: XCUIApplication) -> (frames: [CGRect], bottom: CGFloat) {
-        let window = app.windows.firstMatch.frame
-        let frames = app.navigationBars.allElementsBoundByIndex.map(\.frame)
-            .filter { window.intersects($0) && !$0.isEmpty }
-        return (frames, frames.map(\.maxY).max() ?? window.minY)
-    }
-
-    /// Scrolls the notice with slow drags inside its visible part until the middle of `button` shows in it, and says
-    /// whether it does. A swipe flicks: in a notice a quarter of the editor high it scrolls past the button, under the
-    /// bar, where XCUITest cannot tell whether the button is hittable and records a failure instead of saying no.
-    @MainActor
-    private func scroll(
-        _ notice: XCUIElement, toShow button: XCUIElement, named name: String, in app: XCUIApplication
-    ) -> Bool {
-        XCTAssertTrue(button.waitForExistence(timeout: 30), "The notice offers \(name)")
-        let top = navigationBars(in: app).bottom
-        let origin = notice.coordinate(withNormalizedOffset: .zero)
-        for drag in 0...12 {
-            let frame = notice.frame
-            let visibleTop = max(frame.minY, top)
-            let middle = button.frame.midY
-            if middle > visibleTop, middle < frame.maxY { return true }
-            guard drag < 12 else { break }
-            // Clear of the text and the buttons, which sit in the readable width, and of the scroll bar at the edge.
-            let x = frame.width * 0.9
-            let inset = min(8, (frame.maxY - visibleTop) / 4)
-            let low = origin.withOffset(CGVector(dx: x, dy: frame.maxY - inset - frame.minY))
-            let high = origin.withOffset(CGVector(dx: x, dy: visibleTop + inset - frame.minY))
-            // Below the visible part, a drag up brings the lower text up; above it, a drag down brings it back.
-            let (from, to) = middle >= frame.maxY ? (low, high) : (high, low)
-            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        XCTFail("\(name) does not come into view in the notice: \(button.frame), notice \(notice.frame), bar \(top)")
-        return false
     }
 
     /// An action is at least as tall as the smallest tap target.
