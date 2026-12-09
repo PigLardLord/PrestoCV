@@ -34,8 +34,10 @@ struct ScanContractTests {
         print(ContractTableTests.report(rows))
     }
 
-    /// The scans of the section headings (#678): the rail CVs, the short last page, and the CVs whose headings the
-    /// recognizer's line heights would join to the line above.
+    /// The scans of the section headings (#678): the rail CVs, the short last page, the CVs whose headings the
+    /// recognizer's line heights would join to the line above, and a guard, the English CV in one column, which is read
+    /// whole either way. The strict check of `ScanCorpus` covers these rows only: on the two-column English scan, a link
+    /// wrapped onto a second line is read right but stands whole in no recognized line (#686).
     static let headingScans: Set = [
         "scans/en-james-rail", "scans/de-jonas-rail", "scans/fr-thomas-rail-camera", "scans/it-marco-rail-camera",
         "scans/en-james-rail-tail", "scans/de-jonas-scanner", "scans/fr-camille-linkedin", "scans/en-james-scan",
@@ -51,6 +53,18 @@ struct ScanContractTests {
             let result = try await Corpus.importResult(of: scan)
             let problems = ScanCorpus.problems(ofReading: result, recognized: try Corpus.pages(at: scan.layout))
             #expect(problems.isEmpty, "\(scan.id): \(problems)")
+        }
+    }
+
+    /// Nothing the person wrote goes without a trace on a scan (#678): every word the recognizer read is in a value, in the
+    /// text not imported or left out, or in the heading of a section that holds a line too.
+    @Test("No word of a read scan goes without a trace")
+    func scansLoseNothing() async throws {
+        let scans = try Corpus.scans().filter { $0.outcome == "cv" || $0.outcome == "read" }
+        #expect(scans.count > Self.headingScans.count)
+        for scan in scans {
+            let result = try await Corpus.importResult(of: scan)
+            #expect(Coverage.lostOnAScan(result).isEmpty, "\(scan.id): \(Coverage.describe(Coverage.lostOnAScan(result)))")
         }
     }
 

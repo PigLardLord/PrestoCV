@@ -10,18 +10,18 @@ extension LayoutAnalyzer {
     /// where the text after the heading starts: at the edge where the lines around it start.
     ///
     /// So a line's first words, at most seven and fewer than its first cell holds, end a heading when the cell is not a
-    /// heading as a whole, they are a heading
-    /// of the vocabulary in a heading's shape and the word after them starts at that edge: at least two of the five
-    /// nearest lines on its page that start right of the line's first word start within three quarters of the body size
-    /// of the word. The lines that vouch are lines a recognizer read that start with no list marker and no heading of the
-    /// vocabulary, so a line that starts with a heading's word never vouches for another. The longest heading that passes
-    /// is read; a line with none stays whole. On a page with fewer than two lines that may vouch, a short last page that
-    /// holds a row or two, the pages of its size vouch: the median start of their lines that start right of the line's
-    /// first word must lie as near the word.
+    /// heading as a whole, when they are a heading of the vocabulary in a heading's shape, and when the word after them
+    /// starts at that edge: at least three of the five nearest lines on its page that start right of the line's first word
+    /// start within three quarters of the body size of the word. Two would be a line of prose that starts with a heading's
+    /// word, wrapped to two lines that start at its second word. The lines that vouch are lines a recognizer read that
+    /// start with no list marker and no heading of the vocabulary, so a line that starts with a heading's word never
+    /// vouches for another. The longest heading that passes is read; a line with none stays whole. On a page with fewer
+    /// than three lines that may vouch, a short last page that holds a row or two, the pages of its size vouch: the median
+    /// start of their lines that start right of the line's first word must lie as near the word.
     struct RecognizedHeadings {
         /// How many lines vouch, at most, and how many of them must start at the word after a heading.
         private static let nearest = 5
-        private static let vouching = 2
+        private static let vouching = 3
         /// How many lines that may vouch are looked at, nearest first, to find the five that start right of a line's
         /// first word: on the corpus's scans, twelve at most.
         private static let lookedAt = 16
@@ -104,8 +104,8 @@ extension LayoutAnalyzer {
             return false
         }
 
-        /// Whether two of the five lines nearest to the line, among those of its page that start right of its first word,
-        /// start within `reach` of `start`.
+        /// Whether three of the five lines nearest to the line, among those of its page that start right of its first
+        /// word, start within `reach` of `start`.
         ///
         /// - Parameter vouchers: The lines of the page that may vouch, from the top down.
         private static func vouch(_ vouchers: [Voucher], for start: Double, after first: Rect, within reach: Double) -> Bool {
@@ -130,7 +130,7 @@ extension LayoutAnalyzer {
         ///
         /// - Parameters:
         ///   - starts: Where the lines that may vouch on the pages of the line's size start, from the left.
-        ///   - own: The lines that may vouch on the line's own page: fewer than two.
+        ///   - own: The lines that may vouch on the line's own page: fewer than three.
         private static func vouch(_ starts: [Double], without own: [Voucher], for start: Double, after first: Rect, within reach: Double) -> Bool {
             let low = LayoutAnalyzer.firstIndex(in: starts) { $0 > first.x }
             var count = starts.count - low

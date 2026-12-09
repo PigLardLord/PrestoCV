@@ -109,13 +109,13 @@ def camera(image, seed):
 
 
 def tail(images, dpi):
-    """The page with its last section moved onto a page of its own, near its top: a short last page."""
+    """The page with its last section moved onto a page of its own, an inch from its top: a short last page."""
     top, bottom = (round(points * dpi / 72) for points in TAIL)
     page = images[0].copy()
     band = page.crop((0, top, page.size[0], bottom))
     page.paste(255, (0, top, page.size[0], bottom))
     last = Image.new("L", page.size, 255)
-    last.paste(band, (0, round(72 * dpi / 72)))
+    last.paste(band, (0, dpi))
     return [page, last]
 
 

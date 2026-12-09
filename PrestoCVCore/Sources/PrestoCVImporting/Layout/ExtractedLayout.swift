@@ -51,8 +51,9 @@ public struct ExtractedWord: Hashable, Sendable, Codable {
 
 extension ExtractedWord {
     /// A text recognizer read the word on a scan (#678): it gives no weight, and the height of its line, a scan's only
-    /// size, is unsure by a third.
-    var isRecognized: Bool { confidence != nil || recognizedLine != nil }
+    /// size, is unsure by a third. The line it read the word in tells, not a confidence: the recognizer gives both, and a
+    /// text layer neither.
+    var isRecognized: Bool { recognizedLine != nil }
 }
 
 /// A rectangle in page space, origin at the top left.

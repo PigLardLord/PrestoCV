@@ -82,6 +82,8 @@ struct ScanHeadingTests {
         /// Nil when the recognizer reads the heading in one line with the text beside it; otherwise how many points
         /// before the text the heading's own line ends.
         var apart: Double?
+        /// How far right of the section's text some of its lines start, by their place among the lines after the first.
+        var indents: [Int: Double] = [:]
     }
 
     /// An invented CV: its head and its sections.
@@ -89,8 +91,10 @@ struct ScanHeadingTests {
         let language: String
         let head: [String]
         let sections: [Section]
+        /// What the case is, when a test has several in one language.
+        var label: String?
 
-        var testDescription: String { language }
+        var testDescription: String { label.map { "\(language), \($0)" } ?? language }
     }
 
     /// Draws a CV twice, as a scan and with a text layer. With `rail`, the headings stand right-aligned in a narrow
@@ -138,8 +142,9 @@ struct ScanHeadingTests {
             }
             for (offset, line) in lines.enumerated() {
                 let isSummaryEnd = !rail && index == 0 && offset == lines.count - 1
-                scans[scans.count - 1].put(line, x: textStart, y: y, height: isSummaryEnd ? summaryHeight : height())
-                texts[texts.count - 1].put(line, x: textStart, y: y, size: 9.3)
+                let x = textStart + (section.indents[offset] ?? 0)
+                scans[scans.count - 1].put(line, x: x, y: y, height: isSummaryEnd ? summaryHeight : height())
+                texts[texts.count - 1].put(line, x: x, y: y, size: 9.3)
                 y += 15
             }
             y += 12
@@ -186,6 +191,7 @@ struct ScanHeadingTests {
         let scan = try await importScan(drawn.scan)
         #expect(reading(scan) == reading(text), "\(label)")
         #expect(scan.ungrounded.isEmpty, "\(label)")
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(label): \(Coverage.describe(Coverage.lostOnAScan(scan)))")
     }
 
     // MARK: CVs
@@ -344,6 +350,117 @@ struct ScanHeadingTests {
         #expect(try await importScan(drawn.scan).cv.person.summary?.value.hasSuffix("mit viel Erfahrung.") == true)
     }
 
+    // MARK: Prose that starts with a heading's word
+
+    /// For each column CV, in order: a line of prose that starts with a heading's word, and the two lines it wraps to,
+    /// which start where its second word starts. Two such lines do not vouch for a heading; three would, and no CV of
+    /// the corpus wraps prose so.
+    private static let indentedProse = [
+        ("Experience in retail banking and payments", "for eight years, building apps for banks", "and their customers in Leeds and York."),
+        ("Erfahrung in der Wartung von Anlagen", "und Leitungen in Büros und Schulen", "seit zehn Jahren in Leipzig."),
+        ("Lingue e culture straniere studiate", "a Milano e a Torino per cinque anni", "con viaggi di studio all'estero."),
+    ]
+
+    /// The prose CVs, and the English one again with a short heading's word: "Skills such as …".
+    static let indentedProseCVs: [CV] = zip(columnCVs, indentedProse).map { cv, prose in
+        CV(language: cv.language, head: cv.head, sections: [indented(cv.sections[0].heading, prose)] + cv.sections.dropFirst())
+    } + [CV(language: "en", head: columnCVs[0].head, sections: [
+        indented("Profile", ("Skills such as wiring, testing and", "inspection, learnt over ten years on", "sites in Leeds and York.")),
+    ] + columnCVs[0].sections.dropFirst(), label: "a short word")]
+
+    /// A section of three lines whose last two start where the first one's second word starts.
+    private static func indented(_ heading: String, _ prose: (String, String, String)) -> Section {
+        let first = prose.0.split(separator: " ")[0]
+        let indent = Double(first.count) * 9.3 * 0.5 + ScanSketch.wordGap
+        return Section(heading: heading, lines: [prose.0, prose.1, prose.2], indents: [1: indent, 2: indent])
+    }
+
+    @Test("A line of prose that starts with a heading's word stays whole when the two lines under it start at its second word", arguments: indentedProseCVs)
+    func indentedProse(cv: CV) async throws {
+        try await expectSameReading(Self.draw(cv, rail: false), cv.testDescription)
+    }
+
+    // MARK: Nothing goes without a trace
+
+    /// For each column CV, in order: a line of prose, a heading's word that may end it, and another heading's word over a
+    /// line its section does not read.
+    private static let lonelyWords = [
+        ("Electrician with ten years of servicing switchboards and wiring in offices, with a focus on Training", "Projects",
+         "Languages", "Rewired the operating theatres of a hospital."),
+        ("Elektrikerin mit zehn Jahren in der Wartung von Anlagen und Leitungen, mit viel Freude an der", "Projekte",
+         "Sprachen", "Ich habe die Anlagen eines Krankenhauses gewartet."),
+        ("Elettricista con dieci anni di manutenzione di quadri e impianti, con particolare attenzione ai", "Progetti",
+         "Lingue", "Ho rifatto gli impianti delle sale operatorie."),
+    ]
+
+    /// A heading's word alone on the summary's last line: at the end of the CV, before the next heading, and over a line
+    /// its section does not read. Nothing on a scan tells it from a heading: whatever the reading, its word is kept.
+    static let lonelyHeadingCVs: [CV] = zip(columnCVs, lonelyWords).flatMap { cv, words in
+        let heading = cv.sections[0].heading
+        let rest = Array(cv.sections.dropFirst())
+        return [
+            CV(language: cv.language, head: cv.head, sections: [Section(heading: heading, lines: [words.0, words.1])], label: "at the end"),
+            CV(language: cv.language, head: cv.head, sections: [Section(heading: heading, lines: [words.0, words.1])] + rest,
+               label: "before a heading"),
+            CV(language: cv.language, head: cv.head, sections: [Section(heading: heading, lines: [words.0, words.2, words.3])] + rest,
+               label: "over a line not of its kind"),
+        ]
+    }
+
+    @Test("A heading's word alone on a line is kept in a value or in the text not imported, whatever follows it", arguments: lonelyHeadingCVs)
+    func lonelyHeadingWord(cv: CV) async throws {
+        let drawn = Self.draw(cv, rail: false)
+        let scan = try await importScan(drawn.scan)
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan))): \(reading(scan))")
+        let text = try await importText(drawn.text)
+        #expect(scan.cv.experience.count == text.cv.experience.count && scan.cv.education.count == text.cv.education.count, "\(reading(scan))")
+    }
+
+    /// A label in a heading's words over some lines of a job ("Projects:"): as with a text layer, it opens a section of its
+    /// own, whose lines are shown as text not imported. Read as a part of the job, the lines of a real section of
+    /// projects after the jobs would go into the last one unseen.
+    @Test("A label in a heading's words inside a job keeps the job, and the lines under it are shown, as with a text layer", arguments: columnCVs)
+    func labelInsideAJob(cv: CV) async throws {
+        let labels = [
+            "en": ("Projects:", ["Rewired the operating theatres of a hospital.", "Installed the lighting of three offices."]),
+            "de": ("Projekte:", ["Neuverkabelung der Operationssäle eines Krankenhauses.", "Beleuchtung in drei Büros installiert."]),
+            "it": ("Progetti:", ["Rifatto gli impianti delle sale operatorie.", "Installato l'illuminazione di tre uffici."]),
+        ]
+        let (label, lines) = try #require(labels[cv.language])
+        var sections = cv.sections
+        sections[1] = Section(heading: sections[1].heading, lines: sections[1].lines + [label] + lines)
+        let drawn = Self.draw(CV(language: cv.language, head: cv.head, sections: sections), rail: false)
+        let scan = try await importScan(drawn.scan)
+        let text = try await importText(drawn.text)
+        #expect(reading(scan) == reading(text))
+        #expect(scan.cv.experience.count == 1 && scan.unplaced.contains { $0.text.contains(lines[0]) }, "\(reading(scan))")
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan))): \(reading(scan))")
+    }
+
+    /// Heading words listed among the skills, one to a line: "Training" opens the studies and "Leadership" becomes one, as
+    /// with a text layer; "Languages", over the next heading, opens nothing. Every word stays in a value or in the text
+    /// not imported.
+    @Test("Heading words listed among the skills keep every word in a value or in the text not imported")
+    func headingWordsAmongSkills() async throws {
+        let cv = Self.columnCVs[0]
+        var sections = cv.sections
+        sections[3] = Section(heading: sections[3].heading, lines: ["Wiring", "Training", "Leadership", "Languages"])
+        let scan = try await importScan(Self.draw(CV(language: cv.language, head: cv.head, sections: sections), rail: false).scan)
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan))): \(reading(scan))")
+        withKnownIssue("#305: a heading's word among the skills ends them") {
+            #expect(scan.cv.skills.map(\.value) == ["Wiring", "Training", "Leadership", "Languages"])
+        }
+    }
+
+    // MARK: Recognized words
+
+    @Test("Only a word on a line a recognizer read is a scan's: a confidence alone does not make one")
+    func recognizedWords() {
+        let frame = Rect(x: 46, y: 40, width: 30, height: 12)
+        #expect(!ExtractedWord(text: "Skills", frame: frame, fontSize: 12, isBold: false, confidence: 0.9).isRecognized)
+        #expect(ExtractedWord(text: "Skills", frame: frame, fontSize: 12, isBold: false, confidence: 0.9, recognizedLine: 0).isRecognized)
+    }
+
     // MARK: Bounds
 
     /// Every other line starts with a heading's word, and the lines between them start left of it: no line vouches, and
@@ -369,5 +486,18 @@ struct ScanHeadingTests {
         var work = AnalysisWork(budget: limits.maximumAnalysisSteps)
         let analysis = try LayoutAnalyzer.analyze([page], limits: limits, work: &work)
         #expect(analysis.lines.count == 1_000)
+    }
+}
+
+extension Coverage {
+    /// What the person wrote that no value, no text not imported and no text left out holds, a heading counted only when
+    /// its section holds a line too: on a scan, a heading's word alone on a line may be the end of the line above, and a
+    /// heading that opens nothing must not take it away (#678).
+    static func lostOnAScan(_ result: ImportResult) -> [Piece] {
+        var covered = Self.spans(in: result.cv)
+        covered += result.unplaced.map(\.span)
+        covered += result.leftOut.compactMap(\.span)
+        covered += SectionSegmenter.sections(of: result.document).filter { !$0.blocks.isEmpty }.compactMap(\.headingSpan)
+        return lost(in: result.document, by: covered)
     }
 }

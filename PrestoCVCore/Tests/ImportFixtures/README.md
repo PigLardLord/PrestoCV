@@ -40,8 +40,9 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   scanner or a phone saves one. Beside them, a blurred copy of the Italian one and a blank sheet, and the scans of the
   section headings (#678): the rail CVs, whose headings stand in a narrow column beside their sections, as a flatbed
   scanner takes them (a light blur and skew) and as a phone does (200 dots per inch, light that falls off, grain), one
-  of them with its last section alone on a second page; and one-column CVs and a LinkedIn sidebar whose headings a
-  recognizer's line heights do not tell from the line above. `scans/index.json` lists each with
+  of them with its last section alone on a second page; one-column CVs and a LinkedIn sidebar whose headings a
+  recognizer's line heights do not tell from the line above; and, as a guard, the English CV in one column, which is
+  read whole either way. `scans/index.json` lists each with
   what it must give: the fields of the PDF it was drawn from (`cv`); a reading without failure (`read`); or `noText`. The
   blurred copy is a degraded scan, whose words partly come out wrong: it checks that such a scan still imports, as a scan
   is never refused for how sure the recognizer is of its words (#677), into a CV with a name and nothing invented, every
