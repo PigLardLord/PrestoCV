@@ -12,31 +12,73 @@ public enum ScanCorpus {
     /// What is wrong with the import of a scan that must be read, given the pages the recognizer read on it: no text read,
     /// no name, a value refused by the final gate, or a value that is not in the words the recognizer read. Empty when the
     /// scan was read into a CV with nothing invented. The final gate drops what its spans do not ground, so an empty CV
-    /// passes it: this reads the CV that came out. A value quoted from the text must occur in those words, its pieces split
-    /// at spaces and commas, as the readers join a value's spans; a value a rule read, such as a period, must have its
-    /// quoted text and its years there.
+    /// passes it: this reads the CV that came out.
+    ///
+    /// Each span a value quotes must stand whole, between whole words, in the words the recognizer read: in its order, or
+    /// with its lines in their places on the page, top to bottom and left to right, as its order of lines is not the
+    /// reading order (it read the last line of it-marco's summary before its first). A value quoted from the text must be
+    /// its spans' text, and a value a rule read, such as a period, must have its years in those words. A value of several
+    /// spans, a Europass label and its value, is found span by span. No fallback without spaces: a word the recognizer
+    /// split at the end of a line, with its hyphen ("emily-carter- example" of en-emily's link), is not found, and no scan
+    /// that must be read has one.
     public static func problems(ofReading result: ImportResult, recognized pages: [ExtractedPage]) -> [String] {
-        let read = pages.flatMap(\.words).map(\.text).joined(separator: " ").lowercased()
-        let unspaced = String(read.filter { !$0.isWhitespace })
-        func isRead(_ text: String) -> Bool {
-            let pieces = text.lowercased().split { $0.isWhitespace || $0 == "," }
-            return !pieces.isEmpty && pieces.allSatisfy { read.contains($0) || unspaced.contains($0) }
-        }
+        let words = normalised(pages.flatMap(\.words).map(\.text).joined(separator: " "))
+        let placed = normalised(linesInPlace(pages).joined(separator: " "))
         var problems: [String] = []
-        if read.isEmpty || result.document.text.isEmpty { problems.append("no text was read") }
+        if words.isEmpty || result.document.text.isEmpty { problems.append("no text was read") }
         if result.cv.person.name == nil { problems.append("no name was read") }
         if !result.ungrounded.isEmpty { problems.append("values the final gate refused: \(result.ungrounded)") }
         for field in result.cv.fields where !field.spans.isEmpty {
-            let quoted = result.document.text(of: field.spans, joinedBy: " ")
-            if !isRead(quoted) {
-                problems.append("\(field.path): its text \"\(quoted)\" is not in what the recognizer read")
-            } else if field.reading == nil, !isRead(field.value) {
-                problems.append("\(field.path): \"\(field.value)\" is not in what the recognizer read")
-            } else if field.reading != nil, let year = years(in: field.value).first(where: { !read.contains($0) }) {
+            let quoted = field.spans.map { result.document.text(of: $0) }
+            if let missing = quoted.first(where: { !contains(words, whole: normalised($0)) && !contains(placed, whole: normalised($0)) }) {
+                problems.append("\(field.path): its text \"\(missing)\" is not, whole, in what the recognizer read")
+            } else if field.reading == nil, normalised(field.value) != normalised(quoted.joined(separator: " ")) {
+                problems.append("\(field.path): \"\(field.value)\" is not the text it quotes, \(quoted)")
+            } else if field.reading != nil, let year = years(in: field.value).first(where: { !words.contains($0) }) {
                 problems.append("\(field.path): the year \(year) of \"\(field.value)\" is not in what the recognizer read")
             }
         }
         return problems
+    }
+
+    /// The lines the recognizer read, each its words in its order, the lines of each page by their top and then their left.
+    private static func linesInPlace(_ pages: [ExtractedPage]) -> [String] {
+        pages.flatMap { page in
+            let lines = Dictionary(grouping: page.words.indices) { page.words[$0].recognizedLine ?? -1 - $0 }
+            return lines.values
+                .map { indices in (words: indices.map { page.words[$0] }, first: indices.min() ?? 0) }
+                .sorted { a, b in
+                    let (top, otherTop) = (a.words.map(\.frame.y).min() ?? 0, b.words.map(\.frame.y).min() ?? 0)
+                    if top != otherTop { return top < otherTop }
+                    let (left, otherLeft) = (a.words.map(\.frame.x).min() ?? 0, b.words.map(\.frame.x).min() ?? 0)
+                    return left != otherLeft ? left < otherLeft : a.first < b.first
+                }
+                .map { $0.words.map(\.text).joined(separator: " ") }
+        }
+    }
+
+    /// Whether `piece` stands in `text` with no letter or digit right before or after it: "di" is not in "Edificio", and
+    /// "2016" is in "2016(1".
+    private static func contains(_ text: String, whole piece: String) -> Bool {
+        guard !piece.isEmpty else { return false }
+        func isWordCharacter(_ character: Character?) -> Bool { character.map { $0.isLetter || $0.isNumber } ?? false }
+        var start = text.startIndex
+        while start < text.endIndex {
+            if text[start...].hasPrefix(piece) {
+                let end = text.index(start, offsetBy: piece.count)
+                let before = start == text.startIndex ? nil : text[text.index(before: start)]
+                if !isWordCharacter(before) && !isWordCharacter(end == text.endIndex ? nil : text[end]) { return true }
+            }
+            start = text.index(after: start)
+        }
+        return false
+    }
+
+    /// The text with each run of spaces, line breaks and commas as one space, and none at its ends: the readers join a
+    /// value's spans by a space, a line break or a comma and a space, and a word read with its comma ("S.r.l.,") stands
+    /// in a value without it. Letters keep their case, as the import keeps the recognizer's.
+    private static func normalised(_ text: String) -> String {
+        text.split { $0.isWhitespace || $0 == "," }.joined(separator: " ")
     }
 
     /// The runs of four digits in a value a rule read: the years of a period or of a certification.
