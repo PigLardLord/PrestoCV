@@ -203,7 +203,7 @@ struct ImportLoggingTests {
     @Test("Every kind of section, every failure and every limit is logged by its name")
     func names() {
         for kind in SectionKind.allCases { #expect(kind.logKey.description == kind.rawValue) }
-        for error in [ImportError.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .unclear] {
+        for error in [ImportError.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText] {
             #expect(error.logCode.description == String(describing: error))
         }
         let limits: [LimitReached.Limit] = [.bytes, .pages, .characters, .words, .lines, .cells, .steps]

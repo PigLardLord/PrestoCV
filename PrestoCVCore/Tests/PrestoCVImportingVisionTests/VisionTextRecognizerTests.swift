@@ -137,11 +137,19 @@ struct VisionTextRecognizerTests {
         }
     }
 
-    @Test("A blurred scan is unclear and a blank one has no text")
+    /// How sure Vision is of a word does not follow how sharp the scan is (#677), so a scan is never refused for it. What it
+    /// reads on a blurred page may differ from the PDF it was drawn from: no field is compared, the scan must be read
+    /// without failing, with nothing invented.
+    @Test("A blurred scan is read without failing and a blank one has no text")
     func blurredAndBlank() async throws {
-        for scan in try scans() where scan.outcome != "cv" {
-            let expected: ImportError = scan.outcome == "unclear" ? .unclear : .noText
-            await #expect(throws: expected, "\(scan.id)") { try await importer().importPDF(pdf(scan.pdf)) }
+        let corpus = try scans()
+        #expect(Set(corpus.map(\.outcome)) == ["cv", "read", "noText"], "every outcome is one this test checks")
+        for scan in corpus where scan.outcome == "read" {
+            let result = try await importer().importPDF(pdf(scan.pdf))
+            #expect(result.ungrounded.isEmpty, "\(scan.id): values the gate refused: \(result.ungrounded)")
+        }
+        for scan in corpus where scan.outcome == "noText" {
+            await #expect(throws: ImportError.noText, "\(scan.id)") { try await importer().importPDF(pdf(scan.pdf)) }
         }
         await #expect(throws: ImportError.noText) { try await importer().importPDF(pdf("scan/scan.pdf")) }
     }

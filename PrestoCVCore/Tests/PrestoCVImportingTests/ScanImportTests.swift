@@ -135,6 +135,68 @@ struct ScanImportTests {
         #expect(result.cv.experience.first?.employer?.value == "Beispiel GmbH")
     }
 
+    // MARK: Words the recognizer is unsure of
+
+    /// How sure the recognizer is of a word does not tell how sharp the scan is: on a phone, the words of a sharp CV stand
+    /// below `RecognizedPage.sureFrom` as often as those of a blurred one (#677). A scan is read whatever it says, and the
+    /// person checks the fields in the review, as after any import.
+    @Test("A scan whose words the recognizer is unsure of is read, and gives its fields")
+    func unsureWordsAreRead() async throws {
+        let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 0.3)]))
+        let result = try await importer(recognizer).importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == "Lena Hartmann")
+        #expect(result.cv.experience.first?.employer?.value == "Beispiel GmbH")
+    }
+
+    @Test("A page the recognizer is unsure of, after a page it is sure of, is read as if it were sure of it")
+    func unsurePageAfterASureOne() async throws {
+        let unsure = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.secondPage(sure: 0.3)]))
+        let sure = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.secondPage(sure: 1)]))
+        let result = try await importer(unsure, pages: 2).importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == "Lena Hartmann")
+        #expect(result.cv == (try await importer(sure, pages: 2).importPDF(Data([1]))).cv)
+    }
+
+    /// The second page of the invented CV, each word as sure as given.
+    private static func secondPage(sure: Double) -> ExtractedPage {
+        var sketch = PageSketch()
+        sketch.put("Ausbildung", x: 50, y: 50, size: 13)
+        sketch.put("09/2012 – 06/2015", x: 50, y: 70)
+        sketch.put("Elektronikerin für Energietechnik, Berufsschule Leipzig", x: 200, y: 70)
+        sketch.put("Sprachen", x: 50, y: 110, size: 13)
+        sketch.put("Deutsch, Englisch", x: 50, y: 130)
+        return recognized(sketch.page, sure: sure)
+    }
+
+    @Test("A sharp scan with a few unsure words imports")
+    func fewUnsureWordsImport() async throws {
+        var page = Self.page(sure: 1, of: 5)
+        // The last line, seven words of forty-seven, is unsure
+        let unsure = Set(page.words.indices.suffix(7))
+        page = ExtractedPage(width: page.width, height: page.height, words: page.words.enumerated().map { index, word in
+            ExtractedWord(text: word.text, frame: word.frame, fontSize: word.fontSize, isBold: false, confidence: unsure.contains(index) ? 0.3 : 1)
+        })
+        let result = try await importer(ScriptedRecognizer(layout: .pages([page]))).importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == "Lena Hartmann")
+    }
+
+    /// A short last page, the few words that run over, was all unsure in a recording of the Mac and refused a whole CV
+    /// (#677).
+    @Test("A short page of words the recognizer is unsure of, after a page it is sure of, refuses nothing")
+    func shortUnsurePage() async throws {
+        let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.stamp(letters: 27)]))
+        let result = try await importer(recognizer, pages: 2).importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == "Lena Hartmann")
+    }
+
+    /// A page of a few letters in a word the recognizer is unsure of: a stamp, a page number or a short last page.
+    private static func stamp(letters: Int) -> ExtractedPage {
+        ExtractedPage(width: 595, height: 842, words: [ExtractedWord(
+            text: String(repeating: "a", count: letters), frame: Rect(x: 280, y: 810, width: 30, height: 8), fontSize: 8,
+            isBold: false, confidence: 0.2
+        )])
+    }
+
     // MARK: Refused
 
     @Test("A blank scan, where the recognizer reads no word, has no text")
@@ -149,30 +211,6 @@ struct ScanImportTests {
         let blank = ExtractedPage(width: 595, height: 842, words: [])
         let recognizer = ScriptedRecognizer(layout: .pages([blank, Self.page(sure: 1)]))
         let result = try await importer(recognizer, pages: 2).importPDF(Data([1]))
-        #expect(result.cv.person.name?.value == "Lena Hartmann")
-    }
-
-    @Test("A blurred scan, whose words the recognizer is mostly unsure of, is unclear, never read wrong")
-    func blurredIsUnclear() async throws {
-        let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 0.3)]))
-        await #expect(throws: ImportError.unclear) { try await importer(recognizer).importPDF(Data([1])) }
-    }
-
-    @Test("One blurred page among sharp ones makes the whole scan unclear")
-    func oneBlurredPage() async throws {
-        let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.page(sure: 0.3), Self.page(sure: 1)]))
-        await #expect(throws: ImportError.unclear) { try await importer(recognizer, pages: 3).importPDF(Data([1])) }
-    }
-
-    @Test("A sharp scan with a few unsure words imports")
-    func fewUnsureWordsImport() async throws {
-        var page = Self.page(sure: 1, of: 5)
-        // The last line, seven words of forty-seven, is unsure
-        let unsure = Set(page.words.indices.suffix(7))
-        page = ExtractedPage(width: page.width, height: page.height, words: page.words.enumerated().map { index, word in
-            ExtractedWord(text: word.text, frame: word.frame, fontSize: word.fontSize, isBold: false, confidence: unsure.contains(index) ? 0.3 : 1)
-        })
-        let result = try await importer(ScriptedRecognizer(layout: .pages([page]))).importPDF(Data([1]))
         #expect(result.cv.person.name?.value == "Lena Hartmann")
     }
 
@@ -213,34 +251,11 @@ struct ScanImportTests {
         await #expect(throws: CancellationError.self) { try await importer(recognizer).importPDF(Data([1])) }
     }
 
-    // MARK: One unclear page
-
-    /// A page of a few letters, a stamp or a page number, in a word the recognizer is unsure of.
-    private static func stamp(letters: Int) -> ExtractedPage {
-        ExtractedPage(width: 595, height: 842, words: [ExtractedWord(
-            text: String(repeating: "a", count: letters), frame: Rect(x: 280, y: 810, width: 30, height: 8), fontSize: 8,
-            isBold: false, confidence: 0.2
-        )])
-    }
-
-    @Test("A page of one unsure word beside a sharp page does not refuse the scan")
-    func stampPageIsNoBlur() async throws {
-        let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.stamp(letters: 6)]))
-        let result = try await importer(recognizer, pages: 2).importPDF(Data([1]))
-        #expect(result.cv.person.name?.value == "Lena Hartmann")
-    }
-
-    @Test("A page is judged from twenty letters: nineteen unsure ones pass, twenty are unclear")
-    func unclearFromTwentyLetters() async throws {
-        let few = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.stamp(letters: 19)]))
-        #expect(try await importer(few, pages: 2).importPDF(Data([1])).cv.person.name?.value == "Lena Hartmann")
-        let enough = ScriptedRecognizer(layout: .pages([Self.page(sure: 1), Self.stamp(letters: 20)]))
-        await #expect(throws: ImportError.unclear) { try await importer(enough, pages: 2).importPDF(Data([1])) }
-    }
-
     // MARK: Log
 
-    @Test("A recognised scan logs its pages and words and how many it was unsure of, and no word of it")
+    /// Support reads in the record a person sends how many words the recognizer was unsure of: the count is logged, and
+    /// the import goes on.
+    @Test("A recognised scan logs its pages and words and how many it was unsure of, and no word of it; an unsure one is read")
     func logged() async throws {
         let marker = "Quorvex"
         var sketch = PageSketch()
@@ -249,16 +264,15 @@ struct ScanImportTests {
         sketch.put("\(marker) Wartung der Anlagen und Prüfung der Leitungen", x: 50, y: 100)
         let logger = RecordingLogger()
         _ = try await importer(ScriptedRecognizer(layout: .pages([Self.recognized(sketch.page, sure: 1)])), logger: logger).importPDF(Data([1]))
-        await #expect(throws: ImportError.unclear) {
-            try await importer(ScriptedRecognizer(layout: .pages([Self.recognized(sketch.page, sure: 0.2)])), logger: logger).importPDF(Data([1]))
-        }
+        _ = try await importer(ScriptedRecognizer(layout: .pages([Self.recognized(sketch.page, sure: 0.2)])), logger: logger).importPDF(Data([1]))
 
         let recognised = logger.entries("import.recognized")
         #expect(recognised.map(\.fields) == [
             [.count("pages", 1), .count("words", 16), .count("unsure", 0)],
             [.count("pages", 1), .count("words", 16), .count("unsure", 16)],
         ])
-        #expect(logger.entry("import.failed")?.line.hasPrefix("import.failed kind=pdf error=ImportError.unclear") == true)
+        #expect(logger.entries("import.finished").count == 2)
+        #expect(logger.entry("import.failed") == nil)
         for entry in logger.entries {
             #expect(!entry.line.localizedCaseInsensitiveContains(marker), "\(entry.line)")
         }

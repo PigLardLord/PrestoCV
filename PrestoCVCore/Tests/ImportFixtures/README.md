@@ -36,7 +36,8 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
 - **`scans/`**: scans of invented CVs (#167), PDFs whose pages are images with no text layer: each page of a fixture PDF
   above, one person per language and a Europass, drawn at 150 dots per inch in shades of grey and saved as a JPEG, as a
   scanner or a phone saves one. Beside them, a blurred copy of the Italian one and a blank sheet. `scans/index.json` lists each with
-  what it must give: the fields of the PDF it was drawn from (`cv`), `unclear` or `noText`. A scan comes with
+  what it must give: the fields of the PDF it was drawn from (`cv`); a reading without failure, whatever its fields (`read`,
+  the blurred copy: a scan is never refused for how sure the recognizer is of its words, #677); or `noText`. A scan comes with
   `*.layout.json`, what Apple's text recognition (Vision) read from it, each word with how sure it was (`c`) and the
   number of the line it read it in (`l`): the Linux tests read it, and the Vision adapter's contract test reads the PDFs.
 - **`*.expected.json`**: the fields each fixture states, which the table compares with what the import found.

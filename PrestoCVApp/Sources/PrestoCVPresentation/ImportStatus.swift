@@ -21,8 +21,8 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     case encrypted
     /// The text or the PDF cannot be read.
     case unreadable
-    /// A PDF in which no text could be read, also by recognising its pages, or one whose scan is not sharp enough to read:
-    /// the person can choose a sharper copy, or paste its text instead.
+    /// A PDF in which no text could be read, also by recognising its pages, such as a blank scan: the person can choose a
+    /// sharper copy, or paste its text instead.
     case noText
     /// The file the person chose could not be read.
     case fileNotRead
@@ -32,8 +32,6 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     case scanTooManyPages
     /// A camera scan larger than the import reads, in bytes: fewer pages make it smaller.
     case scanTooLarge
-    /// A camera scan too blurred to read: refused rather than read wrong, so that the person scans it again.
-    case unclear
     /// The camera stopped before it handed over any page: nothing was imported.
     case scanFailed
     /// The pages saved could not be made into a document, or the document could not be read: nothing was imported.
@@ -52,8 +50,8 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     public var returnsToText: Bool {
         switch self {
         case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: true
-        case .scanEmpty, .scanTooManyPages, .scanTooLarge, .unclear, .scanFailed, .scanUnreadable, .cameraDenied,
-             .cameraRestricted: false
+        case .scanEmpty, .scanTooManyPages, .scanTooLarge, .scanFailed, .scanUnreadable, .cameraDenied, .cameraRestricted:
+            false
         }
     }
 }

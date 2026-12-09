@@ -110,7 +110,8 @@ enum Corpus {
     }
 
     /// A scan of the corpus (`scans/index.json`): a PDF with no text layer, the layout a text recognizer read from it, and
-    /// what it must give: `cv`, with the fields of the fixture it was drawn from, `unclear` or `noText`.
+    /// what it must give: `cv`, with the fields of the fixture it was drawn from; `read`, a reading without failure whose
+    /// fields may differ from the fixture's; or `noText`.
     struct Scan: Decodable {
         let id: String
         let language: String

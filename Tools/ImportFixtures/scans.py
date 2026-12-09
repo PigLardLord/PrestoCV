@@ -3,8 +3,9 @@
 
 A scan is a PDF whose pages are images only, with no text layer: each page of a fixture PDF of the corpus, drawn at
 150 dots per inch in shades of grey and saved as a JPEG inside the PDF. So a scan states the fields of the fixture it
-was drawn from, and imports to them. Beside them: a blurred copy of the Italian scan, as a shaken phone takes it, and a
-blank sheet. `index.json` lists them with what each must give.
+was drawn from, and imports to them. Beside them: a blurred copy of the Italian scan, as a shaken phone takes it, which
+must be read without failing (`read`: its words may come out wrong, and the person checks them in the review), and a
+blank sheet, which has no text (`noText`). `index.json` lists them with what each must give.
 
 Run it from the repository's root: python3 Tools/ImportFixtures/scans.py. It needs Poppler's pdftoppm and Pillow. The
 recorded layouts (`*.layout.json`) are what Apple's text recognition read from these PDFs: they are recorded on a Mac,
@@ -25,8 +26,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Pre
 OUT = os.path.join(ROOT, "scans")
 DPI = 150
 QUALITY = 60
-# How far the blurred copy spreads each dot, in dots: enough that the recognizer misreads words and is unsure of most of
-# them. At 3 it still reads most words, a few of them wrong, and is no less sure than of a sharp scan
+# How far the blurred copy spreads each dot, in dots: enough that the recognizer misreads words. At 3 it still reads
+# most words, a few of them wrong
 BLUR = 3.5
 
 # The scan's name, its language, and the fixture of the corpus it is drawn from
@@ -81,7 +82,7 @@ def main():
         if name == "it-marco":
             write("it-marco-blurred", [image.filter(ImageFilter.GaussianBlur(BLUR)) for image in images])
             write("blank", [Image.new("L", images[0].size, 250)])
-    index += [entry("it-marco-blurred", "it", "unclear"), entry("blank", "it", "noText")]
+    index += [entry("it-marco-blurred", "it", "read"), entry("blank", "it", "noText")]
     with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as handle:
         json.dump(index, handle, ensure_ascii=False, indent=1)
         handle.write("\n")

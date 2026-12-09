@@ -2,9 +2,9 @@ import UIKit
 import XCTest
 
 /// "Scan a CV" (#167): on a device whose camera scans, the import offers the row right under "Choose a PDF". It opens
-/// the camera, and the pages saved open in the editor with their review. A blank scan, a blurry one, more than ten
-/// pages, a camera not allowed and a camera that stops each say so in an alert, and the text in the box stays; Cancel
-/// in the camera changes nothing.
+/// the camera, and the pages saved open in the editor with their review, a blurry scan's too. A blank scan, more than
+/// ten pages, a camera not allowed and a camera that stops each say so in an alert, and the text in the box stays;
+/// Cancel in the camera changes nothing.
 ///
 /// The simulator has no camera, so it offers no scan (the first test). The other tests launch with
 /// `-PrestoCVNextScanPages`, which gives the import a camera that scans and, in its place, a stand-in: its Save hands
@@ -88,6 +88,21 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
     }
 
+    /// A blurry scan is read too, never refused: how sure the recognizer is of its words does not tell how sharp the scan
+    /// is (#677). It opens in the editor, where the person checks what was read; a blurred reading may differ from the
+    /// CV, so no field is compared.
+    @MainActor
+    func testBlurredScanOpensInTheEditor() {
+        let app = openImport(scanning: "blurred")
+        openCamera(in: app).buttons["scan.standIn.save"].tap()
+
+        XCTAssertTrue(app.textFields["editor.field.fullName"].waitForExistence(timeout: 60),
+                      "The scan is read and opens in the editor")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "No alert refuses the scan")
+        XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
+        keepScreenshot("scan-blurred-editor", of: app)
+    }
+
     /// Cancel in the camera leads back to the screen as it was: no alert, no import, the text in the box.
     @MainActor
     func testCancelInTheCameraChangesNothing() {
@@ -114,17 +129,6 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
 
         checkAlert(in: app, title: "No Text Found", message: "Scan your CV again, flat, in good light.",
                    screenshot: "alert-scan-no-text")
-    }
-
-    /// A blurry scan says to hold the phone still and scan again.
-    @MainActor
-    func testBlurredScanSaysNotSharp() {
-        let app = openImport(scanning: "blurred", copying: "Leeds")
-        app.pasteInImport("Leeds")
-        openCamera(in: app).buttons["scan.standIn.save"].tap()
-
-        checkAlert(in: app, title: "Scan Not Sharp", message: "Hold the device still, in good light, and scan again.",
-                   screenshot: "alert-scan-not-sharp")
     }
 
     /// Eleven pages are more than a CV: the scan is refused before any page is read.

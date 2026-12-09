@@ -73,6 +73,16 @@ struct CameraScanImportTests {
         #expect(result.cv == asPDF.cv)
     }
 
+    /// On a phone, the recognizer is unsure of the words of a sharp CV as often as of a blurred one's (#677): the scan is read,
+    /// and the person checks it in the review.
+    @Test("A scan whose words the recognizer is unsure of is read, and gives its fields")
+    func unsureScanIsRead() async throws {
+        let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 0.3)]))
+        let result = try await importer(recognizer).importScan(pages: 1) { Data([1]) }
+        #expect(result.cv.person.name?.value == "Lena Hartmann")
+        #expect(result.cv.experience.first?.employer?.value == "Beispiel GmbH")
+    }
+
     // MARK: Refused
 
     @Test("More pages than the limit are refused before they are encoded and before any page is recognised")
@@ -110,14 +120,6 @@ struct CameraScanImportTests {
         let recognizer = ScriptedRecognizer(layout: .pages([blank, blank]))
         await #expect(throws: ImportError.noText) {
             try await importer(recognizer, pages: 2).importScan(pages: 2) { Data([1]) }
-        }
-    }
-
-    @Test("A blurred scan, whose words the recognizer is mostly unsure of, is unclear")
-    func blurredScanIsUnclear() async throws {
-        let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 0.3)]))
-        await #expect(throws: ImportError.unclear) {
-            try await importer(recognizer).importScan(pages: 1) { Data([1]) }
         }
     }
 
