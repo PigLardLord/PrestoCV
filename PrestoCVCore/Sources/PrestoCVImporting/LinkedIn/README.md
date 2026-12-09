@@ -21,7 +21,9 @@ line breaks, and a doubled quote in it is a quote; a blank row is skipped; a cel
 In a cell, in this order: a vertical tab, a form feed and a next-line character become line breaks, as in the CV's
 text rule; every other control character but a tab and a line break is dropped (it still counts as content, so a
 quote after it does not open a quoted cell); a line with no visible character left (only spaces, zero-width, format or
-invisible filler characters, or the braille blank) becomes an empty line, and a cell of empty lines is empty.
+invisible filler characters, or the braille blank) becomes an empty line, and a cell of empty lines is empty. A line
+of spaces only becomes empty too; the import reads an empty line and a line of spaces alike. A line break the CV's
+text rule knows besides these (the line and paragraph separators) is not one here yet (#676).
 A file that is not UTF-8, or whose quote never closes, is not read at all.
 
 The bounds of one file (`CSVLimits.standard`): 2,000,000 bytes, 5,000 rows (the header included), 100 columns, 10,000

@@ -132,7 +132,7 @@ struct LinkedInFilesTests {
         #expect(!positions.document.text.unicodeScalars.contains { $0.value < 0x20 && $0 != "\n" && $0 != "\t" })
     }
 
-    @Test("VT, FF and NEL are line breaks, as the domain's text rule has them; the two sets are the same")
+    @Test("VT, FF and NEL are line breaks, and the domain's text rule still breaks a line at each of them")
     func lineBreakControls() throws {
         let positions = try LinkedInImportTests.read(["Positions.csv": "Company Name,Title,Description\nOspedale\u{85}Esempio,Infermiera,\"Triage\u{0B}Turni di notte\u{0C}Pronto soccorso\u{85}Reparto\"\n"])
         let entry = try #require(positions.cv.experience.first)
