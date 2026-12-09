@@ -61,7 +61,8 @@ struct ScanContractTests {
     @Test("No word of a read scan goes without a trace")
     func scansLoseNothing() async throws {
         let scans = try Corpus.scans().filter { $0.outcome == "cv" || $0.outcome == "read" }
-        #expect(scans.count > Self.headingScans.count)
+        // The fifteen scans that give a CV, the eight of the section headings among them, and the blurred one
+        #expect(scans.count == 16 && Self.headingScans.isSubset(of: scans.map(\.id)), "\(scans.map(\.id))")
         for scan in scans {
             let result = try await Corpus.importResult(of: scan)
             #expect(Coverage.lostOnAScan(result).isEmpty, "\(scan.id): \(Coverage.describe(Coverage.lostOnAScan(result)))")

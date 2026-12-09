@@ -11,12 +11,13 @@ extension LayoutAnalyzer {
     ///
     /// So a line's first words, at most seven and fewer than its first cell holds, end a heading when the cell is not a
     /// heading as a whole, when they are a heading of the vocabulary in a heading's shape, and when the word after them
-    /// starts at that edge: at least three of the five nearest lines on its page that start right of the line's first word
-    /// start within three quarters of the body size of the word. Two would be a line of prose that starts with a heading's
-    /// word, wrapped to two lines that start at its second word. The lines that vouch are lines a recognizer read that
-    /// start with no list marker and no heading of the vocabulary, so a line that starts with a heading's word never
-    /// vouches for another. The longest heading that passes is read; a line with none stays whole. On a page with fewer
-    /// than three lines that may vouch, a short last page that holds a row or two, the pages of its size vouch: the median
+    /// starts at that edge: at least three of the five nearest lines on its page that start right of the line's first
+    /// word start within three quarters of the body size of the word. Two would be a line of prose that starts with a
+    /// heading's word, wrapped to two lines that start at its second word; so a one-page CV with only two lines under
+    /// its rows reads them as text not imported (#690). The lines that vouch are lines a recognizer read that start
+    /// with no list marker and no heading of the vocabulary, so a line that starts with a heading's word never vouches
+    /// for another. The longest heading that passes is read; a line with none stays whole. On a page with fewer than
+    /// three lines that may vouch, a short last page that holds a row or two, the pages of its size vouch: the median
     /// start of their lines that start right of the line's first word must lie as near the word.
     struct RecognizedHeadings {
         /// How many lines vouch, at most, and how many of them must start at the word after a heading.

@@ -252,6 +252,26 @@ struct ScanHeadingTests {
         try await expectSameReading(Self.draw(cv, rail: true, nextPage: cv.sections.count - 1), cv.language)
     }
 
+    /// A one-page rail CV of two short sections: beside each heading a row, and under it one line. Those two lines are the
+    /// only ones that may vouch for a heading, as two lines wrapped from prose that starts with a heading's word are
+    /// (`indentedProse`): three must vouch, so the rows are text not imported, never lost.
+    static let tinyRail = CV(language: "en", head: railCVs[0].head, sections: [
+        Section(heading: "Experience", lines: ["Senior iOS Developer", "Example Ltd, Leeds, 03/2019 – 05/2024"]),
+        Section(heading: "Education", lines: ["BSc Computer Science", "University of Example, 2012 – 2016"]),
+    ])
+
+    @Test("A one-page rail CV of two short sections loses nothing, its headings read or not")
+    func tinyRailPage() async throws {
+        let drawn = Self.draw(Self.tinyRail, rail: true)
+        let text = try await importText(drawn.text)
+        #expect(text.cv.experience.count == 1 && text.cv.education.count == 1 && text.unplaced.isEmpty, "\(reading(text))")
+        let scan = try await importScan(drawn.scan)
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan)))")
+        withKnownIssue("#690: two lines under the rows do not vouch for a heading") {
+            #expect(scan.cv.experience.count == 1 && scan.cv.education.count == 1 && scan.unplaced.isEmpty, "\(reading(scan))")
+        }
+    }
+
     // MARK: Headings above their sections
 
     /// The summary above the heading reaches the column's right edge, its last line starts with a capital letter, and the
