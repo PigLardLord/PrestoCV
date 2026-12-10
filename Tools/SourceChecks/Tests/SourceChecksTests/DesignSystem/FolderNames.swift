@@ -25,7 +25,7 @@ struct FolderName: Sendable {
     var isPrivate = false
 }
 
-/// The names the folder declares, and the ones a screen or a live declaration of the folder uses (FirstUserTests, R14).
+/// The names the folder declares, and the ones a screen or a live declaration of the folder uses (FirstUserTests, ADR 0044, point 6).
 /// Each name is matched in its typed position, never by the dot and the name alone.
 struct FolderNames {
     let sources: LookSources

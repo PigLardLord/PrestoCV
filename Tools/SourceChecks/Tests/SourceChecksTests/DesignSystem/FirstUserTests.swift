@@ -4,7 +4,7 @@ import Foundation
 // MARK: - Every piece of the look has a user
 
 /// Every role, token, enum case, modifier and component that `PrestoCVNext/DesignSystem` declares has a user in the app
-/// (R14): a piece lands with its first user and leaves with its last one. A test, a document, a preview and a line inside
+/// (ADR 0044, point 6): a piece lands with its first user and leaves with its last one. A test, a document, a preview and a line inside
 /// `#if DEBUG` are not users. Not collected, a stated limit: an initialiser, a method and a property of a component.
 @Suite("The look - every piece of the design system has a user")
 struct FirstUserTests {
@@ -25,7 +25,7 @@ struct FirstUserTests {
     func everyNameHasAUser() throws {
         for name in FolderNames(try LookSources.repository()).unused() {
             Issue.record(Comment(rawValue: "`\(name.name)` (`\(name.path):\(name.line)`) has no user in the app. A role or a component lands "
-                                 + "with its first user (R14), and leaves with its last one. A test, a preview or a Debug-only line is not a user."))
+                                 + "with its first user (ADR 0044, point 6), and leaves with its last one. A test, a preview or a Debug-only line is not a user."))
         }
     }
 
