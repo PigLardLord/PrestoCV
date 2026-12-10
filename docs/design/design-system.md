@@ -163,7 +163,9 @@ A screen may write these without a role: the system's own styles (`.primary`, `.
 ### Colour sets with no reader yet
 
 Every colour set of `PrestoCV/Assets.xcassets` has a role that reads it, or an entry in
-`docs/design/look-pending.json` with the issue that will give it one (`AssetSymbolClashTests`).
+`docs/design/look-pending.json` with the issue that will give it one (`AssetSymbolClashTests`). A bullet below names
+each set that has such an entry, and no other (`LedgerTests`): the pull request that gives a set its role also
+removes its bullet.
 
 - `AccentPressedColor`: no code of the app reads it. #704 gives it a role or deletes it.
 - `OnAccentColor`: no code of the app reads it. #704 gives it a role or deletes it.
@@ -511,6 +513,8 @@ A failure says what to do. The table gives the start of each message.
 | The permanent exception for `<file>` (`<family>`) cites ADR `<adr>`, which does not exist | A permanent entry rests on no decision record. | Give the number of a record of `docs/architecture/adr`. |
 | The pending exception for `<file>` (`<family>`) needs the issue that will remove it | A pending entry has no issue. | Give the entry its issue. |
 | The role `<name>` … has the name the build generates for the colour set `<set>` | The Mac build would fail on a name declared twice. | Name the role for what it marks. |
+| The colour set `<set>` has no reader | No role reads the colour set. | Give it a role, delete it, or list it in `docs/design/look-pending.json` with its issue. |
+| "Colour sets with no reader yet" names `<set>`, which `docs/design/look-pending.json` does not list as having no reader | A bullet outlived its entry: the set has a reader now, or is gone. | Remove the bullet. |
 | The colour set `<set>` has no reader | No role reads the colour set. | Give it a role, delete it, or list it in `docs/design/look-pending.json` with its issue. |
 | The rows under "`<heading>`" are not in order: `<b>` must stand before `<a>` | Two rows of a table are out of order. | Sort the rows by name, compared in lower case, character by character. |
 

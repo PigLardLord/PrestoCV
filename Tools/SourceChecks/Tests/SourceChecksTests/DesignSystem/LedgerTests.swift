@@ -51,7 +51,8 @@ struct LedgerTests {
     /// its rule.
     private static let found = Result {
         try Ledger(sources: LookSources.repository(), document: Repository.text(Ledger.document),
-                   tracked: Set(Repository.trackedFiles()), colours: Ledger.repositoryColours).problems()
+                   tracked: Set(Repository.trackedFiles()), unread: Ledger.repositoryUnread(),
+                   colours: Ledger.repositoryColours).problems()
     }
 
     private static func record(_ rule: Ledger.Rule) throws {
@@ -69,7 +70,7 @@ struct LedgerTests {
 
     @Test("Each broken rule fails with its message", arguments: PlantedLedger.samples)
     func plantedSamples(sample: PlantedLedger) {
-        let problems = PlantedLedger.ledger(document: sample.document, planted: sample.files).problems().map(\.message)
+        let problems = PlantedLedger.ledger(document: sample.document, planted: sample.files, unread: sample.unread).problems().map(\.message)
 
         #expect(problems.contains { $0.contains(sample.message) }, "\(sample.what): \(problems)")
     }
@@ -90,8 +91,17 @@ struct Ledger {
     let sources: LookSources
     let document: String
     let tracked: Set<String>
+    /// The colour sets that `docs/design/look-pending.json` gives no reader (its entries of family `colourSet`)
+    let unread: [String]
     /// The hex of each appearance a colour set has (`light`, `dark`, and each with more contrast), by the set's name
     let colours: (String) throws -> [String: String]
+
+    /// The colour sets that the pending list of the repository gives no reader.
+    static func repositoryUnread() throws -> [String] {
+        try LookPendingFile.decode(Repository.text(LookPendingFile.path)).pending.filter { $0.family == "colourSet" }.map { entry in
+            String(entry.file.split(separator: "/").last ?? "").replacingOccurrences(of: ".colorset", with: "")
+        }
+    }
 
     /// The colours of a set of the repository, read by `FilledControlColourTests.variants(ofAsset:)`.
     static func repositoryColours(_ set: String) throws -> [String: String] {
@@ -175,6 +185,7 @@ struct Ledger {
             if found.count > 1 { problems.append((.rows, "`\(name)` has \(found.count == 2 ? "two" : String(found.count)) rows.")) }
         }
         problems += order().map { (.rows, $0) }
+        problems += unreadSets().map { (.rows, $0) }
         problems += firstUsers(rows: rows, declared: declared).map { (.firstUser, $0) }
         problems += values().map { (.values, $0) }
         problems += ledger(folder: folder, declared: declared).map { (.ledger, $0) }
@@ -196,6 +207,37 @@ struct Ledger {
             }
         }
         return problems
+    }
+
+    /// The bullets of "Colour sets with no reader yet" name the colour sets that the pending list gives no reader, and no
+    /// other. A document with no such heading lists none.
+    private func unreadSets() -> [String] {
+        let heading = "Colour sets with no reader yet"
+        let listed = Self.bulletNames(under: heading, in: document)
+        var problems: [String] = []
+        for set in unread.sorted() where !listed.contains(set) {
+            problems.append("The colour set `\(set)` has no reader, and \"\(heading)\" in docs/design/design-system.md has no bullet for it.")
+        }
+        for set in listed.sorted() where !unread.contains(set) {
+            problems.append("\"\(heading)\" names `\(set)`, which docs/design/look-pending.json does not list as having no reader: "
+                            + "remove its bullet.")
+        }
+        return problems
+    }
+
+    /// The names in backticks at the start of the bullets (`- `name`…`) under a heading of level 2 to 4, up to the next
+    /// heading.
+    static func bulletNames(under heading: String, in document: String) -> [String] {
+        var inside = false
+        var names: [String] = []
+        for line in document.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init) {
+            if NumberedText.whole(line, matches: "#{2,4} .*") {
+                inside = line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces) == heading
+            } else if inside, let found = LookStructure.first(try! NSRegularExpression(pattern: "^- `([^`]+)`"), in: line) {
+                names.append(LookStructure.substring(line, found.range(at: 1)))
+            }
+        }
+        return names
     }
 
     /// The first user of each row holds the name in its typed position (the positions of `FirstUserTests`); in a screen on
@@ -385,6 +427,8 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
     let document: String
     let files: [String: String]
     let message: String
+    /// The colour sets the pending list of the sample gives no reader
+    var unread: [String] = []
 
     var description: String { what }
 
@@ -465,10 +509,10 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
         Edit `PrestoCVNext/DesignSystem/Tokens.swift`, then `docs/design/design-system.md`.
         """
 
-    static func ledger(document: String, planted: [String: String] = [:]) -> Ledger {
+    static func ledger(document: String, planted: [String: String] = [:], unread: [String] = []) -> Ledger {
         let sources = LookSources(sources: folderFiles, colourSets: [LookSources.catalogue + "FilledControlFill.colorset"]).planting(planted)
         let tracked = Set(sources.files.map(\.path) + ["docs/design/design-system.md"])
-        return Ledger(sources: sources, document: document, tracked: tracked) { set in
+        return Ledger(sources: sources, document: document, tracked: tracked, unread: unread) { set in
             set == "FilledControlFill" ? ["light": "#008575"] : [:]
         }
     }
@@ -509,6 +553,12 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
                                          to: "| `Spacing.small` | half of a large gap | A small gap. | `PrestoCVNext/Features/Home/HomeView.swift` |\n"
                                          + "| `Spacing.large` | 16 | A large gap. | `PrestoCVNext/Features/Home/HomeView.swift` |\n"),
                       files: [:], message: "The rows under \"Tokens\" are not in order: `Spacing.large` must stand before `Spacing.small`."),
+        PlantedLedger(what: "a bullet under \"Colour sets with no reader yet\" for a set that has no pending entry",
+                      document: document + "\n\n## Colour sets with no reader yet\n\n- `OnAccentColor`: no code of the app reads it.\n", files: [:],
+                      message: "\"Colour sets with no reader yet\" names `OnAccentColor`, which docs/design/look-pending.json does not list as having no reader: remove its bullet."),
+        PlantedLedger(what: "a pending entry of family colourSet with no bullet", document: document, files: [:],
+                      message: "The colour set `OnAccentColor` has no reader, and \"Colour sets with no reader yet\" in docs/design/design-system.md has no bullet for it.",
+                      unread: ["OnAccentColor"]),
         PlantedLedger(what: "a token row that says 12 when Tokens.swift says 16", document: changing("| `Spacing.large` | 16 |", to: "| `Spacing.large` | 12 |"),
                       files: [:], message: "`Spacing.large`: the document says `12`, the code says `16`."),
         PlantedLedger(what: "a symbol row that says plus when the case says plus.circle",
