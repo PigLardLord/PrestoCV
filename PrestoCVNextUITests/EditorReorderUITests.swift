@@ -132,13 +132,22 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Edit shows the handles of the rows")
         let moved = ["Research", "Sketching", "Prototyping"]
-        XCTAssertTrue(drag("Research", onto: "Sketching", until: moved, in: app), "Research moves first: \(order(in: app))")
+        if let failure = drag("Research", onto: "Sketching", until: moved, in: app) {
+            XCTFail(failure)
+            return
+        }
         edit.tap()
+        // Done takes the handles away; the order the app shows then is still the moved one, not one it went back to
+        XCTAssertTrue(waitUntilGone(app.reorderHandles.firstMatch), "Done leaves Edit")
+        XCTAssertEqual(order(in: app), moved, "The move stays once Edit is left")
 
         // A row the list moved on its own and the editor never took would show where it was set down. A new skill makes
         // the list show the editor's order, in which the skill added goes last; the form scrolls to it, so the first
         // rows may be off the screen
         addSkill("Design", in: app)
+        XCTAssertTrue(app.textFields.matching(identifier: "editor.field.skillName")
+            .matching(NSPredicate(format: "value == %@", "Design")).firstMatch.waitForExistence(timeout: 30),
+                      "The new skill shows in the list")
         XCTAssertTrue(waitForOrderOfThoseOnScreen(moved + ["Design"], in: app),
                       "The editor holds the move: \(order(in: app))")
     }
@@ -169,25 +178,44 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
                              "The row of \(name) has a handle")
     }
 
-    /// Drags the handle of one row onto the handle of another until the rows stand in `order`. A touch is delivered at its
-    /// own times, and an app that is starved (a busy Mac) can take the long press late, or find the finger already moved,
-    /// so it never lifts the row, or sets it down where it was: the gesture is lost, and the app shows it by leaving the
-    /// order as it was. So the test waits for the order, not for the gesture's time, and makes the gesture again, from the
-    /// rows where they stand, only once the app has stayed in the order it had.
+    /// Drags the handle of one row onto the handle of another until the rows stand in `order`; nil when they do, else
+    /// what went wrong. A touch is delivered at its own times, and an app that is starved (a busy Mac) can take the long
+    /// press late, or find the finger already moved, so it never lifts the row: the gesture is lost, and the app shows it
+    /// by staying in the order it had. So the test waits for the order, not for the gesture's time, and makes the gesture
+    /// again, from the rows where they stand, only when the whole attempt saw the order it began with and no other. An
+    /// attempt that saw any other order but the target, a row moved and set back, is the app's, and fails at once.
     @MainActor
-    private func drag(_ name: String, onto target: String, until order: [String], in app: XCUIApplication) -> Bool {
+    private func drag(_ name: String, onto target: String, until order: [String], in app: XCUIApplication) -> String? {
         let attempts = 4
-        for _ in 0..<attempts {
+        for attempt in 1...attempts {
             let before = self.order(in: app)
-            let from = try? handle(of: name, among: app.reorderHandles, in: app)
-            let to = try? handle(of: target, among: app.reorderHandles, in: app)
-            guard let from, let to else { return false }
+            let from: XCUIElement
+            let to: XCUIElement
+            do {
+                from = try handle(of: name, among: app.reorderHandles, in: app)
+                to = try handle(of: target, among: app.reorderHandles, in: app)
+            } catch {
+                return "Attempt \(attempt): no handle on screen for \(name) or \(target), the order is \(before): \(error)"
+            }
             from.press(forDuration: 1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.5)
-            if waitForOrder(order, in: app, timeout: 10) { return true }
-            // A row set down in another place than the one asked for is the app's fault, which another drag would hide
-            guard self.order(in: app) == before else { return false }
+
+            var seen: [[String]] = [before]
+            let holds = NSPredicate { _, _ in
+                let now = self.order(in: app)
+                // Rows still being drawn read empty: only the rows of before, in some order, count as an order seen
+                if now.sorted() == before.sorted(), seen.last != now { seen.append(now) }
+                return now == order
+            }
+            let reached = XCTWaiter().wait(for: [expectation(for: holds, evaluatedWith: app)], timeout: 10) == .completed
+            if app.keyboards.firstMatch.exists {
+                return "Attempt \(attempt): a press on a handle put the keyboard up, orders seen \(seen)"
+            }
+            if reached { return nil }
+            if seen.contains(where: { $0 != before }) {
+                return "Attempt \(attempt): the rows moved and did not stay, orders seen in turn \(seen), asked for \(order)"
+            }
         }
-        return false
+        return "No attempt of \(attempts) moved the row: the order stayed \(self.order(in: app)), asked for \(order)"
     }
 
     @MainActor
@@ -224,18 +252,21 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         let lower = form.frame.maxY - margin
         let higher = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         let deeper = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        var keyboardsPutAway = 0
         let topIsClear = { top.exists && top.isHittable && top.frame.minY > upper }
         let bottomIsClear = { bottom.exists && bottom.isHittable && bottom.frame.maxY < lower }
         for _ in 0..<20 where !(topIsClear() && bottomIsClear()) {
             // A press that the starved app took for a tap has put a field in focus: Done puts the keyboard away
             if app.keyboards.firstMatch.exists {
                 app.buttons["keyboard.done"].tap()
+                keyboardsPutAway += 1
                 XCTAssertTrue(waitUntilGone(app.keyboards.firstMatch), "Done puts the keyboard away")
             }
             // Back moves the rows down, on moves them up; held at the end, so the form does not glide on
             let (from, to) = topIsClear() ? (deeper, higher) : (higher, deeper)
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        XCTAssertTrue(topIsClear() && bottomIsClear(), "The skills stand clear of the form's edges")
+        XCTAssertTrue(topIsClear() && bottomIsClear(),
+                      "The skills stand clear of the form's edges (a press took for a tap put the keyboard up \(keyboardsPutAway) times)")
     }
 }
