@@ -1,8 +1,8 @@
 import Foundation
 import Synchronization
 
-/// A task executor of a test's own: the jobs of a task that prefers it run one after the other on a thread of its own,
-/// never on the threads of the pool that the other tests of the run share. A test whose verdict waits on such a job no
+/// A task executor of a test's own: the jobs of a task that prefers it run one after the other on a thread it starts for
+/// each run of jobs, and which ends when no job is left; never on the threads of the pool that the other tests of the run share. A test whose verdict waits on such a job no
 /// longer depends on what the other tests do with the pool: one that keeps every thread of it busy, or blocked, delays
 /// nothing here (#722). Code that an actor isolates still runs on its actor.
 final class OwnThreadExecutor: TaskExecutor {
