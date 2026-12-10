@@ -35,7 +35,7 @@ public struct SettingsFactory {
     public func makeSettings() -> SettingsViewModel {
         SettingsViewModel(
             supportAddress: facts.supportAddress, privacyPolicy: facts.privacyPolicy, sourceCode: facts.sourceCode,
-            version: facts.version, build: facts.build, appName: facts.appName, diagnostics: TraceDiagnostics(access: trace), tips: tips
+            version: facts.version, build: facts.build, appName: facts.appName, diagnostics: TraceDiagnostics(access: trace)
         )
     }
 
