@@ -89,6 +89,10 @@ struct RunPhaseLedgerTests {
             written: [.launching, .foreground, .ended]
         ),
         Row(
+            counterexample: "a settled state that reads ended is no phase of a running app: it changes nothing",
+            startsInBackground: false, steps: [.told(.foreground), .settled(.ended)], written: [.launching, .foreground]
+        ),
+        Row(
             counterexample: "inactive changes nothing: the token of the run stays",
             startsInBackground: false, steps: [.told(.foreground), .settled(nil), .settled(nil)],
             written: [.launching, .foreground]

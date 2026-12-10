@@ -12,11 +12,14 @@ import Testing
 @MainActor
 final class FakePhases: ApplicationPhases {
     var state: ApplicationPhase
+    var launchesInBackground: Bool
     private(set) var observers = 0
     private var change: (@Sendable (ApplicationPhase) -> Void)?
 
-    init(_ state: ApplicationPhase) {
+    /// - Parameter prewarmed: whether the system says the launch is a prewarm, which is no matter of `state`
+    init(_ state: ApplicationPhase, prewarmed: Bool = false) {
         self.state = state
+        launchesInBackground = prewarmed
     }
 
     func current() -> ApplicationPhase { state }
@@ -129,7 +132,7 @@ struct RunMarkerHolderTests {
     func backgroundLaunch() async throws {
         defer { cleanUp() }
         let script = CompositionHolderTests.ScriptedLaunch([.failed(.storeUnavailable)])
-        let phases = FakePhases(.background)
+        let phases = FakePhases(.background, prewarmed: true)
         let holder = holder(script, phases)
 
         await running(holder, script)
@@ -139,6 +142,17 @@ struct RunMarkerHolderTests {
 
         phases.fire(.active)
         #expect(try token() == "foreground")
+    }
+
+    @Test("A normal launch is launching whatever the state is at App.init, so a kill before the first activation is told")
+    func normalLaunchBeforeActivation() throws {
+        defer { cleanUp() }
+        for state in [ApplicationPhase.inactive, .background] {
+            let holder = holder(CompositionHolderTests.ScriptedLaunch([.failed(.storeUnavailable)]), FakePhases(state))
+            holder.start()
+            #expect(try token() == "launching")
+            try? FileManager.default.removeItem(at: paths.runMarker)
+        }
     }
 
     @Test("Counterexample 4: nothing told after the quit writes the marker again")

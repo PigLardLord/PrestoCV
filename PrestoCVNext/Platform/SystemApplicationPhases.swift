@@ -15,6 +15,16 @@ import AppKit
 /// the background.
 struct SystemApplicationPhases: ApplicationPhases {
     @MainActor
+    var launchesInBackground: Bool {
+        #if os(iOS)
+        // The system's prewarm signal (Apple, "Reducing your app's launch time"): the only sign of a launch in the background
+        PrewarmSignal.isSet(in: ProcessInfo.processInfo.environment)
+        #else
+        false
+        #endif
+    }
+
+    @MainActor
     func current() -> ApplicationPhase {
         #if os(iOS)
         switch UIApplication.shared.applicationState {

@@ -50,7 +50,7 @@ public final class CompositionHolder {
         started = true
         // Before the launch's first await, in this one step: nothing told between the read of the earlier run and the
         // observer can be missed, and what comes later is told in the order it happens.
-        previousRun = marker.begin(isBackground: phases.current() == .background)
+        previousRun = marker.begin(isBackground: phases.launchesInBackground)
         let marker = marker
         phases.observe { phase in
             if let runPhase = phase.runPhase { marker.told(runPhase) }

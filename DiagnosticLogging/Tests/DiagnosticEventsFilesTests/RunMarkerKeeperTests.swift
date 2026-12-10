@@ -149,6 +149,12 @@ struct RunMarkerKeeperTests {
         #expect(protection.count == 1)
     }
 
+    @Test("The marker's folder gets the weaker protection class, and the record keeps complete")
+    func protectionClasses() {
+        #expect(RunMarkerKeeper.systemProtection.level == .untilFirstUserAuthentication)
+        #expect(SystemRecordProtection().level == .complete)
+    }
+
     @Test("The marker is a token and nothing else")
     func onlyTokens() throws {
         let marker = keeper()

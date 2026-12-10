@@ -9,7 +9,9 @@ import Synchronization
 ///
 /// A change is written before the call returns, never through a task of its own: the quit of a Mac ends the process
 /// right after it is told, and a write left for later would be lost. The file is a few bytes, written atomically; the
-/// folder is excluded from backup and protected as the record's is, and is not the record's, so that Clear on the support
+/// folder is excluded from backup and protected until the first unlock (`completeUntilFirstUserAuthentication`, not the record's
+/// `complete`: the marker holds one word and no personal data, and a change told while the device is locked, as a
+/// background or a prewarm launch can be, must not fail and leave a stale token), and is not the record's, so that Clear on the support
 /// screen cannot remove the marker of a run in use.
 ///
 /// Nothing here throws: a write that fails is logged under the record's category to the logger it was given, which must not
@@ -36,9 +38,14 @@ public final class RunMarkerKeeper: Sendable {
         self.protection = protection
     }
 
-    /// The marker of the system: its folder out of the backup, protected as the record's is.
+    /// The protection of the marker's folder: out of the backup, closed only until the first unlock.
+    public static var systemProtection: SystemRecordProtection {
+        SystemRecordProtection(level: .untilFirstUserAuthentication)
+    }
+
+    /// The marker of the system, with `systemProtection`.
     public convenience init(file: URL, logger: any DiagnosticLogger) {
-        self.init(file: file, logger: logger, protection: SystemRecordProtection())
+        self.init(file: file, logger: logger, protection: Self.systemProtection)
     }
 
     /// Starts this run: reads how the run before it ended, then marks this one `launching`, or `background` when the
