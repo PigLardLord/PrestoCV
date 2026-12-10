@@ -1,6 +1,6 @@
 # The diagnostic log
 
-The import, the AI draft and the Debug launch of a UI test write what they did to one interface, `DiagnosticLogger`, which carries no CV content ([ADR 0030](architecture/adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). In the app, the entry point sends every entry to the unified log of the device, under the subsystem `com.PigLardLord.prestocv`. This page says how to read that log, what it holds, and how to add a line to it.
+The import, the AI draft and the launch write what they did to one interface, `DiagnosticLogger`, which carries no CV content ([ADR 0030](architecture/adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). In the app, the entry point sends every entry to the unified log of the device, under the subsystem `com.PigLardLord.prestocv`. This page says how to read that log, what it holds, and how to add a line to it.
 
 ## Reading the log
 
@@ -151,7 +151,7 @@ The reason is the group of the damage, never the text of the check that found it
 | `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
 | `record.markerFailed` | error | `error` (`write`) | The run marker (ADR 0043 section 7) could not be written. The write is tried again at the next change of phase. |
 
-These three lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success.
+These three lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. The record's store logs a failure that goes on once, and again when it comes back after a success; the run marker logs every failed write, which can only happen at a change of phase.
 
 ### The designs (category `designs`)
 

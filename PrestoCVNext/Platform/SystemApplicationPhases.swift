@@ -13,6 +13,10 @@ import AppKit
 /// The closure runs in the notification's block on the main queue, where the system posts it, so the changes reach it in
 /// the order they happened. On iOS no terminate notification is relied on: a swipe away from the app switcher happens in
 /// the background.
+///
+/// A Mac app is never closed quietly in the background (it has no sudden termination, and every quit posts the terminate
+/// notification), so on a Mac an app that is not frontmost is `inactive`, a phase that changes nothing: a crash while another
+/// app is in front is told, and a launch that settles before its first activation keeps `launching`.
 struct SystemApplicationPhases: ApplicationPhases {
     @MainActor
     var launchesInBackground: Bool {
@@ -34,7 +38,7 @@ struct SystemApplicationPhases: ApplicationPhases {
         @unknown default: .inactive
         }
         #else
-        NSApplication.shared.isActive ? .active : .background
+        NSApplication.shared.isActive ? .active : .inactive
         #endif
     }
 
@@ -52,7 +56,7 @@ struct SystemApplicationPhases: ApplicationPhases {
         [(UIApplication.didBecomeActiveNotification, .active), (UIApplication.didEnterBackgroundNotification, .background)]
         #else
         [
-            (NSApplication.didBecomeActiveNotification, .active), (NSApplication.didResignActiveNotification, .background),
+            (NSApplication.didBecomeActiveNotification, .active), (NSApplication.didResignActiveNotification, .inactive),
             (NSApplication.willTerminateNotification, .terminating),
         ]
         #endif

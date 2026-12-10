@@ -21,6 +21,16 @@ public final class RunMarkerKeeper: Sendable {
         var ledger: RunPhaseLedger?
         var written: RunPhase?
         var folderProtected = false
+        /// True while the earlier token could not be read because the device keeps the file closed (before the first unlock):
+        /// nothing is written until it is read, so the unread token is not overwritten.
+        var unread = false
+        /// How the run before ended, found by a read after `begin` could not
+        var late: PreviousRun?
+    }
+
+    private enum Reading {
+        case token(RunPhase?)
+        case closed
     }
 
     private let file: URL
@@ -53,10 +63,15 @@ public final class RunMarkerKeeper: Sendable {
     public func begin(isBackground: Bool) -> PreviousRun {
         state.withLock { state in
             guard state.ledger == nil else { return .none }
-            let previous = PreviousRun(last: read())
             state.ledger = RunPhaseLedger(startsInBackground: isBackground)
-            flush(&state)
-            return previous
+            switch read() {
+            case .token(let last):
+                flush(&state)
+                return PreviousRun(last: last)
+            case .closed:
+                state.unread = true
+                return .none
+            }
         }
     }
 
@@ -65,6 +80,7 @@ public final class RunMarkerKeeper: Sendable {
         state.withLock { state in
             guard state.ledger != nil else { return }
             state.ledger?.told(phase)
+            readAgain(&state)
             flush(&state)
         }
     }
@@ -74,13 +90,31 @@ public final class RunMarkerKeeper: Sendable {
         state.withLock { state in
             guard state.ledger != nil else { return }
             state.ledger?.settled(real: real)
+            readAgain(&state)
             flush(&state)
         }
     }
 
+    /// How the run before ended, when `begin` could not read the marker (the device was locked) and a later read could. Given
+    /// once; nil when `begin` told it, or the marker is still closed.
+    public func takeLateRun() -> PreviousRun? {
+        state.withLock { state in
+            let late = state.late
+            state.late = nil
+            return late
+        }
+    }
+
+    /// Reads the earlier token again while it is unread, before anything is written.
+    private func readAgain(_ state: inout State) {
+        guard state.unread, case .token(let last) = read() else { return }
+        state.unread = false
+        state.late = PreviousRun(last: last)
+    }
+
     /// Writes the ledger's token when the file does not hold it yet, which also retries a write that failed.
     private func flush(_ state: inout State) {
-        guard let current = state.ledger?.current, state.written != current else { return }
+        guard !state.unread, let current = state.ledger?.current, state.written != current else { return }
         let folder = file.deletingLastPathComponent()
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -95,18 +129,20 @@ public final class RunMarkerKeeper: Sendable {
         }
     }
 
-    /// The token the file holds, or nil for no file, a file that cannot be read now, a file larger than any token and any
-    /// other text.
-    private func read() -> RunPhase? {
+    /// The token the file holds (nil for no file, a file larger than any token or any other text), or `closed` when the device
+    /// keeps the file closed, as before the first unlock: that is not "no file".
+    private func read() -> Reading {
         let data: Data
         do {
             data = try Data(contentsOf: file)
+        } catch let error as CocoaError where error.code == .fileReadNoPermission {
+            return .closed
         } catch {
-            // No file on a first launch, or one the locked device keeps closed: no run is told
-            return nil
+            // No file on a first launch, or a folder or other thing where it should be: no run is told
+            return .token(nil)
         }
-        guard data.count <= 16, let text = String(data: data, encoding: .utf8) else { return nil }
-        return RunPhase(token: text)
+        guard data.count <= 16, let text = String(data: data, encoding: .utf8) else { return .token(nil) }
+        return .token(RunPhase(token: text))
     }
 }
 

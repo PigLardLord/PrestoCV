@@ -74,7 +74,7 @@ public final class CompositionHolder {
             marker.settled(real: phases.current().runPhase)
             switch state {
             case .ready(let composition):
-                previousRun.report(to: composition.logger)
+                (marker.takeLateRun() ?? previousRun).report(to: composition.logger)
                 previousRun = .none
                 phase = .ready(composition)
             case .failed(let failure): phase = .failed(failure)

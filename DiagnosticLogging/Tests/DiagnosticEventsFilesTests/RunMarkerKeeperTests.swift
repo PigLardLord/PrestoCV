@@ -165,14 +165,33 @@ struct RunMarkerKeeperTests {
         }
     }
 
-    @Test("Phases told from many threads leave the token of the last one that was told")
-    func ordered() throws {
+    @Test("Phases told from many threads at once are written under one lock: the folder is protected once, the token is whole")
+    func concurrent() throws {
         let marker = keeper()
         _ = marker.begin(isBackground: false)
-        let queue = DispatchQueue(label: "told")
-        for index in 0..<200 {
-            queue.sync { marker.told(index.isMultiple(of: 2) ? .foreground : .background) }
-        }
+        DispatchQueue.concurrentPerform(iterations: 200) { _ in marker.told(.foreground) }
+        #expect(protection.count == 1)
+        #expect(try stored() == "foreground")
+    }
+
+    @Test("A marker the locked device keeps closed is not overwritten, and the earlier run is told once it can be read")
+    func closedBeforeFirstUnlock() throws {
+        try put("foreground")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        let marker = keeper()
+
+        #expect(marker.begin(isBackground: false) == .none)
+        marker.told(.background)
+        marker.settled(real: .background)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        #expect(try stored() == "foreground")
+        #expect(marker.takeLateRun() == nil)
+
+        marker.told(.foreground)
+        marker.told(.background)
+
+        #expect(marker.takeLateRun() == .unexpected(.foreground))
+        #expect(marker.takeLateRun() == nil)
         #expect(try stored() == "background")
     }
 }

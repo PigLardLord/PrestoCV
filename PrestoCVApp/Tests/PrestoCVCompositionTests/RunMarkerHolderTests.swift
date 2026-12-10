@@ -315,11 +315,28 @@ struct RunMarkerHolderTests {
     }
 
     #if DEBUG
+    private func fixtureFolders(in folder: URL) -> [String] {
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        } catch {
+            return []
+        }
+        return names.filter { $0.hasPrefix("PrestoCVNextFixture-") }
+    }
+
     @Test("A launch with a fixture folder keeps its marker in that folder, never in the device's, so one test's kill is not another's")
     func fixtureLaunchKeepsItsOwnMarker() throws {
         let name = "marker-" + UUID().uuidString
         let folder = AppPaths.onDevice().temporary.appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+        // The fixture folders of an empty storage have names nobody knows: remove the ones that this test made
+        let temporary = AppPaths.onDevice().temporary
+        let before = Set(fixtureFolders(in: temporary))
+        defer {
+            for each in fixtureFolders(in: temporary) where !before.contains(each) {
+                try? FileManager.default.removeItem(at: temporary.appendingPathComponent(each, isDirectory: true))
+            }
+        }
 
         _ = Composition.makeRunMarker(arguments: ["PrestoCV", "-PrestoCVNextStorage", name]).begin(isBackground: false)
         let fresh = Composition.makeRunMarker(arguments: ["PrestoCV", "-PrestoCVNextEmptyStorage"])
