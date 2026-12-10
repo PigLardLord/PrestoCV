@@ -16,7 +16,6 @@ struct ExportSheetView: View {
     /// The export whose pages the preview has laid out, nil before the first; the preview opens each PDF a moment after
     /// it is given, and PDFKit draws the pages a moment after it lays them out (`PDFPages`).
     @State private var pagesLaidOut: ExportID?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -87,8 +86,7 @@ struct ExportSheetView: View {
         } label: {
             BarButtonLabel("export.share", systemImage: "square.and.arrow.up")
         }
-        .buttonStyle(.glassProminent)
-        .tint(.filledControl)
+        .prominentBarButton()
         .disabled(sheet.shareAvailability != .ready)
         .accessibilityValue(shareValue)
         .accessibilityIdentifier("export.share")
@@ -122,24 +120,24 @@ struct ExportSheetView: View {
                 .onTapGesture { if !isReplaced { sheet.showFullPDF() } }
                 .accessibilityHidden(true)
                 .aspectRatio(PageShape.a4, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.control))
-                .opacity(isReplaced ? 0.4 : 1)
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.box))
+                .opacity(isReplaced ? Opacity.replaced : 1)
                 .overlay {
                     if isReplaced {
                         ProgressView()
                             .accessibilityHidden(true)
                     }
                 }
-                .shadow(color: .black.opacity(0.15), radius: 12, y: 8)
+                .pageShadow()
                 .overlay(alignment: .bottomTrailing) {
                     if !isReplaced, pagesLaidOut == id {
                         openButton(pages: document.pages)
                     }
                 }
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isReplaced)
-                .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+                .motion(.quick, value: isReplaced)
+                .containerRelativeFrame(.vertical) { height, _ in height * PreviewHeight.share }
         } else {
-            RoundedRectangle(cornerRadius: CornerRadius.control)
+            RoundedRectangle(cornerRadius: CornerRadius.box)
                 .fill(.background.secondary)
                 .overlay {
                     Image(systemName: "doc.text.magnifyingglass")
@@ -147,7 +145,7 @@ struct ExportSheetView: View {
                         .foregroundStyle(.tertiary)
                 }
                 .aspectRatio(PageShape.a4, contentMode: .fit)
-                .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+                .containerRelativeFrame(.vertical) { height, _ in height * PreviewHeight.share }
                 .accessibilityHidden(true)
         }
     }
@@ -159,7 +157,7 @@ struct ExportSheetView: View {
             sheet.showFullPDF()
         } label: {
             Image(systemName: "arrow.up.left.and.arrow.down.right")
-                .font(.footnote.weight(.semibold))
+                .font(.noteStrong)
                 .frame(width: OverlayButton.diameter, height: OverlayButton.diameter)
                 .background(.regularMaterial, in: Circle())
                 .frame(width: TapTarget.minimumHeight, height: TapTarget.minimumHeight)

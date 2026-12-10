@@ -28,7 +28,7 @@ struct PageRow: View {
                     }
                 }
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                    .font(.noteStrong)
                     .foregroundStyle(Color.secondary.opacity(Self.arrowOpacity))
                     .accessibilityHidden(true)
             }
@@ -43,7 +43,7 @@ struct PageRow: View {
                 .foregroundStyle(Color.primary)
             if let line {
                 Text(verbatim: line)
-                    .font(.subheadline)
+                    .font(.detail)
                     .foregroundStyle(Color.secondary)
             }
         }

@@ -11,7 +11,8 @@ import Foundation
 @Suite("The paste button - a neutral fill on which its white label reads")
 struct PasteFillColourTests {
 
-    private static let button = "PrestoCVNext/Platform/PasteImportButton.swift"
+    /// The file that dresses the paste button: `pasteButtonDress()` gives it its tint
+    private static let button = "PrestoCVNext/DesignSystem/Surfaces.swift"
     private static let definition = "PrestoCVNext/DesignSystem/FilledControl.swift"
     /// The tint the button takes, in its code
     private static let tint = try! NSRegularExpression(pattern: #"\.tint\(\.pasteButton\)"#)
@@ -36,6 +37,13 @@ struct PasteFillColourTests {
             let channels = [variant.red, variant.green, variant.blue]
             #expect(channels.max()! - channels.min()! < 0.06, "\(asset) \(variant.appearances) is a grey: \(channels)")
         }
+    }
+
+    @Test("The paste button takes the shared dress, so the check of its fill covers it")
+    func thePasteButtonTakesTheSharedDress() throws {
+        let file = "PrestoCVNext/Platform/PasteImportButton.swift"
+        #expect(try Repository.text(file).contains(".pasteButtonDress()"),
+                "\(file) no longer dresses the paste button through pasteButtonDress(), so the check of white on its fill does not cover it.")
     }
 
     @Test("White on the fill of Paste reaches 4.5:1 in every appearance of the fill")

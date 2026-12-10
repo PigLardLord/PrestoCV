@@ -12,7 +12,7 @@ struct ShareFailedLine: View {
                 WholeWordsText(failure.words)
             } icon: {
                 Image(systemName: "exclamationmark.triangle")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.statusProblem)
             }
             .footerTextStyle()
             .frame(maxWidth: .infinity, alignment: .leading)

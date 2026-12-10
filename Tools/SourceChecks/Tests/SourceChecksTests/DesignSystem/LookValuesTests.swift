@@ -1,0 +1,645 @@
+import Testing
+import Foundation
+
+// MARK: - The look lives in one folder
+
+/// A screen writes no look value: no font, hue, look number, animation, surface, control style, read of the text size or
+/// limit on text. It names a role or a component of `PrestoCVNext/DesignSystem`, and the folder writes each kind of value
+/// only in the home file of its kind (ADR 0044, docs/design/design-system.md). Every line that may stay is an entry of
+/// one of two files: the permanent exceptions, each with its kind and its reason, and the pending ones, each with the
+/// issue that will remove it, which may only shrink.
+///
+/// The checks read the skeleton of the files git tracks (`SwiftCode`): comments and the text of strings do not count.
+@Suite("The look - no look value outside the design system")
+struct LookValuesTests {
+
+    /// The six kinds of a permanent exception, as ADR 0044 (decision 8) lists them
+    static let kinds = ["sample", "shim", "fact", "systemAnimation", "behaviour", "standIn"]
+    /// The families that read how a screen is built: a permanent entry there is a behaviour or a stand-in only
+    static let structuralFamilies = ["textSize"]
+    static let families = LookFamily.allCases.map(\.rawValue)
+
+    // MARK: - The exception files against the hits
+
+    /// The failures of the comparison of the hits with the entries: a hit with no entry, a count that differs, an entry
+    /// that covers nothing. A colour set with no entry is reported by `AssetSymbolClashTests`.
+    static func comparison(hits: [LookPair: [Int]], sources: LookSources, permanent: [LookExceptionsFile.Entry],
+                           pending: [LookPendingFile.Entry]) -> [String] {
+        var listed: [LookPair: Int] = [:]
+        var where_: [LookPair: [String]] = [:]
+        for entry in permanent {
+            let pair = LookPair(file: entry.file, family: entry.family)
+            listed[pair, default: 0] += entry.hits
+            where_[pair, default: []].append(LookExceptionsFile.path)
+        }
+        for entry in pending {
+            let pair = LookPair(file: entry.file, family: entry.family)
+            listed[pair, default: 0] += entry.hits
+            where_[pair, default: []].append(LookPendingFile.path)
+        }
+        var problems: [String] = []
+        for pair in hits.keys.sorted() {
+            let lines = hits[pair] ?? []
+            guard let count = listed[pair] else {
+                guard pair.family != LookFamily.colourSet.rawValue else { continue }
+                let file = sources.file(pair.file)
+                problems += lines.map { line in
+                    "`\(pair.file):\(line)`: a `\(pair.family)` value in a screen: `\(file?.sourceLine(line) ?? "")`. Use a role or a "
+                        + "component of PrestoCVNext/DesignSystem (docs/design/design-system.md). If none fits, add one with this "
+                        + "line as its first user."
+                }
+                continue
+            }
+            if count != lines.count {
+                problems.append("The exception files count \(count) `\(pair.family)` hits in `\(pair.file)`; the file has \(lines.count) "
+                                + "(lines \(lines.map(String.init).joined(separator: ", "))). An entry covers exactly the hits it counts.")
+            }
+        }
+        for pair in listed.keys.sorted() where hits[pair] == nil {
+            let files = Array(Set(where_[pair] ?? [])).sorted().joined(separator: " and ")
+            problems.append("`\(pair.file)` has no `\(pair.family)` hit any more: remove its entry from \(files).")
+        }
+        return problems
+    }
+
+    /// The rules of `exceptionsAreWellFormed` on the two files: a permanent entry has a reason, a decision record that
+    /// exists and a kind of the closed list (a behaviour or a stand-in in a structural family); a pending entry has a
+    /// positive issue; `families` is the list of the test; every file is one git tracks.
+    static func wellFormed(_ exceptions: LookExceptionsFile, _ pending: LookPendingFile, tracked: [String]) -> [String] {
+        var problems: [String] = []
+        let records = tracked.filter { $0.hasPrefix("docs/architecture/adr/") && $0.hasSuffix(".md") }
+        for entry in exceptions.permanent {
+            let name = "The permanent exception for `\(entry.file)` (`\(entry.family)`)"
+            if (entry.reason ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
+                problems.append("\(name) gives no reason. A permanent entry says why the line stays.")
+            }
+            let adr = entry.adr ?? ""
+            if adr.isEmpty || !records.contains(where: { $0.hasPrefix("docs/architecture/adr/\(adr)-") }) {
+                problems.append("\(name) cites ADR `\(adr)`, which does not exist.")
+            }
+            let kind = entry.kind ?? ""
+            if !kinds.contains(kind) {
+                problems.append("\(name) has the kind `\(kind)`. The kinds are: \(kinds.joined(separator: ", ")) (ADR 0044, decision 8). "
+                                + "A new kind needs a new decision.")
+            } else if structuralFamilies.contains(entry.family) && !["behaviour", "standIn"].contains(kind) {
+                problems.append("\(name) has the kind `\(kind)`. A row, a button or a layout that a screen builds is never permanent: "
+                                + "in this family only a behaviour that is not a look, or a stand-in of a system sheet, is.")
+            }
+        }
+        for entry in pending.pending where (entry.issue ?? 0) <= 0 {
+            problems.append("The pending exception for `\(entry.file)` (`\(entry.family)`) needs the issue that will remove it.")
+        }
+        if pending.families != families {
+            problems.append("docs/design/look-pending.json lists the families \(pending.families); the check knows \(families).")
+        }
+        let files = Set(tracked)
+        let named = exceptions.permanent.map(\.file) + pending.pending.map(\.file)
+        for file in Set(named).sorted() where !files.contains(file) && !tracked.contains(where: { $0.hasPrefix(file + "/") }) {
+            problems.append("`\(file)` is not in the repository: remove its entry.")
+        }
+        return problems
+    }
+
+    /// The pairs of family and issue whose pending hits grew against the target branch. A pair whose family the target
+    /// does not list is free: a new family brings its entries in the pull request that adds it.
+    static func growth(here: LookPendingFile, target: LookPendingFile, ref: String) -> [String] {
+        func totals(_ file: LookPendingFile) -> [String: [Int: Int]] {
+            var totals: [String: [Int: Int]] = [:]
+            for entry in file.pending { totals[entry.family, default: [:]][entry.issue ?? 0, default: 0] += entry.hits }
+            return totals
+        }
+        let mine = totals(here)
+        let theirs = totals(target)
+        var problems: [String] = []
+        for family in mine.keys.sorted() where target.families.contains(family) {
+            for (issue, hits) in (mine[family] ?? [:]).sorted(by: { $0.key < $1.key }) {
+                let before = theirs[family]?[issue] ?? 0
+                if hits > before {
+                    problems.append("Pending look exceptions grew: `\(family)`, issue #\(issue): \(hits) hits here, \(before) on `\(ref)`. "
+                                    + "The pending list may only shrink. Move the value into the design system. A new rule brings "
+                                    + "pending entries only in the pull request that adds its family to `families`.")
+                }
+            }
+        }
+        return problems
+    }
+
+    static func exceptionFiles() throws -> (LookExceptionsFile, LookPendingFile) {
+        (try LookExceptionsFile.decode(try Repository.text(LookExceptionsFile.path)),
+         try LookPendingFile.decode(try Repository.text(LookPendingFile.path)))
+    }
+
+    private static func record(_ problems: [String]) {
+        for problem in problems { Issue.record(Comment(rawValue: problem)) }
+    }
+
+    // MARK: - Tests on the repository
+
+    @Test("The check reads the screens and the folder of the app, so that a wrong folder does not pass it")
+    func checkReadsTheApp() throws {
+        let sources = try LookSources.repository()
+
+        #expect(sources.screens.count >= 60, "Only \(sources.screens.count) screens")
+        #expect(sources.folderFiles.count >= 20, "Only \(sources.folderFiles.count) files in the folder")
+        #expect(sources.file("PrestoCVNext/Features/Export/ExportSheetView.swift") != nil)
+        #expect(sources.file(LookRules.typography) != nil)
+        #expect(LookRules(sources).roles.contains("lead"))
+        #expect(sources.colourSets.contains("PrestoCV/Assets.xcassets/FilledControlFill.colorset"))
+    }
+
+    @Test("Every look value outside its home is covered by an entry of an exception file, and every entry counts exactly its hits")
+    func screensWriteNoLookValue() throws {
+        let sources = try LookSources.repository()
+        let (exceptions, pending) = try Self.exceptionFiles()
+
+        Self.record(Self.comparison(hits: LookRules(sources).allHits(), sources: sources, permanent: exceptions.permanent,
+                                    pending: pending.pending))
+    }
+
+    @Test("A component takes roles and words, never a raw look value")
+    func aComponentTakesRoles() throws {
+        let sources = try LookSources.repository()
+        let views = LookStructure.viewTypes(of: sources)
+
+        Self.record(sources.folderFiles.flatMap { file in
+            LookStructure.componentProblems(in: file, viewTypes: views).map { problem in
+                "`\(file.path):\(problem.line)`: `\(problem.name)` takes a `\(problem.type)`. A component takes a role (a case, a "
+                    + "token), not a value: the caller must not choose the look."
+            }
+        })
+    }
+
+    @Test("No type outside the folder is a style, a shape or a layout")
+    func noLookTypeOutsideTheFolder() throws {
+        Self.record(try LookSources.repository().screens.flatMap { file in
+            LookStructure.lookTypes(in: file).map { found in
+                "`\(file.path):\(found.line)`: `\(found.type)` conforms to `\(found.protocol)` outside PrestoCVNext/DesignSystem. A "
+                    + "style, a shape or a layout is a piece of the look: declare it in the folder."
+            }
+        })
+    }
+
+    @Test("Every type role follows the person's text size")
+    func typeFollowsTheTextSize() throws {
+        let typography = try #require(try LookSources.repository().file(LookRules.typography))
+
+        Self.record(LookStructure.fixedSizeFonts(in: typography).map { line in
+            "`Typography.swift:\(line)`: a font with a fixed size. Build the role on a text style, or give the size a `relativeTo:`."
+        })
+    }
+
+    @Test("The two exception files say what the check needs: kinds, reasons, records, issues, families, tracked files")
+    func exceptionsAreWellFormed() throws {
+        let (exceptions, pending) = try Self.exceptionFiles()
+
+        Self.record(Self.wellFormed(exceptions, pending, tracked: try Repository.trackedFiles()))
+    }
+
+    @Test("The pending list may only shrink against the target branch")
+    func pendingOnlyShrinks() throws {
+        guard let ref = ProcessInfo.processInfo.environment[TargetBranch.variable], !ref.isEmpty else { return }   // no pull request: nothing to compare
+        let here = try LookPendingFile.decode(try Repository.text(LookPendingFile.path))
+
+        switch try TargetBranch.lookPending(ref: ref) {
+        case .refMissing:
+            Issue.record(Comment(rawValue: "The target ref `\(ref)` is not in this checkout, so the pending look exceptions cannot be "
+                                 + "compared with it. Fetch it (for example `git fetch origin main`) and run again."))
+        case .noFile:
+            return   // the pull request that creates the file
+        case .file(let target):
+            Self.record(Self.growth(here: here, target: target, ref: ref))
+        }
+    }
+
+    // MARK: - Planted samples
+
+    @Test("The rules catch what they must and pass what they must", arguments: PlantedLook.samples)
+    func plantedSamples(sample: PlantedLook) throws {
+        let found = try sample.isFound(in: LookSources.repository())
+
+        #expect(found == sample.fails, "\(sample.fails ? "Not caught" : "Caught wrongly"): \(sample.rule) in \(sample.path): \(sample.text)")
+    }
+
+    private static let permanentEntry = #"{ "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044", "reason": "The scheme's own face." }"#
+    private static let pendingEntry = #"{ "file": "PrestoCVNext/Features/CVList/CVRowView.swift", "family": "colour", "hits": 1, "issue": 704 }"#
+    private static let familiesLine = #""families": ["type", "colour", "number", "motion", "surface", "control", "textSize", "clamp", "colourSet"]"#
+    private static let tracked = ["PrestoCVNext/Features/Export/LookSample.swift", "PrestoCVNext/Features/CVList/CVRowView.swift",
+                                  "PrestoCVNext/Features/Editor/EditorNotices.swift",
+                                  "docs/architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md"]
+
+    private static func wellFormed(permanent: String = permanentEntry, pending: String = pendingEntry, families: String = familiesLine) throws -> [String] {
+        let exceptions = try LookExceptionsFile.decode(#"{ "permanent": ["# + permanent + "] }")
+        let pendingFile = try LookPendingFile.decode("{ " + families + #", "pending": ["# + pending + "] }")
+        return Self.wellFormed(exceptions, pendingFile, tracked: Self.tracked)
+    }
+
+    @Test("Well-formed exception files pass, and each broken rule fails with its message")
+    func wellFormedSamples() throws {
+        #expect(try Self.wellFormed() == [])
+        let missingRecord = try Self.wellFormed(permanent: Self.permanentEntry.replacingOccurrences(of: #""0044""#, with: #""0099""#))
+        #expect(missingRecord.count == 1 && missingRecord[0].contains("cites ADR `0099`, which does not exist"), "\(missingRecord)")
+        let noKind = try Self.wellFormed(permanent: Self.permanentEntry.replacingOccurrences(of: #""kind": "sample", "#, with: ""))
+        #expect(noKind.count == 1 && noKind[0].contains("has the kind ``. The kinds are"), "\(noKind)")
+        let look = try Self.wellFormed(permanent: Self.permanentEntry.replacingOccurrences(of: #""sample""#, with: #""look""#))
+        #expect(look.count == 1 && look[0].contains("has the kind `look`. The kinds are"), "\(look)")
+        let textSize = try Self.wellFormed(permanent: #"{ "file": "PrestoCVNext/Features/Editor/EditorNotices.swift", "family": "textSize", "hits": 2, "kind": "fact", "adr": "0044", "reason": "A fact." }"#)
+        #expect(textSize.count == 1 && textSize[0].contains("is never permanent"), "\(textSize)")
+        let noIssue = try Self.wellFormed(pending: Self.pendingEntry.replacingOccurrences(of: #", "issue": 704"#, with: ""))
+        #expect(noIssue == ["The pending exception for `PrestoCVNext/Features/CVList/CVRowView.swift` (`colour`) needs the issue that will remove it."])
+        let families = try Self.wellFormed(families: Self.familiesLine.replacingOccurrences(of: #", "colourSet""#, with: ""))
+        #expect(families.count == 1 && families[0].contains("lists the families"), "\(families)")
+        let untracked = try Self.wellFormed(pending: Self.pendingEntry.replacingOccurrences(of: "CVRowView", with: "GoneView"))
+        #expect(untracked == ["`PrestoCVNext/Features/CVList/GoneView.swift` is not in the repository: remove its entry."])
+    }
+
+    private static func pendingFile(_ entries: [(file: String, family: String, hits: Int, issue: Int)], families: [String] = families) throws -> LookPendingFile {
+        let lines = entries.map { #"{ "file": ""# + $0.file + #"", "family": ""# + $0.family + #"", "hits": \#($0.hits), "issue": \#($0.issue) }"# }
+        let names = families.map { "\"\($0)\"" }.joined(separator: ", ")
+        return try LookPendingFile.decode(#"{ "families": [\#(names)], "pending": [\#(lines.joined(separator: ", "))] }"#)
+    }
+
+    @Test("The pending list grows when a pair of family and issue has more hits than on the target, and not otherwise")
+    func growthSamples() throws {
+        let target = try Self.pendingFile([("A.swift", "colour", 2, 704), ("B.swift", "type", 1, 727)])
+
+        let more = try Self.pendingFile([("A.swift", "colour", 3, 704), ("B.swift", "type", 1, 727)])
+        let newIssue = try Self.pendingFile([("A.swift", "colour", 2, 704), ("B.swift", "type", 1, 727), ("C.swift", "type", 1, 699)])
+        let fewer = try Self.pendingFile([("A.swift", "colour", 1, 704)])
+        let newFamily = try Self.pendingFile([("A.swift", "colour", 2, 704), ("C.swift", "label", 4, 729)], families: Self.families + ["label"])
+        let moved = try Self.pendingFile([("A.swift", "colour", 1, 704), ("A2.swift", "colour", 1, 704), ("B.swift", "type", 1, 727)])
+        let targetWithout = try Self.pendingFile([("A.swift", "colour", 2, 704)], families: Self.families.filter { $0 != "label" })
+
+        #expect(Self.growth(here: more, target: target, ref: "origin/main") == [
+            "Pending look exceptions grew: `colour`, issue #704: 3 hits here, 2 on `origin/main`. The pending list may only shrink. Move "
+                + "the value into the design system. A new rule brings pending entries only in the pull request that adds its family to `families`.",
+        ])
+        #expect(Self.growth(here: newIssue, target: target, ref: "origin/main").count == 1)
+        #expect(Self.growth(here: fewer, target: target, ref: "origin/main") == [])
+        #expect(Self.growth(here: newFamily, target: targetWithout, ref: "origin/main") == [])
+        #expect(Self.growth(here: moved, target: target, ref: "origin/main") == [])
+    }
+}
+
+// MARK: - The planted samples
+
+/// What a planted sample is read by: a family, `aComponentTakesRoles` or `noLookTypeOutsideTheFolder`.
+enum PlantedRule: Sendable, CustomStringConvertible {
+    case family(LookFamily)
+    case componentTakesRoles
+    case lookType
+
+    var description: String {
+        switch self {
+        case .family(let family): "the family \(family.rawValue)"
+        case .componentTakesRoles: "a component takes roles"
+        case .lookType: "no look type outside the folder"
+        }
+    }
+}
+
+/// Where a planted sample is planted.
+enum PlantedPlace: Sendable {
+    case screen, platform, folder
+    case file(String)
+
+    var path: String {
+        switch self {
+        case .screen: "PrestoCVNext/Features/Planted.swift"
+        case .platform: "PrestoCVNext/Platform/Planted.swift"
+        case .folder: "PrestoCVNext/DesignSystem/Planted.swift"
+        case .file(let path): path
+        }
+    }
+}
+
+/// A sample of SPEC.md, planted as a file of its own among the files of the repository, with the role list of the real
+/// `Typography.swift` (unless the sample is that file). An open brace is closed at the end of the sample.
+struct PlantedLook: Sendable, CustomStringConvertible {
+    let rule: PlantedRule
+    let place: PlantedPlace
+    let text: String
+    let fails: Bool
+
+    init(_ rule: PlantedRule, _ place: PlantedPlace, _ text: String, fails: Bool) {
+        self.rule = rule
+        self.place = place
+        self.text = text
+        self.fails = fails
+    }
+
+    var path: String { place.path }
+    var description: String { "\(rule): \(text)" }
+
+    /// The sample with its open braces closed.
+    var source: String {
+        let open = text.filter { $0 == "{" }.count - text.filter { $0 == "}" }.count
+        return text + String(repeating: "\n}", count: max(0, open))
+    }
+
+    /// Whether the rule of the sample finds it.
+    func isFound(in repository: LookSources) -> Bool {
+        let sources = repository.planting([path: source])
+        guard let file = sources.file(path) else { return false }
+        switch rule {
+        case .family(let family):
+            return !(LookRules(sources).hits(in: file)[family] ?? []).isEmpty
+        case .componentTakesRoles:
+            return !LookStructure.componentProblems(in: file, viewTypes: LookStructure.viewTypes(of: sources)).isEmpty
+        case .lookType:
+            return LookSources.isScreen(path) && !LookStructure.lookTypes(in: file).isEmpty
+        }
+    }
+
+    static let samples: [PlantedLook] = [
+        PlantedLook(.family(.type), .screen, #"Text("a").font(.headline)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".font(.system(size: 12))"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".fontWeight(.bold)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".bold()"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".italic(true)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".monospacedDigit()"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".textCase(.uppercase)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #"let f = Font.body"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".font(big ? .headline : .note)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".font(titleFont)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".underline()"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".strikethrough()"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".textScale(.secondary)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".baselineOffset(2)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".environment(\.font, titleFont)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #"label.font = titleFont"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".font(Font.system(size: 12))"#, fails: true),
+        PlantedLook(.family(.type), .screen, #"private var titleFont: Font { .headline }"#, fails: true),
+        PlantedLook(.family(.type), .folder, #"font(.footnote)"#, fails: true),
+        PlantedLook(.family(.type), .screen, #".font(.lead)"#, fails: false),
+        PlantedLook(.family(.type), .screen, #".font(big ? .lead : .note)"#, fails: false),
+        PlantedLook(.family(.type), .screen, #"Text("a").figure()"#, fails: false),
+        PlantedLook(.family(.type), .screen, #"// .font(.headline)"#, fails: false),
+        PlantedLook(.family(.type), .screen, #".font(Font.lead)"#, fails: false),
+        PlantedLook(.family(.type), .file("PrestoCVNext/DesignSystem/Typography.swift"), #"static var lead: Font { .headline }"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".foregroundStyle(.red)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".tint(.accentColor)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"flag ? .orange : .green"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"Color.white"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"Color(red: 1, green: 0, blue: 0)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"Color(.sRGB, red: 1, green: 0, blue: 0)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"Color("Brand")"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"Color(.accentPressed)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"Color(uiColor: .label)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"UIColor.systemRed"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".background(.systemGroupedBackground)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"ColorResource(name: "X", bundle: .main)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".tint(.onAccent)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".colorMultiply(shade)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".grayscale(1)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".saturation(0)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".blendMode(.multiply)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".preferredColorScheme(.dark)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #"@Environment(\.colorScheme) private var scheme"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".accentColor(.statusProblem)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".foregroundStyle(.secondary)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".tint(Color.secondary)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #"Color.clear"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".foregroundStyle(.statusProblem)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".tint(flag ? Color.filledControl : nil)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #"let r = rgb.red"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #"swatch(green: rgb.green)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #"Image(systemName: name)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".font(.system(size: size))"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #"case .red: go()"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".foregroundStyle(.separator)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".foregroundStyle(.placeholder)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".foregroundStyle(.quaternary)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".background(.fill)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".tint(.link)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #".background(.windowBackground)"#, fails: false),
+        PlantedLook(.family(.colour), .screen, #"case .accent: go()"#, fails: false),
+        PlantedLook(.family(.number), .screen, #".padding(12)"#, fails: true),
+        PlantedLook(.family(.number), .screen, #".frame(width: 44)"#, fails: true),
+        PlantedLook(.family(.number), .screen, #"spacing: Spacing.small / 2"#, fails: true),
+        PlantedLook(.family(.number), .screen, #".opacity(0.4)"#, fails: true),
+        PlantedLook(.family(.number), .screen, #".lineLimit(2)"#, fails: true),
+        PlantedLook(.family(.number), .screen, #".padding(0x10)"#, fails: true),
+        PlantedLook(.family(.number), .screen, #".padding(1_0)"#, fails: true),
+        PlantedLook(.family(.number), .screen, #".opacity(5e-1)"#, fails: true),
+        PlantedLook(.family(.number), .platform, #".padding(12)"#, fails: true),
+        PlantedLook(.family(.number), .platform, #"layer.cornerRadius = 8"#, fails: true),
+        PlantedLook(.family(.number), .platform, #"UIEdgeInsets(top: 8, left: 0, bottom: 0, right: 0)"#, fails: true),
+        PlantedLook(.family(.number), .platform, #"UIFont.systemFont(ofSize: 12)"#, fails: true),
+        PlantedLook(.family(.number), .folder, #".padding(12)"#, fails: true),
+        PlantedLook(.family(.number), .screen, #".padding(Spacing.medium)"#, fails: false),
+        PlantedLook(.family(.number), .screen, #"offset + 1"#, fails: false),
+        PlantedLook(.family(.number), .screen, #"HStack(spacing: 0)"#, fails: false),
+        PlantedLook(.family(.number), .screen, #"$0"#, fails: false),
+        PlantedLook(.family(.number), .screen, #"title2"#, fails: false),
+        PlantedLook(.family(.number), .screen, #".padding(0x1)"#, fails: false),
+        PlantedLook(.family(.number), .screen, #".padding(0_1)"#, fails: false),
+        PlantedLook(.family(.number), .platform, #"static let zoomLimit: CGFloat = 4"#, fails: false),
+        PlantedLook(.family(.number), .folder, #"private static let arrowOpacity = 0.5"#, fails: false),
+        PlantedLook(.family(.motion), .screen, #"withAnimation { x = 1 }"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #".animation(.easeInOut, value: x)"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #".transition(.opacity)"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #"@Environment(\.accessibilityReduceMotion) var r"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #".symbolEffect(.bounce)"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #".matchedGeometryEffect(id: 1, in: ns)"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #"PhaseAnimator(steps) { step in Text("a") }"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #"KeyframeAnimator(initialValue: start) { value in Text("a") } keyframes: { _ in }"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #".animation(nil, value: x)"#, fails: true),
+        PlantedLook(.family(.motion), .screen, #".motion(.quick, value: x)"#, fails: false),
+        PlantedLook(.family(.motion), .file("PrestoCVNext/DesignSystem/Motion.swift"), #".easeInOut(duration: 0.2)"#, fails: false),
+        PlantedLook(.family(.surface), .screen, #".shadow(radius: 3)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".buttonStyle(.glassProminent)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".background(.regularMaterial, in: Circle())"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #"Capsule()"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".clipShape(.capsule)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".controlSize(.large)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".buttonBorderShape(.capsule)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".listRowBackground(Color.clear)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".listRowInsets(EdgeInsets())"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #"LinearGradient(colors: [], startPoint: .top, endPoint: .bottom)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".toolbarBackground(.visible, for: .navigationBar)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #"Gradient(colors: [])"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #"EllipticalGradient(colors: [])"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".background(.linearGradient(colors: [.statusProblem, .statusCaution], startPoint: .top, endPoint: .bottom))"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".environment(\.controlSize, .small)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".environment(\.defaultMinListRowHeight, Spacing.large)"#, fails: true),
+        PlantedLook(.family(.surface), .screen, #".pageShadow()"#, fails: false),
+        PlantedLook(.family(.surface), .screen, #".prominentBarButton()"#, fails: false),
+        PlantedLook(.family(.surface), .screen, #"RoundedRectangle(cornerRadius: CornerRadius.box)"#, fails: false),
+        PlantedLook(.family(.surface), .screen, #".clipShape(Rectangle())"#, fails: false),
+        PlantedLook(.family(.surface), .screen, #".background(.bar)"#, fails: false),
+        PlantedLook(.family(.surface), .screen, #".background(.background)"#, fails: false),
+        PlantedLook(.family(.control), .screen, #".pickerStyle(.menu)"#, fails: true),
+        PlantedLook(.family(.control), .screen, #".buttonStyle(.plain)"#, fails: true),
+        PlantedLook(.family(.control), .screen, #".buttonStyle(.bordered)"#, fails: true),
+        PlantedLook(.family(.control), .screen, #".labelStyle(.titleAndIcon)"#, fails: true),
+        PlantedLook(.family(.control), .screen, #".listStyle(.plain)"#, fails: true),
+        PlantedLook(.family(.control), .screen, #".toggleStyle(.switch)"#, fails: true),
+        PlantedLook(.family(.control), .screen, #".formStyle(.columns)"#, fails: true),
+        PlantedLook(.family(.control), .screen, #".navigationSplitViewStyle(.prominentDetail)"#, fails: true),
+        PlantedLook(.family(.control), .screen, #"let style = PlainButtonStyle()"#, fails: true),
+        PlantedLook(.family(.control), .screen, #".formStyle(.grouped)"#, fails: false),
+        PlantedLook(.family(.control), .screen, #".navigationSplitViewStyle(.balanced)"#, fails: false),
+        PlantedLook(.family(.control), .screen, #".foregroundStyle(.secondary)"#, fails: false),
+        PlantedLook(.family(.control), .screen, #".footerTextStyle()"#, fails: false),
+        PlantedLook(.family(.textSize), .screen, #"if textSize.isAccessibilitySize {"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"if textSize >= .accessibility1 {"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"sizeCategory.isAccessibilityCategory ? 1 : 2"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"category == .accessibilityLarge"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"@Environment(\.dynamicTypeSize) private var textSize"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"@Environment(\.sizeCategory) private var category"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"func isDense(_ size: DynamicTypeSize) -> Bool {"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"AnyLayout(VStackLayout())"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"ViewThatFits { wide; narrow }"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"if textSize >= .large {"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"if size > .xxLarge {"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"let size = values.dynamicTypeSize"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"switch view.traitCollection.preferredContentSizeCategory {"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"let height = UIFontMetrics.default.scaledValue(for: base)"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"@ScaledMetric private var unit = Spacing.medium"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"if sizeCategory == .large {"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"if textSize > .large {"#, fails: true),
+        PlantedLook(.family(.textSize), .screen, #"LookTile.minimumWidth(at: textSize)"#, fails: false),
+        PlantedLook(.family(.textSize), .screen, #".accessibilityLabel(Text("a"))"#, fails: false),
+        PlantedLook(.family(.textSize), .screen, #".accessibilityAddTraits(.isSelected)"#, fails: false),
+        PlantedLook(.family(.textSize), .screen, #"if controlSize == .large {"#, fails: false),
+        PlantedLook(.family(.textSize), .screen, #"if count >= limit {"#, fails: false),
+        PlantedLook(.family(.textSize), .screen, #"let sizes: Published<CVTextSize>"#, fails: false),
+        PlantedLook(.family(.textSize), .screen, #"let path: KeyPath<Look, TextSize>"#, fails: false),
+        PlantedLook(.family(.textSize), .screen, #"if look.textSize == .compact {"#, fails: false),
+        PlantedLook(.family(.clamp), .screen, #".lineLimit(2)"#, fails: true),
+        PlantedLook(.family(.clamp), .screen, #".dynamicTypeSize(...DynamicTypeSize.xxxLarge)"#, fails: true),
+        PlantedLook(.family(.clamp), .screen, #".minimumScaleFactor(0.5)"#, fails: true),
+        PlantedLook(.family(.clamp), .screen, #".environment(\.dynamicTypeSize, .large)"#, fails: true),
+        PlantedLook(.family(.clamp), .screen, #".lineLimit(nil)"#, fails: true),
+        PlantedLook(.family(.clamp), .screen, #".fixedSize(horizontal: false, vertical: true)"#, fails: false),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            let tint: Color
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            extension View {
+            func card(radius: CGFloat) -> some View {
+            self
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            init(symbol: Symbol, fill: some ShapeStyle) {
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            private var count = 0
+            init(tint: Color) {
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            var body: some View {
+            EmptyView()
+            }
+            }
+            extension Badge {
+            func tinted(_ tint: Color) -> some View {
+            self
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            init(pause: TimeInterval) {
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            init(outline: some Shape) {
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            @ScaledMetric private var points: CGFloat
+            }
+            """#, fails: false),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            init(_ symbol: Symbol, size: Size) {
+            }
+            }
+            """#, fails: false),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Margins {
+            let leading: CGFloat?
+            }
+            """#, fails: false),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Field: View {
+            init(refreshed: Int = 0) {
+            }
+            }
+            """#, fails: false),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Badge: View {
+            init(title: String) {
+            }
+            }
+            """#, fails: false),
+        PlantedLook(.lookType, .screen, #"struct PressStyle: ButtonStyle {"#, fails: true),
+        PlantedLook(.lookType, .screen, #"struct Wave: Shape {"#, fails: true),
+        PlantedLook(.lookType, .screen, #"struct Flow: Layout {"#, fails: true),
+        PlantedLook(.lookType, .screen, #"struct Bar: ProgressViewStyle {"#, fails: true),
+        PlantedLook(.lookType, .screen, #"struct Fade: Transition {"#, fails: true),
+        PlantedLook(.lookType, .screen, #"protocol Themed: ShapeStyle {"#, fails: true),
+        PlantedLook(.lookType, .screen, #"private struct Shaken: ViewModifier {"#, fails: false),
+        PlantedLook(.lookType, .folder, #"private struct OpenWidthAsUnlimited: Layout {"#, fails: false),
+    ]
+}
+
+// MARK: - The target branch's pending list
+
+@Suite("The target branch's pending look exceptions")
+struct TargetBranchLookPendingTests {
+    /// A repository of one commit on `main`, holding `contents` at the path of the pending file when it is not nil.
+    private static func repository(holding contents: String?) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("look-pending-\(UUID().uuidString)")
+        let path = contents == nil ? "other.txt" : LookPendingFile.path
+        let url = folder.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try (contents ?? "x").write(to: url, atomically: true, encoding: .utf8)
+        for arguments in [["init", "-q", "-b", "main"], ["add", "."],
+                          ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "one"]] {
+            #expect(TargetBranch.git(arguments, in: folder) != nil, "git \(arguments) failed")
+        }
+        return folder
+    }
+
+    @Test("The pending file of the ref is read from the ref")
+    func readsTheFile() throws {
+        let folder = try Self.repository(holding: #"{ "families": ["type"], "pending": [{ "file": "A.swift", "family": "type", "hits": 2, "issue": 727 }] }"#)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let expected = try LookPendingFile.decode(#"{ "families": ["type"], "pending": [{ "file": "A.swift", "family": "type", "hits": 2, "issue": 727 }] }"#)
+        #expect(try TargetBranch.lookPending(ref: "main", in: folder) == .file(expected))
+    }
+
+    @Test("A ref the checkout lacks is told apart, so that the check fails instead of comparing with nothing")
+    func missingRef() throws {
+        let folder = try Self.repository(holding: #"{ "families": [], "pending": [] }"#)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        #expect(try TargetBranch.lookPending(ref: "origin/main", in: folder) == .refMissing)
+    }
+
+    @Test("A target branch with no pending file is not compared")
+    func missingFile() throws {
+        let folder = try Self.repository(holding: nil)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        #expect(try TargetBranch.lookPending(ref: "main", in: folder) == .noFile)
+    }
+}

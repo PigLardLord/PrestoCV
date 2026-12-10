@@ -81,7 +81,7 @@ struct FieldLabel: View {
 
     var body: some View {
         WholeWordsText(label)
-            .font(.subheadline)
+            .font(.detail)
             .foregroundStyle(.secondary)
             .accessibilityHidden(true)
             .allowsHitTesting(false)

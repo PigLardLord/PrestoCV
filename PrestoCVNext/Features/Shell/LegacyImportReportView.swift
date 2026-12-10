@@ -89,7 +89,7 @@ struct LegacyImportReportView: View {
 
     private func header(_ key: LocalizedStringResource) -> some View {
         WholeWordsText(key)
-            .font(.title3.bold())
+            .font(.sectionTitle)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -98,10 +98,10 @@ struct LegacyImportReportView: View {
     private func reportRow(_ row: LegacyReportRow, label: (String, String) -> Text) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             Text(verbatim: row.label)
-                .font(.headline)
+                .font(.lead)
             ForEach(row.details, id: \.self) { detail in
                 WholeWordsText(Self.name(of: detail))
-                    .font(.subheadline)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
             }
         }
@@ -249,10 +249,10 @@ struct LegacyNotImportedLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             WholeWordsText("legacyImport.failed.count \(report.notImportedTotal)")
-                .font(.headline)
+                .font(.lead)
             ForEach(report.notImported, id: \.self) { line in
                 cause(line)
-                    .font(.subheadline)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
             }
         }

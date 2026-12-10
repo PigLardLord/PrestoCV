@@ -100,13 +100,14 @@ The rules are strict, and a change that breaks one does not merge ([ADR 0006](do
 - **The checker:** `Tools/ArchitectureCheck/check.sh` must report 0 findings. Its first build takes a few minutes, because it compiles SwiftSyntax. [Its README](Tools/ArchitectureCheck/README.md) explains its options; it runs before each commit as described in [Checks before each commit](#checks-before-each-commit).
 - **Violations:** a temporary one is a baseline entry, and the baseline may only shrink. A permanent one is an exception in `Tools/ArchitectureCheck/rules.json` that cites an ADR.
 - **A new target, or a new dependency between targets,** updates `docs/architecture/modules.md` and `Tools/ArchitectureCheck/rules.json` in the same pull request.
-- **Ownership:** changes to `docs/architecture/` and `Tools/ArchitectureCheck/` need a code owner's review (`.github/CODEOWNERS`).
+- **Ownership:** changes to `docs/architecture/` and `Tools/ArchitectureCheck/` need a code owner's review (`.github/CODEOWNERS`). GitHub asks the same owner for a review of `docs/design/look-exceptions.json`, the permanent exceptions of the look; a pull request that adds or changes an entry there says so in the first lines of its text.
 
 ## Code
 
 - **Swift 6** language mode with complete concurrency checking (R9). Four-space indentation, `UpperCamelCase` for types, `lowerCamelCase` for methods, properties and test doubles.
 - **Views render, view models present, neither decides** (R5). Business rules live in the domain or application layer of their context, never in a view.
-- **Structure:** group related declarations with `// MARK:` sections, and keep previews next to their views under `#if DEBUG`.
+- **Structure:** group related declarations with `// MARK:` sections, and keep previews next to their views under `#if DEBUG`. A preview is allowed and is never the first user of a role or a component: only a screen of the app is. The checks read a preview like any other code of its file: a preview shows screens and components only.
+- **The look:** a screen writes no font, colour, symbol name, look number, animation or surface. It uses the roles and components of `PrestoCVNext/DesignSystem`; start from [docs/design/design-system.md](docs/design/design-system.md). The Linux checks fail a look value in a screen ([ADR 0044](docs/architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md)).
 - **User-facing text** is in the string catalog `PrestoCVNext/Resources/Localizable.xcstrings`, in English, German, Spanish, French, Italian and Portuguese. Keys use dot-separated feature scopes. `Tools/Localization/l10n_manager.py`, run from the repository root, adds, reads, lists, checks and updates them. A pull request says whether it changes any text.
 
 ## Tests

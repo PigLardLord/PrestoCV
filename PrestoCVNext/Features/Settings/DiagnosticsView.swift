@@ -64,12 +64,12 @@ struct DiagnosticsView: View {
             }
             Section {
                 Text(verbatim: diagnostics.summary)
-                    .font(.footnote.monospaced())
+                    .font(.code)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("diagnostics.summary")
                 if diagnostics.copiesFailed {
                     Text("diagnostics.share.failed")
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("diagnostics.share.failed")
                 }
@@ -97,7 +97,7 @@ private struct RunRow: View {
                         Text(row.started.formatted(date: .abbreviated, time: .shortened))
                         outcome
                     }
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Spacing.small)

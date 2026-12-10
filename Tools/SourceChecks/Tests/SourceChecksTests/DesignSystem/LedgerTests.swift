@@ -1,0 +1,496 @@
+import Testing
+import Foundation
+
+// MARK: - The document of the design system says what the folder holds
+
+/// `docs/design/design-system.md` lists every piece the folder declares, once, with a first user that uses it; the values
+/// it gives are the values of the code; each piece the planned tickets need has one owner, and is not built twice or in
+/// silence. Limit, stated in the document: the check forces one row per new name; it cannot see one piece built under two
+/// names, and review holds that.
+@Suite("The look - the document of the design system matches the folder")
+struct LedgerTests {
+
+    @Test("The check reads the tables of the document")
+    func checkReadsTheDocument() throws {
+        let document = try Repository.text(Ledger.document)
+
+        for heading in ["Type roles", "Colour roles", "Tokens", "Motion and surfaces", "Components", "Ledger"] {
+            #expect(!MarkdownTable.tables(under: heading, in: document).isEmpty, "No table under \(heading)")
+        }
+        let declared = Ledger.declared(FolderNames(try LookSources.repository()))
+        #expect(declared.count >= 80, "Only \(declared.count) names declared")
+        #expect(declared["ButtonEmphasis.destructive"] != nil && declared["ButtonBorderShape.action"] != nil && declared["pageShadow"] != nil)
+    }
+
+    @Test("The document lists what the folder declares, and nothing else, in one row each", arguments: [Ledger.Rule.rows])
+    func theDocumentListsTheFolder(rule: Ledger.Rule) throws {
+        try Self.record(rule)
+    }
+
+    @Test("The first user of each row uses the name", arguments: [Ledger.Rule.firstUser])
+    func theFirstUserIsReal(rule: Ledger.Rule) throws {
+        try Self.record(rule)
+    }
+
+    @Test("A colour row says what its colour set holds, and a token or a symbol row what the code says", arguments: [Ledger.Rule.values])
+    func theValuesAreTheCode(rule: Ledger.Rule) throws {
+        try Self.record(rule)
+    }
+
+    @Test("A ledger row has one owner, and a planned piece is not built in the folder or in a screen", arguments: [Ledger.Rule.ledger])
+    func theLedgerHoldsItsPieces(rule: Ledger.Rule) throws {
+        try Self.record(rule)
+    }
+
+    @Test("The recipes name files that git tracks", arguments: [Ledger.Rule.recipes])
+    func theRecipesNameRealFiles(rule: Ledger.Rule) throws {
+        try Self.record(rule)
+    }
+
+    private static func record(_ rule: Ledger.Rule) throws {
+        let ledger = Ledger(sources: try LookSources.repository(), document: try Repository.text(Ledger.document),
+                            tracked: Set(try Repository.trackedFiles()), colours: Ledger.repositoryColours)
+        for problem in ledger.problems() where problem.rule == rule { Issue.record(Comment(rawValue: problem.message)) }
+    }
+
+    // MARK: - Planted samples
+
+    @Test("The small document matches the small folder: a formula in words and a bare symbol name pass")
+    func theSmallDocumentPasses() {
+        let problems = PlantedLedger.ledger(document: PlantedLedger.document).problems().map(\.message)
+
+        #expect(problems == [])
+    }
+
+    @Test("Each broken rule fails with its message", arguments: PlantedLedger.samples)
+    func plantedSamples(sample: PlantedLedger) {
+        let problems = PlantedLedger.ledger(document: sample.document, planted: sample.files).problems().map(\.message)
+
+        #expect(problems.contains { $0.contains(sample.message) }, "\(sample.what): \(problems)")
+    }
+}
+
+// MARK: - The rules
+
+/// The rules of `LedgerTests` on a document, the sources of the app, the files git tracks and the colours of the sets.
+struct Ledger {
+    enum Rule: String, Sendable {
+        case rows, firstUser, values, ledger, recipes
+    }
+
+    static let document = "docs/design/design-system.md"
+    static let headings = ["Type roles", "Colour roles", "Tokens", "Motion and surfaces", "Components", "Symbols"]
+    static let appearances = ["light", "dark", "light with more contrast", "dark with more contrast"]
+
+    let sources: LookSources
+    let document: String
+    let tracked: Set<String>
+    /// The hex of each appearance a colour set has (`light`, `dark`, and each with more contrast), by the set's name
+    let colours: (String) throws -> [String: String]
+
+    /// The colours of a set of the repository, read by `FilledControlColourTests.variants(ofAsset:)`.
+    static func repositoryColours(_ set: String) throws -> [String: String] {
+        var found: [String: String] = [:]
+        for variant in try FilledControlColourTests.variants(ofAsset: set) {
+            let dark = variant.appearances.contains("dark")
+            let high = variant.appearances.contains("high")
+            let key = (dark ? "dark" : "light") + (high ? " with more contrast" : "")
+            let channels = [variant.red, variant.green, variant.blue].map { Int(($0 * 255).rounded()) }
+            found[key] = "#" + channels.map { String(format: "%02X", $0) }.joined()
+        }
+        return found
+    }
+
+    struct Row {
+        let heading: String
+        let cells: [String]
+    }
+
+    /// The texts in backticks of a cell; a text that starts with a dot after a name takes that name's owner
+    /// (`ButtonEmphasis.preferred`, `.standard`).
+    static func names(in cell: String) -> [String] {
+        var names: [String] = []
+        for part in LookStructure.matchesOf(try! NSRegularExpression(pattern: "`([^`]*)`"), in: cell) {
+            var name = LookStructure.substring(cell, part.range(at: 1))
+            if name.hasPrefix("."), let last = names.last, let dot = last.lastIndex(of: ".") { name = String(last[..<dot]) + name }
+            names.append(name)
+        }
+        return names
+    }
+
+    /// A name without its labels: `motion(_:value:)` gives `motion`.
+    static func base(_ name: String) -> String {
+        String(name.prefix { $0 != "(" })
+    }
+
+    /// The names the folder declares, as the document writes them: a token and a case as `Enum.case`, a nested type with
+    /// its last two names, a modifier by its base name, a static of another type as `Type.name`, a role bare.
+    static func declared(_ folder: FolderNames) -> [String: [FolderName]] {
+        let types = folder.names.filter { $0.kind == .type }
+        func written(_ type: FolderName) -> String {
+            let parents = types.filter { $0.path == type.path && $0.start < type.start && type.end <= $0.end }.sorted { $0.start < $1.start }
+            return (parents.last.map { $0.name + "." } ?? "") + type.name
+        }
+        var declared: [String: [FolderName]] = [:]
+        for name in folder.names where !name.isPrivate {
+            let text: String
+            switch name.kind {
+            case .type: text = written(name)
+            case .staticMember: text = name.owner + "." + name.name
+            case .enumCase:
+                let owner = types.first { $0.path == name.path && $0.name == name.owner }.map(written) ?? name.owner
+                text = owner + "." + name.member
+            default: text = name.name
+            }
+            declared[base(text), default: []].append(name)
+        }
+        return declared
+    }
+
+    func problems() -> [(rule: Rule, message: String)] {
+        let folder = FolderNames(sources)
+        let declared = Self.declared(folder)
+        var problems: [(rule: Rule, message: String)] = []
+        var rows: [String: [Row]] = [:]
+        for heading in Self.headings {
+            for row in MarkdownTable.tables(under: heading, in: document).joined() {
+                let found = Self.names(in: row.first ?? "")
+                if found.count != 1 {
+                    problems.append((.rows, "The first cell `\(row.first ?? "")` under \"\(heading)\" holds \(found.count) names in backticks: "
+                                     + "a row names one piece."))
+                }
+                for name in found { rows[Self.base(heading == "Symbols" ? "Symbol." + name : name), default: []].append(Row(heading: heading, cells: row)) }
+            }
+        }
+        for (name, declarations) in declared.sorted(by: { $0.key < $1.key }) where rows[name] == nil {
+            problems.append((.rows, "`\(name)` is declared in `\(declarations[0].path)` and has no row in docs/design/design-system.md."))
+        }
+        for (name, found) in rows.sorted(by: { $0.key < $1.key }) {
+            if declared[name] == nil { problems.append((.rows, "The row `\(name)` names nothing the folder declares.")) }
+            if found.count > 1 { problems.append((.rows, "`\(name)` has \(found.count == 2 ? "two" : String(found.count)) rows.")) }
+        }
+        problems += firstUsers(rows: rows, declared: declared).map { (.firstUser, $0) }
+        problems += values().map { (.values, $0) }
+        problems += ledger(folder: folder, declared: declared).map { (.ledger, $0) }
+        problems += recipes().map { (.recipes, $0) }
+        return problems
+    }
+
+    /// The first user of each row holds the name in its typed position (the positions of `FirstUserTests`); in a screen on
+    /// a line outside Debug code and previews. The declaration of the name in that file is no use of it.
+    private func firstUsers(rows: [String: [Row]], declared: [String: [FolderName]]) -> [String] {
+        let positions = TypedPositions(sources)
+        var problems: [String] = []
+        for (name, found) in rows.sorted(by: { $0.key < $1.key }) {
+            guard let declarations = declared[name] else { continue }
+            for row in found {
+                guard let cell = row.cells.last, let path = Self.names(in: cell).first?.split(separator: ":").first.map(String.init) else {
+                    problems.append("The first user of `\(name)` names no file.")
+                    continue
+                }
+                guard let file = sources.file(path) else {
+                    problems.append("The first user of `\(name)`, `\(path)`, is not a Swift file of the app.")
+                    continue
+                }
+                let text = LookSources.isFolder(path) ? file.skeleton : FolderNames.userText(of: file)
+                let used = declarations.contains { declaration in
+                    var user = text
+                    if declaration.path == path {
+                        var lines = text.text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+                        let last = String(Self.base(declaration.name).split(separator: ".").last ?? "")
+                        let own = try! NSRegularExpression(pattern: #"\b(struct|enum|class|protocol|case|static\s+(?:let|var|func)|func)\s+"# + NumberedText.escaped(last) + #"\b"#)
+                        if declaration.line >= 1 && declaration.line <= lines.count {
+                            let line = lines[declaration.line - 1]
+                            lines[declaration.line - 1] = own.stringByReplacingMatches(in: line, range: NSRange(location: 0, length: line.utf16.count), withTemplate: "")
+                        }
+                        user = NumberedText(lines.joined(separator: "\n"))
+                    }
+                    return positions.holds(declaration, in: user, ownEnum: declaration.kind == .token && declaration.path == path)
+                }
+                if !used { problems.append("The first user of `\(name)`, `\(path)`, does not use it.") }
+            }
+        }
+        return problems
+    }
+
+    /// The hex cells of a colour row against its set, the value of a token row against `Tokens.swift`, and the system
+    /// symbol of a symbol row against `Symbols.swift`.
+    private func values() -> [String] {
+        var problems: [String] = []
+        for row in MarkdownTable.tables(under: "Colour roles", in: document).joined() where row.count >= 6 {
+            guard let set = Self.names(in: row[1]).first,
+                  sources.colourSets.contains(LookSources.catalogue + set + ".colorset") else { continue }
+            var held: [String: String]
+            do { held = try colours(set) } catch {
+                problems.append("`\(row[0])`: the colour set `\(set)` cannot be read: \(error).")
+                continue
+            }
+            if held.count == 1, let only = held.values.first { held = Dictionary(uniqueKeysWithValues: Self.appearances.map { ($0, only) }) }
+            for (offset, appearance) in Self.appearances.enumerated() {
+                let said = row[2 + offset].filter { $0 != "`" && !$0.isWhitespace }
+                let has = held[appearance] ?? "—"
+                if said != has {
+                    problems.append("`\(Self.names(in: row[0]).first ?? row[0])`: the document says `\(said)` for \(appearance), the colour set says `\(has)`.")
+                }
+            }
+        }
+        let tokens = sources.file(LookRules.tokens)?.skeleton.text ?? ""
+        for row in MarkdownTable.tables(under: "Tokens", in: document).joined() where row.count >= 2 {
+            let found = Self.names(in: row[0])
+            guard found.count == 1, let dot = found[0].lastIndex(of: ".") else { continue }
+            let said = row[1].trimmingCharacters(in: CharacterSet(charactersIn: "` "))
+            guard NumberedText.whole(said, matches: #"-?\d+(\.\d+)?"#) else { continue }
+            let enumName = String(found[0][..<dot])
+            let member = String(found[0][found[0].index(after: dot)...])
+            let code = Self.tokenValue(in: tokens, enum: enumName, member: member)
+            let same = code.map { NumberedText.whole($0, matches: #"-?[\d_]+(\.[\d_]+)?"#) && LookRules.value(ofLiteral: $0) == Double(said) } ?? false
+            if !same { problems.append("`\(found[0])`: the document says `\(said)`, the code says `\(code ?? "nothing")`.") }
+        }
+        let symbols = sources.file(LookSources.folder + "Symbols.swift")?.code ?? ""
+        var systemNames: [String: String] = [:]
+        let symbolCase = try! NSRegularExpression(pattern: #"case\s+((?:\.\w+\s*,\s*)*\.\w+)\s*:\s*(?:return\s+)?"([^"]+)""#)
+        for found in LookStructure.matchesOf(symbolCase, in: symbols) {
+            let cases = LookStructure.substring(symbols, found.range(at: 1))
+            for name in cases.split(separator: ",") {
+                systemNames[name.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "."))] = LookStructure.substring(symbols, found.range(at: 2))
+            }
+        }
+        for row in MarkdownTable.tables(under: "Symbols", in: document).joined() where row.count >= 2 {
+            let found = Self.names(in: row[0])
+            guard found.count == 1, let code = systemNames[found[0]] else { continue }
+            let said = row[1].trimmingCharacters(in: CharacterSet(charactersIn: "` "))
+            if said != code { problems.append("`\(found[0])`: the document says `\(said)`, the code says `\(code)`.") }
+        }
+        return problems
+    }
+
+    /// The literal on the `static let` line of a token, in the skeleton of `Tokens.swift`.
+    static func tokenValue(in tokens: String, enum enumName: String, member: String) -> String? {
+        let text = NumberedText(tokens)
+        let declaration = try! NSRegularExpression(pattern: #"\benum\s+"# + NumberedText.escaped(enumName) + #"\b[^{]*\{"#)
+        guard let found = text.matches(declaration).first else { return nil }
+        let open = NSMaxRange(found.range) - 1
+        let body = text.slice(open, text.blockEnd(from: open) + 1)
+        let value = try! NSRegularExpression(pattern: #"\bstatic\s+let\s+"# + NumberedText.escaped(member) + #"\b[^=\n]*=\s*([^\n]+)"#)
+        guard let line = LookStructure.first(value, in: body) else { return nil }
+        return LookStructure.substring(body, line.range(at: 1)).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// A ledger row is planned with one owner, or landed with a file that exists; a planned piece is declared neither in
+    /// the folder nor in a screen, and a landed one is declared in the folder.
+    private func ledger(folder: FolderNames, declared: [String: [FolderName]]) -> [String] {
+        var problems: [String] = []
+        var inFolder: [String: String] = [:]
+        for name in folder.names {
+            let last = String(Self.base(name.name).split(separator: ".").last ?? "")
+            if inFolder[last] == nil { inFolder[last] = name.path }
+        }
+        for (name, declarations) in declared where inFolder[name] == nil { inFolder[name] = declarations[0].path }
+        for row in MarkdownTable.tables(under: "Ledger", in: document).joined() where row.count >= 4 {
+            let owner = row[2].trimmingCharacters(in: .whitespaces)
+            let status = row[3]
+            for name in Self.names(in: row[0]) {
+                if NumberedText.contains(status, #"\bplanned\b"#) {
+                    let issues = Set(LookStructure.matchesOf(try! NSRegularExpression(pattern: #"#(\d+)"#), in: owner).map { LookStructure.substring(owner, $0.range(at: 1)) })
+                    if issues.count != 1 || !NumberedText.whole(owner, matches: #"#\d+"#) {
+                        problems.append("The ledger row `\(name)` needs one owner ticket.")
+                    }
+                    if !NumberedText.whole(name, matches: #"[A-Za-z][A-Za-z0-9]*(\([A-Za-z_:]*\))?"#) {
+                        problems.append("The ledger row `\(name)` names no identifier: a planned name is the name the piece will have.")
+                    }
+                    let issue = issues.sorted().first ?? "?"
+                    let built = "`\(name)` is planned in the ledger (owner #\(issue)) and is declared in "
+                    let advice = ". Turn its row to landed, or, outside the folder, move the piece into PrestoCVNext/DesignSystem."
+                    if let path = inFolder[Self.base(name)] { problems.append(built + "`\(path)`" + advice) }
+                    let screen = try! NSRegularExpression(pattern: #"\b(struct|enum|class|protocol|func|typealias|static\s+(?:let|var))\s+"# + NumberedText.escaped(Self.base(name)) + #"\b"#)
+                    for file in sources.screens where !file.skeleton.matches(screen).isEmpty {
+                        problems.append(built + "`\(file.path)`" + advice)
+                    }
+                } else if NumberedText.contains(status, #"\blanded\b"#) {
+                    let files = row.flatMap { Self.names(in: $0) }.filter { $0.hasSuffix(".swift") }
+                    if files.isEmpty || !files.allSatisfy({ sources.file($0) != nil }) {
+                        problems.append("The ledger row `\(name)` is landed and names no file of the app that exists: \(files).")
+                    }
+                    if inFolder[Self.base(name)] == nil { problems.append("The landed ledger row `\(name)` names nothing the folder declares.") }
+                } else {
+                    problems.append("The ledger row `\(name)` is neither planned nor landed.")
+                }
+            }
+        }
+        return problems
+    }
+
+    /// The texts in backticks of the part "How to change the look" that name a path of the repository.
+    private func recipes() -> [String] {
+        let lines = document.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        guard let start = lines.firstIndex(where: { $0 == "## How to change the look" }) else {
+            return ["The document has no part \"How to change the look\"."]
+        }
+        let end = lines[(start + 1)...].firstIndex { $0.hasPrefix("## ") } ?? lines.endIndex
+        let part = lines[(start + 1)..<end].joined(separator: "\n")
+        var problems: [String] = []
+        for found in LookStructure.matchesOf(try! NSRegularExpression(pattern: "`([^`\n]+)`"), in: part) {
+            let text = LookStructure.substring(part, found.range(at: 1))
+            guard ["PrestoCVNext/", "PrestoCV/", "docs/", "Tools/"].contains(where: { text.hasPrefix($0) }) else { continue }
+            var path = String(text.prefix { $0 != ":" })
+            while path.hasSuffix("/") { path.removeLast() }
+            if !tracked.contains(path) && !tracked.contains(where: { $0.hasPrefix(path + "/") }) {
+                problems.append("The recipe names `\(text)`, which is not in the repository.")
+            }
+        }
+        return problems
+    }
+}
+
+// MARK: - The planted samples
+
+/// A small document and a small folder as strings (SPEC.md): the document matches the folder, and each sample breaks one
+/// rule.
+struct PlantedLedger: Sendable, CustomStringConvertible {
+    let what: String
+    let document: String
+    let files: [String: String]
+    let message: String
+
+    var description: String { what }
+
+    private static let screen = "PrestoCVNext/Features/Home/HomeView.swift"
+    private static let folderFiles = [
+        "PrestoCVNext/DesignSystem/Typography.swift": "extension Font {\n    static var lead: Font { .headline }\n}",
+        "PrestoCVNext/DesignSystem/Colours.swift": """
+            extension ShapeStyle where Self == Color {
+                static var filledControl: Color { Color(ColorResource(name: "FilledControlFill", bundle: .main)) }
+            }
+            """,
+        "PrestoCVNext/DesignSystem/Tokens.swift": "enum Spacing {\n    static let large: CGFloat = 16\n    static let small: CGFloat = 8\n}",
+        "PrestoCVNext/DesignSystem/Symbols.swift": """
+            enum Symbol {
+                case add
+
+                var name: String {
+                    switch self {
+                    case .add: "plus.circle"
+                    }
+                }
+            }
+            """,
+        screen: """
+            struct HomeView: View {
+                var body: some View {
+                    VStack(spacing: Spacing.large) {
+                        Text("a").font(.lead)
+                        Image(systemName: Symbol.add.name).padding(Spacing.small)
+                        Button("b") {}.tint(.filledControl)
+                    }
+                }
+            }
+            """,
+        "PrestoCVNext/Features/Home/OtherView.swift": "struct OtherView: View {\n    var body: some View { Text(\"b\") }\n}",
+    ]
+
+    static let document = """
+        # The design system
+
+        ## Type roles
+
+        | Role | Value | What it is for | First user |
+        |---|---|---|---|
+        | `lead` | `.headline` | A lead line. | `PrestoCVNext/Features/Home/HomeView.swift:4` |
+
+        ## Colour roles
+
+        | Role | Colour set or system colour | Light | Dark | Light with more contrast | Dark with more contrast | First user |
+        |---|---|---|---|---|---|---|
+        | `filledControl` | `FilledControlFill` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Features/Home/HomeView.swift` |
+
+        ## Tokens
+
+        | Token | Value | What it is for | First user |
+        |---|---|---|---|
+        | `Spacing` | — | The gaps. | `PrestoCVNext/Features/Home/HomeView.swift` |
+        | `Spacing.large` | 16 | A large gap. | `PrestoCVNext/Features/Home/HomeView.swift` |
+        | `Spacing.small` | half of a large gap | A small gap. | `PrestoCVNext/Features/Home/HomeView.swift` |
+        | `Symbol` | — | The system symbols of the app. | `PrestoCVNext/Features/Home/HomeView.swift` |
+
+        ## Symbols
+
+        | Symbol | System symbol | First user |
+        |---|---|---|
+        | `add` | `plus.circle` | `PrestoCVNext/Features/Home/HomeView.swift` |
+
+        ## Ledger
+
+        | Piece | Kind | Owner | Status | File | What it replaces |
+        |---|---|---|---|---|---|
+        | `AppCard` | component | #701 | planned | — | Nothing today. Needed also by #711. |
+        | `accentWash` | colour role | #694 | planned | — | Nothing today. |
+        | `Spacing` | tokens | #690 | landed | `PrestoCVNext/DesignSystem/Tokens.swift` | The numbers of the screens. |
+
+        ## How to change the look
+
+        Edit `PrestoCVNext/DesignSystem/Tokens.swift`, then `docs/design/design-system.md`.
+        """
+
+    static func ledger(document: String, planted: [String: String] = [:]) -> Ledger {
+        let sources = LookSources(sources: folderFiles, colourSets: [LookSources.catalogue + "FilledControlFill.colorset"]).planting(planted)
+        let tracked = Set(sources.files.map(\.path) + ["docs/design/design-system.md"])
+        return Ledger(sources: sources, document: document, tracked: tracked) { set in
+            set == "FilledControlFill" ? ["light": "#008575"] : [:]
+        }
+    }
+
+    private static func changing(_ old: String, to new: String) -> String {
+        precondition(document.contains(old), old)
+        return document.replacingOccurrences(of: old, with: new)
+    }
+
+    private static let leadRow = "| `lead` | `.headline` | A lead line. | `PrestoCVNext/Features/Home/HomeView.swift:4` |\n"
+    private static let appCard = "struct AppCard: View {\n    var body: some View { Text(\"a\") }\n}"
+
+    static let samples: [PlantedLedger] = [
+        PlantedLedger(what: "a declared name without a row", document: changing(leadRow, to: ""), files: [:],
+                      message: "`lead` is declared in `PrestoCVNext/DesignSystem/Typography.swift` and has no row"),
+        PlantedLedger(what: "a row without a declaration",
+                      document: changing(leadRow, to: leadRow + "| `ghostRole` | `.body` | Nothing. | `PrestoCVNext/Features/Home/HomeView.swift` |\n"),
+                      files: [:], message: "The row `ghostRole` names nothing the folder declares."),
+        PlantedLedger(what: "a name with two rows", document: changing(leadRow, to: leadRow + leadRow), files: [:],
+                      message: "`lead` has two rows."),
+        PlantedLedger(what: "a first cell with two names",
+                      document: changing("| `Spacing.large` | 16 |", to: "| `Spacing.large`, `Spacing.small` | 16 |"), files: [:],
+                      message: "holds 2 names in backticks"),
+        PlantedLedger(what: "a first user that does not hold the name",
+                      document: changing("`PrestoCVNext/Features/Home/HomeView.swift:4`", to: "`PrestoCVNext/Features/Home/OtherView.swift`"),
+                      files: [:], message: "The first user of `lead`, `PrestoCVNext/Features/Home/OtherView.swift`, does not use it."),
+        PlantedLedger(what: "a wrong hex", document: changing("| `FilledControlFill` | `#008575` |", to: "| `FilledControlFill` | `#008576` |"),
+                      files: [:], message: "`filledControl`: the document says `#008576` for light, the colour set says `#008575`."),
+        PlantedLedger(what: "a token row that says 12 when Tokens.swift says 16", document: changing("| `Spacing.large` | 16 |", to: "| `Spacing.large` | 12 |"),
+                      files: [:], message: "`Spacing.large`: the document says `12`, the code says `16`."),
+        PlantedLedger(what: "a symbol row that says plus when the case says plus.circle",
+                      document: changing("| `add` | `plus.circle` |", to: "| `add` | `plus` |"), files: [:],
+                      message: "`add`: the document says `plus`, the code says `plus.circle`."),
+        PlantedLedger(what: "a planned row with two issues", document: changing("| #701 |", to: "| #701, #702 |"), files: [:],
+                      message: "The ledger row `AppCard` needs one owner ticket."),
+        PlantedLedger(what: "a planned row whose Owner cell is #694, later #696", document: changing("| #694 |", to: "| #694, later #696 |"),
+                      files: [:], message: "The ledger row `accentWash` needs one owner ticket."),
+        PlantedLedger(what: "a planned row whose Owner cell names one issue with words", document: changing("| #694 |", to: "| #694, later |"),
+                      files: [:], message: "The ledger row `accentWash` needs one owner ticket."),
+        PlantedLedger(what: "a planned name declared in a feature file", document: document,
+                      files: ["PrestoCVNext/Features/Planted.swift": appCard],
+                      message: "`AppCard` is planned in the ledger (owner #701) and is declared in `PrestoCVNext/Features/Planted.swift`."),
+        PlantedLedger(what: "a planned name declared in a Swift file of a new folder of the app", document: document,
+                      files: ["PrestoCVNext/Sharing/Planted.swift": appCard],
+                      message: "`AppCard` is planned in the ledger (owner #701) and is declared in `PrestoCVNext/Sharing/Planted.swift`."),
+        PlantedLedger(what: "a planned colour role declared in a feature file as static var", document: document,
+                      files: ["PrestoCVNext/Features/Planted.swift": "extension Color {\n    static var accentWash: Color { .primary }\n}"],
+                      message: "`accentWash` is planned in the ledger (owner #694) and is declared in `PrestoCVNext/Features/Planted.swift`."),
+        PlantedLedger(what: "a planned name declared in the folder", document: document,
+                      files: ["PrestoCVNext/DesignSystem/AppCard.swift": appCard],
+                      message: "`AppCard` is planned in the ledger (owner #701) and is declared in `PrestoCVNext/DesignSystem/AppCard.swift`."),
+        PlantedLedger(what: "a recipe that names a file git does not track",
+                      document: changing("then `docs/design/design-system.md`", to: "then `docs/design/gone.md`"), files: [:],
+                      message: "The recipe names `docs/design/gone.md`, which is not in the repository."),
+        PlantedLedger(what: "a landed row whose file does not exist",
+                      document: changing("| landed | `PrestoCVNext/DesignSystem/Tokens.swift` |", to: "| landed | `PrestoCVNext/DesignSystem/Gone.swift` |"),
+                      files: [:], message: "The ledger row `Spacing` is landed and names no file of the app that exists"),
+    ]
+}

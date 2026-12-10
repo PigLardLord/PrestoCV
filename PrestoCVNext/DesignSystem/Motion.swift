@@ -1,0 +1,31 @@
+import SwiftUI
+
+/// The animations of the app. A screen names one and never writes a curve or a duration: the motion family of
+/// `LookValuesTests` refuses them outside this file. A case lands here with its first user.
+enum Motion {
+    /// A small change of state in place, such as a preview that dims while it is made again
+    case quick
+
+    fileprivate var animation: Animation {
+        switch self {
+        case .quick: .easeInOut(duration: 0.2)
+        }
+    }
+}
+
+extension View {
+    /// Animates the changes that follow `value`, unless the person asked for less motion: then the change shows at once.
+    func motion<Value: Equatable>(_ motion: Motion, value: Value) -> some View {
+        modifier(MotionModifier(motion: motion, value: value))
+    }
+}
+
+private struct MotionModifier<Value: Equatable>: ViewModifier {
+    let motion: Motion
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : motion.animation, value: value)
+    }
+}

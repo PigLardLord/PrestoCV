@@ -1,0 +1,141 @@
+import Foundation
+
+// MARK: - The rules of LookValuesTests that are no family
+
+/// A component takes roles, no type outside the folder is a piece of the look, and every type role follows the text size.
+enum LookStructure {
+    /// A raw look value as a type: a component that takes one lets its caller choose the look.
+    private static let lookType = try! NSRegularExpression(pattern: #"(?<![\w.])(?:Font\.Weight|Font\.Design|Color|Font|CGFloat|Double|Float|CGSize|CGPoint|EdgeInsets|Angle|UnitPoint|Alignment|TimeInterval|Duration|Animation|Material|AnyShapeStyle|some\s+ShapeStyle|any\s+ShapeStyle|some\s+Shape|any\s+Shape)\b"#)
+    /// The system types an extension of which is read as a component
+    private static let extended = ["View", "Text", "Image", "Label", "Button"]
+    private static let viewType = try! NSRegularExpression(pattern: #"\b(struct|class|enum)\s+(\w+)\s*(<[^>{]*>)?\s*:\s*([^{]*)\{"#)
+    private static let viewConformance = try! NSRegularExpression(pattern: #"\b(View|ViewModifier)\b"#)
+    private static let boundToShapeStyle = try! NSRegularExpression(pattern: #"(\w+)\s*:\s*ShapeStyle\b"#)
+    private static let storedProperty = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(let|var)[ \t]+(\w+)\s*:\s*([^={\n]+)"#)
+    private static let function = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(init\??|func[ \t]+\w+)[ \t]*(<[^>(]*>)?\("#)
+    private static let hidden = try! NSRegularExpression(pattern: #"\b(private|fileprivate)\b"#)
+
+    /// A component that takes a raw look value: its line, its name and the type it takes.
+    struct Problem: Equatable {
+        let line: Int
+        let name: String
+        let type: String
+    }
+
+    /// The view types the folder declares: an extension of one of them is read as a component too.
+    static func viewTypes(of sources: LookSources) -> [String] {
+        sources.folderFiles.flatMap { file in
+            file.skeleton.matches(viewType).compactMap { found -> String? in
+                let conformances = substring(file.skeleton.text, found.range(at: 4))
+                guard first(viewConformance, in: conformances) != nil else { return nil }
+                return substring(file.skeleton.text, found.range(at: 2))
+            }
+        }
+    }
+
+    /// In a file of the folder: the stored properties that are not private, and the parameters of every initialiser and
+    /// function that is not private, of each type that conforms to `View` or `ViewModifier`, each extension of `View`,
+    /// `Text`, `Image`, `Label` or `Button`, and each extension of a view type of the folder, that are typed with a raw
+    /// look value. The words before `let`, `var`, `init` and `func` are read on the line of the declaration only.
+    static func componentProblems(in file: LookSources.File, viewTypes: [String]) -> [Problem] {
+        let text = file.skeleton
+        var scopes: [(name: String, open: Int, close: Int, generics: String)] = []
+        for found in text.matches(viewType) {
+            let conformances = substring(text.text, found.range(at: 4))
+            guard first(viewConformance, in: conformances) != nil else { continue }
+            let open = NSMaxRange(found.range) - 1
+            let generics = (found.range(at: 3).location == NSNotFound ? "" : substring(text.text, found.range(at: 3))) + " " + conformances
+            scopes.append((substring(text.text, found.range(at: 2)), open, text.blockEnd(from: open), generics))
+        }
+        let names = (extended + viewTypes).map(NumberedText.escaped).joined(separator: "|")
+        let extensionPattern = try! NSRegularExpression(pattern: #"\bextension\s+("# + names + #")\b[^{]*\{"#)
+        for found in text.matches(extensionPattern) {
+            let open = NSMaxRange(found.range) - 1
+            scopes.append(("extension " + substring(text.text, found.range(at: 1)), open, text.blockEnd(from: open), ""))
+        }
+        var problems: [Problem] = []
+        for scope in scopes {
+            let body = text.slice(scope.open, scope.close + 1)
+            let own = NumberedText.depthOne(body)
+            let bound = matchesOf(boundToShapeStyle, in: scope.generics).map { substring(scope.generics, $0.range(at: 1)) }
+            for found in matchesOf(storedProperty, in: own) {
+                let modifiers = substring(own, found.range(at: 2))
+                if first(hidden, in: modifiers) != nil || modifiers.contains("static") { continue }
+                let name = substring(own, found.range(at: 4))
+                if let type = rawLook(in: substring(own, found.range(at: 5)), bound: bound) {
+                    problems.append(Problem(line: text.line(at: scope.open + found.range(at: 4).location), name: "\(scope.name).\(name)", type: type))
+                }
+            }
+            for found in matchesOf(function, in: own) {
+                if first(hidden, in: substring(own, found.range(at: 2))) != nil { continue }
+                let generic = found.range(at: 4).location == NSNotFound ? "" : substring(own, found.range(at: 4))
+                let ownBound = matchesOf(boundToShapeStyle, in: generic).map { substring(generic, $0.range(at: 1)) }
+                let declaration = NumberedText.slice(body, found.range(at: 3).location, body.utf16.count)
+                let head = substring(own, found.range(at: 3)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                for parameter in SwiftCode.parameters(of: declaration) {
+                    guard let type = rawLook(in: parameter.type, bound: bound + ownBound) else { continue }
+                    let label = parameter.label ?? "_"
+                    problems.append(Problem(line: text.line(at: scope.open + found.range(at: 3).location), name: "\(scope.name).\(head)(\(label):)", type: type))
+                }
+            }
+        }
+        return problems
+    }
+
+    /// The raw look value a type names, or nil: a type of the list, or a generic parameter bound to `ShapeStyle`.
+    private static func rawLook(in type: String, bound: [String]) -> String? {
+        if let found = first(lookType, in: type) {
+            return substring(type, found.range).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }
+        for name in bound where NumberedText.contains(type, #"\b"# + NumberedText.escaped(name) + #"\b"#) {
+            return "\(name): ShapeStyle"
+        }
+        return nil
+    }
+
+    /// A type that is a style, a shape or a layout, declared in a screen: its line, its name and the protocol.
+    private static let lookProtocol = try! NSRegularExpression(pattern: #"\b(?:struct|class|enum|actor|extension|protocol)\s+([\w.]+)[^{\n]*:[^{\n]*\b(ButtonStyle|PrimitiveButtonStyle|LabelStyle|ToggleStyle|ProgressViewStyle|TextFieldStyle|GroupBoxStyle|MenuStyle|GaugeStyle|DatePickerStyle|DisclosureGroupStyle|FormStyle|LabeledContentStyle|ControlGroupStyle|NavigationSplitViewStyle|TableStyle|Shape|InsettableShape|Layout|ShapeStyle|Transition|GeometryEffect)\b"#)
+
+    static func lookTypes(in file: LookSources.File) -> [(line: Int, type: String, protocol: String)] {
+        file.skeleton.matches(lookProtocol).map { found in
+            (file.skeleton.line(at: found.range.location), substring(file.skeleton.text, found.range(at: 1)), substring(file.skeleton.text, found.range(at: 2)))
+        }
+    }
+
+    /// The lines of `Typography.swift` with a font of a fixed size: `.system(size:`, or a `size:` with no `relativeTo:`
+    /// in the same call.
+    static func fixedSizeFonts(in file: LookSources.File) -> [Int] {
+        let text = file.skeleton
+        var lines: Set<Int> = text.lines(matching: try! NSRegularExpression(pattern: #"\.system\(\s*size:"#))
+        for found in text.matches(try! NSRegularExpression(pattern: #"\bsize\s*:"#)) {
+            let before = text.units[..<found.range.location]
+            let call = before.lastIndex(of: 40).map { text.arguments(after: $0 + 1) } ?? ""
+            if !call.contains("relativeTo:") { lines.insert(text.line(at: found.range.location)) }
+        }
+        return lines.sorted()
+    }
+
+    // MARK: Reading
+
+    static func substring(_ text: String, _ range: NSRange) -> String {
+        (text as NSString).substring(with: range)
+    }
+
+    static func matchesOf(_ pattern: NSRegularExpression, in text: String) -> [NSTextCheckingResult] {
+        pattern.matches(in: text, range: NSRange(location: 0, length: text.utf16.count))
+    }
+
+    static func first(_ pattern: NSRegularExpression, in text: String) -> NSTextCheckingResult? {
+        pattern.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count))
+    }
+}
+
+extension NumberedText {
+    /// The text between two UTF-16 offsets of `text`.
+    static func slice(_ text: String, _ start: Int, _ end: Int) -> String {
+        let units = Array(text.utf16)
+        let low = max(0, min(start, units.count))
+        let high = max(low, min(end, units.count))
+        return String(decoding: units[low..<high], as: UTF16.self)
+    }
+}

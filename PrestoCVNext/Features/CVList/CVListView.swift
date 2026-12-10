@@ -119,7 +119,7 @@ struct CVListView: View {
                 VStack(alignment: .leading, spacing: Spacing.small) {
                     switch notice {
                     case .notImported: LegacyNotImportedLines(report: report)
-                    case .didNotRun: WholeWordsText("legacyImport.failed.unknown").font(.headline)
+                    case .didNotRun: WholeWordsText("legacyImport.failed.unknown").font(.lead)
                     }
                     kindLine("legacyImport.notice")
                 }
@@ -142,7 +142,7 @@ struct CVListView: View {
     private func rowFailureMessage(_ failure: RowFailure) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             Text(verbatim: failure.label)
-                .font(.headline)
+                .font(.lead)
             switch failure.status {
             case .conflict: WholeWordsText("list.status.conflict")
             case .gone: WholeWordsText("list.status.gone")
@@ -156,7 +156,7 @@ struct CVListView: View {
     private func unreadableMessage(_ notice: StoreNotice) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             WholeWordsText("list.notice \(notice.count)")
-                .font(.headline)
+                .font(.lead)
                 .accessibilityIdentifier("list.notice.count")
             ForEach(notice.distinctKinds, id: \.self) { kind in
                 switch kind {
@@ -172,7 +172,7 @@ struct CVListView: View {
 
     private func kindLine(_ key: LocalizedStringResource) -> some View {
         WholeWordsText(key)
-            .font(.subheadline)
+            .font(.detail)
             .foregroundStyle(.secondary)
     }
 

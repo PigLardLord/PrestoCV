@@ -37,10 +37,10 @@ struct LookLine: View {
             WholeWordsText("look.title")
                 .footerTextStyle()
             Text(verbatim: LookName.chosen(sheet.lookPicker, in: locale))
-                .font(.footnote)
+                .font(.note)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("look.change")
-                .font(.footnote)
+                .font(.note)
                 .foregroundStyle(.tint)
         }
         .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)

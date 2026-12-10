@@ -42,7 +42,7 @@ struct LicencesView: View {
                         VStack(alignment: .leading) {
                             Text(verbatim: row.title)
                             Text(verbatim: row.licenceName)
-                                .font(.subheadline)
+                                .font(.detail)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -83,7 +83,7 @@ private struct LicenceDetailView: View {
 
     private func heading(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.headline)
+            .font(.lead)
             .accessibilityAddTraits(.isHeader)
     }
 

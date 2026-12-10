@@ -97,7 +97,7 @@ struct EditorRowView<Content: View>: View {
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 // No destructive role: it would take the row off the screen before the person confirms
                 Button("editor.row.delete", systemImage: "trash", action: remove)
-                    .tint(.red)
+                    .tint(.destructiveFill)
             }
             // The row is not an accessibility element of its own, so SwiftUI gives this action to each field and menu of
             // the row, where VoiceOver lands. A containing element (`.accessibilityElement(children: .contain)`) would keep

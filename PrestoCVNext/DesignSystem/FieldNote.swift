@@ -16,11 +16,11 @@ struct FieldNote: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
             Image(systemName: "exclamationmark.triangle")
-                .foregroundStyle(.red)
+                .foregroundStyle(.statusProblem)
             WholeWordsText(words)
                 .foregroundStyle(.secondary)
         }
-        .font(.footnote)
+        .font(.note)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityHidden(true)
     }

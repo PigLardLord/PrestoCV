@@ -183,6 +183,8 @@ Continuations resume exactly once, time out where they wait on the outside world
 
 Domain, application, integration, presentation and workflow-port targets contain none.
 
+The app's `DesignSystem/` folder contains none either: it imports SwiftUI only, and what the look needs from a platform goes through a shim in `Platform/` ([ADR 0044](adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md)).
+
 A platform-only target wraps **every file** entirely in its platform condition. Without that, `swift build` of the whole package fails on Linux ([ADR 0003](adr/0003-one-pdf-renderer-per-platform.md#validation)). If shared code needs a platform check, a port is missing.
 
 **Enforced by:** checker (detector `platformCondition`, which visits every `#if` branch, including those inactive on the host), and the Linux CI job.
