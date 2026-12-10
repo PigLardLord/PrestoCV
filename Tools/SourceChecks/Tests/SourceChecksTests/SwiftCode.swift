@@ -194,25 +194,6 @@ extension SwiftCode {
         return String(text[start...])
     }
 
-    /// The expression that follows a label: from `index` to the next comma, or to the closing bracket, at depth zero,
-    /// trimmed. `Glyph(.document, size: .hero)` after `size:` gives `.hero`.
-    static func value(in text: String, after index: String.Index) -> String {
-        var depth = 0
-        var end = index
-        scan: while end < text.endIndex {
-            switch text[end] {
-            case "(", "[", "{": depth += 1
-            case ")", "]", "}":
-                if depth == 0 { break scan }
-                depth -= 1
-            case "," where depth == 0: break scan
-            default: break
-            }
-            end = text.index(after: end)
-        }
-        return String(text[index..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     /// The lines of the skeleton, counted from 0, that are not inside `#if DEBUG … #endif`. A line whose trimmed text is
     /// `#if DEBUG` opens a block, `#else` (or `#elseif`) ends its Debug part, the matching `#endif` closes it; other `#if`
     /// lines only add depth. The lines of the conditions themselves are not counted either.

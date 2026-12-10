@@ -111,18 +111,6 @@ struct SwiftCodeReadersTests {
         #expect(SwiftCode.arguments(of: text, from: open) == ".system(size: 4)")
     }
 
-    @Test("The value after a label stops at the next comma or closing bracket of depth zero, trimmed", arguments: [
-        ("Glyph(.document, size: .hero)", "size:", ".hero"),
-        ("Glyph(size: .hero, tone: .done)", "size:", ".hero"),
-        ("f(size: g(a, b), c)", "size:", "g(a, b)"),
-        ("f(size: [a, b])", "size:", "[a, b]"),
-    ] as [(String, String, String)])
-    func valueAfterALabel(text: String, label: String, value: String) throws {
-        let after = try #require(text.range(of: label)).upperBound
-
-        #expect(SwiftCode.value(in: text, after: after) == value)
-    }
-
     @Test("A Debug block, its #else part and another condition give the lines outside Debug code")
     func linesOutsideDebug() {
         let one = SwiftCode("let a = 1\n#if DEBUG\nlet b = 2\n#endif\nlet c = 3")
