@@ -314,6 +314,66 @@ struct RunMarkerHolderTests {
         #expect(try token() == "foreground")
     }
 
+    /// Lets the main actor run the tasks the observer queued
+    private func settleTasks() async {
+        for _ in 0..<200 { await Task.yield() }
+    }
+
+    private func closeMarker(containing token: String) throws {
+        try FileManager.default.createDirectory(at: paths.runMarker.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(token.utf8).write(to: paths.runMarker)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: paths.runMarker.path)
+    }
+
+    private func openMarker() throws {
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: paths.runMarker.path)
+    }
+
+    // A file with no permission is read by root all the same, so these cannot refuse it there
+    @Test("A marker closed until after ready: the earlier run is told once, by the first change of phase after the unlock",
+          .enabled(if: geteuid() != 0))
+    func unlockAfterReady() async throws {
+        defer { cleanUp() }
+        try closeMarker(containing: "foreground")
+        let appLog = RecordingLogger()
+        let phases = FakePhases(.active)
+        let script = CompositionHolderTests.ScriptedLaunch([try await ready(log: appLog)])
+        let holder = holder(script, phases)
+        await running(holder, script)
+        await finish(holder, script)
+        guard case .ready = holder.phase else { Issue.record("expected ready"); return }
+        #expect(appLog.entries("launch.previousEnded").isEmpty, "nothing is told while the marker is closed")
+
+        try openMarker()
+        phases.fire(.background)
+        await settleTasks()
+        phases.fire(.active)
+        await settleTasks()
+
+        let told = appLog.entries("launch.previousEnded")
+        #expect(told.map(\.line) == ["launch.previousEnded phase=foreground"])
+        #expect(told.first?.level == .notice)
+    }
+
+    @Test("A marker closed until before ready: the earlier run is told once, when the composition is ready",
+          .enabled(if: geteuid() != 0))
+    func unlockBeforeReady() async throws {
+        defer { cleanUp() }
+        try closeMarker(containing: "foreground")
+        let appLog = RecordingLogger()
+        let phases = FakePhases(.active)
+        let script = CompositionHolderTests.ScriptedLaunch([try await ready(log: appLog)])
+        let holder = holder(script, phases)
+        await running(holder, script)
+
+        try openMarker()
+        await finish(holder, script)
+        phases.fire(.background)
+        await settleTasks()
+
+        #expect(appLog.entries("launch.previousEnded").map(\.line) == ["launch.previousEnded phase=foreground"])
+    }
+
     #if DEBUG
     private func fixtureFolders(in folder: URL) -> [String] {
         let names: [String]

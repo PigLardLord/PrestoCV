@@ -174,7 +174,8 @@ struct RunMarkerKeeperTests {
         #expect(try stored() == "foreground")
     }
 
-    @Test("A marker the locked device keeps closed is not overwritten, and the earlier run is told once it can be read")
+    // A file with no permission is read by root all the same, so the test cannot refuse it there
+    @Test("A marker the locked device keeps closed is not overwritten, and the earlier run is told once it can be read", .enabled(if: geteuid() != 0))
     func closedBeforeFirstUnlock() throws {
         try put("foreground")
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
@@ -186,6 +187,9 @@ struct RunMarkerKeeperTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
         #expect(try stored() == "foreground")
         #expect(marker.takeLateRun() == nil)
+        #expect(marker.isUnread)
+        #expect(log.entries("record.markerFailed").count == 1, "a refused read is logged once per process")
+        #expect(log.entries("record.markerFailed").first?.value("error") == .error(type: "RunMarkerFailure", code: "read"))
 
         marker.told(.foreground)
         marker.told(.background)

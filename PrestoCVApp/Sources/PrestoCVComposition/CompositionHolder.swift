@@ -29,6 +29,8 @@ public final class CompositionHolder {
     private let phases: any ApplicationPhases
     /// How the run before this one ended, until a ready composition has logged it
     private var previousRun = PreviousRun.none
+    /// True once the run before was told, or known to need no telling: it is told once per process
+    private var previousRunTold = false
 
     /// - Parameters:
     ///   - marker: The run marker: the one writer of the run's last phase.
@@ -52,8 +54,11 @@ public final class CompositionHolder {
         // observer can be missed, and what comes later is told in the order it happens.
         previousRun = marker.begin(isBackground: phases.launchesInBackground)
         let marker = marker
-        phases.observe { phase in
-            if let runPhase = phase.runPhase { marker.told(runPhase) }
+        phases.observe { [weak self] phase in
+            guard let runPhase = phase.runPhase else { return }
+            marker.told(runPhase)
+            // An earlier run the locked device kept closed may be readable now: tell it once a composition is ready
+            Task { @MainActor in self?.tellPreviousRun() }
         }
         run()
     }
@@ -62,6 +67,17 @@ public final class CompositionHolder {
     public func retry() {
         guard case .failed = phase else { return }
         run()
+    }
+
+    /// Tells how the run before ended through the ready composition's logger, once per process. A marker the device still keeps
+    /// closed (before the first unlock) tells nothing yet: the earlier run is told by the first change of phase after it
+    /// can be read, or at the next call.
+    private func tellPreviousRun() {
+        guard !previousRunTold, case .ready(let composition) = phase else { return }
+        if let late = marker.takeLateRun(), late != .none { previousRun = late }
+        if previousRun == .none && marker.isUnread { return }
+        previousRun.report(to: composition.logger)
+        previousRunTold = true
     }
 
     private func run() {
@@ -74,9 +90,8 @@ public final class CompositionHolder {
             marker.settled(real: phases.current().runPhase)
             switch state {
             case .ready(let composition):
-                (marker.takeLateRun() ?? previousRun).report(to: composition.logger)
-                previousRun = .none
                 phase = .ready(composition)
+                tellPreviousRun()
             case .failed(let failure): phase = .failed(failure)
             }
         }

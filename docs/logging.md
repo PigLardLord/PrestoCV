@@ -149,7 +149,7 @@ The reason is the group of the damage, never the text of the check that found it
 |---|---|---|---|
 | `record.writeFailed` | error | `error` (`write`) | The support record could not be written to the device, or could not be emptied. The entries wait in memory and are written with the next one. |
 | `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
-| `record.markerFailed` | error | `error` (`write`) | The run marker (ADR 0043 section 7) could not be written. The write is tried again at the next change of phase. |
+| `record.markerFailed` | error | `error` (`write` or `read`) | The run marker (ADR 0043 section 7) could not be written, which is tried again at the next change of phase; or the earlier marker was refused when read (`read`, logged once per process: before the first unlock it is expected, and a refusal that lasts keeps the marker closed), which is read again before each write. |
 
 These three lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. The record's store logs a failure that goes on once, and again when it comes back after a success; the run marker logs every failed write, which can only happen at a change of phase.
 

@@ -24,6 +24,8 @@ public final class RunMarkerKeeper: Sendable {
         /// True while the earlier token could not be read because the device keeps the file closed (before the first unlock):
         /// nothing is written until it is read, so the unread token is not overwritten.
         var unread = false
+        /// True once a refused read was logged: it is logged once per process
+        var refusalLogged = false
         /// How the run before ended, found by a read after `begin` could not
         var late: PreviousRun?
     }
@@ -70,6 +72,7 @@ public final class RunMarkerKeeper: Sendable {
                 return PreviousRun(last: last)
             case .closed:
                 state.unread = true
+                logRefusal(&state)
                 return .none
             }
         }
@@ -95,6 +98,11 @@ public final class RunMarkerKeeper: Sendable {
         }
     }
 
+    /// True while the earlier token could not be read yet: the earlier run may still come, through `takeLateRun()`.
+    public var isUnread: Bool {
+        state.withLock { $0.unread }
+    }
+
     /// How the run before ended, when `begin` could not read the marker (the device was locked) and a later read could. Given
     /// once; nil when `begin` told it, or the marker is still closed.
     public func takeLateRun() -> PreviousRun? {
@@ -105,9 +113,20 @@ public final class RunMarkerKeeper: Sendable {
         }
     }
 
+    /// Logs a refused read once per process, so that a fault that lasts (not the lock before the first unlock) is visible.
+    private func logRefusal(_ state: inout State) {
+        guard !state.refusalLogged else { return }
+        state.refusalLogged = true
+        logger.error(.record, "record.markerFailed", .error(RunMarkerFailure.read))
+    }
+
     /// Reads the earlier token again while it is unread, before anything is written.
     private func readAgain(_ state: inout State) {
-        guard state.unread, case .token(let last) = read() else { return }
+        guard state.unread else { return }
+        guard case .token(let last) = read() else {
+            logRefusal(&state)
+            return
+        }
         state.unread = false
         state.late = PreviousRun(last: last)
     }
@@ -148,7 +167,12 @@ public final class RunMarkerKeeper: Sendable {
 
 /// Why the marker could not be kept, as a word chosen in code.
 enum RunMarkerFailure: LoggableError {
-    case write
+    case write, read
 
-    var logCode: StaticString { "write" }
+    var logCode: StaticString {
+        switch self {
+        case .write: "write"
+        case .read: "read"
+        }
+    }
 }
