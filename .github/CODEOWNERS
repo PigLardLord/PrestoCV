@@ -1,4 +1,5 @@
 # The architecture rules and their checker are binding (ADR 0006): changes need the owner's review.
 /docs/architecture/ @PigLardLord
 /Tools/ArchitectureCheck/ @PigLardLord
+# The permanent exceptions of the look (ADR 0044, decision 8): GitHub asks the owner for a review of every change to them.
 /docs/design/look-exceptions.json @PigLardLord

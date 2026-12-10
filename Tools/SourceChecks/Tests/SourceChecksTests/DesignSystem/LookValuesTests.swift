@@ -190,6 +190,40 @@ struct LookValuesTests {
         })
     }
 
+    @Test("GitHub asks the owner for a review of a change to the permanent list")
+    func theOwnerReviewsThePermanentList() throws {
+        if !Self.givesThePermanentListAnOwner(try Repository.text(".github/CODEOWNERS")) {
+            Issue.record(Comment(rawValue: "`.github/CODEOWNERS` has no line that gives `/docs/design/look-exceptions.json` an owner, "
+                + "so GitHub would not ask for a review of a change to the permanent exceptions (ADR 0044, decision 8). Put the line "
+                + "back, with its owner."))
+        }
+    }
+
+    @Test("The line of the permanent list counts outside comments and with an owner", arguments: [
+        ("# /docs/design/look-exceptions.json @owner", false),
+        ("/docs/design/look-exceptions.json", false),
+        ("/docs/design/look-exceptions.json # @owner", false),
+        ("/docs/design/look-exceptions.json @owner", true),
+    ] as [(String, Bool)])
+    func thePermanentListLine(line: String, owned: Bool) throws {
+        let real = try Repository.text(".github/CODEOWNERS")
+        let without = real.split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.hasPrefix("/docs/design/look-exceptions.json") }.joined(separator: "\n")
+
+        #expect(Self.givesThePermanentListAnOwner(real))
+        #expect(Self.givesThePermanentListAnOwner(without + "\n" + line) == owned)
+    }
+
+    /// Whether a line of `.github/CODEOWNERS` outside comments starts with `/docs/design/look-exceptions.json` and names
+    /// at least one owner after it (a `#` starts a comment).
+    static func givesThePermanentListAnOwner(_ codeowners: String) -> Bool {
+        codeowners.split(separator: "\n").contains { line in
+            let words = line.split(whereSeparator: { $0 == " " || $0 == "\t" })
+            guard words.first == "/docs/design/look-exceptions.json" else { return false }
+            return words.dropFirst().prefix { !$0.hasPrefix("#") }.count > 0
+        }
+    }
+
     @Test("The two exception files say what the check needs: kinds, reasons, records, issues, families, tracked files")
     func exceptionsAreWellFormed() throws {
         let (exceptions, pending) = try Self.exceptionFiles()
