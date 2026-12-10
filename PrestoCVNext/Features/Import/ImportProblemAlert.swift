@@ -6,7 +6,8 @@ import SwiftUI
 struct ImportProblemAlert: ViewModifier {
     /// The problem to tell; none hides the alert.
     let problem: ImportProblem?
-    /// What follows OK: the screen is ready for another try.
+    /// What follows OK: the screen is ready for another try. SwiftUI can call it twice as the alert closes, the second
+    /// time with the problem already cleared.
     let clear: () -> Void
     /// The last problem told, whose title the alert keeps while it closes, after the problem is cleared
     @State private var told: ImportProblem?

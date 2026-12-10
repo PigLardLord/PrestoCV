@@ -70,7 +70,7 @@ struct ImportFileTests {
         #expect(model.text == "typed before")
         #expect(world.importer.calls == 0)
         #expect(world.files.recorded.isEmpty)
-        model.clearProblem()
+        #expect(model.clearProblem(), "The box takes the keyboard back after a file's problem")
         #expect(model.status == .idle && model.source == nil)
     }
 

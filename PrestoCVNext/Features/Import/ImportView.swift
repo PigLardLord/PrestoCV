@@ -56,8 +56,7 @@ struct ImportView: View {
         .pdfFileImporter(isPresented: $choosingPDF, onPick: { importer.importFile(at: $0) },
                          onFailure: { importer.fileNotOpened() })
         .modifier(ImportProblemAlert(problem: problem) {
-            importer.clearProblem()
-            focused = true
+            if importer.clearProblem() { focused = true }
         })
     }
 
