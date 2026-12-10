@@ -450,7 +450,7 @@ The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/Desig
 | `LookValuesTests` | no look value outside its home file; a component takes roles and words, never a `Color`, a `Font`, a number or an `Animation`; no type outside the folder is a style, a shape or a layout; every type role follows the text size; the exception files |
 | `FirstUserTests` | every role, token, case, modifier and component of the folder has a user in the app. A test, a document, a preview and a Debug-only line are not users |
 | `AssetSymbolClashTests` | no role takes the name the build generates for a colour set; every colour set has a role that reads it, or a pending entry |
-| `LedgerTests` | this document and the folder say the same, the value of a token and the name of a symbol included |
+| `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, and a token row the value in the code; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader. Review holds the other cells |
 | `AccentColorTests` | no colour of the app's code is the system's blue |
 | `AccentOnActionsTests` | the accent marks only what acts |
 | `ButtonLabelStyleTests` | no hierarchical style in the label of a button, which a button draws in its tint |
@@ -507,7 +507,7 @@ A failure says what to do. The table gives the start of each message.
 | `<name>`: the document says `<a>`, the code says `<b>`. | The value of a token, or the system name of a symbol, differs between this document and the folder. | Correct the cell, or the code. |
 | The recipe names `<path>`, which is not in the repository | A recipe of "How to change the look" names a file that moved or went. | Correct the path. |
 | `Typography.swift:<line>`: a font with a fixed size | A type role would not follow the person's text size. | Build the role on a text style, or give the size a `relativeTo:`. |
-| `Typography.swift:<line>`: a font built from a platform font | A type role built on a font of UIKit or AppKit, or on `Font(…)`, names no text style. | Build the role on a text style. |
+| `Typography.swift:<line>`: a font built from a platform font | A type role built on a font of UIKit, AppKit or Core Text, or on `Font(…)`, names no text style. | Build the role on a text style. |
 | The ledger row `<name>` needs one owner ticket | A planned piece has no owner, or two. | Give the row one issue. |
 | `<name>` is planned in the ledger (owner #`<n>`) and is declared in `<file>` | A planned piece was built. | In the folder: turn its row to landed, or remove it, and add the row of the piece to the table of its kind. In a screen: move the piece into the folder. |
 | `<file>:<line>`: `<name>` takes a `<type>` | A component takes a raw look value. | Take a role instead: a case or a token. |
@@ -517,7 +517,7 @@ A failure says what to do. The table gives the start of each message.
 | The pending exception for `<file>` (`<family>`) needs the issue that will remove it | A pending entry has no issue. | Give the entry its issue. |
 | The role `<name>` … has the name the build generates for the colour set `<set>` | The Mac build would fail on a name declared twice. | Name the role for what it marks. |
 | The colour set `<set>` has no reader | No role reads the colour set. | Give it a role, delete it, or list it in `docs/design/look-pending.json` with its issue. |
-| The colour set `<set>` has no reader, and "Colour sets with no reader yet" has no bullet for it | A pending entry of `docs/design/look-pending.json` lists a set that this document does not name. | Add its bullet under "Colour sets with no reader yet". |
+| The colour set `<set>` has no reader, and "Colour sets with no reader yet" in docs/design/design-system.md has no bullet for it | A pending entry of `docs/design/look-pending.json` lists a set that this document does not name. | Add its bullet under "Colour sets with no reader yet". |
 | "Colour sets with no reader yet" names `<set>`, which `docs/design/look-pending.json` does not list as having no reader | A bullet outlived its entry: the set has a reader now, or is gone. | Remove the bullet. |
 | The rows under "`<heading>`" are not in order: `<b>` must stand before `<a>` | Two rows of a table are out of order. | Sort the rows by name, compared in lower case, character by character. |
 | `.github/CODEOWNERS` has no line that gives `/docs/design/look-exceptions.json` an owner | GitHub would not ask for a review of a change to the permanent exceptions. | Put the line back, with its owner. |
