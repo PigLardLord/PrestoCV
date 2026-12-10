@@ -9,6 +9,9 @@ public protocol FileShare: AnyObject, Identifiable, Sendable {
     var url: URL { get }
     /// The name of the file, as the share sheet shows it.
     var fileName: String { get }
+    /// The share sheet is about to be shown: false when the share ended already, and nothing may then be shown. The
+    /// platform's share sheet calls it right before it shows the sheet.
+    func presented() -> Bool
     /// The share sheet closed, however it ended. Only the first call counts.
     func end(_ result: ShareResult)
 }
