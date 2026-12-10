@@ -518,7 +518,7 @@ A failure says what to do. The table gives the start of each message.
 | The role `<name>` … has the name the build generates for the colour set `<set>` | The Mac build would fail on a name declared twice. | Name the role for what it marks. |
 | The colour set `<set>` has no reader | No role reads the colour set. | Give it a role, delete it, or list it in `docs/design/look-pending.json` with its issue. |
 | The colour set `<set>` has no reader, and "Colour sets with no reader yet" in docs/design/design-system.md has no bullet for it | A pending entry of `docs/design/look-pending.json` lists a set that this document does not name. | Add its bullet under "Colour sets with no reader yet". |
-| "Colour sets with no reader yet" names `<set>`, which `docs/design/look-pending.json` does not list as having no reader | A bullet outlived its entry: the set has a reader now, or is gone. | Remove the bullet. |
+| "Colour sets with no reader yet" names `<set>`, which docs/design/look-pending.json does not list as having no reader | A bullet outlived its entry: the set has a reader now, or is gone. | Remove the bullet. |
 | The rows under "`<heading>`" are not in order: `<b>` must stand before `<a>` | Two rows of a table are out of order. | Sort the rows by name, compared in lower case, character by character. |
 | `.github/CODEOWNERS` has no line that gives `/docs/design/look-exceptions.json` an owner | GitHub would not ask for a review of a change to the permanent exceptions. | Put the line back, with its owner. |
 
