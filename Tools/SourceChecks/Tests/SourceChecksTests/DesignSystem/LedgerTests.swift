@@ -553,6 +553,12 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
                                          to: "| `Spacing.small` | half of a large gap | A small gap. | `PrestoCVNext/Features/Home/HomeView.swift` |\n"
                                          + "| `Spacing.large` | 16 | A large gap. | `PrestoCVNext/Features/Home/HomeView.swift` |\n"),
                       files: [:], message: "The rows under \"Tokens\" are not in order: `Spacing.large` must stand before `Spacing.small`."),
+        PlantedLedger(what: "two rows of the ledger swapped (AppCard before accentWash)",
+                      document: changing("| `accentWash` | colour role | #694 | planned | — | Nothing today. |\n"
+                                         + "| `AppCard` | component | #701 | planned | — | Nothing today. Needed also by #711. |\n",
+                                         to: "| `AppCard` | component | #701 | planned | — | Nothing today. Needed also by #711. |\n"
+                                         + "| `accentWash` | colour role | #694 | planned | — | Nothing today. |\n"),
+                      files: [:], message: "The rows under \"Ledger\" are not in order: `accentWash` must stand before `AppCard`."),
         PlantedLedger(what: "a bullet under \"Colour sets with no reader yet\" for a set that has no pending entry",
                       document: document + "\n\n## Colour sets with no reader yet\n\n- `OnAccentColor`: no code of the app reads it.\n", files: [:],
                       message: "\"Colour sets with no reader yet\" names `OnAccentColor`, which docs/design/look-pending.json does not list as having no reader: remove its bullet."),
