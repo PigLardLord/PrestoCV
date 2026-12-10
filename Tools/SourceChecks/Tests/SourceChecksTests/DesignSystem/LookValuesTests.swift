@@ -185,6 +185,8 @@ struct LookValuesTests {
 
         Self.record(LookStructure.fixedSizeFonts(in: typography).map { line in
             "`Typography.swift:\(line)`: a font with a fixed size. Build the role on a text style, or give the size a `relativeTo:`."
+        } + LookStructure.platformFonts(in: typography).map { line in
+            "`Typography.swift:\(line)`: a font built from a platform font. Build the role on a text style."
         })
     }
 
@@ -287,12 +289,14 @@ enum PlantedRule: Sendable, CustomStringConvertible {
     case family(LookFamily)
     case componentTakesRoles
     case lookType
+    case typeFollowsTheTextSize
 
     var description: String {
         switch self {
         case .family(let family): "the family \(family.rawValue)"
         case .componentTakesRoles: "a component takes roles"
         case .lookType: "no look type outside the folder"
+        case .typeFollowsTheTextSize: "type follows the text size"
         }
     }
 }
@@ -347,6 +351,8 @@ struct PlantedLook: Sendable, CustomStringConvertible {
             return !LookStructure.componentProblems(in: file, viewTypes: LookStructure.viewTypes(of: sources)).isEmpty
         case .lookType:
             return LookSources.isScreen(path) && !LookStructure.lookTypes(in: file).isEmpty
+        case .typeFollowsTheTextSize:
+            return !LookStructure.fixedSizeFonts(in: file).isEmpty || !LookStructure.platformFonts(in: file).isEmpty
         }
     }
 
@@ -527,6 +533,10 @@ struct PlantedLook: Sendable, CustomStringConvertible {
         PlantedLook(.family(.clamp), .screen, #".environment(\.dynamicTypeSize, .large)"#, fails: true),
         PlantedLook(.family(.clamp), .screen, #".lineLimit(nil)"#, fails: true),
         PlantedLook(.family(.clamp), .screen, #".fixedSize(horizontal: false, vertical: true)"#, fails: false),
+        PlantedLook(.typeFollowsTheTextSize, .file("PrestoCVNext/DesignSystem/Typography.swift"), #"static var lead: Font { .custom("Serif", fixedSize: 17) }"#, fails: true),
+        PlantedLook(.typeFollowsTheTextSize, .file("PrestoCVNext/DesignSystem/Typography.swift"), #"static var lead: Font { Font(base) }"#, fails: true),
+        PlantedLook(.typeFollowsTheTextSize, .file("PrestoCVNext/DesignSystem/Typography.swift"), #"static let base = UIFont.preferredFont(forTextStyle: .body)"#, fails: true),
+        PlantedLook(.typeFollowsTheTextSize, .file("PrestoCVNext/DesignSystem/Typography.swift"), #"static var lead: Font { .custom("Serif", size: 17, relativeTo: .body) }"#, fails: false),
         PlantedLook(.componentTakesRoles, .folder, #"""
             struct Badge: View {
             let tint: Color

@@ -102,17 +102,23 @@ enum LookStructure {
         }
     }
 
-    /// The lines of `Typography.swift` with a font of a fixed size: `.system(size:`, or a `size:` with no `relativeTo:`
-    /// in the same call.
+    /// The lines of `Typography.swift` with a font of a fixed size: `.system(size:`, `fixedSize:`, or a `size:` with no
+    /// `relativeTo:` in the same call.
     static func fixedSizeFonts(in file: LookSources.File) -> [Int] {
         let text = file.skeleton
-        var lines: Set<Int> = text.lines(matching: try! NSRegularExpression(pattern: #"\.system\(\s*size:"#))
+        var lines: Set<Int> = text.lines(matching: try! NSRegularExpression(pattern: #"\.system\(\s*size:|\bfixedSize\s*:"#))
         for found in text.matches(try! NSRegularExpression(pattern: #"\bsize\s*:"#)) {
             let before = text.units[..<found.range.location]
             let call = before.lastIndex(of: 40).map { text.arguments(after: $0 + 1) } ?? ""
             if !call.contains("relativeTo:") { lines.insert(text.line(at: found.range.location)) }
         }
         return lines.sorted()
+    }
+
+    /// The lines of `Typography.swift` that build a font from a platform font: `Font(`, `UIFont`, `NSFont`, `CTFont`. A
+    /// role names a text style.
+    static func platformFonts(in file: LookSources.File) -> [Int] {
+        file.skeleton.lines(matching: try! NSRegularExpression(pattern: #"\bFont\(|\b(UIFont|NSFont|CTFont)\b"#)).sorted()
     }
 
     // MARK: Reading
