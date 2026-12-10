@@ -14,7 +14,7 @@ struct ExamplesSheet: View {
             List {
                 Section {
                     ForEach(examples, id: \.self) { example in
-                        Button { pick(example) } label: { row(of: example) }
+                        ExampleButton(title: example.title, summary: example.summary) { pick(example) }
                             .accessibilityIdentifier("examples.row")
                     }
                 } footer: {
@@ -33,18 +33,28 @@ struct ExamplesSheet: View {
             }
         }
     }
+}
 
-    private func row(of example: ExampleChoice) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.small / 2) {
-            Text(verbatim: example.title)
-                .font(.headline)
-                .foregroundStyle(.primary)
-            Text(verbatim: example.summary)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
+/// One example in the list: its title and summary are the example's own text, so they read as text, not as the accent
+/// of a button (#633).
+struct ExampleButton: View {
+    let title: String
+    let summary: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: Spacing.small / 2) {
+                Text(verbatim: title)
+                    .font(.headline)
+                    .foregroundStyle(Color.primary)
+                Text(verbatim: summary)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
     }
 }
