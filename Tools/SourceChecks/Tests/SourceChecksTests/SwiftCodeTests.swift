@@ -196,4 +196,21 @@ struct SwiftCodeReadersTests {
         #expect(tables == [[["`Spacing.small`", "8"], ["`a | b`", "`x`"]]])
         #expect(MarkdownTable.tables(under: "Missing", in: document).isEmpty)
     }
+
+    @Test("Only the line under the header row is the separator: a row of dashes or of empty cells is a row")
+    func markdownTableRowsOfDashes() {
+        let document = """
+            ## Tokens
+
+            | Token | Value |
+            |:---|---:|
+            | - | - |
+            | | |
+            | `Spacing.small` | 8 |
+            """
+
+        let tables = MarkdownTable.tables(under: "Tokens", in: document)
+
+        #expect(tables == [[["-", "-"], ["", ""], ["`Spacing.small`", "8"]]])
+    }
 }

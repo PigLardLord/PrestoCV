@@ -18,7 +18,7 @@ struct FirstUserTests {
         #expect(kinds == [.type, .fontRole, .colourRole, .token, .staticMember, .modifier, .enumCase], "\(kinds)")
         #expect(names.contains { $0.name == "ButtonEmphasis.destructive" && $0.kind == .enumCase })
         #expect(names.contains { $0.name == "lead" && $0.kind == .fontRole })
-        #expect(names.contains { $0.name == "ButtonBorderShape" ? false : $0.name == "action" && $0.owner == "ButtonBorderShape" })
+        #expect(names.contains { $0.name == "action" && $0.owner == "ButtonBorderShape" })
     }
 
     @Test("Every name the folder declares has a user outside tests, previews and Debug-only lines")

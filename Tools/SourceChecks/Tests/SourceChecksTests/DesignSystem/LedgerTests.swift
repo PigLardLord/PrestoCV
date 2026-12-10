@@ -22,35 +22,40 @@ struct LedgerTests {
         #expect(declared["ButtonEmphasis.destructive"] != nil && declared["ButtonBorderShape.action"] != nil && declared["pageShadow"] != nil)
     }
 
-    @Test("The document lists what the folder declares, and nothing else, in one row each", arguments: [Ledger.Rule.rows])
-    func theDocumentListsTheFolder(rule: Ledger.Rule) throws {
-        try Self.record(rule)
+    @Test("The document lists what the folder declares, and nothing else, in one row each")
+    func theDocumentListsTheFolder() throws {
+        try Self.record(.rows)
     }
 
-    @Test("The first user of each row uses the name", arguments: [Ledger.Rule.firstUser])
-    func theFirstUserIsReal(rule: Ledger.Rule) throws {
-        try Self.record(rule)
+    @Test("The first user of each row uses the name")
+    func theFirstUserIsReal() throws {
+        try Self.record(.firstUser)
     }
 
-    @Test("A colour row says what its colour set holds, and a token or a symbol row what the code says", arguments: [Ledger.Rule.values])
-    func theValuesAreTheCode(rule: Ledger.Rule) throws {
-        try Self.record(rule)
+    @Test("A colour row says what its colour set holds, and a token or a symbol row what the code says")
+    func theValuesAreTheCode() throws {
+        try Self.record(.values)
     }
 
-    @Test("A ledger row has one owner, and a planned piece is not built in the folder or in a screen", arguments: [Ledger.Rule.ledger])
-    func theLedgerHoldsItsPieces(rule: Ledger.Rule) throws {
-        try Self.record(rule)
+    @Test("A ledger row has one owner, and a planned piece is not built in the folder or in a screen")
+    func theLedgerHoldsItsPieces() throws {
+        try Self.record(.ledger)
     }
 
-    @Test("The recipes name files that git tracks", arguments: [Ledger.Rule.recipes])
-    func theRecipesNameRealFiles(rule: Ledger.Rule) throws {
-        try Self.record(rule)
+    @Test("The recipes name files that git tracks")
+    func theRecipesNameRealFiles() throws {
+        try Self.record(.recipes)
+    }
+
+    /// The problems of the real document against the real folder, found once per run: each test above records those of
+    /// its rule.
+    private static let found = Result {
+        try Ledger(sources: LookSources.repository(), document: Repository.text(Ledger.document),
+                   tracked: Set(Repository.trackedFiles()), colours: Ledger.repositoryColours).problems()
     }
 
     private static func record(_ rule: Ledger.Rule) throws {
-        let ledger = Ledger(sources: try LookSources.repository(), document: try Repository.text(Ledger.document),
-                            tracked: Set(try Repository.trackedFiles()), colours: Ledger.repositoryColours)
-        for problem in ledger.problems() where problem.rule == rule { Issue.record(Comment(rawValue: problem.message)) }
+        for problem in try found.get() where problem.rule == rule { Issue.record(Comment(rawValue: problem.message)) }
     }
 
     // MARK: - Planted samples
@@ -214,12 +219,24 @@ struct Ledger {
     }
 
     /// The hex cells of a colour row against its set, the value of a token row against `Tokens.swift`, and the system
-    /// symbol of a symbol row against `Symbols.swift`.
+    /// symbol of a symbol row against `Symbols.swift`. A colour row has a cell for each appearance; its second cell names
+    /// a colour set of the catalogue in backticks, or, with no backticks, a colour the system chooses, which is not
+    /// compared.
     private func values() -> [String] {
         var problems: [String] = []
-        for row in MarkdownTable.tables(under: "Colour roles", in: document).joined() where row.count >= 6 {
-            guard let set = Self.names(in: row[1]).first,
-                  sources.colourSets.contains(LookSources.catalogue + set + ".colorset") else { continue }
+        for row in MarkdownTable.tables(under: "Colour roles", in: document).joined() {
+            let role = Self.names(in: row.first ?? "").first ?? row.first ?? ""
+            guard row.count >= 2 + Self.appearances.count else {
+                problems.append("`\(role)`: the row under \"Colour roles\" has \(row.count) cells; it needs the role, "
+                                + "its colour, and one cell for each of the four appearances.")
+                continue
+            }
+            guard let set = Self.names(in: row[1]).first else { continue }
+            guard sources.colourSets.contains(where: { $0.hasSuffix("/" + set + ".colorset") }) else {
+                problems.append("`\(role)`: the document names the colour set `\(set)`, which "
+                                + "\(LookSources.catalogue.dropLast()) does not hold.")
+                continue
+            }
             var held: [String: String]
             do { held = try colours(set) } catch {
                 problems.append("`\(row[0])`: the colour set `\(set)` cannot be read: \(error).")
@@ -463,6 +480,12 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
                       files: [:], message: "The first user of `lead`, `PrestoCVNext/Features/Home/OtherView.swift`, does not use it."),
         PlantedLedger(what: "a wrong hex", document: changing("| `FilledControlFill` | `#008575` |", to: "| `FilledControlFill` | `#008576` |"),
                       files: [:], message: "`filledControl`: the document says `#008576` for light, the colour set says `#008575`."),
+        PlantedLedger(what: "a colour row that names a colour set the catalogue does not hold",
+                      document: changing("| `FilledControlFill` | `#008575` |", to: "| `FilledControlFil` | `#008576` |"), files: [:],
+                      message: "names the colour set `FilledControlFil`, which PrestoCV/Assets.xcassets does not hold."),
+        PlantedLedger(what: "a colour row with a cell for only two appearances",
+                      document: changing("| `#008575` | `#008575` | `#008575` | `#008575` |", to: "| `#008575` | `#008575` |"),
+                      files: [:], message: "`filledControl`: the row under \"Colour roles\" has 5 cells"),
         PlantedLedger(what: "a token row that says 12 when Tokens.swift says 16", document: changing("| `Spacing.large` | 16 |", to: "| `Spacing.large` | 12 |"),
                       files: [:], message: "`Spacing.large`: the document says `12`, the code says `16`."),
         PlantedLedger(what: "a symbol row that says plus when the case says plus.circle",

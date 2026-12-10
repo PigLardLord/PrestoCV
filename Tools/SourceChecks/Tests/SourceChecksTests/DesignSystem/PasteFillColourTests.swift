@@ -42,8 +42,9 @@ struct PasteFillColourTests {
     @Test("The paste button takes the shared dress, so the check of its fill covers it")
     func thePasteButtonTakesTheSharedDress() throws {
         let file = "PrestoCVNext/Platform/PasteImportButton.swift"
-        #expect(try Repository.text(file).contains(".pasteButtonDress()"),
-                "\(file) no longer dresses the paste button through pasteButtonDress(), so the check of white on its fill does not cover it.")
+        let source = try Repository.text(file)
+        #expect(FilledControlColourTests.calls(".pasteButtonDress()", in: source),
+                "`\(file)` no longer dresses the paste button through pasteButtonDress(), so the check of white on its fill does not cover it.")
     }
 
     @Test("White on the fill of Paste reaches 4.5:1 in every appearance of the fill")

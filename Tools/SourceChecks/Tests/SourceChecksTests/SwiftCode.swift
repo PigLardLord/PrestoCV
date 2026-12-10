@@ -354,11 +354,13 @@ enum MarkdownTable {
     static func tables(under heading: String, in document: String) -> [[[String]]] {
         var tables: [[[String]]] = []
         var current: [[String]] = []
+        var linesOfCurrent = 0
         var inPart = false
         var inFence = false
         func close() {
             if current.count > 1 { tables.append(Array(current.dropFirst())) }
             current = []
+            linesOfCurrent = 0
         }
         for line in document.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
             if line.hasPrefix("```") { inFence.toggle() }
@@ -376,11 +378,18 @@ enum MarkdownTable {
                 continue
             }
             let row = cells(of: String(line))
-            if row.allSatisfy({ $0.allSatisfy { "-: ".contains($0) } }) { continue }
+            linesOfCurrent += 1
+            if linesOfCurrent == 2 && row.allSatisfy(isSeparatorCell) { continue }
             current.append(row)
         }
         close()
         return tables
+    }
+
+    /// Whether a cell of the line under the header row is one of its separators (`---`, `:---`, `---:`, `:---:`). Only that
+    /// line is read as the separator: a row of the table whose cells are dashes or empty is a row.
+    private static func isSeparatorCell(_ cell: String) -> Bool {
+        cell.contains("-") && cell.allSatisfy { $0 == "-" || $0 == ":" }
     }
 
     /// The text of a heading of level 2 to 4, or nil when the line is no such heading.
