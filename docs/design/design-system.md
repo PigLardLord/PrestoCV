@@ -10,8 +10,8 @@ How the tables of roles, of tokens, of motion and surfaces, of components and of
 test reads them:
 
 - One name in each row, in backticks, in the first cell. No other text in backticks stands in a first cell.
-- The rows of a table are sorted by name, without regard to capital letters. A pull request adds a line and seldom
-  edits one.
+- The rows of a table are sorted by name: the names of the first cells, compared in lower case, character by
+  character, are in order. A pull request adds a line and seldom edits one.
 - A name is written in full: `Spacing.small`, `ButtonEmphasis.preferred`. A type has a row of its own, and so has
   each of its cases and tokens. The tables of type roles and of colour roles name the role alone, because each of
   those tables is about one type.
@@ -233,8 +233,8 @@ animation or a surface and never writes a curve, a duration, a shadow, glass or 
 | `motion(_:value:)` | `animation(_:value:)` with the animation of the case. When the person asked for less motion, the change shows at once. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `Motion.quick` | `.easeInOut(duration: 0.2)`. A small change of state in place, such as a preview that dims while it is made again. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `pageShadow()` | `shadow(color: .black.opacity(0.15), radius: 12, y: 8)`. The shadow of a page that lies on the screen, such as the preview of the PDF. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
-| `prominentBarButton()` | `buttonStyle(.glassProminent)` and `tint(.filledControl)`. The look of the one main action of a screen when it stands in a bar. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `pasteButtonDress()` | `labelStyle(.titleAndIcon)`, `tint(.pasteButton)`, `buttonBorderShape(.action)`, `controlSize(.extraLarge)` and a smallest height of `TapTarget.minimumHeight`. The dress of the system's paste button, which takes no button style: its tint is its fill, under white words. The control itself stays in `Platform`: only the system's own button reads the clipboard without a question. | `PrestoCVNext/Platform/PasteImportButton.swift` |
+| `prominentBarButton()` | `buttonStyle(.glassProminent)` and `tint(.filledControl)`. The look of the one main action of a screen when it stands in a bar. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 
 ## Components
 
@@ -512,6 +512,7 @@ A failure says what to do. The table gives the start of each message.
 | The pending exception for `<file>` (`<family>`) needs the issue that will remove it | A pending entry has no issue. | Give the entry its issue. |
 | The role `<name>` … has the name the build generates for the colour set `<set>` | The Mac build would fail on a name declared twice. | Name the role for what it marks. |
 | The colour set `<set>` has no reader | No role reads the colour set. | Give it a role, delete it, or list it in `docs/design/look-pending.json` with its issue. |
+| The rows under "`<heading>`" are not in order: `<b>` must stand before `<a>` | Two rows of a table are out of order. | Sort the rows by name, compared in lower case, character by character. |
 
 ## Exceptions
 

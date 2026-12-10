@@ -174,10 +174,27 @@ struct Ledger {
             if declared[name] == nil { problems.append((.rows, "The row `\(name)` names nothing the folder declares.")) }
             if found.count > 1 { problems.append((.rows, "`\(name)` has \(found.count == 2 ? "two" : String(found.count)) rows.")) }
         }
+        problems += order().map { (.rows, $0) }
         problems += firstUsers(rows: rows, declared: declared).map { (.firstUser, $0) }
         problems += values().map { (.values, $0) }
         problems += ledger(folder: folder, declared: declared).map { (.ledger, $0) }
         problems += recipes().map { (.recipes, $0) }
+        return problems
+    }
+
+    /// The rows of each table the check reads, the ledger's too, are sorted by name: the first names in backticks of the
+    /// first cells, compared in lower case, character by character.
+    private func order() -> [String] {
+        var problems: [String] = []
+        for heading in Self.headings + ["Ledger"] {
+            for table in MarkdownTable.tables(under: heading, in: document) {
+                let names = table.map { row in Self.names(in: row.first ?? "").first ?? row.first ?? "" }
+                for (above, under) in zip(names, names.dropFirst()) where above.lowercased() > under.lowercased() {
+                    problems.append("The rows under \"\(heading)\" are not in order: `\(under)` must stand before `\(above)`. The rows "
+                                    + "of a table are sorted by name, compared in lower case, character by character.")
+                }
+            }
+        }
         return problems
     }
 
@@ -439,8 +456,8 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
 
         | Piece | Kind | Owner | Status | File | What it replaces |
         |---|---|---|---|---|---|
-        | `AppCard` | component | #701 | planned | — | Nothing today. Needed also by #711. |
         | `accentWash` | colour role | #694 | planned | — | Nothing today. |
+        | `AppCard` | component | #701 | planned | — | Nothing today. Needed also by #711. |
         | `Spacing` | tokens | #690 | landed | `PrestoCVNext/DesignSystem/Tokens.swift` | The numbers of the screens. |
 
         ## How to change the look
@@ -486,6 +503,12 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
         PlantedLedger(what: "a colour row with a cell for only two appearances",
                       document: changing("| `#008575` | `#008575` | `#008575` | `#008575` |", to: "| `#008575` | `#008575` |"),
                       files: [:], message: "`filledControl`: the row under \"Colour roles\" has 5 cells"),
+        PlantedLedger(what: "two rows of a table swapped (Spacing.small before Spacing.large)",
+                      document: changing("| `Spacing.large` | 16 | A large gap. | `PrestoCVNext/Features/Home/HomeView.swift` |\n"
+                                         + "| `Spacing.small` | half of a large gap | A small gap. | `PrestoCVNext/Features/Home/HomeView.swift` |\n",
+                                         to: "| `Spacing.small` | half of a large gap | A small gap. | `PrestoCVNext/Features/Home/HomeView.swift` |\n"
+                                         + "| `Spacing.large` | 16 | A large gap. | `PrestoCVNext/Features/Home/HomeView.swift` |\n"),
+                      files: [:], message: "The rows under \"Tokens\" are not in order: `Spacing.large` must stand before `Spacing.small`."),
         PlantedLedger(what: "a token row that says 12 when Tokens.swift says 16", document: changing("| `Spacing.large` | 16 |", to: "| `Spacing.large` | 12 |"),
                       files: [:], message: "`Spacing.large`: the document says `12`, the code says `16`."),
         PlantedLedger(what: "a symbol row that says plus when the case says plus.circle",
