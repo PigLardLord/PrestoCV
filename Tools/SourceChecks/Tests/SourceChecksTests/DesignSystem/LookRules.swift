@@ -75,7 +75,9 @@ struct LookRules: Sendable {
     private static let viewExtension = NumberedText.lines(#"^extension\s+View\b[^{]*\{"#)
 
     static let hues = "red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|gray|black|white|accentColor"
-    static func hue(_ names: String) -> String { #"(?:(?<=[(,:?=\s])|(?<=Color))\.("# + names + #")\b"# }
+    /// A hue as a value: the dot is a hit unless the character before it makes the word a member of a value (a word
+    /// character, a closing bracket, `>`, a quote, a backtick, a backslash, `!`); after `Color` it is a hit.
+    static func hue(_ names: String) -> String { #"(?:(?<![\w)\]}>"`\\!])|(?<=Color))\.("# + names + #")\b"# }
     private static let fontCall = try! NSRegularExpression(pattern: #"\bfont\("#)
     private static let typeModifiers = try! NSRegularExpression(pattern: #"\b(fontWeight|fontDesign|fontWidth|bold|italic|monospaced|monospacedDigit|textCase|kerning|tracking|lineSpacing|imageScale|symbolRenderingMode|symbolVariant|underline|strikethrough|textScale|baselineOffset)\("#)
     static func typeNames(_ roles: String) -> String {
@@ -156,7 +158,7 @@ struct LookRules: Sendable {
         return lines
     }
 
-    /// The family `colour`: a hue as a value (not on a line that starts with `case`), a colour built from numbers or from
+    /// The family `colour`: a hue as a value (not in the pattern of a `case` line), a colour built from numbers or from
     /// a name, a platform colour, a colour resource, an effect on colour, and a name the build makes for a colour set.
     private func colourHits(in text: NumberedText, blackIsLegal: Bool) -> Set<Int> {
         var lines: Set<Int> = []
@@ -164,23 +166,39 @@ struct LookRules: Sendable {
         for found in text.matches(hue) {
             let word = (text.text as NSString).substring(with: found.range(at: 1))
             if blackIsLegal && word == "black" { continue }
-            if startsWithCase(text, found.range.location) { continue }
+            if inCasePattern(text, found.range.location) { continue }
             lines.insert(text.line(at: found.range.location))
         }
         for pattern in Self.colourPatterns { lines.formUnion(text.lines(matching: pattern)) }
         if !generatedNames.isEmpty {
             let generated = try! NSRegularExpression(pattern: Self.hue(generatedNames.map(NumberedText.escaped).joined(separator: "|")))
-            for found in text.matches(generated) where !startsWithCase(text, found.range.location) {
+            for found in text.matches(generated) where !inCasePattern(text, found.range.location) {
                 lines.insert(text.line(at: found.range.location))
             }
         }
         return lines
     }
 
-    /// Whether the line of `location`, up to it, starts with `case`: there a hue word is a case of an enum of ours.
-    private func startsWithCase(_ text: NumberedText, _ location: Int) -> Bool {
-        let before = text.slice(text.lineStart(location), location)
-        return NumberedText.whole(before, matches: #"\s*case\b.*"#)
+    /// Whether `location` stands in the pattern of a line that starts with `case`: before the first colon of depth zero
+    /// (round, square and curly brackets count). There a hue word is a case of an enum of ours; after that colon it is a
+    /// value. A `case` line with no such colon is a pattern whole (`case red, green`).
+    private func inCasePattern(_ text: NumberedText, _ location: Int) -> Bool {
+        let start = text.lineStart(location)
+        let before = text.slice(start, location)
+        guard NumberedText.whole(before, matches: #"\s*case\b.*"#) else { return false }
+        guard let keyword = before.range(of: "case") else { return false }
+        var depth = 0
+        var offset = start + before[..<keyword.upperBound].utf16.count
+        while offset < text.units.count, text.units[offset] != 10 {
+            switch text.units[offset] {
+            case 40, 91, 123: depth += 1
+            case 41, 93, 125: depth -= 1
+            case 58 where depth == 0: return location < offset
+            default: break
+            }
+            offset += 1
+        }
+        return true
     }
 
     /// The family `number`: a literal other than 0 and 1. In a screen outside `Platform` every one; in `Platform` one on a
