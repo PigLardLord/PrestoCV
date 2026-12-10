@@ -30,6 +30,12 @@ One word, one meaning, in code, UI copy, tickets and translations. Today "templa
 | **Preview** | HTML rendered on screen from the same pipeline and policy as the PDF. | — | Rendering |
 | **Render policy** | Required fields and page limits, the same for preview and export. | — | Rendering |
 | **Workflow** | An app-level use case that spans contexts (export a CV, draft with AI, browse designs). | Use case (single context) | App integration |
+| **Design system** | The app's own look, kept in `PrestoCVNext/DesignSystem`: roles, tokens and shared components, with the checks that hold them ([ADR 0044](adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md)). | Design (the look of an exported CV) | App UI |
+| **Look value** | A font, a colour, a symbol name, a look number, an animation or a surface written in the app's code. Legal only in the design system's folder. | Design choice (the legacy `look` key, `CVLook`), and the `Look…` views of Export, which show a CV's design | App UI |
+| **Role** (of the design system) | A name for what a value marks: a font role, a colour role, a symbol role. | Professional title | App UI |
+| **Token** | A named measure of the design system: a spacing, a size, a corner radius. | — | App UI |
+| **Component** | A shared view of the design system that owns one repeated pattern and its accessibility. | — | App UI |
+| **Screen** (in the design system's rules) | A Swift file of the app outside `PrestoCVNext/DesignSystem`. | — | App UI |
 
 ## UI copy in other languages
 

@@ -25,13 +25,13 @@ The app's accent colour (`AccentColor` in `PrestoCV/Assets.xcassets`) uses the M
 | Colour | Light | Dark | Light, Increase Contrast | Dark, Increase Contrast |
 |---|---|---|---|---|
 | `AccentColor` (the global accent, `.tint`) | `#008575` | `#00DAC3` | `#008575` | `#54DFCB` |
-| `OnAccentColor` (no reader in the app yet, #704) | `#FFFFFF` | `#00201C` | `#FFFFFF` | `#00201C` |
-| `SwipeActionColor` (no reader in the app yet, #704) | `#008575` | `#008575` | `#008575` | `#008575` |
-| `AccentPressedColor` (no reader in the app yet, #704) | `#006A5E` | `#59E7D8` | `#006A5E` | `#90EADD` |
+| `OnAccentColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#FFFFFF` | `#00201C` | `#FFFFFF` | `#00201C` |
+| `SwipeActionColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#008575` | `#008575` | `#008575` | `#008575` |
+| `AccentPressedColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#006A5E` | `#59E7D8` | `#006A5E` | `#90EADD` |
 | `PasteButtonFill` (`Color.pasteButton`) | `#6C6C74` | `#3A3A3C` | `#6C6C74` | `#3A3A3C` |
 | `FilledControlFill` (`Color.filledControl`) | `#008575` | `#008575` | `#008575` | `#008575` |
 
-- **Colour sets that wait for a reader.** `OnAccentColor`, `AccentPressedColor` and `SwipeActionColor` were read by the old app. No code of the app reads them today. #704 decides the ink on the accent and the fill of a swipe action, and gives them a role or deletes them. Until then a swipe action that is not a removal is filled with the accent, under the system's white symbol: in dark mode that pair reaches about 1.8:1.
+- **Colour sets that wait for a reader.** `OnAccentColor`, `AccentPressedColor` and `SwipeActionColor` were read by the old app. Which colour sets no code of the app reads is listed in [the design system](design-system.md#colour-sets-with-no-reader-yet). #704 decides the ink on the accent and the fill of a swipe action, and gives those sets a role or deletes them. Until then a swipe action that is not a removal is filled with the accent, under the system's white symbol: in dark mode that pair reaches about 1.8:1.
 - **Filled controls of the app built from `PrestoCVNext/`.** The system draws the label of a filled button white whatever its fill, so a filled control fills with `FilledControlFill`, the deep Mint, in both modes: the bar's Done, Share and Import, and the way to take of a notice or a screen (`ActionButton`). A way that drops what the person made is never filled: it is bordered, in the system's red. Its label is the system's red (`ButtonRole.destructive`, never a colour of the app): about 3.3:1 on the grey of a grouped screen in light mode, which the system raises with Increase Contrast, and `NoticeEmphasisUITests` checks that it reads red.
 - **The paste button.** The system's paste button draws its words in white on its tint and takes no button style. On the import it is a secondary action beside Import, filled in the bar, so it is filled with `PasteButtonFill`, a quiet grey, instead of the accent; `PasteFillColourTests` checks that white on it reaches 4.5:1.
 - **No other blue.** No colour of the app is hard-coded to the system blue, purple or indigo.

@@ -1,9 +1,11 @@
 # The design system
 
 This document is the catalogue of the app's look. It lists every role, every token and every shared component of
-`PrestoCVNext/DesignSystem`, each with a file of the app that uses it. A test compares its tables with the code
-(`LedgerTests`), so a row that is wrong fails `Tools/check-linux.sh`. There is no gallery screen: this document is the
-catalogue. The decision behind it is
+`PrestoCVNext/DesignSystem`, each with a file of the app that uses it. A test (`LedgerTests`) holds these parts of
+its tables to the code: every name of the folder has one row, in order; the first user of a row uses its name; a
+colour row gives the values of its colour set, and a token row the value in the code. A part that is wrong fails
+`Tools/check-linux.sh`. Review holds the other cells, such as what a piece is for. There is no gallery screen: this
+document is the catalogue. The decision behind it is
 [ADR 0044](../architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md).
 
 How the tables of roles, of tokens, of motion and surfaces, of components and of the ledger are written, because a
@@ -505,6 +507,7 @@ A failure says what to do. The table gives the start of each message.
 | `<name>`: the document says `<a>`, the code says `<b>`. | The value of a token, or the system name of a symbol, differs between this document and the folder. | Correct the cell, or the code. |
 | The recipe names `<path>`, which is not in the repository | A recipe of "How to change the look" names a file that moved or went. | Correct the path. |
 | `Typography.swift:<line>`: a font with a fixed size | A type role would not follow the person's text size. | Build the role on a text style, or give the size a `relativeTo:`. |
+| `Typography.swift:<line>`: a font built from a platform font | A type role built on a font of UIKit or AppKit, or on `Font(…)`, names no text style. | Build the role on a text style. |
 | The ledger row `<name>` needs one owner ticket | A planned piece has no owner, or two. | Give the row one issue. |
 | `<name>` is planned in the ledger (owner #`<n>`) and is declared in `<file>` | A planned piece was built. | In the folder: turn its row to landed, or remove it, and add the row of the piece to the table of its kind. In a screen: move the piece into the folder. |
 | `<file>:<line>`: `<name>` takes a `<type>` | A component takes a raw look value. | Take a role instead: a case or a token. |
@@ -514,9 +517,10 @@ A failure says what to do. The table gives the start of each message.
 | The pending exception for `<file>` (`<family>`) needs the issue that will remove it | A pending entry has no issue. | Give the entry its issue. |
 | The role `<name>` … has the name the build generates for the colour set `<set>` | The Mac build would fail on a name declared twice. | Name the role for what it marks. |
 | The colour set `<set>` has no reader | No role reads the colour set. | Give it a role, delete it, or list it in `docs/design/look-pending.json` with its issue. |
+| The colour set `<set>` has no reader, and "Colour sets with no reader yet" has no bullet for it | A pending entry of `docs/design/look-pending.json` lists a set that this document does not name. | Add its bullet under "Colour sets with no reader yet". |
 | "Colour sets with no reader yet" names `<set>`, which `docs/design/look-pending.json` does not list as having no reader | A bullet outlived its entry: the set has a reader now, or is gone. | Remove the bullet. |
-| The colour set `<set>` has no reader | No role reads the colour set. | Give it a role, delete it, or list it in `docs/design/look-pending.json` with its issue. |
 | The rows under "`<heading>`" are not in order: `<b>` must stand before `<a>` | Two rows of a table are out of order. | Sort the rows by name, compared in lower case, character by character. |
+| `.github/CODEOWNERS` has no line that gives `/docs/design/look-exceptions.json` an owner | GitHub would not ask for a review of a change to the permanent exceptions. | Put the line back, with its owner. |
 
 ## Exceptions
 
@@ -540,7 +544,7 @@ No check fails when the permanent list grows. Four things hold it:
 1. `exceptionsAreWellFormed` of `LookValuesTests` refuses a permanent entry without a kind of the closed list. In the
    families that read how a screen is built, an entry is permanent only with the kind `behaviour` or `standIn`.
 2. `.github/CODEOWNERS` makes GitHub ask the maintainer for a review of a change to the file. That is a request and a
-   convention, not a gate.
+   convention, not a gate. `theOwnerReviewsThePermanentList` of `LookValuesTests` keeps the line that asks.
 3. A pull request that adds or changes a permanent entry says so in the first lines of its text.
 4. The list "What a reviewer checks, because no check can" holds the question: "A new permanent entry: is its reason
    a behaviour, and could a component give it instead?"
