@@ -22,6 +22,11 @@ struct AppPaths: Equatable, Sendable {
     var record: URL {
         root.appendingPathComponent("Support", isDirectory: true).appendingPathComponent("record.json", isDirectory: false)
     }
+    /// The run marker (ADR 0043 section 7), in a folder of its own and not the record's: Clear on the support screen removes
+    /// the record's folder, and must not remove the marker of a run in use
+    var runMarker: URL {
+        root.appendingPathComponent("Run", isDirectory: true).appendingPathComponent("phase", isDirectory: false)
+    }
     /// The runs of the trace, made by its store on the first run the gate lets through
     var trace: URL { root.appendingPathComponent("Diagnostics", isDirectory: true) }
     /// The copies of a run made to share

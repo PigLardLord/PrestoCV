@@ -1,0 +1,172 @@
+import DiagnosticEvents
+import DiagnosticEventsFiles
+import DiagnosticLogging
+import DiagnosticLoggingTestSupport
+import Foundation
+import Synchronization
+import Testing
+
+/// Records the folders it protects, and fails when told to.
+private final class Protection: RecordFolderProtecting {
+    private let calls = Mutex(0)
+    private let failing = Mutex(false)
+
+    var count: Int { calls.withLock { $0 } }
+
+    func fail(_ fails: Bool) { failing.withLock { $0 = fails } }
+
+    func protect(_ folder: URL) throws {
+        calls.withLock { $0 += 1 }
+        if failing.withLock({ $0 }) { throw EventRecordFailure.write }
+    }
+}
+
+@Suite("The run marker")
+struct RunMarkerKeeperTests {
+    private let file: URL
+    private let log = RecordingLogger()
+    private let protection = Protection()
+
+    init() {
+        file = FileManager.default.temporaryDirectory.appendingPathComponent("marker-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("Run", isDirectory: true).appendingPathComponent("phase", isDirectory: false)
+    }
+
+    private func keeper() -> RunMarkerKeeper {
+        RunMarkerKeeper(file: file, logger: log, protection: protection)
+    }
+
+    private func stored() throws -> String {
+        try String(contentsOf: file, encoding: .utf8)
+    }
+
+    private func put(_ text: String) throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file)
+    }
+
+    @Test("The first launch finds no earlier run, and marks itself launching")
+    func firstLaunch() throws {
+        #expect(keeper().begin(isBackground: false) == .none)
+        #expect(try stored() == "launching")
+    }
+
+    @Test("A launch in the background marks itself background at once")
+    func backgroundLaunch() throws {
+        #expect(keeper().begin(isBackground: true) == .none)
+        #expect(try stored() == "background")
+    }
+
+    /// What the next launch reads after a run that began and was told these phases, as the app lives them
+    @Test(
+        "The next launch reads how the run ended",
+        arguments: [
+            ([RunPhase](), PreviousRun.unexpected(.launching)),
+            ([.foreground], .unexpected(.foreground)),
+            ([.foreground, .background], .systemClosed),
+            ([.foreground, .background, .foreground], .unexpected(.foreground)),
+            ([.foreground, .ended], .none),
+            ([.foreground, .ended, .foreground], .none),
+        ]
+    )
+    func nextLaunch(_ told: [RunPhase], _ expected: PreviousRun) {
+        let first = keeper()
+        _ = first.begin(isBackground: false)
+        for phase in told { first.told(phase) }
+
+        #expect(keeper().begin(isBackground: false) == expected)
+    }
+
+    @Test("A prewarmed launch the system then kills reads as the system's close")
+    func prewarmKilled() {
+        let first = keeper()
+        _ = first.begin(isBackground: true)
+        first.settled(real: .background)
+
+        #expect(keeper().begin(isBackground: false) == .systemClosed)
+    }
+
+    @Test("The state read at ready is written, and a state still inactive writes nothing")
+    func settled() throws {
+        let marker = keeper()
+        _ = marker.begin(isBackground: false)
+        marker.settled(real: .foreground)
+        #expect(try stored() == "foreground")
+        marker.settled(real: nil)
+        #expect(try stored() == "foreground")
+    }
+
+    @Test("A second begin in one process changes nothing and reads no earlier run")
+    func beginOnce() throws {
+        try put("foreground")
+        let marker = keeper()
+        #expect(marker.begin(isBackground: false) == .unexpected(.foreground))
+        marker.told(.foreground)
+        #expect(marker.begin(isBackground: false) == .none)
+        #expect(try stored() == "foreground")
+    }
+
+    @Test("A file that is not one of the four tokens reads as no earlier run", arguments: ["", "Foreground", "foreground\n", "crashed", "foreground foreground", "\u{0}"])
+    func unknown(_ text: String) throws {
+        try put(text)
+        #expect(keeper().begin(isBackground: false) == .none)
+        #expect(try stored() == "launching")
+    }
+
+    @Test("A file far larger than a token reads as no earlier run")
+    func tooLarge() throws {
+        try put(String(repeating: "foreground", count: 1000))
+        #expect(keeper().begin(isBackground: false) == .none)
+    }
+
+    @Test("A file that is a folder reads as no earlier run")
+    func unreadable() throws {
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        #expect(keeper().begin(isBackground: false) == .none)
+    }
+
+    @Test("A write that fails is logged as a code and tried again at the next change, even to the same phase")
+    func failedWrite() throws {
+        protection.fail(true)
+        let marker = keeper()
+        _ = marker.begin(isBackground: false)
+        marker.told(.foreground)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(log.events.allSatisfy { $0 == "record.markerFailed" } && log.events.count >= 2)
+        #expect(log.entries.allSatisfy { $0.level == .error && $0.category == LogCategory("record") })
+
+        protection.fail(false)
+        marker.told(.foreground)
+        #expect(try stored() == "foreground")
+    }
+
+    @Test("The folder is protected before the first write only")
+    func protectedOnce() {
+        let marker = keeper()
+        _ = marker.begin(isBackground: false)
+        marker.told(.foreground)
+        marker.told(.background)
+        #expect(protection.count == 1)
+    }
+
+    @Test("The marker is a token and nothing else")
+    func onlyTokens() throws {
+        let marker = keeper()
+        _ = marker.begin(isBackground: false)
+        for phase in [RunPhase.foreground, .background, .foreground, .ended] {
+            marker.told(phase)
+            #expect(["launching", "foreground", "background", "ended"].contains(try stored()))
+        }
+    }
+
+    @Test("Phases told from many threads leave the token of the last one that was told")
+    func ordered() throws {
+        let marker = keeper()
+        _ = marker.begin(isBackground: false)
+        let queue = DispatchQueue(label: "told")
+        for index in 0..<200 {
+            queue.sync { marker.told(index.isMultiple(of: 2) ? .foreground : .background) }
+        }
+        #expect(try stored() == "background")
+    }
+}

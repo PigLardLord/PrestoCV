@@ -544,6 +544,27 @@ public final class Composition {
         return state
     }
 
+    /// The run marker of this launch (#674): its file under the app's folder, its failures to the unified log only, so that
+    /// a failure of the marker never enters the support record. A Debug build launched with a fixture folder keeps the
+    /// marker in that folder, as it does the record, so that a launch of a test never reads the marker of another.
+    /// - Parameter arguments: The launch arguments, which only a Debug build reads.
+    public static func makeRunMarker(arguments: [String]) -> RunMarkerKeeper {
+        let paths: AppPaths
+        #if DEBUG
+        let device = AppPaths.onDevice()
+        do {
+            paths = try LaunchFixtures.parse(arguments).paths(device: device, fresh: UUID())
+        } catch {
+            // The launch fails on the same arguments: its marker has a folder of its own, nothing of the device's
+            let folder = device.temporary.appendingPathComponent("PrestoCVNextFixture-\(UUID())", isDirectory: true)
+            paths = AppPaths(root: folder, temporary: device.temporary)
+        }
+        #else
+        paths = AppPaths.onDevice()
+        #endif
+        return RunMarkerKeeper(file: paths.runMarker, logger: OSLogDiagnosticLogger(subsystem: "com.PigLardLord.prestocv"))
+    }
+
     /// The inbox of a window's files opened from another app. It holds a file waiting for the window's shell through the
     /// process's import file adapter, and lets go, as the import does, a file that never reaches the shell. The adapter's
     /// log here is the system's log only: a window can be handed a file before any composition, and its trace, exists.

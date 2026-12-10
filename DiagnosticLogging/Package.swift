@@ -16,7 +16,9 @@ var targets: [Target] = [
     .target(name: "DiagnosticEvents", dependencies: ["DiagnosticLogging"]),
     .target(name: "DiagnosticEventsFiles", dependencies: ["DiagnosticEvents", "DiagnosticLogging"]),
     .testTarget(name: "DiagnosticLoggingTests", dependencies: ["DiagnosticLogging", "DiagnosticLoggingTestSupport"]),
-    .testTarget(name: "DiagnosticEventsTests", dependencies: ["DiagnosticEvents", "DiagnosticLogging"]),
+    .testTarget(
+        name: "DiagnosticEventsTests", dependencies: ["DiagnosticEvents", "DiagnosticLogging", "DiagnosticLoggingTestSupport"]
+    ),
     .testTarget(
         name: "DiagnosticEventsFilesTests",
         dependencies: ["DiagnosticEventsFiles", "DiagnosticEvents", "DiagnosticLogging", "DiagnosticLoggingTestSupport"]

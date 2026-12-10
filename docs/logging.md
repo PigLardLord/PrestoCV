@@ -113,10 +113,11 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | `draft.cancelled` | info | `stage`, `elapsed` | The person left, or asked again, while the draft was written. |
 | `draft.failed` | error | `stage` (`model`, `grounding`, `claimCheck` or `result`; a first pass that runs out of time fails at `model` with `generationFailed`), `error`, `elapsed` | A step failed. |
 
-### The launch of a UI test (category `launch`, Debug builds only)
+### The launch (category `launch`)
 
 | Event | Level | Fields | When |
 |---|---|---|---|
+| `launch.previousEnded` | notice or info | `phase` (`foreground`, `launching` or `background`) | The first launch that reaches a ready composition tells how the run before it ended (ADR 0043 section 7). `foreground` or `launching` is a notice: the app closed by itself while in use, or before it was known to be away. `background` is info: the system's normal close, which the support file does not keep. After a normal quit nothing is logged. |
 
 ### The CV store (category `store`)
 
@@ -149,7 +150,9 @@ The reason is the group of the damage, never the text of the check that found it
 | `record.writeFailed` | error | `error` (`write`) | The support record could not be written to the device, or could not be emptied. The entries wait in memory and are written with the next one. |
 | `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
 
-These two lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success.
+| `record.markerFailed` | error | `error` (`write`) | The run marker (ADR 0043 section 7) could not be written. The write is tried again at the next change of phase. |
+
+These three lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success.
 
 ### The designs (category `designs`)
 

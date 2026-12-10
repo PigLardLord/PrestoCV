@@ -57,6 +57,20 @@
 - **Sending empties nothing.** The record keeps its events until they age out or the person clears it, so the screen says the file stays on the device for at most 14 days and leaves only when the person sends it.
 - **Nothing is sent by the app.** The record leaves the device only in a mail the person writes and sends, or in a share the person makes.
 
+### 7. The run marker: whether the last run closed by itself
+
+- **One small file, `Run/phase`, holds the last phase of the run** as a word: `launching`, `foreground`, `background` or `ended`. It is not in the record's folder, so that Clear cannot remove the marker of a run in use. It holds a word and nothing else, is excluded from backup and protected as the record's folder is, and is read strictly: any other text, or a file larger than 16 bytes, reads as no earlier run.
+- **The decision, in order:**
+  1. The app starts the marker in the step that starts the first launch, before the launch's first await: it reads the earlier token, then writes `launching`, or `background` when the system started the app in the background (a prewarm).
+  2. The app's phase is observed once per process by the composition's holder, never by a window or a scene: `active` writes `foreground`, `background` writes `background`, a Mac's quit writes `ended`. `inactive` (a call, the Control Centre, the app switcher on its way) is no phase and changes nothing.
+  3. Every change goes through one lock in the order the app tells it, and is written before the call returns: the quit of a Mac ends the process right after it is told. No task of its own exists for a change, so none can overtake another.
+  4. A phase told is a fact and is written at once, also during the launch. When the launch settles, ready or failed, the app's real state is read and written, always, so a change that came before anything listened is not missed.
+  5. `ended` absorbs: nothing told or read after it changes the token.
+  6. A write that fails is logged as `record.markerFailed` to the unified log and tried again at the next change.
+  7. The next launch decides by the token it reads, once per process, when its first ready composition logs `launch.previousEnded`: `foreground` or `launching` is a notice (the run ended unexpectedly while in use), `background` is info (the system's normal close), `ended` or no marker logs nothing.
+- **The failure mode is visible, not hidden:** a token one change stale mislabels a phase at worst, and in use is always the last thing the app told. False positives are accepted, and the file says "unexpectedly", never "crash": a Mac force quit, a device that powers off in use, a kill while in use (which is a true one). A Mac app that is not the frontmost is `background`: it keeps running, and a crash then is told as the system's close.
+- **No text can reach the marker or the line:** the token is one of four words chosen in code, and the event holds the phase word only.
+
 ## Consequences
 
 - **Support gets the version, the device and the recent error codes** with the first mail, and the person sees exactly what goes.
@@ -67,6 +81,7 @@
   - tests of the screen's choices (with and without Mail, the composer's ends, the copy of the address), of the attachment and its copy through the composition, and UI tests with stand-ins of the composer and of the share sheet, as no test can drive the real composer;
   - a word put in an imported CV is absent from the file and from the record, through the real import and the composition;
   - a source check that the store's API takes no `String`;
+  - the run marker: a table of the eight counterexamples of #674 on the ledger (Linux), the keeper over a real file (Linux), and the holder (Mac) with the app's phase scripted;
   - [modules.md](../modules.md) lists the two targets and their edges, and the architecture checker's `rules.json` gives them their rules.
 
 ## Alternatives considered
