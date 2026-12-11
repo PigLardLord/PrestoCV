@@ -116,8 +116,8 @@ public final class ImportViewModel {
         return hold.receipt
     }
 
-    /// A file opened in the app from another app (`ShellNavigationModel.receive(file:)`): a ZIP goes to the same import
-    /// as LinkedIn's archive chosen from its row, any other file to the import of a PDF (`OpenedFileKind`).
+    /// A file opened in the app from another app (`ShellNavigationModel.receive(file:)`): a PDF goes to the import of a
+    /// PDF, and any other file to the same import as LinkedIn's archive chosen from its row (`OpenedFileKind`).
     /// - Returns: The end of the receive, as `importFile(at:)`'s.
     @discardableResult
     func importOpenedFile(at url: URL) -> FileReceipt {

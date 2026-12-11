@@ -8,13 +8,15 @@ public enum OpenedFileQuestion: Hashable, Sendable {
     case keepEditingOrDiscard(SaveStatus, OpenedFileKind)
 }
 
-/// What a file opened in the app holds, told by the extension of its name as the system tells its type: LinkedIn's data
-/// archive for a ZIP (#166), and a PDF for any other file, as the PDF is the one other type the app opens.
+/// What a file opened in the app holds, told by its type as the system tells it, from the extension of its name: a PDF
+/// for a PDF, and LinkedIn's data archive (#166) for any other file. The app opens PDFs and ZIPs, and the system hands
+/// over as ZIPs the files built on one (a .docx, an .epub) and may hand over a ZIP with no extension: each of these goes
+/// to the archive's import, which tells the person that the file is not LinkedIn's, never that a PDF could not be read.
 public enum OpenedFileKind: Hashable, Sendable {
     case pdf
     case linkedInArchive
 
     init(of url: URL) {
-        self = url.pathExtension.lowercased() == "zip" ? .linkedInArchive : .pdf
+        self = url.pathExtension.lowercased() == "pdf" ? .pdf : .linkedInArchive
     }
 }

@@ -48,12 +48,13 @@ struct OpenedArchiveTests {
 
     // MARK: What a file holds
 
-    @Test("a file is LinkedIn's archive when its name ends in .zip, in any case, and a PDF otherwise")
-    func kindByTheName() {
+    @Test("a file is a PDF when its type is PDF, told by its name in any case, and LinkedIn's archive otherwise")
+    func kindByTheType() {
         let names: [(String, OpenedFileKind)] = [
-            ("Basic_LinkedInDataExport.zip", .linkedInArchive), ("EXPORT.ZIP", .linkedInArchive),
-            ("export.Zip", .linkedInArchive), ("cv.pdf", .pdf), ("cv", .pdf), ("export.zip.pdf", .pdf),
-            ("zip", .pdf), ("export.zipx", .pdf),
+            ("cv.pdf", .pdf), ("CV.PDF", .pdf), ("export.zip.pdf", .pdf), ("Basic_LinkedInDataExport.zip", .linkedInArchive),
+            ("EXPORT.ZIP", .linkedInArchive), ("export.Zip", .linkedInArchive), ("letter.docx", .linkedInArchive),
+            ("book.epub", .linkedInArchive), ("export", .linkedInArchive), ("pdf", .linkedInArchive),
+            ("cv.pdf.zip", .linkedInArchive),
         ]
         for (name, kind) in names {
             #expect(OpenedFileKind(of: URL(fileURLWithPath: "/invented/\(name)")) == kind, "\(name)")
@@ -120,6 +121,23 @@ struct OpenedArchiveTests {
         }
     }
 
+    @Test("a ZIP of another kind, or one with no extension, goes to the archive's import and gets its problem, never a PDF's",
+          arguments: ["/invented/Downloads/letter.docx", "/invented/Downloads/Basic_LinkedInDataExport"])
+    func otherZipGoesToTheArchiveImport(_ path: String) async throws {
+        let file = URL(fileURLWithPath: path)
+        let world = World(answers: [.failure(ImportFailure.notLinkedIn)])
+
+        world.inbox.receive(file)
+
+        let importer = try #require(world.shell.importer)
+        #expect(importer.source == .linkedIn)
+        await waitUntil("the problem") { importer.status != .importing }
+        await world.settled()
+        #expect(importer.status == .failed(.notLinkedIn))
+        #expect(world.imports.importer.pdfs.withLock { $0 }.isEmpty)
+        #expect(world.imports.files.released(file) == 1)
+    }
+
     @Test("a PDF opened in the app is still read as a PDF")
     func openedPDFGoesToThePDFImport() async throws {
         let world = World()
@@ -157,6 +175,28 @@ struct OpenedArchiveTests {
         await world.settled()
 
         #expect(world.shell.question == .keepEditingOrDiscard(.textTooLong(.summary), .pdf))
+    }
+
+    @Test("a newer file of another kind while the question shows makes the question name it, and Discard imports it so",
+          arguments: [true, false])
+    func newerFileChangesTheQuestion(_ zipFirst: Bool) async throws {
+        let world = World()
+        _ = try await world.editorThatCannotStore()
+        let (first, newer) = zipFirst ? (Self.archive, ImportValues.file) : (ImportValues.file, Self.archive)
+        let newerKind: OpenedFileKind = zipFirst ? .pdf : .linkedInArchive
+        world.inbox.receive(first)
+        await world.settled()
+
+        world.inbox.receive(newer)
+        await world.settled()
+
+        #expect(world.shell.question == .keepEditingOrDiscard(.textTooLong(.summary), newerKind))
+        world.shell.discardAndImport()
+        let importer = try #require(world.shell.importer)
+        #expect(importer.source == (zipFirst ? .file : .linkedIn))
+        await waitUntil("the draft") { importer.status == .ready }
+        await world.settled()
+        #expect(world.imports.files.released(first) == 1, "the first file is let go once")
     }
 
     @Test("Discard my edits and import reads the ZIP held as LinkedIn's archive, and lets it go once")

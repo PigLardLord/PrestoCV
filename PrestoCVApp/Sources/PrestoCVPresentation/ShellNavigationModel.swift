@@ -353,7 +353,8 @@ public final class ShellNavigationModel {
     /// An editor whose text cannot be stored as it is keeps the person in it, and the shell holds the file and asks
     /// whether to keep editing or to discard the edits and import it (`question`). The sheets over the editor and over the shell close, so
     /// that the question shows. While it shows, a newer file takes the place of the one held, which is let go, and the
-    /// same file opened again is held once.
+    /// question then names the newer file's kind, so that Discard imports what the question named; the same file opened
+    /// again is held once.
     ///
     /// The question is never asked while the editor's copy runs (`isReplacing`): the copy may store the text, and an
     /// answer given meanwhile could not be carried out. The file is held with no question, and decided again as on
@@ -368,6 +369,9 @@ public final class ShellNavigationModel {
             guard !url.namesTheSameFile(as: held.url) else { return held.receipt }
             let newer = files.hold(url)
             heldFile = newer
+            if case .keepEditingOrDiscard(let status, _) = question {
+                question = .keepEditingOrDiscard(status, OpenedFileKind(of: url))
+            }
             files.letGo(held)
             return newer.receipt
         }
