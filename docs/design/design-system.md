@@ -512,6 +512,8 @@ Fixed words come in as a key or a string resource, and the component builds the 
   the measurement.
 - A class whose superclass takes `ButtonStyle` as a generic argument (`class X: Base<any ButtonStyle>`):
   `ButtonPressTests` reads it as a button style.
+- A code block under a bullet of "Pieces whose height no Mac test measures": `LedgerTests` reads its words as the
+  bullet's reason.
 - A number that the number family does not read: in `Platform`, a number on a line of its own inside a look call that
   is split over lines, and a constant that is used in a look call on another line; in the folder, a measure written in
   `Motion.swift` or `Typography.swift`, and a second statement on a `static let` line.

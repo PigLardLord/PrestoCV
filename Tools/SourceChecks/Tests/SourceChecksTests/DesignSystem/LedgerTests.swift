@@ -170,12 +170,13 @@ struct LedgerTests {
                 "words and no colon")
         #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  no Mac test measures its button yet.\n")) == [],
                 "the reason on the line under the colon")
-        for mark in ["-", "*", "+", "12."] {
+        for mark in ["-", "*", "+", "12.", "12)"] {
             #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  \(mark) `Other.swift`: measured.\n")) == [message],
                     "a colon and only an indented list under it, marked \(mark)")
         }
         for reason in ["*no* Mac test measures its button yet.", "no Mac test measures it - nor its button.",
-                       "44 points: no Mac test measures its button yet."] {
+                       "44 points: no Mac test measures its button yet.",
+                       "no Mac test measures its button (see step 2) yet."] {
             #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  \(reason)\n")) == [],
                     "an indented reason: \(reason)")
         }
@@ -211,8 +212,9 @@ extension Ledger {
     private static let ownHeight = try! NSRegularExpression(pattern: #"\bTapTarget\.minimumHeight\b"#)
     /// A bullet: the name in backticks at its start, and the rest of its line
     private static let namedBullet = try! NSRegularExpression(pattern: "^- `([^`]+)`(.*)$")
-    /// An indented line that opens an item of a list: a list mark (`-`, `*`, `+`, or a number and `.`), then a space
-    private static let listItem = try! NSRegularExpression(pattern: #"^ +(?:[-*+]|[0-9]+\.) "#)
+    /// An indented line that opens an item of a list: a list mark (`-`, `*`, `+`, or a number and `.` or `)`, as
+    /// Markdown reads it), then a space
+    private static let listItem = try! NSRegularExpression(pattern: #"^ +(?:[-*+]|[0-9]+[.)]) "#)
 
     /// Every file of the folder whose skeleton holds `TapTarget.minimumHeight` and declares a view (read by
     /// `LookStructure.viewTypes(in:)`) has each of its views named in the skeleton of one of `measuringTests`, or a
