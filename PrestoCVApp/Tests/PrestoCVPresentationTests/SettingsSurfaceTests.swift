@@ -130,7 +130,7 @@ struct SettingsSurfaceTests {
 
         await useEveryPublicMember(
             of: settings, licences: licences, diagnostics: DiagnosticsViewModel(reading: DiagnosticsFake(runs: [.run(1, at: 0)])),
-            tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([]))),
+            tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([])), clock: ContinuousClock(), limit: .seconds(15)),
             support: SupportViewModel.over(SupportFake([.failedImport]))
         )
 

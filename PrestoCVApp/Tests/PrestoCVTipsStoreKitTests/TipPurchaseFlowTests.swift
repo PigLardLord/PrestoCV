@@ -89,7 +89,9 @@ struct TipPurchaseFlowTests {
         let starts = Starts()
         let logger = KeptLogger()
         // The tip jar buys through the adapter's own watch and purchase, over a flow that calls no store
-        let model = TipJarViewModel(selling: StoreKitTips(logger: logger, flow: gatedFlow(gate, counting: starts)))
+        let model = TipJarViewModel(
+            selling: StoreKitTips(logger: logger, flow: gatedFlow(gate, counting: starts)), clock: ContinuousClock(), limit: .seconds(15)
+        )
         var anchor: ViewAnchor? = ViewAnchor(reading: tapped)
 
         guard let purchase = model.buy(.small, in: { anchor!.window }) else {
