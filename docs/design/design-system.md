@@ -794,8 +794,9 @@ To add an exception, see "How to add a role or a component".
    case that lands with its user (`ButtonEmphasis`, `Tone`, `Glyph.Size`, `ScreenInset`, `SideBySidePieces`,
    `SheetBarButton`, `ValueMenuForm`). A component has one form with a named case, not one initialiser or one
    modifier for each variant: `sheetTitleBar(_:button:words:actionIdentifier:action:)` takes `.cancel`, `.done` or
-   `.close`. Fixed words are a key or a string resource, never a `Text` that the caller builds. A component has no
-   default closure parameter (R17): use overloads, as `ActionButton` and `ActionRow` do.
+   `.close`. Fixed words are a key or a string resource, never a `Text` that the caller builds. Two parameters are a
+   `Text` on purpose: the title of `sheetTitleBar` and the level of `PageRow`. A component has no default closure
+   parameter (R17): use overloads, as `ActionButton` and `ActionRow` do.
 4. Words and identifiers stay with the caller (R13). The string check reads every literal of a screen as a key,
    whatever component takes it. An identifier handed to a component stands under an argument label that
    `nonTextArguments` of `Tools/SourceChecks/Tests/SourceChecksTests/Localization/StringChecks.swift` lists, such as
