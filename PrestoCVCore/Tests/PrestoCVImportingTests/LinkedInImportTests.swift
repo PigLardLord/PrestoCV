@@ -285,7 +285,7 @@ struct LinkedInImportTests {
 
     @Test("A file the import does not read is ignored, whatever it holds")
     func undocumentedFile() throws {
-        let files = ["Profile.csv": "First Name\nLucia\n", "Skills.csv": "Name\nNever read\n", "Address.csv": "Street\nNever\n"]
+        let files = ["Profile.csv": "First Name\nLucia\n", "Volunteering.csv": "Name\nNever read\n", "Address.csv": "Street\nNever\n"]
         let result = try Self.read(files)
 
         #expect(!result.document.text.contains("Never"))

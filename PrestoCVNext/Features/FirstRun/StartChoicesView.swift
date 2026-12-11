@@ -1,9 +1,10 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The ways to start a CV, as the view model's entries give them, in their order. The
-/// examples are one way here, which opens them in a sheet. The first run shows the ways below its welcome, "+" in the
-/// sidebar in a sheet of its own.
+/// The ways to start a CV, as the view model's entries give them, in their order: the import, the only main one, then
+/// the scan where the camera scans, the examples and blank. The examples are one way here, which opens them in a sheet;
+/// the scan opens the import with its camera. The first run shows the ways below its welcome, "+" in the sidebar in a
+/// sheet of its own.
 struct StartChoicesView: View {
     let firstRun: FirstRunViewModel
     /// Opens what the person chose, once the examples sheet has closed.
@@ -22,6 +23,10 @@ struct StartChoicesView: View {
                 case .importCV:
                     PrimaryButton("start.import") { choose(.importCV) }
                         .accessibilityIdentifier("start.import")
+                case .scan:
+                    ChoiceButton(title: "start.scan", symbol: "doc.viewfinder", isDense: isDense) { choose(.scan) }
+                        .accessibilityHint(Text("start.scan.hint"))
+                        .accessibilityIdentifier("start.scan")
                 case .examples(let examples):
                     ChoiceButton(title: "start.examples", symbol: "doc.text.image", isDense: isDense) { showingExamples = true }
                         .accessibilityIdentifier("start.examples")
@@ -66,8 +71,8 @@ extension StartChoicesView {
     }
 }
 
-/// A way to start that is not the main one: bordered, at least as tall as the smallest tap target, with its symbol
-/// unless the choices are dense.
+/// A way to start that is not the main one: the standard look of `ActionButton`, Apple's large bordered button, as wide
+/// as its column, with its symbol unless the choices are dense.
 private struct ChoiceButton: View {
     let title: LocalizedStringResource
     /// The name of a system symbol
@@ -76,7 +81,7 @@ private struct ChoiceButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        ActionButton(emphasis: .standard, action: action) {
             HStack(spacing: Spacing.small) {
                 if !isDense {
                     Image(systemName: symbol)
@@ -84,10 +89,7 @@ private struct ChoiceButton: View {
                 }
                 WholeWordsText(title)
             }
-            .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight)
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-        .controlSize(.large)
     }
 }

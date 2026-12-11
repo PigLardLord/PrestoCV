@@ -1,35 +1,43 @@
 import Observation
 
 /// The review of an import, shown over the editor: the values to check and the text not imported. It ends when the
-/// person dismisses it or when the editor stored the CV, and a review with nothing in it is never shown. Its sheet may
-/// stay open after it ended.
+/// person dismisses it or when the editor stored the CV. A review with nothing in it is never shown, except a scan's,
+/// whose every field needs a check (#682). Its sheet may stay open after it ended.
 @MainActor
 @Observable
 public final class ImportReviewViewModel {
 
     public let entries: [ReviewEntry]
     public let notImported: String
+    /// Whether the CV was read from a scan: a word may be misread or missing, so every field needs a check.
+    public let isScanned: Bool
 
     public var hasEntries: Bool { !entries.isEmpty }
     public var hasNotImported: Bool { !notImported.isEmpty }
-    public var isShown: Bool { !ended && (hasEntries || hasNotImported) }
+    public var isShown: Bool { !ended && (hasEntries || hasNotImported || isScanned) }
+    /// Whether the sheet has anything to show: values to check, or a text to copy. A scan's review may have neither,
+    /// and then the notice alone says what to do.
+    public var offersSheet: Bool { hasEntries || hasNotImported }
 
     private var ended = false
 
     public init(review: ImportReview) {
         entries = review.entries
         notImported = review.notImported
+        isScanned = review.isScanned
     }
 
     /// What the notice says, by what the review holds, while it is shown: nil once it ended, and for a review that holds
-    /// nothing (R13: the view words it).
+    /// nothing and is no scan's (R13: the view words it). A scan's says to check every field, whatever was flagged.
     public var noticeKind: ReviewNoticeKind? {
         guard isShown else { return nil }
-        return switch (hasEntries, hasNotImported) {
-        case (true, true): .checkAndCopy
-        case (true, false): .checkOnly
-        case (false, true): .copyOnly
-        case (false, false): nil
+        return switch (isScanned, hasEntries, hasNotImported) {
+        case (true, _, true): .scanCheckAndCopy
+        case (true, _, false): .scanCheckOnly
+        case (false, true, true): .checkAndCopy
+        case (false, true, false): .checkOnly
+        case (false, false, true): .copyOnly
+        case (false, false, false): nil
         }
     }
 
@@ -43,9 +51,10 @@ public final class ImportReviewViewModel {
     /// Whether the text not imported was copied since the sheet opened, so that the button says so.
     public var didCopy: Bool { copyCount > 0 }
 
-    /// Opens the sheet with the whole review, while the review is shown, with nothing copied yet.
+    /// Opens the sheet with the whole review, while the review is shown and has something to show, with nothing copied
+    /// yet.
     public func openSheet() {
-        guard isShown else { return }
+        guard isShown, offersSheet else { return }
         copyCount = 0
         isSheetShown = true
     }
@@ -71,6 +80,10 @@ public enum ReviewNoticeKind: Hashable, Sendable {
     case checkOnly
     /// A text the import could not place only.
     case copyOnly
+    /// A scan, whose every field needs a check, with no text the import could not place.
+    case scanCheckOnly
+    /// A scan, whose every field needs a check, and a text the import could not place.
+    case scanCheckAndCopy
 }
 
 extension ImportReviewViewModel: Identifiable {}

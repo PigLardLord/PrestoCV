@@ -52,7 +52,7 @@ struct TraceOnFailureTests {
             wrapImport: { $0 },
             autosavePause: .seconds(1),
             backgroundTime: NoBackgroundTime(),
-            mail: NoMail(),
+            mail: NoMail(), scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
             sharesWithStandIn: false,
             legacyStore: EmptyLegacyStore(),

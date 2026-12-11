@@ -200,6 +200,7 @@ enum CertificationReader {
         certification.issuer = issuer.quote()
         certification.year = certification.year ?? line.year
         findings.cv.certifications[index] = certification
+        if let lead = CertificationIssuerLead.lead(of: first) { findings.leaveOut(lead, .categoryLabel) }
         for part in line.parts.dropFirst() { findings.unplace(part, in: section) }
         return true
     }

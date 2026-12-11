@@ -27,20 +27,27 @@ struct BundledDesignsPreviewTests {
                                         inspector: PDFKitInspector(), fixture: ContractFixture.document,
                                         headings: headings)
         let packages = try await BundleDesignSource().bundledPackages()
-        #expect(packages.count == 3)
+        #expect(packages.count == 4)
         for package in packages {
             do { try await gate.verify(try DesignPackageValidator().validate(package.data)) } catch { Issue.record("\(package.name): \(error)") }
         }
     }
 
     /// UPDATE_PREVIEWS=1 prints the English sample with each design, in its default palette and fonts, and stores the first page as the package's preview,
-    /// over the file in the checkout. The package's hash changes: pin the new one in `BundledDesignsRenderingTests`.
-    @Test("UPDATE_PREVIEWS=1 stores the first page of each design as its preview",
-          .enabled(if: ProcessInfo.processInfo.environment["UPDATE_PREVIEWS"] == "1", "runs only with UPDATE_PREVIEWS=1"))
+    /// over the file in the checkout; UPDATE_PREVIEWS=compact,minimal does it for the designs named only, so a new
+    /// design leaves the shipped packages as they are. The package's hash changes: pin the new one in
+    /// `BundledDesignsRenderingTests`.
+    @Test("UPDATE_PREVIEWS=1 stores the first page of each design as its preview; UPDATE_PREVIEWS=<ids>, of those named",
+          .enabled(if: !(ProcessInfo.processInfo.environment["UPDATE_PREVIEWS"] ?? "").isEmpty,
+                   "runs only with UPDATE_PREVIEWS set"))
     func previews() async throws {
         let renderer = MacPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules())
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
-        for package in try await BundleDesignSource().bundledPackages() {
+        let named = ProcessInfo.processInfo.environment["UPDATE_PREVIEWS"] ?? ""
+        let packages = try await BundleDesignSource().bundledPackages()
+            .filter { named == "1" || named.split(separator: ",").contains(Substring($0.name)) }
+        #expect(!packages.isEmpty, "UPDATE_PREVIEWS=\(named) names no bundled design")
+        for package in packages {
             let design = try DesignPackageValidator().validate(package.data)
             let html = DocumentHTMLBuilder().build(Self.sample, stylesheet: design.stylesheet,
                                                        palette: design.manifest.defaultPalette.palette, fonts: design.manifest.defaultFonts, headings: headings)

@@ -15,8 +15,8 @@ final class EditorMarginsUITests: RuntimeIssueFailingTestCase {
         continueAfterFailure = false
     }
 
-    /// The first card, the CV's name and save status, starts right of the list and is centred in the space the list
-    /// leaves; on a narrow screen it keeps a gap from both edges of the window.
+    /// The first card, the save status, starts right of the list and is centred in the space the list leaves; on a
+    /// narrow screen it keeps a gap from both edges of the window.
     @MainActor
     func testTheCardsStayClearOfTheEdges() throws {
         let app = try launch()
@@ -24,7 +24,7 @@ final class EditorMarginsUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)")
         row.tap()
-        let card = app.cells.containing(NSPredicate(format: "identifier == %@", "shell.detail.title")).firstMatch
+        let card = app.cells.containing(NSPredicate(format: "identifier == %@", "editor.status")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 30), "The form of \(title) opens")
 
         let window = app.windows.firstMatch.frame

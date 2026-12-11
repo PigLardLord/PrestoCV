@@ -10,6 +10,9 @@ func useEveryPublicMember(of editor: EditorViewModel) async {
     let content: EditorContent = editor.content
     editor.content = content
     let _: OpeningStatus = editor.opening
+    for action in editor.opening.actions as [OpeningAction] {
+        let _: ActionEmphasis = action.emphasis
+    }
     let _: SaveStatus = editor.saveStatus
     let _: EditorAnnouncement? = editor.announcement
     let _: Bool = editor.isSavedOnThisDevice
@@ -178,7 +181,12 @@ struct PublicSurfaceTests {
     @Test("statuses are codes: none carries a text")
     func statusesCarryNoText() {
         let opening: [OpeningStatus] = [.opening, .open, .missing, .failed]
-        let values: [Any] = everySaveStatus() + everyExportStatus() + opening + FieldInput.allCases
+        let openingActions: [OpeningAction] = [.retry, .close]
+        let emphases: [ActionEmphasis] = [.preferred, .standard, .destructive]
+        for value in openingActions { switch value { case .retry, .close: break } }
+        for value in emphases { switch value { case .preferred, .standard, .destructive: break } }
+        let values: [Any] = everySaveStatus() + everyExportStatus() + opening + openingActions + emphases
+            + FieldInput.allCases
 
         #expect(values.flatMap { strings(in: $0) }.isEmpty)
         #expect(Set(everySaveStatus()).count == everySaveStatus().count)

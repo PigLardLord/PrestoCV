@@ -11,6 +11,10 @@ public struct ImportResult: Hashable, Sendable {
     /// The fields whose values the final gate refused, their text kept as text not imported. Always empty, unless a
     /// rule has a defect: the contract table requires it empty.
     public internal(set) var ungrounded: [String] = []
+    /// Whether the text was read from a scan, recognised on the pictures of its pages (#167): a word may be misread or
+    /// missing, so every value needs a check, not only those of `reviewList` (#682). False for a PDF's own text and for
+    /// a pasted text.
+    public package(set) var isScanned = false
 
     package init(document: SourceDocument, cv: ImportedCV, language: CVLanguage?, unplaced: [UnplacedText], leftOut: [LeftOutText]) {
         self.document = document

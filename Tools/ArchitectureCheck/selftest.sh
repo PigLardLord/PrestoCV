@@ -573,6 +573,11 @@ setup; src 'let x = 1'
 rules_edit extend targets.0.allowedImports '["Glibc","Darwin","Android"]'
 printf '| Target | Layer | Platforms | May import |\n|---|---|---|---|\n| `Pure` | adapter | all | Foundation, Glibc, Darwin, Android |\n| `Other` | x | all | Foundation |\n' > "$ROOT/modules.md"
 expect "modules.md: Android is a module name, as Glibc and Darwin are" 0 "" --modules "$ROOT/modules.md"
+# Vision is a module name too, written bare as PDFKit and NaturalLanguage are (#167)
+setup; src 'let x = 1'
+rules_edit extend targets.0.allowedImports '["PDFKit","NaturalLanguage","Vision"]'
+printf '| Target | Layer | Platforms | May import |\n|---|---|---|---|\n| `Pure` | adapter | all | Foundation, PDFKit, NaturalLanguage, Vision |\n| `Other` | x | all | Foundation |\n' > "$ROOT/modules.md"
+expect "modules.md: Vision is a module name, as PDFKit and NaturalLanguage are" 0 "" --modules "$ROOT/modules.md"
 # A framework named as a plain word in modules.md counts as allowed, MessageUI too (#621: the mail composer in Platform/).
 setup; src 'let x = 1'
 rules_edit extend targets.0.allowedImports '["SwiftUI","MessageUI"]'

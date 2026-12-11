@@ -5,6 +5,7 @@ enum LinkedInColumns {
     /// What a column fills. The page names each field by its raw value.
     enum Field: String, CaseIterable {
         case firstName, lastName, headline, summary, employer, role, school, degree, location, details, start, end
+        case name, proficiency, issuer, link, licenseNumber
     }
 
     struct File {
@@ -28,8 +29,19 @@ enum LinkedInColumns {
         "School Name": .school, "Degree Name": .degree, "Notes": .details, "Start Date": .start, "End Date": .end,
     ], required: [.school])
 
+    static let skills = File(name: "Skills.csv", columns: ["Name": .name], required: [.name])
+
+    static let languages = File(name: "Languages.csv", columns: [
+        "Name": .name, "Proficiency": .proficiency,
+    ], required: [.name])
+
+    /// Its License Number fills no field of the draft: the cell is text not imported, for the person to copy.
+    static let certifications = File(name: "Certifications.csv", columns: [
+        "Name": .name, "Authority": .issuer, "Started On": .start, "Url": .link, "License Number": .licenseNumber,
+    ], required: [.name])
+
     /// Every file the import reads, in the order of the canonical text.
-    static let files = [profile, positions, education]
+    static let files = [profile, positions, education, skills, languages, certifications]
 
     /// The field of each column of a header row; none for a column the file does not name, or one a column before it
     /// names already.

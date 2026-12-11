@@ -54,7 +54,7 @@ struct ImportFileLifetimeTests {
         let model = world.model()
 
         model.importFile(at: file)
-        await waitUntil("the problem") { model.status == .failed(ImportProblem(.fileNotRead)) }
+        await waitUntil("the problem") { model.status == .failed(ImportProblem(.fileNotRead, from: .file)) }
         await model.files.settled()
 
         #expect(world.files.released(file) == 1)

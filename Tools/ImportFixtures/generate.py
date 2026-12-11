@@ -321,15 +321,24 @@ class Layout:
         return {"pages": [{"width": 595, "height": 842, "words": self.words(i)} for i in range(len(self.pages))]}
 
 
-def wrap(text, width, size, bold=False):
+def wrap(text, width, size, bold=False, break_words=False):
+    """The lines of `text` within `width`. A word wider than the width stays whole on its line, unless `break_words`: then
+    it breaks after its last hyphen that fits, as a browser breaks a long web address in a narrow column."""
     lines, line = [], ""
     for word in text.split():
         candidate = (line + " " + word).strip()
-        if text_width(candidate, size, bold) <= width or not line:
+        if text_width(candidate, size, bold) <= width:
             line = candidate
-        else:
+            continue
+        if line:
             lines.append(line)
-            line = word
+        while break_words and text_width(word, size, bold) > width:
+            fits = [i for i, c in enumerate(word) if c == "-" and text_width(word[:i + 1], size, bold) <= width]
+            if not fits:
+                break
+            lines.append(word[:fits[-1] + 1])
+            word = word[fits[-1] + 1:]
+        line = word
     lines.append(line)
     return lines
 
@@ -358,7 +367,8 @@ def linkedin(p):
     def side(text, size=10, bold=False, gap=0):
         nonlocal y
         y += gap
-        for line in wrap(text, 150, size, bold):
+        # LinkedIn's sidebar keeps its text in its column: a long address breaks there, it never runs into the profile
+        for line in wrap(text, 150, size, bold, break_words=True):
             layout.run(side_x, y, line, size, bold, page=0)
             y += size * 1.35
 
@@ -790,6 +800,15 @@ def main():
                 language = json.load(handle)["language"]
             index.append({"id": f"traps/{stem}", "language": language, "form": "trap", "kind": "text",
                           "expected": f"traps/{stem}.expected.json", "source": f"traps/{name}"})
+    # Hand-written fixtures of two columns pasted side by side, a line holding a piece of each (#660)
+    columns = os.path.join(OUT, "twocolumn")
+    for name in sorted(os.listdir(columns)):
+        if name.endswith(".txt"):
+            stem = name[:-len(".txt")]
+            with open(os.path.join(columns, f"{stem}.expected.json"), encoding="utf-8") as handle:
+                language = json.load(handle)["language"]
+            index.append({"id": f"twocolumn/{stem}", "language": language, "form": "twocolumn", "kind": "text",
+                          "expected": f"twocolumn/{stem}.expected.json", "source": f"twocolumn/{name}"})
     scan = Layout()
     os.makedirs(os.path.join(OUT, "scan"), exist_ok=True)
     write_pdf(os.path.join(OUT, "scan", "scan.pdf"), scan, scan=True)

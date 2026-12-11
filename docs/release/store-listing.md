@@ -1,12 +1,12 @@
 # App Store listing
 
-The texts of PrestoCV's App Store product page for version 1.1, one section per App Store localization, and the notes for App Review. They are entered by hand in App Store Connect, so this file is the versioned copy: a change to the listing changes this file first.
+The texts of PrestoCV's App Store product page for version 1.1.1, one section per App Store localization, and the notes for App Review. They are entered by hand in App Store Connect, so this file is the versioned copy: a change to the listing changes this file first.
 
-- **Where they go.** In App Store Connect, the name and the subtitle are under App Information. The keywords, the promotional text, the description and the screenshots are under the version (1.1), for each localization. The notes for App Review are under App Review Information, at the bottom of the version page.
+- **Where they go.** In App Store Connect, the name and the subtitle are under App Information. The keywords, the promotional text, the description and the screenshots are under the version (1.1.1), for each localization. The notes for App Review are under App Review Information, at the bottom of the version page.
 - **Limits.** Name and subtitle: 30 characters. Keywords: 100 bytes of UTF-8, each keyword longer than two characters, separated by commas without spaces. Promotional text: 170 characters. Description, What's New and review notes: 4,000 characters. App Review Guideline 2.3.7 rules out prices and "free" claims in the name, the subtitle and the screenshots, and competitors' names in the keywords; guideline 2.3.1 asks for review notes that say specifically how to reach every feature.
-- **What's New.** Version 1.1 is an update, so it has the field. Its text has three parts: what is new, what stays (the CVs of the earlier version are found again) and what to check after the update (the report of the import). A line says that the AI draft of version 1.0 is gone and that a better way to start is planned; the checker lets What's New, and no other field, name the AI draft.
+- **What's New.** Version 1.1.1 is an update, so it has the field. Its text is a short lead line and five lines of what a person finds new, in this order: a CV scanned with the camera or chosen as a scanned PDF is read on the device, the Compact design, the optional file of Contact support (it holds nothing of the CVs), clearer buttons in the rare notices, and pasted CVs that read better. It names no price, no "free" and no AI draft. The checker still lets What's New, and no other field, name the AI draft of version 1.0.
 - **Counts.** The source checks (`Tools/SourceChecks`, `StoreListing`, run by `swift test --package-path Tools/SourceChecks`) count every text of this file, check it against those limits, and check that the table under [Character counts](#character-counts) is current. After changing a text, run `swift run --package-path Tools/SourceChecks store-listing-counts --write` from the repository root: it rewrites the table, and `swift test` then checks the texts.
-- **What each claim rests on.** Every feature named here is in the app as it ships (the new app, `PrestoCVNext/`), and the checker fails on a word of a feature that 1.1 lacks: the AI draft, Apple Intelligence, the on-device model, the LinkedIn import, scans and the Mac. The words, with the reason of each, are in `Tools/Release/store-listing-retired-words.json`; a locale still written for 1.0 would be on its list of pending locales until its texts were rewritten (the list is empty: every locale has its 1.1 texts), and the checks refuse a list with a locale that the target branch's list lacks (read with `git show origin/<target>:…`, from the ref in `PRESTOCV_TARGET_REF`), so the list only shrinks. The pull request that changes this file lists the file of each claim.
+- **What each claim rests on.** Every feature named here is in the app as it ships (the new app, `PrestoCVNext/`), and the checker fails on a word of a feature that 1.1.1 lacks: the AI draft, Apple Intelligence, the on-device model, the LinkedIn import and the Mac. The camera scan and the scanned PDF are in 1.1.1, so their words are allowed. The words, with the reason of each, are in `Tools/Release/store-listing-retired-words.json`; a locale still written for 1.0 would be on its list of pending locales until its texts were rewritten (the list is empty: every locale has its 1.1.1 texts), and the checks refuse a list with a locale that the target branch's list lacks (read with `git show origin/<target>:…`, from the ref in `PRESTOCV_TARGET_REF`), so the list only shrinks. The pull request that changes this file lists the file of each claim.
 - **The copy is written for each market, not translated.** The register follows the app's own texts: "Sie" in German, "vous" in French, "tu" in Italian and Spanish, "você" in Brazilian Portuguese, and the third person without "você" in European Portuguese, as Portuguese marketing copy does. The French texts put a no-break space (U+00A0) before a colon and inside « », as French typography does: keep it when copying them.
 
 ## Settings for every localization
@@ -70,17 +70,17 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 <!-- counts:start -->
 | Locale | Name (30) | Subtitle (30) | Keywords (100 bytes) | Promotional text (170) | Description (4000) | Captions (longest title / line) | What's New (4000) |
 |---|---|---|---|---|---|---|---|
-| en-US | 27 | 29 | 98 | 137 | 1652 | 23 / 59 (6 captions) | 684 |
-| en-GB | 27 | 29 | 98 | 137 | 1643 | 23 / 60 (6 captions) | 685 |
-| de-DE | 30 | 30 | 96 | 162 | 1971 | 26 / 67 (6 captions) | 843 |
-| it | 24 | 29 | 99 | 146 | 1778 | 20 / 67 (6 captions) | 743 |
-| es-ES | 28 | 26 | 93 | 152 | 1781 | 20 / 57 (6 captions) | 757 |
-| es-MX | 28 | 26 | 97 | 157 | 1772 | 20 / 59 (6 captions) | 762 |
-| fr-FR | 25 | 28 | 91 | 159 | 2009 | 27 / 69 (6 captions) | 835 |
-| pt-PT | 30 | 29 | 94 | 157 | 1785 | 22 / 59 (6 captions) | 792 |
-| pt-BR | 28 | 29 | 95 | 153 | 1713 | 21 / 58 (6 captions) | 727 |
+| en-US | 27 | 29 | 98 | 137 | 1778 | 23 / 59 (6 captions) | 516 |
+| en-GB | 27 | 29 | 98 | 137 | 1769 | 23 / 60 (6 captions) | 535 |
+| de-DE | 30 | 30 | 96 | 162 | 2170 | 26 / 67 (6 captions) | 688 |
+| it | 24 | 29 | 99 | 146 | 1926 | 20 / 67 (6 captions) | 592 |
+| es-ES | 28 | 26 | 93 | 152 | 1907 | 20 / 57 (6 captions) | 578 |
+| es-MX | 28 | 26 | 97 | 157 | 1898 | 20 / 59 (6 captions) | 571 |
+| fr-FR | 25 | 28 | 91 | 159 | 2155 | 27 / 69 (6 captions) | 604 |
+| pt-PT | 30 | 29 | 94 | 157 | 1931 | 22 / 59 (6 captions) | 588 |
+| pt-BR | 28 | 29 | 95 | 153 | 1852 | 21 / 58 (6 captions) | 564 |
 
-Notes for App Review: 3605 characters (4000).
+Notes for App Review: 3973 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -88,30 +88,36 @@ Notes for App Review: 3605 characters (4000).
 In English, once for every localization, under App Review Information → Notes. The button names are the app's English texts.
 
 ```text
-PrestoCV is a CV maker for iPhone and iPad. It has no account, no sign-in, no subscription and no ads, so no demo account is needed: every feature is available as soon as the app opens. Version 1.1 submits no in-app purchase.
+PrestoCV is a CV maker for iPhone and iPad. It has no account, sign-in, subscription or ads, so no demo account is needed: every feature works right away. Its only in-app purchase is an optional tip jar (see TIPS).
 
-START (any iPhone or iPad)
-1. On the first launch the app offers three ways to start: "Paste or import a CV", "Start from an example" (choose one in the list) and "Start with a blank CV". Later, the "New CV" button in "My CVs" opens the same choices.
-2. Edit any section. The editor saves by itself, and "Saved on this device" shows under the title. In "My CVs", each CV's row offers "Duplicate", "Rename" and "Delete". The examples leave the name and contact details blank: add a name and an email before exporting.
-3. Tap "Export" in the editor to open "Export CV". It shows a preview of the PDF and its page count. In "Template", "Fonts" and "Colours" choose a look; the preview updates. The line for the headings' language lets you change it.
-4. Tap "Send or save PDF" to open the share sheet; Save to Files, for example, saves the PDF.
-5. Saving: change a CV, close the app from the app switcher and open it again: the change is there.
+START
+1. The first launch offers the ways to start: "Paste or import a CV", "Scan a CV" (on a device with a camera), "Start from an example" (pick one) and "Start with a blank CV". Later, "New CV" in "My CVs" opens the same choices.
+2. Edit any section; the editor saves by itself ("Saved on this device" under the title). In "My CVs", each row offers "Duplicate", "Rename" and "Delete". Examples have no name or contact details: add a name and an email before exporting.
+3. "Export" in the editor opens "Export CV": a preview of the PDF and its page count. Choose a look in "Template", "Fonts" and "Colours"; the preview updates. The headings' language can be changed too.
+4. "Send or save PDF" opens the share sheet; Save to Files saves the PDF.
+5. Change a CV, close the app from the app switcher, reopen it: the change is there.
 
 IMPORT
-- "Paste or import a CV" opens "Import a CV". Paste with the system's paste button after copying the text of a CV, or tap "Choose a PDF" and pick a PDF that contains text from Files (a photo of a page has no text to read). To get such a PDF, export one from the app and save it to Files.
-- Open in: in Files, open a PDF with PrestoCV. The import starts; if the open CV has changes that cannot be saved, the app first asks "Import the PDF?".
+- "Paste or import a CV" opens "Import a CV": paste a CV's text with the system's paste button, or tap "Choose a PDF" and pick one from Files (an exported CV works).
+- Open in: open a PDF from Files in PrestoCV and the import starts; if the open CV has changes it cannot save, the app first asks "Import the PDF?".
 - After an import, "Check the import" lists the values to check and, under "Not imported", the text that fits no field.
 - The CV is read on the device; nothing is uploaded.
 
+NEW IN 1.1.1
+- Camera scan (on a device with a camera): tap "Scan a CV" in "New CV" or "Import a CV"; the app asks for the camera at the first scan. The saved pages are read on the device and never leave it; the CV opens with a notice to check every field.
+- Scanned PDF: "Choose a PDF" also reads a PDF with no text in it, a scan, on the device.
+- Compact design: in "Export CV", tap "Change" and, under "Template", choose "Compact". The CV takes fewer pages.
+
 AFTER AN UPDATE FROM 1.0.x
-- At the first launch of 1.1 the app finds the CVs of the earlier version and opens them in the new editor. If a CV lost a field in the move, the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it; the old copies stay on the device until "Confirm".
-- A fresh install has no CVs of the earlier version, so this sheet cannot appear there. A reviewer cannot trigger it; every other feature above works on a fresh install.
+- The first launch after an update from 1.0.x finds the earlier CVs and opens them in the editor. If a CV lost a field, the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it; the old copies stay until "Confirm".
+- A fresh install has no 1.0.x CVs, so this sheet cannot appear there; every other feature works on a fresh install.
 
 TIPS
-- Version 1.1 submits no in-app purchase, so Settings should not show "Support PrestoCV": the app shows that row only when the App Store offers tips to buy. If it shows, it opens a tip jar of three optional one-time tips that unlock nothing; the app works the same with or without one.
+- In "My CVs" (the first screen), tap the gear button "Settings" at the top left, then "Support PrestoCV". The screen shows "Contacting the App Store…" and then "Small tip", "Medium tip" and "Large tip" with their prices; tapping one opens the App Store sheet to confirm. They are consumable In-App Purchases submitted with this version, available in every territory, with no restriction by storefront, device or account. A tip unlocks nothing, and the app works the same with or without one.
+- If the App Store cannot be reached, that screen says so and offers "Try again".
 
 NETWORK AND DATA
-- The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, which the app asks when Settings opens whether it offers tips. The PDF is rendered on the device.
+- The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, for the tips. The PDF is rendered on the device.
 - CVs are stored only in the app's container on the device. The app sends nothing to the developer or to anyone else; a PDF leaves the device only when the user shares it from the share sheet.
 - Settings > "Contact support" shows a small technical file kept on the device (versions, device type, recent event codes; no CV text or names). "Write with the file attached" opens the mail composer with it, removable; "Write without the file" attaches nothing. The file leaves the device only if the user sends it.
 - The privacy label "Data Not Collected" is therefore accurate: the app collects no data and does not track. A support email is optional, and the user sends it each time. Its privacy manifest declares no collected data types and no tracking domains.
@@ -119,7 +125,7 @@ NETWORK AND DATA
 
 ## In-app purchases: the tips
 
-Settings → Support PrestoCV offers three tips, and shows that row only while the App Store offers them: the row is absent in a build whose store has no tips to sell (TestFlight, and any version until the Paid Applications Agreement is active), and appears by itself, with no new build, once the tips are approved. The tips ship in the first version submitted after the agreement is active, each with its product. A tip is a one-time thank you: it unlocks nothing, and the app works the same with or without one. In App Store Connect they are under Monetization → In-App Purchases; each one is submitted with the first version that offers it. The rule that holds the app's side: the tip products are submitted only with the version that ships them, so the notes of a version that ships none say so. The product identifiers are the app's (`PrestoCVApp/Sources/PrestoCVTipsStoreKit/StoreKitTips+Offers.swift`) and those of the StoreKit test file (`TestPlans/StoreKit/Tips.storekit`).
+Settings → Support PrestoCV offers three tips from version 1.1, and the notes for App Review name the tip jar and say how to reach it. The row is always in Settings, with no question to the store: the tip jar it opens shows the three tips with their prices, or says why there are none (the store is loading, cannot be reached, offers none now, or this device may not pay). In a build whose store has no tips to sell (a TestFlight build without tips) the tip jar says that no tips are available, and the tips appear by themselves, with no new build, once they are approved. A tip is a one-time thank you: it unlocks nothing, and the app works the same with or without one. In App Store Connect they are under Monetization → In-App Purchases; each one is submitted with the first version that offers it. The product identifiers are the app's (`PrestoCVApp/Sources/PrestoCVTipsStoreKit/StoreKitTips+Offers.swift`) and those of the StoreKit test file (`TestPlans/StoreKit/Tips.storekit`).
 
 | Tip | Product identifier | Reference name | Type | Price |
 |---|---|---|---|---|
@@ -151,7 +157,7 @@ The screenshot is the tip jar with its three tips and their prices. The note, in
 A tip is an optional, one-time thank you to the developer. It unlocks nothing: no feature, content or service of the app depends on it, and the app works the same with or without one. The tip jar is in Settings > Support PrestoCV.
 ```
 
-The notes for App Review above are those of version 1.1, which sells no tips: they say so and send the reviewer to no tip jar. The first version that ships the tips names the tip jar in them again and says how to reach it ("Settings > Support PrestoCV"). For the same reason the descriptions of 1.1 have no line on the tip jar; that version gives each description back its last line, which said where the tip jar is and that a tip unlocks nothing.
+The notes for App Review above are those of version 1.1: they name the tip jar and say how to reach it ("Settings > Support PrestoCV"), and each description ends with a line on the tip jar.
 
 ## English (U.S.), en-US
 
@@ -185,7 +191,7 @@ Write your CV, or import the one you have. Pick a template, export a polished PD
 PrestoCV helps you write a clear CV or resume on your iPhone or iPad and send it as a PDF. There's no account to create, no subscription and no ads. Your CVs are saved on your device, and the app doesn't track you.
 
 WAYS TO START
-• Paste or import a CV you already have: paste its text, or choose a PDF that contains text, from Files too. PrestoCV puts each part in its place and shows what to check. Your CV is read on your device.
+• Paste or import a CV you already have: paste its text, choose a PDF, with text or scanned, from Files too, or scan a printed copy with your camera. PrestoCV puts each part in its place and shows what to check. Your CV is read on your device.
 • Start from an example: sample CVs from different fields, with the name and contact details left blank for you to fill in.
 • Start with a blank CV.
 
@@ -202,6 +208,7 @@ EXPORT TO PDF
 
 FOR EVERYONE
 • Available in English, German, Spanish, French, Italian and Portuguese.
+• If you like PrestoCV, Settings has a tip jar: a one-time tip that unlocks nothing.
 
 PRIVACY
 No account, no ads, no tracking, no data collected. PrestoCV never sends your CVs anywhere on its own: a PDF leaves your device only when you share it.
@@ -221,13 +228,13 @@ Ready to send. | A polished PDF, with headings in your CV's language.
 ### What's New
 
 ```text
-PrestoCV 1.1 is a new app. It has a new editor that saves as you type, a new export with a preview and a choice of template, fonts and colors, and a new way to import a CV: paste its text, choose a PDF that contains text, or open a PDF from Files in PrestoCV, and each part goes in its place.
+PrestoCV 1.1.1 reads scanned CVs and adds a Compact design.
 
-Your CVs are still here. PrestoCV finds the ones from the earlier version and opens them in the new editor.
-
-After you update: if a CV lost a field on the way, PrestoCV shows "Imported with changes" at the next launch. It lists what was left out and what to check. Look it over once, then look at any CV it names.
-
-The AI draft of version 1.0 is gone. A better way to start a CV is planned.
+• Scan a printed CV with your camera, or choose a scanned PDF: both are now read on your device. Nothing leaves it.
+• Compact is a new design that fits a CV on fewer pages.
+• "Contact support" in Settings can now attach an optional file that helps find a problem. It holds nothing of your CVs.
+• The rare notices have clearer buttons: the safe choice is the one that stands out.
+• Pasted CVs read better: two columns side by side, and more section titles.
 ```
 
 ## English (U.K.), en-GB
@@ -262,7 +269,7 @@ Write your CV, or import the one you have. Pick a template, export a polished PD
 PrestoCV helps you write a clear CV on your iPhone or iPad and send it as a PDF. There's no account to create, no subscription and no ads. Your CVs are saved on your device, and the app doesn't track you.
 
 WAYS TO START
-• Paste or import a CV you already have: paste its text, or choose a PDF that contains text, from Files too. PrestoCV puts each part in its place and shows what to check. Your CV is read on your device.
+• Paste or import a CV you already have: paste its text, choose a PDF, with text or scanned, from Files too, or scan a printed copy with your camera. PrestoCV puts each part in its place and shows what to check. Your CV is read on your device.
 • Start from an example: sample CVs from different fields, with the name and contact details left blank for you to fill in.
 • Start with a blank CV.
 
@@ -279,6 +286,7 @@ EXPORT TO PDF
 
 FOR EVERYONE
 • Available in English, German, Spanish, French, Italian and Portuguese.
+• If you like PrestoCV, Settings has a tip jar: a one-time tip that unlocks nothing.
 
 PRIVACY
 No account, no ads, no tracking, no data collected. PrestoCV never sends your CVs anywhere on its own: a PDF leaves your device only when you share it.
@@ -298,13 +306,13 @@ Ready to send. | A polished PDF, with headings in your CV's language.
 ### What's New
 
 ```text
-PrestoCV 1.1 is a new app. It has a new editor that saves as you type, a new export with a preview and a choice of template, fonts and colours, and a new way to import a CV: paste its text, choose a PDF that contains text, or open a PDF from Files in PrestoCV, and each part goes in its place.
+PrestoCV 1.1.1 reads scanned CVs and adds a Compact design.
 
-Your CVs are still here. PrestoCV finds the ones from the earlier version and opens them in the new editor.
-
-After you update: if a CV lost a field on the way, PrestoCV shows "Imported with changes" at the next launch. It lists what was left out and what to check. Look it over once, then look at any CV it names.
-
-The AI draft of version 1.0 is gone. A better way to start a CV is planned.
+• Scan a printed CV with your camera, or choose one kept as a scanned PDF: both are now read on your device. Nothing leaves it.
+• Compact is a new design that puts a CV on fewer pages.
+• "Contact support" in Settings can now attach an optional file that helps to find a problem. It holds nothing of your CVs.
+• The rare notices have clearer buttons: the safe choice is the one that stands out.
+• Pasted CVs are read better: two columns side by side, and more section titles.
 ```
 
 ## German, de-DE
@@ -339,7 +347,7 @@ Schreiben Sie Ihren Lebenslauf oder importieren Sie den, den Sie schon haben. Vo
 Mit PrestoCV schreiben Sie Ihren Lebenslauf auf dem iPhone oder iPad und verschicken ihn als PDF. Sie brauchen kein Konto und kein Abo, und es gibt keine Werbung. Ihre Lebensläufe bleiben auf Ihrem Gerät – ganz ohne Tracking.
 
 SO FANGEN SIE AN
-• Einen vorhandenen Lebenslauf einfügen oder importieren: Fügen Sie seinen Text ein oder wählen Sie ein PDF, das Text enthält, auch aus der Dateien-App. PrestoCV bringt jeden Teil an seinen Platz und zeigt, was Sie prüfen sollten. Ihr Lebenslauf wird auf Ihrem Gerät gelesen.
+• Einen vorhandenen Lebenslauf einfügen oder importieren: Fügen Sie seinen Text ein, wählen Sie ein PDF mit Text oder ein eingescanntes PDF, auch aus der Dateien-App, oder scannen Sie einen Ausdruck mit der Kamera. PrestoCV bringt jeden Teil an seinen Platz und zeigt, was Sie prüfen sollten. Ihr Lebenslauf wird auf Ihrem Gerät gelesen.
 • Mit einem Beispiel beginnen: Beispiel-Lebensläufe aus verschiedenen Bereichen. Name und Kontaktdaten sind leer, damit Sie Ihre eigenen eintragen.
 • Mit einem leeren Lebenslauf beginnen.
 
@@ -356,6 +364,7 @@ ALS PDF EXPORTIEREN
 
 FÜR ALLE
 • Verfügbar auf Deutsch, Englisch, Spanisch, Französisch, Italienisch und Portugiesisch.
+• Wenn Ihnen PrestoCV gefällt: In den Einstellungen gibt es die Möglichkeit, ein einmaliges Trinkgeld zu geben, das nichts freischaltet.
 
 DATENSCHUTZ
 Kein Konto, keine Werbung, kein Tracking, keine Datenerhebung. PrestoCV sendet Ihre Lebensläufe nie von sich aus irgendwohin: Ein PDF verlässt Ihr Gerät nur, wenn Sie es teilen.
@@ -375,13 +384,13 @@ Bereit zum Versenden. | Ein sauberes PDF, mit Überschriften in der Sprache des 
 ### What's New
 
 ```text
-PrestoCV 1.1 ist eine neue App. Sie hat einen neuen Editor, der beim Tippen speichert, einen neuen Export mit Vorschau und Auswahl von Vorlage, Schriften und Farben und einen neuen Import: Fügen Sie den Text eines Lebenslaufs ein, wählen Sie ein PDF mit Text oder öffnen Sie ein PDF aus der Dateien-App in PrestoCV, und jeder Teil kommt an seinen Platz.
+PrestoCV 1.1.1 liest eingescannte Lebensläufe und bringt die Vorlage „Kompakt“.
 
-Ihre Lebensläufe sind noch da. PrestoCV findet die der früheren Version und öffnet sie im neuen Editor.
-
-Nach dem Update: Ist bei einem Lebenslauf unterwegs ein Feld verloren gegangen, zeigt PrestoCV beim nächsten Start „Mit Änderungen importiert“. Dort steht, was nicht übernommen wurde und was Sie prüfen sollten. Sehen Sie es einmal durch und prüfen Sie dann die genannten Lebensläufe.
-
-Der KI-Entwurf von Version 1.0 ist entfallen. Ein besserer Einstieg in den Lebenslauf ist geplant.
+• Scannen Sie einen gedruckten Lebenslauf mit der Kamera oder wählen Sie ein eingescanntes PDF: Beides wird jetzt auf Ihrem Gerät gelesen. Nichts verlässt es.
+• „Kompakt“ ist eine neue Vorlage, die einen Lebenslauf auf weniger Seiten unterbringt.
+• „Support kontaktieren“ in den Einstellungen kann jetzt eine optionale Datei anhängen, die bei der Fehlersuche hilft. Sie enthält nichts aus Ihren Lebensläufen.
+• In den seltenen Hinweisen sind die Schaltflächen klarer: Die sichere Wahl fällt am meisten auf.
+• Eingefügte Lebensläufe werden besser gelesen: zwei Spalten nebeneinander und mehr Abschnittstitel.
 ```
 
 ## Italian, it
@@ -416,7 +425,7 @@ Scrivi il tuo CV o importa quello che hai già. Scegli un modello, esporta un PD
 PrestoCV ti aiuta a scrivere il tuo curriculum su iPhone o iPad e a inviarlo in PDF. Non devi creare un account e non ci sono abbonamenti né pubblicità. I tuoi CV restano sul tuo dispositivo e l’app non ti traccia.
 
 COME INIZIARE
-• Incolla o importa un CV che hai già: incolla il testo oppure scegli un PDF che contiene testo, anche da File. PrestoCV mette ogni parte al suo posto e ti mostra cosa controllare. Il CV viene letto sul tuo dispositivo.
+• Incolla o importa un CV che hai già: incolla il testo, scegli un PDF con testo o scansionato, anche da File, oppure scansiona una copia stampata con la fotocamera. PrestoCV mette ogni parte al suo posto e ti mostra cosa controllare. Il CV viene letto sul tuo dispositivo.
 • Parti da un esempio: CV di esempio in ambiti diversi, con nome e contatti lasciati vuoti, da completare con i tuoi.
 • Parti da un CV vuoto.
 
@@ -433,6 +442,7 @@ ESPORTA IN PDF
 
 PER TUTTI
 • Disponibile in italiano, inglese, tedesco, spagnolo, francese e portoghese.
+• Se PrestoCV ti piace, nelle Impostazioni trovi una mancia una tantum che non sblocca nulla.
 
 PRIVACY
 Nessun account, nessuna pubblicità, nessun tracciamento, nessun dato raccolto. PrestoCV non invia mai di sua iniziativa i tuoi CV: un PDF lascia il dispositivo solo quando lo condividi tu.
@@ -452,13 +462,13 @@ Pronto da inviare. | Un PDF curato, con i titoli nella lingua del tuo CV.
 ### What's New
 
 ```text
-PrestoCV 1.1 è un’app nuova. Ha un nuovo editor che salva mentre scrivi, una nuova esportazione con anteprima e scelta di modello, caratteri e colori, e una nuova importazione: incolla il testo di un CV, scegli un PDF che contiene testo oppure apri un PDF da File in PrestoCV, e ogni parte va al suo posto.
+PrestoCV 1.1.1 legge i CV scansionati e aggiunge il modello Compatto.
 
-I tuoi CV sono ancora qui. PrestoCV trova quelli della versione precedente e li apre nel nuovo editor.
-
-Dopo l’aggiornamento: se un CV ha perso un campo nel passaggio, al prossimo avvio PrestoCV mostra «Importato con modifiche». Elenca cosa non è stato importato e cosa controllare. Dagli un’occhiata, poi controlla i CV che nomina.
-
-La bozza con l’IA della versione 1.0 non c’è più. È in programma un modo migliore per iniziare un CV.
+• Scansiona un CV stampato con la fotocamera o scegli un PDF scansionato: ora entrambi vengono letti sul tuo dispositivo. Niente ne esce.
+• Compatto è un nuovo modello che fa stare un CV in meno pagine.
+• «Contatta l’assistenza» in Impostazioni ora può allegare un file facoltativo che aiuta a trovare un problema. Non contiene nulla dei tuoi CV.
+• Negli avvisi più rari i pulsanti sono più chiari: la scelta sicura è quella che risalta.
+• I CV incollati si leggono meglio: due colonne affiancate e più titoli di sezione.
 ```
 
 ## Spanish (Spain), es-ES
@@ -493,7 +503,7 @@ Escribe tu CV o importa el que ya tienes. Elige una plantilla, exporta un PDF cu
 PrestoCV te ayuda a redactar un currículum claro en tu iPhone o iPad y a enviarlo en PDF. No hay que crear una cuenta, no hay suscripción y no hay anuncios. Tus CV se guardan en tu dispositivo y la app no te rastrea.
 
 CÓMO EMPEZAR
-• Pega o importa un CV que ya tengas: pega su texto o elige un PDF que contenga texto, también desde Archivos. PrestoCV coloca cada parte en su sitio y te muestra qué revisar. Tu CV se lee en tu dispositivo.
+• Pega o importa un CV que ya tengas: pega su texto, elige un PDF con texto o escaneado, también desde Archivos, o escanea una copia impresa con la cámara. PrestoCV coloca cada parte en su sitio y te muestra qué revisar. Tu CV se lee en tu dispositivo.
 • Empieza con un ejemplo: CV de ejemplo de distintos ámbitos, con el nombre y los datos de contacto en blanco para que pongas los tuyos.
 • Empieza con un CV en blanco.
 
@@ -510,6 +520,7 @@ EXPORTA A PDF
 
 PARA TODOS
 • Disponible en español, inglés, alemán, francés, italiano y portugués.
+• Si te gusta PrestoCV, en Ajustes hay una propina única que no desbloquea nada.
 
 PRIVACIDAD
 Sin cuenta, sin anuncios, sin rastreo, sin datos recopilados. PrestoCV nunca envía tus CV a ningún sitio por su cuenta: un PDF solo sale de tu dispositivo cuando lo compartes.
@@ -529,13 +540,13 @@ Listo para enviar. | Un PDF cuidado, con los títulos en el idioma de tu CV.
 ### What's New
 
 ```text
-PrestoCV 1.1 es una app nueva. Tiene un editor nuevo que guarda mientras escribes, una exportación nueva con vista previa y elección de plantilla, fuentes y colores, y una forma nueva de importar un CV: pega su texto, elige un PDF que contenga texto o abre un PDF desde Archivos en PrestoCV, y cada parte va a su sitio.
+PrestoCV 1.1.1 lee CV escaneados y añade la plantilla Compacta.
 
-Tus CV siguen aquí. PrestoCV encuentra los de la versión anterior y los abre en el nuevo editor.
-
-Tras actualizar: si un CV perdió algún campo por el camino, PrestoCV muestra «Importado con cambios» en el siguiente inicio. La pantalla enumera lo que se dejó fuera y qué revisar. Échale un vistazo una vez y luego revisa los CV que nombra.
-
-El borrador con IA de la versión 1.0 ya no está. Está prevista una forma mejor de empezar un CV.
+• Escanea un CV impreso con la cámara o elige un PDF escaneado: ahora los dos se leen en tu dispositivo. Nada sale de él.
+• Compacta es una plantilla nueva que ajusta un CV a menos páginas.
+• «Contactar con soporte» en Ajustes ahora puede adjuntar un archivo opcional que ayuda a encontrar un problema. No contiene nada de tus CV.
+• Los avisos poco frecuentes tienen botones más claros: la opción segura es la que destaca.
+• Los CV pegados se leen mejor: dos columnas una junto a la otra y más títulos de sección.
 ```
 
 ## Spanish (Mexico), es-MX
@@ -570,7 +581,7 @@ Escribe tu CV o importa el que ya tienes. Elige una plantilla, exporta un PDF bi
 PrestoCV te ayuda a redactar tu hoja de vida (CV) en tu iPhone o iPad y a enviarla en PDF. No hay que crear una cuenta, no hay suscripción y no hay anuncios. Tus CV se guardan en tu dispositivo y la app no te rastrea.
 
 CÓMO EMPEZAR
-• Pega o importa un CV que ya tengas: pega su texto o elige un PDF que contenga texto, también desde Archivos. PrestoCV coloca cada parte en su sitio y te muestra qué revisar. Tu CV se lee en tu dispositivo.
+• Pega o importa un CV que ya tengas: pega su texto, elige un PDF con texto o escaneado, también desde Archivos, o escanea una copia impresa con la cámara. PrestoCV coloca cada parte en su sitio y te muestra qué revisar. Tu CV se lee en tu dispositivo.
 • Empieza con un ejemplo: CV de ejemplo de distintos ámbitos, con el nombre y los datos de contacto en blanco para que pongas los tuyos.
 • Empieza con un CV en blanco.
 
@@ -587,6 +598,7 @@ EXPORTA A PDF
 
 PARA TODOS
 • Disponible en español, inglés, alemán, francés, italiano y portugués.
+• Si te gusta PrestoCV, en Ajustes hay una propina única que no desbloquea nada.
 
 PRIVACIDAD
 Sin cuenta, sin anuncios, sin rastreo, sin datos recopilados. PrestoCV nunca envía tus CV a ningún sitio por su cuenta: un PDF solo sale de tu dispositivo cuando lo compartes.
@@ -606,13 +618,13 @@ Listo para enviar. | Un PDF bien cuidado, con los títulos en el idioma de tu CV
 ### What's New
 
 ```text
-PrestoCV 1.1 es una app nueva. Tiene un editor nuevo que guarda mientras escribes, una exportación nueva con vista previa y elección de plantilla, fuentes y colores, y una forma nueva de importar un CV: pega su texto, elige un PDF que contenga texto o abre un PDF desde Archivos en PrestoCV, y cada parte va a su sitio.
+PrestoCV 1.1.1 lee CV escaneados y agrega la plantilla Compacta.
 
-Tus CV siguen aquí. PrestoCV encuentra los de la versión anterior y los abre en el nuevo editor.
-
-Después de actualizar: si un CV perdió algún campo en el camino, PrestoCV muestra «Importado con cambios» la próxima vez que abras la app. La pantalla enumera lo que se dejó fuera y qué revisar. Revísala una vez y luego revisa los CV que nombra.
-
-El borrador con IA de la versión 1.0 ya no está. Está prevista una forma mejor de empezar un CV.
+• Escanea tu CV impreso con la cámara o elige un PDF escaneado: ahora ambos se leen en tu dispositivo. Nada sale de él.
+• Compacta es una plantilla nueva que acomoda un CV en menos páginas.
+• «Contactar con soporte» en Ajustes ahora puede adjuntar un archivo opcional que ayuda a encontrar una falla. No contiene nada de tus CV.
+• Los avisos poco frecuentes tienen botones más claros: la opción segura es la que resalta.
+• Los CV que pegas se leen mejor: dos columnas lado a lado y más títulos de sección.
 ```
 
 ## French, fr-FR
@@ -647,7 +659,7 @@ curriculum,vitae,créer,faire,modèle,exemple,emploi,travail,candidature,pdf,sta
 PrestoCV vous aide à rédiger un CV clair sur votre iPhone ou iPad et à l’envoyer en PDF. Il n’y a pas de compte à créer, ni abonnement, ni publicité. Vos CV restent sur votre appareil et l’app ne vous suit pas.
 
 POUR COMMENCER
-• Collez ou importez un CV que vous avez déjà : collez son texte ou choisissez un PDF qui contient du texte, y compris depuis Fichiers. PrestoCV place chaque partie au bon endroit et vous montre ce qu’il faut vérifier. Votre CV est lu sur votre appareil.
+• Collez ou importez un CV que vous avez déjà : collez son texte, choisissez un PDF avec du texte ou scanné, y compris depuis Fichiers, ou numérisez une copie imprimée avec l’appareil photo. PrestoCV place chaque partie au bon endroit et vous montre ce qu’il faut vérifier. Votre CV est lu sur votre appareil.
 • Partez d’un exemple : des CV d’exemple dans différents domaines, avec le nom et les coordonnées laissés vides pour que vous mettiez les vôtres.
 • Partez d’un CV vierge.
 
@@ -664,6 +676,7 @@ EXPORTEZ EN PDF
 
 POUR TOUS
 • Disponible en français, anglais, allemand, espagnol, italien et portugais.
+• Si PrestoCV vous plaît, les Réglages proposent un pourboire unique qui ne débloque rien.
 
 CONFIDENTIALITÉ
 Pas de compte, pas de publicité, pas de suivi, aucune donnée collectée. PrestoCV n’envoie jamais vos CV de lui-même : un PDF ne quitte votre appareil que lorsque vous le partagez.
@@ -683,13 +696,13 @@ Prêt à envoyer. | Un PDF soigné, avec des titres dans la langue de votre CV.
 ### What's New
 
 ```text
-PrestoCV 1.1 est une nouvelle app. Elle a un nouvel éditeur qui enregistre pendant que vous tapez, une nouvelle exportation avec aperçu et choix du modèle, des polices et des couleurs, et une nouvelle façon d’importer un CV : collez son texte, choisissez un PDF qui contient du texte ou ouvrez un PDF depuis Fichiers dans PrestoCV, et chaque partie va à sa place.
+PrestoCV 1.1.1 lit les CV scannés et ajoute le modèle Compact.
 
-Vos CV sont toujours là. PrestoCV retrouve ceux de la version précédente et les ouvre dans le nouvel éditeur.
-
-Après la mise à jour : si un CV a perdu un champ en chemin, PrestoCV affiche « Importé avec des modifications » au prochain lancement. Il liste ce qui a été laissé de côté et ce qu’il faut vérifier. Parcourez-le une fois, puis vérifiez les CV qu’il cite.
-
-Le brouillon par IA de la version 1.0 n’existe plus. Une meilleure façon de commencer un CV est prévue.
+• Numérisez un CV imprimé avec l’appareil photo ou choisissez un PDF scanné : les deux sont désormais lus sur votre appareil. Rien ne le quitte.
+• Compact : un nouveau modèle qui tient un CV sur moins de pages.
+• « Contacter l’assistance » dans Réglages peut désormais joindre un fichier facultatif qui aide à trouver un problème. Il ne contient rien de vos CV.
+• Dans les rares avis, les boutons sont plus clairs : le choix sûr est celui qui ressort.
+• Les CV collés sont mieux lus : deux colonnes côte à côte et plus de titres de section.
 ```
 
 ## Portuguese (Portugal), pt-PT
@@ -724,7 +737,7 @@ Escreva o seu CV ou importe o que já tem. Escolha um modelo, exporte um PDF cui
 O PrestoCV ajuda a escrever um CV claro no iPhone ou no iPad e a enviá-lo em PDF. Não é preciso criar conta, não há subscrição nem anúncios. Os seus CV ficam guardados no dispositivo e a app não o rastreia.
 
 COMO COMEÇAR
-• Cole ou importe um CV que já tenha: cole o texto ou escolha um PDF que contenha texto, também a partir da app Ficheiros. O PrestoCV coloca cada parte no seu lugar e mostra o que deve verificar. O CV é lido no seu dispositivo.
+• Cole ou importe um CV que já tenha: cole o texto, escolha um PDF com texto ou digitalizado, também a partir da app Ficheiros, ou digitalize uma cópia impressa com a câmara. O PrestoCV coloca cada parte no seu lugar e mostra o que deve verificar. O CV é lido no seu dispositivo.
 • Comece por um exemplo: CV de exemplo de várias áreas, com o nome e os contactos em branco para preencher com os seus.
 • Comece com um CV em branco.
 
@@ -741,6 +754,7 @@ EXPORTE PARA PDF
 
 PARA TODOS
 • Disponível em português, inglês, alemão, espanhol, francês e italiano.
+• Se gostar do PrestoCV, nas definições da app há uma gorjeta única que não desbloqueia nada.
 
 PRIVACIDADE
 Sem conta, sem anúncios, sem rastreio, sem dados recolhidos. O PrestoCV nunca envia os seus CV por iniciativa própria: um PDF só sai do dispositivo quando o partilha.
@@ -760,13 +774,13 @@ Pronto a enviar. | Um PDF cuidado, com os títulos no idioma do seu CV.
 ### What's New
 
 ```text
-O PrestoCV 1.1 é uma app nova. Tem um editor novo que guarda enquanto escreve, uma exportação nova com pré-visualização e escolha de modelo, tipos de letra e cores, e uma forma nova de importar um CV: cole o texto, escolha um PDF que contenha texto ou abra um PDF a partir de Ficheiros no PrestoCV, e cada parte vai para o seu lugar.
+O PrestoCV 1.1.1 lê CV digitalizados e traz o modelo Compacto.
 
-Os seus CV continuam cá. O PrestoCV encontra os da versão anterior e abre-os no novo editor.
-
-Depois de atualizar: se um CV perdeu algum campo pelo caminho, no arranque seguinte o PrestoCV mostra um aviso de que o CV foi importado com alterações. Esse aviso indica o que ficou de fora e o que deve verificar. Veja-o uma vez e depois verifique os CV que refere.
-
-O rascunho com IA da versão 1.0 já não existe. Está prevista uma forma melhor de começar um CV.
+• Digitalize um CV impresso com a câmara ou escolha um PDF digitalizado: ambos passam a ser lidos no seu dispositivo. Nada sai dele.
+• O Compacto é um modelo novo que põe um CV em menos páginas.
+• Nas Definições da app, o botão de contactar o suporte pode agora juntar um ficheiro opcional que ajuda a encontrar um problema. Não contém nada dos seus CV.
+• Nos avisos raros, os botões estão mais claros: a escolha segura é a que se destaca.
+• Os CV colados são lidos melhor: duas colunas lado a lado e mais títulos de secção.
 ```
 
 ## Portuguese (Brazil), pt-BR
@@ -801,7 +815,7 @@ Escreva seu CV ou importe o que você já tem. Escolha um modelo, exporte um PDF
 O PrestoCV ajuda você a escrever um currículo claro no iPhone ou no iPad e a enviá-lo em PDF. Não precisa criar conta, não há assinatura e não há anúncios. Seus CVs ficam salvos no seu aparelho e o app não rastreia você.
 
 COMO COMEÇAR
-• Cole ou importe um CV que você já tem: cole o texto ou escolha um PDF que contenha texto, também do app Arquivos. O PrestoCV coloca cada parte no lugar certo e mostra o que conferir. Seu CV é lido no seu aparelho.
+• Cole ou importe um CV que você já tem: cole o texto, escolha um PDF com texto ou digitalizado, também do app Arquivos, ou digitalize uma cópia impressa com a câmera. O PrestoCV coloca cada parte no lugar certo e mostra o que conferir. Seu CV é lido no seu aparelho.
 • Comece por um exemplo: CVs de exemplo de várias áreas, com nome e contatos em branco para você preencher com os seus.
 • Comece com um CV em branco.
 
@@ -818,6 +832,7 @@ EXPORTE EM PDF
 
 PARA TODOS
 • Disponível em português, inglês, alemão, espanhol, francês e italiano.
+• Se você gosta do PrestoCV, em Ajustes há uma gorjeta única que não desbloqueia nada.
 
 PRIVACIDADE
 Sem conta, sem anúncios, sem rastreamento, sem dados coletados. O PrestoCV nunca envia seus CVs por conta própria: um PDF só sai do seu aparelho quando você o compartilha.
@@ -837,11 +852,11 @@ Pronto para enviar. | Um PDF caprichado, com títulos no idioma do seu CV.
 ### What's New
 
 ```text
-O PrestoCV 1.1 é um app novo. Tem um editor novo que salva enquanto você digita, uma exportação nova com prévia e escolha de modelo, fontes e cores, e um jeito novo de importar um CV: cole o texto, escolha um PDF que contenha texto ou abra no PrestoCV um PDF do app Arquivos, e cada parte vai para o lugar certo.
+O PrestoCV 1.1.1 lê CVs digitalizados e traz o modelo Compacto.
 
-Seus CVs continuam aqui. O PrestoCV encontra os da versão anterior e os abre no novo editor.
-
-Depois de atualizar: se um CV perdeu algum campo no caminho, o PrestoCV mostra «Importado com alterações» na próxima abertura. A tela lista o que ficou de fora e o que conferir. Dê uma olhada e depois confira os CVs que ela cita.
-
-O rascunho com IA da versão 1.0 acabou. Um jeito melhor de começar um CV está planejado.
+• Digitalize seu CV impresso com a câmera ou escolha um PDF digitalizado: agora os dois são lidos no seu aparelho. Nada sai dele.
+• O Compacto é um modelo novo que acomoda um CV em menos páginas.
+• «Contatar o suporte» em Ajustes agora pode anexar um arquivo opcional que ajuda a achar um problema. Ele não tem nada dos seus CVs.
+• Nos avisos raros, os botões ficaram mais claros: a escolha segura é a que se destaca.
+• CVs colados são lidos melhor: duas colunas lado a lado e mais títulos de seção.
 ```

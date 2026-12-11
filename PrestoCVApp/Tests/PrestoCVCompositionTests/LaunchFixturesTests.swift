@@ -3,6 +3,7 @@ import DiagnosticTrace
 import Foundation
 import PrestoCVApplication
 import PrestoCVLegacyLeftovers
+import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Testing
 @testable import PrestoCVComposition
@@ -94,15 +95,6 @@ struct LaunchFixturesTests {
         #expect(try await GivenTips(given: .noOffers).offers().isEmpty)
         await #expect(throws: TipFailure.unreachable) { try await GivenTips(given: .unreachable).offers() }
         await #expect(throws: TipFailure.failed) { try await GivenTips(given: .failed).offers() }
-    }
-
-    @Test("The given tips are on sale unless the answer says the store sells none")
-    func givenTipsOnSale() async throws {
-        for answer in LaunchFixtures.TipsAnswer.allCases where answer != .notOnSale {
-            #expect(await GivenTips(given: answer).isOnSale(), "\(answer)")
-        }
-        #expect(await !GivenTips(given: .notOnSale).isOnSale())
-        #expect(try await GivenTips(given: .notOnSale).offers().isEmpty)
     }
 
     @Test("The given tips buy as the store would, and the answers about a purchase show the three offers")
@@ -321,6 +313,42 @@ struct LaunchFixturesTests {
         }
     }
 
+    @Test("The scan a stand-in of the camera hands over is read, and needs no folder: it writes nothing")
+    func scanPages() async throws {
+        let resources = URL(filePath: "/bundle/Resources", directoryHint: .isDirectory)
+        let expected: [(LaunchFixtures.ScanPages, String, Int, CameraAccess)] = [
+            (.europass, "it-giulia-europass", 1, .allowed), (.blank, "blank", 1, .allowed),
+            (.blurred, "it-marco-blurred", 1, .allowed), (.eleven, "it-giulia-europass", 11, .allowed),
+            (.denied, "it-giulia-europass", 1, .denied), (.restricted, "it-giulia-europass", 1, .restricted),
+        ]
+        #expect(expected.map(\.0) == LaunchFixtures.ScanPages.allCases)
+        for (pages, name, count, access) in expected {
+            let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextScanPages", pages.rawValue])
+            #expect(fixtures.scanPages == pages)
+            #expect(fixtures.storage == .device)
+            #expect(fixtures.unknownArguments.isEmpty)
+            let scan = try #require(fixtures.scanFixture(in: resources)?.pages as? CorpusScan)
+            #expect(scan.file == resources.appendingPathComponent("\(name).pdf"), "\(pages)")
+            #expect(scan.count == count, "\(pages)")
+            let camera = fixtures.scanning(NoScanning())
+            #expect(await camera.canScan, "\(pages)")
+            #expect(await camera.cameraAccess() == access, "\(pages)")
+        }
+        let plain = try LaunchFixtures.parse([Self.program])
+        #expect(plain.scanPages == nil && plain.scanFixture(in: resources) == nil)
+        #expect(plain.scanning(NoScanning()) is NoScanning)
+    }
+
+    @Test("A scan that is not in the corpus, or is missing, is a failure of the launch")
+    func unreadableScanPages() {
+        #expect(throws: LaunchFixtures.Failure.unreadableScanPages) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextScanPages", "../secret"])
+        }
+        #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextScanPages")) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextScanPages"])
+        }
+    }
+
     @Test("The text to put on the clipboard is read from base 64, and needs no folder: it writes no file")
     func pasteboard() throws {
         let text = "Ada Lovelace\nAnalyst at Example Engines"
@@ -522,7 +550,8 @@ struct LaunchFixturesTests {
         }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(),
+            mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -546,7 +575,8 @@ struct LaunchFixturesTests {
         }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(),
+            mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -570,7 +600,8 @@ struct LaunchFixturesTests {
         }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(),
+            mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -597,7 +628,8 @@ struct LaunchFixturesTests {
         }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(),
+            mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -625,7 +657,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: [Self.program, "-PrestoCVNextStorage", name, "-PrestoCVNextDistribution", "production"],
-            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
+            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -644,7 +676,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: [Self.program, "-PrestoCVNextStorage", name, "-PrestoCVNextTraceRuns", "-PrestoCVNextDistribution", answer],
-            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
+            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .ready(let composition) = state else {
@@ -662,7 +694,8 @@ struct LaunchFixturesTests {
         defer { try? FileManager.default.removeItem(at: root) }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(),
+            mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .ready(let composition) = state else {
@@ -692,10 +725,10 @@ struct LaunchFixturesTests {
 
         let first = await Composition.launch(
             arguments: seeded + ["-PrestoCVNextLegacySeed", try Self.seed(["cv_\(id).json": file])],
-            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
+            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
         )
         try FileManager.default.removeItem(at: root.appendingPathComponent("Legacy/cv_\(id).json"))
-        let again = await Composition.launch(arguments: seeded, settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail())
+        let again = await Composition.launch(arguments: seeded, settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning())
 
         guard case .ready(let composition) = first, case .ran(let report) = composition.legacyImport else {
             Issue.record("expected an import that ran, got \(first)")
@@ -718,7 +751,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: try Self.arguments(storage: name) + ["-PrestoCVNextShareStandIn"], settlement: TraceSettlement(),
-            backgroundTime: NoBackgroundTime(), mail: NoMail()
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .ready(let composition) = state else {
@@ -737,7 +770,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: try Self.arguments(storage: name) + ["-PrestoCVNextOpenedFile", "linkedin"], settlement: TraceSettlement(),
-            backgroundTime: NoBackgroundTime(), mail: NoMail()
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .ready(let composition) = state else {
@@ -746,6 +779,34 @@ struct LaunchFixturesTests {
         }
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         #expect(composition.openedFile?.file == resources.appendingPathComponent("linkedin.pdf"))
+    }
+
+    @MainActor
+    @Test("A launch with the scan fixture offers the scan, and its stand-in hands over the corpus scan", .printsForReal)
+    func launchOffersTheScanOfTheFixture() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let scanning = await Composition.launch(
+            arguments: try Self.arguments(storage: name) + ["-PrestoCVNextScanPages", "eleven"], settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
+        )
+        let plain = await Composition.launch(
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(),
+            mail: NoMail(), scanning: NoScanning()
+        )
+
+        guard case .ready(let composition) = scanning, case .ready(let without) = plain else {
+            Issue.record("expected ready, got \(scanning) and \(plain)")
+            return
+        }
+        let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
+        let scan = try #require(composition.scanFixture?.pages as? CorpusScan)
+        #expect(scan.file == resources.appendingPathComponent("it-giulia-europass.pdf") && scan.count == 11)
+        #expect(composition.screens.makeImport().canScan)
+        #expect(without.scanFixture == nil)
+        #expect(!without.screens.makeImport().canScan, "The device's camera, which the launch was given, scans nothing")
     }
 
     @MainActor
@@ -759,7 +820,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: try Self.arguments(storage: name) + copied, settlement: TraceSettlement(),
-            backgroundTime: NoBackgroundTime(), mail: NoMail()
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
         )
 
         guard case .ready(let composition) = state else {
