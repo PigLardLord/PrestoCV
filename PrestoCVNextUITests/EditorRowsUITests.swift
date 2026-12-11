@@ -585,6 +585,45 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             description, in: app, kept: "Surveying", opensActions: !app.opensOnAPage("education"))
     }
 
+    // MARK: Tapping a skill
+
+    /// A tap anywhere on the field of a skill that is already in the list puts the cursor in it: on its label, above its
+    /// text, on its text, and below it. Each tap is made with the keyboard away, so that it is the tap that focuses.
+    @MainActor
+    func testATapAnywhereOnAnExistingSkillStartsTyping() throws {
+        let app = try launchAndOpen(holding: ["skills": #"[{"name":"Welding"},{"name":"Rigging"}]"#])
+        let welding = skill("Welding", in: app)
+        app.scrollForm(until: welding, named: "The skill Welding")
+        let frame = welding.frame
+
+        for (place, offset) in [("its upper part", 0.1), ("above its text", 0.3), ("its middle", 0.5), ("its lower part", 0.9)] {
+            welding.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: offset)).tap()
+            let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: welding)
+            XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 10), .completed,
+                           "A tap on \(place) of the skill (frame \(frame)) puts the cursor in it")
+            putKeyboardAway(in: app)
+        }
+    }
+
+    /// The same for skills the person has just typed in the form, each tapped at the middle of its frame.
+    @MainActor
+    func testATapOnASkillJustTypedStartsTyping() throws {
+        let app = try launchAndOpen()
+        let names = ["Welding 1", "Welding 2", "Welding 3"]
+        for name in names { addRow(to: "skills", typing: name, in: app) }
+
+        for name in names {
+            let field = skill(name, in: app)
+            app.scrollForm(until: field, named: "The skill \(name)")
+            let frame = field.frame
+            field.tap()
+            let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+            XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 10), .completed,
+                           "A tap on \(name) (frame \(frame)) puts the cursor in it")
+            putKeyboardAway(in: app)
+        }
+    }
+
     // MARK: Neighbours
 
     /// Deleting the middle of three rows keeps the others, and the row that comes up into its place is closed.

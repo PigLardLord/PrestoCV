@@ -114,8 +114,9 @@ public enum LayoutParity {
     /// The kinds that are compared with each other, every pair once.
     static let pairs: [(DeviceKind, DeviceKind)] = [(.iphone, .ipad), (.iphone, .mac), (.ipad, .mac)]
 
-    /// What differs between the three kinds' `references` (the newest recorded of each): a kind with none, a document one
-    /// has and another lacks, the page count, lines missing or extra or on another page, and positions beyond `tolerance`.
+    /// What differs between the three kinds' `references` (the newest recording of each print): a kind with none, a
+    /// document one has and another lacks, the page count, lines missing or extra or on another page, and positions beyond
+    /// `tolerance`.
     /// Empty when nothing is recorded at all: there is nothing to compare yet.
     public static func differences(
         _ references: [DeviceKind: [LayoutReference]], tolerance: Double = tolerance
@@ -148,14 +149,20 @@ public enum LayoutParity {
         return out
     }
 
-    /// The newest references of each kind in `store`.
+    /// The newest recording of each print (design and document) of each kind in `store`, by design then document. A
+    /// newer system version's folder that lacks a print, because its Mac was away when the design was added (#644),
+    /// leaves the print's recording of the version before, so the kinds are still compared on every print.
     public static func newest(in store: LayoutReferenceStore) throws -> [DeviceKind: [LayoutReference]] {
         var references: [DeviceKind: [LayoutReference]] = [:]
         let names = try store.names()
         for kind in DeviceKind.allCases {
-            if let version = LayoutReference.newestVersion(kind, among: names) {
-                references[kind] = try store.references(kind, version)
+            var newest: [String: LayoutReference] = [:]
+            for version in LayoutReference.versions(kind, among: names) {   // oldest first: a newer recording replaces it
+                for reference in try store.references(kind, version) {
+                    newest[LayoutReference.file(design: reference.design, document: reference.document)] = reference
+                }
             }
+            if !newest.isEmpty { references[kind] = newest.keys.sorted().compactMap { newest[$0] } }
         }
         return references
     }

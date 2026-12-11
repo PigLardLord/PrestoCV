@@ -57,63 +57,37 @@ struct SettingsFactoryTests {
 
         #expect(settings.supportAddress == "help@example.org")
         #expect(settings.appName == "PrestoCV")
-        #expect(settings.groups.map(\.kind) == [.support, .legal, .openSource, .about])
+        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about])
         let source = try #require(URL(string: "https://example.org/source"))
-        #expect(settings.groups[2].rows == [.openSourceStatement, .licences, .sourceCode(source)])
-        #expect(settings.groups[3].rows == [.version("1.0"), .build("1")])
+        #expect(settings.groups[3].rows == [.openSourceStatement, .licences, .sourceCode(source)])
+        #expect(settings.groups[4].rows == [.version("1.0"), .build("1")])
     }
 
-    // MARK: The tips row (#630)
+    // MARK: The tips row (#737)
 
-    private func tipsGroupShows(offering tips: StoreTips) async -> Bool {
-        let settings = Self.factory(tips: tips).makeSettings()
-        await settings.appear()
-        return settings.groups.contains { $0.kind == .tips }
+    @Test("Settings has the tips row from the first frame, whatever the store answers")
+    func tipsRowWhateverTheStoreAnswers() {
+        let answers: [Result<[TipOffer], TipFailure>] = [
+            .success([TipOffer(size: .small, price: "€1,99")]), .success([]), .failure(.unreachable), .failure(.failed),
+            .failure(.notAllowed),
+        ]
+        for answer in answers {
+            let tips = StoreTips(answer)
+            let settings = Self.factory(tips: tips).makeSettings()
+
+            #expect(settings.groups.contains { $0.kind == .tips }, "\(answer)")
+        }
     }
 
-    @Test("Settings shows the tips row when the store offers tips")
-    func tipsRowWhenTheStoreOffersTips() async {
-        #expect(await tipsGroupShows(offering: StoreTips(.success([TipOffer(size: .small, price: "€1,99")]))))
-    }
-
-    @Test("Settings shows no tips row when the store offers none, cannot be reached or fails")
-    func noTipsRowWhenTheStoreSellsNothing() async {
-        #expect(await !tipsGroupShows(offering: StoreTips(.success([]))))
-        #expect(await !tipsGroupShows(offering: StoreTips(.failure(.unreachable))))
-        #expect(await !tipsGroupShows(offering: StoreTips(.failure(.failed))))
-        #expect(await !tipsGroupShows(offering: StoreTips(.failure(.notAllowed))))
-    }
-
-    @Test("Settings shows the tips row to a device that cannot pay while the store offers tips")
-    func tipsRowForADeviceThatCannotPay() async {
+    @Test("Settings has the tips row for a device that cannot pay, and asks the store nothing")
+    func tipsRowAsksNothing() async {
         let tips = StoreTips(.success([TipOffer(size: .large, price: "€9,99")]), canPay: false)
-
-        #expect(await tipsGroupShows(offering: tips))
-    }
-
-    @Test("Opening Settings again once the store answers shows the row")
-    func tipsRowAppearsWhenTheStoreAnswersLater() async {
-        let tips = StoreTips(.failure(.unreachable))
-        let factory = Self.factory(tips: tips)
-        let first = factory.makeSettings()
-        await first.appear()
-        tips.answer(.success([TipOffer(size: .small, price: "€1,99")]))
-        let second = factory.makeSettings()
-        await second.appear()
-
-        #expect(!first.groups.contains { $0.kind == .tips })
-        #expect(second.groups.contains { $0.kind == .tips })
-    }
-
-    @Test("Settings asks the store for its offers once per sheet")
-    func oneQuestionPerSheet() async {
-        let tips = StoreTips(.success([TipOffer(size: .small, price: "€1,99")]))
         let settings = Self.factory(tips: tips).makeSettings()
 
         await settings.appear()
-        await settings.appear()
 
-        #expect(tips.offersAsked == 1)
+        #expect(settings.groups.contains { $0.kind == .tips })
+        #expect(tips.offersAsked == 0)
     }
 
     @Test("Licences reads the notices the launch hands over, through the file adapter")
@@ -198,7 +172,6 @@ private final class StoreTips: TipsListening {
     }
 
     var offersAsked: Int { state.withLock { $0.asked } }
-    func answer(_ result: Result<[TipOffer], TipFailure>) { state.withLock { $0.result = result } }
 
     func start() {}
     func offers() async throws(TipFailure) -> [TipOffer] {

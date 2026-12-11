@@ -95,7 +95,7 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
 
         blank.tap()
 
-        XCTAssertTrue(app.staticTexts["shell.detail.title"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
         XCTAssertFalse(element("firstRun.title", in: app).exists)
         if !isCompact(app) {
             XCTAssertTrue(element("shell.sidebar.empty", in: app).waitForExistence(timeout: 30), "Nothing was stored")
@@ -125,7 +125,7 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
         // The last example is on screen beside the footer
         rows.element(boundBy: rows.count - 1).tap()
 
-        XCTAssertTrue(app.staticTexts["shell.detail.title"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons.matching(identifier: "examples.row").firstMatch.exists)
         XCTAssertFalse(element("firstRun.title", in: app).exists)
     }
@@ -146,7 +146,7 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
 
         blank.tap()
 
-        XCTAssertTrue(app.staticTexts["shell.detail.title"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
     }
 
     /// Cancel closes the examples and leaves the welcome, with nothing open.
@@ -163,7 +163,7 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(examples.waitForExistence(timeout: 30))
         XCTAssertTrue(examples.isHittable)
-        XCTAssertFalse(app.staticTexts["shell.detail.title"].exists)
+        XCTAssertFalse(app.staticTexts["editor.status"].exists)
     }
 
     // MARK: Text size and height
@@ -219,7 +219,7 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
 
         blank.tap()
 
-        XCTAssertTrue(app.staticTexts["shell.detail.title"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
         XCTAssertTrue(element("shell.sidebar.empty", in: app).waitForExistence(timeout: 30))
     }
 
@@ -249,7 +249,7 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(blank.waitForExistence(timeout: 30))
         blank.tap()
 
-        XCTAssertTrue(app.staticTexts["shell.detail.title"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["start.blank"].exists)
     }
 }

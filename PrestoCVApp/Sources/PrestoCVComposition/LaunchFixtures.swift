@@ -19,11 +19,11 @@ import PrestoCVWorkflowPorts
 ///   import reads it, as a JSON map from file name (`cv_<id>.json`) to content. It needs one of the two storage arguments,
 ///   as the seed does. A test leaves it out of a relaunch, so the files the import removed stay removed.
 /// - `-PrestoCVNextDistribution <answer>`: the answer the store would give about how the app was installed (ADR 0032).
-/// - `-PrestoCVNextTips <offers|notAllowed|unreachable|noOffers|failed|cancelled|pending|purchaseFailed|notOnSale>`: what the store
+/// - `-PrestoCVNextTips <offers|notAllowed|unreachable|noOffers|failed|cancelled|pending|purchaseFailed>`: what the store
 ///   answers about the tip jar, without StoreKit: its three offers, or the reason there are none. With `offers` a purchase
 ///   goes through; `cancelled`, `pending` and `purchaseFailed` show the three offers and answer a purchase so. It writes
-///   nothing, so it needs no folder. `notOnSale` is a store with no tip: Settings has no tips row (#630); every other answer
-///   leaves the row there, so that the tip jar can be opened to show it.
+///   nothing, so it needs no folder. Settings has its tips row whatever the answer (#737), so that the tip jar can be opened
+///   to show it.
 /// - `-PrestoCVNextNoSamples`: the examples come from a folder of the fixture that nothing makes, so the app cannot read
 ///   them. It needs one of the two storage arguments, as the seed does.
 /// - `-PrestoCVNextFailRenamesInPairs`: the list's renames are held until a second one comes, and then both fail, so that two
@@ -49,6 +49,12 @@ import PrestoCVWorkflowPorts
 ///   It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextOpenedFile <linkedin>`: each time a window becomes active, it is handed the PDF of the corpus of that
 ///   name, which only a Debug build carries, as if another app opened it there. It writes nothing, so it needs no folder.
+/// - `-PrestoCVNextScanPages <europass|blank|blurred|eleven|denied|restricted>`: the device scans documents, and a
+///   stand-in of the camera hands over, on its Save, the scan of the corpus of that name, which only a Debug build
+///   carries: the Italian Europass CV, a blank sheet, a blurred CV, or the Europass CV counted as eleven pages. With
+///   `denied` the person does not let the app use the camera, and with `restricted` the device turns it off, so it
+///   never opens (#167). The simulator has no camera that scans, so without the fixture the import offers no scan. It
+///   writes nothing, so it needs no folder.
 /// - `-PrestoCVNextPasteboard <base 64>`: once the shell shows, the app puts that UTF-8 text on the clipboard as its
 ///   own copy, so that a paste of it is the app's and the system shows no notice of a paste from another app over a
 ///   store screenshot (#408). It writes no file, so it needs no folder.
@@ -76,7 +82,6 @@ struct LaunchFixtures: Equatable, Sendable {
         case cancelled
         case pending
         case purchaseFailed
-        case notOnSale
     }
 
     /// What the device answers about writing a mail
@@ -90,6 +95,19 @@ struct LaunchFixtures: Equatable, Sendable {
     /// The PDF of the corpus a window is handed as if another app opened it, by its name in the bundle
     enum OpenedFile: String, CaseIterable, Equatable, Sendable {
         case linkedin
+    }
+
+    /// What the stand-in of the camera hands over on its Save, or that the camera is not allowed
+    enum ScanPages: String, CaseIterable, Equatable, Sendable {
+        case europass
+        case blank
+        case blurred
+        /// The Europass CV, counted as eleven pages: one more than a CV may have
+        case eleven
+        /// The person does not let the app use the camera
+        case denied
+        /// The device turns the camera off for the app
+        case restricted
     }
 
     enum Failure: Error, Equatable, Sendable {
@@ -111,6 +129,7 @@ struct LaunchFixtures: Equatable, Sendable {
         case failWritesWithoutFolder
         case unreadableAutosavePause
         case unreadableOpenedFile
+        case unreadableScanPages
         case unreadablePasteboard
         case traceRunsWithoutFolder
         case readyDesignsWithoutFolder
@@ -134,6 +153,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let autosavePauseArgument = "-PrestoCVNextAutosavePause"
     static let holdImportArgument = "-PrestoCVNextHoldImport"
     static let openedFileArgument = "-PrestoCVNextOpenedFile"
+    static let scanPagesArgument = "-PrestoCVNextScanPages"
     static let pasteboardArgument = "-PrestoCVNextPasteboard"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
     static let readyDesignsArgument = "-PrestoCVNextReadyDesigns"
@@ -167,6 +187,8 @@ struct LaunchFixtures: Equatable, Sendable {
     var holdsImport = false
     /// The PDF a window is handed each time it becomes active, nil when none is
     var openedFile: OpenedFile?
+    /// What the stand-in of the camera hands over, nil when the device's own camera scans
+    var scanPages: ScanPages?
     /// The text the app puts on the clipboard as its own copy once its shell shows, nil when none
     var pasteboardText: String?
     /// Two invented runs of the diagnostics are stored before the app starts
@@ -242,6 +264,11 @@ struct LaunchFixtures: Equatable, Sendable {
                     throw .unreadableOpenedFile
                 }
                 fixtures.openedFile = file
+            case scanPagesArgument:
+                guard let pages = ScanPages(rawValue: try value(after: argument, in: arguments, at: &index)) else {
+                    throw .unreadableScanPages
+                }
+                fixtures.scanPages = pages
             case pasteboardArgument:
                 guard let data = Data(base64Encoded: try value(after: argument, in: arguments, at: &index)),
                       let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw .unreadablePasteboard }
@@ -320,6 +347,32 @@ struct LaunchFixtures: Equatable, Sendable {
     /// What a window is handed as if another app opened it: the PDF of that name among `resources`, the bundle's.
     func openedFileFixture(in resources: URL) -> OpenedFileFixture? {
         openedFile.map { OpenedFileFixture(file: resources.appendingPathComponent("\($0.rawValue).pdf")) }
+    }
+
+    /// The device's document camera: the one it is given, or with the fixture one that scans, and that the app may use
+    /// unless the fixture says `denied` or `restricted`.
+    func scanning(_ camera: any DocumentScanning) -> any DocumentScanning {
+        scanPages.map { pages in
+            let access: CameraAccess = switch pages {
+            case .denied: .denied
+            case .restricted: .restricted
+            case .europass, .blank, .blurred, .eleven: .allowed
+            }
+            return GivenScanning(access: access)
+        } ?? camera
+    }
+
+    /// What the stand-in of the camera hands over on its Save: the scan of that name among `resources`, the bundle's.
+    func scanFixture(in resources: URL) -> ScanFixture? {
+        scanPages.map { pages in
+            let (name, count): (String, Int) = switch pages {
+            case .europass, .denied, .restricted: ("it-giulia-europass", 1)
+            case .blank: ("blank", 1)
+            case .blurred: ("it-marco-blurred", 1)
+            case .eleven: ("it-giulia-europass", 11)
+            }
+            return ScanFixture(pages: CorpusScan(file: resources.appendingPathComponent("\(name).pdf"), count: count))
+        }
     }
 
     /// What the app puts on the clipboard as its own copy once its shell shows: the text of the argument.
@@ -487,10 +540,6 @@ struct GivenTips: TipsListening {
 
     var canPay: Bool { given != .notAllowed }
 
-    /// On sale for every answer the tip jar shows something for, also a failure of the offers: a test reaches the jar through
-    /// the row. Only `notOnSale` takes the row away.
-    func isOnSale() async -> Bool { given != .notOnSale }
-
     /// Nothing to watch: the purchase's answer is given, wherever the window is.
     @MainActor
     func watched(_ window: TipWindow) -> TipWindow { window }
@@ -499,7 +548,7 @@ struct GivenTips: TipsListening {
         switch given {
         case .offers, .notAllowed, .cancelled, .pending, .purchaseFailed:
             TipSize.allCases.map { TipOffer(size: $0, price: Self.price(of: $0)) }
-        case .noOffers, .notOnSale: []
+        case .noOffers: []
         case .unreachable: throw .unreachable
         case .failed: throw .failed
         }
@@ -514,7 +563,7 @@ struct GivenTips: TipsListening {
         case .pending: .pending
         case .notAllowed: throw .notAllowed
         case .unreachable: throw .unreachable
-        case .noOffers, .failed, .purchaseFailed, .notOnSale: throw .failed
+        case .noOffers, .failed, .purchaseFailed: throw .failed
         }
     }
 

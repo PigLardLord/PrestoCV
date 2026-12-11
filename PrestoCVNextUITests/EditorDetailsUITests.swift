@@ -197,8 +197,8 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Storing
 
-    /// The person types, and the edit is stored without a button: the list and the title of the form show the new
-    /// name, and the line under it says where the text is.
+    /// The person types, and the edit is stored without a button: the list and the screen's title show the new name,
+    /// and the form's first line says where the text is.
     @MainActor
     func testTypingIsStoredAndShown() throws {
         let app = try launch([backendEngineer], largestText: false)
@@ -207,8 +207,8 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         append(" Lead", to: app.textFields["editor.field.title"])
 
         XCTAssertTrue(
-            waitUntil(app.staticTexts["shell.detail.title"], reads: "Backend Engineer Lead"),
-            "The title of the form follows the stored name")
+            app.navigationBars.staticTexts["Backend Engineer Lead"].firstMatch.waitForExistence(timeout: 30),
+            "The screen's title follows the stored name")
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), reading(status(of: app)))
         XCTAssertEqual(app.textFields["editor.field.title"].value as? String, "Backend Engineer Lead")
         if !isCompact(app) {

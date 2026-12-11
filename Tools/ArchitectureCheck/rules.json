@@ -295,6 +295,7 @@
     "Testing",
     "Foundation",
     "PrestoCVImporting",
+    "PrestoCVImportingTestSupport",
     "PrestoCVDomain",
     "DiagnosticLogging",
     "DiagnosticLoggingTestSupport",
@@ -425,6 +426,45 @@
     "CoreGraphics",
     "CoreText",
     "PrestoCVPDFKitCatching"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
+   "name": "PrestoCVImportingVision",
+   "path": "PrestoCVCore/Sources/PrestoCVImportingVision",
+   "allowedImports": [
+    "PrestoCVImporting",
+    "Vision",
+    "PDFKit",
+    "CoreGraphics",
+    "Foundation",
+    "DiagnosticLogging"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17"
+   ]
+  },
+  {
+   "name": "PrestoCVImportingVisionTests",
+   "path": "PrestoCVCore/Tests/PrestoCVImportingVisionTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "PrestoCVImporting",
+    "PrestoCVImportingPDFKit",
+    "PrestoCVImportingVision",
+    "PrestoCVImportingTestSupport",
+    "DiagnosticLogging",
+    "DiagnosticLoggingTestSupport",
+    "DiagnosticTrace"
    ],
    "rules": [
     "R16"
@@ -1177,6 +1217,7 @@
     "PrestoCVDomain",
     "PrestoCVImporting",
     "PrestoCVImportingPDFKit",
+    "PrestoCVImportingVision",
     "PrestoCVApplicationNaturalLanguage",
     "PrestoCVPersistence",
     "CVDocumentModel",
@@ -1678,6 +1719,8 @@
     "PDFKit",
     "QuickLook",
     "UniformTypeIdentifiers",
+    "VisionKit",
+    "AVFoundation",
     "CVRenderingWebKitSupport",
     "PrestoCVPresentation"
    ],
@@ -1718,7 +1761,8 @@
     "Testing",
     "SwiftUI",
     "UIKit",
-    "PrestoCV"
+    "PrestoCV",
+    "PrestoCVPresentation"
    ],
    "rules": [
     "R16"

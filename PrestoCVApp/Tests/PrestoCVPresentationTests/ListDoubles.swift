@@ -131,7 +131,9 @@ struct Browsing {
         )
     }
 
-    func firstRun(offersImport: Bool = true) -> FirstRunViewModel { FirstRunViewModel(browsing: browsing, editing: editing, offersImport: offersImport) }
+    func firstRun(offersImport: Bool = true, offersScan: Bool = false) -> FirstRunViewModel {
+        FirstRunViewModel(browsing: browsing, editing: editing, offersImport: offersImport, offersScan: offersScan)
+    }
 
     func look(of cv: CV) -> LookViewModel {
         LookViewModel(reference: CVReference(id: cv.id), editing: editing, options: LookOptionsFake())

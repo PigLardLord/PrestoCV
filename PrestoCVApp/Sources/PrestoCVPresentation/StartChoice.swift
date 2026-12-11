@@ -6,6 +6,8 @@ public enum StartChoice: Hashable, Sendable {
     case example(ExampleChoice)
     /// The person's own CV: the screen turns it into the import flow.
     case importCV
+    /// The person's printed CV: the screen turns it into the import flow with the camera open.
+    case scan
     case blank
 }
 
@@ -13,6 +15,8 @@ public enum StartChoice: Hashable, Sendable {
 public enum StartEntry: Hashable, Sendable, Identifiable {
     /// The person's own CV, offered when the app has an import flow.
     case importCV
+    /// The person's printed CV, scanned with the camera: offered right after the import, where the device's camera scans.
+    case scan
     /// One entry that opens the examples, which the person then picks from.
     case examples([ExampleChoice])
     /// Why the examples are missing, shown where their entry would be.
@@ -23,6 +27,7 @@ public enum StartEntry: Hashable, Sendable, Identifiable {
     public var id: String {
         switch self {
         case .importCV: "import"
+        case .scan: "scan"
         case .examples: "examples"
         case .examplesIssue: "examples.issue"
         case .blank: "blank"
@@ -42,6 +47,8 @@ public struct ExampleChoice: Hashable, Sendable {
 public enum StartDestination: Sendable {
     case draft(CVDraft)
     case importCV
+    /// The import flow with the camera open, to scan a printed CV.
+    case scan
 }
 
 public enum FirstRunState: Hashable, Sendable {

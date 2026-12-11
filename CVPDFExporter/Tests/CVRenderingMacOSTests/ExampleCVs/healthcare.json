@@ -1,0 +1,203 @@
+{
+ "schemaVersion": 1,
+ "language": "en",
+ "person": {
+  "name": "Dr. Ansgar Pellworth",
+  "professionalTitle": "Senior Emergency Medicine Physician",
+  "email": "a.pellworth@halvorsen.example.org",
+  "phone": "+1 (555) 357-9123",
+  "location": "Boston, MA"
+ },
+ "sections": [
+  {
+   "kind": "summary",
+   "text": "Board-certified emergency medicine physician with 10+ years of experience providing critical care in high-volume trauma centers. Expert in emergency procedures, crisis management, and medical education. Committed to patient safety, quality improvement, and training the next generation of emergency physicians."
+  },
+  {
+   "kind": "experience",
+   "items": [
+    {
+     "role": "Attending Physician",
+     "company": "Halvorsen Medical Centre",
+     "location": "Boston, MA",
+     "period": {
+      "start": {
+       "year": 2018,
+       "month": 7
+      },
+      "end": "present"
+     },
+     "description": "Provide leadership in Level 1 trauma center serving 90K+ patients annually. • Serve as residency program director mentoring 20+ residents yearly • Implemented sepsis protocol reducing mortality by 25% • Lead quality improvement initiatives and hospital safety committees"
+    },
+    {
+     "role": "Emergency Medicine Resident",
+     "company": "Wexcombe Memorial Hospital",
+     "location": "Baltimore, MD",
+     "period": {
+      "start": {
+       "year": 2015,
+       "month": 7
+      },
+      "end": "date",
+      "endDate": {
+       "year": 2018,
+       "month": 6
+      }
+     },
+     "description": "Completed comprehensive training in emergency medicine and critical care. • Rotated through cardiology, trauma, pediatrics, and toxicology • First responder for mass casualty incidents and disaster drills • Published research on emergency department efficiency metrics"
+    },
+    {
+     "role": "Medical Student",
+     "company": "Larkspur Medical School",
+     "location": "Boston, MA",
+     "period": {
+      "start": {
+       "year": 2011,
+       "month": 8
+      },
+      "end": "date",
+      "endDate": {
+       "year": 2015,
+       "month": 5
+      }
+     },
+     "description": "Graduated with honors and Silverbell recognition. • Completed clinical rotations in surgery, internal medicine, and psychiatry • Research assistant in emergency medicine department • Volunteer at community health centers serving underserved populations"
+    }
+   ]
+  },
+  {
+   "kind": "education",
+   "items": [
+    {
+     "degree": "M.D.",
+     "school": "Larkspur Medical School",
+     "period": {
+      "start": {
+       "year": 2015
+      },
+      "end": "unspecified"
+     },
+     "description": "Graduated magna cum laude. Silverbell Honor Society. Research thesis on emergency cardiac care protocols."
+    },
+    {
+     "degree": "B.S. in Biology",
+     "school": "Westmarch University",
+     "period": {
+      "start": {
+       "year": 2011
+      },
+      "end": "unspecified"
+     },
+     "description": "Focus on molecular biology and pre-medical studies. Graduated with distinction. varsity swim team captain."
+    }
+   ]
+  },
+  {
+   "kind": "skills",
+   "items": [
+    {
+     "name": "Emergency Medicine",
+     "rating": 5
+    },
+    {
+     "name": "Trauma Care",
+     "rating": 5
+    },
+    {
+     "name": "Advanced Cardiac Life Support",
+     "rating": 5
+    },
+    {
+     "name": "Pediatric Advanced Life Support",
+     "rating": 5
+    },
+    {
+     "name": "Medical Education",
+     "rating": 4
+    },
+    {
+     "name": "Crisis Management",
+     "rating": 5
+    },
+    {
+     "name": "Electronic Health Records",
+     "rating": 4
+    },
+    {
+     "name": "Quality Improvement",
+     "rating": 4
+    },
+    {
+     "name": "Research",
+     "rating": 4
+    },
+    {
+     "name": "Leadership",
+     "rating": 4
+    }
+   ]
+  },
+  {
+   "kind": "languages",
+   "items": [
+    {
+     "language": "English",
+     "level": "native"
+    },
+    {
+     "language": "Spanish",
+     "level": "c1"
+    }
+   ]
+  },
+  {
+   "kind": "certifications",
+   "items": [
+    {
+     "name": "Northern Board of Emergency Medicine - Certification",
+     "issuer": "Northern Board of Emergency Medicine",
+     "year": 2018,
+     "url": "https://board.example.org/",
+     "description": "Board certification in Emergency Medicine demonstrating expertise and commitment to continuing education."
+    },
+    {
+     "name": "Advanced Trauma Life Support (ATLS)",
+     "issuer": "College of Trauma Surgeons",
+     "year": 2017,
+     "url": "https://trauma.example.org/",
+     "description": "Advanced certification in trauma care and emergency treatment protocols."
+    },
+    {
+     "name": "Basic Life Support (BLS) Instructor",
+     "issuer": "Heartward Association",
+     "year": 2019,
+     "url": "https://heartward.example.org/",
+     "description": "Certified instructor for Basic Life Support courses for healthcare professionals."
+    }
+   ]
+  },
+  {
+   "kind": "profiles",
+   "items": [
+    {
+     "platform": "Professional Network",
+     "url": "https://network.example.net/in/dr-pellworth"
+    },
+    {
+     "platform": "Professional Society",
+     "url": "https://society.example.org/pellworth"
+    }
+   ]
+  },
+  {
+   "kind": "interests",
+   "items": [
+    "Medical Education",
+    "Global Health",
+    "Marathon Running",
+    "Cooking",
+    "Volunteer Medical Missions"
+   ]
+  }
+ ]
+}

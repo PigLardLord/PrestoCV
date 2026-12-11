@@ -112,8 +112,14 @@ extension MacPDFRendererTests {
         func inlineEntries(design: SeparationDesign) async throws { try await MacPDFRendererTests.checks().inlineEntriesStayApart(design: design) }
 
         @Test("#619 · every bundled design prints a rated skill's level as n/5 after its name, and no level after an unrated skill",
-              arguments: ["minimal", "modern", "professional"])
+              arguments: ["compact", "minimal", "modern", "professional"])
         func skillLevels(design: String) async throws { try await MacPDFRendererTests.checks().skillLevelsPrinted(design: design) }
+
+        @Test("#644 · every bundled design's PDF reads each entry head in its form's order, a two-line head on two lines",
+              arguments: ["compact", "minimal", "modern", "professional"])
+        func entryHeads(design: String) async throws {
+            try await MacPDFRendererTests.checks().entryHeadsRead(design: design)
+        }
     }
 
     @MainActor
@@ -147,7 +153,7 @@ extension MacPDFRendererTests {
         func fixture() async throws { try await MacPDFRendererTests.checks().fixtureGeometry() }
 
         @Test("#562 · every line of a bundled design is sized from the page's content, as PDFKit's fonts size it",
-              arguments: ["minimal", "modern", "professional"])
+              arguments: ["compact", "minimal", "modern", "professional"])
         func glyphHeights(design: String) async throws {
             let pdf = try await MacPDFRendererTests.checks().glyphHeightsAgreeWithPDFKit(design: design)
             let reading = try #require(PDFKitInspector().reading(of: pdf))
@@ -159,7 +165,7 @@ extension MacPDFRendererTests {
     @Suite("#467 · page breaks of the bundled designs and of an imported design at the contract's limits")
     struct PageBreakChecks {
         @Test("no section's start at a page's foot or moved whole off a half-empty page, no blank page, no cut line and no lost text, wherever the page breaks",
-              arguments: ["minimal", "modern", "professional"], PageBreakDocument.Body.allCases)
+              arguments: ["compact", "minimal", "modern", "professional"], PageBreakDocument.Body.allCases)
         func bundled(design: String, body: PageBreakDocument.Body) async throws {
             try await MacPDFRendererTests.checks().pageBreaks(design: design, body: body)
         }
@@ -178,7 +184,7 @@ extension MacPDFRendererTests {
         /// set it writes the layout there instead and fails, so a recording run never passes (the commands are in
         /// `LayoutReferenceStore`).
         @Test("every line of each bundled design lands where the layout reference of this device and system version has it",
-              arguments: ["minimal", "modern", "professional"], LayoutDocument.allCases)
+              arguments: ["compact", "minimal", "modern", "professional"], LayoutDocument.allCases)
         func bundled(design: String, document: LayoutDocument) async throws {
             let checks = try await MacPDFRendererTests.checks()
             if let folder = LayoutRecording.folder {

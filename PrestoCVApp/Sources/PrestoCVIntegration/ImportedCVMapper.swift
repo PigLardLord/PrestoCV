@@ -94,7 +94,8 @@ public struct ImportedCVMapper: Sendable {
             // The marks are made from the CV's own rows, so no mark can name a row it lacks
             assertionFailure("a mark outside the sections: \(error)")
         }
-        return ImportOutcome(cv: cv, review: notes.items, saving: cv.saveCheck(), notImported: notPlaced.map(\.text).joined(separator: "\n"))
+        return ImportOutcome(cv: cv, review: notes.items, saving: cv.saveCheck(),
+                             notImported: notPlaced.map(\.text).joined(separator: "\n"), isScanned: result.isScanned)
     }
 
     // MARK: Origins

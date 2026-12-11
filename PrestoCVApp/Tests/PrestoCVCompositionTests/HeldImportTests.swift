@@ -41,5 +41,6 @@ struct HeldImportTests {
 private struct NoImport: CVImporting {
     func importCV(fromText text: String) async throws -> ImportOutcome { throw CancellationError() }
     func importCV(fromPDF data: Data) async throws -> ImportOutcome { throw CancellationError() }
+    func importCV(fromScan pages: any ScannedPages) async throws -> ImportOutcome { throw CancellationError() }
 }
 #endif

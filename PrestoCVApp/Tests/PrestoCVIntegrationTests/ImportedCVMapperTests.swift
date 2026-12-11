@@ -23,6 +23,20 @@ private func date(_ year: Int, _ month: Int? = nil) -> PartialDate {
 
 @Suite("Imported CV mapper")
 struct ImportedCVMapperTests {
+    @Test("the outcome of a scan says it was read from a scan, and the outcome of a text does not (#682)")
+    func outcomeSaysWhetherItWasScanned() {
+        let f = ImportFixture(text: "Ada Ferro\nWelder")
+        var cv = ImportedCV()
+        cv.person.name = f.quoted("Ada Ferro")
+
+        let scanned = mapper.map(f.result(cv, scanned: true), id: id)
+        let typed = mapper.map(f.result(cv), id: id)
+
+        #expect(scanned.isScanned)
+        #expect(!typed.isScanned)
+        #expect(scanned.cv == typed.cv && scanned.review == typed.review && scanned.notImported == typed.notImported)
+    }
+
     @Test("a full import becomes exactly this CV, in order")
     func fullImportBecomesThisCV() {
         let outcome = mapper.map(FullImport.result, id: id)

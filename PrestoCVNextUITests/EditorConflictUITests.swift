@@ -76,7 +76,8 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(
             textInput("editor.field.title", in: app).value as? String, copyTitle, "The editor now holds the copy")
         XCTAssertTrue(
-            waitUntil(app.staticTexts["shell.detail.title"], reads: copyTitle), "The open CV is named as the copy's row")
+            app.navigationBars.staticTexts[copyTitle].firstMatch.waitForExistence(timeout: 30),
+            "The bar names the open CV as the copy's row")
         showList(in: app)
         XCTAssertTrue(row(titled: copyTitle, in: app).waitForExistence(timeout: 30), "The list shows the copy")
         XCTAssertTrue(
@@ -176,16 +177,44 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         let editor = element("shell.detail.opened", in: app)
         let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
-        assertQuarterBelowTheBar(notice, of: editor, in: app)
+        // At the largest text size the notice takes half the editor, on its side too (#682)
+        assertNotice(notice, of: editor, takesAtMost: 0.5, in: app)
         let reload = app.buttons["editor.notice.reload"]
-        guard scroll(notice, toShow: reload, named: "Reload", in: app) else { return }
+        guard scrollNotice(notice, toShow: reload, named: "Reload", in: app) else { return }
         XCTAssertTrue(reload.isHittable, "Reload comes into view inside the notice")
         assertTall(reload, named: "Reload")
         keepScreenshot("The notice in landscape at the largest text size", of: app)
-        scrollUntilHittable(textInput("editor.field.title", in: app), named: "The title field", in: app)
+        app.scrollForm(until: textInput("editor.field.title", in: app), named: "The title field")
 
         reload.tap()
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
+    }
+
+    /// With the notice above the form in landscape at the largest text size, every action of the notice comes into
+    /// reach inside it: the notice stays in a band of its own above the form, and the form does not carry it under its
+    /// bar (Reload was not hittable when the notice sat in the form's top inset, #641).
+    @MainActor
+    func testEveryNoticeButtonIsHittableInLandscape() throws {
+        let app = try launch(otherWindow: "conflict", largestText: true)
+        try XCTSkipUnless(isCompact(app), "Only an iPhone has a compact height on its side")
+        try blocked(by: changedElsewhere, in: app)
+
+        XCTAssertTrue(app.turn(to: .landscapeLeft), "The screen turned")
+        XCTAssertEqual(app.windows.firstMatch.verticalSizeClass, .compact, "The iPhone turned")
+
+        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
+        let band = notice.exists ? notice : element("editor.notice", in: app)
+        XCTAssertTrue(band.waitForExistence(timeout: 30), "The notice shows above the form")
+        // With the form scrolled, its rows pass under whatever lies over the top of it: the notice stays in reach
+        let form = element("shell.detail.opened", in: app)
+        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<3 { from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2) }
+        for (identifier, name) in [("editor.notice.reload", "Reload"), ("editor.notice.saveAsCopy", "Save as a copy")] {
+            let button = app.buttons[identifier]
+            guard scrollNotice(band, toShow: button, named: name, in: app) else { return }
+            XCTAssertTrue(button.isHittable, "\(name) is in reach in landscape: \(button.frame), notice \(band.frame)")
+        }
     }
 
     // MARK: Helpers
@@ -199,7 +228,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         open(backendEngineer, in: app)
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The CV opens stored")
         let title = textInput("editor.field.title", in: app)
-        scrollUntilHittable(title, named: "The title field", in: app)
+        app.scrollForm(until: title, named: "The title field")
         append(typed, to: title)
         XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The notice says what to do")
         let done = app.buttons["keyboard.done"]
@@ -282,24 +311,6 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         app.windows.firstMatch.horizontalSizeClass != .regular
     }
 
-    /// The notice takes at most a quarter of the editor, both measured below the navigation bar. A scroll view at the
-    /// top reaches under the bar, and so does the editor around it: both frames hold the bar's height, which the person
-    /// sees as neither. The frames are kept with the result, so that a failure says what was measured.
-    @MainActor
-    private func assertQuarterBelowTheBar(_ notice: XCUIElement, of editor: XCUIElement, in app: XCUIApplication) {
-        let (bars, top) = navigationBars(in: app)
-        let shown = notice.frame.maxY - max(notice.frame.minY, top)
-        let room = editor.frame.maxY - max(editor.frame.minY, top)
-        let window = app.windows.firstMatch.frame
-        let frames = "notice \(notice.frame), editor \(editor.frame), bars \(bars), window \(window)"
-        let record = XCTAttachment(string: frames)
-        record.name = "Frames in landscape"
-        record.lifetime = .keepAlways
-        add(record)
-        XCTAssertGreaterThan(room, 0, "The editor shows below the bar: \(frames)")
-        XCTAssertLessThanOrEqual(shown, room * 0.25 + 1, "The notice takes at most a quarter of the editor: \(frames)")
-    }
-
     /// Keeps a picture of the screen with the result, for the review of what the person sees.
     @MainActor
     private func keepScreenshot(_ name: String, of app: XCUIApplication) {
@@ -307,44 +318,6 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
-    }
-
-    /// The navigation bars over the window, and the line below them, where what the person sees of the screen begins.
-    @MainActor
-    private func navigationBars(in app: XCUIApplication) -> (frames: [CGRect], bottom: CGFloat) {
-        let window = app.windows.firstMatch.frame
-        let frames = app.navigationBars.allElementsBoundByIndex.map(\.frame)
-            .filter { window.intersects($0) && !$0.isEmpty }
-        return (frames, frames.map(\.maxY).max() ?? window.minY)
-    }
-
-    /// Scrolls the notice with slow drags inside its visible part until the middle of `button` shows in it, and says
-    /// whether it does. A swipe flicks: in a notice a quarter of the editor high it scrolls past the button, under the
-    /// bar, where XCUITest cannot tell whether the button is hittable and records a failure instead of saying no.
-    @MainActor
-    private func scroll(
-        _ notice: XCUIElement, toShow button: XCUIElement, named name: String, in app: XCUIApplication
-    ) -> Bool {
-        XCTAssertTrue(button.waitForExistence(timeout: 30), "The notice offers \(name)")
-        let top = navigationBars(in: app).bottom
-        let origin = notice.coordinate(withNormalizedOffset: .zero)
-        for drag in 0...12 {
-            let frame = notice.frame
-            let visibleTop = max(frame.minY, top)
-            let middle = button.frame.midY
-            if middle > visibleTop, middle < frame.maxY { return true }
-            guard drag < 12 else { break }
-            // Clear of the text and the buttons, which sit in the readable width, and of the scroll bar at the edge.
-            let x = frame.width * 0.9
-            let inset = min(8, (frame.maxY - visibleTop) / 4)
-            let low = origin.withOffset(CGVector(dx: x, dy: frame.maxY - inset - frame.minY))
-            let high = origin.withOffset(CGVector(dx: x, dy: visibleTop + inset - frame.minY))
-            // Below the visible part, a drag up brings the lower text up; above it, a drag down brings it back.
-            let (from, to) = middle >= frame.maxY ? (low, high) : (high, low)
-            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        XCTFail("\(name) does not come into view in the notice: \(button.frame), notice \(notice.frame), bar \(top)")
-        return false
     }
 
     /// Every action of the notice is at least as tall as the smallest tap target.
@@ -365,27 +338,14 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         return XCTWaiter().wait(for: [gone], timeout: 30) == .completed
     }
 
-    /// Scrolls the form up in steps shorter than the screen until the element can be tapped.
-    @MainActor
-    private func scrollUntilHittable(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
-        scroll(until: element, named: name, in: app, from: 0.6, to: 0.3)
-    }
-
-    /// The same towards the top of the form. The drag starts below the notice, which scrolls by itself and would keep
-    /// the drag.
+    /// Scrolls the form back in steps shorter than the screen until the element shows, to be read, not tapped. Not
+    /// `scrollForm`, whose drag back starts higher, at three tenths of the editor: this one starts at its middle, below
+    /// the notice above the form, which scrolls by itself where the form is short of room and would keep the drag.
     @MainActor
     private func scrollBackUntilHittable(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
-        scroll(until: element, named: name, in: app, from: 0.5, to: 0.8)
-    }
-
-    /// Drags the form from one height to another, as fractions of its frame, until the element can be tapped.
-    @MainActor
-    private func scroll(
-        until element: XCUIElement, named name: String, in app: XCUIApplication, from start: CGFloat, to end: CGFloat
-    ) {
         let form = self.element("shell.detail.opened", in: app)
-        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
-        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end))
+        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
         for _ in 0..<15 where !(element.exists && element.isHittable) {
             // Held at the end, so the form does not glide on
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
