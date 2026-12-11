@@ -725,6 +725,7 @@ A failure says what to do. The table gives the start of each message.
 | `<file>` sets `TapTarget.minimumHeight` and declares `<view>`, which neither TappableRowTests nor ActionButtonTests names | A piece of the folder sets a height of its own, and no Mac test measures it. | Name the view in `TappableRowTests` or `ActionButtonTests`, or list its file under "Pieces whose height no Mac test measures" with the reason. |
 | "Pieces whose height no Mac test measures" names `<file>`, which needs no exception | A bullet of that list names a file that sets no height of its own, or whose views a Mac test names. | Remove the bullet. |
 | `<file>`: a copy of the rule for contributors differs from the message of the family systemControl | A copy of the rule for contributors has other words than the message of the check. | Write the words of the message, or change the message and every copy in the same pull request. |
+| `ButtonPressTests.designSystemStyles` names `<style>`, which no file of PrestoCVNext declares | The list of styles that keep a pressed control opaque names a style the app does not have. | Remove it from the list, or declare the style in PrestoCVNext/DesignSystem. |
 
 ## Exceptions
 
