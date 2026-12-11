@@ -8028,6 +8028,170 @@
         }
       }
     },
+    "import.error.archiveTooLarge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses ZIP ist zu groß zum Lesen. Wählen Sie das kleinere ZIP aus der ersten E-Mail von LinkedIn, das Ihr Profil enthält."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ZIP is too large to read. Choose the smaller ZIP from LinkedIn’s first email, which holds your profile."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ZIP es demasiado grande para leerlo. Elige el ZIP más pequeño del primer correo de LinkedIn, el que contiene tu perfil."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce ZIP est trop volumineux pour être lu. Choisissez le plus petit ZIP du premier e-mail de LinkedIn, celui qui contient votre profil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo ZIP è troppo grande per essere letto. Scegli lo ZIP più piccolo della prima email di LinkedIn, quello con il tuo profilo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ZIP é grande demais para ser lido. Escolha o ZIP menor do primeiro e-mail do LinkedIn, o que contém seu perfil."
+          }
+        }
+      }
+    },
+    "import.error.archiveTooLarge.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiv zu groß"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive Too Large"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo demasiado grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive trop volumineuse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivio troppo grande"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivo grande demais"
+          }
+        }
+      }
+    },
+    "import.error.archiveUnreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden Sie es noch einmal aus der E-Mail von LinkedIn herunter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download it again from LinkedIn’s email."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a descargarlo del correo de LinkedIn."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargez-la de nouveau depuis l’e-mail de LinkedIn."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scaricalo di nuovo dall’email di LinkedIn."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixe-o novamente do e-mail do LinkedIn."
+          }
+        }
+      }
+    },
+    "import.error.archiveUnreadable.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiv nicht lesbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive Cannot Be Read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer el archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive illisible"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivio illeggibile"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivo ilegível"
+          }
+        }
+      }
+    },
     "import.error.camera" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8557,6 +8721,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este PDF não tem texto"
+          }
+        }
+      }
+    },
+    "import.error.notLinkedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses ZIP enthält keine LinkedIn-Profildateien. Wählen Sie das ZIP aus, das LinkedIn Ihnen per E-Mail geschickt hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ZIP has no LinkedIn profile files. Choose the ZIP that LinkedIn emailed you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ZIP no contiene archivos del perfil de LinkedIn. Elige el ZIP que LinkedIn te envió por correo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce ZIP ne contient aucun fichier du profil LinkedIn. Choisissez le ZIP que LinkedIn vous a envoyé par e-mail."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo ZIP non contiene file del profilo LinkedIn. Scegli lo ZIP che LinkedIn ti ha inviato via email."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ZIP não contém arquivos do perfil do LinkedIn. Escolha o ZIP que o LinkedIn enviou por e-mail para você."
+          }
+        }
+      }
+    },
+    "import.error.notLinkedIn.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein LinkedIn-Profil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No LinkedIn Profile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin perfil de LinkedIn"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun profil LinkedIn"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun profilo LinkedIn"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum perfil do LinkedIn"
           }
         }
       }

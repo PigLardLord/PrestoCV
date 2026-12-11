@@ -228,7 +228,7 @@ struct ReadingWorkTests {
         let logger = RecordingLogger()
         let tight = ImportCV(
             pdfReader: ScriptedPDFReader(layout: layout), textRecognizer: ScriptedRecognizer(), limits: limits(steps: analysed + 300_000),
-            logger: logger, clock: ContinuousClock(), tracer: NoTracer()
+            archiveLimits: .standard, logger: logger, clock: ContinuousClock(), tracer: NoTracer()
         )
         var failure: (any Error)?
         do { _ = try await tight.importPDF(Data([1])) } catch { failure = error }

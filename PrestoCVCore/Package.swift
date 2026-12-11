@@ -30,7 +30,7 @@ var targets: [Target] = [
     // It logs its decisions through the logger it is given (ADR 0030), and traces a text import's steps (ADR 0032).
     // The page beside the LinkedIn reader says which files and columns it reads; its tests hold the reader to it.
     .target(
-        name: "PrestoCVImporting", dependencies: ["PrestoCVDomain", logging, trace], exclude: ["LinkedIn/README.md"]
+        name: "PrestoCVImporting", dependencies: ["PrestoCVDomain", "BoundedZip", logging, trace], exclude: ["LinkedIn/README.md"]
     ),
     // Imports that no reader read, for the tests of what consumes them: it uses what the package keeps to itself. Also
     // what the corpus's scans must give, for the two tests that read them.

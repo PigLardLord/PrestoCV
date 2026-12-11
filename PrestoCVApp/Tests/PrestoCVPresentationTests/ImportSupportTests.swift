@@ -16,6 +16,7 @@ struct ImportSupportTests {
         (.scanFailed, true), (.fileNotRead, true),
         (.empty, false), (.tooLarge, false), (.tooManyPages, false), (.encrypted, false), (.scanTooManyPages, false),
         (.scanTooLarge, false), (.cameraDenied, false), (.cameraRestricted, false),
+        (.notLinkedIn, false), (.archiveTooLarge, false), (.archiveUnreadable, true),
     ])
     func theTable(problem: ImportProblem, offers: Bool) {
         #expect(problem.offersSupport == offers)
@@ -23,7 +24,7 @@ struct ImportSupportTests {
 
     @Test("the table names every problem")
     func theTableIsComplete() {
-        #expect(ImportProblem.allCases.count == 14)
+        #expect(ImportProblem.allCases.count == 17)
     }
 
     @Test("a CV can be attached for a scan or a PDF that gave no text or could not be read, and for nothing else",
@@ -31,6 +32,9 @@ struct ImportSupportTests {
         (ImportSource.scan, ImportProblem.scanEmpty, true), (.scan, .scanUnreadable, true), (.file, .noText, true),
         (.file, .unreadable, true), (.pasted, .unreadable, false), (.scan, .scanFailed, false), (.file, .fileNotRead, false),
         (.scan, .scanTooLarge, false), (.file, .encrypted, false), (.file, .tooLarge, false), (.scan, .cameraDenied, false),
+        (.linkedIn, .archiveUnreadable, false), (.linkedIn, .notLinkedIn, false), (.linkedIn, .archiveTooLarge, false),
+        (.linkedIn, .unreadable, false), (.linkedIn, .noText, false), (.linkedIn, .scanEmpty, false),
+        (.file, .archiveUnreadable, false),
     ])
     func whenTheCVCanBeAttached(source: ImportSource, problem: ImportProblem, attachable: Bool) {
         #expect(problem.keepsCV(from: source) == attachable)

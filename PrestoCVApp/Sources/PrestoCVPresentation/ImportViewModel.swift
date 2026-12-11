@@ -109,6 +109,29 @@ public final class ImportViewModel {
         return hold.receipt
     }
 
+    /// The ZIP of LinkedIn's data archive the person chose or opened in the app (#166). It is held as a PDF file is: read by
+    /// the import task, within the size bound of an archive, and released when the task ends, however it ended. Nothing of
+    /// it is kept.
+    /// - Returns: The end of the receive, as `importFile(at:)`'s.
+    @discardableResult
+    public func importLinkedInArchive(at url: URL) -> FileReceipt {
+        let hold = files.hold(url)
+        guard status != .importing, !discarded else {
+            files.letGo(hold)
+            return hold.receipt
+        }
+        let importer = importer, files = files
+        start(from: .linkedIn, releasing: hold, keeping: nil) {
+            let data: Data
+            do { data = try await files.readArchive(hold) } catch {
+                throw Self.readFailure(error)
+            }
+            try Task.checkCancellation()
+            return try await importer.importCV(fromLinkedInArchive: data)
+        }
+        return hold.receipt
+    }
+
     /// The system could not hand over the file the person chose: the screen tells them, as for a file it could not read.
     /// While an import runs, or once the screen was let go, nothing changes.
     public func fileNotOpened() {

@@ -3,7 +3,7 @@ import DiagnosticLogging
 // MARK: - What the import logs (ADR 0030)
 
 extension LogCategory {
-    /// The import of a CV, from a PDF, a camera scan or a pasted text. The modules that read it share this one name: the PDF reader logs
+    /// The import of a CV, from a PDF, a camera scan, LinkedIn's archive or a pasted text. The modules that read it share this one name: the PDF reader logs
     /// under it too.
     public static let importing = LogCategory("import")
 }
@@ -15,6 +15,9 @@ extension LogCategory {
 public struct LimitReached: Error, Equatable, Sendable {
     public enum Limit: Equatable, Sendable {
         case bytes, pages, characters, words, lines, cells, steps
+        /// The bounds of a LinkedIn archive's ZIP (`ArchiveLimits`): the archive's bytes and entries, a file's bytes, the
+        /// files' bytes together, and a file's compression ratio.
+        case archiveBytes, archiveEntries, archiveFileBytes, archiveTotalBytes, archiveRatio
     }
 
     public let limit: Limit
@@ -35,6 +38,11 @@ public struct LimitReached: Error, Equatable, Sendable {
         case .lines: "lines"
         case .cells: "cells"
         case .steps: "steps"
+        case .archiveBytes: "archiveBytes"
+        case .archiveEntries: "archiveEntries"
+        case .archiveFileBytes: "archiveFileBytes"
+        case .archiveTotalBytes: "archiveTotalBytes"
+        case .archiveRatio: "archiveRatio"
         }
     }
 }
@@ -48,6 +56,7 @@ extension ImportError: LoggableError {
         case .encrypted: "encrypted"
         case .unreadable: "unreadable"
         case .noText: "noText"
+        case .notLinkedIn: "notLinkedIn"
         }
     }
 }
@@ -78,15 +87,16 @@ extension SectionKind {
 /// The entries of one import: what it read, what it could not place, and how it failed. Counts, kinds and times only:
 /// no text of the CV, which stays on the device and out of the log.
 struct ImportLog {
-    /// What the person gave: a PDF, the pages of a camera scan, or a pasted text.
+    /// What the person gave: a PDF, the pages of a camera scan, LinkedIn's archive, or a pasted text.
     enum Source {
-        case pdf, scan, text
+        case pdf, scan, text, linkedIn
 
         var logName: StaticString {
             switch self {
             case .pdf: "pdf"
             case .scan: "scan"
             case .text: "text"
+            case .linkedIn: "linkedin"
             }
         }
     }

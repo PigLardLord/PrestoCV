@@ -89,12 +89,14 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case unreadable
     /// A document with no text to read: no text layer, and no word the recognizer could read on its pages (#167).
     case noText
+    /// A ZIP archive with none of the files of LinkedIn's data archive (#166).
+    case notLinkedIn
     /// The file the person chose could not be read, for a reason that is none of the above (`ImportFileReading`).
     case fileNotRead
 }
 
-/// Reads the CV a person already has into a new CV, from a text, from the bytes of a PDF or from the pages of a camera
-/// scan. The failure is an `ImportFailure`; a cancelled task stays a `CancellationError` (R3, R7).
+/// Reads the CV a person already has into a new CV, from a text, from the bytes of a PDF, from the pages of a camera
+/// scan or from the bytes of LinkedIn's archive. The failure is an `ImportFailure`; a cancelled task stays a `CancellationError` (R3, R7).
 public protocol CVImporting: Sendable {
     func importCV(fromText text: String) async throws -> ImportOutcome
     /// A PDF is read as a PDF, with the layout of its words, never as a text taken out of it first (ADR 0027).
@@ -102,4 +104,8 @@ public protocol CVImporting: Sendable {
     /// The pages are counted against the import's page limit before they are encoded, then read as a scanned PDF of them
     /// (#167). Pages over the limit are `tooManyPages`, pages that cannot be encoded `unreadable`.
     func importCV(fromScan pages: any ScannedPages) async throws -> ImportOutcome
+    /// LinkedIn's data archive, the bytes of its ZIP (#166): only the files the import reads are opened, within the
+    /// import's bounds, and nothing of the archive is kept. A ZIP with none of them is `notLinkedIn`, an encrypted one
+    /// `encrypted`, a damaged or hostile one `unreadable`, one over a bound `tooLarge`.
+    func importCV(fromLinkedInArchive archive: Data) async throws -> ImportOutcome
 }

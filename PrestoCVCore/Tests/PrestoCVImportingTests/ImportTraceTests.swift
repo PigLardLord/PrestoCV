@@ -20,7 +20,7 @@ struct ImportTraceTests {
 
     private func importer(tracer: any DiagnosticTracer, logger: any DiagnosticLogger = RecordingLogger(), limits: ImportLimits? = nil) -> ImportCV {
         ImportCV(
-            pdfReader: ScriptedPDFReader(), textRecognizer: ScriptedRecognizer(), limits: limits ?? self.limits, logger: logger,
+            pdfReader: ScriptedPDFReader(), textRecognizer: ScriptedRecognizer(), limits: limits ?? self.limits, archiveLimits: .standard, logger: logger,
             clock: TickingClock(step: Self.step), tracer: tracer
         )
     }
@@ -217,7 +217,7 @@ struct ImportTraceTests {
     func noTracer() throws {
         let traced = try importer(tracer: RecordingTracer()).importText(Self.pastedCV)
         let silent = try ImportCV(
-            pdfReader: ScriptedPDFReader(), textRecognizer: ScriptedRecognizer(), limits: limits, logger: SilentLogger(),
+            pdfReader: ScriptedPDFReader(), textRecognizer: ScriptedRecognizer(), limits: limits, archiveLimits: .standard, logger: SilentLogger(),
             clock: ContinuousClock(), tracer: NoTracer()
         ).importText(Self.pastedCV)
         #expect(traced == silent)

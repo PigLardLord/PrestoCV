@@ -77,7 +77,7 @@ The tables list every event the code writes; the source checks fail when the cod
 
 | Event | Level | Fields | When |
 |---|---|---|---|
-| `import.file.notRead` | error | `reason` (`notReceived`, `noIdentity` or `releasedDuringRead`), or `error` (`notTheFile`, or a system error by name, such as `ENOENT`) | The file the person chose could not be read: the screen never received it, its identity could not be taken when it came, the path no longer names that regular file, or it was let go while it was read. The import then fails with `fileNotRead`. |
+| `import.file.notRead` | error | `reason` (`notReceived`, `noIdentity`, `releasedDuringRead` or `aboveTheLimit`), or `error` (`notTheFile`, or a system error by name, such as `ENOENT`) | The file the person chose could not be read: the screen never received it, its identity could not be taken when it came, the path no longer names that regular file, or it was let go while it was read. The import then fails with `fileNotRead`. |
 | `import.file.releasedAgain` | notice | none | A file was let go twice, or one never received was let go; nothing else happens. |
 | `import.file.copyNotDeleted` | error | `error` (`notTheFile`, `leftAside`, or a system error by name) | A copy the system made of the chosen file, in one of the app's copy folders, could not be deleted when the last import of that file ended. One line per copy. |
 | `pdf.read` | info, notice when `words` is 0 | `pages`, `words` | PDFKit read the words of a PDF's pages. No word at all means a scan or a PDF of pictures, which the import then fails as `noText`, and the notice puts the reason in the support file. |
@@ -88,8 +88,8 @@ The tables list every event the code writes; the source checks fail when the cod
 | `import.recognized` | info | `pages`, `words`, `unsure` | A PDF with no text layer was read by the text recognizer: its pages, the words it read, and those it was unsure of (a confidence below 0.6). For support only: the import goes on whatever the count, as the recognizer's confidence does not follow how sharp the scan is (#677). |
 | `import.sections` | info | one count per kind of section recognised, such as `experience=2` | The text was read into sections. |
 | `import.unrecognised` | notice | `headings`, `unplaced` | A heading the vocabulary does not know, or text that no rule placed. |
-| `import.finished` | info, notice when `sections` is fewer than 2 | `kind` (`pdf`, `scan` for the pages scanned with the camera, or `text`), `pages` (a PDF or a scan only), `characters`, `sections`, `elapsed` | The draft is ready for the review. An import that places one section or none read almost nothing of the CV, which the support file should show. |
-| `import.failed` | error | `kind`, `error`, `limit` (when a bound was reached, whether the core or the PDF reader found it: `bytes`, `pages`, `characters`, `words`, `lines`, `cells` or `steps`), `elapsed` | The import failed, and the person is told why. |
+| `import.finished` | info, notice when `sections` is fewer than 2 | `kind` (`pdf`, `scan` for the pages scanned with the camera, `linkedin` for LinkedIn's archive, or `text`), `pages` (a PDF or a scan only), `characters`, `sections`, `elapsed` | The draft is ready for the review. An import that places one section or none read almost nothing of the CV, which the support file should show. |
+| `import.failed` | error | `kind`, `error`, `limit` (when a bound was reached, whether the core or the PDF reader found it: `bytes`, `pages`, `characters`, `words`, `lines`, `cells` or `steps`; for LinkedIn's archive `archiveBytes`, `archiveEntries`, `archiveFileBytes`, `archiveTotalBytes` or `archiveRatio`), `elapsed` | The import failed, and the person is told why. |
 | `import.cancelled` | info | `kind`, `elapsed` | The screen went away while the import ran. |
 
 The `import.file.*` events name no path and no file name: a file is only ever described by what happened to it.

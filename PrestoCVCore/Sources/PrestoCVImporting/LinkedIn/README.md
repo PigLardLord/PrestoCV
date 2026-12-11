@@ -18,18 +18,25 @@ when the two lists differ, or when the reader reads a column this page does not 
 
 The CSV rules: a UTF-8 byte order mark is skipped; a line ends at LF, CRLF or CR; a quoted cell may hold commas and
 line breaks, and a doubled quote in it is a quote; a blank row is skipped; a cell that looks like a formula stays text.
-In a cell, in this order: a vertical tab, a form feed and a next-line character become line breaks, as in the CV's
+In a cell, in this order: a vertical tab, a form feed, a next-line character and the line and paragraph separators become line breaks, as in the CV's
 text rule; every other control character but a tab and a line break is dropped (it still counts as content, so a
-quote after it does not open a quoted cell); a line with no visible character left (only spaces, zero-width, format or
-invisible filler characters, or the braille blank) becomes an empty line, and a cell of empty lines is empty. A line
-of spaces only becomes empty too; the import reads an empty line and a line of spaces alike. A line break the CV's
-text rule knows besides these (the line and paragraph separators) is not one here yet (#676).
+quote after it does not open a quoted cell); a line with no visible character left becomes an empty line (a character is visible
+when it is a letter, a number, a punctuation mark or a symbol, and not white space, an invisible filler, the braille
+blank or the object placeholder: a line of accents, zero-width or format characters, or placeholders shows nothing;
+a lone combining or spacing mark, such as a Devanagari vowel sign with no letter, also counts as nothing, on purpose:
+nobody writes one alone as a skill or a detail), and a cell of empty lines is empty. A line
+of spaces only becomes empty too; the import reads an empty line and a line of spaces alike.
 A file that is not UTF-8, or whose quote never closes, is not read at all.
 
 The bounds of one file (`CSVLimits.standard`): 2,000,000 bytes, 5,000 rows (the header included), 100 columns, 10,000
 characters in a cell, and 10,000 lines of text for all its cells together, each line of a cell counting one. A file over
 a bound is refused, and nothing of it is read. A row counts as a line and a column as a cell of the import's limits
 (`LimitReached`).
+
+The bounds of the archive's ZIP (`ArchiveLimits.standard`): 100,000,000 bytes and 5,000 entries for the ZIP, 5,000,000
+bytes for each file the import reads and 10,000,000 for all of them, and 200 bytes read for each byte a file takes in the
+ZIP. Only the files named below are opened. A ZIP with none of them is not LinkedIn's (`ImportError.notLinkedIn`); an
+encrypted file is `encrypted`; a bound reached is `tooLarge`; a damaged or hostile ZIP is `unreadable`.
 
 ## Profile.csv
 

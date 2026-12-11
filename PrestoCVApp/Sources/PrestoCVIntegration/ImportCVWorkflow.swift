@@ -3,11 +3,13 @@ import PrestoCVApplication
 import PrestoCVImporting
 import PrestoCVWorkflowPorts
 
-/// Reads a text, a PDF or the pages of a camera scan into an `ImportResult`. `ImportCV` is the real one; a test scripts its
+/// Reads a text, a PDF, the pages of a camera scan or LinkedIn's archive into an `ImportResult`. `ImportCV` is the real one; a test scripts its
 /// own.
 public protocol CVTextImporting: Sendable {
     func importText(_ text: String) throws -> ImportResult
     func importPDF(_ data: Data) async throws -> ImportResult
+    /// The bytes of the ZIP of LinkedIn's data archive; nothing of it is kept.
+    func importLinkedInArchive(_ archive: Data) throws -> ImportResult
     /// Calls `pdf` once, and only for a count of pages within the import's limit.
     func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult
 }
@@ -43,7 +45,13 @@ public struct ImportCVWorkflow: CVImporting {
         try await outcome { try await importer.importScan(pages: pages.count) { try await pages.pdf() } }
     }
 
-    /// One way for both: the same errors and the same mapper, and an id only for a CV that was read.
+    /// LinkedIn's archive, from the bytes of its ZIP, read within the import's bounds off the main actor; what it gives goes
+    /// the way of a text's result.
+    @concurrent public func importCV(fromLinkedInArchive archive: Data) async throws -> ImportOutcome {
+        try await outcome { try importer.importLinkedInArchive(archive) }
+    }
+
+    /// One way for all: the same errors and the same mapper, and an id only for a CV that was read.
     @concurrent private func outcome(_ read: () async throws -> ImportResult) async throws -> ImportOutcome {
         let result: ImportResult
         do { result = try await read() } catch is CancellationError {
@@ -62,6 +70,7 @@ public struct ImportCVWorkflow: CVImporting {
         case .encrypted: .encrypted
         case .unreadable: .unreadable
         case .noText: .noText
+        case .notLinkedIn: .notLinkedIn
         }
     }
 }

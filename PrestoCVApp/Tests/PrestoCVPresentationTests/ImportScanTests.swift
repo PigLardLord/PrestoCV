@@ -256,6 +256,7 @@ struct ImportScanTests {
         let toText: Set<ImportProblem> = [
             .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead,
         ]
+        #expect(![ImportProblem.notLinkedIn, .archiveUnreadable, .archiveTooLarge].contains(where: toText.contains))
         for problem in ImportProblem.allCases {
             #expect(problem.returnsToText == toText.contains(problem), "\(problem)")
         }

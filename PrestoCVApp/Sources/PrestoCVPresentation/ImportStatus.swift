@@ -26,6 +26,12 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     case noText
     /// The file the person chose could not be read.
     case fileNotRead
+    /// A ZIP with none of the files of LinkedIn's data archive: the person chose another ZIP.
+    case notLinkedIn
+    /// LinkedIn's archive could not be read: damaged, cut, or locked with a password. It can be downloaded again.
+    case archiveUnreadable
+    /// LinkedIn's archive is larger than the import reads: the first email's archive is smaller.
+    case archiveTooLarge
     /// A camera scan in which no text could be read, such as blank pages (#167).
     case scanEmpty
     /// A camera scan of more pages than a CV has.
@@ -46,26 +52,26 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     /// what to do instead: a text too short, a CV over the limits, a password, or the camera not allowed. Named one by one.
     public var offersSupport: Bool {
         switch self {
-        case .noText, .unreadable, .scanEmpty, .scanUnreadable, .scanFailed, .fileNotRead: true
+        case .noText, .unreadable, .scanEmpty, .scanUnreadable, .scanFailed, .fileNotRead, .archiveUnreadable: true
         case .empty, .tooLarge, .tooManyPages, .encrypted, .scanTooManyPages, .scanTooLarge, .cameraDenied,
-             .cameraRestricted:
+             .cameraRestricted, .notLinkedIn, .archiveTooLarge:
             false
         }
     }
 
     /// Whether the CV that failed is kept for the person to attach to a mail to support, from `source`: only for a scan or
-    /// a PDF that gave no text or could not be read. Never for a pasted text, which is the person's own, and never for an
-    /// archive that holds more than a CV.
+    /// a PDF that gave no text or could not be read. Never for a pasted text, which is the person's own, and never for
+    /// LinkedIn's archive, which holds far more than a CV.
     func keepsCV(from source: ImportSource) -> Bool {
         switch source {
         case .scan, .file:
             switch self {
             case .noText, .unreadable, .scanEmpty, .scanUnreadable: true
             case .empty, .tooLarge, .tooManyPages, .encrypted, .fileNotRead, .scanTooManyPages, .scanTooLarge, .scanFailed,
-                 .cameraDenied, .cameraRestricted:
+                 .cameraDenied, .cameraRestricted, .notLinkedIn, .archiveUnreadable, .archiveTooLarge:
                 false
             }
-        case .pasted: false
+        case .pasted, .linkedIn: false
         }
     }
 
@@ -78,7 +84,7 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     public var returnsToText: Bool {
         switch self {
         case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: true
-        case .scanEmpty, .scanTooManyPages, .scanTooLarge, .scanFailed, .scanUnreadable, .cameraDenied, .cameraRestricted:
+        case .notLinkedIn, .archiveUnreadable, .archiveTooLarge, .scanEmpty, .scanTooManyPages, .scanTooLarge, .scanFailed, .scanUnreadable, .cameraDenied, .cameraRestricted:
             false
         }
     }
@@ -90,4 +96,6 @@ public enum ImportSource: Hashable, Sendable {
     case pasted
     case file
     case scan
+    /// The ZIP of LinkedIn's data archive, from a file.
+    case linkedIn
 }

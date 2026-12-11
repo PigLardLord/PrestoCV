@@ -118,6 +118,9 @@ func useEveryPublicMember(
 @MainActor
 @Suite("Settings public surface")
 struct SettingsSurfaceTests {
+    /// The tip jar's limit: the real clock never reaches it in this test.
+    private static let anyLimit = Duration.seconds(15)
+
 
     @Test("The Settings and Licences API holds no domain or port type: this file uses all of it importing only the presentation")
     func noDomainTypeInTheSettingsAPI() async throws {
@@ -130,7 +133,7 @@ struct SettingsSurfaceTests {
 
         await useEveryPublicMember(
             of: settings, licences: licences, diagnostics: DiagnosticsViewModel(reading: DiagnosticsFake(runs: [.run(1, at: 0)])),
-            tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([]))),
+            tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([])), clock: ContinuousClock(), limit: Self.anyLimit),
             support: SupportViewModel.over(SupportFake([.failedImport]))
         )
 

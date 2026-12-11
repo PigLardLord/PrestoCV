@@ -59,8 +59,12 @@ public struct SettingsFactory {
         )
     }
 
+    /// How long the tip jar waits for the store before it says the store cannot be reached: long enough for a slow network,
+    /// short enough that a store that never answers does not hold the screen on loading.
+    static let tipsReadLimit = Duration.seconds(15)
+
     public func makeTips() -> TipJarViewModel {
-        TipJarViewModel(selling: tips)
+        TipJarViewModel(selling: tips, clock: ContinuousClock(), limit: Self.tipsReadLimit)
     }
 
     /// Each screen gets an adapter of its own, and with it copies of its own: a screen open in two windows never removes

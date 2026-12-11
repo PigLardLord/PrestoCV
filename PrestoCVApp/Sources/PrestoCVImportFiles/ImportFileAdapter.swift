@@ -58,27 +58,33 @@ public final class ImportFileAdapter: ImportFileReading {
     private let files: any ImportFileSystem
     private let copyFolders: [URL]
     private let maximumBytes: Int
+    private let maximumArchiveBytes: Int
     private let logger: any DiagnosticLogger
     private let holdings: Holdings
 
     /// - Parameters:
     ///   - copyFolders: the folders the system puts the copy of an opened file in; only a file directly inside one of
     ///     them, received by this run, is ever deleted.
-    public init(files: any ImportFileSystem, copyFolders: [URL], maximumBytes: Int, logger: any DiagnosticLogger) {
+    ///   - maximumBytes: the most a PDF may hold; `maximumArchiveBytes`, the most a LinkedIn archive's ZIP may.
+    public init(
+        files: any ImportFileSystem, copyFolders: [URL], maximumBytes: Int, maximumArchiveBytes: Int, logger: any DiagnosticLogger
+    ) {
         self.files = files
         self.copyFolders = copyFolders
         self.maximumBytes = maximumBytes
+        self.maximumArchiveBytes = maximumArchiveBytes
         self.logger = logger
         holdings = Holdings()
     }
 
     private init(
-        files: any ImportFileSystem, copyFolders: [URL], maximumBytes: Int, logger: any DiagnosticLogger,
-        holdings: Holdings
+        files: any ImportFileSystem, copyFolders: [URL], maximumBytes: Int, maximumArchiveBytes: Int,
+        logger: any DiagnosticLogger, holdings: Holdings
     ) {
         self.files = files
         self.copyFolders = copyFolders
         self.maximumBytes = maximumBytes
+        self.maximumArchiveBytes = maximumArchiveBytes
         self.logger = logger
         self.holdings = holdings
     }
@@ -86,7 +92,8 @@ public final class ImportFileAdapter: ImportFileReading {
     /// An adapter over the same received files, writing to `logger`.
     public func logging(to logger: any DiagnosticLogger) -> ImportFileAdapter {
         ImportFileAdapter(
-            files: files, copyFolders: copyFolders, maximumBytes: maximumBytes, logger: logger, holdings: holdings
+            files: files, copyFolders: copyFolders, maximumBytes: maximumBytes, maximumArchiveBytes: maximumArchiveBytes,
+            logger: logger, holdings: holdings
         )
     }
 
@@ -108,6 +115,14 @@ public final class ImportFileAdapter: ImportFileReading {
     }
 
     @concurrent public func readPDF(of file: ReceivedFile) async throws -> Data {
+        try await bytes(of: file, atMost: maximumBytes)
+    }
+
+    @concurrent public func readArchive(of file: ReceivedFile) async throws -> Data {
+        try await bytes(of: file, atMost: maximumArchiveBytes)
+    }
+
+    @concurrent private func bytes(of file: ReceivedFile, atMost limit: Int) async throws -> Data {
         let began = holdings.state.withLock { state -> Received? in
             state.received[file.id]
         }
@@ -122,7 +137,7 @@ public final class ImportFileAdapter: ImportFileReading {
         try Task.checkCancellation()
         let read: FileRead
         do {
-            read = try files.read(received.resolved, identity: identity, atMost: maximumBytes)
+            read = try files.read(received.resolved, identity: identity, atMost: limit)
         } catch {
             logger.error(.importing, "import.file.notRead", .error(error))
             throw ImportFailure.fileNotRead
@@ -133,7 +148,9 @@ public final class ImportFileAdapter: ImportFileReading {
             throw ImportFailure.fileNotRead
         }
         switch read {
-        case .aboveTheLimit: throw ImportFailure.tooLarge
+        case .aboveTheLimit:
+            logger.error(.importing, "import.file.notRead", .token("reason", "aboveTheLimit"))
+            throw ImportFailure.tooLarge
         case .bytes(let data): return data
         }
     }

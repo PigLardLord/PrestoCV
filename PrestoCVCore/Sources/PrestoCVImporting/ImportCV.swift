@@ -1,3 +1,4 @@
+import BoundedZip
 import DiagnosticLogging
 import DiagnosticTrace
 import Foundation
@@ -77,6 +78,9 @@ public enum ImportError: Error, Equatable, Sendable {
     /// The person can paste its text instead. A scan is never refused for how sure the recognizer is of its words, which
     /// does not follow how sharp it is (#677): what it read goes to the review, where the person checks it.
     case noText
+    /// A ZIP archive that holds none of the files of LinkedIn's data archive, or no archive at all that can be read as one
+    /// (an encrypted or damaged ZIP is `encrypted` or `unreadable`): the person chose another ZIP.
+    case notLinkedIn
 }
 
 // MARK: - The use case
@@ -90,6 +94,7 @@ public struct ImportCV: Sendable {
     private let pdfReader: any PDFTextExtracting
     private let textRecognizer: any TextRecognizing
     private let limits: ImportLimits
+    private let archiveLimits: ArchiveLimits
     private let logger: any DiagnosticLogger
     private let clock: any Clock<Duration>
     private let tracer: any DiagnosticTracer
@@ -99,12 +104,14 @@ public struct ImportCV: Sendable {
     ///   - clock: measures the time an import takes, for the log and the trace.
     ///   - tracer: where a text import records its steps; the composition root decides whether it keeps them.
     public init(
-        pdfReader: any PDFTextExtracting, textRecognizer: any TextRecognizing, limits: ImportLimits, logger: any DiagnosticLogger,
+        pdfReader: any PDFTextExtracting, textRecognizer: any TextRecognizing, limits: ImportLimits,
+        archiveLimits: ArchiveLimits, logger: any DiagnosticLogger,
         clock: any Clock<Duration>, tracer: any DiagnosticTracer
     ) {
         self.pdfReader = pdfReader
         self.textRecognizer = textRecognizer
         self.limits = limits
+        self.archiveLimits = archiveLimits
         self.logger = logger
         self.clock = clock
         self.tracer = tracer
@@ -149,6 +156,23 @@ public struct ImportCV: Sendable {
         }
     }
 
+    /// Imports LinkedIn's data archive, the ZIP the person downloaded (#166). The ZIP is read within `ArchiveLimits`, and
+    /// only the files the import reads are opened (`LinkedInColumns.files`); a ZIP with none of them is not LinkedIn's.
+    /// Nothing of the archive is kept. Lets `CancellationError` through; every other failure is an `ImportError`: a
+    /// bound reached is `tooLarge`, an encrypted file `encrypted`, a damaged or hostile archive `unreadable`.
+    public func importLinkedInArchive(_ archive: Data) throws -> ImportResult {
+        let stopwatch = Stopwatch(started: self.clock)
+        let log = ImportLog(logger: logger, source: .linkedIn)
+        do {
+            guard !archive.isEmpty else { throw ImportError.empty }
+            let reading = try readArchive(archive)
+            log.finished(reading, pages: nil, elapsed: stopwatch.elapsed)
+            return reading.result
+        } catch {
+            throw log.failed(error, elapsed: stopwatch.elapsed)
+        }
+    }
+
     /// Imports the pages a person scanned with the camera (#167). Their count is checked against the page limit before
     /// `pdf` encodes them and before any page is recognised (R8); then the PDF they make is read as `importPDF` reads a
     /// scanned PDF, and its result is a scan's whatever the PDF reader found on them (#682). Pages that cannot be
@@ -177,6 +201,38 @@ public struct ImportCV: Sendable {
     }
 
     // MARK: Reading
+
+    private func readArchive(_ archive: Data) throws -> CVReader.Reading {
+        let files: [String: Data]
+        do {
+            files = try ZipReader.entries(named: Set(LinkedInColumns.files.map(\.name)), in: archive, limits: archiveLimits.zip)
+        } catch {
+            throw Self.failure(of: error)
+        }
+        guard !files.isEmpty else { throw ImportError.notLinkedIn }
+        try Task.checkCancellation()
+        return try LinkedInArchive(files, limits: .standard).reading()
+    }
+
+    /// What an archive's failure is to the person: a bound it is over, an encrypted file, or an archive that cannot be
+    /// read, whatever way it is damaged or hostile. A name from the archive is never kept.
+    private static func failure(of error: ZipFailure) -> any Error {
+        switch error {
+        case .tooLarge(let bound): LimitReached(Self.limit(of: bound))
+        case .encrypted: ImportError.encrypted
+        case .damaged, .unsafeName, .duplicateName, .unsupported, .nestedArchive: ImportError.unreadable
+        }
+    }
+
+    private static func limit(of bound: ZipFailure.Bound) -> LimitReached.Limit {
+        switch bound {
+        case .archiveBytes: .archiveBytes
+        case .entries: .archiveEntries
+        case .entryBytes: .archiveFileBytes
+        case .totalBytes: .archiveTotalBytes
+        case .compressionRatio: .archiveRatio
+        }
+    }
 
     private func readText(_ text: String) throws -> CVReader.Reading {
         guard text.unicodeScalars.count <= limits.maximumCharacters else { throw LimitReached(.characters) }

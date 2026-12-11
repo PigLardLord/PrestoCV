@@ -82,6 +82,9 @@ private func gatedFlow(_ gate: LookupGate, counting starts: Starts) -> TipPurcha
 @MainActor
 @Suite("The purchase of a tip when its Mac window closes")
 struct TipPurchaseFlowTests {
+    /// The tip jar's limit: the real clock never reaches it in these tests.
+    private static let anyLimit = Duration.seconds(15)
+
     @Test("a tap whose window closes while the product loads, after its view is gone, starts no purchase and shows nothing, with the window retained and listed and the app hidden")
     func tapClosedWhileTheViewIsGone() async {
         let tapped = retainedWindow()
@@ -89,7 +92,9 @@ struct TipPurchaseFlowTests {
         let starts = Starts()
         let logger = KeptLogger()
         // The tip jar buys through the adapter's own watch and purchase, over a flow that calls no store
-        let model = TipJarViewModel(selling: StoreKitTips(logger: logger, flow: gatedFlow(gate, counting: starts)))
+        let model = TipJarViewModel(
+            selling: StoreKitTips(logger: logger, flow: gatedFlow(gate, counting: starts)), clock: ContinuousClock(), limit: Self.anyLimit
+        )
         var anchor: ViewAnchor? = ViewAnchor(reading: tapped)
 
         guard let purchase = model.buy(.small, in: { anchor!.window }) else {
