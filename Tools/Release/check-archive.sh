@@ -4,9 +4,9 @@
 # ReleaseHygieneTests checks against the code, and it must declare no tracking, no tracking domain and no collected data
 # type: the app tracks nothing and collects nothing), the encryption declaration, the app icon, the oldest iOS release the app supports (MinimumOSVersion, which
 # Xcode writes from IPHONEOS_DEPLOYMENT_TARGET: the check reads what the archive says, not what the sources set, so a
-# target that no source check can read is found here), and the document type that "Open in PrestoCV" needs. That type is
-# PDF only, with role Viewer and rank Alternate, and the app never opens it in place; the app declares no type of its own
-# (no exported or imported type declaration). Tools/SourceChecks (ReleaseHygieneTests and DocumentTypesTests) requires
+# target that no source check can read is found here), and the document types that "Open in PrestoCV" needs. They are
+# PDF, then the ZIP of LinkedIn's data archive (#166), each with role Viewer and rank Alternate, and the app never opens
+# them in place; the app declares no type of its own (no exported or imported type declaration). Tools/SourceChecks (ReleaseHygieneTests and DocumentTypesTests) requires
 # the same of the source Info.plist and the target's settings, so change both together. Fails on the first thing that
 # is wrong.
 #
@@ -54,7 +54,7 @@ source_json="$(plutil -convert json -r -o - "$SOURCE_MANIFEST" 2>/dev/null)" || 
 [ "$manifest_json" = "$source_json" ] || fail "the privacy manifest differs from the source manifest PrestoCV/PrivacyInfo.xcprivacy"
 [ -n "$(read_key CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName)" ] || fail "no app icon"
 
-# The document type's contract, as the source checks require it: ReleaseHygieneTests (infoPlistOpensPDFs,
+# The document types' contract, as the source checks require it: ReleaseHygieneTests (infoPlistOpensPDFs,
 # infoPlistDeclaresNoTypes, theInfoPlistBuildsOnEveryPlatform) and DocumentTypesTests (pdfIsDeclaredAtTheAlternateRank,
 # aPDFIsNeverOpenedInPlace, macOSOpensInPlace). The in-place key comes from the target's settings, NO for the iOS SDKs,
 # so an iOS archive holds false. Those checks read typed values, and PlistBuddy prints a string "false", a number or a
@@ -63,18 +63,23 @@ source_json="$(plutil -convert json -r -o - "$SOURCE_MANIFEST" 2>/dev/null)" || 
 plist_type() { plutil -type "$1" "$PLIST" 2>/dev/null; }
 plist_value() { plutil -extract "$1" raw -o - "$PLIST" 2>/dev/null; }
 DOCUMENT_TYPES="CFBundleDocumentTypes"
-DOCUMENT_TYPE="$DOCUMENT_TYPES.0"
-CONTENT_TYPES="$DOCUMENT_TYPE.LSItemContentTypes"
 plist_type "$DOCUMENT_TYPES" >/dev/null || fail "the app declares no document type"
 [ "$(plist_type "$DOCUMENT_TYPES")" = "array" ] || fail "$DOCUMENT_TYPES is not an array"
-plist_type "$DOCUMENT_TYPE" >/dev/null || fail "the app declares no document type"
-if plist_type "$DOCUMENT_TYPES.1" >/dev/null; then fail "the app declares more than one document type"; fi
-[ "$(plist_type "$DOCUMENT_TYPE")" = "dictionary" ] || fail "the document type is not a dictionary"
-[ "$(plist_type "$CONTENT_TYPES")" = "array" ] || fail "the document type's content types are not an array"
-[ "$(plist_type "$CONTENT_TYPES.0")" = "string" ] && [ "$(plist_value "$CONTENT_TYPES.0")" = "com.adobe.pdf" ] \
-  && ! plist_type "$CONTENT_TYPES.1" >/dev/null || fail "the document type is not PDF only"
-[ "$(plist_value "$DOCUMENT_TYPE.CFBundleTypeRole")" = "Viewer" ] || fail "the document type's role is not Viewer"
-[ "$(plist_value "$DOCUMENT_TYPE.LSHandlerRank")" = "Alternate" ] || fail "the document type's rank is not Alternate"
+plist_type "$DOCUMENT_TYPES.0" >/dev/null || fail "the app declares no document type"
+if plist_type "$DOCUMENT_TYPES.2" >/dev/null; then fail "the app declares more than two document types"; fi
+# document_type <index> <its place in words> <its one content type> <the content type's name>
+document_type() {
+  local type="$DOCUMENT_TYPES.$1" content="$DOCUMENT_TYPES.$1.LSItemContentTypes"
+  plist_type "$type" >/dev/null || fail "the app declares no $2 document type"
+  [ "$(plist_type "$type")" = "dictionary" ] || fail "the $2 document type is not a dictionary"
+  [ "$(plist_type "$content")" = "array" ] || fail "the $2 document type's content types are not an array"
+  [ "$(plist_type "$content.0")" = "string" ] && [ "$(plist_value "$content.0")" = "$3" ] \
+    && ! plist_type "$content.1" >/dev/null || fail "the $2 document type is not $4 only"
+  [ "$(plist_value "$type.CFBundleTypeRole")" = "Viewer" ] || fail "the $2 document type's role is not Viewer"
+  [ "$(plist_value "$type.LSHandlerRank")" = "Alternate" ] || fail "the $2 document type's rank is not Alternate"
+}
+document_type 0 first com.adobe.pdf PDF
+document_type 1 second public.zip-archive ZIP
 plist_type LSSupportsOpeningDocumentsInPlace >/dev/null || fail "LSSupportsOpeningDocumentsInPlace is missing"
 [ "$(plist_type LSSupportsOpeningDocumentsInPlace)" = "bool" ] || fail "LSSupportsOpeningDocumentsInPlace is not a boolean"
 in_place="$(plist_value LSSupportsOpeningDocumentsInPlace)"

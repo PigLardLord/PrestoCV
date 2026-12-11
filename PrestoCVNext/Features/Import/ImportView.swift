@@ -4,8 +4,9 @@ import SwiftUI
 /// The import of a CV the person already has: they paste or type its text in the box and tap Import, paste or choose a
 /// PDF, or scan the printed CV with the camera, and the shell opens the draft in the editor. A form at the readable
 /// width under one large title: the box for the text, with Paste under it while the clipboard holds a text or a PDF,
-/// then the row that chooses a PDF and, on a device whose camera scans, the row that opens the camera, with the notes
-/// on the PDF and on privacy under them. Import, in the bar, reads the text only, and waits for a text it
+/// then the row that chooses a PDF, on a device whose camera scans the row that opens the camera, and the row of
+/// LinkedIn's data archive, which shows how to download it and then picks its ZIP, with the notes on the PDF and on
+/// privacy under them. Import, in the bar, reads the text only, and waits for a text it
 /// can read; the bar keeps it in reach with the keyboard up. The box keeps its height and a long CV scrolls inside it.
 /// While the CV is read, a layer over the screen says so and offers Cancel; a problem shows in an alert, and the text
 /// stays.
@@ -20,6 +21,8 @@ struct ImportView: View {
     @State private var room: CGFloat = 0
     /// Whether the system's picker of files is open, for a PDF
     @State private var choosingPDF = false
+    /// Whether the steps to download LinkedIn's archive show, before the picker of its ZIP
+    @State private var showingLinkedInGuide = false
     /// Whether the clipboard holds a text or a PDF, which Paste would bring
     @State private var clipboardOffers = false
 
@@ -56,6 +59,8 @@ struct ImportView: View {
         }
         .pdfFileImporter(isPresented: $choosingPDF, onPick: { importer.importFile(at: $0) },
                          onFailure: { importer.fileNotOpened() })
+        .linkedInArchiveImport(showingGuide: $showingLinkedInGuide, onPick: { importer.importLinkedInArchive(at: $0) },
+                               onFailure: { importer.fileNotOpened() })
         .documentCamera(isPresented: scanning, onSave: { importer.importScan($0) },
                         onFailure: { importer.scanFailed() })
         .modifier(ImportProblemAlert(problem: problem) {
@@ -98,6 +103,14 @@ struct ImportView: View {
                 .accessibilityHint(Text("import.scan.button.hint"))
                 .accessibilityIdentifier("import.scan.button")
             }
+            Button {
+                focused = false
+                showingLinkedInGuide = true
+            } label: {
+                Label("import.linkedin.button", systemImage: "doc.zipper")
+            }
+            .accessibilityHint(Text("import.linkedin.button.hint"))
+            .accessibilityIdentifier("import.linkedin.button")
         } footer: {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 Text("import.pdf.footer")

@@ -56,7 +56,9 @@ func useEveryPublicMember(of inbox: OpenedFileInbox, shell: ShellNavigationModel
     inbox.receive(file)
     shell.receive(file: file)
     switch shell.question {
-    case .keepEditingOrDiscard(let status)?: let _: SaveStatus = status
+    case .keepEditingOrDiscard(let status, let kind)?:
+        let _: SaveStatus = status
+        let _: OpenedFileKind = kind
     case nil: break
     }
     shell.keepEditing()

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The first screen: it shows what the holder's composition has reached. While the composition is launching it shows the
 /// loading state, when it failed the error screen with a retry, and when it is ready the shell. The identifiers name the
-/// states for the UI tests. A PDF opened in the window from another app goes to the window's inbox, which hands it to
+/// states for the UI tests. A file opened in the window from another app goes to the window's inbox, which hands it to
 /// the shell once there is one (R5: the view forwards it and decides nothing).
 struct RootView: View {
     /// The app's one composition holder, made once for the whole process
@@ -26,13 +26,14 @@ struct RootView: View {
                 .accessibilityIdentifier("root.loading")
         case .ready(let composition):
             #if DEBUG
-            // A Debug build launched for the UI tests shares and writes to support through stand-ins they can read, scans
-            // through a stand-in of the camera, is handed a PDF as if another app opened it, and puts a text on the
-            // clipboard as its own copy
+            // A Debug build launched for the UI tests shares and writes to support through stand-ins they can read,
+            // scans through a stand-in of the camera, chooses LinkedIn's archive through a stand-in of the picker of
+            // files, is handed a file as if another app opened it, and puts a text on the clipboard as its own copy
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
                 .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
                 .environment(\.mailsWithStandIn, composition.mailsWithStandIn)
                 .environment(\.cameraStandIn, composition.scanFixture?.pages)
+                .environment(\.archivePickerStandIn, composition.archiveFixture?.file)
                 .modifier(OpenedFileDelivery(fixture: composition.openedFile, inbox: opened.inbox))
                 .modifier(PasteboardFixtureFill(fixture: composition.pasteboardFixture))
             #else

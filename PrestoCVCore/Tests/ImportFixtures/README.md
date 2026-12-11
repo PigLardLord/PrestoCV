@@ -54,6 +54,11 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   alike. A scan comes with
   `*.layout.json`, what Apple's text recognition (Vision) read from it, each word with how sure it was (`c`) and the
   number of the line it read it in (`l`): the Linux tests read it, and the Vision adapter's contract test reads the PDFs.
+- **`archives/`**: LinkedIn's data archives (#166), ZIPs of LinkedIn's CSV files: `archive-linkedin.zip`, the six files
+  the import reads of Emily Carter (`en-emily`) and a file it never reads, each deflated as LinkedIn's are; a ZIP with
+  none of LinkedIn's files (`archive-foreign.zip`); and the first half of the first (`archive-damaged.zip`), as a
+  download cut short. `LinkedInArchiveCorpusTests` holds what each gives, and a Debug build carries them for the UI
+  tests' stand-in of the picker of files (`-PrestoCVNextArchive`).
 - **`*.expected.json`**: the fields each fixture states, which the table compares with what the import found.
 - **`index.json`**: every fixture, its language, form and files.
 
@@ -68,4 +73,5 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   `RECORD_SCAN_LAYOUTS=<absolute path of this scans folder> swift test --package-path PrestoCVCore --filter
   VisionTextRecognizerTests/record`, which fails on purpose once it wrote them. Record them again when a system update
   changes what Vision reads, and review the change like code.
+- The archives are made by `python3 Tools/ImportFixtures/archives.py`; change their text there, and the test with it.
 - **Rows are never removed or weakened.** A defect found adds a fixture that fails, before its fix.

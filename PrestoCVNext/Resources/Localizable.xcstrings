@@ -9504,6 +9504,375 @@
         }
       }
     },
+    "import.linkedin.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LinkedIn-Archiv auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose LinkedIn’s archive"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir el archivo de LinkedIn"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir l’archive LinkedIn"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli l’archivio di LinkedIn"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher o arquivo do LinkedIn"
+          }
+        }
+      }
+    },
+    "import.linkedin.button.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt, wie Sie es herunterladen, und öffnet dann Dateien, um sein ZIP auszuwählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows how to download it, then opens Files to pick its ZIP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra cómo descargarlo y luego abre Archivos para elegir su ZIP"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montre comment la télécharger, puis ouvre Fichiers pour choisir son ZIP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra come scaricarlo, poi apre File per sceglierne lo ZIP"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra como baixá-lo e depois abre o app Arquivos para escolher o ZIP"
+          }
+        }
+      }
+    },
+    "import.linkedin.choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ZIP auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the ZIP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir el ZIP"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le ZIP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli lo ZIP"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher o ZIP"
+          }
+        }
+      }
+    },
+    "import.linkedin.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Ihr Profil wird gelesen, auf diesem Gerät."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only your profile is read, on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se lee tu perfil, en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seul votre profil est lu, sur cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viene letto solo il tuo profilo, su questo dispositivo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o seu perfil é lido, neste dispositivo."
+          }
+        }
+      }
+    },
+    "import.linkedin.step1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Gehen Sie an einem Computer zu Sie › Einstellungen & Datenschutz › Datenschutz › Ihre Daten herunterladen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. On a computer, go to Me › Settings & Privacy › Data Privacy › Download your data."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. En una computadora, ve a Yo › Ajustes y privacidad › Privacidad de datos › Descarga tus datos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Sur un ordinateur, allez dans Vous › Préférences et confidentialité › Confidentialité des données › Télécharger vos données."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Da un computer, vai su Tu › Impostazioni e privacy › Privacy dei dati › Scarica i tuoi dati."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Em um computador, acesse Eu › Configurações e privacidade › Privacidade dos dados › Baixar seus dados."
+          }
+        }
+      }
+    },
+    "import.linkedin.step2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Wählen Sie den größeren Download, dann Archiv anfordern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Choose the larger download, then Request archive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Elige la descarga más grande y haz clic en Seleccionar archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Choisissez le téléchargement le plus important, puis cliquez sur Demander les archives."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Scegli il download più grande, poi Richiedi archivio."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Escolha o download maior e clique em Solicitar arquivo."
+          }
+        }
+      }
+    },
+    "import.linkedin.step3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Warten Sie nicht auf das vollständige Archiv: Die erste E-Mail von LinkedIn, innerhalb weniger Minuten, enthält bereits Ihr Profil."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Don’t wait for the full archive: LinkedIn’s first email, within minutes, already has your profile."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. No esperes al archivo completo: el primer correo de LinkedIn, en pocos minutos, ya incluye tu perfil."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. N’attendez pas l’archive complète : le premier e-mail de LinkedIn, en quelques minutes, contient déjà votre profil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Non aspettare l’archivio completo: la prima email di LinkedIn, entro pochi minuti, ha già il tuo profilo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Não espere o arquivo completo: o primeiro e-mail do LinkedIn, em poucos minutos, já traz o seu perfil."
+          }
+        }
+      }
+    },
+    "import.linkedin.step4" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Laden Sie das ZIP innerhalb von 72 Stunden herunter und wählen Sie es hier aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Download the ZIP within 72 hours and choose it here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Descarga el ZIP en un plazo de 72 horas y elígelo aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Téléchargez le ZIP sous 72 heures et choisissez-le ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Scarica lo ZIP entro 72 ore e sceglilo qui."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Baixe o ZIP em até 72 horas e escolha-o aqui."
+          }
+        }
+      }
+    },
+    "import.linkedin.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre LinkedIn-Daten abrufen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get your LinkedIn data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtén tus datos de LinkedIn"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir vos données LinkedIn"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni i tuoi dati LinkedIn"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenha seus dados do LinkedIn"
+          }
+        }
+      }
+    },
     "import.notice.checkAndCopy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9709,6 +10078,129 @@
         }
       }
     },
+    "import.notice.linkedInCheckAndCopy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Ihren LinkedIn-Daten importiert. Prüfen Sie jedes Feld, bevor Sie den Lebenslauf versenden. Text, der in kein Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported from your LinkedIn data. Check every field before you send it. Text that fits no field was not added; you can copy it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado de tus datos de LinkedIn. Revisa cada campo antes de enviarlo. El texto que no encaja en ningún campo no se añadió; puedes copiarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importé depuis vos données LinkedIn. Vérifiez chaque champ avant de l’envoyer. Le texte qui ne correspond à aucun champ n’a pas été ajouté ; vous pouvez le copier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importato dai tuoi dati LinkedIn. Controlla ogni campo prima di inviarlo. Il testo che non entra in nessun campo non è stato aggiunto; puoi copiarlo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado dos seus dados do LinkedIn. Verifique cada campo antes de enviá-lo. O texto que não cabe em nenhum campo não foi adicionado; você pode copiá-lo."
+          }
+        }
+      }
+    },
+    "import.notice.linkedInCheckOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Ihren LinkedIn-Daten importiert. Prüfen Sie jedes Feld, bevor Sie den Lebenslauf versenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported from your LinkedIn data. Check every field before you send it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado de tus datos de LinkedIn. Revisa cada campo antes de enviarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importé depuis vos données LinkedIn. Vérifiez chaque champ avant de l’envoyer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importato dai tuoi dati LinkedIn. Controlla ogni campo prima di inviarlo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado dos seus dados do LinkedIn. Verifique cada campo antes de enviá-lo."
+          }
+        }
+      }
+    },
+    "import.notice.linkedInCopyOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Ihren LinkedIn-Daten importiert. Ein Teil des Textes passt in kein Feld und wurde nicht übernommen; Sie können ihn kopieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported from your LinkedIn data. Some text fits no field and was not added; you can copy it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado de tus datos de LinkedIn. Parte del texto no encaja en ningún campo y no se añadió; puedes copiarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importé depuis vos données LinkedIn. Une partie du texte ne correspond à aucun champ et n’a pas été ajoutée ; vous pouvez la copier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importato dai tuoi dati LinkedIn. Una parte del testo non entra in nessun campo e non è stata aggiunta; puoi copiarla."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado dos seus dados do LinkedIn. Parte do texto não cabe em nenhum campo e não foi adicionada; você pode copiá-la."
+          }
+        }
+      }
+    },
     "import.notice.review" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9873,6 +10365,88 @@
         }
       }
     },
+    "import.opened.archive.message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nWenn Sie es importieren, werden Ihre nicht gespeicherten Änderungen verworfen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nImporting it discards your unsaved edits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nSi lo importas, se descartan tus cambios sin guardar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nL’importer abandonne vos modifications non enregistrées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nSe lo importi, le modifiche non salvate vanno perse."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nSe você importá-lo, suas alterações não salvas serão descartadas."
+          }
+        }
+      }
+    },
+    "import.opened.archive.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LinkedIn-Archiv importieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import LinkedIn’s archive?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Importar el archivo de LinkedIn?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer l’archive LinkedIn ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importare l’archivio di LinkedIn?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar o arquivo do LinkedIn?"
+          }
+        }
+      }
+    },
     "import.pdf.button" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9961,37 +10535,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein PDF Ihres Lebenslaufs, mit Text oder gescannt."
+            "value" : "Ein PDF Ihres Lebenslaufs, mit Text oder gescannt, oder das Datenarchiv von LinkedIn."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A PDF of your CV, with text or scanned."
+            "value" : "A PDF of your CV, with text or scanned, or LinkedIn’s data archive."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF de tu CV, con texto o escaneado."
+            "value" : "Un PDF de tu CV, con texto o escaneado, o el archivo de datos de LinkedIn."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF de votre CV, avec du texte ou scanné."
+            "value" : "Un PDF de votre CV, avec du texte ou scanné, ou l’archive de données LinkedIn."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF del tuo CV, con testo o scansionato."
+            "value" : "Un PDF del tuo CV, con testo o scansionato, oppure l’archivio dati di LinkedIn."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um PDF do seu CV, com texto ou digitalizado."
+            "value" : "Um PDF do seu CV, com texto ou digitalizado, ou o arquivo de dados do LinkedIn."
           }
         }
       }
