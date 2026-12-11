@@ -386,10 +386,9 @@ removes its bullet.
 
 - `KeyboardDoneBar.swift`: the bar with the button that puts the keyboard away. No Mac test measures its button
   yet.
-- `LabeledField.swift`: the field for a line of text under its label. No Mac test measures its height yet: laid out
-  by `laidOutSize(of:at:width:)`, an `ImageRenderer`, it is 33 to 41 points tall at the six smallest text sizes with
-  its smallest height and without it, so the renderer does not lay its text field out as a screen does. `FieldLabel`,
-  the label above the field, takes no tap and sets no height of its own.
+- `LabeledField.swift`: the field for a line of text under its label. No Mac test measures its height yet: the helper
+  `laidOutSize(of:at:width:)`, an `ImageRenderer`, does not lay its text field out at its smallest height.
+  `FieldLabel`, the label above the field, lets a tap go through to the field and sets no height of its own.
 
 ## Use a component, never build one in a screen
 
