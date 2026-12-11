@@ -494,14 +494,16 @@ struct LookValuesTests {
                                                     "case .done: Symbol.done"], hits: 1)
         let returnedRoles = PlantedTone(lines: ["case .problem: return .advice", "case .caution: return .alert",
                                                 "case .done: return .done"], hits: 0)
-        let returned = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: return .alert",
-                                           "case .done: Symbol.done"], hits: 1)
+        let returned = PlantedTone(lines: ["case .problem: return .alert", "case .caution: return .alert",
+                                           "case .done: return .done"], hits: 1)
         let together = PlantedTone(lines: ["case .problem, .caution, .done: Symbol.alert"], hits: 2)
         // White space before the colon, before a comma of the list of names, and after `return`
         let spaceBeforeColon = PlantedTone(lines: ["case .problem : Symbol.alert"] + others, hits: 0)
         let spaceBeforeComma = PlantedTone(lines: ["case .problem , .caution: Symbol.alert", "case .done: Symbol.done"],
                                            hits: 1)
-        let roleAfterReturn = PlantedTone(lines: ["case .problem: return", "    .alert"] + others, hits: 0)
+        let roleAfterReturn = PlantedTone(lines: ["case .problem: return", "    .alert",
+                                                  "case .caution: return Symbol.advice",
+                                                  "case .done: return Symbol.done"], hits: 0)
         // A role that ends or starts with `case` is a role like any other
         let endsInCase = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: Symbol.briefcase",
                                              "case .done: Symbol.done"], hits: 0)
@@ -569,8 +571,10 @@ struct LookValuesTests {
     func toneComparesSystemNames() throws {
         let symbols = LookSources.File(path: "PrestoCVNext/DesignSystem/Symbols.swift", source: Self.plantedSymbols)
         let names = LookStructure.systemNames(inSymbols: symbols)
-        let same = PlantedTone(lines: ["case .problem: Symbol.done", "case .done: Symbol.selectedBadge"], hits: 1)
-        let apart = PlantedTone(lines: ["case .problem: Symbol.done", "case .done: Symbol.selected"], hits: 0)
+        let same = PlantedTone(lines: ["case .problem: Symbol.done", "case .caution: Symbol.advice",
+                                       "case .done: Symbol.selectedBadge"], hits: 1)
+        let apart = PlantedTone(lines: ["case .problem: Symbol.done", "case .caution: Symbol.advice",
+                                        "case .done: Symbol.selected"], hits: 0)
         let found = LookStructure.sharedSymbols(inTones: LookSources.File(path: LookRules.tone, source: same.source),
                                                 systemNames: names)
         let message = "`Tone.problem` and `Tone.done` show the same symbol, `checkmark.circle.fill` (the roles `done` "
@@ -587,8 +591,10 @@ struct LookValuesTests {
 
     @Test("The check of the repository reads the system names from the Symbols.swift beside the Tone.swift")
     func toneCheckReadsSymbolsFile() throws {
-        let same = PlantedTone(lines: ["case .problem: Symbol.done", "case .done: Symbol.selectedBadge"], hits: 1)
-        let apart = PlantedTone(lines: ["case .problem: Symbol.done", "case .done: Symbol.selected"], hits: 0)
+        let same = PlantedTone(lines: ["case .problem: Symbol.done", "case .caution: Symbol.advice",
+                                       "case .done: Symbol.selectedBadge"], hits: 1)
+        let apart = PlantedTone(lines: ["case .problem: Symbol.done", "case .caution: Symbol.advice",
+                                        "case .done: Symbol.selected"], hits: 0)
         let symbols = "PrestoCVNext/DesignSystem/Symbols.swift"
         let tone = "PrestoCVNext/DesignSystem/Tone.swift"
         let repository = try LookSources.repository()
@@ -620,10 +626,12 @@ struct PlantedTone: Sendable, CustomStringConvertible {
 
     static let samples: [PlantedTone] = [
         PlantedTone(lines: ["case .problem, .caution: Symbol.alert", "case .done: Symbol.done"], hits: 1),
-        PlantedTone(lines: ["case .problem: .alert", "case .caution: return .alert"], hits: 1),
+        PlantedTone(lines: ["case .problem: .alert", "case .caution: .alert", "case .done: .done"], hits: 1),
         PlantedTone(lines: ["case .problem, .caution, .done: Symbol.alert"], hits: 2),
         PlantedTone(
-            lines: ["case .problem: Symbol.alert", "case .caution: .advice", "case .done: return Symbol.done"], hits: 0
+            lines: ["case .problem: return Symbol.alert", "case .caution: return .advice",
+                    "case .done: return Symbol.done"],
+            hits: 0
         ),
     ]
 }
