@@ -28,15 +28,16 @@ var targets: [Target] = [
     .target(
         name: "PrestoCVImporting", dependencies: ["PrestoCVDomain", logging, trace], exclude: ["LinkedIn/README.md"]
     ),
-    // Imports that no reader read, for the tests of what consumes them: it uses what the package keeps to itself.
+    // Imports that no reader read, for the tests of what consumes them: it uses what the package keeps to itself. Also
+    // what the corpus's scans must give, for the two tests that read them.
     .target(name: "PrestoCVImportingTestSupport", dependencies: ["PrestoCVImporting", "PrestoCVDomain"]),
     // The synthetic corpus is shared with the PDFKit reader's tests, so it sits next to both test targets. The tests of
     // LinkedIn's archive read invented archives through the ZIP reader.
     .testTarget(
         name: "PrestoCVImportingTests",
         dependencies: [
-            "PrestoCVImporting", "PrestoCVDomain", "BoundedZip", "BoundedZipTestSupport", logging, loggingTestSupport,
-            trace, traceTestSupport,
+            "PrestoCVImporting", "PrestoCVImportingTestSupport", "PrestoCVDomain", "BoundedZip", "BoundedZipTestSupport",
+            logging, loggingTestSupport, trace, traceTestSupport,
         ],
         resources: [.copy("../ImportFixtures"), .copy("../../Sources/PrestoCVImporting/LinkedIn/README.md")]
     ),
@@ -67,7 +68,10 @@ targets += [
     .target(name: "PrestoCVImportingVision", dependencies: ["PrestoCVImporting", logging]),
     .testTarget(
         name: "PrestoCVImportingVisionTests",
-        dependencies: ["PrestoCVImportingVision", "PrestoCVImportingPDFKit", "PrestoCVImporting", logging, loggingTestSupport, trace],
+        dependencies: [
+            "PrestoCVImportingVision", "PrestoCVImportingPDFKit", "PrestoCVImporting", "PrestoCVImportingTestSupport", logging,
+            loggingTestSupport, trace,
+        ],
         resources: [.copy("../ImportFixtures")]
     ),
     // Reads which language a text is written in with the system's recognizer (#407).

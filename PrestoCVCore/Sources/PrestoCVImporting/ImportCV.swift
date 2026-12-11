@@ -74,11 +74,9 @@ public enum ImportError: Error, Equatable, Sendable {
     /// Bytes that are no PDF, or a PDF that cannot be read.
     case unreadable
     /// No text could be read: a PDF with no text layer whose pages the recognizer read no word on, such as a blank scan.
-    /// The person can paste its text instead.
+    /// The person can paste its text instead. A scan is never refused for how sure the recognizer is of its words, which
+    /// does not follow how sharp it is (#677): what it read goes to the review, where the person checks it.
     case noText
-    /// A scan the recognizer could not read sharply: on one of its pages, most letters stand in words it is unsure of. It
-    /// is refused rather than read wrong, and the person scans it again.
-    case unclear
 }
 
 // MARK: - The use case
@@ -213,14 +211,14 @@ public struct ImportCV: Sendable {
         let layout = try await Self.read { try await pdfReader.layout(ofPDF: data, limits: limits) }
         // A scan has no text layer, or only a few stray characters: its pages are drawn, and are read by recognising them
         guard case .pages(let pages) = layout, !pages.isEmpty, Self.letters(in: pages) < Self.fewestLetters else {
-            return try reading(layout, isRecognized: false)
+            return try reading(layout)
         }
         guard pages.count <= limits.maximumPages else { throw LimitReached(.pages) }
         let recognized = try await Self.read { try await textRecognizer.layout(ofScannedPDF: data, limits: limits) }
         // A cancelled recognition may come back whole: the layout analysis of a cancelled import is work for no one
         try Task.checkCancellation()
         if case .pages(let pages) = recognized { log.recognized(pages) }
-        return try reading(recognized, isRecognized: true)
+        return try reading(recognized)
     }
 
     /// What a port read, or the failure the import throws: its own `ImportError`, a bound it reached and a cancellation
@@ -261,8 +259,7 @@ public struct ImportCV: Sendable {
         pages.reduce(0) { $0 + $1.words.reduce(0) { $0 + $1.text.count(where: \.isLetter) } }
     }
 
-    /// - Parameter isRecognized: the layout is what the text recognizer read on a scan's pages, which must be sharp.
-    private func reading(_ layout: ExtractedLayout, isRecognized: Bool) throws -> (reading: CVReader.Reading, pages: Int?) {
+    private func reading(_ layout: ExtractedLayout) throws -> (reading: CVReader.Reading, pages: Int?) {
         guard case .pages(let pages) = layout else {
             if case .text(let lines) = layout { return (try readText(lines.joined(separator: "\n")), nil) }
             throw ImportError.unreadable
@@ -271,10 +268,6 @@ public struct ImportCV: Sendable {
         guard pages.reduce(0, { $0 + $1.words.count }) <= limits.maximumWords else { throw LimitReached(.words) }
         let characters = pages.reduce(0) { $0 + $1.words.reduce(0) { $0 + $1.text.unicodeScalars.count } }
         guard characters <= limits.maximumCharacters else { throw LimitReached(.characters) }
-        // A page with only a few letters, a stamp or a page number, says nothing of how sharp the scan is
-        if isRecognized, pages.contains(where: { Self.letters(in: [$0]) >= Self.fewestLetters && RecognizedPage.isUnclear($0) }) {
-            throw ImportError.unclear
-        }
         guard Self.letters(in: pages) >= Self.fewestLetters else { throw ImportError.noText }
         var work = AnalysisWork(budget: limits.maximumAnalysisSteps)
         let analysis = try LayoutAnalyzer.analyze(pages, limits: limits, work: &work)

@@ -85,8 +85,6 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case unreadable
     /// A document with no text to read: no text layer, and no word the recognizer could read on its pages (#167).
     case noText
-    /// A scan the recognizer could not read sharply, refused rather than read wrong (#167).
-    case unclear
     /// The file the person chose could not be read, for a reason that is none of the above (`ImportFileReading`).
     case fileNotRead
 }

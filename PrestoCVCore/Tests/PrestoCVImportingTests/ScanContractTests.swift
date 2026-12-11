@@ -1,11 +1,12 @@
 import Foundation
+import PrestoCVImportingTestSupport
 import Testing
 @testable import PrestoCVImporting
 
 /// The scans of the synthetic corpus (#167), as a text recognizer read them on a Mac (`scans/*.layout.json`, recorded by
 /// the Vision adapter's contract test): each scan of an invented CV imports to the fields of the PDF it was drawn from, its
-/// columns in their order; the blurred copy is unclear and the blank sheet has no text. What Vision reads shifts with the
-/// system, so the floor is below the text layer's, and a new recording is reviewed like code.
+/// columns in their order; the blurred copy is read without failing and the blank sheet has no text. What Vision reads
+/// shifts with the system, so the floor is below the text layer's, and a new recording is reviewed like code.
 @Suite("The import's contract table - scans")
 struct ScanContractTests {
 
@@ -47,11 +48,21 @@ struct ScanContractTests {
         #expect(result.cv.skills.map(\.value) == expected.skills)
     }
 
-    @Test("The blurred scan is unclear, and the blank sheet has no text")
-    func refused() async throws {
-        for scan in try Corpus.scans() where scan.outcome != "cv" {
-            let error: ImportError = scan.outcome == "unclear" ? .unclear : .noText
-            await #expect(throws: error, "\(scan.id)") { try await Corpus.importResult(of: scan) }
+    /// A scan is never refused for how sure the recognizer is of its words, which does not follow how sharp it is (#677).
+    /// The blurred copy's words may come out wrong, so its fields are not compared with the PDF's: it must be read without
+    /// failing, into a CV with a name whose every value is in the words of its recorded layout (`ScanCorpus`, which the
+    /// Vision contract test shares). A blank sheet has no text.
+    @Test("The blurred scan is read into a CV with nothing invented, and the blank sheet has no text")
+    func blurredAndBlank() async throws {
+        let scans = try Corpus.scans()
+        #expect(Set(scans.map(\.outcome)) == ScanCorpus.outcomes, "every outcome is one this table checks")
+        for scan in scans where scan.outcome == "read" {
+            let result = try await Corpus.importResult(of: scan)
+            let problems = ScanCorpus.problems(ofReading: result, recognized: try Corpus.pages(at: scan.layout))
+            #expect(problems.isEmpty, "\(scan.id): \(problems)")
+        }
+        for scan in scans where scan.outcome == "noText" {
+            await #expect(throws: ImportError.noText, "\(scan.id)") { try await Corpus.importResult(of: scan) }
         }
     }
 }
