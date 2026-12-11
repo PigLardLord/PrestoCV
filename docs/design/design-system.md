@@ -502,6 +502,8 @@ Fixed words come in as a key or a string resource, and the component builds the 
 - A new component that is an old one under a second name.
 - A second view that holds a control, in a file of the folder whose first view has its line in the table of this
   chapter. `LedgerTests` checks files, not components: it does not see the second view. Give it its own line.
+- A file of the folder held by a name that is not its view: any name the file declares counts as its line in the
+  table of this chapter, a modifier included (`SheetBar.swift` is held by `sheetTitleBar`).
 - A number that the number family does not read: in `Platform`, a number on a line of its own inside a look call that
   is split over lines, and a constant that is used in a look call on another line; in the folder, a measure written in
   `Motion.swift` or `Typography.swift`, and a second statement on a `static let` line.
@@ -665,7 +667,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `GlyphTests` | a glyph has its size at the default text size and grows with the text |
 | `StatusLineTests` | a status line shows its mark in colour and its words |
 | `ToneTests` | no two tones show the same symbol, beyond the pairs an issue will part |
-| `TappableRowTests` | every piece that takes a tap and sets its own height is at least a tap target tall at every text size; the system's list sizes a `PageLinkRow` |
+| `TappableRowTests` | every piece that takes a tap and sets its own height is at least a tap target tall at every text size, except the pieces listed under "Pieces whose height no Mac test measures"; the system's list sizes a `PageLinkRow` |
 | `SideBySideTests` | pieces stand side by side, and one under the other at the accessibility text sizes |
 
 The checks read text, and they have limits. They cannot follow a value through a local constant. They cannot see one
@@ -721,6 +723,8 @@ A failure says what to do. The table gives the start of each message.
 | `<file>` holds a `<control>`, and no line of the table … names a piece it declares | A file of the folder that holds a control has no line in the table that names a view the file declares. | Add its line. |
 | The table "Use a component, never build one in a screen" names `<name>`, which PrestoCVNext/DesignSystem does not declare | A line of the table names a piece the folder does not have, or a control a screen may not write itself. | Correct the name, or add the piece to the folder. |
 | `<file>` is in the allowed list of ButtonLabelStyleTests and has no hierarchical style in a label any more | An entry of the list covers nothing, and would hide the next hit in that file. | Remove the entry. |
+| `<file>:<line>`: a status line or the footer text style in the label of a button | Both take a hierarchical style, which a button draws in its tint. | Use a colour (`Color.secondary`) in a label that must read as text. |
+| A hierarchical style in a button's label takes the button's tint | Text the person wrote reads as a button. | Use `Color.primary` or `Color.secondary`, or `.tint(.primary)` on the button. |
 | `<file>` sets `TapTarget.minimumHeight` and declares `<view>`, which neither TappableRowTests nor ActionButtonTests names | A piece of the folder sets a height of its own, and no Mac test measures it. | Name the view in `TappableRowTests` or `ActionButtonTests`, or list its file under "Pieces whose height no Mac test measures" with the reason. |
 | "Pieces whose height no Mac test measures" names `<file>`, which needs no exception | A bullet of that list names a file that sets no height of its own, or whose views a Mac test names. | Remove the bullet. |
 | `<file>`: a copy of the rule for contributors differs from the message of the family systemControl | A copy of the rule for contributors has other words than the message of the check. | Write the words of the message, or change the message and every copy in the same pull request. |
@@ -1059,7 +1063,7 @@ A component owns the accessibility of its pattern, so that a screen cannot forge
 A large symbol is a `Glyph`: it grows with the text size and VoiceOver skips it. A status line is one element for
 VoiceOver, and its words say what its colour says.
 
-The smallest tap target is held by the components that take a tap, and by no screen: `TappableRowTests` measures each
-one that sets its own height, at every text size. A row that the system's list sizes, such as `PageLinkRow`, keeps the
-height the list gives it. The switch between side by side and stacked at the largest text sizes is held by
-`SideBySide`.
+The smallest tap target is held by the components that take a tap, and by no screen: `TappableRowTests` or
+`ActionButtonTests` measures each one that sets its own height, at every text size, except the pieces listed under
+"Pieces whose height no Mac test measures". A row that the system's list sizes, such as `PageLinkRow`, keeps the height
+the list gives it. The switch between side by side and stacked at the largest text sizes is held by `SideBySide`.
