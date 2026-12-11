@@ -10,12 +10,13 @@ import PrestoCVWorkflowPorts
 /// The answer of an importer asked for what its script does not hold.
 private struct NotScripted: Error {}
 
-/// An importer that answers as it was told, and remembers the texts and the PDFs it was given. One made for texts
-/// throws for a PDF, one made for PDFs throws for a text.
+/// An importer that answers as it was told, and remembers the texts and the PDFs it was given, and the scans with the
+/// PDF their pages made. One made for texts throws for a PDF or a scan, one made for PDFs reads a scan's PDF as a PDF.
 private final class ScriptedImporter: CVTextImporting, @unchecked Sendable {
     private let lock = NSLock()
     private var texts: [String] = []
     private var documents: [Data] = []
+    private var scans: [ScanRead] = []
     private var threads: [Bool] = []
     private let answer: @Sendable (String) throws -> ImportResult
     private let pdfAnswer: @Sendable (Data) throws -> ImportResult
@@ -30,6 +31,7 @@ private final class ScriptedImporter: CVTextImporting, @unchecked Sendable {
     }
     var received: [String] { lock.withLock { texts } }
     var receivedPDFs: [Data] { lock.withLock { documents } }
+    var receivedScans: [ScanRead] { lock.withLock { scans } }
     /// For each text read, whether it was read on the main actor.
     var textsReadOnTheMainActor: [Bool] { lock.withLock { threads } }
     func importText(_ text: String) throws -> ImportResult {
@@ -41,12 +43,39 @@ private final class ScriptedImporter: CVTextImporting, @unchecked Sendable {
         lock.withLock { documents.append(data) }
         return try pdfAnswer(data)
     }
+    /// Encodes the pages, as the import does once their count is within its limit, and answers as for their PDF.
+    func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult {
+        let data = try await pdf()
+        lock.withLock { scans.append(ScanRead(pages: pages, pdf: data)) }
+        return try pdfAnswer(data)
+    }
+}
+
+/// What the import was given of a scan: its count of pages, and the PDF they made.
+private struct ScanRead: Equatable {
+    let pages: Int
+    let pdf: Data
+}
+
+/// Pages a camera scanned, which encode as the PDF given, and remember whether each encoding ran on the main actor.
+private final class Pages: ScannedPages, @unchecked Sendable {
+    let count: Int
+    private let encoded: Data
+    private let lock = NSLock()
+    private var onMainActor: [Bool] = []
+    init(count: Int, encoded: Data) { self.count = count; self.encoded = encoded }
+    var encodingsOnTheMainActor: [Bool] { lock.withLock { onMainActor } }
+    func pdf() async throws -> Data {
+        let onMain = MainActorProbe.isOnTheMainActor
+        lock.withLock { onMainActor.append(onMain) }
+        return encoded
+    }
 }
 
 /// Every reason the import gives for reading nothing, with the failure the workflow gives for it.
 private let everyImportError: [(ImportError, ImportFailure)] = [
     (.empty, .empty), (.tooLarge, .tooLarge), (.tooManyPages, .tooManyPages), (.encrypted, .encrypted),
-    (.unreadable, .unreadable), (.noText, .noText),
+    (.unreadable, .unreadable), (.noText, .noText), (.unclear, .unclear),
 ]
 
 /// Invented bytes: the scripted importer never reads them.
@@ -241,6 +270,41 @@ struct ImportCVWorkflowTests {
         await #expect(throws: ImportFailure.unreadable) {
             try await workflow(ScriptedImporter.pdf { _ in throw Unexpected() }).importCV(fromPDF: somePDF)
         }
+    }
+
+    // MARK: A camera scan
+
+    @Test("a camera scan goes to the import with its count of pages, and gives the outcome of the PDF its pages make")
+    func scanGoesToTheImportWithItsCount() async throws {
+        let importer = ScriptedImporter.pdf { _ in FullImport.result }
+        let outcome = try await workflow(importer).importCV(fromScan: Pages(count: 2, encoded: somePDF))
+        #expect(importer.receivedScans == [ScanRead(pages: 2, pdf: somePDF)])
+        #expect(importer.receivedPDFs.isEmpty && importer.received.isEmpty)
+        #expect(outcome == ImportedCVMapper().map(FullImport.result, id: FixedID(5).id))
+    }
+
+    @MainActor
+    @Test("a camera scan's pages are encoded off the main actor, also when the screen asks from it (R19)")
+    func scanIsEncodedOffTheMainActor() async throws {
+        let pages = Pages(count: 1, encoded: somePDF)
+        _ = try await workflow(ScriptedImporter.pdf { _ in FullImport.result }).importCV(fromScan: pages)
+        #expect(pages.encodingsOnTheMainActor == [false])
+    }
+
+    @Test("every reason the import cannot read a scan is the failure of its own, and takes no id")
+    func eachImportErrorOfAScanIsItsFailure() async {
+        let ids = CountingID(5)
+        for (error, failure) in everyImportError {
+            await #expect(throws: failure) {
+                try await workflow(ScriptedImporter.pdf { _ in throw error }, ids: ids)
+                    .importCV(fromScan: Pages(count: 1, encoded: somePDF))
+            }
+        }
+        await #expect(throws: CancellationError.self) {
+            try await workflow(ScriptedImporter.pdf { _ in throw CancellationError() }, ids: ids)
+                .importCV(fromScan: Pages(count: 1, encoded: somePDF))
+        }
+        #expect(ids.calls == 0)
     }
 
     @Test("a PDF goes through the same mapper as a text, and a failed one takes no id")

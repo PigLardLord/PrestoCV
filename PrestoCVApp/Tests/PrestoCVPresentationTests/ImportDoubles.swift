@@ -20,6 +20,8 @@ final class ImportingFake: CVImporting {
     let gate = Gate()
     let texts = Mutex<[String]>([])
     let pdfs = Mutex<[Data]>([])
+    /// The count of pages of each scan it was given: the port, not the screen, encodes them.
+    let scans = Mutex<[Int]>([])
     let cancellations = Mutex(0)
     private let answers: Mutex<[Result<ImportOutcome, any Error>]>
     private let turns = Mutex(0)
@@ -38,6 +40,11 @@ final class ImportingFake: CVImporting {
         return try await answer()
     }
 
+    func importCV(fromScan pages: any ScannedPages) async throws -> ImportOutcome {
+        scans.withLock { $0.append(pages.count) }
+        return try await answer()
+    }
+
     private func answer() async throws -> ImportOutcome {
         let turn = turns.withLock { turns in
             turns += 1
@@ -45,6 +52,35 @@ final class ImportingFake: CVImporting {
         }
         await withTaskCancellationHandler { await gate.pass() } onCancel: { cancellations.withLock { $0 += 1 } }
         return try answers.withLock { $0.isEmpty ? .failure(NotScripted()) : $0[min(turn, $0.count - 1)] }.get()
+    }
+}
+
+/// Pages a camera scanned: the screen hands them on and never encodes them, so their PDF is never asked for.
+struct ScannedPagesStub: ScannedPages {
+    let count: Int
+
+    func pdf() async throws -> Data { throw NotScripted() }
+}
+
+/// The device's document camera, scripted: whether it can scan, and the answer about the camera, given after a gate a
+/// test can close. It counts the times it was asked.
+final class ScanningFake: DocumentScanning {
+    let gate = Gate()
+    let canScan: Bool
+    private let access: CameraAccess
+    private let asked = Mutex(0)
+
+    init(canScan: Bool = true, access: CameraAccess = .allowed) {
+        self.canScan = canScan
+        self.access = access
+    }
+
+    var asks: Int { asked.withLock { $0 } }
+
+    func cameraAccess() async -> CameraAccess {
+        asked.withLock { $0 += 1 }
+        await gate.pass()
+        return access
     }
 }
 
@@ -158,10 +194,10 @@ enum ImportValues {
 
     /// Every reason an import gives no CV. Built with a switch that names every case.
     static let everyFailure: [ImportFailure] = {
-        let all: [ImportFailure] = [.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead]
+        let all: [ImportFailure] = [.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .unclear, .fileNotRead]
         for failure in all {
             switch failure {
-            case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: break
+            case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .unclear, .fileNotRead: break
             }
         }
         return all
@@ -173,14 +209,16 @@ enum ImportValues {
 final class ImportWorld {
     let importer: ImportingFake
     let files: FileReadingFake
+    let scanning: ScanningFake
 
     init(answers: [Result<ImportOutcome, any Error>] = [.success(ImportValues.outcome())],
-         file: Result<Data, any Error> = .success(ImportValues.pdf)) {
+         file: Result<Data, any Error> = .success(ImportValues.pdf), scanning: ScanningFake = ScanningFake()) {
         importer = ImportingFake(answers)
         files = FileReadingFake(file)
+        self.scanning = scanning
     }
 
-    func model() -> ImportViewModel { ImportViewModel(importer: importer, files: files) }
+    func model() -> ImportViewModel { ImportViewModel(importer: importer, files: files, scanning: scanning) }
 
     /// Closes both gates and waits until a call of `model` waits at one of them.
     func hold(_ model: ImportViewModel, _ start: (ImportViewModel) -> Void) async {

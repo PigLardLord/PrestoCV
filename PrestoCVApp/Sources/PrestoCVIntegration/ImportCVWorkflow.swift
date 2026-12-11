@@ -3,15 +3,18 @@ import PrestoCVApplication
 import PrestoCVImporting
 import PrestoCVWorkflowPorts
 
-/// Reads a text or a PDF into an `ImportResult`. `ImportCV` is the real one; a test scripts its own.
+/// Reads a text, a PDF or the pages of a camera scan into an `ImportResult`. `ImportCV` is the real one; a test scripts its
+/// own.
 public protocol CVTextImporting: Sendable {
     func importText(_ text: String) throws -> ImportResult
     func importPDF(_ data: Data) async throws -> ImportResult
+    /// Calls `pdf` once, and only for a count of pages within the import's limit.
+    func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult
 }
 
 extension ImportCV: CVTextImporting {}
 
-/// Imports the CV a person already has: the text or the PDF is read by the import, and what it read becomes a new CV for
+/// Imports the CV a person already has: the text, the PDF or the scan is read by the import, and what it read becomes a new CV for
 /// the person to review (ADR 0027). Nothing is stored: the CV has an id from the generator and revision 0, and saving it is the
 /// caller's decision. A CV that cannot be saved, for its size, is returned all the same, since it is the person's text, with the reason in
 /// `ImportOutcome.saving`: the CV's own `saveCheck()` verdict, such as `.cvTooLarge` or `.textTooLong(field)`.
@@ -34,6 +37,12 @@ public struct ImportCVWorkflow: CVImporting {
         try await outcome { try await importer.importPDF(data) }
     }
 
+    /// The pages of a camera scan: the import counts them against its page limit before they are encoded, off the main
+    /// actor, then reads the PDF they make as a scanned PDF; what it gives goes the way of a PDF's result.
+    @concurrent public func importCV(fromScan pages: any ScannedPages) async throws -> ImportOutcome {
+        try await outcome { try await importer.importScan(pages: pages.count) { try await pages.pdf() } }
+    }
+
     /// One way for both: the same errors and the same mapper, and an id only for a CV that was read.
     @concurrent private func outcome(_ read: () async throws -> ImportResult) async throws -> ImportOutcome {
         let result: ImportResult
@@ -53,6 +62,7 @@ public struct ImportCVWorkflow: CVImporting {
         case .encrypted: .encrypted
         case .unreadable: .unreadable
         case .noText: .noText
+        case .unclear: .unclear
         }
     }
 }

@@ -1,0 +1,57 @@
+import Foundation
+import Testing
+@testable import PrestoCVImporting
+
+/// The scans of the synthetic corpus (#167), as a text recognizer read them on a Mac (`scans/*.layout.json`, recorded by
+/// the Vision adapter's contract test): each scan of an invented CV imports to the fields of the PDF it was drawn from, its
+/// columns in their order; the blurred copy is unclear and the blank sheet has no text. What Vision reads shifts with the
+/// system, so the floor is below the text layer's, and a new recording is reviewed like code.
+@Suite("The import's contract table - scans")
+struct ScanContractTests {
+
+    /// The lowest rate a scan may fall to: the recognizer misreads a few letters a PDF's text layer never does.
+    static let floor = 0.9
+
+    @Test("Every scan of an invented CV imports, with nothing invented, at or above the floor")
+    func scansImport() async throws {
+        let scans = try Corpus.scans().filter { $0.outcome == "cv" }
+        #expect(Set(scans.map(\.language)) == ["en", "it", "de", "es", "fr", "pt"], "one scan per language at least")
+        var rows: [(Corpus.Entry, ContractTableTests.Score)] = []
+        for scan in scans {
+            let result = try await Corpus.importResult(of: scan)
+            #expect(result.ungrounded.isEmpty, "\(scan.id): values the gate refused: \(result.ungrounded)")
+            let expected = try JSONDecoder().decode(
+                Corpus.Expected.self, from: Data(contentsOf: Corpus.directory.appendingPathComponent(try #require(scan.expected)))
+            )
+            let score = ContractTableTests.score(result, against: expected)
+            rows.append((Corpus.Entry(id: scan.id, language: scan.language, form: "scan", kind: "pdf", source: scan.layout,
+                                      expected: scan.expected ?? "", pdf: scan.pdf), score))
+            #expect(score.rate >= Self.floor, "\(scan.id): \(Int(score.rate * 100))%; missed \(score.missed); wrong \(score.wrong)")
+            #expect(score.wrong.filter { $0.hasPrefix("name") || $0.hasPrefix("email") || $0.hasPrefix("phone") }.isEmpty,
+                    "\(scan.id): \(score.wrong)")
+        }
+        print(ContractTableTests.report(rows))
+    }
+
+    /// The entries are told by their dates, which the recognizer reads as the text layer states them; a misread letter in an
+    /// employer's name is the floor's business, not the columns'.
+    @Test("The English scan in two columns keeps each column whole: its entries come in their order, its skills together")
+    func twoColumns() async throws {
+        let scan = try #require(try Corpus.scans().first { $0.id == "scans/en-emily" })
+        let result = try await Corpus.importResult(of: scan)
+        let expected = try JSONDecoder().decode(
+            Corpus.Expected.self, from: Data(contentsOf: Corpus.directory.appendingPathComponent(try #require(scan.expected)))
+        )
+        let starts = result.cv.experience.map { entry in entry.period.map { [$0.value.start.year, $0.value.start.month] } }
+        #expect(starts == expected.experience.map(\.start))
+        #expect(result.cv.skills.map(\.value) == expected.skills)
+    }
+
+    @Test("The blurred scan is unclear, and the blank sheet has no text")
+    func refused() async throws {
+        for scan in try Corpus.scans() where scan.outcome != "cv" {
+            let error: ImportError = scan.outcome == "unclear" ? .unclear : .noText
+            await #expect(throws: error, "\(scan.id)") { try await Corpus.importResult(of: scan) }
+        }
+    }
+}

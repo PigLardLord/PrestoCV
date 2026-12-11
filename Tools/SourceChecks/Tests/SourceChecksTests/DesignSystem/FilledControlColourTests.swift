@@ -17,13 +17,15 @@ struct FilledControlColourTests {
     private static let definition = "PrestoCVNext/DesignSystem/FilledControl.swift"
 
     /// The files of the controls that fill, with the code that gives each its fill: the editor bar's Done, which is the Edit
-    /// button in its Done state (the tint takes `Color.filledControl` under `isEditing`), and Share (the tint comes straight
-    /// after the prominent style).
+    /// button in its Done state (the tint takes `Color.filledControl` under `isEditing`), Share (the tint comes straight
+    /// after the prominent style), and the preferred way on of a notice or a screen (`ActionButton`, likewise).
     private static let controls: [(path: String, tint: NSRegularExpression)] = [
         ("PrestoCVNext/Platform/EditRowsButton.swift",
          try! NSRegularExpression(pattern: #"\.tint\([^\n]*isEditing[^\n]*Color\.filledControl"#)),
         ("PrestoCVNext/Features/Export/ExportSheetView.swift",
          try! NSRegularExpression(pattern: #"\.buttonStyle\(\.glassProminent\)\s*\.tint\(\.filledControl\)"#)),
+        ("PrestoCVNext/DesignSystem/ActionButton.swift",
+         try! NSRegularExpression(pattern: #"\.buttonStyle\(\.borderedProminent\)\s*\.tint\(\.filledControl\)"#)),
     ]
 
     /// One colour of an asset: its red, green and blue from 0 to 1, with the appearances it is for.

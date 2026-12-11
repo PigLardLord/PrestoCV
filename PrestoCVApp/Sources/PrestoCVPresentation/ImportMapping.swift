@@ -18,14 +18,19 @@ extension ImportedDraft {
 }
 
 extension ImportProblem {
-    init(_ failure: ImportFailure) {
+    /// The problem the screen tells for a failure. A camera scan has words of its own where a PDF's would be wrong: what
+    /// to scan again rather than which PDF to choose, and never that the camera stopped, which only the camera tells. A
+    /// PDF that is an unclear scan is told as one with no text, whose words say to choose a sharper copy (#167).
+    init(_ failure: ImportFailure, from source: ImportSource) {
+        let scan = source == .scan
         switch failure {
-        case .empty: self = .empty
-        case .tooLarge: self = .tooLarge
-        case .tooManyPages: self = .tooManyPages
+        case .empty: self = scan ? .scanEmpty : .empty
+        case .noText: self = scan ? .scanEmpty : .noText
+        case .tooLarge: self = scan ? .scanTooLarge : .tooLarge
+        case .tooManyPages: self = scan ? .scanTooManyPages : .tooManyPages
         case .encrypted: self = .encrypted
-        case .unreadable: self = .unreadable
-        case .noText: self = .noText
+        case .unreadable: self = scan ? .scanUnreadable : .unreadable
+        case .unclear: self = scan ? .unclear : .noText
         case .fileNotRead: self = .fileNotRead
         }
     }

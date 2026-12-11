@@ -51,9 +51,9 @@ struct CompositionFailureTests {
     /// has a kind here, and `fixtures()` then checks it.
     enum FixtureFailureKind: CaseIterable {
         case conflictingStorage, missingValue, invalidFolderName, unreadableSeed, unreadableDistribution
-        case unreadableTips, seedWithoutFolder, unreadableLegacySeed, legacySeedWithoutFolder, samplesWithoutFolder
+        case unreadableTips, unreadableMail, seedWithoutFolder, unreadableLegacySeed, legacySeedWithoutFolder, samplesWithoutFolder
         case failuresWithoutFolder, unreadableOtherWindow, otherWindowWithoutFolder, unreadableFailWrites
-        case failWritesWithoutFolder, unreadableAutosavePause, unreadableOpenedFile, unreadablePasteboard
+        case failWritesWithoutFolder, unreadableAutosavePause, unreadableOpenedFile, unreadableScanPages, unreadablePasteboard
         case traceRunsWithoutFolder, readyDesignsWithoutFolder, seedUnwritable, unsafeFolder
     }
 
@@ -65,6 +65,7 @@ struct CompositionFailureTests {
         case .unreadableSeed: .unreadableSeed
         case .unreadableDistribution: .unreadableDistribution
         case .unreadableTips: .unreadableTips
+        case .unreadableMail: .unreadableMail
         case .seedWithoutFolder: .seedWithoutFolder
         case .unreadableLegacySeed: .unreadableLegacySeed
         case .legacySeedWithoutFolder: .legacySeedWithoutFolder
@@ -76,6 +77,7 @@ struct CompositionFailureTests {
         case .failWritesWithoutFolder: .failWritesWithoutFolder
         case .unreadableAutosavePause: .unreadableAutosavePause
         case .unreadableOpenedFile: .unreadableOpenedFile
+        case .unreadableScanPages: .unreadableScanPages
         case .unreadablePasteboard: .unreadablePasteboard
         case .traceRunsWithoutFolder: .traceRunsWithoutFolder
         case .readyDesignsWithoutFolder: .readyDesignsWithoutFolder
@@ -92,6 +94,7 @@ struct CompositionFailureTests {
         case .unreadableSeed: .unreadableSeed
         case .unreadableDistribution: .unreadableDistribution
         case .unreadableTips: .unreadableTips
+        case .unreadableMail: .unreadableMail
         case .seedWithoutFolder: .seedWithoutFolder
         case .unreadableLegacySeed: .unreadableLegacySeed
         case .legacySeedWithoutFolder: .legacySeedWithoutFolder
@@ -103,6 +106,7 @@ struct CompositionFailureTests {
         case .failWritesWithoutFolder: .failWritesWithoutFolder
         case .unreadableAutosavePause: .unreadableAutosavePause
         case .unreadableOpenedFile: .unreadableOpenedFile
+        case .unreadableScanPages: .unreadableScanPages
         case .unreadablePasteboard: .unreadablePasteboard
         case .traceRunsWithoutFolder: .traceRunsWithoutFolder
         case .readyDesignsWithoutFolder: .readyDesignsWithoutFolder

@@ -2,9 +2,9 @@ import Foundation
 import Observation
 import PrestoCVWorkflowPorts
 
-/// The import of the CV a person already has: a text typed or pasted, a PDF pasted, or a PDF file they chose (#396).
-/// One import runs at a time, in a task of the view model's own. Nothing is stored: the draft goes to the editor, which
-/// stores it the first time it writes it (ADR 0027).
+/// The import of the CV a person already has: a text typed or pasted, a PDF pasted, a PDF file they chose (#396), or
+/// the pages they scanned with the camera (#167). One import runs at a time, in a task of the view model's own. Nothing
+/// is stored: the draft goes to the editor, which stores it the first time it writes it (ADR 0027).
 @MainActor
 @Observable
 public final class ImportViewModel {
@@ -16,6 +16,10 @@ public final class ImportViewModel {
     public private(set) var status: ImportStatus = .idle
     /// The draft of the last import, until the editor opened it.
     public private(set) var result: ImportedDraft?
+    /// Whether the device's camera scans documents, so that the screen offers "Scan a CV" (#167). Read once.
+    public let canScan: Bool
+    /// Whether the camera is open, until it hands over the pages saved, stops or is cancelled.
+    public private(set) var isScanning = false
 
     /// A text with no letter in it is no CV, and nothing starts while an import runs or once the screen was let go.
     public var canImportText: Bool { text.contains(where: \.isLetter) && status != .importing && !discarded }
@@ -23,6 +27,7 @@ public final class ImportViewModel {
     // MARK: - State
 
     @ObservationIgnored private let importer: any CVImporting
+    @ObservationIgnored private let scanning: any DocumentScanning
     /// Receives, reads and lets go the files of the imports, off the main actor and in the order they came.
     @ObservationIgnored let files: FileHolder
     @ObservationIgnored private var running: Task<Void, Never>?
@@ -30,11 +35,15 @@ public final class ImportViewModel {
     @ObservationIgnored private var generation = 0
     /// Set for good once the shell let the screen go (`discard()`): no later intent starts or shows anything.
     @ObservationIgnored private var discarded = false
+    /// Set while the person is asked whether the app may use the camera, so that a second tap asks nothing more
+    @ObservationIgnored private var askingCamera = false
 
     /// Does no I/O and starts nothing.
-    public init(importer: any CVImporting, files: any ImportFileReading) {
+    public init(importer: any CVImporting, files: any ImportFileReading, scanning: any DocumentScanning) {
         self.importer = importer
         self.files = FileHolder(files: files)
+        self.scanning = scanning
+        canScan = scanning.canScan
     }
 
     // MARK: - Intents
@@ -93,6 +102,42 @@ public final class ImportViewModel {
         status = .failed(.fileNotRead)
     }
 
+    /// "Scan a CV": the camera opens once the app may use it, or the screen says that the person did not allow it, or
+    /// that the device turns it off, with the text kept. Nothing happens on a device whose camera cannot scan, while
+    /// the camera is open or an import runs, or once the screen was let go; an answer that comes after that opens
+    /// nothing.
+    public func scan() {
+        guard canScan, !askingCamera, !isScanning, status != .importing, !discarded else { return }
+        askingCamera = true
+        let scanning = scanning
+        Task { [weak self] in
+            let access = await scanning.cameraAccess()
+            self?.cameraAnswered(access)
+        }
+    }
+
+    /// The pages the person saved in the camera: the camera closes, and they go to the import as a scan, which counts them
+    /// before it encodes or reads any (#167). While an import runs, or once the screen was let go, nothing starts.
+    public func importScan(_ pages: any ScannedPages) {
+        isScanning = false
+        guard status != .importing, !discarded else { return }
+        let importer = importer
+        start(from: .scan, releasing: nil) { try await importer.importCV(fromScan: pages) }
+    }
+
+    /// The camera stopped before it handed over any page: the camera closes, and the screen says the scan was not saved,
+    /// with the text kept. While an import runs, or once the screen was let go, nothing changes but the camera.
+    public func scanFailed() {
+        isScanning = false
+        guard status != .importing, !discarded else { return }
+        scanGaveNoDraft(.scanFailed)
+    }
+
+    /// The camera closed: the person cancelled it, or it handed over the pages or stopped. Nothing else changes.
+    public func scanEnded() {
+        isScanning = false
+    }
+
     /// The import running stops, with nothing to tell; its late result is dropped.
     public func cancel() {
         guard status == .importing else { return }
@@ -107,17 +152,19 @@ public final class ImportViewModel {
     /// asynchronous load, changes nothing; such a file is still received and released at once, as the port wants.
     func discard() {
         discarded = true
+        isScanning = false
         cancel()
     }
 
     /// The person read the problem: the screen is ready for another try, with the text kept.
-    /// - Returns: Whether the box takes the keyboard back: true when this call cleared a problem. The alert's closing
-    ///   can tell it twice; the second call finds no problem and answers false, so the screen keeps the focus the first
-    ///   call gave the box, and does not take it away (#691).
+    /// - Returns: Whether the box takes the keyboard back: true when this call cleared the problem of a text or a PDF
+    ///   (`ImportProblem.returnsToText`); a scan's or the camera's leaves the keyboard down, so that none hides "Scan a
+    ///   CV". The alert's closing can tell it twice; the second call finds no problem and answers false, so the screen
+    ///   keeps the focus the first call gave the box, and does not take it away (#691).
     public func clearProblem() -> Bool {
-        guard case .failed = status else { return false }
+        guard case .failed(let problem) = status else { return false }
         end()
-        return true
+        return problem.returnsToText
     }
 
     /// The editor opened the draft: coming back to the screen does not open it again.
@@ -128,6 +175,25 @@ public final class ImportViewModel {
     }
 
     // MARK: - Running
+
+    /// The answer about the camera: the camera opens, or the screen says who keeps it closed, the person or the device.
+    /// An answer that comes once an import runs or the screen was let go changes nothing.
+    private func cameraAnswered(_ access: CameraAccess) {
+        askingCamera = false
+        guard status != .importing, !discarded else { return }
+        switch access {
+        case .allowed: isScanning = true
+        case .denied: scanGaveNoDraft(.cameraDenied)
+        case .restricted: scanGaveNoDraft(.cameraRestricted)
+        }
+    }
+
+    /// A scan that ends before any import: the screen tells the problem of the scan, and keeps the text.
+    private func scanGaveNoDraft(_ problem: ImportProblem) {
+        source = .scan
+        result = nil
+        status = .failed(problem)
+    }
 
     private func importPDF(_ data: Data) {
         guard status != .importing else { return }
@@ -161,7 +227,7 @@ public final class ImportViewModel {
             result = ImportedDraft(outcome, from: source)
             status = .ready
         case .failure(let failure as ImportFailure):
-            status = .failed(ImportProblem(failure))
+            status = .failed(ImportProblem(failure, from: source))
         case .failure(is CancellationError):
             end()                                          // ADR 0010: cancellation is not a failure
         case .failure:

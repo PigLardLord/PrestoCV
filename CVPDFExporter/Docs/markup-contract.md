@@ -7,7 +7,7 @@ This document defines two things, both normative ([ADR 0011](../../docs/architec
 
 A design declares the contract version it targets in its manifest (`markupContract`), and the validator rejects any other version. A design store still lists a design it saved for an older version, but refuses it when read; the sync replaces a bundled one with its new version.
 
-The manifest also names the design's default palette (`defaultPalette`: `ink`, `slate`, `ocean` or `plum`) and default font scheme (`defaultFonts`: `system`, `serif` or `rounded`), both required and written as identifiers; a user's choice that names none, or one the catalog does not know, falls back to them. Its `version` is `MAJOR.MINOR.PATCH`, each part `0` or one to nine ASCII digits without a leading zero, and versions are compared by number. Its `name` is one line of 1–80 Unicode scalars and its `description` up to 500; neither holds a control character (a description may span lines with `\n`), a line or paragraph separator or a bidirectional override. The validator rejects an unknown identifier, a malformed version, and a name or description outside these bounds.
+The manifest also names the design's default palette (`defaultPalette`: `ink`, `slate`, `ocean` or `plum`) and default font scheme (`defaultFonts`: `system`, `serif` or `rounded`), both required and written as identifiers; a user's choice that names none, or one the catalog does not know, falls back to them. It may name the form of an entry's head its CSS is written for (`entryHead`: `stacked` or `twoLines`; see [Entry heads](#entry-heads)): a manifest that names none has `stacked`, and an unknown form is rejected. A design stored with `stacked` is written without the key. Its `version` is `MAJOR.MINOR.PATCH`, each part `0` or one to nine ASCII digits without a leading zero, and versions are compared by number. Its `name` is one line of 1–80 Unicode scalars and its `description` up to 500; neither holds a control character (a description may span lines with `\n`), a line or paragraph separator or a bidirectional override. The validator rejects an unknown identifier, a malformed version, and a name or description outside these bounds.
 
 The source of truth is code in `CVDesignCatalog`: `MarkupContract` for the structure, `allowedProperties` for the properties. This page must match that code exactly. That code is `CSS.swift` and `MarkupContract.swift` in `CVPDFExporter/Sources/CVDesignCatalog/`, with the attack fixtures in `CVPDFExporter/Tests/`. `MarkupContractPageTests`, in `CVPDFExporter/Tests/CVDesignCatalogTests/`, reads this page through `Bundle.module`, since its test target copies it, and fails when it and the code disagree: the sets must be equal, and every documented value and bound is probed at its edges.
 
@@ -32,13 +32,23 @@ html[lang]
             │   └── the first entry                     (skills, profiles, interests: none, the entries all follow)
             └── the other entries, each one of:
                 experience, education,
-                certifications:          article.cv-entry
+                certifications:          article.cv-entry               "entryHead": "stacked", or no key
                                          ├── h3.cv-entry-title        role / degree / certification name
                                          ├── p.cv-entry-subtitle      company / school / issuer
                                          ├── p.cv-entry-location      (experience: if present)
                                          ├── p.cv-entry-period        (if present; certifications: the year)
                                          ├── p.cv-entry-description   (if present)
                                          └── a.cv-entry-link[href]    (certifications: if present and valid; its text is the href)
+                                         article.cv-entry               "entryHead": "twoLines"
+                                         ├── div.cv-entry-head                 (if a line has a part)
+                                         │   ├── div.cv-entry-title-line       (if the title or the period is present)
+                                         │   │   ├── h3.cv-entry-title
+                                         │   │   └── p.cv-entry-period
+                                         │   └── p.cv-entry-subtitle-line      (if the subtitle or the location is present)
+                                         │       ├── span.cv-entry-subtitle
+                                         │       └── span.cv-entry-location    after a middle dot when the subtitle is present
+                                         ├── p.cv-entry-description   (if present)
+                                         └── a.cv-entry-link[href]    (certifications: if present and valid)
                 summary:                 p.cv-summary
                 skills:                  span.cv-skill[data-rating=1…5]   (data-rating only when rated)
                                          └── span.cv-skill-level      (only when rated) its text is n/5, after the name and a no-break space
@@ -61,6 +71,15 @@ html[lang]
 - The macOS renderer keeps one link annotation per link, and its tests check that the destinations match the `href`s. The iOS renderer keeps none, and its test fails if that changes (`the annotations match the builder's hrefs, or the platform keeps none, as recorded`, #78).
 - The builder's own base style sets `a { overflow-wrap: anywhere }`, so a long destination wraps instead of running off the page. Designs cannot set `overflow-wrap`.
 
+### Entry heads
+
+The head of an experience, education or certification entry has the form the manifest names (`EntryHead`, #644). Either way the markup is in reading order, which is the order of the PDF's text whatever the design does: a design cannot reorder content.
+- **`stacked`**, the form of every design that names none: the title, the organisation, the place and the dates, each a block of its own, in that order.
+- **`twoLines`**: the title and the dates in `div.cv-entry-title-line`, then the organisation and the place in `p.cv-entry-subtitle-line`, both in `div.cv-entry-head`, so the text reads the title, the dates, the organisation, the place. The builder joins the organisation and the place with a middle dot between spaces (" · "), which is not a field for completeness; a part with no value is left out with its dot, and a line with no part is left out. The builder's base style keeps `div.cv-entry-head` whole, so the title and the dates never sit on another page than the organisation and the place. A design lays the first line out, for example as a flex row with the dates at its end (`justify-content: space-between`, with the column gap any flex container sets).
+- The native renderer tests print each bundled design's fixture and check the order of the head's text in the PDF on macOS and on the iOS simulator; the Linux tests check the markup and the text nodes.
+
+The three classes of the two-line head appear only in a design that chooses that form. They are additive: a design written for the stacked head selects nothing new, so the contract's version stays 2 (see the rule under [Changelog](#changelog)).
+
 ### Pages
 
 The renderers print on the page size, A4 unless the caller says otherwise. Every page keeps 36pt free at its top and at its bottom, the pages after the first too; a design's top padding on `.cv` only applies where the document starts. The left and right margins are the design's: its padding on `.cv`. A design keeps an entry together with `break-inside: avoid`: an entry of five lines or fewer is kept whole, and moves whole to the next page when it does not fit. A longer entry that is not the first of its section breaks between two lines, with its head and at least two lines on the first page and at least two lines on the next, and a design cannot change that. A section's first entry, which breaks under its title, also keeps at least two lines on the next page.
@@ -76,7 +95,7 @@ The builder's own base style decides these things whatever the design says, with
 | Kind | Values |
 |---|---|
 | Elements | `main`, `header`, `section`, `div`, `article`, `h1`, `h2`, `h3`, `p`, `span`, `a` |
-| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
+| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-entry-head`, `cv-entry-title-line`, `cv-entry-subtitle-line`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
 | `[data-section=…]` | `summary`, `experience`, `education`, `skills`, `languages`, `certifications`, `profiles`, `interests` |
 | `[data-rating=…]` | `1` … `5` |
 | Pseudo-classes | `:first-child`, `:last-child`, `:only-child` |
@@ -145,5 +164,6 @@ Anything that could load a resource, or hide, move, reorder or inject content, i
 |---|---|---|
 | 1 | Initial contract (2026-09-28): structure, contact fields, certifications, links that print their destination, spaces between inline entries, an experience's location, CSS grammar with absolute font sizes and no universal selector. | — |
 | 2 | A section's title and its first entry are wrapped in `div.cv-section-start`, which does not break across pages where it fits on one (the title alone for skills, profiles and interests, whose entries follow it); the title keeps room for what follows it at a page's foot, so a title's bottom padding and margin are at most 1em or 12pt, and the title, a section's start, the sections and the document stay `display: block`; the base style ends the document at its last line (2026-11-21, #467). | not 1: the nesting changed, so `.cv-section > .cv-entry`, `.cv-entry + .cv-entry`, `:first-child` and `:last-child` no longer select what they did in block sections |
+| 2 | Additive (2026-12-07, #644): the manifest may name an entry head form (`entryHead`), and the two-line form adds `div.cv-entry-head`, `div.cv-entry-title-line` and `p.cv-entry-subtitle-line`, with the organisation and the place as spans. A design that names no form gets the markup it had. | 2 |
 
-A change that could break an existing design bumps the version, for example removing a class, changing the nesting, or tightening a bound. Adding a class, a property or a wider bound does not.
+A change that could break an existing design bumps the version, for example removing a class, changing the nesting, or tightening a bound. Adding a class, a property or a wider bound does not, and neither does a form a design opts into in its manifest, whose classes only that form emits: they are additive, and the version stays.

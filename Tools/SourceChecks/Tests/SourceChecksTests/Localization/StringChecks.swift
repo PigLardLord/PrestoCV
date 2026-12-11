@@ -81,6 +81,7 @@ struct StringRules: Sendable {
         "ColorResource(name:": "the name of a color in the asset catalog, as a SwiftUI Color takes it without a lookup",
         "id:": "the identity of an accessibility custom content key (AccessibilityCustomContentKey), never shown",
         "fromTemplate:": "the date template of a locale (DateFormatter), never shown",
+        "mimeType:": "the MIME type of a mail's attachment (MFMailComposeViewController), never shown",
     ]
 }
 

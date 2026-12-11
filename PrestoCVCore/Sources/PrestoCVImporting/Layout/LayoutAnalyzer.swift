@@ -192,9 +192,7 @@ enum LayoutAnalyzer {
         groups.enumerated().map { index, sorted in
             var cells: [[ExtractedWord]] = [[sorted[0]]]
             for (offset, (previous, word)) in zip(sorted, sorted.dropFirst()).enumerated() {
-                let gap = word.frame.x - previous.frame.maxX
-                let size = max(previous.fontSize, word.fontSize)
-                if gap > max(8, 1.5 * size) || headingEnds[index] == offset + 1 {
+                if isCellGap(between: previous, and: word) || headingEnds[index] == offset + 1 {
                     cells.append([word])
                 } else {
                     cells[cells.count - 1].append(word)
@@ -202,6 +200,17 @@ enum LayoutAnalyzer {
             }
             return PageLine(page: number, cells: cells.map(Cell.init))
         }.sorted { ($0.frame.y, $0.frame.x) < ($1.frame.y, $1.frame.x) }
+    }
+
+    /// Whether two words side by side stand in two cells: their gap is wider than one and a half of their font size. A
+    /// text recognizer reads the cells of a row as lines of their own, and the height of its line, a scan's only size,
+    /// is unsure by a third (#167): between two of its lines, a gap wider than the smaller size, no space, is a cell's.
+    private static func isCellGap(between previous: ExtractedWord, and word: ExtractedWord) -> Bool {
+        let gap = word.frame.x - previous.frame.maxX
+        if let line = previous.recognizedLine, let next = word.recognizedLine, line != next {
+            return gap > max(8, min(previous.fontSize, word.fontSize))
+        }
+        return gap > max(8, 1.5 * max(previous.fontSize, word.fontSize))
     }
 
     /// Where the text of words, left to right, starts: past a list marker if they start with one.

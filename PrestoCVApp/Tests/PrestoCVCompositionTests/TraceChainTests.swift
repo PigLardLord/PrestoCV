@@ -1,3 +1,4 @@
+import DiagnosticEvents
 import DiagnosticLogging
 import DiagnosticLoggingTestSupport
 import DiagnosticTrace
@@ -10,7 +11,7 @@ import Testing
 /// opens keeps each run in the store, and a launch that may not record removes what an earlier install stored.
 @Suite("The trace chain of the composition")
 struct TraceChainTests {
-    private static let device = TraceDevice(appVersion: "1.0", build: "1", osVersion: "iOS 26.5", model: "iPhone17,1")
+    private static let device = DeviceFacts(appVersion: "1.0", build: "1", systemVersion: "26.5", family: .iPhone, model: "iPhone17,1")
     private static let marker = "Zwiebelmarker"
 
     private static func paths() -> AppPaths {

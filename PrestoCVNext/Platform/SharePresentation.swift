@@ -7,19 +7,19 @@ import AppKit
 #endif
 
 extension View {
-    /// Shows the system's share sheet for `share` while it is set, pointing at this view where the sheet is a popover.
-    /// The share sheet ends the share when it closes, and the export sheet then lets it go. A share is shown once: a
-    /// view update with the same share shows nothing new.
+    /// Shows the system's share sheet for `share` while it is set, pointing at this view where the sheet is a popover:
+    /// the PDF of an export, or the support file. The share sheet ends the share when it closes, and the screen that
+    /// opened it then lets it go. A share is shown once: a view update with the same share shows nothing new.
     ///
     /// A Debug build launched for the UI tests shows a stand-in instead (`sharesWithStandIn`): the system's share sheet
     /// runs in another process, which the tests cannot read.
-    func sharePresentation(_ share: PDFShare?) -> some View {
+    func sharePresentation<Share: FileShare>(_ share: Share?) -> some View {
         modifier(SharePresentation(share: share))
     }
 }
 
-private struct SharePresentation: ViewModifier {
-    let share: PDFShare?
+private struct SharePresentation<Share: FileShare>: ViewModifier {
+    let share: Share?
     #if DEBUG
     @Environment(\.sharesWithStandIn) private var sharesWithStandIn
     #endif
@@ -39,7 +39,7 @@ private struct SharePresentation: ViewModifier {
     #if DEBUG
     /// The stand-in closed by a swipe is a share closed without going through; after a choice, the share has already
     /// ended, and this end does nothing.
-    private var standIn: Binding<PDFShare?> {
+    private var standIn: Binding<Share?> {
         Binding(get: { share }, set: { shown in
             if shown == nil { share?.end(.cancelled) }
         })
@@ -53,10 +53,10 @@ private struct SharePresentation: ViewModifier {
 /// An empty view behind the view: the share sheet is presented over whatever the window shows on top, and points at
 /// this view where it is a popover. The view itself owns no view controller, so it works in a bar too, where SwiftUI
 /// may keep a representable's controller out of the presentation chain.
-private struct SystemShareSheet: UIViewRepresentable {
-    let share: PDFShare?
+private struct SystemShareSheet<Share: FileShare>: UIViewRepresentable {
+    let share: Share?
 
-    func makeCoordinator() -> ShownShare { ShownShare() }
+    func makeCoordinator() -> ShownShare<Share> { ShownShare() }
 
     func makeUIView(context: Context) -> UIView {
         UIView()
@@ -96,18 +96,18 @@ private struct SystemShareSheet: UIViewRepresentable {
 
 /// The share the presenter has shown last; weak, so that it never keeps a share, or its file, alive.
 @MainActor
-private final class ShownShare {
-    weak var shown: PDFShare?
+private final class ShownShare<Share: FileShare> {
+    weak var shown: Share?
 }
 #else
 
 // MARK: - macOS
 
 /// An empty view behind the view, from which the share picker opens.
-private struct SystemShareSheet: NSViewRepresentable {
-    let share: PDFShare?
+private struct SystemShareSheet<Share: FileShare>: NSViewRepresentable {
+    let share: Share?
 
-    func makeCoordinator() -> SharePicker { SharePicker() }
+    func makeCoordinator() -> SharePicker<Share> { SharePicker() }
 
     func makeNSView(context: Context) -> NSView {
         NSView()
@@ -121,13 +121,13 @@ private struct SystemShareSheet: NSViewRepresentable {
 
 /// Opens the share picker for one share at a time, and ends the share it opened last when it opens a new one.
 @MainActor
-private final class SharePicker {
+private final class SharePicker<Share: FileShare> {
     /// The share shown last; weak, so that it never keeps a share, or its file, alive.
-    weak var shown: PDFShare?
+    weak var shown: Share?
     /// The delegate of the share shown last; weak, as `ShareEnd` keeps each delegate until its share ends.
     private weak var delegate: ShareEnd?
 
-    func show(_ share: PDFShare, from view: NSView) {
+    func show(_ share: Share, from view: NSView) {
         delegate?.end(.cancelled)
         shown = share
         let delegate = ShareEnd(share: share)
@@ -148,9 +148,9 @@ private final class ShareEnd: NSObject, NSSharingServicePickerDelegate, NSSharin
     /// AirDrop or Messages, still reads the file: this set keeps each delegate, with its share and file, until the
     /// share ends. A service that never reports an end keeps its file until the next launch removes it.
     private static var open: Set<ShareEnd> = []
-    private var share: PDFShare?
+    private var share: (any FileShare)?
 
-    init(share: PDFShare) {
+    init(share: any FileShare) {
         self.share = share
         super.init()
         Self.open.insert(self)
@@ -199,8 +199,8 @@ extension EnvironmentValues {
 
 /// What the UI tests see in place of the system's share sheet: the name of the file, and the ways a share sheet ends.
 /// Its texts are for the tests, in no catalog.
-private struct ShareStandIn: View {
-    let share: PDFShare
+private struct ShareStandIn<Share: FileShare>: View {
+    let share: Share
 
     var body: some View {
         List {

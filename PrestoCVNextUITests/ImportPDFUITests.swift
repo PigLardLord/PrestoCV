@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 
 /// The import of a PDF (#404, 5-13c): a PDF copied in Files is pasted with the system's paste button and opens in the
-/// editor, a PDF with no text says it may be a scan, a PDF with a password says so in the alert's title (#640), "Choose
+/// editor, a PDF with no text that can be read says to choose a sharper copy, a PDF with a password says so in the alert's title (#640), "Choose
 /// a PDF" opens the system's picker of files, and the text in the box stays through all of it. The PDFs are the
 /// synthetic corpus's (`PrestoCVCore/Tests/ImportFixtures`): an invented person's CV with its text, and a page with no
 /// text; the PDF with a password is made by the test.
@@ -35,9 +35,10 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
     }
 
-    /// A PDF with no text shows why in the alert, and OK leads back to the screen with the text of the box as it was.
+    /// A PDF with no text that can be read shows why in the alert, and OK leads back to the screen with the text of the
+    /// box as it was.
     @MainActor
-    func testPDFWithoutTextShowsTheScanMessage() throws {
+    func testPDFWithoutTextShowsWhatToDo() throws {
         let app = openImport(copying: "Leeds")
         app.pasteInImport("Leeds")
         try pastePDF("scan/scan", in: app)
@@ -46,7 +47,8 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(alert.waitForExistence(timeout: 30))
         XCTAssertEqual(alert.label, "No Text in This PDF", "The title names the problem")
         XCTAssertTrue(alert.staticTexts[
-            "This PDF has no text to read. It may be a scan or a photo. Paste the text of your CV instead."].exists)
+            "No text could be read in this PDF. Choose a sharper copy, or paste your CV’s text."].exists)
+        XCTAssertFalse(alert.buttons["Open Settings"].exists, "Only a camera not allowed offers Settings")
         alert.buttons["OK"].tap()
 
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
@@ -64,6 +66,7 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(alert.label, "Password-Protected PDF")
         XCTAssertTrue(alert.staticTexts[
             "This PDF is protected by a password. Save it again without a password and choose it here."].exists)
+        XCTAssertFalse(alert.buttons["Open Settings"].exists, "Only a camera not allowed offers Settings")
         alert.buttons["OK"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
     }
@@ -133,7 +136,7 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         let app = openImport(copying: "Leeds")
 
         XCTAssertEqual(app.importPDFButton.label, "Choose a PDF")
-        XCTAssertEqual(app.staticTexts["import.pdf.footer"].label, "A PDF with text, not a scan or a photo.")
+        XCTAssertEqual(app.staticTexts["import.pdf.footer"].label, "A PDF of your CV, with text or scanned.")
         XCTAssertEqual(app.staticTexts["import.privacy"].label,
                        "Your CV is read on this device. It is not sent anywhere.")
         XCTAssertTrue(app.importPaste.waitForExistence(timeout: 30), "A text on the clipboard offers Paste")

@@ -83,9 +83,12 @@ The tables list every event the code writes; the source checks fail when the cod
 | `pdf.read` | info | `pages`, `words` | PDFKit read the words of a PDF's pages. |
 | `pdf.limit` | notice | `limit` | The PDF reader stopped at a bound of the reading: `bytes`, `pages`, `characters` or `words`. It throws that bound as a `LimitReached`, so `import.failed` names it too. |
 | `pdf.style` | notice | `page`, `error` | PDFKit raised an exception while it built the style of a page (#428); the page is read as plain text, its words sized from their letters. `page` is the page's index and `error` the kind of exception: `StyleUnreadable.invalidArgument` or `.otherException`. A page PDFKit gives no attributed string for, with no exception, logs nothing. |
+| `scan.read` | info | `pages`, `blank`, `words` | Vision recognised the words of a scanned PDF's pages, a PDF with no text layer (#167). `blank` counts the pages with no ink, which go to no recognition. |
+| `scan.limit` | notice | `limit` | The text recognizer stopped at a bound of the reading: `bytes`, `pages`, `characters` or `words`. It throws that bound as a `LimitReached`, so `import.failed` names it too. |
+| `import.recognized` | info | `pages`, `words`, `unsure` | A PDF with no text layer was read by the text recognizer: its pages, the words it read, and those it was unsure of. When most letters of a page stand in unsure words, `import.failed` follows with `ImportError.unclear`. |
 | `import.sections` | info | one count per kind of section recognised, such as `experience=2` | The text was read into sections. |
 | `import.unrecognised` | notice | `headings`, `unplaced` | A heading the vocabulary does not know, or text that no rule placed. |
-| `import.finished` | info | `kind` (`pdf` or `text`), `pages` (a PDF only), `characters`, `sections`, `elapsed` | The draft is ready for the review. |
+| `import.finished` | info | `kind` (`pdf`, `scan` for the pages scanned with the camera, or `text`), `pages` (a PDF or a scan only), `characters`, `sections`, `elapsed` | The draft is ready for the review. |
 | `import.failed` | error | `kind`, `error`, `limit` (when a bound was reached, whether the core or the PDF reader found it: `bytes`, `pages`, `characters`, `words`, `lines`, `cells` or `steps`), `elapsed` | The import failed, and the person is told why. |
 | `import.cancelled` | info | `kind`, `elapsed` | The screen went away while the import ran. |
 
@@ -126,9 +129,18 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | `trace.readFailed` | error | `error` (`corruptRun` or `write`) | A stored run or the session's events did not read back, or the folder could not be listed; the run is left out of the list. |
 | `trace.shareFailed` | error | `error` (`share`) | The copies of a run to share could not be made or removed. |
 
+### The support record (category `record`)
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `record.writeFailed` | error | `error` (`write`) | The support record could not be written to the device, or could not be emptied. The entries wait in memory and are written with the next one. |
+| `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
+
+These two lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success.
+
 ### The designs (category `designs`)
 
-The app opens before the designs that ship with it are checked (#566). Once it is open, a check in the background brings them into the design store, the default design first, and renders a design only when it is new or changed: the first launch renders the three bundled designs, a launch after it renders none. The designs the store already holds are offered at once; a bundled design joins the picker and the export once it passes. The launch never waits for the check and never fails because of it.
+The app opens before the designs that ship with it are checked (#566). Once it is open, a check in the background brings them into the design store, the default design first, and renders a design only when it is new or changed: the first launch renders every bundled design, a launch after it renders none. The designs the store already holds are offered at once; a bundled design joins the picker and the export once it passes. The launch never waits for the check and never fails because of it.
 
 | Event | Level | Fields | When |
 |---|---|---|---|
@@ -140,7 +152,7 @@ The app opens before the designs that ship with it are checked (#566). Once it i
 
 ### The share of an export (category `export`)
 
-The export sheet writes the PDF to a file of its own for the system's share sheet, and removes it when the share sheet closes. When the app starts, it removes what an earlier launch left.
+The export sheet writes the PDF to a file of its own for the system's share sheet, and removes it when the share sheet closes. When the app starts, it removes what an earlier launch left. Contact support writes its copies of the support file, which a mail attaches or the share sheet sends, through the same adapter in a folder of their own (#621), so a copy that cannot be written or removed is logged with these events too.
 
 | Event | Level | Fields | When |
 |---|---|---|---|
@@ -183,6 +195,14 @@ A TestFlight or Debug build also keeps a **trace**: each step of every AI draft 
 - **Where it is:** `Library/Application Support/Diagnostics/` in the app's container: per run `run-<time>-<kind>-<id>.json` and the same name in `.txt`, a summary a person can read; and `session-events.json`. The ten newest runs and the last 200 session events are kept. The folder is excluded from backup (set again, and checked, at every launch before a file is written, so a folder an earlier launch left is covered; a failure writes nothing) and deleted with the app. A launch whose gate stays closed (an App Store build over a TestFlight install, or an answer that did not arrive) deletes the folder and the share copies. The share copies (`Share/`) hold the run's JSON and summary and the session events, with complete protection; the ones a launch finds are removed, and a copy that fails to write is removed with the rest.
 - **Reading it:** the "Share diagnostics" button at the top of the CV list, shown only while the trace is on, lists the runs and previews the summary; its share button hands the two files of a run to the system share sheet, for example to AirDrop them to a Mac. Nothing leaves the device otherwise. On a simulator, the files are in the app's data container (`xcrun simctl get_app_container booted com.PigLardLord.prestocv data`).
 - **Adding a step:** a type that traces takes an `any DiagnosticTracer` in its initialiser, with no default value (R17), and records with a step name and fields: `.text`, `.count`, `.flag`, `.duration` and `.token`. A test passes a `RecordingTracer`, from `DiagnosticTraceTestSupport`, and a preview a `NoTracer`.
+
+## The support record
+
+Every build also keeps a **support record** ([ADR 0043](architecture/adr/0043-keep-a-bounded-record-of-the-log-for-support.md)): the entries of this log at `notice` and above, from which Contact support makes a short file the person can read, clear, and choose to send. It is not the trace: it keeps the typed fields of the entries, never a text, and it lives in its own targets, `DiagnosticEvents` and `DiagnosticEventsFiles`.
+
+- **What it keeps:** for each entry its level, category, event and fields, without the identifiers. Its time is kept to the minute. An entry equal to an earlier one but for its durations is counted on that one, which moves last and keeps the later fields ("3 times since …"). The 100 newest events of the last 14 days are kept. Older events are erased from the file when it is read or added to, not only hidden; if that cannot be written, Contact support shows the record as unreadable, with Clear.
+- **Where it is:** `Library/Application Support/PrestoCVNext/Support/record.json` in the app's container. The folder is excluded from backup (set, and checked, before the first write of each launch) and has complete protection on iOS; it is deleted with the app. "Clear the record" on the Contact support screen removes the whole folder, a temporary file of an interrupted write included.
+- **What the file shows:** the app's version and build, the system and its version, and the device's family, never its model; then the events, newest first, with their times in UTC.
 
 ## Adding a line
 
