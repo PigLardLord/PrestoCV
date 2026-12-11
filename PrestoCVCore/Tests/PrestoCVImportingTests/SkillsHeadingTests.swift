@@ -38,6 +38,11 @@ enum SkillsHeadings {
         .fr: "Expérience professionnelle", .pt: "Experiência profissional",
     ]
 
+    /// The usual heading of the skills in each language.
+    static let skillsHeading: [CVLanguage: String] = [
+        .en: "Skills", .it: "Competenze", .de: "Kenntnisse", .es: "Habilidades", .fr: "Compétences", .pt: "Competências",
+    ]
+
     /// The skills the invented CVs list.
     static let skills = ["Swift", "SwiftUI", "Combine", "Kotlin", "Docker"]
 

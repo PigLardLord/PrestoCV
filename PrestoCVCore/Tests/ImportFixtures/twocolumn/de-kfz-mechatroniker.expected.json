@@ -1,0 +1,98 @@
+{
+ "id": "twocolumn/de-kfz-mechatroniker",
+ "language": "de",
+ "form": "twocolumn",
+ "person": {
+  "name": "Thomas Brusser",
+  "title": "Kfz-Mechatroniker",
+  "email": "t.brusser@example.com",
+  "phone": "0170-0000102",
+  "location": "Norderstedt, Deutschland",
+  "links": [],
+  "summary": "Engagierter, gelernter Kfz-Mechatroniker mit über fünf Jahren Erfahrung ... Ein Tüftler mit Liebe zum Detail und Techniker mit Durchblick. Präzise Analyse- und Diagnosefähigkeiten zur Reparatur einer Vielzahl ... Praktische Erfahrung in Wartung und Reparatur, im Einklang ... Guter Kommunikator, der auf Kundenfragen eingeht und die ... Motivierte Kraft, für die optimaler Kundenservice keine leere Worthülse ist. Immer bestrebt, durch gute Wartung und besonnene Reparaturen die ..."
+ },
+ "experience": [
+  {
+   "role": "Kfz-Mechatroniker",
+   "employer": "BMW Niederlassung Hamburg",
+   "location": "Hamburg",
+   "details": 6,
+   "start": [
+    2014,
+    2
+   ],
+   "end": [
+    2019,
+    9
+   ]
+  },
+  {
+   "role": "Stellvertretender Werkstattleiter",
+   "employer": "Kfz-Reparaturwerkstatt Meyer OHG",
+   "location": "Niebüll",
+   "details": 4,
+   "start": [
+    2011,
+    10
+   ],
+   "end": [
+    2014,
+    1
+   ]
+  },
+  {
+   "role": "Kfz-Mechatroniker",
+   "employer": "Kfz-Meisterbetrieb Heinz Wildungen",
+   "location": "Pinneberg",
+   "details": 3,
+   "start": [
+    2008,
+    3
+   ],
+   "end": [
+    2011,
+    10
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Kfz-Mechatroniker",
+   "school": "Kfz-Meisterbetrieb Heinz",
+   "location": "Pinneberg",
+   "start": [
+    2000,
+    2
+   ],
+   "end": [
+    2003,
+    8
+   ]
+  },
+  {
+   "degree": "Mittlere Reife",
+   "school": "Astrid-Lindgren-Realschule",
+   "location": "Hamburg-Langenhorn",
+   "start": [
+    1998,
+    9
+   ],
+   "end": [
+    2002,
+    5
+   ]
+  }
+ ],
+ "skills": [
+  "Diagnose und Reparatur",
+  "Erfahrung mit Multimetern und Analysegeräten",
+  "Komplette Motorrevisionen",
+  "Bremsenwartung und -austausch",
+  "Effektive Kommunikationsfähigkeiten",
+  "Kundenbetreuung",
+  "Problemlöser"
+ ],
+ "languages": [],
+ "certifications": [],
+ "interests": []
+}
