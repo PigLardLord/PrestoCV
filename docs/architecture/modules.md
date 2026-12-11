@@ -155,7 +155,7 @@ Each step of the AI draft and of the import, with the text it read and wrote, ke
 - **What a reader saw, `ExtractedLayout`:** the lines of a pasted text, or the words of each page of a PDF with their box and style. Untrusted input (R8), bounded by `ImportLimits`.
 - **The document in reading order, `SourceDocument`:** blocks (a line, a heading, a list item, a row of cells) with page, box, column and style when there are any, over one canonical text. `SourceSpan`s count Unicode scalars.
 - **The rules:**
-  - `PlainTextReader` for pasted text, and `LayoutAnalyzer` for pages: lines, cells, a sidebar told from a table, the reading order, repeated headers and footers, page numbers;
+  - `PlainTextReader` for pasted text (and `ColumnSeparator`, which reads apart two columns pasted side by side, a line holding a piece of each, and leaves any other text as it is), and `LayoutAnalyzer` for pages: lines, cells, a sidebar told from a table, the reading order, repeated headers and footers, page numbers;
   - normalisation: chat Markdown and chatter, ligatures, line-end hyphenation, icon glyphs;
   - `SectionVocabulary` and the segmentation by headings in six languages, Europass and Lebenslauf labels included;
   - the readers of names, contacts, dates and periods, entries, skills, languages and levels, certifications and interests.
