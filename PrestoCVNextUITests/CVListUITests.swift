@@ -266,7 +266,7 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 30))
         try XCTSkipIf(isCompact(app), "A compact screen shows the list or the detail, not both")
         row.tap()
-        XCTAssertTrue(app.staticTexts["shell.detail.title"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
 
         openMenu(of: row, in: app).tap()
         let confirm = app.buttons["Delete CV"]
@@ -276,7 +276,7 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 30))
         let empty = app.descendants(matching: .any).matching(identifier: "shell.detail.empty").firstMatch
         XCTAssertTrue(empty.waitForExistence(timeout: 30))
-        XCTAssertFalse(app.staticTexts["shell.detail.title"].exists)
+        XCTAssertFalse(app.staticTexts["editor.status"].exists)
     }
 
     // MARK: Files the store could not open
@@ -342,6 +342,6 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
 
         scrollTo(row, in: app)
         row.tap()
-        XCTAssertTrue(app.staticTexts["shell.detail.title"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
     }
 }

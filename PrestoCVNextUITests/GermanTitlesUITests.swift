@@ -4,8 +4,9 @@ import XCTest
 /// The titles the editor gives its bar are whole in German, where the words are long: the bar cuts a title that needs
 /// more room than it has to "…". The editor of a new CV used to read "Neuer Leben…" (5-15c), and the bar's words are the shorter ones the released app used.
 ///
-/// A cut title is drawn narrower than its text, so each check measures the text, in the font the bar draws it in,
-/// against the width the bar gives it. VoiceOver reads the whole text either way, which is the text measured.
+/// A cut title is drawn narrower than its text, so each check measures the text, in the font of the bar's line,
+/// against the width the bar gives it: once the form has scrolled, the title is in that line. A large title is drawn
+/// bigger, so for it the check is a floor. VoiceOver reads the whole text either way, which is the text measured.
 final class GermanTitlesUITests: RuntimeIssueFailingTestCase {
 
     /// `shell.bar.new` and `shell.bar.untitled` in `PrestoCVNext/Resources/Localizable.xcstrings`, in German: the bar's own
@@ -71,19 +72,38 @@ final class GermanTitlesUITests: RuntimeIssueFailingTestCase {
         return app
     }
 
-    /// The title of the editor's bar is drawn as wide as its text needs: the bar that carries it is found by the text,
-    /// which on a wide screen tells it from the sidebar's bar beside it.
+    /// The title of the editor's bar is drawn as wide as its text needs, large over the top of the form and in the
+    /// bar's line once the form has scrolled to its end: the bar that carries it is found by the text, which on a wide
+    /// screen tells it from the sidebar's bar beside it.
     @MainActor
     private func assertTheTitleIsWhole(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[text]
         XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor's bar is named \"\(text)\"", file: file, line: line)
+        assertDrawnWhole(text, in: bar, context: "over the top of the form", file: file, line: line)
+
+        app.scrollForm(until: app.buttons["editor.add.interests"], named: "The end of the form", file: file, line: line)
+        _ = bar.restingHeight()
+        assertDrawnWhole(text, in: bar, context: "over the end of the form", file: file, line: line)
+    }
+
+    /// The copies of the title the bar shows are as wide as the text needs in the bar's line. A copy that has moved out
+    /// of the bar may stay in the tree, outside the bar's frame: it is not one the bar shows.
+    @MainActor
+    private func assertDrawnWhole(
+        _ text: String, in bar: XCUIElement, context: String, file: StaticString, line: UInt
+    ) {
         let titles = bar.staticTexts.matching(NSPredicate(format: "label == %@", text))
-        XCTAssertTrue(titles.firstMatch.waitForExistence(timeout: 30), "The bar shows its title, \"\(text)\"", file: file, line: line)
-        let drawn = titles.allElementsBoundByIndex.map(\.frame.width).max() ?? 0
+        XCTAssertTrue(
+            titles.firstMatch.waitForExistence(timeout: 30), "The bar shows its title, \"\(text)\", \(context)",
+            file: file, line: line)
+        let shown = titles.allElementsBoundByIndex.map(\.frame)
+            .filter { bar.frame.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+        let drawn = shown.map(\.width).max() ?? 0
         let needed = (text as NSString).size(withAttributes: [.font: Self.titleFont]).width
         XCTAssertGreaterThanOrEqual(
             drawn + 1, needed,
-            "\"\(text)\" needs \(Int(needed.rounded())) points and is drawn in \(Int(drawn.rounded())): it is cut to \"…\"",
+            "\"\(text)\" needs \(Int(needed.rounded())) points and is drawn in \(Int(drawn.rounded())) \(context): "
+                + "it is cut to \"…\" (bar \(bar.frame), copies \(shown))",
             file: file, line: line)
     }
 }

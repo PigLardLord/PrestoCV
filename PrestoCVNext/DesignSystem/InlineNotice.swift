@@ -7,16 +7,20 @@ struct InlineNotice<Message: View>: View {
     private let actions: [NoticeAction]
     private let message: Message
 
-    /// A notice with one action. `actionIdentifier` and `actionLabel` are those of `NoticeAction`.
+    /// A notice with one action. `actionIdentifier`, `actionLabel` and `emphasis` are those of `NoticeAction`: the one
+    /// action of a notice that keeps the person's work, such as Retry, is the way to take and is filled (`.preferred`).
     init(
         actionTitle: LocalizedStringResource,
         actionIdentifier: String? = nil,
         actionLabel: LocalizedStringResource? = nil,
+        emphasis: ButtonEmphasis = .standard,
         action: @escaping () -> Void,
         @ViewBuilder message: () -> Message
     ) {
         self.init(
-            actions: [NoticeAction(actionTitle, actionIdentifier: actionIdentifier, label: actionLabel, perform: action)],
+            actions: [NoticeAction(
+                actionTitle, actionIdentifier: actionIdentifier, label: actionLabel, emphasis: emphasis, perform: action
+            )],
             message: message
         )
     }
