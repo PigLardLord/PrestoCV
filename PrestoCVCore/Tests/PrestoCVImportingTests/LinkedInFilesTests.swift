@@ -172,6 +172,68 @@ struct LinkedInFilesTests {
         #expect(skill.cv.skills.map(\.value) == ["Triage"])
     }
 
+    @Test("A description broken with a line or paragraph separator reads like one broken with an ordinary line break", arguments: ["\u{2028}", "\u{2029}"])
+    func separatorsBreakLines(separator: String) throws {
+        func details(_ breakText: String) throws -> [String] {
+            let csv = "Company Name,Title,Description\nA,B,\"Led\(breakText)\u{200B}\(breakText)Shipped\(breakText)Done\"\n"
+            return try LinkedInImportTests.read(["Positions.csv": csv]).cv.experience.first?.details.map(\.value) ?? []
+        }
+
+        #expect(try details("\n") == ["Led", "Shipped", "Done"])
+        #expect(try details(separator) == ["Led", "Shipped", "Done"])
+    }
+
+    @Test("The reader breaks a line at exactly the scalars the domain's text rule breaks it at, over the controls and the separators")
+    func lineBreaksMirrorTheTextRule() throws {
+        let candidates = Array(0...0x9F) + [0x2028, 0x2029]
+        for value in candidates {
+            let scalar = try #require(Unicode.Scalar(UInt32(value)))
+            let text = "a\(scalar)b"
+            let domainBreaks = TextRules.multiLine(text).contains("\n")
+            let csv = "Company Name,Title,Description\nA,B,\"\(text)\"\n"
+            let details = try LinkedInImportTests.read(["Positions.csv": csv]).cv.experience.first?.details.map(\.value) ?? []
+            #expect((details.count == 2) == domainBreaks, "U+\(String(value, radix: 16, uppercase: true))")
+        }
+    }
+
+    /// Every shape of a line that shows nothing: no scalar of it draws on its own.
+    private static let invisibleLines = [
+        "\u{0301}", "\u{FFFC}", "\u{0301}\u{0302}", "\u{FFFC}\u{0301}", "\u{200B}\u{0301}", "\u{0903}", "\u{20DD}",
+        "\u{FE0F}", "\u{034F}", "\u{E000}", "\u{0378}", " \u{FFFC} ", "\u{2800}\u{FFFC}", "\u{3164}\u{0301}", "\u{FEFF}",
+    ]
+
+    @Test("A skill made only of an accent, an object placeholder or another scalar that draws nothing is no skill", arguments: invisibleLines)
+    func invisibleSkill(cell: String) throws {
+        let result = try LinkedInImportTests.read(["Skills.csv": "Name\n\"\(cell)\"\nTriage\n"])
+
+        #expect(result.cv.skills.map(\.value) == ["Triage"])
+    }
+
+    @Test("A line of a description that draws nothing is no detail, whatever its kind and whichever line break surrounds it", arguments: invisibleLines)
+    func invisibleDetail(line: String) throws {
+        for separator in ["\n", "\u{2028}", "\r\n"] {
+            let csv = "Company Name,Title,Description\nA,B,\"Led\(separator)\(line)\(separator)Shipped\"\n"
+            let details = try LinkedInImportTests.read(["Positions.csv": csv]).cv.experience.first?.details.map(\.value)
+            #expect(details == ["Led", "Shipped"])
+        }
+    }
+
+    @Test("A mark after a letter and a placeholder beside text stay: the line draws on its own")
+    func marksAndPlaceholdersWithText() throws {
+        let result = try LinkedInImportTests.read(["Skills.csv": "Name\ne\u{0301}\n\u{FFFC}Triage\n\u{0301}x\n"])
+
+        #expect(result.cv.skills.map(\.value) == ["e\u{0301}", "\u{FFFC}Triage", "\u{0301}x"])
+    }
+
+    @Test("Text without these characters reads exactly as before", arguments: ["Triage", "C++ / C#", "42", "a © 2020", "¿Qué?", "a ★ b", "Q&A (2020)"])
+    func plainTextUnchanged(text: String) throws {
+        let result = try LinkedInImportTests.read(["Skills.csv": "Name\n\"\(text)\"\n"])
+        #expect(result.cv.skills.map(\.value) == [text])
+
+        let details = try LinkedInImportTests.read(["Positions.csv": "Company Name,Title,Description\nA,B,\"\(text)\nsecond\"\n"])
+        #expect(details.cv.experience.first?.details.map(\.value) == [text, "second"])
+    }
+
     @Test("Text that is visible stays as it was: tabs, CRLF and CR in quotes, joiners, emoji, Devanagari and CJK", arguments: [
         "می\u{200C}خواهم", "👩\u{200D}⚕\u{FE0F}", "नमस्ते", "看護師", "a\tb",
     ])
