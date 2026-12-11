@@ -220,6 +220,7 @@ struct ButtonPressTests {
         #expect(views("struct Planted<T>: View where T: Equatable {\n}") == ["Planted"], "View before the where clause")
         #expect(views("struct Planted: Anywhere, View {\n}") == ["Planted"], "a name that ends in where")
         #expect(views("struct Planted: whereabouts.Located, View {\n}") == ["Planted"], "a name that starts with where")
+        #expect(views("struct Planted: `where`, View {\n}") == ["Planted"], "a where in backticks is a name")
     }
 
     /// The conformances that make a type a button style

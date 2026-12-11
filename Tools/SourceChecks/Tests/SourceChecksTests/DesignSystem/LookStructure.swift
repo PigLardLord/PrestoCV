@@ -10,8 +10,8 @@ enum LookStructure {
     private static let extended = ["View", "Text", "Image", "Label", "Button"]
     private static let viewType = try! NSRegularExpression(pattern: #"\b(struct|class|enum)\s+(\w+)\s*(<[^>{]*>)?\s*:\s*([^{]*)\{"#)
     private static let viewConformance = try! NSRegularExpression(pattern: #"\b(View|ViewModifier)\b"#)
-    /// The word that opens the generic constraints of a declaration
-    private static let whereClause = try! NSRegularExpression(pattern: #"\bwhere\b"#)
+    /// The word that opens the generic constraints of a declaration. It is never in backticks: `` `where` `` is a name
+    private static let whereClause = try! NSRegularExpression(pattern: #"(?<!`)\bwhere\b(?!`)"#)
     private static let boundToShapeStyle = try! NSRegularExpression(pattern: #"(\w+)\s*:\s*ShapeStyle\b"#)
     private static let storedProperty = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(let|var)[ \t]+(\w+)\s*:\s*([^={\n]+)"#)
     private static let function = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(init\??|func[ \t]+\w+)[ \t]*(<[^>(]*>)?\("#)
@@ -54,7 +54,7 @@ enum LookStructure {
     }
 
     /// The conformances of a declaration, from the text between its colon and its opening brace: the text before
-    /// `where`, or all of it when there is no `where`.
+    /// `where`, or all of it when there is no `where`. A `where` in backticks is a name: it does not end them.
     private static func ownConformances(_ text: String) -> String {
         guard let found = first(whereClause, in: text) else { return text }
         return substring(text, NSRange(location: 0, length: found.range.location))
