@@ -660,7 +660,9 @@ A **family** is one kind of look value that `LookValuesTests` refuses. A line th
 | `label` | the label of a control, written in a screen, that holds a stack, an image, a shape, a view that repeats (`ForEach`), a modifier that dresses or places (a frame, a padding, an overlay and the like), a view declared in a screen, texts joined with a plus sign or by interpolation, or an open slot of the folder in the label of a system control; a label that holds more than one view; a label that is a name to which the file gives no body to read (a stored property, a parameter, a name of another file) |
 | `colourSet` | a colour set that no role reads (`AssetSymbolClashTests` counts it) |
 
-A piece takes a tap when its file holds a control, or calls a piece that takes a tap.
+A piece takes a tap when its file holds a control, or calls a piece that takes a tap. The set is read by file: every
+view of such a file is in it, also one that takes no tap, such as `FieldLabel`. A view that takes no tap and needs a
+smallest height in a screen gets a file of its own.
 
 The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSystem`.
 

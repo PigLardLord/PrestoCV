@@ -36,7 +36,9 @@ struct LookRules: Sendable {
     /// folder gives its view types to the set when it holds a control of the closed list, or a call of a view already
     /// in the set: its name, then `(` or `{`. The set is read again until it stops growing. A control is read by
     /// `ControlLabels.heldControl(in:)`, and a call on the skeleton, as a whole word; the declaration of a view
-    /// (`struct PageRow: View {`) is no call of it (`piecesThatTakeATap(in:)`).
+    /// (`struct PageRow: View {`) is no call of it (`piecesThatTakeATap(in:)`). The set is read by file: every view of
+    /// such a file is in it, also one that takes no tap, such as `FieldLabel`. A view that takes no tap and needs a
+    /// smallest height in a screen gets a file of its own.
     let tappableComponents: Set<String>
     /// The label takers of the folder, with their argument labels (`ControlLabels.labelTakers(inFolder:)`)
     let labelTakers: [String: Set<String>]
