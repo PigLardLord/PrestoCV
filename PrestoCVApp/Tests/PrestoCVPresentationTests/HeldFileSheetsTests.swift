@@ -68,7 +68,7 @@ struct HeldFileSheetsTests {
         world.shell.receive(file: Self.file)
 
         world.expectUncovered()
-        #expect(world.shell.question == .keepEditingOrDiscard(.conflict))
+        #expect(world.shell.question == .keepEditingOrDiscard(.conflict, .pdf))
     }
 
     @Test("a newer file opened while the question shows closes the sheets opened since")
@@ -81,7 +81,7 @@ struct HeldFileSheetsTests {
         world.shell.receive(file: Self.other)
 
         world.expectUncovered()
-        #expect(world.shell.question == .keepEditingOrDiscard(.conflict))
+        #expect(world.shell.question == .keepEditingOrDiscard(.conflict, .pdf))
     }
 
     @Test("the report closed by a file is closed as Not now: its old copies stay and it comes back at the next launch")

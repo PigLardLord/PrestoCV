@@ -61,9 +61,9 @@ public final class ShellNavigationModel {
     /// The import's review while its sheet is open, for the view to show the sheet.
     public var reviewSheet: ImportReviewViewModel? { review.flatMap { $0.isSheetShown ? $0 : nil } }
 
-    /// The question about a PDF opened in the app while the open CV's text cannot be stored as it is, nil when none is
-    /// asked (`receive(file:)`). The shell holds the file until the person answers (`keepEditing()`,
-    /// `discardAndImport()`), or until the editor goes.
+    /// The question about a file opened in the app while the open CV's text cannot be stored as it is, nil when none
+    /// is asked (`receive(file:)`); it names what the file holds. The shell holds the file until the person answers
+    /// (`keepEditing()`, `discardAndImport()`), or until the editor goes.
     public private(set) var question: OpenedFileQuestion?
 
     /// Whether Settings shows in a sheet over the shell. The view binds its sheet to it; `receive(file:)` clears it.
@@ -346,8 +346,9 @@ public final class ShellNavigationModel {
 
     // MARK: A file opened in the app
 
-    /// A PDF opened in the app from another app: the import shows, in place of what was open, as `showImport()` shows
-    /// it, and reads the file; while it reads another, the file is let go (one import at a time).
+    /// A file opened in the app from another app, a PDF or the ZIP of LinkedIn's data archive (#166): the import
+    /// shows, in place of what was open, as `showImport()` shows it, and reads the file as its kind says
+    /// (`importOpenedFile(at:)`); while it reads another, the file is let go (one import at a time).
     ///
     /// An editor whose text cannot be stored as it is keeps the person in it, and the shell holds the file and asks
     /// whether to keep editing or to discard the edits and import it (`question`). The sheets over the editor and over the shell close, so
@@ -372,7 +373,7 @@ public final class ShellNavigationModel {
         }
         switch showImport() {
         case .left:
-            return importer?.importFile(at: url)
+            return importer?.importOpenedFile(at: url)
         case .stayed:
             let hold = files.hold(url)
             heldFile = hold
@@ -419,11 +420,11 @@ public final class ShellNavigationModel {
         heldFile = nil
         switch showImport() {
         case .left:
-            let taken = importer?.importFile(at: held.url)
+            let taken = importer?.importOpenedFile(at: held.url)
             files.letGo(held, after: taken)
         case .stayed(let status):
             heldFile = held
-            question = .keepEditingOrDiscard(status)
+            question = .keepEditingOrDiscard(status, OpenedFileKind(of: held.url))
         }
     }
 
@@ -452,7 +453,7 @@ public final class ShellNavigationModel {
         question = nil
         dropEditor()
         showImport()
-        let taken = importer?.importFile(at: held.url)
+        let taken = importer?.importOpenedFile(at: held.url)
         files.letGo(held, after: taken)
     }
 

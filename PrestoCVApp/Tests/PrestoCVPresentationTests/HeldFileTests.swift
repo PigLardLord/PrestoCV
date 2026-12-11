@@ -75,7 +75,7 @@ struct HeldFileTests {
         world.shell.receive(file: Self.file)
         await world.settled()
 
-        #expect(world.shell.question == .keepEditingOrDiscard(.conflict))
+        #expect(world.shell.question == .keepEditingOrDiscard(.conflict, .pdf))
         #expect(world.shell.editor === editor, "the person stays in the CV until they answer")
         #expect(world.shell.importer == nil)
         #expect(world.imports.files.received.map(\.file.url) == [Self.file])
@@ -91,7 +91,7 @@ struct HeldFileTests {
         world.shell.receive(file: Self.file)
         await world.settled()
 
-        #expect(world.shell.question == .keepEditingOrDiscard(.failed))
+        #expect(world.shell.question == .keepEditingOrDiscard(.failed, .pdf))
         #expect(world.shell.editor === editor)
         #expect(world.imports.files.received.count == 1)
         #expect(world.imports.files.recorded.isEmpty)
@@ -146,7 +146,7 @@ struct HeldFileTests {
     {
         let (_, editor) = try await world.conflictingEditor()
         world.shell.receive(file: Self.file)
-        try #require(world.shell.question == .keepEditingOrDiscard(.conflict))
+        try #require(world.shell.question == .keepEditingOrDiscard(.conflict, .pdf))
         await world.editing.editing.duplicateGate.close()
         let copying = Task { await editor.saveAsCopy() }
         await waitUntil("the copy to wait at the store") { await world.editing.editing.duplicateGate.waiting == 1 }
@@ -199,7 +199,7 @@ struct HeldFileTests {
         await copying.value
         await waitUntil("the question") { world.shell.question != nil }
 
-        #expect(world.shell.question == .keepEditingOrDiscard(editor.saveStatus))
+        #expect(world.shell.question == .keepEditingOrDiscard(editor.saveStatus, .pdf))
         #expect(world.shell.editor === editor)
         await world.settled()
         #expect(world.imports.files.recorded.isEmpty, "the file waits for the answer")
@@ -282,7 +282,7 @@ struct HeldFileTests {
         await copying.value
         await waitUntil("the question") { world.shell.question != nil }
 
-        #expect(world.shell.question == .keepEditingOrDiscard(editor.saveStatus))
+        #expect(world.shell.question == .keepEditingOrDiscard(editor.saveStatus, .pdf))
         #expect(world.shell.editor === editor)
         await world.settled()
         #expect(world.imports.files.recorded.isEmpty, "the file waits for the answer")
@@ -321,7 +321,7 @@ struct HeldFileTests {
         await copying.value
         await waitUntil("the question") { world.shell.question != nil }
 
-        #expect(world.shell.question == .keepEditingOrDiscard(editor.saveStatus))
+        #expect(world.shell.question == .keepEditingOrDiscard(editor.saveStatus, .pdf))
         #expect(!world.shell.showsSettings, "Settings would cover the question")
         #expect(!world.shell.showsNewCV, "the new-CV sheet would cover the question")
         world.shell.keepEditing()
@@ -423,7 +423,7 @@ struct HeldFileTests {
         world.shell.receive(file: Self.other)
         await world.settled()
 
-        #expect(world.shell.question == .keepEditingOrDiscard(.conflict))
+        #expect(world.shell.question == .keepEditingOrDiscard(.conflict, .pdf))
         #expect(world.imports.files.received.map(\.file.url) == [Self.file, Self.other])
         #expect(world.imports.files.received.map(\.releases) == [1, 0], "the older let go once, the newer held")
         world.shell.discardAndImport()
@@ -446,7 +446,7 @@ struct HeldFileTests {
 
         #expect(world.imports.files.received.count == 1)
         #expect(world.imports.files.recorded.isEmpty)
-        #expect(world.shell.question == .keepEditingOrDiscard(.conflict))
+        #expect(world.shell.question == .keepEditingOrDiscard(.conflict, .pdf))
     }
 
     @Test("with no file held, Keep editing and Discard my edits and import change nothing")
@@ -499,7 +499,7 @@ struct HeldFileTests {
 
         #expect(world.shell.reviewSheet == nil)
         #expect(world.shell.review === review)
-        #expect(world.shell.question == .keepEditingOrDiscard(.failed))
+        #expect(world.shell.question == .keepEditingOrDiscard(.failed, .pdf))
     }
 
     @Test("an editor that goes while the question shows takes the question with it, and the file held is let go")

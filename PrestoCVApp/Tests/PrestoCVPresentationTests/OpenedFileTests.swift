@@ -126,7 +126,7 @@ struct OpenedFileTests {
 
         #expect(world.shell.importer == nil)
         #expect(world.shell.editor === editor)
-        #expect(world.shell.question == .keepEditingOrDiscard(.textTooLong(.summary)))
+        #expect(world.shell.question == .keepEditingOrDiscard(.textTooLong(.summary), .pdf))
         #expect(world.imports.files.received.map(\.file.url) == [Self.file])
         #expect(world.imports.files.recorded.isEmpty, "held until the person answers")
         #expect(world.inboxFiles.received.isEmpty, "the shell holds it, not the inbox")

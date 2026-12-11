@@ -116,6 +116,17 @@ public final class ImportViewModel {
         return hold.receipt
     }
 
+    /// A file opened in the app from another app (`ShellNavigationModel.receive(file:)`): a ZIP goes to the same import
+    /// as LinkedIn's archive chosen from its row, any other file to the import of a PDF (`OpenedFileKind`).
+    /// - Returns: The end of the receive, as `importFile(at:)`'s.
+    @discardableResult
+    func importOpenedFile(at url: URL) -> FileReceipt {
+        switch OpenedFileKind(of: url) {
+        case .pdf: importFile(at: url)
+        case .linkedInArchive: importLinkedInArchive(at: url)
+        }
+    }
+
     /// The system could not hand over the file the person chose: the screen tells them, as for a file it could not read.
     /// While an import runs, or once the screen was let go, nothing changes.
     public func fileNotOpened() {
