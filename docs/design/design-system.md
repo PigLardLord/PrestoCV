@@ -4,9 +4,10 @@ This document is the catalogue of the app's look. It lists every role, every tok
 `PrestoCVNext/DesignSystem`, each with a file of the app that uses it. A test (`LedgerTests`) holds these parts of
 its tables to the code: every name of the folder has one row, in order; the first user of a row uses its name; a
 colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol
-of its case; the lines of the chapter on components name pieces of the folder, and every component that takes a tap
-has one. A part that is wrong fails `Tools/check-linux.sh`. Review holds the other cells, such as what a piece is
-for. There is no gallery screen: this document is the catalogue. The decision behind it is
+of its case; the lines of the chapter on components name pieces of the folder, and every file of the folder that
+holds a control has a line in the table that names a view the file declares. A part that is wrong fails
+`Tools/check-linux.sh`. Review holds the other cells, such as what a piece is for. There is no gallery screen: this
+document is the catalogue. The decision behind it is
 [ADR 0044](../architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md).
 
 How the tables of roles, of tokens, of motion and surfaces, of components and of the ledger are written, because a
@@ -485,6 +486,8 @@ Fixed words come in as a key or a string resource, and the component builds the 
   is written on the line after its name.
 - A form of a component that has lost its last user, while another form still uses the name.
 - A new component that is an old one under a second name.
+- A second view that holds a control, in a file of the folder whose first view has its line in the table of this
+  chapter. `LedgerTests` checks files, not components: it does not see the second view. Give it its own line.
 - A number that the number family does not read: in `Platform`, a number on a line of its own inside a look call that
   is split over lines, and a constant that is used in a look call on another line; in the folder, a measure written in
   `Motion.swift` or `Typography.swift`, and a second statement on a `static let` line.
@@ -605,7 +608,7 @@ The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/Desig
 | `LookValuesTests` | no look value outside its home file; a component takes roles and words, never a `Color`, a `Font`, a number or an `Animation`; no type outside the folder is a style, a shape or a layout; every type role follows the text size; the exception files, with the kind of every permanent entry; no system control in a page, no tap target and no built label in a screen |
 | `FirstUserTests` | every role, token, case, modifier and component of the folder has a user in the app. A test, a document, a preview and a Debug-only line are not users |
 | `AssetSymbolClashTests` | no role takes the name the build generates for a colour set; every colour set has a role that reads it, or a pending entry |
-| `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol of its case; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader; the lines of the chapter on components name pieces of the folder, and every component that takes a tap has a line in the table of "Use a component, never build one in a screen". Review holds the other cells |
+| `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol of its case; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader; the lines of the chapter on components name pieces of the folder, and every file of the folder that holds a control has a line in the table that names a view the file declares (the table of "Use a component, never build one in a screen"). Review holds the other cells |
 | `SymbolNamesTests` | `Symbols.swift` holds symbol names only, one for each role |
 | `ControlLabelsTests` | the reader of labels finds the label of every kind of control, and only the label |
 | `AccentColorTests` | no colour of the app's code is the system's blue |
@@ -700,7 +703,7 @@ A failure says what to do. The table gives the start of each message.
 | `<file>:<line>`: the label of `<control>` holds `<n>` views | Two views side by side in a label are a row built in a screen. | Use `NameAndValue` inside the label of a row of the folder, or add the component. |
 | `<file>:<line>`: the label of `<control>` is `<name>`, and this file gives `<name>` no body to read | The label comes from a stored property, a parameter or another file, and the check cannot read it. | Write the label as words, or as a computed property or a function of this file. A screen declares no wrapper around a row or a button of the folder: take the component itself. |
 | `<file>:<line>`: a screen reads the text size, switches a layout by it, or scales a measure by it | A screen switches a layout by the text size, or scales a number by it. | Use `SideBySide`, `NameAndValue`, `sheetDetents()`, `Glyph` or a row of the folder. |
-| `<file>` holds a `<control>`, and no line of the table … names a piece it declares | A component that takes a tap has no line in the table of the chapter. | Add its line. |
+| `<file>` holds a `<control>`, and no line of the table … names a piece it declares | A file of the folder that holds a control has no line in the table that names a view the file declares. | Add its line. |
 | The table "Use a component, never build one in a screen" names `<name>`, which PrestoCVNext/DesignSystem does not declare | A line of the table names a piece the folder does not have, or a control a screen may not write itself. | Correct the name, or add the piece to the folder. |
 | `<file>` is in the allowed list of ButtonLabelStyleTests and has no hierarchical style in a label any more | An entry of the list covers nothing, and would hide the next hit in that file. | Remove the entry. |
 
@@ -786,7 +789,7 @@ To add an exception, see "How to add a role or a component".
    components and its line to the table of the chapter "Use a component, never build one in a screen". It is never
    built in a screen first, not even for one use: the family `systemControl` fails a system control that a page
    writes, the families `tapTarget` and `label` fail a tap target and a label that a screen builds, and `LedgerTests`
-   fails a component that takes a tap and has no line in that table.
+   fails a file of the folder that holds a control and has no line in that table that names a view the file declares.
 2. A piece that takes no tap is born at the second copy. Its first use may live in its feature. The pull request that
    would write the second copy moves it into the folder. The checks cannot see such a copy: the reviewer's list of the
    chapter names it. A piece that two tickets need is in the ledger from the start, with one owner.

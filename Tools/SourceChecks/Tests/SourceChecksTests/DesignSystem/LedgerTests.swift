@@ -5,9 +5,11 @@ import Foundation
 
 /// `docs/design/design-system.md` lists every piece the folder declares, once, with a first user that uses it; the values
 /// it gives are the values of the code; each piece the planned tickets need has one owner, and is not built twice or in
-/// silence; every component that takes a tap has a line in the table of the chapter "Use a component, never build one
-/// in a screen", and that table names only real pieces. Limit, stated in the document: the check forces one row per new
-/// name; it cannot see one piece built under two names, and review holds that.
+/// silence; every file of the folder that holds a control has a line in the table that names a view the file declares
+/// (the table of the chapter "Use a component, never build one in a screen"), and that table names only real pieces.
+/// Limits, stated in the document: the check forces one row per new name; it cannot see one piece built under two
+/// names, and review holds that. The rule on the table checks files, not components: it does not see a second view that
+/// holds a control, in a file whose first one has its line.
 @Suite("The look - the document of the design system matches the folder")
 struct LedgerTests {
 
@@ -49,7 +51,7 @@ struct LedgerTests {
         try Self.record(.recipes)
     }
 
-    @Test("Every component that takes a tap has a line in the table of the chapter, which names only real pieces")
+    @Test("Every file of the folder that holds a control has a line in the table that names a view the file declares")
     func everyComponentHasALine() throws {
         try Self.record(.components)
     }
