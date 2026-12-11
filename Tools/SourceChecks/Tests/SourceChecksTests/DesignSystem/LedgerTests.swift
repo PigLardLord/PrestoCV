@@ -146,6 +146,30 @@ struct LedgerTests {
                              + "its bullet."])
     }
 
+    @Test("An exception with no reason fails, and the two exceptions of today give theirs")
+    func anExceptionWithNoReasonFails() throws {
+        let document = try Repository.text(Ledger.document)
+        let bullet = try NSRegularExpression(pattern: #"(?m)^- `KeyboardDoneBar\.swift`.*\n(?:  .*\n)*"#)
+        func replaced(_ template: String) -> String {
+            bullet.stringByReplacingMatches(in: document, range: NSRange(document.startIndex..., in: document),
+                                            withTemplate: template)
+        }
+        let sources = try LookSources.repository()
+        let tests = try Ledger.measuringTests.map(Repository.text)
+        func problems(_ text: String) -> [String] {
+            Ledger.unmeasured(sources: sources, tests: tests, document: text)
+        }
+        let message = "\"\(Ledger.unmeasuredHeading)\" names `KeyboardDoneBar.swift` with no reason: say why no "
+            + "Mac test measures it."
+
+        #expect(problems(document) == [], "the two bullets of today")
+        #expect(replaced("- `KeyboardDoneBar.swift`\n") != document)
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`\n")) == [message], "the file alone")
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n")) == [message], "a colon and nothing after it")
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  no Mac test measures its button yet.\n")) == [],
+                "the reason on the line under the colon")
+    }
+
     @Test("A folder file whose only line with a control extends a control of the system needs no line in the table")
     func anExtensionOfAControlNeedsNoLine() {
         let planted = ["PrestoCVNext/DesignSystem/Planted.swift": """
@@ -170,10 +194,12 @@ extension Ledger {
     /// The heading whose bullets name the files of the folder that no Mac test measures yet, each with its reason
     static let unmeasuredHeading = "Pieces whose height no Mac test measures"
     private static let ownHeight = try! NSRegularExpression(pattern: #"\bTapTarget\.minimumHeight\b"#)
+    /// A bullet: the name in backticks at its start, and the rest of its line
+    private static let namedBullet = try! NSRegularExpression(pattern: "^- `([^`]+)`(.*)$")
 
     /// Every file of the folder whose skeleton holds `TapTarget.minimumHeight` and declares a view (read by
     /// `LookStructure.viewTypes(in:)`) has each of its views named in the skeleton of one of `measuringTests`, or a
-    /// bullet under `unmeasuredHeading`; a bullet names such a file, and no other.
+    /// bullet under `unmeasuredHeading`; a bullet names such a file, and no other, and gives the reason.
     static func unmeasured(sources: LookSources, tests: [String], document: String) -> [String] {
         let named = tests.map { SwiftCode($0).skeleton.joined(separator: "\n") }
         let listed = bulletNames(under: unmeasuredHeading, in: document)
@@ -198,7 +224,35 @@ extension Ledger {
         for name in listed where !needed.contains(name) {
             problems.append("\"\(unmeasuredHeading)\" names `\(name)`, which needs no exception: remove its bullet.")
         }
+        for name in bulletsWithNoReason(under: unmeasuredHeading, in: document) {
+            problems.append("\"\(unmeasuredHeading)\" names `\(name)` with no reason: say why no Mac test measures it.")
+        }
         return problems
+    }
+
+    /// The names of the bullets under a heading of level 2 to 4 that give no reason. A bullet is a name in backticks, a
+    /// colon, and words, on its line or on the indented lines under it.
+    static func bulletsWithNoReason(under heading: String, in document: String) -> [String] {
+        var inside = false
+        var bullets: [(name: String, rest: String)] = []
+        var current: Int?
+        for line in document.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init) {
+            if NumberedText.whole(line, matches: "#{2,4} .*") {
+                inside = line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces) == heading
+                current = nil
+            } else if inside, let found = LookStructure.first(namedBullet, in: line) {
+                bullets.append((name: LookStructure.substring(line, found.range(at: 1)),
+                                rest: LookStructure.substring(line, found.range(at: 2))))
+                current = bullets.count - 1
+            } else if inside, let index = current, line.hasPrefix(" ") {
+                bullets[index].rest += " " + line
+            } else {
+                current = nil
+            }
+        }
+        return bullets.filter { bullet in
+            !(bullet.rest.hasPrefix(":") && bullet.rest.dropFirst().contains(where: \.isLetter))
+        }.map(\.name)
     }
 
     /// `unmeasured(sources:tests:document:)` on the repository, with `planted` laid over its files: a file of the app,
