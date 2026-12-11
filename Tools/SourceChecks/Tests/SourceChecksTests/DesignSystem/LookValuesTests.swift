@@ -406,6 +406,22 @@ struct LookValuesTests {
         #expect(found == sample.fails, "\(sample.fails ? "Not caught" : "Caught wrongly"): \(sample.rule) in \(sample.path): \(sample.text)")
     }
 
+    @Test("A hit of a structural family that no entry covers fails with the message of its family",
+          arguments: PlantedMessage.samples)
+    func plantedMessages(sample: PlantedMessage) throws {
+        let path = PlantedPlace.screen.path
+        let sources = try LookSources.repository().planting([path: sample.source])
+        let file = try #require(sources.file(path))
+        var hits: [LookPair: [Int]] = [:]
+        for (family, lines) in LookRules(sources).hits(in: file) where !lines.isEmpty {
+            hits[LookPair(file: path, family: family.rawValue)] = lines.sorted()
+        }
+
+        let problems = Self.comparison(hits: hits, sources: sources, permanent: [], pending: [])
+
+        #expect(problems == [sample.message], "\(sample.source): expected \(sample.message), read \(problems)")
+    }
+
     private static let permanentEntry = #"{ "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044", "reason": "The scheme's own face." }"#
     private static let pendingEntry = #"{ "file": "PrestoCVNext/Features/CVList/CVRowView.swift", "family": "colour", "hits": 1, "issue": 704 }"#
     private static let familiesLine = #""families": ["type", "colour", "number", "motion", "surface", "control", "#
@@ -2074,6 +2090,70 @@ struct PlantedLook: Sendable, CustomStringConvertible {
             #"items.CommandGroup(after: .help) { Button("a") { } }"#,
             fails: true
         ),
+    ]
+}
+
+/// A screen of one line, planted as `PrestoCVNext/Features/Planted.swift`, and the one message the comparison gives for
+/// it: the first failure of its family, word for word as SPEC.md writes it.
+struct PlantedMessage: Sendable, CustomStringConvertible {
+    let source: String
+    let message: String
+
+    init(_ source: String, _ message: String) {
+        self.source = source
+        self.message = message
+    }
+
+    var description: String { source }
+
+    static let samples: [PlantedMessage] = [
+        PlantedMessage(#"Button("a") { }"#, """
+            `PrestoCVNext/Features/Planted.swift:1`: `Button` in a page: `Button("a") { }`. In a page you write no \
+            system control: a row, a button, a switch, a menu and a field come from the folder. You write Button only \
+            in a bar, a menu, a swipe action or a dialog. docs/design/design-system.md, "Use a component, never build \
+            one in a screen", says which component to take. If none fits, add the component, or a case of one, to \
+            PrestoCVNext/DesignSystem in this pull request, with this screen as its first user. If the control stands \
+            in a member that only a bar, a menu, a swipe action or a dialog uses: the member must be a computed \
+            property or a function, used by its bare name, and its name must be the only one of that name in the file.
+            """),
+        PlantedMessage(#"private func contextMenu<V: View>(@ViewBuilder _ c: () -> V) -> some View { c() }"#, """
+            `PrestoCVNext/Features/Planted.swift:1`: `contextMenu` is declared in a screen and has the name of a place \
+            where the system draws controls: `private func contextMenu<V: View>(@ViewBuilder _ c: () -> V) -> some \
+            View { c() }`. Give it another name: the check reads that word as the system's call.
+            """),
+        PlantedMessage(#"Text("a").onTapGesture { open() }"#, """
+            `PrestoCVNext/Features/Planted.swift:1`: a tap target built in a screen: `Text("a").onTapGesture { open() \
+            }`. A row, a button and any piece that takes a tap comes from PrestoCVNext/DesignSystem: \
+            docs/design/design-system.md, "Use a component, never build one in a screen", says which one. If none \
+            fits, add the component, or a case of one, to the folder in this pull request, with this screen as its \
+            first user.
+            """),
+        PlantedMessage(#"ActionRow(action: go) { HStack { Text("a") } }"#, """
+            `PrestoCVNext/Features/Planted.swift:1`: the label of `ActionRow` is built in a screen: `ActionRow(action: \
+            go) { HStack { Text("a") } }`. A label is words (Text, WholeWordsText), words with a symbol (Label), or \
+            one view of PrestoCVNext/DesignSystem. Use a row or a button of the folder \
+            (docs/design/design-system.md, "Use a component, never build one in a screen"), or add one with this \
+            screen as its first user.
+            """),
+        PlantedMessage(#"ActionRow(action: go) { Text(name); Text(value) }"#, """
+            `PrestoCVNext/Features/Planted.swift:1`: the label of `ActionRow` holds `2` views: `ActionRow(action: go) \
+            { Text(name); Text(value) }`. A label is one view: words, words with a symbol, or one view of \
+            PrestoCVNext/DesignSystem. Two views side by side are a row built in a screen: use NameAndValue inside \
+            the label of a row of the folder, or add the component.
+            """),
+        PlantedMessage(#"ActionRow(action: go) { content }"#, """
+            `PrestoCVNext/Features/Planted.swift:1`: the label of `ActionRow` is `content`, and this file gives \
+            `content` no body to read: `ActionRow(action: go) { content }`. A label that comes from a stored \
+            property, a parameter or another file cannot be read. Write the label as words, or as a computed property \
+            or a function of this file. A screen declares no wrapper around a row or a button of \
+            PrestoCVNext/DesignSystem: take the component itself.
+            """),
+        PlantedMessage(#"let dense = textSize.isAccessibilitySize"#, """
+            `PrestoCVNext/Features/Planted.swift:1`: a screen reads the text size, switches a layout by it, or scales \
+            a measure by it: `let dense = textSize.isAccessibilitySize`. The switch between side by side and stacked, \
+            and a measure that grows with the text, belong to a component: use SideBySide, NameAndValue, \
+            sheetDetents(), Glyph or a row of PrestoCVNext/DesignSystem.
+            """),
     ]
 }
 
