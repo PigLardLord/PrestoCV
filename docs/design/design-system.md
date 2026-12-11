@@ -387,7 +387,6 @@ removes its bullet.
 - `KeyboardDoneBar.swift`: the bar with the button that puts the keyboard away. No Mac test measures its button
   yet.
 - `LabeledField.swift`: the field for a line of text under its label. No Mac test measures its height yet.
-- `PageRow.swift`: the row that opens a page sets its own row frame until it is written on `ActionRow`.
 
 ## Use a component, never build one in a screen
 

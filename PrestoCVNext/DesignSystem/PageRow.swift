@@ -15,7 +15,7 @@ struct PageRow: View {
     private static let arrowOpacity = 0.5
 
     var body: some View {
-        Button(action: action) {
+        ActionRow(action: action) {
             HStack(spacing: Spacing.small) {
                 SideBySide(.rowParts) {
                     texts
@@ -28,8 +28,6 @@ struct PageRow: View {
                     .foregroundStyle(Color.secondary.opacity(Self.arrowOpacity))
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-            .contentShape(Rectangle())
         }
     }
 
