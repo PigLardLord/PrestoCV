@@ -42,9 +42,9 @@ enum LookStructure {
     }
 
     /// The types a skeleton declares whose conformances match `conformance`: the reader of `viewTypes(in:)`, for
-    /// another protocol (a button style, for `ButtonPressTests`). The conformances are read up to `where` as a whole
-    /// word, or up to the opening brace when there is no `where` (`ownConformances(_:)`): a generic constraint, such as
-    /// `where T: ButtonStyle`, is no conformance of the type.
+    /// another protocol (a button style, for `ButtonPressTests`). The conformances are read up to the first `where`
+    /// that is a whole word with no backtick beside it, or up to the opening brace when there is none
+    /// (`ownConformances(_:)`): a generic constraint, such as `where T: ButtonStyle`, is no conformance of the type.
     static func types(in text: NumberedText, conformingTo conformance: NSRegularExpression) -> [String] {
         text.matches(viewType).compactMap { found -> String? in
             let conformances = ownConformances(substring(text.text, found.range(at: 4)))
