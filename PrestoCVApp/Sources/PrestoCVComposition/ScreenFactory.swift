@@ -31,7 +31,7 @@ public final class ScreenFactory {
     /// What the import screens read through: the workflow, or the wrapper the composition gives it.
     private let importing: any CVImporting
     private let importFiles: any ImportFileReading
-    /// The device's document camera, for the import screens' "Scan a CV"
+    /// The device's document camera, for "Scan a CV" in the import screens and among the ways to start
     private let scanning: any DocumentScanning
     private let exportFiles: any ExportFileSharing
     private let exporter: any CVExporting
@@ -175,9 +175,10 @@ public final class ScreenFactory {
         }, makeImporter: { self.makeImport() }, files: importFiles, backgroundTime: backgroundTime)
     }
 
-    /// The first run and the ways to start another CV, the import first: the shell shows the import (`showImport()`).
+    /// The first run and the ways to start another CV, the import first and, where the device's camera scans, the scan
+    /// right after it: the shell shows the import (`showImport()`), with its camera open for the scan (#679).
     public func makeFirstRun() -> FirstRunViewModel {
-        FirstRunViewModel(browsing: browsing, editing: editing, offersImport: true)
+        FirstRunViewModel(browsing: browsing, editing: editing, offersImport: true, offersScan: scanning.canScan)
     }
 
     /// The report of what the launch's import of the released app's store left out.

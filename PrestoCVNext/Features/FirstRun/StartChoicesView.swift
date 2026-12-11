@@ -1,9 +1,10 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The ways to start a CV, as the view model's entries give them, in their order. The
-/// examples are one way here, which opens them in a sheet. The first run shows the ways below its welcome, "+" in the
-/// sidebar in a sheet of its own.
+/// The ways to start a CV, as the view model's entries give them, in their order: the import, the only main one, then
+/// the scan where the camera scans, the examples and blank. The examples are one way here, which opens them in a sheet;
+/// the scan opens the import with its camera. The first run shows the ways below its welcome, "+" in the sidebar in a
+/// sheet of its own.
 struct StartChoicesView: View {
     let firstRun: FirstRunViewModel
     /// Opens what the person chose, once the examples sheet has closed.
@@ -22,6 +23,10 @@ struct StartChoicesView: View {
                 case .importCV:
                     PrimaryButton("start.import") { choose(.importCV) }
                         .accessibilityIdentifier("start.import")
+                case .scan:
+                    ChoiceButton(title: "start.scan", symbol: "doc.viewfinder", isDense: isDense) { choose(.scan) }
+                        .accessibilityHint(Text("start.scan.hint"))
+                        .accessibilityIdentifier("start.scan")
                 case .examples(let examples):
                     ChoiceButton(title: "start.examples", symbol: "doc.text.image", isDense: isDense) { showingExamples = true }
                         .accessibilityIdentifier("start.examples")

@@ -13,10 +13,14 @@ public final class FirstRunViewModel {
     /// Why there are no examples, nil when they were read.
     private var examplesIssue: ExamplesIssue?
 
-    /// What the screen shows, in order: the import when it is offered, then the examples as one entry, or the reason they
-    /// are missing, then blank. The screen renders these and decides nothing about them.
+    /// What the screen shows, in order: the import when it is offered, and the scan right after it where the camera
+    /// scans, then the examples as one entry, or the reason they are missing, then blank. The screen renders these and
+    /// decides nothing about them.
     public var entries: [StartEntry] {
         var entries: [StartEntry] = offersImport ? [.importCV] : []
+        if offersImport && offersScan {
+            entries.append(.scan)
+        }
         if !examples.isEmpty {
             entries.append(.examples(examples))
         } else if let examplesIssue {
@@ -32,12 +36,15 @@ public final class FirstRunViewModel {
     @ObservationIgnored private let browsing: any CVBrowsing
     @ObservationIgnored private let editing: any CVEditing
     @ObservationIgnored private let offersImport: Bool
+    @ObservationIgnored private let offersScan: Bool
 
     /// `offersImport` puts the import first among the ways to start; it is false where no import screen can follow.
-    public init(browsing: any CVBrowsing, editing: any CVEditing, offersImport: Bool) {
+    /// `offersScan` puts the scan right after it, where the device's camera scans (#679); with no import, there is no scan.
+    public init(browsing: any CVBrowsing, editing: any CVEditing, offersImport: Bool, offersScan: Bool) {
         self.browsing = browsing
         self.editing = editing
         self.offersImport = offersImport
+        self.offersScan = offersScan
     }
 
     /// Reads the store and, once, the examples. The view calls it from its `.task`. Only the latest read publishes.
@@ -76,6 +83,8 @@ public final class FirstRunViewModel {
             return .draft(CVDraft(cv: editing.new()))
         case .importCV:
             return .importCV
+        case .scan:
+            return .scan
         case .example(let example):
             return samples[example.id].map { .draft(CVDraft(cv: browsing.startFromSample($0))) }
         }
