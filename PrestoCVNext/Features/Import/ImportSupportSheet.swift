@@ -25,6 +25,7 @@ struct ImportSupportSheet: View {
                         .accessibilityIdentifier("import.support.attach")
                     } footer: {
                         Text("import.support.attach.footer")
+                            .footerTextStyle()
                             .accessibilityIdentifier("import.support.attach.footer")
                     }
                 }
@@ -65,7 +66,7 @@ struct ImportSupportSheet: View {
                 request.write()
             } label: {
                 Text("import.support.write")
-                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight)
+                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .accessibilityHint(Text("import.support.write.hint"))
