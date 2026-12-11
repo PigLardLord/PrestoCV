@@ -3,8 +3,11 @@ import DiagnosticTrace
 import PrestoCVImporting
 
 extension ImportCV {
-    /// The import of the tests that do not look at its log or its trace.
+    /// The import of the tests that do not look at its log or its trace, nor at the recognition of a scan.
     init(pdfReader: any PDFTextExtracting, limits: ImportLimits) {
-        self.init(pdfReader: pdfReader, limits: limits, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer())
+        self.init(
+            pdfReader: pdfReader, textRecognizer: ScriptedRecognizer(), limits: limits, logger: SilentLogger(), clock: ContinuousClock(),
+            tracer: NoTracer()
+        )
     }
 }

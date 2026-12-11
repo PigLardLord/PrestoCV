@@ -38,7 +38,7 @@ The code is being rebuilt on a target architecture that is enforced mechanically
 | `PrestoCVApp/` | The new app package: workflow ports, presentation, integration and the composition root. |
 | `PrestoCVNext/`, `PrestoCVNextTests/`, `PrestoCVNextUITests/` | The app's code, which the `PrestoCV` target compiles, its unit tests and its UI tests. |
 | `CVPDFExporterExamples/` | The exporter's demos and template viewer, kept apart from the library. |
-| `DiagnosticLogging/`, `docs/logging.md` | The diagnostic log (ADR 0030): one interface that carries no CV content, its decorators and its unified log adapter; the guide says how to read the log, what each event holds and how to add one. |
+| `DiagnosticLogging/`, `docs/logging.md` | The diagnostic log (ADR 0030): one interface that carries no CV content, its decorators and its unified log adapter; the support record of every build (ADR 0043), from which Contact support makes a file the person reads before sending; the guide says how to read the log, what each event holds and how to add one. |
 | `DiagnosticTrace/` | The trace of a test build (ADR 0032): each step of the AI draft and the import, with its text, kept on the device in TestFlight and Debug builds only, and shared by the person; `docs/logging.md` says where it is and how to read it. |
 | `TradeCVs/`, `Tools/TradeCVTool/` | The prepared CVs of a trade (#507): the form of a trade's whole CV, the filler that makes one person's CV from it, and the check of its faults; the tool `trade-cv` runs the check and the filler on JSON files. |
 | `CVPDFExporter/Docs/` | The document markup contract that designs follow, which the exporter's tests hold the code to. |

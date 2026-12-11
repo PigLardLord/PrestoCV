@@ -8,11 +8,12 @@ import PrestoCVWorkflowPorts
 @Suite("Import mapping")
 struct ImportProblemMappingTests {
 
-    @Test("each reason an import gives no CV has a problem of its own")
+    @Test("each reason an import gives no CV has a problem of its own; an unclear scan is told as a PDF with no text")
     func eachImportFailureHasItsProblem() {
+        // Until the import screen has words of its own for an unclear scan (#640)
         let pairs: [(ImportFailure, ImportProblem)] = [
             (.empty, .empty), (.tooLarge, .tooLarge), (.tooManyPages, .tooManyPages), (.encrypted, .encrypted),
-            (.unreadable, .unreadable), (.noText, .noText), (.fileNotRead, .fileNotRead),
+            (.unreadable, .unreadable), (.noText, .noText), (.unclear, .noText), (.fileNotRead, .fileNotRead),
         ]
         #expect(pairs.map(\.0) == ImportValues.everyFailure)
         for (failure, problem) in pairs {

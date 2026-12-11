@@ -21,7 +21,10 @@ struct ImportLoggingTests {
     private func importer(
         _ reader: ScriptedPDFReader = ScriptedPDFReader(), limits: ImportLimits? = nil, logger: RecordingLogger
     ) -> ImportCV {
-        ImportCV(pdfReader: reader, limits: limits ?? self.limits, logger: logger, clock: TickingClock(step: Self.step), tracer: NoTracer())
+        ImportCV(
+            pdfReader: reader, textRecognizer: ScriptedRecognizer(), limits: limits ?? self.limits, logger: logger,
+            clock: TickingClock(step: Self.step), tracer: NoTracer()
+        )
     }
 
     private static let pastedCV = """
@@ -200,7 +203,7 @@ struct ImportLoggingTests {
     @Test("Every kind of section, every failure and every limit is logged by its name")
     func names() {
         for kind in SectionKind.allCases { #expect(kind.logKey.description == kind.rawValue) }
-        for error in [ImportError.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText] {
+        for error in [ImportError.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .unclear] {
             #expect(error.logCode.description == String(describing: error))
         }
         let limits: [LimitReached.Limit] = [.bytes, .pages, .characters, .words, .lines, .cells, .steps]
