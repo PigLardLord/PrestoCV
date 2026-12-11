@@ -32,8 +32,11 @@ struct LookRules: Sendable {
     let generatedNames: [String]
     /// The modifiers the folder declares in an extension of `View` whose name ends in `Style`
     let styleModifiers: Set<String>
-    /// The view types of the folder whose file holds a control of the closed list (`ControlLabels.heldControl(in:)`):
-    /// the components that take a tap or an entry, read by pattern 2 of the family `tapTarget`
+    /// The set of pieces of the folder that take a tap, read by pattern 2 of the family `tapTarget`. A file of the
+    /// folder gives its view types to the set when it holds a control of the closed list, or a call of a view already
+    /// in the set: its name, then `(` or `{`. The set is read again until it stops growing. A control is read by
+    /// `ControlLabels.heldControl(in:)`, and a call on the skeleton, as a whole word; the declaration of a view
+    /// (`struct PageRow: View {`) is no call of it (`piecesThatTakeATap(in:)`).
     let tappableComponents: Set<String>
     /// The label takers of the folder, with their argument labels (`ControlLabels.labelTakers(inFolder:)`)
     let labelTakers: [String: Set<String>]
@@ -78,8 +81,7 @@ struct LookRules: Sendable {
         }
         styleModifiers = modifiers
         let folder = sources.folderFiles.map(\.skeleton)
-        let tappable = sources.folderFiles.filter { ControlLabels.heldControl(in: $0.skeleton) != nil }
-        tappableComponents = Set(tappable.flatMap { LookStructure.viewTypes(in: $0.skeleton) })
+        tappableComponents = Self.piecesThatTakeATap(in: folder)
         labelTakers = ControlLabels.labelTakers(inFolder: folder)
         openSlots = ControlLabels.openSlots(inFolder: folder)
         screenViews = Set(sources.screens.flatMap { LookStructure.viewTypes(in: $0.skeleton) })
@@ -90,6 +92,27 @@ struct LookRules: Sendable {
             pattern: #"\b("# + screenViews.sorted().map(NumberedText.escaped).joined(separator: "|") + #")\s*\("#
         )
     }
+
+    /// The view types of the files of the folder, given as skeletons, that take a tap (`tappableComponents`). Each step
+    /// reads the set of the step before, from an empty set, until a step gives the set it read.
+    static func piecesThatTakeATap(in folder: [NumberedText]) -> Set<String> {
+        var pieces: Set<String> = []
+        while true {
+            // A call of a piece of the set: its name as a whole word, then optional spaces and `(` or `{`
+            let call = pieces.isEmpty ? nil : try! NSRegularExpression(
+                pattern: #"\b("# + pieces.sorted().map(NumberedText.escaped).joined(separator: "|") + #")\s*[({]"#
+            )
+            var step: Set<String> = []
+            for text in folder {
+                guard ControlLabels.heldControl(in: text) != nil
+                        || call.map({ LookStructure.first($0, in: text.text) != nil }) == true else { continue }
+                step.formUnion(LookStructure.viewTypes(in: text))
+            }
+            if step == pieces { return pieces }
+            pieces = step
+        }
+    }
+
 
     /// The names the build makes for a colour set: its name with the first letter lowered; when the name ends in
     /// `Color`, the name without that ending too.

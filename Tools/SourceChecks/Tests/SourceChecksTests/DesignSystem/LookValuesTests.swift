@@ -2209,6 +2209,67 @@ struct PlantedLook: Sendable, CustomStringConvertible {
                     """#,
             ]
         ),
+        // The set of pieces that take a tap is read until it stops growing: a piece written on a piece that takes a
+        // tap takes one too, and a name in a comment or a string, or inside a longer name, is no call.
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"""
+            PageRow(title: title, line: nil, level: nil, action: open)
+                .frame(minHeight: Spacing.large)
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"""
+            PlantedStack()
+                .frame(minHeight: size)
+            """#,
+            fails: true,
+            beside: [
+                "PrestoCVNext/DesignSystem/PlantedStack.swift": #"""
+                    struct PlantedStack: View {
+                        var body: some View {
+                            PlantedRowOnRow()
+                        }
+                    }
+                    """#,
+                "PrestoCVNext/DesignSystem/PlantedRowOnRow.swift": #"""
+                    struct PlantedRowOnRow: View {
+                        var body: some View {
+                            ActionRow { } label: { Text("a") }
+                        }
+                    }
+                    """#,
+            ]
+        ),
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"""
+            PlantedQuiet()
+                .frame(minHeight: size)
+            """#,
+            fails: false,
+            beside: [
+                "PrestoCVNext/DesignSystem/PlantedQuiet.swift": #"""
+                    struct PlantedQuiet: View {
+                        var body: some View {
+                            // ActionRow {
+                            QuietActionRow()
+                            Text("ActionRow(")
+                        }
+                    }
+                    """#,
+            ]
+        ),
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"""
+            Text("PageRow") // PageRow
+                .frame(minHeight: size)
+            """#,
+            fails: false
+        ),
     ]
 }
 

@@ -504,6 +504,8 @@ Fixed words come in as a key or a string resource, and the component builds the 
   chapter. `LedgerTests` checks files, not components: it does not see the second view. Give it its own line.
 - A file of the folder held by a name that is not its view: any name the file declares counts as its line in the
   table of this chapter, a modifier included (`SheetBar.swift` is held by `sheetTitleBar`).
+- A piece that takes a tap only through a modifier of the folder (`.sheetTitleBar(…)`) is not in the set of pieces
+  that take a tap.
 - A number that the number family does not read: in `Platform`, a number on a line of its own inside a look call that
   is split over lines, and a constant that is used in a look call on another line; in the folder, a measure written in
   `Motion.swift` or `Typography.swift`, and a second statement on a `static let` line.
@@ -650,9 +652,11 @@ A **family** is one kind of look value that `LookValuesTests` refuses. A line th
 | `symbol` | the name of a system symbol (`systemName:`, `systemImage:`) outside `Symbols.swift` |
 | `tone` | two cases of `Tone` that show the same symbol: the system names of their roles are compared, so two roles of one system symbol count, and each role must be one that `Symbols.swift` names. The check reads the text of two switches (`var symbol: Symbol` in `Tone.swift`, `name` in `Symbols.swift`), so it does not see what other code does to what they return: `ToneTests` asks the code itself, on the Mac, for the symbol name of each tone. How a name becomes a picture is seen by neither (the initialisers of `Symbols.swift`, a view that gives a tone a symbol without `Tone.symbol`), and review holds it |
 | `systemControl` | a system control in a page: the name of a `Button`, a `NavigationLink`, a `Toggle`, a `Picker`, a `Menu`, a field or another control of the closed list, outside the folder, that does not stand in a bar, a menu, a swipe action, a context menu, an alert, a confirmation dialog, the menu bar of the Mac, the suggestions of a search field, the accessibility actions or the accessibility representation; a control in a sheet, a popover, a cover, an inspector or the destination of a navigation that opens from such a place; and a declaration of a screen that has the name of such a place |
-| `tapTarget` | a tap target built in a screen: a use of `TapTarget`, a tap shape, a gesture, the button trait for VoiceOver, or a smallest height or width in a frame on a control |
+| `tapTarget` | a tap target built in a screen: a use of `TapTarget`, a tap shape, a gesture, the button trait for VoiceOver, or a smallest height or width in a frame on a piece that takes a tap |
 | `label` | the label of a control, written in a screen, that holds a stack, an image, a shape, a view that repeats (`ForEach`), a modifier that dresses or places (a frame, a padding, an overlay and the like), a view declared in a screen, texts joined with a plus sign or by interpolation, or an open slot of the folder in the label of a system control; a label that holds more than one view; a label that is a name to which the file gives no body to read (a stored property, a parameter, a name of another file) |
 | `colourSet` | a colour set that no role reads (`AssetSymbolClashTests` counts it) |
+
+A piece takes a tap when its file holds a control, or calls a piece that takes a tap.
 
 The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSystem`.
 
