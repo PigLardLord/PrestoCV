@@ -79,10 +79,10 @@ struct LookRules: Sendable {
         styleModifiers = modifiers
         let folder = sources.folderFiles.map(\.skeleton)
         let tappable = sources.folderFiles.filter { ControlLabels.heldControl(in: $0.skeleton) != nil }
-        tappableComponents = Set(tappable.flatMap { Self.viewTypes(in: $0.skeleton) })
+        tappableComponents = Set(tappable.flatMap { LookStructure.viewTypes(in: $0.skeleton) })
         labelTakers = ControlLabels.labelTakers(inFolder: folder)
         openSlots = ControlLabels.openSlots(inFolder: folder)
-        screenViews = Set(sources.screens.flatMap { Self.viewTypes(in: $0.skeleton) })
+        screenViews = Set(sources.screens.flatMap { LookStructure.viewTypes(in: $0.skeleton) })
         openSlot = openSlots.isEmpty ? nil : try! NSRegularExpression(
             pattern: #"\b("# + openSlots.sorted().map(NumberedText.escaped).joined(separator: "|") + #")\s*[({]"#
         )
@@ -151,13 +151,6 @@ struct LookRules: Sendable {
         + #"|\b(onTapGesture|onLongPressGesture|gesture|simultaneousGesture|highPriorityGesture)\s*[({]"#
         + #"|\b(TapGesture|LongPressGesture|DragGesture|SpatialTapGesture|MagnifyGesture|RotateGesture"#
         + #"|MagnificationGesture|RotationGesture)\b"#)
-    /// A view type: `struct <name>` that conforms to `View`
-    private static let viewType = try! NSRegularExpression(pattern: #"\bstruct\s+(\w+)[^{\n]*:[^{\n]*\bView\b"#)
-
-    /// The names of the view types `text` declares
-    private static func viewTypes(in text: NumberedText) -> [String] {
-        text.matches(viewType).map { text.group($0, 1) }
-    }
     /// Pattern 1 of the family `label`: a view that builds a look
     private static let builtView = try! NSRegularExpression(pattern:
         #"\b(HStack|VStack|ZStack|LazyHStack|LazyVStack|LazyVGrid|LazyHGrid|Grid|GridRow|ViewThatFits|AnyLayout"#

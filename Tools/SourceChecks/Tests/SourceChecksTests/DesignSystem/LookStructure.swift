@@ -29,12 +29,17 @@ enum LookStructure {
 
     /// The view types the folder declares: an extension of one of them is read as a component too.
     static func viewTypes(of sources: LookSources) -> [String] {
-        sources.folderFiles.flatMap { file in
-            file.skeleton.matches(viewType).compactMap { found -> String? in
-                let conformances = substring(file.skeleton.text, found.range(at: 4))
-                guard first(viewConformance, in: conformances) != nil else { return nil }
-                return substring(file.skeleton.text, found.range(at: 2))
-            }
+        sources.folderFiles.flatMap { viewTypes(in: $0.skeleton) }
+    }
+
+    /// The view types a skeleton declares: each `struct`, `class` or `enum` whose conformances, read up to its opening
+    /// brace, name `View` or `ViewModifier`. The one reader of the view types of a file, for every rule that needs
+    /// them.
+    static func viewTypes(in text: NumberedText) -> [String] {
+        text.matches(viewType).compactMap { found -> String? in
+            let conformances = substring(text.text, found.range(at: 4))
+            guard first(viewConformance, in: conformances) != nil else { return nil }
+            return substring(text.text, found.range(at: 2))
         }
     }
 
