@@ -40,6 +40,8 @@ final class DiagnosticsFake: DiagnosticsReading {
     var folder: [URL] { state.withLock { $0.folder } }
     var mostCopiesAtOnce: Int { state.withLock { $0.mostCopiesAtOnce } }
 
+    /// What an ask answers when it is released: read after the gate, so an older ask may answer later than a newer one.
+    func setAvailable(_ available: Bool) { state.withLock { $0.available = available } }
     func setRuns(_ runs: [DiagnosticRun]) { state.withLock { $0.stored = runs } }
     func failCopies(of id: UUID) { state.withLock { _ = $0.failing.insert(id) } }
 
