@@ -128,7 +128,7 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 
 ### The designs (category `designs`)
 
-The app opens before the designs that ship with it are checked (#566). Once it is open, a check in the background brings them into the design store, the default design first, and renders a design only when it is new or changed: the first launch renders the three bundled designs, a launch after it renders none. The designs the store already holds are offered at once; a bundled design joins the picker and the export once it passes. The launch never waits for the check and never fails because of it.
+The app opens before the designs that ship with it are checked (#566). Once it is open, a check in the background brings them into the design store, the default design first, and renders a design only when it is new or changed: the first launch renders every bundled design, a launch after it renders none. The designs the store already holds are offered at once; a bundled design joins the picker and the export once it passes. The launch never waits for the check and never fails because of it.
 
 | Event | Level | Fields | When |
 |---|---|---|---|
