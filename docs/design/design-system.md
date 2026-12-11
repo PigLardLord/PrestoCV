@@ -675,8 +675,8 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `GlyphTests` | a glyph has its size at the default text size and grows with the text |
 | `StatusLineTests` | a status line shows its mark in colour and its words |
 | `ToneTests` | no two tones show the same symbol, beyond the pairs an issue will part |
-| `TappableRowTests` | every piece that takes a tap and sets its own height is at least a tap target tall at every text size, except the pieces listed under "Pieces whose height no Mac test measures"; the system's list sizes a `PageLinkRow` |
-| `SideBySideTests` | pieces stand side by side, and one under the other at the accessibility text sizes |
+| `TappableRowTests` | the rows that take a tap and set their own height, the value menu in each form and the button laid over content are at least a tap target tall at every text size; with `ActionButtonTests`, which measures `ActionButton`, it measures every piece that takes a tap and sets its own height, except the pieces listed under "Pieces whose height no Mac test measures"; the system's list sizes a `PageLinkRow` |
+| `SideBySideTests` | pieces stand side by side at the default text size, and one under the other at an accessibility size |
 
 The checks read text, and they have limits. They cannot follow a value through a local constant. They cannot see one
 piece built under two names, a row of plain text built from stacks in a screen, or a second copy of a layout. A
@@ -995,7 +995,8 @@ What proves it: `git diff --stat` shows no file of a screen. `LookValuesTests`: 
 page, a tap target, a built label or a control style of its own, so nothing is left behind but the pending entries.
 `FilledControlColourTests` and `PasteFillColourTests` (white reads on each fill), `ButtonLabelStyleTests` and
 `AccentOnActionsTests` (a row's text still reads as text, the accent still marks only what acts),
-`ActionButtonTests`, `TappableRowTests` and `SideBySideTests` at every text size.
+`ActionButtonTests` and `TappableRowTests` at every text size, `SideBySideTests` at the default text size and at an
+accessibility size.
 
 What it does not reach yet, by file. Each line is a pending entry of `docs/design/look-pending.json`, with the ticket
 that moves it:
