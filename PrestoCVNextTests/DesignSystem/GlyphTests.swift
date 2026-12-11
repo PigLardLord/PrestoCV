@@ -43,11 +43,10 @@ struct GlyphTests {
         for glyph in Self.sizes {
             let normal = try height(of: AnyView(Glyph(glyph.symbol, size: glyph.size)), at: .large)
             let largest = try height(of: AnyView(Glyph(glyph.symbol, size: glyph.size)), at: .accessibility5)
+            let message = "A glyph of size `\(glyph.size)` is `\(largest)` points tall at `accessibility5`; "
+                + "expected more than `\(normal)`."
 
-            #expect(
-                largest > normal,
-                "A `\(glyph.size)` glyph is `\(largest)` points tall at `accessibility5`, not over `\(normal)`."
-            )
+            #expect(largest > normal, Comment(rawValue: message))
         }
     }
     #endif
