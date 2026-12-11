@@ -11,7 +11,10 @@ struct ExportStatusView: View {
 
     var body: some View {
         if let words = status.words, status.offersRetry {
-            InlineNotice(actionTitle: "export.designs.retry", actionIdentifier: "export.designs.retry", action: retry) {
+            InlineNotice(
+                actionTitle: "export.designs.retry", actionIdentifier: "export.designs.retry", emphasis: .preferred,
+                action: retry
+            ) {
                 WholeWordsText(words)
                     .footerTextStyle()
                     .accessibilityIdentifier("export.status")

@@ -145,7 +145,7 @@ struct CompositionTests {
     }
 
     /// The designs a PDF can be made with, as the app offers them: the default design first, then the others by identifier
-    private static let offered = ["professional", "minimal", "modern"]
+    private static let offered = ["professional", "compact", "minimal", "modern"]
 
     @Test("It builds ready over an empty folder, and the repository it holds reads and writes there")
     func readyOverAnEmptyFolder() async throws {
@@ -226,7 +226,7 @@ struct CompositionTests {
         #expect(after.designs.map(\.manifest.id) == Self.offered)
     }
 
-    @Test("The first launch renders and installs the three bundled designs in the designs folder, and the second renders none")
+    @Test("The first launch renders and installs every bundled design in the designs folder, and the second renders none")
     func designsInstalledOnce() async throws {
         let paths = Self.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
@@ -292,7 +292,7 @@ struct CompositionTests {
             paths, compileRules: Self.counting(CompileCounter()), makeGate: GateMaker(next).make
         ))))
 
-        #expect(interrupted.designs.map(\.manifest.id) == ["professional", "minimal"])
+        #expect(interrupted.designs.map(\.manifest.id) == ["professional", "compact", "minimal"])
         #expect(await next.verified == ["modern"])
         #expect(again.designs.map(\.manifest.id) == Self.offered)
     }
@@ -308,7 +308,7 @@ struct CompositionTests {
         ))))
 
         #expect(designs.status == .ready)
-        #expect(designs.designs.map(\.manifest.id) == ["professional", "minimal"])
+        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", "minimal"])
     }
 
     @Test("Rules that cannot be compiled give a failed state with a code, and no store folder is left half made")

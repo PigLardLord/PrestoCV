@@ -71,6 +71,6 @@ private struct LookGroup: View {
 
     /// Colours are round and small, so more of them fit on a line
     private var tileWidth: CGFloat {
-        group.part == .palette ? LookTile.colorMinimumWidth : LookTile.minimumWidth
+        group.part == .palette ? LookTile.colorMinimumWidth : LookTile.minimumWidth(at: textSize)
     }
 }

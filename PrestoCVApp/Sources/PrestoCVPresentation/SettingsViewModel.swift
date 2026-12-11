@@ -8,11 +8,11 @@ import PrestoCVWorkflowPorts
 @Observable
 public final class SettingsViewModel {
 
-    /// The groups in order. Tips come second, and only while the store sells a tip, and Diagnostics last, and only while
-    /// the trace of a test build records (`appear()`).
+    /// The groups in order. Tips come second, always: the tip jar says what the store answers. Diagnostics last, and only
+    /// while the trace of a test build records (`appear()`).
     public var groups: [SettingsGroup] {
         var groups = fixedGroups
-        if isTipsOffered, let afterSupport = groups.firstIndex(where: { $0.kind == .support }).map({ $0 + 1 }) {
+        if let afterSupport = groups.firstIndex(where: { $0.kind == .support }).map({ $0 + 1 }) {
             groups.insert(SettingsGroup(kind: .tips, rows: [.tips]), at: afterSupport)
         }
         if isDiagnosticsOffered { groups.append(SettingsGroup(kind: .diagnostics, rows: [.diagnostics])) }
@@ -23,20 +23,17 @@ public final class SettingsViewModel {
     public let appName: String
     private let fixedGroups: [SettingsGroup]
     private var isDiagnosticsOffered = false
-    private var isTipsOffered = false
     private var isAnswered = false
     private var asksStarted = 0
     @ObservationIgnored private let diagnostics: any DiagnosticsReading
-    @ObservationIgnored private let tips: any TipsOffered
 
     /// A link the composition could not make (nil) leaves its row out, as an address that makes no mail link does, and
     /// Legal with no row is left out; Support stays, for the address.
     public init(
         supportAddress: String, privacyPolicy: URL?, sourceCode: URL?, version: String, build: String, appName: String,
-        diagnostics: any DiagnosticsReading, tips: any TipsOffered
+        diagnostics: any DiagnosticsReading
     ) {
         self.diagnostics = diagnostics
-        self.tips = tips
         self.supportAddress = supportAddress
         self.appName = appName
         let source = sourceCode.map { [SettingsRow.sourceCode($0)] } ?? []
@@ -48,24 +45,19 @@ public final class SettingsViewModel {
         ].compactMap { $0 }
     }
 
-    /// Asks, when the sheet appears, whether the Diagnostics row and the tips row are offered. Both fail closed: until
-    /// the answer comes, and for every build that may not record or a store that sells no tip, the row is not there. A
-    /// sheet whose call has applied an answer asks nothing more; the next sheet asks again. A call that finds no applied
-    /// answer asks, even while an earlier ask is still waiting for the store (a task cancelled on a push to Licences),
-    /// so two questions may be in flight at once. Both questions of a call run at once. An ask applies its answers only
-    /// if its task was not cancelled (a cancelled store answers no) and no later ask has started since, so a late
-    /// answer never overwrites a newer one.
+    /// Asks, when the sheet appears, whether the Diagnostics row is offered. It fails closed: until the answer comes, and
+    /// for every build that may not record, the row is not there. A sheet whose call has applied an answer asks nothing
+    /// more; the next sheet asks again. A call that finds no applied answer asks, even while an earlier ask is still
+    /// waiting (a task cancelled on a push to Licences), so two questions may be in flight at once. An ask applies its
+    /// answer only if its task was not cancelled and no later ask has started since, so a late answer never overwrites a
+    /// newer one.
     public func appear() async {
         guard !isAnswered else { return }
         asksStarted += 1
         let number = asksStarted
-        async let diagnosticsOffered = diagnostics.isAvailable()
-        async let tipsOffered = tips.isOnSale()
-        let diagnosticsAnswer = await diagnosticsOffered
-        let tipsAnswer = await tipsOffered
+        let diagnosticsAnswer = await diagnostics.isAvailable()
         guard !Task.isCancelled, number == asksStarted else { return }
         isDiagnosticsOffered = diagnosticsAnswer
-        isTipsOffered = tipsAnswer
         isAnswered = true
     }
 

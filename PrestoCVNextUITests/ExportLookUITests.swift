@@ -48,10 +48,15 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.buttons["look.done"].waitForExistence(timeout: 10), "A tap opens the picker")
         waitForEveryDesign(in: app)
         XCTAssertTrue(app.buttons["look.design.modern"].isSelected, "The design in use is chosen")
-        XCTAssertTrue(app.buttons["look.fonts.serif"].isSelected, "The fonts in use are chosen")
         XCTAssertFalse(app.buttons["look.design.minimal"].isSelected, "Only one design is chosen")
+        // The four designs take one line of the grid, so the fonts start above the fold of the sheet's first height, with
+        // no scroll: a second line of designs pushed them below it (#644).
+        let fonts = app.buttons["look.fonts.designsOwn"]
+        XCTAssertTrue(fonts.exists && fonts.isHittable, "The fonts' first item is in view at the sheet's first height")
+        keepScreenshot("The picker at the sheet's first height", of: app)
+        XCTAssertTrue(reveal("look.fonts.serif", in: app).isSelected, "The fonts in use are chosen")
         XCTAssertTrue(reveal("look.palette.ocean", in: app).isSelected, "The colours in use are chosen")
-        XCTAssertFalse(app.buttons["look.palette.plum"].isSelected, "Only one palette is chosen")
+        XCTAssertFalse(reveal("look.palette.plum", in: app).isSelected, "Only one palette is chosen")
         XCTAssertFalse(element("look.footer.kept", in: app).exists, "Every choice of the CV is one the app offers")
         XCTAssertTrue(staysAtHalfTheHeight(app), "Scrolling to the colours leaves the sheet at half the height")
         keepScreenshot("The picker over the PDF", of: app)
@@ -94,7 +99,7 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(line.value as? String, "Modern, Template’s own, Template’s own", "The design sets the fonts and colours")
         line.tap()
         XCTAssertTrue(app.buttons["look.done"].waitForExistence(timeout: 10), "A tap opens the picker")
-        XCTAssertTrue(app.buttons["look.fonts.designsOwn"].isSelected, "The design's own fonts are chosen")
+        XCTAssertTrue(reveal("look.fonts.designsOwn", in: app).isSelected, "The design's own fonts are chosen")
         let colours = reveal("look.palette.designsOwn", in: app)
         XCTAssertTrue(colours.isSelected, "The design's own colours are chosen")
         XCTAssertEqual(colours.label, "Template’s own", "VoiceOver reads the item's name")
@@ -330,7 +335,7 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func waitForEveryDesign(in app: XCUIApplication) {
         XCTAssertTrue(waitUntilGone(element("look.designs.checking", in: app)), "The check of the designs ends")
-        for design in ["professional", "minimal", "modern"] {
+        for design in ["professional", "compact", "minimal", "modern"] {
             XCTAssertTrue(app.buttons["look.design.\(design)"].exists, "\(design) passes the check and joins the picker")
         }
     }
