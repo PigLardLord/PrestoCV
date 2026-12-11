@@ -2,14 +2,17 @@ import Testing
 import Foundation
 
 /// The rule for contributors has one wording: "In a page you write no system control: …". The message of the family
-/// `systemControl` builds it, and every file of the repository that holds its first words holds it with the same
-/// words: `AGENTS.md`, `CONTRIBUTING.md`, ADR 0044 and three places of `docs/design/design-system.md` today. Line
-/// breaks, list marks and code spans do not count. The files of `Tools/SourceChecks`, where the message is built from
-/// pieces, are not read.
+/// `systemControl` builds it, and every place of a file of the repository that holds its first words, or the words
+/// of its list (`anchors`), holds it with the same words: `AGENTS.md`, `CONTRIBUTING.md`, ADR 0044 and three places of
+/// `docs/design/design-system.md` today. Line breaks, list marks and code spans do not count. The files of
+/// `Tools/SourceChecks`, where the message is built from pieces, are not read.
 @Suite("The look - the sentence for contributors has one wording")
 struct ContributorSentenceTests {
-    /// The first words of the sentence, by which the check finds its copies
+    /// The first words of the sentence
     static let firstWords = "In a page you write no system control"
+    /// The words by which the check finds the copies: the first words, and the list of the first part. They share no
+    /// word, so a copy with one word changed still holds one of them and is found.
+    static let anchors = [firstWords, "a row, a button, a switch, a menu and a field come from the folder"]
     /// The files that hold a copy today: the search must find each of them, so that it cannot go empty
     static let knownCopies = [
         "AGENTS.md", "CONTRIBUTING.md",
@@ -37,11 +40,44 @@ struct ContributorSentenceTests {
         let planted = copies.map { $0.path == "AGENTS.md" ? (path: $0.path, text: changed) : $0 }
 
         #expect(sentence.hasPrefix(Self.firstWords) && sentence.hasSuffix("dialog."), "\(sentence)")
+        #expect(Self.anchors.allSatisfy(sentence.contains), "\(sentence)")
         #expect(changed != agents.text)
         #expect(Self.problems(in: planted, sentence: sentence).count == 1)
         #expect(Self.problems(in: planted, sentence: sentence).first?.hasPrefix(
             "`AGENTS.md`: a copy of the rule for contributors differs from the message of the family systemControl.")
             == true)
+    }
+
+    @Test("A copy with a changed word among its first words fails, also beside another copy in the same file")
+    func aCopyWithOtherFirstWordsFails() throws {
+        let copies = try Self.repositoryCopies()
+        let sentence = try Self.sentence()
+        let path = "docs/design/design-system.md"
+        let text = try #require(copies.first { $0.path == path }).text
+        var found: [Range<String.Index>] = []
+        var rest = text.startIndex..<text.endIndex
+        while let next = text.range(of: "In a page you write", range: rest) {
+            found.append(next)
+            rest = next.upperBound..<text.endIndex
+        }
+
+        #expect(found.count >= 2, "\(path) holds \(found.count) copies")
+        for range in found {
+            let changed = text.replacingCharacters(in: range, with: "In a screen you write")
+            let planted = copies.map { $0.path == path ? (path: path, text: changed) : $0 }
+            #expect(Self.problems(in: planted, sentence: sentence).count == 1)
+        }
+    }
+
+    @Test("A copy with words added between its two anchors fails once")
+    func aLongerCopyFailsOnce() throws {
+        let copies = try Self.repositoryCopies()
+        let agents = try #require(copies.first { $0.path == "AGENTS.md" })
+        let changed = agents.text.replacingOccurrences(of: "control: a row", with: "control at all: a row")
+        let planted = copies.map { $0.path == "AGENTS.md" ? (path: $0.path, text: changed) : $0 }
+
+        #expect(changed != agents.text)
+        #expect(try Self.problems(in: planted, sentence: Self.sentence()).count == 1)
     }
 
     @Test("A copy broken over the lines of a quote or a list, with code spans, has the words of the message")
@@ -70,29 +106,45 @@ struct ContributorSentenceTests {
         return String(rest[...stops[1]])
     }
 
-    /// The tracked files outside `Tools/SourceChecks` whose text, normalised, holds the first words.
+    /// The tracked files outside `Tools/SourceChecks` whose text, normalised, holds one of the anchors.
     static func repositoryCopies() throws -> [(path: String, text: String)] {
         try Repository.presentFiles().filter { !$0.hasPrefix("Tools/SourceChecks/") }.compactMap { path in
             guard let data = FileManager.default.contents(atPath: Repository.root.appendingPathComponent(path).path),
-                  let text = String(data: data, encoding: .utf8), text.contains("system"),
-                  normalised(text).contains(firstWords) else { return nil }
+                  let text = String(data: data, encoding: .utf8), text.contains("system") || text.contains("folder"),
+                  anchors.contains(where: normalised(text).contains) else { return nil }
             return (path: path, text: text)
         }
     }
 
-    /// One problem for each place of a file where the first words do not start the whole sentence.
+    /// One problem for each place of a file where an anchor stands and the whole sentence does not. A place is where
+    /// the sentence would start, from the offset of the anchor in it; the starts that the anchors give one copy lie
+    /// closer together than the length of the sentence, and count once.
     static func problems(in files: [(path: String, text: String)], sentence: String) -> [String] {
         var problems: [String] = []
         for file in files {
             let text = normalised(file.text)
-            var rest = text[...]
-            while let found = rest.range(of: firstWords) {
-                if !rest[found.lowerBound...].hasPrefix(sentence) {
-                    problems.append("`\(file.path)`: a copy of the rule for contributors differs from the message of "
-                                    + "the family systemControl. The rule has one wording: write \"\(sentence)\", or "
-                                    + "change the message and every copy in the same pull request.")
+            var starts: [Int] = []
+            for anchor in anchors {
+                guard let inSentence = sentence.range(of: anchor) else { continue }
+                let offset = sentence.distance(from: sentence.startIndex, to: inSentence.lowerBound)
+                var rest = text[...]
+                while let found = rest.range(of: anchor) {
+                    starts.append(text.distance(from: text.startIndex, to: found.lowerBound) - offset)
+                    rest = rest[found.upperBound...]
                 }
-                rest = rest[found.upperBound...]
+            }
+            var places: [[Int]] = []
+            for start in starts.sorted() {
+                if let first = places.last?.first, start - first < sentence.count {
+                    places[places.count - 1].append(start)
+                } else {
+                    places.append([start])
+                }
+            }
+            for place in places where !place.contains(where: { $0 >= 0 && text.dropFirst($0).hasPrefix(sentence) }) {
+                problems.append("`\(file.path)`: a copy of the rule for contributors differs from the message of "
+                                + "the family systemControl. The rule has one wording: write \"\(sentence)\", or "
+                                + "change the message and every copy in the same pull request.")
             }
         }
         return problems
