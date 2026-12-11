@@ -1520,6 +1520,27 @@ struct PlantedLook: Sendable, CustomStringConvertible {
             """#,
             fails: true
         ),
+        // The statement of a place word starts after the last brace of its line, a closing one too
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            if a { Text("x") } else if route == .toolbar {
+                Button("a") { }
+            }
+            """#,
+            fails: true
+        ),
+        // `alert`, as `confirmationDialog`, is a place only before `(`
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            if route == .sheet
+                || route == .alert {
+                Button("a") { }
+            }
+            """#,
+            fails: true
+        ),
         PlantedLook(
             .family(.systemControl), .screen,
             #"private func contextMenu<V: View>(@ViewBuilder _ c: () -> V) -> some View { c() }"#,
@@ -1569,6 +1590,16 @@ struct PlantedLook: Sendable, CustomStringConvertible {
         PlantedLook(
             .family(.systemControl), .screen,
             #".alert(Text("t"), isPresented: $on, actions: { Button("b") { } })"#,
+            fails: false
+        ),
+        // Spaces may stand between `alert` and its `(`
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            content.alert ("a", isPresented: $on) {
+                Button("a") { }
+            }
+            """#,
             fails: false
         ),
         PlantedLook(

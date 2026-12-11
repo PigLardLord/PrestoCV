@@ -345,11 +345,8 @@ enum ControlLabels {
             + placeWords.joined(separator: "|") + #")\b"#
     )
     private static let notACall = try! NSRegularExpression(pattern: #"\b(let|var|func|in|case)\s+\z"#)
-    /// A statement of a condition: `if`, `else if` (also after the brace that closes the block before it), `switch`,
-    /// `guard`, `while` or `for`
-    private static let condition = try! NSRegularExpression(
-        pattern: #"\A\s*(?:\}\s*)?(switch|if|else\s+if|guard|while|for)\b"#
-    )
+    /// A statement of a condition: `if`, `else if`, `switch`, `guard`, `while` or `for`
+    private static let condition = try! NSRegularExpression(pattern: #"\A\s*(switch|if|else\s+if|guard|while|for)\b"#)
     private static let actionsClosure = try! NSRegularExpression(pattern: #"\bactions\s*:\s*\{"#)
     private static let contentClosure = try! NSRegularExpression(pattern: #"\bcontent\s*:\s*\{"#)
 
@@ -403,10 +400,11 @@ enum ControlLabels {
         return blocks
     }
 
-    /// The text of the line of `location` before it, from the last brace or semicolon.
+    /// The text of the line of `location` before it, from the last brace, opening or closing, or semicolon: after
+    /// `if a { Text("x") } else if route == .toolbar {` the statement of `toolbar` starts with `else if`.
     private static func statementBefore(_ text: NumberedText, _ location: Int) -> String {
         let line = Array(text.units[text.lineStart(location)..<location])
-        let cut = line.lastIndex { $0 == 123 || $0 == 59 }.map { $0 + 1 } ?? 0
+        let cut = line.lastIndex { $0 == 123 || $0 == 125 || $0 == 59 }.map { $0 + 1 } ?? 0
         return String(decoding: line[cut...], as: UTF16.self)
     }
 
