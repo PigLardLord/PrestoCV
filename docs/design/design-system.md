@@ -535,7 +535,7 @@ A **family** is one kind of look value that `LookValuesTests` refuses. A line th
 | `textSize` | in a screen: a read of the text size, a comparison of a text size, a measure scaled by the text size (`@ScaledMetric`, `UIFontMetrics`), or a layout type that switches by it (`AnyLayout`, `ViewThatFits`) |
 | `clamp` | a limit on lines or on the text size in a screen |
 | `symbol` | the name of a system symbol (`systemName:`, `systemImage:`) outside `Symbols.swift` |
-| `tone` | two cases of `Tone` that show the same symbol: the system names of their roles are compared, so two roles of one system symbol count, and each role must be one that `Symbols.swift` names. The check reads the text of two switches (`var symbol: Symbol` in `Tone.swift`, `name` in `Symbols.swift`), so it does not see what other code does to what they return: `ToneTests` asks the code itself, on the Mac. A view that gives a tone a symbol without `Tone.symbol` is seen by neither, and review holds it |
+| `tone` | two cases of `Tone` that show the same symbol: the system names of their roles are compared, so two roles of one system symbol count, and each role must be one that `Symbols.swift` names. The check reads the text of two switches (`var symbol: Symbol` in `Tone.swift`, `name` in `Symbols.swift`), so it does not see what other code does to what they return: `ToneTests` asks the code itself, on the Mac, for the symbol name of each tone. How a name becomes a picture is seen by neither (the initialisers of `Symbols.swift`, a view that gives a tone a symbol without `Tone.symbol`), and review holds it |
 | `colourSet` | a colour set that no role reads (`AssetSymbolClashTests` counts it) |
 
 The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSystem`.
