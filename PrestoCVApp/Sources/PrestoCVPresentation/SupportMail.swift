@@ -19,6 +19,8 @@ public final class SupportMail: Identifiable {
     private weak var screen: SupportViewModel?
     /// How the composer ended, from the moment it began to close until `end` publishes it
     private var finished: SupportMailResult?
+    /// Whether a presenter took the mail to show it (`presented`)
+    private(set) var isTaken = false
 
     init(recipient: String, subject: String, text: String, copy: SupportCopy, screen: SupportViewModel) {
         self.recipient = recipient
@@ -26,6 +28,20 @@ public final class SupportMail: Identifiable {
         attachment = SupportAttachment(fileName: copy.file.url.lastPathComponent, data: Data(text.utf8), url: copy.file.url)
         self.copy = copy
         self.screen = screen
+    }
+
+    /// The presenter is about to show the composer: false when the mail ended already, as when the screen was left before the
+    /// presenter ran, and nothing may then be shown; else the mail is taken, and keeps its copy until `end`. The presenter
+    /// calls it right before it shows the composer.
+    public func presented() -> Bool {
+        guard !copy.isRemoved else { return false }
+        isTaken = true
+        return true
+    }
+
+    /// The screen was left before a presenter took the mail: the copy goes, and nothing is told, as the screen is gone.
+    func discard() {
+        _ = copy.remove()
     }
 
     /// The composer began to close with `result`: the screen no longer shows the mail as open, and tells nothing yet, so
@@ -89,12 +105,27 @@ public final class SupportShare: FileShare {
     private let copy: SupportCopy
     /// The screen the share was asked from; it is told how the share ended while it is there
     private weak var screen: SupportViewModel?
+    /// Whether a presenter took the share to show it (`presented`)
+    private(set) var isTaken = false
 
     init(copy: SupportCopy, screen: SupportViewModel) {
         url = copy.file.url
         fileName = copy.file.url.lastPathComponent
         self.copy = copy
         self.screen = screen
+    }
+
+    /// The presenter is about to show the share sheet: false when the share ended already, as when the screen was left before
+    /// the presenter ran, and nothing may then be shown; else the share is taken, and keeps its copy until `end`.
+    public func presented() -> Bool {
+        guard !copy.isRemoved else { return false }
+        isTaken = true
+        return true
+    }
+
+    /// The screen was left before a presenter took the share: the copy goes, and nothing is told, as the screen is gone.
+    func discard() {
+        _ = copy.remove()
     }
 
     /// The share sheet closed: the copy goes, and the screen tells a share that could not go through. Only the first call
@@ -143,6 +174,7 @@ final class SupportCopy {
     let file: SharedFile
     private let reading: any SupportFileReading
     private var removed = false
+    var isRemoved: Bool { removed }
 
     init(file: SharedFile, reading: any SupportFileReading) {
         self.file = file

@@ -65,6 +65,8 @@ private struct SystemShareSheet<Share: FileShare>: UIViewRepresentable {
     func updateUIView(_ anchor: UIView, context: Context) {
         guard let share, context.coordinator.shown !== share else { return }
         context.coordinator.shown = share
+        // A share the screen let go of, as it was left, is not shown: its file is gone
+        guard share.presented() else { return }
         guard let presenter = Self.topmost(over: anchor), !presenter.isBeingDismissed else {
             // Nothing can be shown from here now: the share ends as failed, after this update, so that its file goes,
             // the sheet says so and Share can be tapped again
@@ -130,6 +132,7 @@ private final class SharePicker<Share: FileShare> {
     func show(_ share: Share, from view: NSView) {
         delegate?.end(.cancelled)
         shown = share
+        guard share.presented() else { return }
         let delegate = ShareEnd(share: share)
         self.delegate = delegate
         let picker = NSSharingServicePicker(items: [share.url])
@@ -217,6 +220,8 @@ private struct ShareStandIn<Share: FileShare>: View {
             Button(role: .cancel) { share.end(.cancelled) } label: { Text(verbatim: "Cancel") }
                 .accessibilityIdentifier("share.standIn.cancel")
         }
+        // The share is taken once the stand-in shows, as the system's sheet takes it right before it shows
+        .onAppear { _ = share.presented() }
     }
 }
 #endif
