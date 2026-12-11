@@ -329,7 +329,7 @@ screen that uses it.
 | `ScreenInset.standalone` | A screen that stands alone: an empty or failed state, the welcome, the ways to start (`Spacing.large`). | — | `PrestoCVNext/DesignSystem/EmptyStateView.swift` |
 | `ScreenTitle` | The headline of a screen. | VoiceOver announces it as a heading. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `StatusLine` | One line that says where a thing stands: a mark in the colour of its tone, then the words in small print. | VoiceOver reads it as one element, and its words say what its colour says. It is not for the label of a button. | `PrestoCVNext/Features/Export/ShareFailedLine.swift` |
-| `Symbol` | What a symbol says in the app. Its cases are the rows of the part "Symbols". | A symbol alone says nothing to VoiceOver: the control that shows it carries the words. | `PrestoCVNext/Features/Export/MissingFieldsView.swift` |
+| `Symbol` | What a symbol says in the app. Its cases are the rows of the part "Symbols". | `Image(symbol:)` hides nothing from VoiceOver. The control that shows a symbol carries the words, and a view that shows one only as decoration hides it. | `PrestoCVNext/Features/Export/MissingFieldsView.swift` |
 | `Tone` | What a status line says about the thing it stands by. A tone gives the mark its symbol and its colour. | The words say the same as the mark, so the colour is never the only sign. | `PrestoCVNext/DesignSystem/StatusLine.swift` |
 | `Tone.caution` | It works, and a part is missing. | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `Tone.done` | A piece of work went through. | — | `PrestoCVNext/Features/Export/ShareOutcomeLine.swift` |
@@ -535,7 +535,7 @@ A **family** is one kind of look value that `LookValuesTests` refuses. A line th
 | `textSize` | in a screen: a read of the text size, a comparison of a text size, a measure scaled by the text size (`@ScaledMetric`, `UIFontMetrics`), or a layout type that switches by it (`AnyLayout`, `ViewThatFits`) |
 | `clamp` | a limit on lines or on the text size in a screen |
 | `symbol` | the name of a system symbol (`systemName:`, `systemImage:`) outside `Symbols.swift` |
-| `tone` | two cases of `Tone` that show the same symbol |
+| `tone` | two cases of `Tone` that show the same symbol: the system names of their roles are compared, so two roles of one system symbol count |
 | `colourSet` | a colour set that no role reads (`AssetSymbolClashTests` counts it) |
 
 The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSystem`.
@@ -590,7 +590,10 @@ A failure says what to do. The table gives the start of each message.
 | The rows under "`<heading>`" are not in order: `<b>` must stand before `<a>` | Two rows of a table are out of order. | Sort the rows by name, compared in lower case, character by character. |
 | `.github/CODEOWNERS` has no line that gives `/docs/design/look-exceptions.json` an owner | GitHub would not ask for a review of a change to the permanent exceptions. | Put the line back, with its owner. |
 | `Tone.<a>` and `Tone.<b>` show the same symbol | Two tones differ by colour alone. | Give the tone its own symbol. |
+| `<file>` has no `switch` of `var symbol: Symbol` with a case line the check reads | The check cannot read the symbols of the tones, so it would find no two tones alike whatever they show. | Keep the symbol of each tone in that switch, as `case .problem: Symbol.alert`, or change the check with the file. |
 | `Symbols.swift:<line>`: a string outside `name` | `Symbols.swift` holds something that is not a symbol name. | Move it out of that file. |
+| `Symbols.swift:<line>`: `<text>` is not the name of a system symbol | A name in `name` is not written as the name of a system symbol: lower-case words joined by dots. | Write the name of the system symbol. |
+| The role `<role>` needs exactly one name in `Symbol.name` | A role has no line `case .<role>: "<name>"` in `name`, or two. | Give the role one such line. |
 
 ## Exceptions
 
@@ -823,7 +826,7 @@ A component owns the accessibility of its pattern, so that a screen cannot forge
 | VoiceOver | A component says what VoiceOver reads: `ScreenTitle` is a heading, `LoadingView` is one element, `LabeledField` reads its label and its note with the field. The words stay with the screen. |
 | Contrast | White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
 | Reduce Motion | `motion(_:value:)` shows a change at once when the person asked for less motion. A screen writes no animation of its own (the family `motion`). |
-| Colour is never the only sign | A mark is a symbol with words: `FieldNote`, `StatusLine`. No two tones differ by colour alone (`aToneNeverDiffersByColourAlone`). |
+| Colour is never the only sign | A mark is a symbol with words: `FieldNote`, `StatusLine`. No two tones differ by colour alone, beyond the pairs the pending list counts (`aToneNeverDiffersByColourAlone`). |
 | The smallest tap target | `TapTarget.minimumHeight`. `ActionButton`, `PageRow`, `LabeledField` and `KeyboardDoneBar` hold it; `ActionButtonTests` measures the buttons with a bezel at every text size. |
 
 A large symbol is a `Glyph`: it grows with the text size and VoiceOver skips it. A status line is one element for
