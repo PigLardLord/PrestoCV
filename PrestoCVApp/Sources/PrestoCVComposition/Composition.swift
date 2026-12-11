@@ -593,7 +593,8 @@ public final class Composition {
     nonisolated static func importFiles(copyFolders: [URL], logger: any DiagnosticLogger) -> ImportFileAdapter {
         ImportFileAdapter(
             files: SystemImportFiles(), copyFolders: copyFolders,
-            maximumBytes: ImportLimits.standard.maximumPDFBytes, logger: logger
+            maximumBytes: ImportLimits.standard.maximumPDFBytes,
+            maximumArchiveBytes: ArchiveLimits.standard.maximumArchiveBytes, logger: logger
         )
     }
 

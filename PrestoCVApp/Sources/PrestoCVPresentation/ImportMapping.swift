@@ -23,6 +23,10 @@ extension ImportProblem {
     /// to scan again rather than which PDF to choose, and never that the camera stopped, which only the camera tells.
     init(_ failure: ImportFailure, from source: ImportSource) {
         let scan = source == .scan
+        if source == .linkedIn {
+            self = Self.archiveProblem(failure)
+            return
+        }
         switch failure {
         case .empty: self = scan ? .scanEmpty : .empty
         case .noText: self = scan ? .scanEmpty : .noText
@@ -31,6 +35,18 @@ extension ImportProblem {
         case .encrypted: self = .encrypted
         case .unreadable: self = scan ? .scanUnreadable : .unreadable
         case .fileNotRead: self = .fileNotRead
+        case .notLinkedIn: self = .notLinkedIn
+        }
+    }
+
+    /// What LinkedIn's archive says for each failure: a ZIP with no LinkedIn file, or one that holds no text, is not
+    /// LinkedIn's; a locked or damaged one cannot be read; a larger one is too large. It has no page or text to speak of.
+    private static func archiveProblem(_ failure: ImportFailure) -> ImportProblem {
+        switch failure {
+        case .empty, .noText, .notLinkedIn: .notLinkedIn
+        case .tooLarge, .tooManyPages: .archiveTooLarge
+        case .encrypted, .unreadable: .archiveUnreadable
+        case .fileNotRead: .fileNotRead
         }
     }
 }

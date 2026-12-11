@@ -12,7 +12,7 @@ struct ImportProblemMappingTests {
     func eachImportFailureHasItsProblem() {
         let pairs: [(ImportFailure, ImportProblem)] = [
             (.empty, .empty), (.tooLarge, .tooLarge), (.tooManyPages, .tooManyPages), (.encrypted, .encrypted),
-            (.unreadable, .unreadable), (.noText, .noText), (.fileNotRead, .fileNotRead),
+            (.unreadable, .unreadable), (.noText, .noText), (.fileNotRead, .fileNotRead), (.notLinkedIn, .notLinkedIn),
         ]
         #expect(pairs.map(\.0) == ImportValues.everyFailure)
         for (failure, problem) in pairs {
@@ -26,6 +26,7 @@ struct ImportProblemMappingTests {
         let pairs: [(ImportFailure, ImportProblem)] = [
             (.empty, .scanEmpty), (.tooLarge, .scanTooLarge), (.tooManyPages, .scanTooManyPages),
             (.encrypted, .encrypted), (.unreadable, .scanUnreadable), (.noText, .scanEmpty), (.fileNotRead, .fileNotRead),
+            (.notLinkedIn, .notLinkedIn),
         ]
         #expect(pairs.map(\.0) == ImportValues.everyFailure)
         for (failure, problem) in pairs {
@@ -33,9 +34,23 @@ struct ImportProblemMappingTests {
         }
     }
 
+    @Test("LinkedIn's archive tells each failure in its own words: not LinkedIn's, cannot be read, or too large")
+    func anArchiveHasItsOwnWords() {
+        let pairs: [(ImportFailure, ImportProblem)] = [
+            (.empty, .notLinkedIn), (.noText, .notLinkedIn), (.notLinkedIn, .notLinkedIn),
+            (.tooLarge, .archiveTooLarge), (.tooManyPages, .archiveTooLarge),
+            (.encrypted, .archiveUnreadable), (.unreadable, .archiveUnreadable),
+            (.fileNotRead, .fileNotRead),
+        ]
+        #expect(Set(pairs.map(\.0)) == Set(ImportValues.everyFailure))
+        for (failure, problem) in pairs {
+            #expect(ImportProblem(failure, from: .linkedIn) == problem, "\(failure)")
+        }
+    }
+
     @Test("every problem is told for some failure, but the camera's, which no import gives: also a camera that stops")
     func everyProblemIsReached() {
-        let sources: [ImportSource] = [.pasted, .file, .scan]
+        let sources: [ImportSource] = [.pasted, .file, .scan, .linkedIn]
         let reached = Set(sources.flatMap { source in ImportValues.everyFailure.map { ImportProblem($0, from: source) } })
         let camera: Set<ImportProblem> = [.cameraDenied, .cameraRestricted, .scanFailed]
         #expect(reached.union(camera) == Set(ImportProblem.allCases))

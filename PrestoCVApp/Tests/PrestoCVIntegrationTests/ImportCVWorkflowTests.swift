@@ -17,6 +17,7 @@ private final class ScriptedImporter: CVTextImporting, @unchecked Sendable {
     private var texts: [String] = []
     private var documents: [Data] = []
     private var scans: [ScanRead] = []
+    private var archives: [Data] = []
     private var threads: [Bool] = []
     private let answer: @Sendable (String) throws -> ImportResult
     private let pdfAnswer: @Sendable (Data) throws -> ImportResult
@@ -32,6 +33,7 @@ private final class ScriptedImporter: CVTextImporting, @unchecked Sendable {
     var received: [String] { lock.withLock { texts } }
     var receivedPDFs: [Data] { lock.withLock { documents } }
     var receivedScans: [ScanRead] { lock.withLock { scans } }
+    var receivedArchives: [Data] { lock.withLock { archives } }
     /// For each text read, whether it was read on the main actor.
     var textsReadOnTheMainActor: [Bool] { lock.withLock { threads } }
     func importText(_ text: String) throws -> ImportResult {
@@ -42,6 +44,10 @@ private final class ScriptedImporter: CVTextImporting, @unchecked Sendable {
     func importPDF(_ data: Data) async throws -> ImportResult {
         lock.withLock { documents.append(data) }
         return try pdfAnswer(data)
+    }
+    func importLinkedInArchive(_ archive: Data) throws -> ImportResult {
+        lock.withLock { archives.append(archive) }
+        return try pdfAnswer(archive)
     }
     /// Encodes the pages, as the import does once their count is within its limit, and answers as for their PDF.
     func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult {
@@ -75,11 +81,12 @@ private final class Pages: ScannedPages, @unchecked Sendable {
 /// Every reason the import gives for reading nothing, with the failure the workflow gives for it.
 private let everyImportError: [(ImportError, ImportFailure)] = [
     (.empty, .empty), (.tooLarge, .tooLarge), (.tooManyPages, .tooManyPages), (.encrypted, .encrypted),
-    (.unreadable, .unreadable), (.noText, .noText),
+    (.unreadable, .unreadable), (.noText, .noText), (.notLinkedIn, .notLinkedIn),
 ]
 
 /// Invented bytes: the scripted importer never reads them.
 private let somePDF = Data("%PDF-1.7 invented".utf8)
+private let someArchive = Data("PK invented".utf8)
 
 /// An id generator that gives a fixed id and counts how many times it was asked.
 private final class CountingID: IDGenerator, @unchecked Sendable {
@@ -270,6 +277,36 @@ struct ImportCVWorkflowTests {
         await #expect(throws: ImportFailure.unreadable) {
             try await workflow(ScriptedImporter.pdf { _ in throw Unexpected() }).importCV(fromPDF: somePDF)
         }
+    }
+
+    // MARK: LinkedIn's archive
+
+    @Test("an archive's bytes go to the import, and give the same outcome as a PDF's result, with the same mapper")
+    func archiveGoesToTheImport() async throws {
+        let importer = ScriptedImporter.pdf { _ in FullImport.result }
+        let outcome = try await workflow(importer).importCV(fromLinkedInArchive: someArchive)
+        #expect(importer.receivedArchives == [someArchive])
+        #expect(importer.receivedPDFs.isEmpty && importer.received.isEmpty)
+        #expect(outcome == ImportedCVMapper().map(FullImport.result, id: FixedID(5).id))
+    }
+
+    @Test("every reason the import cannot read an archive is the failure of its own, and takes no id")
+    func eachImportErrorOfAnArchiveIsItsFailure() async {
+        let ids = CountingID(5)
+        for (error, failure) in everyImportError {
+            await #expect(throws: failure) {
+                try await workflow(ScriptedImporter.pdf { _ in throw error }, ids: ids).importCV(fromLinkedInArchive: someArchive)
+            }
+        }
+        struct Unexpected: Error {}
+        await #expect(throws: ImportFailure.unreadable) {
+            try await workflow(ScriptedImporter.pdf { _ in throw Unexpected() }, ids: ids).importCV(fromLinkedInArchive: someArchive)
+        }
+        await #expect(throws: CancellationError.self) {
+            try await workflow(ScriptedImporter.pdf { _ in throw CancellationError() }, ids: ids)
+                .importCV(fromLinkedInArchive: someArchive)
+        }
+        #expect(ids.calls == 0)
     }
 
     // MARK: A camera scan

@@ -59,6 +59,11 @@ final class FileHolder {
         try await files.readPDF(of: hold.receipt.receiving.value)
     }
 
+    /// The bytes of the LinkedIn archive of `hold`, once it was received.
+    func readArchive(_ hold: FileHold) async throws -> Data {
+        try await files.readArchive(of: hold.receipt.receiving.value)
+    }
+
     /// Ends once every call asked so far ended.
     func settled() async {
         await last?.value

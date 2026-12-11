@@ -20,6 +20,7 @@ final class ImportingFake: CVImporting {
     let gate = Gate()
     let texts = Mutex<[String]>([])
     let pdfs = Mutex<[Data]>([])
+    let archives = Mutex<[Data]>([])
     /// The count of pages of each scan it was given: the port, not the screen, encodes them.
     let scans = Mutex<[Int]>([])
     let cancellations = Mutex(0)
@@ -37,6 +38,11 @@ final class ImportingFake: CVImporting {
 
     func importCV(fromPDF data: Data) async throws -> ImportOutcome {
         pdfs.withLock { $0.append(data) }
+        return try await answer()
+    }
+
+    func importCV(fromLinkedInArchive archive: Data) async throws -> ImportOutcome {
+        archives.withLock { $0.append(archive) }
         return try await answer()
     }
 
@@ -137,6 +143,15 @@ final class FileReadingFake: ImportFileReading {
     }
 
     func readPDF(of file: ReceivedFile) async throws -> Data {
+        try await read(file)
+    }
+
+    /// An archive is read as a PDF is: the same answer, the same gate, the same records.
+    func readArchive(of file: ReceivedFile) async throws -> Data {
+        try await read(file)
+    }
+
+    private func read(_ file: ReceivedFile) async throws -> Data {
         events.withLock { $0.append(.read(file.url)) }
         records.withLock {
             $0[file.id]?.reads += 1
@@ -194,10 +209,12 @@ enum ImportValues {
 
     /// Every reason an import gives no CV. Built with a switch that names every case.
     static let everyFailure: [ImportFailure] = {
-        let all: [ImportFailure] = [.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead]
+        let all: [ImportFailure] = [
+            .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead, .notLinkedIn,
+        ]
         for failure in all {
             switch failure {
-            case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: break
+            case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead, .notLinkedIn: break
             }
         }
         return all

@@ -183,6 +183,24 @@ struct ImportFileAdapterTests {
         await world.adapter.release(received)
     }
 
+    @Test("an archive has a bound of its own: a file over a PDF's bound is read as an archive, and refused above its own")
+    func archiveBound() async throws {
+        let world = try World(maximumBytes: 1_000, maximumArchiveBytes: 5_000)
+        defer { world.scratch.remove() }
+        let within = try world.scratch.file("a.zip", in: world.scratch.inbox, String(repeating: "x", count: 5_000))
+        let above = try world.scratch.file("b.zip", in: world.scratch.inbox, String(repeating: "x", count: 5_001))
+        let first = await world.adapter.receive(within), second = await world.adapter.receive(above)
+
+        #expect(try await world.adapter.readArchive(of: first) == Data(String(repeating: "x", count: 5_000).utf8))
+        await #expect(throws: ImportFailure.tooLarge) { try await world.adapter.readPDF(of: first) }
+        await #expect(throws: ImportFailure.tooLarge) { try await world.adapter.readArchive(of: second) }
+
+        #expect(world.logger.entries("import.file.notRead").isEmpty)
+        await world.adapter.release(first)
+        await world.adapter.release(second)
+        world.expectBalanced()
+    }
+
     @Test(
         "a file that states a size smaller than it holds is still bound",
         .enabled(if: FileManager.default.fileExists(atPath: "/proc/self/status"))
@@ -695,9 +713,10 @@ private struct World {
     let files: SpyFiles
     let logger: RecordingLogger
     let maximumBytes: Int
+    let maximumArchiveBytes: Int
     let adapter: ImportFileAdapter
 
-    init(maximumBytes: Int = 1_000, faults: SpyFiles.Faults = SpyFiles.Faults()) throws {
+    init(maximumBytes: Int = 1_000, maximumArchiveBytes: Int = 10_000, faults: SpyFiles.Faults = SpyFiles.Faults()) throws {
         let scratch = try Scratch()
         let files = SpyFiles(faults)
         let logger = RecordingLogger()
@@ -705,8 +724,10 @@ private struct World {
         self.files = files
         self.logger = logger
         self.maximumBytes = maximumBytes
+        self.maximumArchiveBytes = maximumArchiveBytes
         adapter = ImportFileAdapter(
-            files: files, copyFolders: scratch.copyFolders, maximumBytes: maximumBytes, logger: logger
+            files: files, copyFolders: scratch.copyFolders, maximumBytes: maximumBytes,
+            maximumArchiveBytes: maximumArchiveBytes, logger: logger
         )
     }
 
@@ -714,7 +735,8 @@ private struct World {
     /// the earlier one received.
     func nextLaunch() -> ImportFileAdapter {
         ImportFileAdapter(
-            files: files, copyFolders: scratch.copyFolders, maximumBytes: maximumBytes, logger: logger
+            files: files, copyFolders: scratch.copyFolders, maximumBytes: maximumBytes,
+            maximumArchiveBytes: maximumArchiveBytes, logger: logger
         )
     }
 

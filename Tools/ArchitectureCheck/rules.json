@@ -270,6 +270,7 @@
    "path": "PrestoCVCore/Sources/PrestoCVImporting",
    "allowedImports": [
     "PrestoCVDomain",
+    "BoundedZip",
     "Foundation",
     "DiagnosticLogging",
     "DiagnosticTrace"

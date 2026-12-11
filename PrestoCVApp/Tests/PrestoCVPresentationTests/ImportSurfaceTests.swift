@@ -92,7 +92,7 @@ struct ImportSurfaceTests {
 
     @Test("what the import screen shows of its state, its problems, its sources and its review are codes")
     func importStatusesCarryNoText() {
-        let sources: [ImportSource] = [.pasted, .file]
+        let sources: [ImportSource] = [.pasted, .file, .scan, .linkedIn]
         let values: [Any] = everyImportStatus() + ImportProblem.allCases + sources + ReviewReason.allCases
             + everyReviewedField()
 

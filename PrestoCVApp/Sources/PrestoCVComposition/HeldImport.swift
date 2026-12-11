@@ -21,6 +21,10 @@ struct HeldImport: CVImporting {
         try await held()
     }
 
+    func importCV(fromLinkedInArchive archive: Data) async throws -> ImportOutcome {
+        try await held()
+    }
+
     private func held() async throws -> ImportOutcome {
         try await Task.sleep(for: Self.hold)
         throw CancellationError()

@@ -26,6 +26,12 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     case noText
     /// The file the person chose could not be read.
     case fileNotRead
+    /// A ZIP with none of the files of LinkedIn's data archive: the person chose another ZIP.
+    case notLinkedIn
+    /// LinkedIn's archive could not be read: damaged, cut, or locked with a password. It can be downloaded again.
+    case archiveUnreadable
+    /// LinkedIn's archive is larger than the import reads: the first email's archive is smaller.
+    case archiveTooLarge
     /// A camera scan in which no text could be read, such as blank pages (#167).
     case scanEmpty
     /// A camera scan of more pages than a CV has.
@@ -50,7 +56,7 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     public var returnsToText: Bool {
         switch self {
         case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: true
-        case .scanEmpty, .scanTooManyPages, .scanTooLarge, .scanFailed, .scanUnreadable, .cameraDenied, .cameraRestricted:
+        case .notLinkedIn, .archiveUnreadable, .archiveTooLarge, .scanEmpty, .scanTooManyPages, .scanTooLarge, .scanFailed, .scanUnreadable, .cameraDenied, .cameraRestricted:
             false
         }
     }
@@ -62,4 +68,6 @@ public enum ImportSource: Hashable, Sendable {
     case pasted
     case file
     case scan
+    /// The ZIP of LinkedIn's data archive, from a file.
+    case linkedIn
 }
