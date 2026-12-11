@@ -16,8 +16,6 @@ struct SymbolNamesTests {
     private static let path = LookRules.symbols
     private static let caseLine = try! NSRegularExpression(pattern: #"^\s*case\s+\.(\w+)\s*:\s*"([^"\\]*)"\s*$"#)
     private static let symbolName = #"[a-z0-9]+(?:\.[a-z0-9]+)*"#
-    private static let symbolEnum = try! NSRegularExpression(pattern: #"\benum\s+Symbol\b[^{]*\{"#)
-    private static let caseList = NumberedText.lines(#"^[ \t]*case[ \t]+([\w ,]+?)[ \t]*$"#)
 
     /// The message for a string outside `name`, or off a line of the form `case .<role>: "<name>"`.
     static func outsideName(_ line: Int) -> String {
@@ -46,30 +44,25 @@ struct SymbolNamesTests {
             }
             names[role, default: 0] += 1
         }
-        for role in roles(in: code) where names[role] != 1 {
+        for role in roles(in: source) where names[role] != 1 {
             problems.append("The role `\(role)` needs exactly one name in `Symbol.name`.")
         }
         return problems
     }
 
-    /// The cases of `enum Symbol`, in their order: the names on the `case` lines of its own level.
-    static func roles(in code: SwiftCode) -> [String] {
-        let text = NumberedText(code.skeleton.joined(separator: "\n"))
-        guard let found = text.matches(symbolEnum).first else { return [] }
-        let open = NSMaxRange(found.range) - 1
-        let own = NumberedText.depthOne(text.slice(open, text.blockEnd(from: open) + 1))
-        return LookStructure.matchesOf(caseList, in: own).flatMap { line in
-            LookStructure.substring(own, line.range(at: 1)).split(separator: ",").map {
-                $0.trimmingCharacters(in: .whitespaces)
-            }
-        }
+    /// The cases of `enum Symbol` in a `Symbols.swift` whose text is `source`, in their order, read as `FolderNames`
+    /// reads the cases of every enum of the folder.
+    static func roles(in source: String) -> [String] {
+        FolderNames(LookSources(sources: [path: source], colourSets: [])).names
+            .filter { $0.kind == .enumCase && $0.owner == "Symbol" }
+            .map(\.member)
     }
 
     // MARK: - Tests
 
     @Test("The check reads the real Symbols.swift, with its roles, so that a wrong path does not pass it")
     func checkReadsTheFile() throws {
-        let roles = Self.roles(in: SwiftCode(try Repository.text(Self.path)))
+        let roles = Self.roles(in: try Repository.text(Self.path))
 
         #expect(roles.count >= 20, "Only \(roles.count) roles in \(Self.path)")
         #expect(roles.contains("opensPage"))
