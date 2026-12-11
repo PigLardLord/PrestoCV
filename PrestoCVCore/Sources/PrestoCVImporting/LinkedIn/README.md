@@ -22,7 +22,9 @@ In a cell, in this order: a vertical tab, a form feed, a next-line character and
 text rule; every other control character but a tab and a line break is dropped (it still counts as content, so a
 quote after it does not open a quoted cell); a line with no visible character left becomes an empty line (a character is visible
 when it is a letter, a number, a punctuation mark or a symbol, and not white space, an invisible filler, the braille
-blank or the object placeholder: a line of accents, zero-width or format characters, or placeholders shows nothing), and a cell of empty lines is empty. A line
+blank or the object placeholder: a line of accents, zero-width or format characters, or placeholders shows nothing;
+a lone combining or spacing mark, such as a Devanagari vowel sign with no letter, also counts as nothing, on purpose:
+nobody writes one alone as a skill or a detail), and a cell of empty lines is empty. A line
 of spaces only becomes empty too; the import reads an empty line and a line of spaces alike.
 A file that is not UTF-8, or whose quote never closes, is not read at all.
 
