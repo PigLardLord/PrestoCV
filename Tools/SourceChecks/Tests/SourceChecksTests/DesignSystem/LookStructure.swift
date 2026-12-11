@@ -129,11 +129,14 @@ enum LookStructure {
     }
 
     private static let toneSymbol = try! NSRegularExpression(pattern: #"\bvar\s+symbol\s*:\s*Symbol\s*\{"#)
+    /// A case line of the one form: `case`, a closed list of `.name`, `:`, an optional `return`, the role as
+    /// `Symbol.alert` or `.alert`, with any white space between the pieces. What follows the role is not part of it.
     private static let toneCase = try! NSRegularExpression(
-        pattern: #"\bcase\s+([^:]+):\s*(?:return\s+)?(?:Symbol)?\.(\w+)"#
+        pattern: #"\bcase\s+(\.\w+(?:\s*,\s*\.\w+)*)\s*:\s*(?:return\s+)?(?:Symbol)?\.(\w+)"#
     )
     private static let caseName = try! NSRegularExpression(pattern: #"\.(\w+)"#)
-    private static let toneLabel = try! NSRegularExpression(pattern: #"\b(?:case\b|default\s*:)"#)
+    /// The first `switch` of a body and the brace that opens its block, with the words between them
+    private static let toneSwitch = try! NSRegularExpression(pattern: #"\bswitch\b([^{]*)\{"#)
 
     /// The skeleton of `Tone.swift` from the brace of the first `var symbol: Symbol {` to its matching brace, with the
     /// offset of that brace in the skeleton. Nil when the file has no such property.
@@ -145,9 +148,10 @@ enum LookStructure {
     }
 
     /// The case names of the `switch` of `var symbol: Symbol` in `Tone.swift`, each with the symbol it shows, in the
-    /// order of the file. A line of the `switch` may name several cases (`case .problem, .caution: Symbol.alert`), and
-    /// each name of the list counts; the symbol is read as `Symbol.alert` or `.alert`, with or without `return`. Empty
-    /// when the file has no such `switch`, or when none of its case lines reads so.
+    /// order of the file, read on the case lines of the one form (`toneCase`). A line may name several cases
+    /// (`case .problem, .caution: Symbol.alert`), and each name of the list counts; the symbol is read as
+    /// `Symbol.alert` or `.alert`, with or without `return`. Empty when the file has no such `switch`, or when none of
+    /// its case lines reads so.
     static func toneSymbols(in file: LookSources.File) -> [(tone: String, symbol: String)] {
         guard let body = toneBody(in: file)?.body else { return [] }
         var read: [(tone: String, symbol: String)] = []
@@ -161,16 +165,35 @@ enum LookStructure {
         return read
     }
 
-    /// The lines, from 1, of the labels of the `switch` of `var symbol: Symbol` in `Tone.swift` that `toneSymbols(in:)`
-    /// does not read, in the order of the file. A label is each word `case` and each `default` with its colon in that
-    /// body, wherever it stands; it is read when a case line of the form `case .problem: Symbol.alert` starts at it,
-    /// so a `default` is never read. Swift makes the `switch` cover every case of `Tone`: when every label is read,
-    /// every tone is.
-    static func unreadToneLabels(in file: LookSources.File) -> [Int] {
-        guard let (body, offset) = toneBody(in: file) else { return [] }
-        let read = Set(matchesOf(toneCase, in: body).map(\.range.location))
-        return matchesOf(toneLabel, in: body).filter { !read.contains($0.range.location) }
-            .map { file.skeleton.line(at: offset + $0.range.location) }
+    /// The lines, from 1, of the `switch` of `var symbol: Symbol` in `Tone.swift` that hold something the check does
+    /// not read, in the order of the file. The body must be `{ switch self { <case lines> } }` and nothing else: every
+    /// case line of the one form (`toneCase`) is taken out of it, and the frame: the two braces of the body, the brace
+    /// that opens the block of its first `switch` and the brace that closes it, and the words `switch self` before
+    /// that block (a `switch` on another subject leaves its words). A line that still holds something other than white
+    /// space is a line the check does not read. Empty when the file has no such property.
+    static func unreadToneLines(in file: LookSources.File) -> [Int] {
+        guard let (body, offset) = toneBody(in: file), !body.isEmpty else { return [] }
+        var left = Array(body.utf16)
+        func blank(_ start: Int, _ end: Int) {
+            for index in max(0, start)..<min(end, left.count) where left[index] != 10 { left[index] = 32 }
+        }
+        blank(0, 1)
+        blank(left.count - 1, left.count)
+        if let header = first(toneSwitch, in: body) {
+            let brace = NSMaxRange(header.range) - 1
+            let subject = substring(body, header.range(at: 1)).trimmingCharacters(in: .whitespacesAndNewlines)
+            blank(subject == "self" ? header.range.location : brace, brace + 1)
+            let close = NumberedText(body).blockEnd(from: brace)
+            blank(close, close + 1)
+        }
+        for found in matchesOf(toneCase, in: body) {
+            blank(found.range.location, NSMaxRange(found.range))
+        }
+        var lines: Set<Int> = []
+        for (index, unit) in left.enumerated() where !(Unicode.Scalar(unit)?.properties.isWhitespace ?? false) {
+            lines.insert(file.skeleton.line(at: offset + index))
+        }
+        return lines.sorted()
     }
 
     /// The cases of the `switch` of `var symbol: Symbol` in `Tone.swift` whose symbol an earlier case shows, as

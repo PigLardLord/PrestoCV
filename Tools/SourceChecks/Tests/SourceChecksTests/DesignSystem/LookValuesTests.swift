@@ -101,9 +101,10 @@ struct LookValuesTests {
     }
 
     /// The failures of the family `tone` for a `Tone.swift`: a file whose `switch` of `var symbol: Symbol` the check
-    /// cannot read, where it would find no two tones alike whatever they show; otherwise each label of that `switch`
-    /// that the check does not read, whose tones it cannot compare, and nothing else; otherwise those of
-    /// `toneComparison`, with each role compared by its system name in `systemNames`.
+    /// cannot read, where it would find no two tones alike whatever they show; otherwise each line of that `switch`
+    /// that holds something the check does not read (`LookStructure.unreadToneLines(in:)`: the switch is read whole,
+    /// in one form), and nothing else; otherwise those of `toneComparison`, with each role compared by its system name
+    /// in `systemNames`.
     static func toneProblems(in file: LookSources.File, systemNames: [String: String],
                              permanent: [LookExceptionsFile.Entry], pending: [LookPendingFile.Entry]) -> [String] {
         guard !LookStructure.toneSymbols(in: file).isEmpty else {
@@ -111,13 +112,13 @@ struct LookValuesTests {
                     + "(`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same symbol. Keep "
                     + "the symbol of each tone in that switch, or change the check with the file."]
         }
-        let unread = LookStructure.unreadToneLabels(in: file)
+        let unread = LookStructure.unreadToneLines(in: file)
         guard unread.isEmpty else {
             return unread.map { line in
-                "`\(file.path):\(line)`: the check reads no symbol on this line of the `switch` of "
-                    + "`var symbol: Symbol` (it reads `case .problem: Symbol.alert`), so it cannot tell whether its "
-                    + "tones show the symbol of another. Write the symbol as a role of `Symbol` on a case line, or "
-                    + "change the check with the file."
+                "`\(file.path):\(line)`: the check cannot read all of this line of the `switch` of "
+                    + "`var symbol: Symbol`. It reads case lines of the form `case .problem: Symbol.alert` and nothing "
+                    + "else, so it cannot tell which symbol the tones of this switch show. Write each case as "
+                    + "`case .<tone>: Symbol.<role>`, or change the check with the file."
             }
         }
         let shared = LookStructure.sharedSymbols(inTones: file, systemNames: systemNames)
@@ -456,63 +457,80 @@ struct LookValuesTests {
         #expect(Self.toneProblems(in: readable, systemNames: [:], permanent: [], pending: one) == [])
     }
 
-    /// The message for a label of the symbol switch of `Tone.swift`, on line `line`, that the check does not read
-    private static func unreadLabel(_ line: Int, in path: String = "PrestoCVNext/DesignSystem/Tone.swift") -> String {
-        "`\(path):\(line)`: the check reads no symbol on this line of the `switch` of `var symbol: Symbol` (it reads "
-            + "`case .problem: Symbol.alert`), so it cannot tell whether its tones show the symbol of another. Write "
-            + "the symbol as a role of `Symbol` on a case line, or change the check with the file."
+    /// The message for a line of the symbol switch of `Tone.swift`, line `line`, that the check does not read whole
+    private static func unreadLine(_ line: Int, in path: String = "PrestoCVNext/DesignSystem/Tone.swift") -> String {
+        "`\(path):\(line)`: the check cannot read all of this line of the `switch` of `var symbol: Symbol`. It "
+            + "reads case lines of the form `case .problem: Symbol.alert` and nothing else, so it cannot tell which "
+            + "symbol the tones of this switch show. Write each case as `case .<tone>: Symbol.<role>`, or change the "
+            + "check with the file."
     }
 
-    @Test("A label of the symbol switch that the check does not read fails on its line, and nothing else is said",
-          arguments: UnreadToneLabels.samples)
-    func unreadToneLabels(sample: UnreadToneLabels) throws {
-        let file = LookSources.File(path: "PrestoCVNext/DesignSystem/Tone.swift", source: sample.tone.source)
+    @Test("A line of the symbol switch that the check does not read whole fails, and nothing else is said",
+          arguments: UnreadToneLines.samples)
+    func unreadToneLines(sample: UnreadToneLines) throws {
+        let file = LookSources.File(path: "PrestoCVNext/DesignSystem/Tone.swift", source: sample.source)
         let one = try Self.pendingFile([("PrestoCVNext/DesignSystem/Tone.swift", "tone", 1, 702)]).pending
-        let messages = sample.unread.map { Self.unreadLabel($0) }
+        let messages = sample.unread.map { Self.unreadLine($0) }
 
         #expect(Self.toneProblems(in: file, systemNames: [:], permanent: [], pending: []) == messages)
         #expect(Self.toneProblems(in: file, systemNames: [:], permanent: [], pending: one) == messages)
     }
 
-    @Test("A switch whose every label the check reads passes the guard: the verdict is the comparison's")
-    func readToneLabelsPassTheGuard() throws {
+    @Test("A switch the check reads whole passes the guard: the verdict is the comparison's")
+    func wholeToneSwitchesPassTheGuard() throws {
         let path = "PrestoCVNext/DesignSystem/Tone.swift"
         let one = try Self.pendingFile([(path, "tone", 1, 702)]).pending
         let two = try Self.pendingFile([(path, "tone", 2, 702)]).pending
-        let nextLine = PlantedTone(lines: ["case .problem:", "    Symbol.alert", "case .caution: Symbol.advice",
-                                           "case .done: Symbol.done"], hits: 0)
+        let others = ["case .caution: Symbol.advice", "case .done: Symbol.done"]
+        // White space of any kind may stand between the pieces of a case line, line breaks included
+        let nextLine = PlantedTone(lines: ["case .problem:", "    Symbol.alert"] + others, hits: 0)
+        let namesOverTwoLines = PlantedTone(lines: ["case .problem,", "    .caution: Symbol.alert",
+                                                    "case .done: Symbol.done"], hits: 1)
+        let returnedRoles = PlantedTone(lines: ["case .problem: return .advice", "case .caution: return .alert",
+                                                "case .done: return .done"], hits: 0)
         let returned = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: return .alert",
                                            "case .done: Symbol.done"], hits: 1)
         let together = PlantedTone(lines: ["case .problem, .caution, .done: Symbol.alert"], hits: 2)
-        // A role that ends or starts with `case` holds no label: the label is the word `case` alone
+        // A role that ends or starts with `case` is a role like any other
         let endsInCase = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: Symbol.briefcase",
                                              "case .done: Symbol.done"], hits: 0)
         let startsWithCase = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: Symbol.caseStudy",
                                                  "case .done: Symbol.done"], hits: 0)
-        func problems(_ tone: PlantedTone, _ pending: [LookPendingFile.Entry]) -> [String] {
-            Self.toneProblems(in: LookSources.File(path: path, source: tone.source), systemNames: [:], permanent: [],
+        // Comments are blanked, and tabs are white space
+        let commented = PlantedTone(lines: ["case .problem: Symbol.alert // the mark", "// the tone that works",
+                                            "case .caution:\tSymbol.advice", "case .done: Symbol.done"], hits: 0)
+            .source.replacingOccurrences(of: "        case .", with: "\t\tcase .")
+            .replacingOccurrences(of: "        // the tone", with: "\t\t// the tone")
+        func problems(_ source: String, _ pending: [LookPendingFile.Entry]) -> [String] {
+            Self.toneProblems(in: LookSources.File(path: path, source: source), systemNames: [:], permanent: [],
                               pending: pending)
         }
         let real = try Self.toneProblems(in: LookSources.repository(), permanent: [], pending: one)
 
         #expect(real == [])
-        #expect(problems(nextLine, []) == [])
-        #expect(problems(returned, one) == [])
-        #expect(problems(returned, []).count == 1)
-        #expect(problems(together, two) == [])
-        #expect(problems(together, one).count == 2)
-        #expect(problems(endsInCase, []) == [])
-        #expect(problems(startsWithCase, []) == [])
+        #expect(problems(nextLine.source, []) == [])
+        #expect(problems(namesOverTwoLines.source, one) == [])
+        #expect(problems(namesOverTwoLines.source, []).count == 1)
+        #expect(problems(returnedRoles.source, []) == [])
+        #expect(problems(returned.source, one) == [])
+        #expect(problems(returned.source, []).count == 1)
+        #expect(problems(together.source, two) == [])
+        #expect(problems(together.source, one).count == 2)
+        #expect(problems(endsInCase.source, []) == [])
+        #expect(problems(startsWithCase.source, []) == [])
+        #expect(!commented.contains("    case") && commented.contains("\t\tcase .caution:\tSymbol.advice"))
+        #expect(problems(commented, []) == [])
     }
 
-    @Test("The check of the repository fails on a label of the planted Tone.swift that it does not read")
-    func toneCheckReadsEveryLabel() throws {
+    @Test("The check of the repository fails on a line of the planted Tone.swift that it does not read whole")
+    func toneCheckReadsTheWholeSwitch() throws {
         let tone = "PrestoCVNext/DesignSystem/Tone.swift"
         let one = try Self.pendingFile([(tone, "tone", 1, 702)]).pending
-        let planted = try LookSources.repository().planting([tone: UnreadToneLabels.samples[0].tone.source])
+        let planted = try LookSources.repository().planting([tone: UnreadToneLines.samples[0].source])
         let problems = try Self.toneProblems(in: planted, permanent: [], pending: one)
 
-        #expect(problems == [Self.unreadLabel(5)])
+        #expect(UnreadToneLines.samples[0].description.hasPrefix("case .problem: Symbol.alert.name.isEmpty"))
+        #expect(problems == [Self.unreadLine(4)])
     }
 
     /// A `Symbols.swift` that gives the roles `done` and `selectedBadge` one system name, and `selected` its own
@@ -595,33 +613,69 @@ struct PlantedTone: Sendable, CustomStringConvertible {
     ]
 }
 
-/// A `switch` of `Tone.symbol` with labels the check does not read, and the lines of those labels in the planted file.
-struct UnreadToneLabels: Sendable, CustomStringConvertible {
-    let tone: PlantedTone
+/// A `Tone.swift` whose `switch` of `var symbol` holds lines the check does not read whole, and those lines.
+struct UnreadToneLines: Sendable, CustomStringConvertible {
+    let description: String
+    let source: String
     let unread: [Int]
 
-    init(_ lines: [String], unread: [Int]) {
-        tone = PlantedTone(lines: lines, hits: 0)
+    /// A `PlantedTone` of these lines; `header` replaces the line `switch self {` of `var symbol`, and `inGet` wraps
+    /// the switch in `get { ... }`, which moves the case lines one line down.
+    init(_ lines: [String], unread: [Int], header: String = "switch self {", inGet: Bool = false) {
+        var source = PlantedTone(lines: lines, hits: 0).source
+        let head = "    var symbol: Symbol {\n        switch self {\n"
+        let end = "\n        }\n    }\n\n    var mark"
+        source = source.replacingOccurrences(of: head, with: "    var symbol: Symbol {\n        \(header)\n")
+        if inGet {
+            source = source.replacingOccurrences(of: "    var symbol: Symbol {\n",
+                                                 with: "    var symbol: Symbol {\n        get {\n")
+                .replacingOccurrences(of: end, with: "\n        }\n        }\n    }\n\n    var mark")
+        }
+        description = lines.joined(separator: " / ") + (header == "switch self {" ? "" : " under \(header)")
+            + (inGet ? " in get" : "")
+        self.source = source
         self.unread = unread
     }
 
-    var description: String { tone.description }
+    private static let others = ["case .caution: Symbol.advice", "case .done: Symbol.done"]
 
     /// The first case line of a `PlantedTone` is line 4 of its file.
-    static let samples: [UnreadToneLabels] = [
-        UnreadToneLabels(["case .done: Symbol.done", "default: Symbol.alert"], unread: [5]),
-        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: Self.mark", "case .done: Symbol.done"],
-                         unread: [5]),
-        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: warning", "case .done: Symbol.done"],
-                         unread: [5]),
-        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: Symbol(rawValue: \"alert\")!",
-                          "case .done: Symbol.done"], unread: [5]),
-        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: flag ? .alert : .done",
-                          "case .done: Symbol.done"], unread: [5]),
-        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: Symbol.advice", "default : Symbol.done"],
-                         unread: [6]),
-        UnreadToneLabels(["case .problem: Self.first", "case .caution: Symbol.alert", "case .done: second"],
-                         unread: [4, 6]),
+    static let samples: [UnreadToneLines] = [
+        // Something after the role, or a role that starts an expression
+        UnreadToneLines(["case .problem: Symbol.alert.name.isEmpty ? .done : .done"] + others, unread: [4]),
+        UnreadToneLines(["case .problem: Symbol.alert.fallback"] + others, unread: [4]),
+        UnreadToneLines(["case .problem: .alert == mark ? .done : .advice"] + others, unread: [4]),
+        // A default, with or without a space before its colon, and an unknown default
+        UnreadToneLines(["case .done: Symbol.done", "default: Symbol.alert"], unread: [5]),
+        UnreadToneLines(["case .problem: Symbol.alert", "case .caution: Symbol.advice", "default : Symbol.done"],
+                        unread: [6]),
+        // A symbol that is not a role: a computed symbol, a constant, an initialiser, a choice
+        UnreadToneLines(["case .problem: Symbol.alert", "case .caution: Self.mark", "case .done: Symbol.done"],
+                        unread: [5]),
+        UnreadToneLines(["case .problem: Symbol.alert", "case .caution: warning", "case .done: Symbol.done"],
+                        unread: [5]),
+        UnreadToneLines(["case .problem: Symbol.alert", "case .caution: Symbol(rawValue: \"alert\")!",
+                         "case .done: Symbol.done"], unread: [5]),
+        UnreadToneLines(["case .problem: Symbol.alert", "case .caution: flag ? .alert : .done",
+                         "case .done: Symbol.done"], unread: [5]),
+        // The list of names is closed, and nothing follows the role
+        UnreadToneLines(["case .problem where flag: Symbol.alert"] + others, unread: [4]),
+        UnreadToneLines(["case .problem: Symbol.alert", "case .caution: Symbol.advice", "case .done: Symbol.done;"],
+                        unread: [6]),
+        UnreadToneLines(["case .problem: Symbol.alert", "case .caution: Symbol.advice",
+                         "@unknown default: Symbol.done"], unread: [6]),
+        // One message for each line that holds unread text, in the order of the file
+        UnreadToneLines(["case .problem: Self.first", "case .caution: Symbol.alert", "case .done: second"],
+                        unread: [4, 6]),
+        UnreadToneLines(["case .problem: Symbol.alert", "print(self)"] + others, unread: [5]),
+        UnreadToneLines(["case .problem: Symbol.alert"] + others, unread: [3], header: "switch severity {"),
+        UnreadToneLines(["case .problem: Symbol.alert"] + others, unread: [3, 9], inGet: true),
+        UnreadToneLines(["case .problem: Symbol.alert", "#if os(iOS)", "case .caution: Symbol.advice", "#endif",
+                         "case .done: Symbol.done"], unread: [5, 7]),
+        // A nested switch: the outer label that has no role, and the four lines of the nested switch
+        UnreadToneLines(["case .problem: Symbol.alert", "case .caution:", "    switch flag {",
+                         "    case true: Symbol.advice", "    default: Symbol.done", "    }",
+                         "case .done: Symbol.done"], unread: [5, 6, 7, 8, 9]),
     ]
 }
 
