@@ -29,9 +29,6 @@ struct ButtonLabelStyleTests {
     /// Where a label may use a hierarchical style, with why: a file, and the reason its buttons are not rows of the person's
     /// own text. Each entry covers every hit of its file, so a new one in that file needs a new look at the entry.
     private static let allowed: [String: String] = [
-        "PrestoCVNext/Features/FirstRun/ExamplesSheet.swift":
-            "The rows of the examples show a title and a summary that are the app's own; a row of a list shows them in the accent "
-            + "for the same reason as the editor's did. Left as it is by #622, which is about the editor: the same fix is in #633",
         "PrestoCVNext/Features/Settings/DiagnosticsView.swift":
             "The rows of the diagnostics list pick a run to read; they carry no text the person wrote. Left as they are by #622, "
             + "which is about the editor; their look is a question of its own",
