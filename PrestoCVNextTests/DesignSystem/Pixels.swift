@@ -22,6 +22,10 @@ struct Pixels {
     let brightest: Double
     let darkest: Double
     let background: Double
+    /// The pixels that differ from the ground (the first pixel) by more than 0.1 in some channel: how much is drawn.
+    /// The step counts the strokes of the letters and of the mark, and leaves out the faintest pixels at their edges,
+    /// which depend on where a stroke falls on the pixel grid more than on what is drawn.
+    let drawn: Int
 
     init(of view: some View, in style: UIUserInterfaceStyle) throws {
         let size = CGSize(width: 390, height: 300)
@@ -55,6 +59,8 @@ struct Pixels {
         var best = Colour(chroma: 0, hex: "#000000")
         var high = 0.0
         var low = 1.0
+        var count = 0
+        let ground = (Double(data[0]) / 255, Double(data[1]) / 255, Double(data[2]) / 255)
         for index in stride(from: 0, to: data.count, by: 4) {
             let red = Double(data[index]) / 255
             let green = Double(data[index + 1]) / 255
@@ -63,6 +69,9 @@ struct Pixels {
             let light = (red + green + blue) / 3
             high = max(high, light)
             low = min(low, light)
+            if max(abs(red - ground.0), abs(green - ground.1), abs(blue - ground.2)) > 0.1 {
+                count += 1
+            }
             if chroma > best.chroma {
                 best = Colour(
                     chroma: chroma,
@@ -73,6 +82,7 @@ struct Pixels {
         mostColourful = best
         brightest = high
         darkest = low
+        drawn = count
         background = (Double(data[0]) + Double(data[1]) + Double(data[2])) / 765
     }
 }
