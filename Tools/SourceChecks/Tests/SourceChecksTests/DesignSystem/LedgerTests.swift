@@ -56,6 +56,11 @@ struct LedgerTests {
         try Self.record(.components)
     }
 
+    @Test("Every piece of the folder with a height of its own is measured by a Mac test, or the document says why not")
+    func everyPieceWithAHeightIsMeasured() throws {
+        for problem in try Ledger.repositoryUnmeasured() { Issue.record(Comment(rawValue: problem)) }
+    }
+
     /// The problems of the real document against the real folder, found once per run: each test above records those of
     /// its rule.
     private static let found = Result {
@@ -84,6 +89,31 @@ struct LedgerTests {
         #expect(problems.contains { $0.contains(sample.message) }, "\(sample.what): \(problems)")
     }
 
+    @Test("A new piece with a height of its own that no Mac test names fails, through the reading of the repository")
+    func anUnmeasuredPieceFails() throws {
+        let row = "struct PlantedRow: View {\n"
+            + "    var body: some View { Text(\"a\").frame(minHeight: TapTarget.minimumHeight) }\n}"
+        let problems = try Ledger.repositoryUnmeasured(planting: ["PrestoCVNext/DesignSystem/PlantedRow.swift": row])
+
+        #expect(problems.count == 1)
+        #expect(problems.first?.hasPrefix("`PrestoCVNext/DesignSystem/PlantedRow.swift` sets `TapTarget.minimumHeight` "
+                                          + "and declares `PlantedRow`, which neither TappableRowTests nor "
+                                          + "ActionButtonTests names.") == true, "\(problems)")
+    }
+
+    @Test("An exception that no piece needs fails")
+    func aStaleExceptionFails() throws {
+        let document = try Repository.text(Ledger.document)
+        let heading = "### " + Ledger.unmeasuredHeading + "\n"
+        let stale = document.replacingOccurrences(of: heading, with: heading + "\n- `TickRow.swift`: measured.\n")
+        let problems = try Ledger.unmeasured(sources: LookSources.repository(),
+                                             tests: Ledger.measuringTests.map(Repository.text), document: stale)
+
+        #expect(stale != document)
+        #expect(problems == ["\"\(Ledger.unmeasuredHeading)\" names `TickRow.swift`, which needs no exception: remove "
+                             + "its bullet."])
+    }
+
     @Test("A folder file whose only line with a control extends a control of the system needs no line in the table")
     func anExtensionOfAControlNeedsNoLine() {
         let planted = ["PrestoCVNext/DesignSystem/Planted.swift": """
@@ -94,6 +124,55 @@ struct LedgerTests {
         let problems = PlantedLedger.ledger(document: PlantedLedger.document, planted: planted).problems()
 
         #expect(problems.filter { $0.rule == .components }.map(\.message) == [])
+    }
+}
+
+// MARK: - A piece with a height of its own is measured
+
+extension Ledger {
+    /// The Mac tests that measure the height of a piece of the folder
+    static let measuringTests = [
+        "PrestoCVNextTests/DesignSystem/TappableRowTests.swift",
+        "PrestoCVNextTests/DesignSystem/ActionButtonTests.swift",
+    ]
+    /// The heading whose bullets name the files of the folder that no Mac test measures yet, each with its reason
+    static let unmeasuredHeading = "Pieces whose height no Mac test measures"
+    private static let ownHeight = try! NSRegularExpression(pattern: #"\bTapTarget\.minimumHeight\b"#)
+
+    /// Every file of the folder whose skeleton holds `TapTarget.minimumHeight` and declares a view (read by
+    /// `LookStructure.viewTypes(in:)`) has each of its views named in the skeleton of one of `measuringTests`, or a
+    /// bullet under `unmeasuredHeading`; a bullet names such a file, and no other.
+    static func unmeasured(sources: LookSources, tests: [String], document: String) -> [String] {
+        let named = tests.map { SwiftCode($0).skeleton.joined(separator: "\n") }
+        let listed = bulletNames(under: unmeasuredHeading, in: document)
+        var needed: Set<String> = []
+        var problems: [String] = []
+        for file in sources.folderFiles where LookStructure.first(ownHeight, in: file.skeleton.text) != nil {
+            let name = String(file.path.split(separator: "/").last ?? "")
+            let missing = LookStructure.viewTypes(in: file.skeleton).filter { view in
+                let word = try! NSRegularExpression(pattern: #"\b"# + NumberedText.escaped(view) + #"\b"#)
+                return named.allSatisfy { LookStructure.first(word, in: $0) == nil }
+            }
+            guard !missing.isEmpty else { continue }
+            needed.insert(name)
+            guard !listed.contains(name) else { continue }
+            for view in missing {
+                problems.append("`\(file.path)` sets `TapTarget.minimumHeight` and declares `\(view)`, which neither "
+                                + "TappableRowTests nor ActionButtonTests names. A piece with a height of its own is "
+                                + "measured on the Mac: name it in one of the two tests, or list its file under "
+                                + "\"\(unmeasuredHeading)\" in docs/design/design-system.md, with the reason.")
+            }
+        }
+        for name in listed where !needed.contains(name) {
+            problems.append("\"\(unmeasuredHeading)\" names `\(name)`, which needs no exception: remove its bullet.")
+        }
+        return problems
+    }
+
+    /// `unmeasured(sources:tests:document:)` on the repository, with `planted` laid over its files.
+    static func repositoryUnmeasured(planting planted: [String: String] = [:]) throws -> [String] {
+        try unmeasured(sources: LookSources.repository().planting(planted), tests: measuringTests.map(Repository.text),
+                       document: Repository.text(document))
     }
 }
 

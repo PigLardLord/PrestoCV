@@ -377,6 +377,18 @@ screen that uses it.
 | `WideButtonWords` | The label of the wide form of `ActionButton`: a title that takes the width it is given. A screen does not write it. | — | `PrestoCVNext/DesignSystem/ActionButton.swift` |
 | `WordFit` | The sizes and the words that `WholeWordsText` tries. | — | `PrestoCVNext/DesignSystem/WholeWordsText.swift` |
 
+### Pieces whose height no Mac test measures
+
+A piece of the folder that sets a height of its own (`TapTarget.minimumHeight`) is measured on the Mac:
+`TappableRowTests` or `ActionButtonTests` names each view its file declares (`LedgerTests`, on Linux). A bullet below
+names each file that no Mac test measures yet, with the reason, and no other: the pull request that measures it also
+removes its bullet.
+
+- `KeyboardDoneBar.swift`: the bar with the button that puts the keyboard away. No Mac test measures its button
+  yet.
+- `LabeledField.swift`: the field for a line of text under its label. No Mac test measures its height yet.
+- `PageRow.swift`: the row that opens a page sets its own row frame until it is written on `ActionRow`.
+
 ## Use a component, never build one in a screen
 
 In a page you write no system control: a row, a button, a switch, a menu and a field come from the folder. You write
@@ -611,7 +623,7 @@ The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/Desig
 | `LookValuesTests` | no look value outside its home file; a component takes roles and words, never a `Color`, a `Font`, a number or an `Animation`; no type outside the folder is a style, a shape or a layout; every type role follows the text size; the exception files, with the kind of every permanent entry; no system control in a page, no tap target and no built label in a screen |
 | `FirstUserTests` | every role, token, case, modifier and component of the folder has a user in the app. A test, a document, a preview and a Debug-only line are not users |
 | `AssetSymbolClashTests` | no role takes the name the build generates for a colour set; every colour set has a role that reads it, or a pending entry |
-| `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol of its case; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader; the lines of the chapter on components name pieces of the folder, and every file of the folder that holds a control has a line in the table that names a view the file declares (the table of "Use a component, never build one in a screen"). Review holds the other cells |
+| `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol of its case; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader; the lines of the chapter on components name pieces of the folder, and every file of the folder that holds a control has a line in the table that names a view the file declares (the table of "Use a component, never build one in a screen"); every piece of the folder that sets a height of its own is named in `TappableRowTests` or `ActionButtonTests`, or listed under "Pieces whose height no Mac test measures". Review holds the other cells |
 | `SymbolNamesTests` | `Symbols.swift` holds symbol names only, one for each role |
 | `ControlLabelsTests` | the reader of labels finds the label of every kind of control, and only the label |
 | `AccentColorTests` | no colour of the app's code is the system's blue |
@@ -709,6 +721,8 @@ A failure says what to do. The table gives the start of each message.
 | `<file>` holds a `<control>`, and no line of the table … names a piece it declares | A file of the folder that holds a control has no line in the table that names a view the file declares. | Add its line. |
 | The table "Use a component, never build one in a screen" names `<name>`, which PrestoCVNext/DesignSystem does not declare | A line of the table names a piece the folder does not have, or a control a screen may not write itself. | Correct the name, or add the piece to the folder. |
 | `<file>` is in the allowed list of ButtonLabelStyleTests and has no hierarchical style in a label any more | An entry of the list covers nothing, and would hide the next hit in that file. | Remove the entry. |
+| `<file>` sets `TapTarget.minimumHeight` and declares `<view>`, which neither TappableRowTests nor ActionButtonTests names | A piece of the folder sets a height of its own, and no Mac test measures it. | Name the view in `TappableRowTests` or `ActionButtonTests`, or list its file under "Pieces whose height no Mac test measures" with the reason. |
+| "Pieces whose height no Mac test measures" names `<file>`, which needs no exception | A bullet of that list names a file that sets no height of its own, or whose views a Mac test names. | Remove the bullet. |
 
 ## Exceptions
 
@@ -811,7 +825,9 @@ To add an exception, see "How to add a role or a component".
    folder. A component that takes a label closure is read by the family `label` the day it lands.
 6. A component owns its accessibility: the layout at the accessibility text sizes, the smallest tap target, what
    VoiceOver reads, Reduce Motion. A component with such behaviour gets a unit test in
-   `PrestoCVNextTests/DesignSystem`; one that takes a tap and sets its own height joins `TappableRowTests`.
+   `PrestoCVNextTests/DesignSystem`; one that sets its own height (`TapTarget.minimumHeight`) is named in
+   `TappableRowTests` or `ActionButtonTests`, or its file stands under "Pieces whose height no Mac test measures" with
+   the reason (`LedgerTests`).
 7. A new type has a specific name, such as `PageRow` or `FieldNote`: never a bare `Row`, `Line`, `Size`, `Fill` or
    `Column`. Check the name against the whole repository first (`git grep`).
 8. A preview stays allowed beside its view, under `#if DEBUG`. It is never a first user. The checks read a preview
