@@ -9,7 +9,7 @@ struct ShareOutcomeLine: View {
     var body: some View {
         if let outcome {
             StatusLine(outcome.words, tone: .done)
-            .accessibilityIdentifier("export.confirmation")
+                .accessibilityIdentifier("export.confirmation")
         }
     }
 }

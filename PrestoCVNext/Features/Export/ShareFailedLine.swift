@@ -9,7 +9,7 @@ struct ShareFailedLine: View {
     var body: some View {
         if let failure {
             StatusLine(failure.words, tone: .problem)
-            .accessibilityIdentifier("export.share.failed")
+                .accessibilityIdentifier("export.share.failed")
         }
     }
 }
