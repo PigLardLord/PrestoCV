@@ -444,6 +444,10 @@ struct LookValuesTests {
         let noCaseLine = LookSources.File(path: path, source: defaultOnly)
         let nameless = PlantedTone(lines: ["case let tone: .alert"], hits: 0).source
         let noCaseName = LookSources.File(path: path, source: nameless)
+        // The comparison reads with the pattern of the one form, so a switch with no case line of that form reads no
+        // tone: it gets this message, not one message for each line
+        let whereOnly = PlantedTone(lines: ["case .problem where flag: Symbol.alert", "default: Symbol.done"], hits: 0)
+        let noCaseOfTheForm = LookSources.File(path: path, source: whereOnly.source)
         let one = try Self.pendingFile([(path, "tone", 1, 702)]).pending
         let unread = "`PrestoCVNext/DesignSystem/Tone.swift` has no `switch` of `var symbol: Symbol` with a case line "
             + "the check reads (`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same "
@@ -453,6 +457,8 @@ struct LookValuesTests {
         #expect(Self.toneProblems(in: renamed, systemNames: [:], permanent: [], pending: one) == [unread])
         #expect(Self.toneProblems(in: noCaseLine, systemNames: [:], permanent: [], pending: []) == [unread])
         #expect(Self.toneProblems(in: noCaseName, systemNames: [:], permanent: [], pending: one) == [unread])
+        #expect(Self.toneProblems(in: noCaseOfTheForm, systemNames: [:], permanent: [], pending: []) == [unread])
+        #expect(Self.toneProblems(in: noCaseOfTheForm, systemNames: [:], permanent: [], pending: one) == [unread])
         let readable = LookSources.File(path: path, source: real)
         #expect(Self.toneProblems(in: readable, systemNames: [:], permanent: [], pending: one) == [])
     }
@@ -491,6 +497,11 @@ struct LookValuesTests {
         let returned = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: return .alert",
                                            "case .done: Symbol.done"], hits: 1)
         let together = PlantedTone(lines: ["case .problem, .caution, .done: Symbol.alert"], hits: 2)
+        // White space before the colon, before a comma of the list of names, and after `return`
+        let spaceBeforeColon = PlantedTone(lines: ["case .problem : Symbol.alert"] + others, hits: 0)
+        let spaceBeforeComma = PlantedTone(lines: ["case .problem , .caution: Symbol.alert", "case .done: Symbol.done"],
+                                           hits: 1)
+        let roleAfterReturn = PlantedTone(lines: ["case .problem: return", "    .alert"] + others, hits: 0)
         // A role that ends or starts with `case` is a role like any other
         let endsInCase = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: Symbol.briefcase",
                                              "case .done: Symbol.done"], hits: 0)
@@ -514,6 +525,10 @@ struct LookValuesTests {
         #expect(problems(returnedRoles.source, []) == [])
         #expect(problems(returned.source, one) == [])
         #expect(problems(returned.source, []).count == 1)
+        #expect(problems(spaceBeforeColon.source, []) == [])
+        #expect(problems(spaceBeforeComma.source, one) == [])
+        #expect(problems(spaceBeforeComma.source, []).count == 1)
+        #expect(problems(roleAfterReturn.source, []) == [])
         #expect(problems(together.source, two) == [])
         #expect(problems(together.source, one).count == 2)
         #expect(problems(endsInCase.source, []) == [])
