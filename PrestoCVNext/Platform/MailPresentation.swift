@@ -82,6 +82,8 @@ private struct SystemComposer: UIViewRepresentable {
     func updateUIView(_ anchor: UIView, context: Context) {
         guard let mail, context.coordinator.shown !== mail else { return }
         context.coordinator.shown = mail
+        // A mail the screen let go of, as it was left, is not shown: its copy is gone
+        guard mail.presented() else { return }
         guard MFMailComposeViewController.canSendMail(), let presenter = Self.topmost(over: anchor),
               !presenter.isBeingDismissed else {
             // No account in Mail any more, or nothing to show it from: the mail ends as failed, after this update, so that
@@ -171,6 +173,7 @@ private struct SystemComposer: NSViewRepresentable {
     func updateNSView(_ view: NSView, context: Context) {
         guard let mail, context.coordinator.shown !== mail else { return }
         context.coordinator.shown = mail
+        guard mail.presented() else { return }
         let items: [Any] = [mail.attachment.url]
         guard let service = NSSharingService(named: .composeEmail), service.canPerform(withItems: items) else {
             Task { mail.end(.failed) }
@@ -255,6 +258,8 @@ private struct MailStandIn: View {
             Button(role: .cancel) { mail.finish(.cancelled) } label: { Text(verbatim: "Cancel") }
                 .accessibilityIdentifier("mail.standIn.cancel")
         }
+        // The mail is taken once the stand-in shows, as the system's composer takes it right before it shows
+        .onAppear { _ = mail.presented() }
     }
 }
 #endif

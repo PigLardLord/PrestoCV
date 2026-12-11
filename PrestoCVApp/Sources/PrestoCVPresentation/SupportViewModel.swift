@@ -132,10 +132,19 @@ public final class SupportViewModel {
     }
 
     /// The screen was left. A copy still being written for a mail or a share is removed when it is done, and opens nothing;
-    /// a composer or a share sheet already shown keeps its copy until it ends.
+    /// a mail or a share that no presenter took yet is let go with its copy, and tells nothing; a composer or a share sheet
+    /// already shown keeps its copy until it ends.
     public func screenDeparted() {
         sessions += 1
         screenIsOpen = false
+        if let mail, !mail.isTaken {
+            self.mail = nil
+            mail.discard()
+        }
+        if let share, !share.isTaken {
+            self.share = nil
+            share.discard()
+        }
     }
 
     /// The session a mail or a share asked for now belongs to, taken at the tap, before any task runs; nil when the screen

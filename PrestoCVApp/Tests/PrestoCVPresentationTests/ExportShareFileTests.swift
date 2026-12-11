@@ -64,6 +64,15 @@ struct ExportShareFileTests {
         #expect(sheet.shareOutcome == .sent)
     }
 
+    @Test("A share sheet may be shown for a share until it ends, and not after (#663)")
+    func aSheetIsShownOnlyForAShareThatHasNotEnded() async throws {
+        let (_, share) = try await shared(in: SheetWorld())
+
+        #expect(share.presented())
+        share.end(.cancelled)
+        #expect(!share.presented())
+    }
+
     @Test("A share that ends twice removes its file once and keeps the first outcome")
     func endTwiceRemovesOnce() async throws {
         let world = SheetWorld()

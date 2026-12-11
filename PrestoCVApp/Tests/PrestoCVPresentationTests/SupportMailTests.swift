@@ -363,6 +363,7 @@ struct SupportMailTests {
         await support.load()
         await support.writeWithFile().value
         let mail = try #require(support.mail)
+        #expect(mail.presented())
 
         support.screenDeparted()
         mail.end(.sent)
@@ -371,7 +372,7 @@ struct SupportMailTests {
         await waitUntil("the copy to be removed") { reading.removed.count == 1 }
     }
 
-    @Test("A mail set as the screen is left, before a presenter took it, should lose its copy (#663)")
+    @Test("A mail set as the screen is left, before a presenter took it, loses its copy (#663)")
     func aMailSetThenTheScreenLeft() async throws {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading)
@@ -385,13 +386,11 @@ struct SupportMailTests {
 
         #expect(support.notice == nil)
         #expect(reading.copied.count == 1, "No second mail is prepared")
-        withKnownIssue("#663: a copy made as the screen is left stays until the next launch") {
-            #expect(support.mail == nil)
-            #expect(reading.removed.count == 1)
-        }
+        #expect(support.mail == nil)
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
     }
 
-    @Test("A share set as the screen is left, before a presenter took it, should lose its copy (#663)")
+    @Test("A share set as the screen is left, before a presenter took it, loses its copy (#663)")
     func aShareSetThenTheScreenLeft() async throws {
         let reading = SupportFake([.failedImport])
         let support = SupportViewModel.over(reading, mail: false)
@@ -405,10 +404,67 @@ struct SupportMailTests {
 
         #expect(support.notice == nil)
         #expect(reading.copied.count == 1, "No second share is prepared")
-        withKnownIssue("#663: a copy made as the screen is left stays until the next launch") {
-            #expect(support.share == nil)
-            #expect(reading.removed.count == 1)
-        }
+        #expect(support.share == nil)
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
+    }
+
+    @Test("A share a presenter took keeps its copy when the screen is left, until its sheet ends")
+    func anOpenShareKeepsItsCopy() async throws {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading, mail: false)
+        await support.load()
+        await support.shareFile().value
+        let share = try #require(support.share)
+        #expect(share.presented())
+
+        support.screenDeparted()
+        await Task.yield()
+
+        #expect(support.share === share)
+        #expect(reading.removed.isEmpty)
+        share.end(.sent)
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
+    }
+
+    @Test("A presenter that comes after the departure is refused, for a mail and for a share")
+    func aLatePresenterIsRefused() async throws {
+        let readingMail = SupportFake([.failedImport])
+        let withMail = SupportViewModel.over(readingMail)
+        await withMail.load()
+        await withMail.writeWithFile().value
+        let mail = try #require(withMail.mail)
+        let readingShare = SupportFake([.failedImport])
+        let withShare = SupportViewModel.over(readingShare, mail: false)
+        await withShare.load()
+        await withShare.shareFile().value
+        let share = try #require(withShare.share)
+
+        withMail.screenDeparted()
+        withShare.screenDeparted()
+
+        #expect(!mail.presented())
+        #expect(!share.presented())
+    }
+
+    @Test("Leaving twice, or with nothing open, removes nothing more; an end after the departure removes nothing twice")
+    func departuresRemoveOnce() async throws {
+        let reading = SupportFake([.failedImport])
+        let support = SupportViewModel.over(reading)
+        await support.load()
+        support.screenDeparted()
+        #expect(reading.removed.isEmpty)
+
+        await support.load()
+        await support.writeWithFile().value
+        let mail = try #require(support.mail)
+        support.screenDeparted()
+        support.screenDeparted()
+        mail.end(.cancelled)
+        await waitUntil("the copy to be removed") { reading.removed.count == 1 }
+        await Task.yield()
+
+        #expect(reading.removed.count == 1)
+        #expect(support.notice == nil)
     }
 
     @Test("A mail already open when the screen is left keeps its copy until the composer ends")
@@ -418,6 +474,7 @@ struct SupportMailTests {
         await support.load()
         await support.writeWithFile().value
         let mail = try #require(support.mail)
+        #expect(mail.presented())
 
         support.screenDeparted()
         await Task.yield()

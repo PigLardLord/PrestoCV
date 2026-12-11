@@ -29,6 +29,9 @@ public final class PDFShare: FileShare {
         self.sheet = sheet
     }
 
+    /// The share sheet is about to be shown: false when the share ended already.
+    public func presented() -> Bool { !ended }
+
     /// The share sheet closed: the file goes, off the main actor (R19), and the sheet confirms a share that went
     /// through. Only the first call counts.
     public func end(_ result: ShareResult) {
