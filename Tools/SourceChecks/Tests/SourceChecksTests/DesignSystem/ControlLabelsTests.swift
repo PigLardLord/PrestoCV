@@ -119,10 +119,12 @@ struct ControlLabelsTests {
         LabelCase(#"SecureField(text: $t) { Text("a") }"#, "SecureField", #"Text("a")"#),
         LabelCase(#"LabeledContent { Text("v") } label: { Text("a") }"#, "LabeledContent", #"Text("a")"#),
         LabelCase(#"ControlGroup { Button("b") { } } label: { Text("a") }"#, "ControlGroup", #"Text("a")"#),
-        // The system writes the intent of a toggle beside `isOn:`; the reader takes `intent:` alone as well.
-        LabelCase(#"Toggle(intent: Flip()) { Text("a") }"#, "Toggle", #"Text("a")"#),
-        // A closure followed by `onEditingChanged:` is the label, whatever the brackets hold.
-        LabelCase(#"Slider { Text("a") } onEditingChanged: { _ in }"#, "Slider", #"Text("a")"#),
+        // The system writes the intent of a toggle beside `isOn:`; written `isOn :`, with a space the compiler accepts,
+        // that label is not read, so `intent:` alone lets the reader see the label.
+        LabelCase(#"Toggle(isOn : on, intent: Flip()) { Text("a") }"#, "Toggle", #"Text("a")"#),
+        // A closure followed by `onEditingChanged:` is the label, whatever the brackets hold: `value :`, with a space
+        // the compiler accepts, is not read, so only `onEditingChanged:` lets the reader see the label.
+        LabelCase(#"Slider(value : $v) { Text("a") } onEditingChanged: { _ in }"#, "Slider", #"Text("a")"#),
     ]
 
     @Test("The label of a control is read in each way the control is written, and only the label", arguments: cases)
@@ -244,23 +246,30 @@ struct ControlLabelsTests {
 
     /// A label that starts with a keyword, a literal or `nil`, one for each word that starts no name: the label is no
     /// name, so it has no unread name. `let` and `var` stand after `label:`: in a closure, a statement that starts with
-    /// either is no view, so only a name after `label:` brings them to the rule on names.
+    /// either is no view, so only a name after `label:` brings them to the rule on names. A closure with a `return`
+    /// is no view builder, so `while`, `guard` and `repeat` stand in it as the compiler accepts them.
     static let keywordLabels: [WordSample] = [
         WordSample(#"Button(action: go) { if busy { ProgressView() } else { Text("a") } }"#, "if"),
         WordSample(#"Button(action: go) { switch state { case .on: Text("a") default: Text("b") } }"#, "switch"),
+        // Not a form the compiler accepts (a view builder takes no `for`); no label of one statement starts with it.
         WordSample(#"Button(action: go) { for word in words { Text(word) } }"#, "for"),
-        WordSample(#"Button(action: go) { while busy { Text("a") } }"#, "while"),
-        WordSample(#"Button(action: go) { guard busy else { Text("a") } }"#, "guard"),
+        WordSample(#"Button(action: go) { while true { return Text("a") } }"#, "while"),
+        WordSample(#"Button(action: go) { guard false else { return Text("a") } }"#, "guard"),
+        // Not a form the compiler accepts (no Swift puts `let` after `label:`); the word is on the list, so it stays.
         WordSample(#"Button(action: go, label: let)"#, "let"),
+        // Not a form the compiler accepts (no Swift puts `var` after `label:`); the word is on the list, so it stays.
         WordSample(#"Button(action: go, label: var)"#, "var"),
         WordSample(#"Button(action: go) { return Text("a") }"#, "return"),
         WordSample(#"Button(action: go) { try Text("a") }"#, "try"),
+        // Not a form the compiler accepts (a label closure is not async); no form puts `await` first in a label.
         WordSample(#"Button(action: go) { await Text("a") }"#, "await"),
         WordSample(#"Button(action: go) { do { Text("a") } }"#, "do"),
-        WordSample(#"Button(action: go) { repeat { Text("a") } while busy }"#, "repeat"),
+        WordSample(#"Button(action: go) { repeat { return Text("a") } while true }"#, "repeat"),
+        // Not a form the compiler accepts (a label that returns a view needs a statement after `defer`); it stays.
         WordSample(#"Button(action: go) { defer { go() } }"#, "defer"),
+        // Not a form the compiler accepts (`in` needs a signature before it, which is a view to the reader); it stays.
         WordSample("Button(action: go) {\n    in Text(\"a\")\n}", "in"),
-        WordSample(#"Button(action: go) { nil }"#, "nil"),
+        WordSample(#"Button(action: go) { nil as Text? }"#, "nil"),
         WordSample(#"Button(action: go) { true ? Text("a") : Text("b") }"#, "true"),
         WordSample(#"Button(action: go) { false ? Text("a") : Text("b") }"#, "false"),
     ]
@@ -274,13 +283,14 @@ struct ControlLabelsTests {
     }
 
     /// A label of one view and one statement that is no view, one for each word that starts no view. A `case` stands at
-    /// the top level of a label only on the line after an `if`; no Swift puts `default` there, so its sample is written
-    /// for the reader alone.
+    /// the top level of a label only on the line after an `if`.
     static let statementsThatAreNoView: [WordSample] = [
         WordSample(#"Button(action: go) { let a = 1; Text("a") }"#, "let"),
         WordSample(#"Button(action: go) { var a = 1; Text("a") }"#, "var"),
         WordSample("Button(action: go) {\n    if busy { ProgressView() }\n    else { Text(\"a\") }\n}", "else"),
         WordSample("Button(action: go) {\n    if\n    case .on = state { Text(\"a\") }\n}", "case"),
+        // Not a form the compiler accepts (no Swift puts `default` at the top level of a label); the word is on the
+        // list, so it stays.
         WordSample("Button(action: go) {\n    Text(\"a\")\n    default\n}", "default"),
         WordSample("Button(action: go) {\n#if os(iOS)\n    Text(\"a\")\n#endif\n}", "#if"),
         WordSample("Button(action: go) {\n#if os(iOS)\n#elseif os(macOS)\n    Text(\"a\")\n#endif\n}", "#elseif"),
