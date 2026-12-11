@@ -84,12 +84,12 @@ enum CSVReader {
             guard row.count <= limits.maximumColumns else { throw LimitReached(.cells) }
         }
 
-        /// What a scalar of a cell becomes, in this order: VT, FF and NEL are line breaks, as the domain's text rule has
-        /// them (`TextRules`, R6); every other control character but a tab, LF and CR is dropped, yet it counted as
+        /// What a scalar of a cell becomes, in this order: VT, FF, NEL and the line and paragraph separators are line
+        /// breaks, as the domain's text rule has them (`TextRules`, R6); every other control character but a tab, LF and CR is dropped, yet it counted as
         /// content when it was read, so a quote after it opens no quoted cell.
         private static func cleaned(_ scalar: Unicode.Scalar) -> [Unicode.Scalar] {
             switch scalar {
-            case "\u{0B}", "\u{0C}", "\u{85}": ["\n"]
+            case "\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{2029}": ["\n"]
             case "\t", "\n", "\r": [scalar]
             default: scalar.properties.generalCategory == .control ? [] : [scalar]
             }
@@ -103,13 +103,21 @@ enum CSVReader {
             return lines.allSatisfy(\.isEmpty) ? "" : lines.joined(separator: "\n")
         }
 
-        /// A scalar that is not white space, a control, a format character, a default ignorable one (the Hangul fillers
-        /// among them) or the braille blank.
+        /// The one rule of visibility, for every line of every cell: a scalar draws on its own when it is a letter, a
+        /// number, a punctuation mark or a symbol (categories L, N, P, S), and is none of white space, a default
+        /// ignorable code point (the Hangul fillers among them), the braille blank or the object replacement character.
+        /// A mark (M), a format, control, separator, private-use or unassigned scalar draws nothing alone, so a line
+        /// made only of them shows nothing.
         private static func isVisible(_ scalar: Unicode.Scalar) -> Bool {
-            if scalar.properties.isWhitespace || scalar.properties.isDefaultIgnorableCodePoint || scalar == "\u{2800}" { return false }
+            if scalar.properties.isWhitespace || scalar.properties.isDefaultIgnorableCodePoint { return false }
+            if scalar == "\u{2800}" || scalar == "\u{FFFC}" { return false }
             switch scalar.properties.generalCategory {
-            case .control, .format, .spaceSeparator, .lineSeparator, .paragraphSeparator: return false
-            default: return true
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+                 .decimalNumber, .letterNumber, .otherNumber,
+                 .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation, .initialPunctuation,
+                 .finalPunctuation, .otherPunctuation,
+                 .mathSymbol, .currencySymbol, .modifierSymbol, .otherSymbol: return true
+            default: return false
             }
         }
 
