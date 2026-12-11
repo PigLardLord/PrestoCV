@@ -94,6 +94,21 @@ struct LedgerTests {
         #expect(problems.contains { $0.contains(sample.message) }, "\(sample.what): \(problems)")
     }
 
+    @Test("A name the folder does not declare is a problem of tableNames, a file with no line one of components")
+    func eachProblemOfTheComponentTableHasItsRule() throws {
+        let name = try #require(PlantedLedger.samples.first { $0.what.hasSuffix("that names GhostRow") })
+        let file = try #require(PlantedLedger.samples.first { $0.what.hasPrefix("a folder file with a Button") })
+        for (sample, rule, other) in [(name, Ledger.Rule.tableNames, Ledger.Rule.components),
+                                      (file, .components, .tableNames)] {
+            let problems = PlantedLedger.ledger(document: sample.document, planted: sample.files, unread: sample.unread)
+                .problems()
+            let mine = problems.filter { $0.rule == rule }.map(\.message)
+
+            #expect(mine.count == 1 && mine.first?.hasPrefix(sample.message) == true, "\(sample.what): \(mine)")
+            #expect(problems.filter { $0.rule == other }.map(\.message) == [], "\(sample.what)")
+        }
+    }
+
     @Test("A new piece with a height of its own that no Mac test names fails, through the reading of the repository")
     func anUnmeasuredPieceFails() throws {
         let row = "struct PlantedRow: View {\n"
