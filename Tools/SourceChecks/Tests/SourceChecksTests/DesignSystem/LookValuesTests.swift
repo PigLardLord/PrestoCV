@@ -1482,6 +1482,44 @@ struct PlantedLook: Sendable, CustomStringConvertible {
             #"switch model.alert { case .some: Button("a") { } }"#,
             fails: true
         ),
+        // `alert` is a place only before `(`: the word `switch` of the condition is held by a place with a lone closure
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"switch model.toolbar { case .some: Button("a") { } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            if route == .sheet {
+                Text("a")
+            } else if route == .alert {
+                Button("a") { }
+            }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            if route == .sheet
+                || route == .confirmationDialog {
+                Button("a") { }
+            }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            if route == .sheet {
+                Text("a")
+            } else if route == .toolbar {
+                Button("a") { }
+            }
+            """#,
+            fails: true
+        ),
         PlantedLook(
             .family(.systemControl), .screen,
             #"private func contextMenu<V: View>(@ViewBuilder _ c: () -> V) -> some View { c() }"#,

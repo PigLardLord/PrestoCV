@@ -331,7 +331,8 @@ enum ControlLabels {
     ]
     /// The types among the places: a word after a dot is not read as one of them
     private static let typePlaces: Set<String> = ["Menu", "CommandMenu", "CommandGroup"]
-    /// The places whose argument `actions:` is a place too
+    /// The places that always take an argument list: each is a place only when `(` follows its name (after spaces),
+    /// and its argument `actions:` is a place too
     private static let actionsArgument: Set<String> = ["alert", "confirmationDialog"]
     /// The presentations, which open a page again
     private static let pageWords = ["sheet", "popover", "fullScreenCover", "inspector", "navigationDestination"]
@@ -344,7 +345,11 @@ enum ControlLabels {
             + placeWords.joined(separator: "|") + #")\b"#
     )
     private static let notACall = try! NSRegularExpression(pattern: #"\b(let|var|func|in|case)\s+\z"#)
-    private static let condition = try! NSRegularExpression(pattern: #"\A\s*(switch|if|guard|while|for)\b"#)
+    /// A statement of a condition: `if`, `else if` (also after the brace that closes the block before it), `switch`,
+    /// `guard`, `while` or `for`
+    private static let condition = try! NSRegularExpression(
+        pattern: #"\A\s*(?:\}\s*)?(switch|if|else\s+if|guard|while|for)\b"#
+    )
     private static let actionsClosure = try! NSRegularExpression(pattern: #"\bactions\s*:\s*\{"#)
     private static let contentClosure = try! NSRegularExpression(pattern: #"\bcontent\s*:\s*\{"#)
 
@@ -355,6 +360,11 @@ enum ControlLabels {
             let name = text.group(found, 1)
             let start = found.range.location
             if typePlaces.contains(name), start > 0, text.units[start - 1] == 46 { continue }
+            if actionsArgument.contains(name) {
+                var after = NSMaxRange(found.range)
+                while after < text.units.count, text.units[after] == 32 || text.units[after] == 9 { after += 1 }
+                if after >= text.units.count || text.units[after] != 40 { continue }
+            }
             let before = statementBefore(text, start)
             let whole = NSRange(location: 0, length: before.utf16.count)
             if notACall.firstMatch(in: before, range: whole) != nil

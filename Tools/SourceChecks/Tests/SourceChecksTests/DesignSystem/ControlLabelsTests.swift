@@ -298,16 +298,19 @@ struct ControlLabelsTests {
 
     /// A control on line 2, in the block of a place word that opens no place, one for each word that keeps a place word
     /// from opening one: a declaration (`let`, `var`, `func`), the parameters of a closure (`in`), a case of a switch,
-    /// or a statement that starts with `if`, `guard`, `while` or `for`. The control stands in a page.
+    /// or a statement that starts with `if`, `else if`, `guard`, `while` or `for`. The control stands in a page. Each
+    /// place word here is one that takes a lone closure, or `alert` with its argument list, so that only the word of
+    /// the sample keeps it from opening a place.
     static let wordsBeforeAPlace: [WordSample] = [
-        WordSample("if a { } else if let alert {\n    Button(\"a\") { }\n}", "let"),
-        WordSample("if a { } else if var alert {\n    Button(\"a\") { }\n}", "var"),
+        WordSample("if a,\n    let toolbar { Button(\"a\") { } }", "let"),
+        WordSample("if a,\n    var toolbar { Button(\"a\") { } }", "var"),
         WordSample("func toolbar() {\n    Button(\"a\") { }\n}", "func"),
         WordSample("ForEach(rows) { row in toolbar {\n    Button(\"a\") { }\n} }", "in"),
         WordSample("switch mode { case alert(actions: {\n    Button(\"a\") { }\n}): break\ndefault: break\n}", "case"),
-        WordSample("if model.alert {\n    Button(\"a\") { }\n}", "if"),
+        WordSample("if model.toolbar {\n    Button(\"a\") { }\n}", "if"),
+        WordSample("if a { } else if model.toolbar {\n    Button(\"a\") { }\n}", "else if"),
         WordSample("guard model.alert(actions: {\n    Button(\"a\") { }\n}) else { return }", "guard"),
-        WordSample("while model.alert {\n    Button(\"a\") { }\n}", "while"),
+        WordSample("while model.toolbar {\n    Button(\"a\") { }\n}", "while"),
         WordSample("for row in model.toolbar {\n    Button(\"a\") { }\n}", "for"),
     ]
 

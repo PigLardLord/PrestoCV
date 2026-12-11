@@ -472,6 +472,9 @@ Fixed words come in as a key or a string resource, and the component builds the 
 - A member that a screen reaches through a key path: the check does not count it as a use.
 - The destination of a `NavigationLink` that is written in a bar, a menu, a swipe action or a dialog: it is a page,
   and the check reads it as a part of that place.
+- A control inside an `if` whose condition runs over two lines and ends with a place that takes a lone closure
+  (`|| route == .toolbar {`, and so `contextMenu` and `swipeActions`). The check reads the statement on the line of
+  the place word only, so it takes the block of the `if` for that place and lets the control pass.
 - `labelsHidden()` on a component.
 - A tint on a component.
 - A fixed height on a row component.
