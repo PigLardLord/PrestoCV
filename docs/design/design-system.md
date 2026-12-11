@@ -3,9 +3,9 @@
 This document is the catalogue of the app's look. It lists every role, every token and every shared component of
 `PrestoCVNext/DesignSystem`, each with a file of the app that uses it. A test (`LedgerTests`) holds these parts of
 its tables to the code: every name of the folder has one row, in order; the first user of a row uses its name; a
-colour row gives the values of its colour set, and a token row the value in the code. A part that is wrong fails
-`Tools/check-linux.sh`. Review holds the other cells, such as what a piece is for. There is no gallery screen: this
-document is the catalogue. The decision behind it is
+colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol
+of its case. A part that is wrong fails `Tools/check-linux.sh`. Review holds the other cells, such as what a piece is
+for. There is no gallery screen: this document is the catalogue. The decision behind it is
 [ADR 0044](../architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md).
 
 How the tables of roles, of tokens, of motion and surfaces, of components and of the ledger are written, because a
@@ -15,8 +15,8 @@ test reads them:
 - The rows of a table are sorted by name: the names of the first cells, compared in lower case, character by
   character, are in order. A pull request adds a line and seldom edits one.
 - A name is written in full: `Spacing.small`, `ButtonEmphasis.preferred`. A type has a row of its own, and so has
-  each of its cases and tokens. The tables of type roles and of colour roles name the role alone, because each of
-  those tables is about one type.
+  each of its cases and tokens. The tables of type roles, of colour roles and of symbols name the role alone,
+  because each of those tables is about one type.
 - A function is written with its argument labels: `motion(_:value:)`. A function with several forms has one row.
 - The last cell of a row is the first user: the path of one file of the app that uses the name. The test checks that
   the file uses it.
@@ -28,8 +28,6 @@ A screen says what a thing is. The folder `PrestoCVNext/DesignSystem` says how i
 system's own styles, roles and components. It may not write a font, a hue, a symbol name, a look number, an animation,
 a surface or a control style, and it does not read the text size or switch a layout by it.
 `Tools/check-linux.sh` fails a pull request that does.
-
-One part of this rule has no check yet: the names of symbols. A reviewer holds it.
 
 In this document a **screen** is a Swift file of the app outside the folder: today a file under
 `PrestoCVNext/Features`, `PrestoCVNext/App` or `PrestoCVNext/Platform`.
@@ -47,16 +45,18 @@ From the bottom:
    a grouped form, the bars, the menus and the alerts. A screen may write them.
 2. **Roles.** A role is a name for what a value marks: `.font(.lead)` is the first line of a block,
    `.foregroundStyle(.statusProblem)` is the mark of something that went wrong, `Spacing.medium` is the gap between
-   blocks, `.motion(.quick, value:)` is a small change in place. Each kind of value has one home file in the folder.
+   blocks, `Image(symbol: .delete)` is what removes, `.motion(.quick, value:)` is a small change in place. Each kind
+   of value has one home file in the folder.
 3. **Components.** A component owns one repeated pattern and its accessibility: `ActionButton`, `InlineNotice`,
-   `LabeledField`, `PageRow`. A component takes roles and words, never a colour, a font or a number.
-4. **Screens.** A screen puts the system's views and the components together, and gives them words and an action. The
-   words and the accessibility identifier stay with the screen.
+   `LabeledField`, `PageRow`, `StatusLine`. A component takes roles and words, never a colour, a font or a number.
+4. **Screens.** A screen puts the system's views and the components together, and gives them words, a symbol role and
+   an action. The words and the accessibility identifier stay with the screen.
 
 | Kind of value | Home |
 |---|---|
 | fonts | `PrestoCVNext/DesignSystem/Typography.swift` |
 | colours | `PrestoCVNext/DesignSystem/Colours.swift`, `PrestoCVNext/DesignSystem/FilledControl.swift` |
+| names of symbols | `PrestoCVNext/DesignSystem/Symbols.swift` |
 | numbers | `PrestoCVNext/DesignSystem/Tokens.swift` |
 | animations | `PrestoCVNext/DesignSystem/Motion.swift` |
 | glass and shadows | `PrestoCVNext/DesignSystem/Surfaces.swift` |
@@ -74,11 +74,12 @@ struct ExampleNotice: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            Text("example.title")
+            Label("example.title", symbol: .document)
                 .font(.lead)
             Text("example.message")
                 .font(.detail)
                 .foregroundStyle(.secondary)
+            StatusLine("example.incomplete", tone: .caution)
             ActionButton("example.open", emphasis: .preferred, action: open)
         }
         .padding(Spacing.medium)
@@ -86,8 +87,9 @@ struct ExampleNotice: View {
 }
 ```
 
-The screen wrote the system's views (`VStack`, `Text`), one of the system's styles (`.secondary`), type roles, tokens,
-a component, and keys of the string catalog. It wrote no text style, no number and no hue.
+The screen wrote the system's views (`VStack`, `Label`, `Text`), one of the system's styles (`.secondary`), type
+roles, a symbol role, tokens, components, and keys of the string catalog. It wrote no text style, no symbol name, no
+number and no hue.
 
 | Instead of … | a screen writes … |
 |---|---|
@@ -97,6 +99,11 @@ a component, and keys of the string catalog. It wrote no text style, no number a
 | `.animation(.easeInOut(duration: 0.2), value: x)` | `.motion(.quick, value: x)` |
 | `.shadow(…)` under a page | `.pageShadow()` |
 | `.buttonStyle(.glassProminent)` on the main button of a bar | `.prominentBarButton()` |
+| `Image(systemName: "trash")` | `Image(symbol: .delete)` |
+| `Label("key", systemImage: "plus")` | `Label("key", symbol: .add)` |
+| a large symbol sized with `.font(.system(size:))` | `Glyph` |
+| a `Label` with a coloured mark and small words | `StatusLine` with a `Tone` |
+| `.padding(Spacing.large)` and `.readableWidth()` on the column of a screen | `.screenColumn(.standalone)` |
 
 To find the right name, read the tables below: each row says what the role or the component is for. If nothing fits,
 see "How to add a role or a component".
@@ -136,7 +143,7 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | `destructiveFill` | the system's red | — | — | — | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `filledControl` | `FilledControlFill` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Platform/EditRowsButton.swift` |
 | `pasteButton` | `PasteButtonFill` | `#6C6C74` | `#3A3A3C` | — | — | `PrestoCVNext/DesignSystem/Surfaces.swift` |
-| `statusCaution` | the system's orange | — | — | — | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `statusCaution` | the system's orange | — | — | — | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `statusProblem` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/FieldNote.swift` |
 
 A hex cell is the value the app shows in that appearance. A colour set with one value shows it in every appearance, so
@@ -173,6 +180,47 @@ removes its bullet.
 - `OnAccentColor`: no code of the app reads it. #704 gives it a role or deletes it.
 - `SwipeActionColor`: no code of the app reads it. #704 gives it a role or deletes it.
 
+## Symbols
+
+Home: `PrestoCVNext/DesignSystem/Symbols.swift`. A row names a case of `Symbol`: what a symbol says in the app. The
+name of the system's symbol is written once, in that file. A screen writes `Image(symbol: .add)`,
+`Label("key", symbol: .delete)` or `Button("key", symbol: .moveUp) { … }`, or hands the role to a component.
+
+| Role | System symbol | First user |
+|---|---|---|
+| `add` | `plus` | `PrestoCVNext/Features/Editor/RowsSection.swift` |
+| `advice` | `exclamationmark.circle` | `PrestoCVNext/Features/Export/MissingFieldsView.swift` |
+| `alert` | `exclamationmark.triangle` | `PrestoCVNext/Features/Editor/EditorView.swift` |
+| `close` | `xmark` | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `confirm` | `checkmark` | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `copied` | `checkmark` | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
+| `copy` | `doc.on.doc` | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
+| `delete` | `trash` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `document` | `doc.text` | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
+| `done` | `checkmark.circle.fill` | `PrestoCVNext/Features/Settings/TipJarView.swift` |
+| `duplicate` | `plus.square.on.square` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `example` | `doc.text.image` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `expand` | `arrow.up.left.and.arrow.down.right` | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `export` | `square.and.arrow.up` | `PrestoCVNext/Features/Editor/EditorView.swift` |
+| `file` | `doc` | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `missingDocument` | `doc.questionmark` | `PrestoCVNext/Features/Editor/EditorView.swift` |
+| `moveDown` | `arrow.down` | `PrestoCVNext/Features/Editor/RowsSection.swift` |
+| `moveUp` | `arrow.up` | `PrestoCVNext/Features/Editor/RowsSection.swift` |
+| `newDocument` | `doc.badge.plus` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `opensOutside` | `arrow.up.right` | `PrestoCVNext/Features/Settings/SettingsView.swift` |
+| `opensPage` | `chevron.right` | `PrestoCVNext/DesignSystem/PageRow.swift` |
+| `preview` | `doc.text.magnifyingglass` | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `rename` | `pencil` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `samplePage` | `doc` | `PrestoCVNext/Features/Export/LookSample.swift` |
+| `scan` | `doc.viewfinder` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `selected` | `checkmark` | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `selectedBadge` | `checkmark.circle.fill` | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `settings` | `gearshape` | `PrestoCVNext/Features/Shell/ShellView.swift` |
+| `share` | `square.and.arrow.up` | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+
+Two roles may show the same symbol today and part later. `export` and `share` are apart: the editor's button opens the
+export sheet, the sheet's button hands the file to the system.
+
 ## Tokens
 
 Home: `PrestoCVNext/DesignSystem/Tokens.swift`. A token is a number with a name. A screen writes no number of its own
@@ -185,9 +233,9 @@ other than 0 and 1: it names a token. The row of an enum says what its tokens me
 | `CornerRadius.box` | 12 | A box that holds content and is not a control, such as the preview of the PDF. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `CornerRadius.control` | 12 | A control, such as a large button. | `PrestoCVNext/DesignSystem/Tokens.swift` |
 | `CornerRadius.page` | 4 | A small page, such as a design's sample in the look picker. | `PrestoCVNext/Features/Export/LookSample.swift` |
-| `IconSize` | — | The size of the symbol that opens a screen, at the default text size. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
-| `IconSize.hero` | 64 | The welcome of the first run. | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
-| `IconSize.state` | 48 | A state screen: empty, failed. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `IconSize` | — | The size of the symbol that opens a screen, at the default text size. | `PrestoCVNext/DesignSystem/Glyph.swift` |
+| `IconSize.hero` | 64 | The welcome of the first run. | `PrestoCVNext/DesignSystem/Glyph.swift` |
+| `IconSize.state` | 48 | A state screen: empty, failed. | `PrestoCVNext/DesignSystem/Glyph.swift` |
 | `ImportBoxHeight` | — | The height of the box that holds the text of a CV to import, at the default text size. It grows with the text size. | `PrestoCVNext/Features/Import/ImportView.swift` |
 | `ImportBoxHeight.compact` | 220 | A narrow screen, such as an iPhone held upright. | `PrestoCVNext/Features/Import/ImportView.swift` |
 | `ImportBoxHeight.compactHeight` | 140 | A short screen, such as an iPhone on its side. | `PrestoCVNext/Features/Import/ImportView.swift` |
@@ -259,6 +307,10 @@ screen that uses it.
 | `FieldNote` | A note under a field about the text in it: a warning symbol and what to do. | The field carries the note's words for VoiceOver, so they are read once. A symbol and words carry the meaning, never the colour alone. The note takes the height its lines need. | `PrestoCVNext/Features/Editor/DateFields.swift` |
 | `focusingOnTap(_:as:)` | Moves the focus to a labeled field on a tap anywhere in it that its text input does not take itself. | The whole field, with its label, is the tap area. The tap area is hidden from VoiceOver. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
 | `footerTextStyle()` | The look of a note under a list or a group of controls: small and secondary. | It follows the text size. It is not for the label of a button: a hierarchical style takes the button's tint there. | `PrestoCVNext/Features/Editor/SaveStatusLine.swift` |
+| `Glyph` | A large symbol that opens a screen or stands where content will be. | It grows with the person's text size, and VoiceOver skips it: the words beside it say what it shows. | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
+| `Glyph.Size` | How large a glyph is at the default text size. | — | `PrestoCVNext/DesignSystem/Glyph.swift` |
+| `Glyph.Size.hero` | The welcome of the first run (`IconSize.hero`). | — | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
+| `Glyph.Size.state` | A state screen: empty, failed, not ready yet (`IconSize.state`). | — | `PrestoCVNext/DesignSystem/EmptyStateView.swift` |
 | `InlineNotice` | A message that stands among the content it is about, with the actions it offers. | The message and each button stay elements of their own for VoiceOver, inside one container. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `KeyboardDoneBar` | The bar with the button that puts the keyboard away. | The button is at least a tap target tall. | `PrestoCVNext/Features/Import/ImportView.swift` |
 | `LabeledField` | A field for a line of text under its label, with the note about its text under it. | VoiceOver reads the label as the field's name, and the note with the field. The field is at least a tap target tall. At the accessibility text sizes the line wraps, so the whole text can be read. | `PrestoCVNext/Features/Editor/DateFields.swift` |
@@ -271,7 +323,17 @@ screen that uses it.
 | `ReadableMargins` | The leading and trailing margins that keep the rows of a scrolling form at the readable width. | — | `PrestoCVNext/DesignSystem/ReadableWidthModifier.swift` |
 | `readableScrollContent()` | Keeps the rows of a scrolling list or form at the readable width, centred, while its background fills the space. | Where the space is narrower, the rows keep the system's margins. | `PrestoCVNext/Features/Editor/EditorView.swift` |
 | `readableWidth()` | Limits a view to the readable width and centres it in the space it is given. | — | `PrestoCVNext/Features/Editor/EditorNotices.swift` |
+| `screenColumn(_:)` | Insets the column of a screen from the edges and keeps it at the readable width, centred. | — | `PrestoCVNext/DesignSystem/EmptyStateView.swift` |
+| `ScreenInset` | How far the column of a screen stands from the edges. | — | `PrestoCVNext/DesignSystem/ReadableWidthModifier.swift` |
+| `ScreenInset.content` | The content of a page or a sheet that scrolls, and a bar under it (`Spacing.medium`). | — | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `ScreenInset.standalone` | A screen that stands alone: an empty or failed state, the welcome, the ways to start (`Spacing.large`). | — | `PrestoCVNext/DesignSystem/EmptyStateView.swift` |
 | `ScreenTitle` | The headline of a screen. | VoiceOver announces it as a heading. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `StatusLine` | One line that says where a thing stands: a mark in the colour of its tone, then the words in small print. | VoiceOver reads it as one element, and its words say what its colour says. It is not for the label of a button. | `PrestoCVNext/Features/Export/ShareFailedLine.swift` |
+| `Symbol` | What a symbol says in the app. Its cases are the rows of the part "Symbols". | A symbol alone says nothing to VoiceOver: the control that shows it carries the words. | `PrestoCVNext/Features/Export/MissingFieldsView.swift` |
+| `Tone` | What a status line says about the thing it stands by. A tone gives the mark its symbol and its colour. | The words say the same as the mark, so the colour is never the only sign. | `PrestoCVNext/DesignSystem/StatusLine.swift` |
+| `Tone.caution` | It works, and a part is missing. | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `Tone.done` | A piece of work went through. | — | `PrestoCVNext/Features/Export/ShareOutcomeLine.swift` |
+| `Tone.problem` | Something went wrong and the person can act on it. | — | `PrestoCVNext/Features/Export/ShareFailedLine.swift` |
 | `WholeWordsText` | A text, such as a title, a label or the code of an error, that breaks between its words and never inside one. | At the accessibility text sizes it takes the largest size at which each of its words fits on a line. It is never smaller than the largest of the regular sizes. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `WordFit` | The sizes and the words that `WholeWordsText` tries. | — | `PrestoCVNext/DesignSystem/WholeWordsText.swift` |
 
@@ -284,12 +346,12 @@ That is the rule. The check that holds it for every control lands with the work 
 reviewer holds it, with the list at the end of this chapter.
 
 A button with a bezel is `ActionButton`. A row, and anything else that takes a tap, is a component of
-`PrestoCVNext/DesignSystem` when the folder has one for it. A screen gives the words and the action; it does not build
-the piece again. `Tools/check-linux.sh` fails a screen that chooses a control style (a picker, button, label or list
-style), a screen that reads the text size, switches a layout by it or scales a measure by it, and a style, a shape
-or a layout type that is
-declared in a screen. No check reads a tap target or the label of a control yet: a reviewer holds that part of the
-rule, with the list at the end of this chapter.
+`PrestoCVNext/DesignSystem` when the folder has one for it. A screen gives the words, the symbol role and the action;
+it does not build the piece again. `Tools/check-linux.sh` fails a screen that chooses a control style (a picker,
+button, label or list style), a screen that reads the text size, switches a layout by it or scales a measure by it,
+and a style, a shape or a
+layout type that is declared in a screen. No check reads a tap target or the label of a control yet: a reviewer
+holds that part of the rule, with the list at the end of this chapter.
 
 The table has a line for each need that the folder answers today, and for each planned piece. A row or a button that
 has no line is still built in its screen today.
@@ -300,12 +362,13 @@ has no line is still built in its screen today.
 | a list row with a tile in front and something at its far side | | planned: `ListRow` (#694), with its form with a leading piece: a tile, or a thumbnail of a page. #702 uses that form for the rows of the licences. Until then such a row stays as it is |
 | a button with a bezel | `ActionButton` with its emphasis; `PrimaryButton` for the main action of a screen, as wide as its column | |
 | the main action of a bar | a `Button` with words, and `prominentBarButton()` | |
-| a button in a bar, a menu, an alert, a question or a swipe action | a `Button` with words, or with words and a symbol: the system draws it | |
+| a button in a bar, a menu, an alert, a question or a swipe action | a `Button` with words, or with words and a symbol role: the system draws it | |
 | a quiet or a small button of the approved designs | | planned: `QuietCapsuleButton` (#694), `ProminentCapsuleButton` (#706), `MiniButton` (#720), `BottomButton` (#699), `CopyPill` (#700), `PriceCapsule` (#701) |
 | the bar of a sheet | | planned: `closeMark`, a close button drawn as an X at the leading side of the bar (#695, for the sheet of a new CV; #699 and #701 use it). #695 adds it in the folder and writes no bar in its screen. Until then a sheet writes its own bar, and a sheet that closes shows words |
 | a field with its label, a field of several lines | `LabeledField`, `ParagraphField` | |
 | Done above the keyboard | `KeyboardDoneBar` | |
 | a notice with its actions | `InlineNotice` with `NoticeAction` | |
+| a line that says how something went | `StatusLine` | |
 | a screen that is empty, failed or loading | `EmptyStateView`, `ErrorStateView`, `LoadingView` | |
 | the title and the footer of a section | the system's `Section` with words; `footerTextStyle()` for a footer outside a form | planned: `SectionHeader` (#694) |
 | a card, a chip | | planned: `card()` (#702), `Chip` (#697) |
@@ -385,7 +448,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `FirstRunHeader` | component | #695 | planned | — | The welcome of the first run, with its motion (a case of `Motion`). |
 | `FlowLayout` | layout | #697 | planned | — | Nothing today. |
 | `HapticCue` | role | #694 | planned | — | The one haptic of today, written in a screen with the system's own success value (`PrestoCVNext/Features/Settings/TipJarView.swift`). Needed also by #696, #697, #698, #699, #701. |
-| `information` | a tone of a status line (a case of an enum) | #702 | planned | — | Nothing today. |
+| `information` | a case of `Tone` | #702 | planned | — | Nothing today. |
 | `InspectorPanel` | component | #703 | planned | — | Nothing today. |
 | `JourneySteps` | component | #706 | planned | — | Nothing today. |
 | `LargeTile` | component | #718 | planned | — | Nothing today. |
@@ -450,10 +513,11 @@ The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/Desig
 | `LookValuesTests` | no look value outside its home file; a component takes roles and words, never a `Color`, a `Font`, a number or an `Animation`; no type outside the folder is a style, a shape or a layout; every type role follows the text size; the exception files |
 | `FirstUserTests` | every role, token, case, modifier and component of the folder has a user in the app. A test, a document, a preview and a Debug-only line are not users |
 | `AssetSymbolClashTests` | no role takes the name the build generates for a colour set; every colour set has a role that reads it, or a pending entry |
-| `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, and a token row the value in the code; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader. Review holds the other cells |
+| `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol of its case; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader. Review holds the other cells |
+| `SymbolNamesTests` | `Symbols.swift` holds symbol names only, one for each role |
 | `AccentColorTests` | no colour of the app's code is the system's blue |
 | `AccentOnActionsTests` | the accent marks only what acts |
-| `ButtonLabelStyleTests` | no hierarchical style in the label of a button, which a button draws in its tint |
+| `ButtonLabelStyleTests` | no hierarchical style in the label of a button, which a button draws in its tint; no status line and no footer text style there either |
 | `FilledControlColourTests` | white reads on the fill of every filled control |
 | `PasteFillColourTests` | white reads on the fill of the paste button |
 | `StringCatalogTests` | every string literal of a screen is a key of the string catalog |
@@ -462,7 +526,7 @@ A **family** is one kind of look value that `LookValuesTests` refuses. A line th
 
 | Family | A hit is |
 |---|---|
-| `type` | a font, a weight, a design or a text case outside `Typography.swift` |
+| `type` | a font, a weight, a design or a text case outside `Typography.swift` (and the sized symbol of `Glyph.swift`) |
 | `colour` | a hue, a colour built from numbers or from a name, a platform colour, a colour set or a generated colour name outside `Colours.swift` and `FilledControl.swift` |
 | `number` | a number other than 0 and 1 in a screen; in the folder, a number that is not on a `static let` line or in the home file of its kind |
 | `motion` | an animation, a transition or a read of Reduce Motion outside `Motion.swift` |
@@ -470,6 +534,8 @@ A **family** is one kind of look value that `LookValuesTests` refuses. A line th
 | `control` | a control style in a screen: a picker, button, label, list or toggle style. `formStyle(.grouped)` and `navigationSplitViewStyle(.balanced)` say what a screen is, and stay legal with those values |
 | `textSize` | in a screen: a read of the text size, a comparison of a text size, a measure scaled by the text size (`@ScaledMetric`, `UIFontMetrics`), or a layout type that switches by it (`AnyLayout`, `ViewThatFits`) |
 | `clamp` | a limit on lines or on the text size in a screen |
+| `symbol` | the name of a system symbol (`systemName:`, `systemImage:`) outside `Symbols.swift` |
+| `tone` | two cases of `Tone` that show the same symbol |
 | `colourSet` | a colour set that no role reads (`AssetSymbolClashTests` counts it) |
 
 The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSystem`.
@@ -481,9 +547,11 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `WholeWordsTextSizeTests`, `WordFitTests` | a text never breaks inside a word |
 | `ReadableMarginsTests` | the margins that centre a readable column |
 | `FieldNoteInFormTests` | a note under a field keeps the height its lines need |
+| `SymbolTests` | the system has a symbol for every role |
+| `GlyphTests` | a glyph has its size at the default text size and grows with the text |
+| `StatusLineTests` | a status line shows its mark in colour and its words |
 
-Some parts of the rule have no check yet, and review holds them: the names of symbols (`systemName:`, `systemImage:`),
-and a row or a button built in a screen.
+One part of the rule has no check yet, and review holds it: a row or a button built in a screen.
 
 The checks read text, and they have limits. They cannot follow a value through a local constant. They cannot see one
 piece built under two names, a row of plain text built from stacks in a screen, or a second copy of a layout. A
@@ -521,6 +589,8 @@ A failure says what to do. The table gives the start of each message.
 | "Colour sets with no reader yet" names `<set>`, which docs/design/look-pending.json does not list as having no reader | A bullet outlived its entry: the set has a reader now, or is gone. | Remove the bullet. |
 | The rows under "`<heading>`" are not in order: `<b>` must stand before `<a>` | Two rows of a table are out of order. | Sort the rows by name, compared in lower case, character by character. |
 | `.github/CODEOWNERS` has no line that gives `/docs/design/look-exceptions.json` an owner | GitHub would not ask for a review of a change to the permanent exceptions. | Put the line back, with its owner. |
+| `Tone.<a>` and `Tone.<b>` show the same symbol | Two tones differ by colour alone. | Give the tone its own symbol. |
+| `Symbols.swift:<line>`: a string outside `name` | `Symbols.swift` holds something that is not a symbol name. | Move it out of that file. |
 
 ## Exceptions
 
@@ -561,6 +631,8 @@ The rules:
   issue, so a file that is renamed or split passes.
 - A new family may bring pending entries only in the pull request that adds its name to `families`.
 - A colour set that no role reads is a pending entry of the family `colourSet`.
+- Two tones that show the same symbol are a pending entry of the family `tone`, for
+  `PrestoCVNext/DesignSystem/Tone.swift`.
 
 How the comparison with the target branch runs:
 
@@ -579,8 +651,8 @@ To add an exception, see "How to add a role or a component".
 
 1. A role is born with its first user. The pull request that needs it adds the static, the token or the case, uses it
    in a screen and adds its row to this document. `FirstUserTests` and `LedgerTests` fail otherwise.
-2. Look first. If a role with the same meaning exists, use it. Two meanings may share a value (`CornerRadius.control`
-   and `CornerRadius.box` are two tokens over one number). One meaning never has two names.
+2. Look first. If a role with the same meaning exists, use it. Two meanings may share a value (`confirm`, `copied` and
+   `selected` are three roles over one checkmark). One meaning never has two names.
 3. Name a role for what it marks, never for how it looks: `statusCaution`, not a hue word; `lead`, not a size.
 4. A colour of our own is a colour set with a light and a dark value, or with one value on purpose, with
    its reason in the comment of its role, and a role in
@@ -602,9 +674,10 @@ To add an exception, see "How to add a role or a component".
    would write the second copy moves it into the folder. The checks cannot see such a copy: the reviewer's list of the
    chapter names it. A piece that two tickets need is in the ledger from the start, with one owner.
 3. A component takes roles and words, never values (`aComponentTakesRoles` of `LookValuesTests`). A variant is an enum
-   case that lands with its user (`ButtonEmphasis`). A component has one form with a named case, not one initialiser
-   or one modifier for each variant. Fixed words are a key or a string resource, never a `Text` that the caller
-   builds. A component has no default closure parameter (R17): use overloads, as `ActionButton` does.
+   case that lands with its user (`ButtonEmphasis`, `Tone`, `Glyph.Size`, `ScreenInset`). A component has one form
+   with a named case, not one initialiser or one modifier for each variant. Fixed words are a key or a string
+   resource, never a `Text` that the caller builds. A component has no default closure parameter (R17): use
+   overloads, as `ActionButton` does.
 4. Words and identifiers stay with the caller (R13). The string check reads every literal of a screen as a key,
    whatever component takes it. An identifier handed to a component stands under an argument label that
    `nonTextArguments` of `Tools/SourceChecks/Tests/SourceChecksTests/Localization/StringChecks.swift` lists, such as
@@ -663,7 +736,7 @@ changes. The new colour shows on every screen that has a control in the tint.
 |---|---|
 | the corner of buttons | `CornerRadius.control` in `PrestoCVNext/DesignSystem/Tokens.swift`; `ButtonBorderShape.action` follows it |
 | the corner of boxes and of small pages | `CornerRadius.box`, `CornerRadius.page` |
-| the gaps | `Spacing.tight`, `Spacing.small`, `Spacing.medium`, `Spacing.large` |
+| the gaps | `Spacing.tight`, `Spacing.small`, `Spacing.medium`, `Spacing.large`; the two insets of a screen follow through `ScreenInset` |
 | the values of the token table | `docs/design/design-system.md` |
 
 What proves it: the family `number` of `LookValuesTests` (no screen holds a number of its own, so nothing is left
@@ -691,6 +764,20 @@ The root line is not in the app today: it has no user until a typeface is chosen
 and `LicenceNoticesTests`. Text that keeps the system's face is drawn by the system: see "What the system decides". A
 root font is not provably neutral for the system's controls, so this recipe is never merged without a look at every
 screen.
+
+### A new kind of notice
+
+| Edit | Where |
+|---|---|
+| one case, with its symbol and its colour | `PrestoCVNext/DesignSystem/Tone.swift` |
+| the symbol, if no role fits: one case and one name | `PrestoCVNext/DesignSystem/Symbols.swift` |
+| the colour, if no role fits: one role, and a colour set when the colour is ours | `PrestoCVNext/DesignSystem/Colours.swift`, `PrestoCV/Assets.xcassets` |
+| the rows | `docs/design/design-system.md` |
+| the first user: the screen that shows the new notice | one file under `PrestoCVNext/Features` |
+
+What proves it: `aToneNeverDiffersByColourAlone` of `LookValuesTests` (the new tone has its own symbol),
+`FirstUserTests` (the case and its roles have a user), `SymbolTests` on the Mac (the symbol exists) and
+`StatusLineTests`. No other screen changes.
 
 ### Cards in place of rows
 
@@ -736,5 +823,8 @@ A component owns the accessibility of its pattern, so that a screen cannot forge
 | VoiceOver | A component says what VoiceOver reads: `ScreenTitle` is a heading, `LoadingView` is one element, `LabeledField` reads its label and its note with the field. The words stay with the screen. |
 | Contrast | White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
 | Reduce Motion | `motion(_:value:)` shows a change at once when the person asked for less motion. A screen writes no animation of its own (the family `motion`). |
-| Colour is never the only sign | A mark is a symbol with words: `FieldNote`. |
+| Colour is never the only sign | A mark is a symbol with words: `FieldNote`, `StatusLine`. No two tones differ by colour alone (`aToneNeverDiffersByColourAlone`). |
 | The smallest tap target | `TapTarget.minimumHeight`. `ActionButton`, `PageRow`, `LabeledField` and `KeyboardDoneBar` hold it; `ActionButtonTests` measures the buttons with a bezel at every text size. |
+
+A large symbol is a `Glyph`: it grows with the text size and VoiceOver skips it. A status line is one element for
+VoiceOver, and its words say what its colour says.

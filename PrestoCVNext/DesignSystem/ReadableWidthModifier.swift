@@ -13,6 +13,27 @@ extension View {
     func readableScrollContent() -> some View {
         modifier(ReadableScrollContent())
     }
+
+    /// Insets the column of a screen from the edges and keeps it at the readable width, centred.
+    func screenColumn(_ inset: ScreenInset) -> some View {
+        padding(inset.points)
+            .readableWidth()
+    }
+}
+
+/// How far the column of a screen stands from the edges
+enum ScreenInset {
+    /// A screen that stands alone: an empty or failed state, the welcome, the ways to start
+    case standalone
+    /// The content of a page or a sheet that scrolls, and a bar under it
+    case content
+
+    fileprivate var points: CGFloat {
+        switch self {
+        case .standalone: Spacing.large
+        case .content: Spacing.medium
+        }
+    }
 }
 
 private struct ReadableScrollContent: ViewModifier {

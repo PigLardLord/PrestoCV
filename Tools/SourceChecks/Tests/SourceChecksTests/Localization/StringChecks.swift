@@ -61,6 +61,10 @@ struct StringRules: Sendable {
     var viewFolders: [String]?
     /// Labels of arguments that take a key, on any view: `ErrorStateView(title: "failed.title")`.
     var extraArguments: [String] = []
+    /// Files that hold the names of system symbols only, each with its reason: with `everyLiteralInViews` their
+    /// literals are not read. A file listed here is held to symbol names by a check of its own (`SymbolNamesTests`);
+    /// a listed file that is not among the sources, or holds no literal, is stale.
+    var symbolNameFiles: [String: String] = [:]
     /// Read every string literal with words in the view folders, wherever it stands (a ternary, a local, a multiline or raw
     /// literal, a member call), instead of the literals handed straight to a view. A literal then passes only as a key, a
     /// lookup, a `nonKeyLiterals` entry or the argument of one of `nonTextArguments`.
@@ -76,7 +80,6 @@ struct StringRules: Sendable {
         "actionIdentifier:": "an identifier for the UI tests, handed to a notice of the design system (InlineNotice), never shown",
         "systemName:": "the name of an SF Symbol",
         "systemImage:": "the name of an SF Symbol",
-        "symbol:": "the name of an SF Symbol, handed to a view of the design system (EmptyStateView)",
         "named:": "the name of an image or a color in the asset catalog",
         "ColorResource(name:": "the name of a color in the asset catalog, as a SwiftUI Color takes it without a lookup",
         "id:": "the identity of an accessibility custom content key (AccessibilityCustomContentKey), never shown",
@@ -244,6 +247,13 @@ enum StringChecks {
         let handed = Set(viewLiterals(in: try urls.map(SwiftSource.init(url:)), rules: rules).map(\.literal.text))
         for literal in rules.nonKeyLiterals.keys.sorted() where !handed.contains(literal) {
             stale.append("\"\(literal)\" is handed to no view: remove it from nonKeyLiterals")
+        }
+        let sources = try urls.map(SwiftSource.init(url:))
+        for path in rules.symbolNameFiles.keys.sorted() {
+            let file = sources.first { $0.path == path }
+            if file.map({ StringLiteralLexer.literals(in: $0.code).isEmpty }) ?? true {
+                stale.append("`\(path)` is listed in symbolNameFiles and holds no symbol name: remove it.")
+            }
         }
         stale += staleValueTypes(catalog: catalog, sources: try urls.map(SwiftSource.init(url:)), rules: rules)
         return stale
@@ -486,7 +496,7 @@ enum StringChecks {
     private static func viewLiterals(in sources: [SwiftSource], rules: StringRules) -> [(literal: SwiftLiteral, path: String)] {
         let read = sources.filter { file in rules.viewFolders.map { folders in folders.contains { file.path.hasPrefix($0 + "/") } } ?? true }
         if rules.everyLiteralInViews {
-            return read.flatMap { file in
+            return read.filter { rules.symbolNameFiles[$0.path] == nil }.flatMap { file in
                 StringLiteralLexer.literals(in: file.code)
                     .filter { $0.lookup == nil && !rules.nonTextArguments.keys.contains(where: $0.before.hasSuffix) }
                     .map { (literal: $0, path: file.path) }

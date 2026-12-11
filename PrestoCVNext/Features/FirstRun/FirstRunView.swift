@@ -10,15 +10,12 @@ struct FirstRunView: View {
     let choose: (StartChoice) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    /// The symbol grows with the text size, as the title under it does
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = IconSize.hero
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
                 content
-                    .padding(Spacing.large)
-                    .readableWidth()
+                    .screenColumn(.standalone)
                     // Centred in the screen while it fits, scrolled from the top when it does not
                     .frame(minHeight: proxy.size.height)
             }
@@ -33,10 +30,8 @@ struct FirstRunView: View {
         let isDense = StartChoicesView.isDense(dynamicTypeSize, verticalSizeClass)
         return VStack(spacing: isDense ? Spacing.medium : Spacing.large) {
             if !isDense {
-                Image(systemName: "doc.text")
-                    .font(.system(size: heroSize))
+                Glyph(.document, size: .hero)
                     .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
                 welcome
             }
             StartChoicesView(firstRun: firstRun, choose: choose)

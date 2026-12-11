@@ -95,7 +95,7 @@ struct ImportView: View {
                 focused = false
                 choosingPDF = true
             } label: {
-                Label("import.pdf.button", systemImage: "doc")
+                Label("import.pdf.button", symbol: .file)
             }
             .accessibilityHint(Text("import.pdf.button.hint"))
             .accessibilityIdentifier("import.pdf.button")
@@ -104,7 +104,7 @@ struct ImportView: View {
                     focused = false
                     importer.scan()
                 } label: {
-                    Label("import.scan.button", systemImage: "doc.viewfinder")
+                    Label("import.scan.button", symbol: .scan)
                 }
                 .accessibilityHint(Text("import.scan.button.hint"))
                 .accessibilityIdentifier("import.scan.button")

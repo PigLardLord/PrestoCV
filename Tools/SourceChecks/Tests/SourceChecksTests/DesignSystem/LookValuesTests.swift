@@ -22,17 +22,19 @@ struct LookValuesTests {
     // MARK: - The exception files against the hits
 
     /// The failures of the comparison of the hits with the entries: a hit with no entry, a count that differs, an entry
-    /// that covers nothing. A colour set with no entry is reported by `AssetSymbolClashTests`.
+    /// that covers nothing. A colour set with no entry is reported by `AssetSymbolClashTests`. The family `tone` counts
+    /// cases, not lines: `toneComparison` reads its entries.
     static func comparison(hits: [LookPair: [Int]], sources: LookSources, permanent: [LookExceptionsFile.Entry],
                            pending: [LookPendingFile.Entry]) -> [String] {
+        let tone = LookFamily.tone.rawValue
         var listed: [LookPair: Int] = [:]
         var where_: [LookPair: [String]] = [:]
-        for entry in permanent {
+        for entry in permanent where entry.family != tone {
             let pair = LookPair(file: entry.file, family: entry.family)
             listed[pair, default: 0] += entry.hits
             where_[pair, default: []].append(LookExceptionsFile.path)
         }
-        for entry in pending {
+        for entry in pending where entry.family != tone {
             let pair = LookPair(file: entry.file, family: entry.family)
             listed[pair, default: 0] += entry.hits
             where_[pair, default: []].append(LookPendingFile.path)
@@ -58,6 +60,40 @@ struct LookValuesTests {
         for pair in listed.keys.sorted() where hits[pair] == nil {
             let files = Array(Set(where_[pair] ?? [])).sorted().joined(separator: " and ")
             problems.append("`\(pair.file)` has no `\(pair.family)` hit any more: remove its entry from \(files).")
+        }
+        return problems
+    }
+
+    /// The failures of the family `tone`: two tones that show the same symbol, beyond what the exception files count
+    /// for `Tone.swift`; a count above the cases that share a symbol; an entry of the family for another file.
+    static func toneComparison(shared: [LookStructure.SharedSymbol], permanent: [LookExceptionsFile.Entry],
+                               pending: [LookPendingFile.Entry]) -> [String] {
+        let family = LookFamily.tone.rawValue
+        var listed: [String: Int] = [:]
+        var listedIn: [String: Set<String>] = [:]
+        for entry in permanent where entry.family == family {
+            listed[entry.file, default: 0] += entry.hits
+            listedIn[entry.file, default: []].insert(LookExceptionsFile.path)
+        }
+        for entry in pending where entry.family == family {
+            listed[entry.file, default: 0] += entry.hits
+            listedIn[entry.file, default: []].insert(LookPendingFile.path)
+        }
+        var problems: [String] = []
+        let count = listed[LookRules.tone] ?? 0
+        if shared.count > count {
+            problems += shared.map { found in
+                "`Tone.\(found.earlier)` and `Tone.\(found.tone)` show the same symbol, `\(found.symbol)`. "
+                    + "A tone must not differ from another by colour alone: give it its own symbol, or list it in "
+                    + "docs/design/look-pending.json with the issue that will."
+            }
+        } else if shared.count < count && !shared.isEmpty {
+            problems.append("The exception files count \(count) `\(family)` hits in `\(LookRules.tone)`; "
+                            + "the file has \(shared.count). An entry covers exactly the hits it counts.")
+        }
+        for file in listed.keys.sorted() where file != LookRules.tone || shared.isEmpty {
+            let files = (listedIn[file] ?? []).sorted().joined(separator: " and ")
+            problems.append("`\(file)` has no `\(family)` hit any more: remove its entry from \(files).")
         }
         return problems
     }
@@ -169,6 +205,16 @@ struct LookValuesTests {
         })
     }
 
+    @Test("No two tones show the same symbol, but for the cases the pending list counts")
+    func aToneNeverDiffersByColourAlone() throws {
+        let sources = try LookSources.repository()
+        let tone = try #require(sources.file(LookRules.tone), "\(LookRules.tone) is not in the repository")
+        let (exceptions, pending) = try Self.exceptionFiles()
+
+        let shared = LookStructure.sharedSymbols(inTones: tone)
+        Self.record(Self.toneComparison(shared: shared, permanent: exceptions.permanent, pending: pending.pending))
+    }
+
     @Test("No type outside the folder is a style, a shape or a layout")
     func noLookTypeOutsideTheFolder() throws {
         Self.record(try LookSources.repository().screens.flatMap { file in
@@ -258,7 +304,7 @@ struct LookValuesTests {
 
     private static let permanentEntry = #"{ "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044", "reason": "The scheme's own face." }"#
     private static let pendingEntry = #"{ "file": "PrestoCVNext/Features/CVList/CVRowView.swift", "family": "colour", "hits": 1, "issue": 704 }"#
-    private static let familiesLine = #""families": ["type", "colour", "number", "motion", "surface", "control", "textSize", "clamp", "colourSet"]"#
+    private static let familiesLine = #""families": ["type", "colour", "number", "motion", "surface", "control", "textSize", "clamp", "colourSet", "symbol", "tone"]"#
     private static let tracked = ["PrestoCVNext/Features/Export/LookSample.swift", "PrestoCVNext/Features/CVList/CVRowView.swift",
                                   "PrestoCVNext/Features/Editor/EditorNotices.swift",
                                   "docs/architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md"]
@@ -282,7 +328,7 @@ struct LookValuesTests {
         #expect(textSize.count == 1 && textSize[0].contains("is never permanent"), "\(textSize)")
         let noIssue = try Self.wellFormed(pending: Self.pendingEntry.replacingOccurrences(of: #", "issue": 704"#, with: ""))
         #expect(noIssue == ["The pending exception for `PrestoCVNext/Features/CVList/CVRowView.swift` (`colour`) needs the issue that will remove it."])
-        let families = try Self.wellFormed(families: Self.familiesLine.replacingOccurrences(of: #", "colourSet""#, with: ""))
+        let families = try Self.wellFormed(families: Self.familiesLine.replacingOccurrences(of: #", "tone""#, with: ""))
         #expect(families.count == 1 && families[0].contains("lists the families"), "\(families)")
         let untracked = try Self.wellFormed(pending: Self.pendingEntry.replacingOccurrences(of: "CVRowView", with: "GoneView"))
         #expect(untracked == ["`PrestoCVNext/Features/CVList/GoneView.swift` is not in the repository: remove its entry."])
@@ -314,6 +360,66 @@ struct LookValuesTests {
         #expect(Self.growth(here: newFamily, target: targetWithout, ref: "origin/main") == [])
         #expect(Self.growth(here: moved, target: target, ref: "origin/main") == [])
     }
+
+    @Test("Two tones with one symbol pass only as far as the exception files count them; an empty entry fails")
+    func toneComparisonSamples() throws {
+        let shared = LookStructure.SharedSymbol(tone: "caution", earlier: "problem", symbol: "alert")
+        let third = LookStructure.SharedSymbol(tone: "done", earlier: "problem", symbol: "alert")
+        let one = try Self.pendingFile([(LookRules.tone, "tone", 1, 702)]).pending
+        let two = try Self.pendingFile([(LookRules.tone, "tone", 2, 702)]).pending
+        let elsewhere = try Self.pendingFile([(LookRules.tone, "tone", 1, 702), ("A.swift", "tone", 1, 702)]).pending
+        let message = "`Tone.problem` and `Tone.caution` show the same symbol, `alert`. A tone must not differ from "
+            + "another by colour alone: give it its own symbol, or list it in docs/design/look-pending.json with the "
+            + "issue that will."
+        let pendingFile = "docs/design/look-pending.json"
+
+        #expect(Self.toneComparison(shared: [shared], permanent: [], pending: one) == [])
+        #expect(Self.toneComparison(shared: [shared], permanent: [], pending: []) == [message])
+        #expect(Self.toneComparison(shared: [shared, third], permanent: [], pending: one).count == 2)
+        #expect(Self.toneComparison(shared: [shared], permanent: [], pending: two) == [
+            "The exception files count 2 `tone` hits in `PrestoCVNext/DesignSystem/Tone.swift`; the file has 1. "
+                + "An entry covers exactly the hits it counts.",
+        ])
+        #expect(Self.toneComparison(shared: [], permanent: [], pending: one) == [
+            "`PrestoCVNext/DesignSystem/Tone.swift` has no `tone` hit any more: remove its entry from \(pendingFile).",
+        ])
+        #expect(Self.toneComparison(shared: [shared], permanent: [], pending: elsewhere) == [
+            "`A.swift` has no `tone` hit any more: remove its entry from \(pendingFile).",
+        ])
+    }
+
+    @Test("A tone is counted when an earlier tone shows its symbol, for each name of a case line and in each form",
+          arguments: PlantedTone.samples)
+    func plantedTones(sample: PlantedTone) {
+        let file = LookSources.File(path: LookRules.tone, source: sample.source)
+
+        #expect(LookStructure.sharedSymbols(inTones: file).count == sample.hits, "\(sample.lines)")
+    }
+}
+
+/// A `switch` of `Tone.symbol` and the number of its cases that show the symbol of an earlier case.
+struct PlantedTone: Sendable, CustomStringConvertible {
+    let lines: [String]
+    let hits: Int
+
+    var description: String { lines.joined(separator: " / ") }
+
+    /// A `Tone.swift` whose `var symbol` switches on these lines, beside a `var mark` that shows no symbol.
+    var source: String {
+        let cases = lines.map { "        " + $0 }.joined(separator: "\n")
+        return "enum Tone {\n    var symbol: Symbol {\n        switch self {\n" + cases + "\n        }\n    }\n\n"
+            + "    var mark: AnyShapeStyle {\n        switch self {\n        case .problem: AnyShapeStyle(.secondary)\n"
+            + "        case .caution: AnyShapeStyle(.secondary)\n        }\n    }\n}\n"
+    }
+
+    static let samples: [PlantedTone] = [
+        PlantedTone(lines: ["case .problem, .caution: Symbol.alert", "case .done: Symbol.done"], hits: 1),
+        PlantedTone(lines: ["case .problem: .alert", "case .caution: return .alert"], hits: 1),
+        PlantedTone(lines: ["case .problem, .caution, .done: Symbol.alert"], hits: 2),
+        PlantedTone(
+            lines: ["case .problem: Symbol.alert", "case .caution: .advice", "case .done: return Symbol.done"], hits: 0
+        ),
+    ]
 }
 
 // MARK: - The planted samples
@@ -567,6 +673,28 @@ struct PlantedLook: Sendable, CustomStringConvertible {
         PlantedLook(.family(.clamp), .screen, #".environment(\.dynamicTypeSize, .large)"#, fails: true),
         PlantedLook(.family(.clamp), .screen, #".lineLimit(nil)"#, fails: true),
         PlantedLook(.family(.clamp), .screen, #".fixedSize(horizontal: false, vertical: true)"#, fails: false),
+        PlantedLook(.family(.symbol), .screen, #"Image(systemName: "plus")"#, fails: true),
+        PlantedLook(.family(.symbol), .screen, #"Label("a", systemImage: "trash")"#, fails: true),
+        PlantedLook(.family(.symbol), .screen, #"Image(systemName: name)"#, fails: true),
+        PlantedLook(.family(.symbol), .screen, #"init(_ title: LocalizedStringKey, systemImage: String)"#, fails: true),
+        PlantedLook(
+            .family(.symbol), .platform, #"NSImage(systemSymbolName: name, accessibilityDescription: nil)"#, fails: true
+        ),
+        PlantedLook(.family(.symbol), .folder, #"Image(systemName: "plus")"#, fails: true),
+        PlantedLook(.family(.symbol), .screen, #"Image(symbol: .add)"#, fails: false),
+        PlantedLook(.family(.symbol), .screen, #"Label("a", symbol: .delete)"#, fails: false),
+        PlantedLook(.family(.symbol), .screen, #"Button("a", symbol: .moveUp) {}"#, fails: false),
+        // The paths are written out, so that a wrong path in LookRules fails these samples.
+        PlantedLook(
+            .family(.symbol), .file("PrestoCVNext/DesignSystem/Symbols.swift"), #"self.init(systemName: symbol.name)"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.type), .file("PrestoCVNext/DesignSystem/Glyph.swift"), #".font(.system(size: points))"#,
+            fails: false
+        ),
+        PlantedLook(.family(.type), .file("PrestoCVNext/DesignSystem/Glyph.swift"), #".font(.headline)"#, fails: true),
+        PlantedLook(.family(.type), .folder, #".font(.system(size: points))"#, fails: true),
         PlantedLook(.typeFollowsTheTextSize, .file("PrestoCVNext/DesignSystem/Typography.swift"), #"static var lead: Font { .custom("Serif", fixedSize: 17) }"#, fails: true),
         PlantedLook(.typeFollowsTheTextSize, .file("PrestoCVNext/DesignSystem/Typography.swift"), #"static var lead: Font { Font(base) }"#, fails: true),
         PlantedLook(.typeFollowsTheTextSize, .file("PrestoCVNext/DesignSystem/Typography.swift"), #"static let base = UIFont.preferredFont(forTextStyle: .body)"#, fails: true),
@@ -645,6 +773,35 @@ struct PlantedLook: Sendable, CustomStringConvertible {
         PlantedLook(.componentTakesRoles, .folder, #"""
             struct Badge: View {
             init(title: String) {
+            }
+            }
+            """#, fails: false),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Empty: View {
+            init(symbol: String, title: LocalizedStringResource) {
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Empty: View {
+            init(imageName: String) {
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Empty: View {
+            init(_ title: LocalizedStringKey, systemImage name: String) {
+            }
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Empty: View {
+            let icon: String?
+            }
+            """#, fails: true),
+        PlantedLook(.componentTakesRoles, .folder, #"""
+            struct Empty: View {
+            init(symbol: Symbol, title: LocalizedStringResource) {
             }
             }
             """#, fails: false),

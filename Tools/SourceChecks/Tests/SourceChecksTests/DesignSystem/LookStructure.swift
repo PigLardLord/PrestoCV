@@ -14,6 +14,11 @@ enum LookStructure {
     private static let storedProperty = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(let|var)[ \t]+(\w+)\s*:\s*([^={\n]+)"#)
     private static let function = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(init\??|func[ \t]+\w+)[ \t]*(<[^>(]*>)?\("#)
     private static let hidden = try! NSRegularExpression(pattern: #"\b(private|fileprivate)\b"#)
+    /// The names under which a component would take the name of a symbol as a string: it takes a `Symbol` role instead
+    private static let symbolNames: Set<String> = [
+        "symbol", "symbolName", "systemImage", "systemName", "icon", "iconName", "image", "imageName",
+    ]
+    private static let string = try! NSRegularExpression(pattern: #"\bString\b"#)
 
     /// A component that takes a raw look value: its line, its name and the type it takes.
     struct Problem: Equatable {
@@ -36,7 +41,8 @@ enum LookStructure {
     /// In a file of the folder: the stored properties that are not private, and the parameters of every initialiser and
     /// function that is not private, of each type that conforms to `View` or `ViewModifier`, each extension of `View`,
     /// `Text`, `Image`, `Label` or `Button`, and each extension of a view type of the folder, that are typed with a raw
-    /// look value. The words before `let`, `var`, `init` and `func` are read on the line of the declaration only.
+    /// look value, or with a `String` under a name of `symbolNames`. The words before `let`, `var`, `init` and `func`
+    /// are read on the line of the declaration only.
     static func componentProblems(in file: LookSources.File, viewTypes: [String]) -> [Problem] {
         let text = file.skeleton
         var scopes: [(name: String, open: Int, close: Int, generics: String)] = []
@@ -62,7 +68,7 @@ enum LookStructure {
                 let modifiers = substring(own, found.range(at: 2))
                 if first(hidden, in: modifiers) != nil || modifiers.contains("static") { continue }
                 let name = substring(own, found.range(at: 4))
-                if let type = rawLook(in: substring(own, found.range(at: 5)), bound: bound) {
+                if let type = rawLook(in: substring(own, found.range(at: 5)), bound: bound, names: [name]) {
                     problems.append(Problem(line: text.line(at: scope.open + found.range(at: 4).location), name: "\(scope.name).\(name)", type: type))
                 }
             }
@@ -73,7 +79,10 @@ enum LookStructure {
                 let declaration = NumberedText.slice(body, found.range(at: 3).location, body.utf16.count)
                 let head = substring(own, found.range(at: 3)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 for parameter in SwiftCode.parameters(of: declaration) {
-                    guard let type = rawLook(in: parameter.type, bound: bound + ownBound) else { continue }
+                    let names = [parameter.label, parameter.name].compactMap { $0 }
+                    guard let type = rawLook(in: parameter.type, bound: bound + ownBound, names: names) else {
+                        continue
+                    }
                     let label = parameter.label ?? "_"
                     problems.append(Problem(line: text.line(at: scope.open + found.range(at: 3).location), name: "\(scope.name).\(head)(\(label):)", type: type))
                 }
@@ -82,13 +91,18 @@ enum LookStructure {
         return problems
     }
 
-    /// The raw look value a type names, or nil: a type of the list, or a generic parameter bound to `ShapeStyle`.
-    private static func rawLook(in type: String, bound: [String]) -> String? {
+    /// The raw look value a type names, or nil: a type of the list, a generic parameter bound to `ShapeStyle`, or a
+    /// `String` taken under one of `symbolNames` (`names` holds the label and the name of a parameter, or the name of a
+    /// property).
+    private static func rawLook(in type: String, bound: [String], names: [String]) -> String? {
         if let found = first(lookType, in: type) {
             return substring(type, found.range).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         }
         for name in bound where NumberedText.contains(type, #"\b"# + NumberedText.escaped(name) + #"\b"#) {
             return "\(name): ShapeStyle"
+        }
+        if first(string, in: type) != nil && !symbolNames.isDisjoint(with: names) {
+            return "String"
         }
         return nil
     }
@@ -100,6 +114,45 @@ enum LookStructure {
         file.skeleton.matches(lookProtocol).map { found in
             (file.skeleton.line(at: found.range.location), substring(file.skeleton.text, found.range(at: 1)), substring(file.skeleton.text, found.range(at: 2)))
         }
+    }
+
+    /// Two tones that show the same symbol: a case of `Tone` and the earlier case whose symbol it shows.
+    struct SharedSymbol: Equatable, CustomStringConvertible {
+        let tone: String
+        let earlier: String
+        let symbol: String
+
+        var description: String { "\(earlier)/\(tone): \(symbol)" }
+    }
+
+    private static let toneSymbol = try! NSRegularExpression(pattern: #"\bvar\s+symbol\s*:\s*Symbol\s*\{"#)
+    private static let toneCase = try! NSRegularExpression(
+        pattern: #"\bcase\s+([^:]+):\s*(?:return\s+)?(?:Symbol)?\.(\w+)"#
+    )
+    private static let caseName = try! NSRegularExpression(pattern: #"\.(\w+)"#)
+
+    /// The cases of the `switch` of `var symbol: Symbol` in `Tone.swift` whose symbol an earlier case shows. A line of
+    /// the `switch` may name several cases (`case .problem, .caution: Symbol.alert`), and each name of the list counts;
+    /// the symbol is read as `Symbol.alert` or `.alert`, with or without `return`.
+    static func sharedSymbols(inTones file: LookSources.File) -> [SharedSymbol] {
+        let text = file.skeleton
+        guard let start = text.matches(toneSymbol).first else { return [] }
+        let open = NSMaxRange(start.range) - 1
+        let body = text.slice(open, text.blockEnd(from: open) + 1)
+        var first: [String: String] = [:]
+        var shared: [SharedSymbol] = []
+        for found in matchesOf(toneCase, in: body) {
+            let symbol = substring(body, found.range(at: 2))
+            let list = substring(body, found.range(at: 1))
+            for name in matchesOf(caseName, in: list).map({ substring(list, $0.range(at: 1)) }) {
+                if let earlier = first[symbol] {
+                    shared.append(SharedSymbol(tone: name, earlier: earlier, symbol: symbol))
+                } else {
+                    first[symbol] = name
+                }
+            }
+        }
+        return shared
     }
 
     /// The lines of `Typography.swift` with a font of a fixed size: `.system(size:`, `fixedSize:`, or a `size:` with no

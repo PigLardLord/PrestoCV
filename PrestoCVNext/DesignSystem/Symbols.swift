@@ -1,0 +1,136 @@
+import SwiftUI
+
+/// What a symbol says in the app. A screen names a role, and the name of the system's symbol is written once, in
+/// `name`: the symbol family of `LookValuesTests` refuses a symbol name anywhere else. Two roles may show the same
+/// symbol today and part later. A role lands here with its first user; a unit test loads every role's symbol
+/// (`SymbolTests`).
+enum Symbol: CaseIterable, Sendable {
+    /// Adds a row or a CV
+    case add
+    /// Something went wrong, or a part without which the thing does not work is missing
+    case alert
+    /// Something a reader would look for is missing
+    case advice
+    /// A piece of work went through
+    case done
+    /// The badge on the chosen tile of a group
+    case selectedBadge
+    /// The button of a bar that closes a sheet whose work is done
+    case confirm
+    /// What was copied, on the button that copied it
+    case copied
+    /// The chosen row of a list of choices
+    case selected
+    /// The button of a bar that closes a sheet
+    case close
+    /// Hands a file to the system's share sheet
+    case share
+    /// Opens the export of the CV
+    case export
+    /// Removes what the person made
+    case delete
+    /// Copies a text
+    case copy
+    /// Makes a copy of a CV
+    case duplicate
+    /// Changes a name
+    case rename
+    /// Moves a row up
+    case moveUp
+    /// Moves a row down
+    case moveDown
+    /// A CV that is no longer there
+    case missingDocument
+    /// A CV
+    case document
+    /// A file to choose, such as a PDF
+    case file
+    /// The page of a design that has no picture
+    case samplePage
+    /// Scans a printed CV with the camera
+    case scan
+    /// An example CV
+    case example
+    /// A new, blank CV
+    case newDocument
+    /// The place where the preview of the PDF will show
+    case preview
+    /// Shows content on the whole screen
+    case expand
+    /// A row that leaves the app
+    case opensOutside
+    /// Opens the settings
+    case settings
+    /// A row that opens a page
+    case opensPage
+
+    /// The name of the system's symbol.
+    var name: String {
+        switch self {
+        case .add: "plus"
+        case .alert: "exclamationmark.triangle"
+        case .advice: "exclamationmark.circle"
+        case .done: "checkmark.circle.fill"
+        case .selectedBadge: "checkmark.circle.fill"
+        case .confirm: "checkmark"
+        case .copied: "checkmark"
+        case .selected: "checkmark"
+        case .close: "xmark"
+        case .share: "square.and.arrow.up"
+        case .export: "square.and.arrow.up"
+        case .delete: "trash"
+        case .copy: "doc.on.doc"
+        case .duplicate: "plus.square.on.square"
+        case .rename: "pencil"
+        case .moveUp: "arrow.up"
+        case .moveDown: "arrow.down"
+        case .missingDocument: "doc.questionmark"
+        case .document: "doc.text"
+        case .file: "doc"
+        case .samplePage: "doc"
+        case .scan: "doc.viewfinder"
+        case .example: "doc.text.image"
+        case .newDocument: "doc.badge.plus"
+        case .preview: "doc.text.magnifyingglass"
+        case .expand: "arrow.up.left.and.arrow.down.right"
+        case .opensOutside: "arrow.up.right"
+        case .settings: "gearshape"
+        case .opensPage: "chevron.right"
+        }
+    }
+}
+
+extension Image {
+    /// The system's symbol of a role.
+    init(symbol: Symbol) {
+        self.init(systemName: symbol.name)
+    }
+}
+
+extension Label where Title == Text, Icon == Image {
+    /// A label with a key of the string catalog and the symbol of a role.
+    init(_ title: LocalizedStringKey, symbol: Symbol) {
+        self.init(title, systemImage: symbol.name)
+    }
+
+    /// A label with a text made by the caller and the symbol of a role.
+    init(_ title: Text, symbol: Symbol) {
+        self.init {
+            title
+        } icon: {
+            Image(symbol: symbol)
+        }
+    }
+}
+
+extension Button where Label == SwiftUI.Label<Text, Image> {
+    /// A button the system draws with a title and the symbol of a role, as in a menu or a swipe action.
+    init(_ title: LocalizedStringKey, symbol: Symbol, action: @escaping () -> Void) {
+        self.init(title, systemImage: symbol.name, action: action)
+    }
+
+    /// The same, with a role of the system, such as the one that removes.
+    init(_ title: LocalizedStringKey, symbol: Symbol, role: ButtonRole, action: @escaping () -> Void) {
+        self.init(title, systemImage: symbol.name, role: role, action: action)
+    }
+}

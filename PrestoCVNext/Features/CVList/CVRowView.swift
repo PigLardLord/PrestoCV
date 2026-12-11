@@ -60,14 +60,7 @@ struct CVRowView: View {
                     .foregroundStyle(.secondary)
             }
             if incomplete {
-                Label {
-                    WholeWordsText("list.row.incomplete")
-                        .foregroundStyle(.secondary)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle")
-                        .foregroundStyle(.statusCaution)
-                }
-                .font(.note)
+                StatusLine("list.row.incomplete", tone: .caution)
             }
         }
     }
@@ -79,11 +72,11 @@ struct CVRowView: View {
     private func button(_ action: RowAction) -> some View {
         switch action {
         case .duplicate:
-            Button(action: duplicate) { Label("list.action.duplicate", systemImage: "plus.square.on.square") }
+            Button(action: duplicate) { Label("list.action.duplicate", symbol: .duplicate) }
         case .rename:
-            Button(action: startRenaming) { Label("list.action.rename", systemImage: "pencil") }
+            Button(action: startRenaming) { Label("list.action.rename", symbol: .rename) }
         case .delete:
-            Button(role: .destructive) { deleting = true } label: { Label("list.action.delete", systemImage: "trash") }
+            Button(role: .destructive) { deleting = true } label: { Label("list.action.delete", symbol: .delete) }
         }
     }
 
@@ -93,7 +86,7 @@ struct CVRowView: View {
     private func swipeButton(_ action: RowAction) -> some View {
         switch action {
         case .delete:
-            Button { deleting = true } label: { Label("list.action.delete", systemImage: "trash") }
+            Button { deleting = true } label: { Label("list.action.delete", symbol: .delete) }
                 .tint(.destructiveFill)
         case .duplicate, .rename:
             button(action)

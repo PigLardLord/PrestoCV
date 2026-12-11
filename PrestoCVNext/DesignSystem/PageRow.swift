@@ -27,7 +27,7 @@ struct PageRow: View {
                         level.foregroundStyle(Color.secondary)
                     }
                 }
-                Image(systemName: "chevron.right")
+                Image(symbol: .opensPage)
                     .font(.noteStrong)
                     .foregroundStyle(Color.secondary.opacity(Self.arrowOpacity))
                     .accessibilityHidden(true)

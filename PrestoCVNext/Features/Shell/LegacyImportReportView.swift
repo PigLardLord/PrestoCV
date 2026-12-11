@@ -23,8 +23,7 @@ struct LegacyImportReportView: View {
                         actions
                     }
                 }
-                .padding(Spacing.medium)
-                .readableWidth()
+                .screenColumn(.content)
             }
             .scrollBounceBehavior(.basedOnSize)
             .navigationTitle(Text("legacyImport.title"))
@@ -32,8 +31,7 @@ struct LegacyImportReportView: View {
             .safeAreaInset(edge: .bottom) {
                 if !textSize.isAccessibilitySize {
                     actions
-                        .padding(Spacing.medium)
-                        .readableWidth()
+                        .screenColumn(.content)
                         .background(.bar)
                 }
             }

@@ -7,7 +7,8 @@ import Foundation
 /// resolved against the button's tint: a row that navigates, styled that way, shows its title in the accent, its line in a dim
 /// accent and its chevron in a dimmer one, and a person cannot tell their own text from what they can tap. A label that must read
 /// as text takes a colour (`Color.primary`, `Color.secondary`), or the button takes `.tint(.primary)` and carries no hierarchical
-/// style of its own, and the rule below lets neither of the hierarchical ones into a label unannounced.
+/// style of its own, and the rule below lets neither of the hierarchical ones into a label unannounced. A status line
+/// (`StatusLine`) and the footer text style carry such a style inside the design system, so a label holds neither.
 ///
 /// The check covers `Button` labels only. A `Link`'s label in the tint is the look of a link, which acts: Settings' `LinkRow`
 /// keeps `.primary` and `.secondary` on purpose, so "Contact support", "Privacy policy" and "Source code" show in teal.
@@ -26,12 +27,19 @@ struct ButtonLabelStyleTests {
         pattern: #"\.foregroundStyle\(\s*\.(primary|secondary|tertiary|quaternary|quinary)\s*\)"#
     )
 
+    /// A status line, or the footer text style: both carry a hierarchical style inside the design system, where the
+    /// line of the label does not show it.
+    private static let carriesHierarchical = try! NSRegularExpression(pattern: #"\b(StatusLine\(|footerTextStyle\(\))"#)
+
     /// Where a label may use a hierarchical style, with why: a file, and the reason its buttons are not rows of the person's
     /// own text. Each entry covers every hit of its file, so a new one in that file needs a new look at the entry.
     private static let allowed: [String: String] = [
         "PrestoCVNext/Features/Settings/DiagnosticsView.swift":
             "The rows of the diagnostics list pick a run to read; they carry no text the person wrote. Left as they are by #622, "
             + "which is about the editor; their look is a question of its own",
+        "PrestoCVNext/Features/Export/LookLine.swift":
+            "The button is plain, so its label is not drawn in the tint; the word Design names the row. "
+            + "#699 rebuilds the row.",
         "PrestoCVNext/Features/Settings/TipJarView.swift":
             "A tip's price shows beside its name on a button that buys it; no text the person wrote. Left as it is by #622, "
             + "which is about the editor; the look of the tip jar is a question of its own",
@@ -41,6 +49,17 @@ struct ButtonLabelStyleTests {
     /// the closure of the button and every property or function of the file that it names (and they name, in turn): a row
     /// that builds its texts in a helper has the texts in its label.
     static func problems(in source: String) -> [Int] {
+        linesOfLabels(in: source, matching: hierarchical)
+    }
+
+    /// The lines of `source` where the label of a button holds a status line or the footer text style, counted from 1,
+    /// read as `problems(in:)` reads a label.
+    static func carrierProblems(in source: String) -> [Int] {
+        linesOfLabels(in: source, matching: carriesHierarchical)
+    }
+
+    /// The lines of the labels of the buttons of `source` where `pattern` matches, counted from 1.
+    private static func linesOfLabels(in source: String, matching pattern: NSRegularExpression) -> [Int] {
         let code = SwiftCode(source)
         let text = code.skeleton.joined(separator: "\n")
         let characters = Array(text.utf16)
@@ -50,7 +69,7 @@ struct ButtonLabelStyleTests {
             guard let label = labelRange(of: characters, from: match.range.location + match.range.length) else { continue }
             let first = characters[..<label.location].filter { $0 == 10 }.count
             let last = first + characters[label.location..<(label.location + label.length)].filter { $0 == 10 }.count
-            for line in labelLines(first...last, in: code) where hierarchical.firstMatch(
+            for line in labelLines(first...last, in: code) where pattern.firstMatch(
                 in: code.skeleton[line], range: NSRange(code.skeleton[line].startIndex..., in: code.skeleton[line])
             ) != nil {
                 found.append(line + 1)
@@ -83,7 +102,7 @@ struct ButtonLabelStyleTests {
         var index = skipSpaces(text, start)
         var parenthesised: NSRange?
         if index < text.count, text[index] == u("(") {
-            guard let close = matching(text, open: index, "(", ")") else { return nil }
+            guard let close = closing(text, index) else { return nil }
             parenthesised = NSRange(location: index, length: close - index + 1)
             index = skipSpaces(text, close + 1)
         }
@@ -92,16 +111,16 @@ struct ButtonLabelStyleTests {
             let words = String(utf16CodeUnits: Array(text[inside.location..<(inside.location + inside.length)]), count: inside.length)
             if let at = words.range(of: #"label:\s*\{"#, options: .regularExpression) {
                 let brace = inside.location + words.utf16.distance(from: words.utf16.startIndex, to: at.upperBound) - 1
-                if let close = matching(text, open: brace, "{", "}") { return NSRange(location: brace, length: close - brace + 1) }
+                if let close = closing(text, brace) { return NSRange(location: brace, length: close - brace + 1) }
             }
         }
-        guard index < text.count, text[index] == u("{"), let close = matching(text, open: index, "{", "}") else { return nil }
+        guard index < text.count, text[index] == u("{"), let close = closing(text, index) else { return nil }
         let first = NSRange(location: index, length: close - index + 1)
         let after = skipSpaces(text, close + 1)
         let label = Array("label:".utf16)
         if after + label.count <= text.count, Array(text[after..<(after + label.count)]) == label {
             let brace = skipSpaces(text, after + label.count)
-            if brace < text.count, text[brace] == u("{"), let end = matching(text, open: brace, "{", "}") {
+            if brace < text.count, text[brace] == u("{"), let end = closing(text, brace) {
                 return NSRange(location: brace, length: end - brace + 1)
             }
         }
@@ -119,15 +138,10 @@ struct ButtonLabelStyleTests {
         return index
     }
 
-    /// The index of the bracket that closes the one at `open`.
-    private static func matching(_ text: [UInt16], open: Int, _ opening: Character, _ closing: Character) -> Int? {
-        var depth = 0
-        for index in open..<text.count {
-            if text[index] == opening.utf16.first! { depth += 1 }
-            if text[index] == closing.utf16.first! { depth -= 1 }
-            if depth == 0 { return index }
-        }
-        return nil
+    /// The index of the bracket that closes the one at `open`, read by the shared `SwiftCode.matching(_:in:)`.
+    private static func closing(_ text: [UInt16], _ open: Int) -> Int? {
+        let string = String(decoding: text, as: UTF16.self)
+        return SwiftCode.matching(String.Index(utf16Offset: open, in: string), in: string)?.utf16Offset(in: string)
     }
 
     private static func swiftFiles() throws -> [String] {
@@ -227,11 +241,38 @@ struct ButtonLabelStyleTests {
         #expect(Self.problems(in: hidden) == [2, 3, 4, 5])
     }
 
-    @Test("no label of a button in the new stack has a hierarchical foreground style")
+    @Test(
+        "a status line and the footer text style are found in the label of a button, and not outside one or in a link"
+    )
+    func findsCarriersInLabels() {
+        let status = #"Button { } label: { StatusLine("a", tone: .done) }"#
+        let footer = #"Button { } label: { Text("a").footerTextStyle() }"#
+        let outside = """
+        StatusLine("a", tone: .done)
+        Text("a").footerTextStyle()
+        Button("Retry", action: go)
+        """
+        let link = #"Link(destination: url) { StatusLine("a", tone: .done) }"#
+
+        #expect(Self.carrierProblems(in: status) == [1])
+        #expect(Self.carrierProblems(in: footer) == [1])
+        #expect(Self.carrierProblems(in: outside).isEmpty)
+        #expect(Self.carrierProblems(in: link).isEmpty)
+        #expect(Self.problems(in: status).isEmpty)
+    }
+
+    @Test("no button label in the new stack has a hierarchical foreground style, a status line or a footer text style")
     func noHierarchicalStyleInALabel() throws {
         var found: [String] = []
         for path in try Self.swiftFiles() where Self.allowed[path] == nil {
-            found += Self.problems(in: try Repository.text(path)).map { "\(path):\($0)" }
+            let source = try Repository.text(path)
+            found += Self.problems(in: source).map { "\(path):\($0)" }
+            for line in Self.carrierProblems(in: source) {
+                let message = "`\(path):\(line)`: a status line or the footer text style in the label of a button. "
+                    + "Both take a hierarchical style, which a button draws in its tint. "
+                    + "Use a colour (`Color.secondary`) in a label that must read as text."
+                Issue.record(Comment(rawValue: message))
+            }
         }
 
         #expect(

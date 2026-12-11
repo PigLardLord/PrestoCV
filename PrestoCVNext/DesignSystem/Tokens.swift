@@ -1,10 +1,11 @@
 import SwiftUI
 
-// The measures every screen and component takes its sizes from. A screen writes no number of its own: it names a token
-// of this file. The other kinds of look value have their own file in this folder: the type roles (`Typography.swift`),
-// the colour roles (`Colours.swift`, `FilledControl.swift`), motion (`Motion.swift`) and surfaces (`Surfaces.swift`).
-// A colour is a role or a SwiftUI style (`.tint`, `.secondary`, `.background`), never a UIKit or AppKit colour, so that
-// this folder builds for both platforms. A token lands here with its first user, and leaves with its last one.
+// The measures every screen and component takes its sizes from. A screen writes no number of its own: it names a
+// token of this file. The other kinds of look value have their own file in this folder: the type roles
+// (`Typography.swift`), the symbols (`Symbols.swift`), the colour roles (`Colours.swift`, `FilledControl.swift`),
+// motion (`Motion.swift`) and surfaces (`Surfaces.swift`). A colour is a role or a SwiftUI style (`.tint`,
+// `.secondary`, `.background`), never a UIKit or AppKit colour, so that this folder builds for both platforms. A
+// token lands here with its first user, and leaves with its last one.
 
 /// The gaps between elements
 enum Spacing {

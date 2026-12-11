@@ -34,8 +34,7 @@ struct ExportSheetView: View {
                     ShareFailedLine(failure: sheet.shareFailure)
                     MissingFieldsView(missing: sheet.missing)
                 }
-                .padding(Spacing.medium)
-                .readableWidth()
+                .screenColumn(.content)
                 .announce(sheet.statusToAnnounce) { $0.words }
                 .announce(sheet.shareOutcome) { $0.words }
                 .announce(sheet.shareFailure) { $0.words }
@@ -69,9 +68,9 @@ struct ExportSheetView: View {
     private var closeButton: some View {
         Button(action: close) {
             if sheet.closesAsDone {
-                Label("export.done", systemImage: "checkmark")
+                Label("export.done", symbol: .confirm)
             } else {
-                Label("export.close", systemImage: "xmark")
+                Label("export.close", symbol: .close)
             }
         }
         .accessibilityIdentifier("export.close")
@@ -84,7 +83,7 @@ struct ExportSheetView: View {
         Button {
             sheet.share()
         } label: {
-            BarButtonLabel("export.share", systemImage: "square.and.arrow.up")
+            BarButtonLabel("export.share", symbol: .share)
         }
         .prominentBarButton()
         .disabled(sheet.shareAvailability != .ready)
@@ -140,8 +139,7 @@ struct ExportSheetView: View {
             RoundedRectangle(cornerRadius: CornerRadius.box)
                 .fill(.background.secondary)
                 .overlay {
-                    Image(systemName: "doc.text.magnifyingglass")
-                        .font(.system(size: IconSize.state))
+                    Glyph(.preview, size: .state)
                         .foregroundStyle(.tertiary)
                 }
                 .aspectRatio(PageShape.a4, contentMode: .fit)
@@ -156,7 +154,7 @@ struct ExportSheetView: View {
         Button {
             sheet.showFullPDF()
         } label: {
-            Image(systemName: "arrow.up.left.and.arrow.down.right")
+            Image(symbol: .expand)
                 .font(.noteStrong)
                 .frame(width: OverlayButton.diameter, height: OverlayButton.diameter)
                 .background(.regularMaterial, in: Circle())

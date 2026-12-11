@@ -12,8 +12,7 @@ struct NewCVSheet: View {
         NavigationStack {
             ScrollView {
                 StartChoicesView(firstRun: firstRun, choose: choose)
-                    .padding(Spacing.large)
-                    .readableWidth()
+                    .screenColumn(.standalone)
             }
             // On a wide screen the empty list beside it offers the same choices
             .accessibilityElement(children: .contain)

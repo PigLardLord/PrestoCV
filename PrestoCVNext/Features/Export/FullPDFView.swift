@@ -17,7 +17,7 @@ struct FullPDFView: View {
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(action: done) {
-                            Label("export.full.done", systemImage: "checkmark")
+                            Label("export.full.done", symbol: .confirm)
                         }
                         .accessibilityIdentifier("export.full.done")
                     }

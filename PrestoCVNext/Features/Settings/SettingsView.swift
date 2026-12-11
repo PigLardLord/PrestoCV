@@ -120,7 +120,7 @@ struct LinkRow: View {
                 Text(title)
                     .foregroundStyle(.primary)
                 Spacer(minLength: Spacing.small)
-                Image(systemName: "arrow.up.right")
+                Image(symbol: .opensOutside)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }

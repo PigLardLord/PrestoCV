@@ -8,15 +8,7 @@ struct ShareOutcomeLine: View {
 
     var body: some View {
         if let outcome {
-            Label {
-                WholeWordsText(outcome.words)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.secondary)
-            }
-            .footerTextStyle()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+            StatusLine(outcome.words, tone: .done)
             .accessibilityIdentifier("export.confirmation")
         }
     }
