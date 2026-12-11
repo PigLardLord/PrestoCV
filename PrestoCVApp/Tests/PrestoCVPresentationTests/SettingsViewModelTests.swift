@@ -129,6 +129,67 @@ struct SettingsViewModelTests {
     }
 }
 
+// MARK: The Diagnostics ask: cancellation and order
+
+extension SettingsViewModelTests {
+
+    @Test("a sheet whose ask was cancelled before the gate answered applies nothing, and asks again at the next appear")
+    func aCancelledAskAppliesNothingAndIsAskedAgain() async throws {
+        let reading = DiagnosticsFake(available: true)
+        await reading.answer.close()
+        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let first = Task { await settings.appear() }
+        #expect(try await reading.answer.holds(1))
+
+        first.cancel()
+        await reading.answer.open()
+        await first.value
+        #expect(!settings.groups.contains { $0.kind == .diagnostics })
+        #expect(reading.asked == 1)
+
+        await settings.appear()
+
+        #expect(reading.asked == 2)
+        #expect(settings.groups.last?.kind == .diagnostics)
+    }
+
+    @Test("a sheet that applied an answer asks nothing more, even after a cancelled ask")
+    func anAppliedAnswerIsNotAskedAgain() async throws {
+        let reading = DiagnosticsFake(available: true)
+        let settings = try settings(address: "help@example.org", diagnostics: reading)
+
+        await settings.appear()
+        await Task { await settings.appear() }.value
+        let cancelled = Task { await settings.appear() }
+        cancelled.cancel()
+        await cancelled.value
+
+        #expect(reading.asked == 1)
+        #expect(settings.groups.last?.kind == .diagnostics)
+    }
+
+    @Test("an older ask released after a newer one never overwrites the newer answer", .timeLimit(.minutes(1)))
+    func anOlderAnswerNeverOverwritesANewerOne() async throws {
+        let reading = DiagnosticsFake(available: true)
+        await reading.answer.close()
+        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let first = Task { await settings.appear() }
+        #expect(try await reading.answer.holds(1))
+        let second = Task { await settings.appear() }
+        #expect(try await reading.answer.holds(2))
+
+        await reading.answer.releaseNewest()
+        await second.value
+        #expect(settings.groups.last?.kind == .diagnostics)
+
+        reading.setAvailable(false)
+        await reading.answer.open()
+        await first.value
+
+        #expect(settings.groups.last?.kind == .diagnostics)
+    }
+}
+
 // MARK: The tips row (#737)
 
 extension SettingsViewModelTests {
