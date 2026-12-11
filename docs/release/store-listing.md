@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 157 | 1879 | 22 / 59 (6 captions) | 792 |
 | pt-BR | 28 | 29 | 95 | 153 | 1800 | 21 / 58 (6 captions) | 727 |
 
-Notes for App Review: 3503 characters (4000).
+Notes for App Review: 3888 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -113,8 +113,9 @@ TIPS
 
 NETWORK AND DATA
 - The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, for the tips. The PDF is rendered on the device.
-- CVs are stored only in the app's container on the device. Nothing is sent to the developer or to anyone else; a PDF leaves the device only when the user shares it from the share sheet.
-- The privacy label "Data Not Collected" is therefore accurate: the app collects no data and does not track. Its privacy manifest declares no collected data types and no tracking domains.
+- CVs are stored only in the app's container on the device. The app sends nothing to the developer or to anyone else; a PDF leaves the device only when the user shares it from the share sheet.
+- Settings > "Contact support" shows a small technical file kept on the device (versions, device type, recent event codes; no CV text or names). "Write with the file attached" opens the mail composer with it, removable; "Write without the file" attaches nothing. The file leaves the device only if the user sends it.
+- The privacy label "Data Not Collected" is therefore accurate: the app collects no data and does not track. A support email is optional, and the user sends it each time. Its privacy manifest declares no collected data types and no tracking domains.
 ```
 
 ## In-app purchases: the tips

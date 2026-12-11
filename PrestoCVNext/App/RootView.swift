@@ -26,10 +26,11 @@ struct RootView: View {
                 .accessibilityIdentifier("root.loading")
         case .ready(let composition):
             #if DEBUG
-            // A Debug build launched for the UI tests shares through a stand-in they can read, is handed a PDF as if
-            // another app opened it, and puts a text on the clipboard as its own copy
+            // A Debug build launched for the UI tests shares and writes to support through stand-ins they can read, is
+            // handed a PDF as if another app opened it, and puts a text on the clipboard as its own copy
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
                 .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
+                .environment(\.mailsWithStandIn, composition.mailsWithStandIn)
                 .modifier(OpenedFileDelivery(fixture: composition.openedFile, inbox: opened.inbox))
                 .modifier(PasteboardFixtureFill(fixture: composition.pasteboardFixture))
             #else
@@ -65,12 +66,15 @@ private final class ShellModels: ObservableObject {
     let licences: LicencesViewModel
     let diagnostics: DiagnosticsViewModel
     let tips: TipJarViewModel
+    let support: SupportViewModel
 
     init(screens: ScreenFactory, settings factory: SettingsFactory) {
         settings = factory.makeSettings()
         licences = factory.makeLicences()
         diagnostics = factory.makeDiagnostics()
         tips = factory.makeTips()
+        // The subject of a mail to support names the build in the app's language (R13)
+        support = factory.makeSupport(subject: { version, build in String(localized: "support.mail.subject \(version) \(build)") })
         firstRun = screens.makeFirstRun()
         let untitled = String(localized: "shell.untitled")
         // The order and the punctuation of a title and its number are the translation's
@@ -109,7 +113,7 @@ private struct ReadyShell: View {
         ShellView(
             shell: models.shell, list: models.list, firstRun: models.firstRun, report: models.report,
             settings: models.settings, licences: models.licences, diagnostics: models.diagnostics,
-            tips: models.tips
+            tips: models.tips, support: models.support
         )
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("root.ready")

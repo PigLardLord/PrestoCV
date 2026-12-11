@@ -2,6 +2,7 @@ import CVBundledDesigns
 import CVDesignCatalog
 import CVRenderingTestSupport
 import CVRenderingWebKitSupport
+import DiagnosticEvents
 import DiagnosticLogging
 import DiagnosticLoggingTestSupport
 import DiagnosticTrace
@@ -10,6 +11,7 @@ import Foundation
 import PrestoCVApplication
 import PrestoCVCoreTestSupport
 import PrestoCVIntegration
+import PrestoCVPresentation
 import Testing
 import WebKit
 @testable import PrestoCVComposition
@@ -90,7 +92,8 @@ struct CompositionTests {
         legacyStore: any LegacyStore = EmptyLegacyStore(),
         legacyLeftovers: @escaping Composition.MakeLegacyLeftovers = { _ in NoLeftovers() },
         check: @escaping @MainActor () throws(CompositionFailure) -> Void = {},
-        makeTips: @escaping Composition.MakeTips = { _ in NoTips() }
+        makeTips: @escaping Composition.MakeTips = { _ in NoTips() },
+        mail: any MailAvailability = NoMail()
     ) -> Composition.Inputs {
         Composition.Inputs(
             paths: paths,
@@ -98,7 +101,7 @@ struct CompositionTests {
             ids: ids,
             log: log,
             gate: .asking(FixedDistribution(.production)),
-            device: TraceDevice(appVersion: "1.0", build: "1", osVersion: "iOS 26.5", model: "iPhone17,1"),
+            device: DeviceFacts(appVersion: "1.0", build: "1", systemVersion: "26.5", family: .iPhone, model: "iPhone17,1"),
             settlement: settlement,
             samples: paths.root.appendingPathComponent("Samples", isDirectory: true),
             importFiles: Composition.importFiles(copyFolders: copyFolders, logger: log),
@@ -113,6 +116,7 @@ struct CompositionTests {
             wrapImport: { $0 },
             autosavePause: .seconds(1),
             backgroundTime: NoBackgroundTime(),
+            mail: mail,
             appLanguage: .preferred(["en"]),
             sharesWithStandIn: false,
             legacyStore: legacyStore,

@@ -27,8 +27,9 @@ public final class SettingsViewModel {
     private var asksStarted = 0
     @ObservationIgnored private let diagnostics: any DiagnosticsReading
 
-    /// A link the composition could not make (nil) leaves its row out, as an address that makes no mail link does, and
-    /// Legal with no row is left out; Support stays, for the address.
+    /// A link the composition could not make (nil) leaves its row out, and Legal with no row is left out. Contact support
+    /// stays whatever the address: its screen shows the support file, and offers to write only when the address makes a
+    /// mail link (`SupportViewModel`).
     public init(
         supportAddress: String, privacyPolicy: URL?, sourceCode: URL?, version: String, build: String, appName: String,
         diagnostics: any DiagnosticsReading
@@ -38,7 +39,7 @@ public final class SettingsViewModel {
         self.appName = appName
         let source = sourceCode.map { [SettingsRow.sourceCode($0)] } ?? []
         fixedGroups = [
-            SettingsGroup(kind: .support, rows: Self.mailLink(to: supportAddress).map { [.contactSupport($0)] } ?? []),
+            SettingsGroup(kind: .support, rows: [.contactSupport]),
             privacyPolicy.map { SettingsGroup(kind: .legal, rows: [.privacyPolicy($0)]) },
             SettingsGroup(kind: .openSource, rows: [.openSourceStatement, .licences] + source),
             SettingsGroup(kind: .about, rows: [.version(version), .build(build)]),
@@ -60,14 +61,6 @@ public final class SettingsViewModel {
         isDiagnosticsOffered = diagnosticsAnswer
         isAnswered = true
     }
-
-    /// A mail to the address with no subject and no body, so that nothing about the person or the device goes with it.
-    private static func mailLink(to address: String) -> URL? {
-        var link = URLComponents()
-        link.scheme = "mailto"
-        link.path = address
-        return link.url
-    }
 }
 
 /// One group of the sheet: what it is about and its rows, in order.
@@ -78,10 +71,11 @@ public struct SettingsGroup: Hashable, Sendable {
     public let rows: [SettingsRow]
 }
 
-/// A row of the sheet. A link opens outside the app; `licences` opens the Licences screen and `openSourceStatement` is
-/// a text with no action. `tips` opens the tip jar. `diagnostics` opens the Diagnostics screen of a test build.
+/// A row of the sheet. A link opens outside the app; `contactSupport` opens the Contact support screen, `licences` the
+/// Licences screen, and `openSourceStatement` is a text with no action. `tips` opens the tip jar. `diagnostics` opens the
+/// Diagnostics screen of a test build.
 public enum SettingsRow: Hashable, Sendable {
-    case contactSupport(URL)
+    case contactSupport
     case privacyPolicy(URL)
     case openSourceStatement
     case licences

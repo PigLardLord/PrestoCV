@@ -65,6 +65,26 @@ struct LaunchFixturesTests {
         }
     }
 
+    @Test("Every answer about writing a mail is read, needs no folder, and one that is not an answer fails")
+    func mail() throws {
+        for answer in LaunchFixtures.MailAnswer.allCases {
+            let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextMail", answer.rawValue])
+            #expect(fixtures.mail == answer)
+            #expect(fixtures.storage == .device)
+        }
+        #expect(try LaunchFixtures.parse([Self.program]).mail == nil, "Without the argument the device answers")
+        #expect(throws: LaunchFixtures.Failure.unreadableMail) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextMail", "outlook"])
+        }
+    }
+
+    @Test("The given answer about writing a mail is the device's: the stand-in can, none cannot")
+    @MainActor
+    func givenMail() {
+        #expect(GivenMail(answer: .standIn).canWriteMail())
+        #expect(!GivenMail(answer: .none).canWriteMail())
+    }
+
     @Test("The given tips answer as the store would")
     func givenTips() async throws {
         let offers = try await GivenTips(given: .offers).offers()
@@ -493,7 +513,7 @@ struct LaunchFixturesTests {
         }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -517,7 +537,7 @@ struct LaunchFixturesTests {
         }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -541,7 +561,7 @@ struct LaunchFixturesTests {
         }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -568,7 +588,7 @@ struct LaunchFixturesTests {
         }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -596,7 +616,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: [Self.program, "-PrestoCVNextStorage", name, "-PrestoCVNextDistribution", "production"],
-            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime()
+            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .failed(.launchFixturesRejected) = state else {
@@ -615,7 +635,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: [Self.program, "-PrestoCVNextStorage", name, "-PrestoCVNextTraceRuns", "-PrestoCVNextDistribution", answer],
-            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime()
+            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .ready(let composition) = state else {
@@ -633,7 +653,7 @@ struct LaunchFixturesTests {
         defer { try? FileManager.default.removeItem(at: root) }
 
         let state = await Composition.launch(
-            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime()
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .ready(let composition) = state else {
@@ -663,10 +683,10 @@ struct LaunchFixturesTests {
 
         let first = await Composition.launch(
             arguments: seeded + ["-PrestoCVNextLegacySeed", try Self.seed(["cv_\(id).json": file])],
-            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime()
+            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
         try FileManager.default.removeItem(at: root.appendingPathComponent("Legacy/cv_\(id).json"))
-        let again = await Composition.launch(arguments: seeded, settlement: TraceSettlement(), backgroundTime: NoBackgroundTime())
+        let again = await Composition.launch(arguments: seeded, settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail())
 
         guard case .ready(let composition) = first, case .ran(let report) = composition.legacyImport else {
             Issue.record("expected an import that ran, got \(first)")
@@ -689,7 +709,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: try Self.arguments(storage: name) + ["-PrestoCVNextShareStandIn"], settlement: TraceSettlement(),
-            backgroundTime: NoBackgroundTime()
+            backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .ready(let composition) = state else {
@@ -708,7 +728,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: try Self.arguments(storage: name) + ["-PrestoCVNextOpenedFile", "linkedin"], settlement: TraceSettlement(),
-            backgroundTime: NoBackgroundTime()
+            backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .ready(let composition) = state else {
@@ -730,7 +750,7 @@ struct LaunchFixturesTests {
 
         let state = await Composition.launch(
             arguments: try Self.arguments(storage: name) + copied, settlement: TraceSettlement(),
-            backgroundTime: NoBackgroundTime()
+            backgroundTime: NoBackgroundTime(), mail: NoMail()
         )
 
         guard case .ready(let composition) = state else {

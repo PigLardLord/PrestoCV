@@ -3,8 +3,9 @@ import PrestoCVIntegration
 import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 
-/// Makes the view models of the Settings sheet (#405), its Licences screen (#504) and the Diagnostics screen of a test
-/// build (#405) from what the launch read about the app, so that none reads a bundle itself (R17).
+/// Makes the view models of the Settings sheet (#405), its Licences screen (#504), its Contact support screen (#621) and
+/// the Diagnostics screen of a test build (#405) from what the launch read about the app, so that none reads a bundle
+/// itself (R17).
 @MainActor
 public struct SettingsFactory {
     /// What the sheet shows about the app, chosen by `launch`.
@@ -24,12 +25,19 @@ public struct SettingsFactory {
     private let facts: Facts
     private let trace: TraceAccess
     private let tips: any TipsListening
+    private let support: any SupportFileReading
+    private let mail: any MailAvailability
 
-    /// - Parameter trace: The gate and the stored runs of a test build's trace, which `TraceDiagnostics` adapts.
-    init(facts: Facts, trace: TraceAccess, tips: any TipsListening) {
+    /// - Parameters:
+    ///   - trace: The gate and the stored runs of a test build's trace, which `TraceDiagnostics` adapts.
+    ///   - support: The support file over the record of the process (`RecordSupportFile`).
+    ///   - mail: Whether this device can write a mail, which the app's platform layer answers.
+    init(facts: Facts, trace: TraceAccess, tips: any TipsListening, support: any SupportFileReading, mail: any MailAvailability) {
         self.facts = facts
         self.trace = trace
         self.tips = tips
+        self.support = support
+        self.mail = mail
     }
 
     public func makeSettings() -> SettingsViewModel {
@@ -41,6 +49,14 @@ public struct SettingsFactory {
 
     public func makeLicences() -> LicencesViewModel {
         LicencesViewModel(reading: LicenceNoticesFile(contents: facts.notices))
+    }
+
+    /// - Parameter subject: Words the subject of the mail with the file from the app's version and build, in the app's
+    ///   language (R13).
+    public func makeSupport(subject: (_ version: String, _ build: String) -> String) -> SupportViewModel {
+        SupportViewModel(
+            reading: support, mail: mail, supportAddress: facts.supportAddress, subject: subject(facts.version, facts.build)
+        )
     }
 
     public func makeTips() -> TipJarViewModel {

@@ -1,3 +1,4 @@
+import DiagnosticEvents
 import DiagnosticLogging
 import Synchronization
 
@@ -8,10 +9,12 @@ import Synchronization
 /// (ADR 0032). The holder makes one and hands it to every launch it starts; no launch waits on it, only the trace.
 ///
 /// It also holds what a launch starts that must outlive a failed launch: the listener of the store's tip transactions
-/// (ADR 0040), which the first launch makes and starts and a retry finds again.
+/// (ADR 0040), which the first launch makes and starts and a retry finds again, and the record of the support file
+/// (ADR 0043), of which the process has one, so that two stores never write one file.
 public final class TraceSettlement: Sendable {
     private let last = Mutex<Task<Void, Never>?>(nil)
     private let tips = Mutex<(any TipsListening)?>(nil)
+    private let heldRecord = Mutex<(any EventStoring)?>(nil)
     private let traceLogger = Mutex<(any DiagnosticLogger)?>(nil)
 
     public init() {}
@@ -45,6 +48,16 @@ public final class TraceSettlement: Sendable {
             if let held { return held }
             let made = make()
             made.start()
+            held = made
+            return made
+        }
+    }
+
+    /// The record of this process: made by the first launch that asks, and given back to every later one
+    func supportRecord(make: () -> any EventStoring) -> any EventStoring {
+        heldRecord.withLock { held in
+            if let held { return held }
+            let made = make()
             held = made
             return made
         }

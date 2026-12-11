@@ -1,7 +1,7 @@
 import XCTest
 
 /// Settings opens from the gear in the sidebar's bar as a sheet, and Done closes it. Its rows that leave the app are links,
-/// and Licences opens the notices the app ships, each with its text.
+/// Contact support opens its own screen, and Licences opens the notices the app ships, each with its text.
 final class SettingsUITests: RuntimeIssueFailingTestCase {
     private let identity = "5B1C9E44-7A2D-4F60-8E13-2D9A6C0B7F35"
 
@@ -88,14 +88,14 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    /// Contact support, Privacy policy and Source code leave the app, Licences stays in it. The address of support
+    /// Privacy policy and Source code leave the app; Contact support and Licences stay in it. The address of support
     /// shows under its row. The privacy policy and the source code open in the browser: a link in a form row reaches
     /// the test as a button, so the browser coming forward is what shows that it leaves the app.
     @MainActor
     func testTheLinkRowsLeaveTheAppForTheBrowser() throws {
         let app = try openSettings()
 
-        XCTAssertTrue(element("settings.contactSupport", in: app).isHittable)
+        XCTAssertTrue(app.buttons["settings.contactSupport"].isHittable)
         XCTAssertTrue(element("settings.support.footer", in: app).label.contains("support@prestocv.app"))
         XCTAssertTrue(app.buttons["settings.licences"].exists)
         let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")

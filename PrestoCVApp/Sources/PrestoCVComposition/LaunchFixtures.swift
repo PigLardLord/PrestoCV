@@ -4,6 +4,7 @@ import DiagnosticTrace
 import Foundation
 import PrestoCVApplication
 import PrestoCVLegacyLeftovers
+import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 
 /// What a UI test asks of a Debug build through its launch arguments, parsed once into a typed value (R13: codes, not
@@ -29,6 +30,10 @@ import PrestoCVWorkflowPorts
 ///   failures of two rows are pending at once. It needs one of the two storage arguments, as the seed does.
 /// - `-PrestoCVNextShareStandIn`: a share opens a stand-in of the system's share sheet, which a UI test can read and
 ///   answer (save, send, cancel), and never the system's own. It writes nothing, so it needs no folder.
+/// - `-PrestoCVNextMail <standIn|none>`: what the device answers about writing a mail, whatever its accounts: `standIn`
+///   can, and a mail to support opens a stand-in of the system's composer, which a UI test can read and answer (send,
+///   save, cancel, fail), as no test can drive the real one; `none` cannot, so Contact support offers the address and the
+///   share of the file. It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextTraceRuns`: two invented runs of the diagnostics (an AI draft that finished, an import that failed) are
 ///   stored before the trace chain starts, so that a closed gate purges them and an open one lists them. The launch shows
 ///   its first screen only once the gate has done so. It needs one of the two storage arguments, as the seed does.
@@ -73,6 +78,14 @@ struct LaunchFixtures: Equatable, Sendable {
         case purchaseFailed
     }
 
+    /// What the device answers about writing a mail
+    enum MailAnswer: String, CaseIterable, Equatable, Sendable {
+        /// It can, through the composer's stand-in
+        case standIn
+        /// It cannot: no account in Mail
+        case none
+    }
+
     /// The PDF of the corpus a window is handed as if another app opened it, by its name in the bundle
     enum OpenedFile: String, CaseIterable, Equatable, Sendable {
         case linkedin
@@ -85,6 +98,7 @@ struct LaunchFixtures: Equatable, Sendable {
         case unreadableSeed
         case unreadableDistribution
         case unreadableTips
+        case unreadableMail
         case seedWithoutFolder
         case unreadableLegacySeed
         case legacySeedWithoutFolder
@@ -113,6 +127,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let noSamplesArgument = "-PrestoCVNextNoSamples"
     static let failRenamesInPairsArgument = "-PrestoCVNextFailRenamesInPairs"
     static let shareStandInArgument = "-PrestoCVNextShareStandIn"
+    static let mailArgument = "-PrestoCVNextMail"
     static let otherWindowArgument = "-PrestoCVNextOtherWindow"
     static let failWritesArgument = "-PrestoCVNextFailWrites"
     static let autosavePauseArgument = "-PrestoCVNextAutosavePause"
@@ -139,6 +154,8 @@ struct LaunchFixtures: Equatable, Sendable {
     var failsRenamesInPairs = false
     /// A share opens the stand-in of the share sheet
     var sharesWithStandIn = false
+    /// What the device answers about writing a mail, nil when the device itself does
+    var mail: MailAnswer?
     /// What another window does to the stored CV written first, nil when no other window changes it
     var otherWindow: OtherWindow?
     /// How many of the first writes of a CV fail, nil when none does
@@ -195,6 +212,11 @@ struct LaunchFixtures: Equatable, Sendable {
                 fixtures.failsRenamesInPairs = true
             case shareStandInArgument:
                 fixtures.sharesWithStandIn = true
+            case mailArgument:
+                guard let answer = MailAnswer(rawValue: try value(after: argument, in: arguments, at: &index)) else {
+                    throw .unreadableMail
+                }
+                fixtures.mail = answer
             case traceRunsArgument:
                 fixtures.storesTraceRuns = true
             case otherWindowArgument:
@@ -498,6 +520,14 @@ struct GivenTips: TipsListening {
         case .large: "€9,99"
         }
     }
+}
+
+/// The device's answer about writing a mail, given by a launch argument.
+struct GivenMail: MailAvailability {
+    let answer: LaunchFixtures.MailAnswer
+
+    @MainActor
+    func canWriteMail() -> Bool { answer == .standIn }
 }
 
 private extension String {

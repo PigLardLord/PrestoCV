@@ -41,5 +41,6 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0040](0040-sell-tips-through-the-app-store-only.md) | Sell tips through the App Store only | Accepted |
 | [0041](0041-keep-secrets-out-of-the-repository.md) | Keep secrets out of the repository | Accepted |
 | [0042](0042-scan-each-push-with-gitleaks.md) | Scan each push with gitleaks | Proposed |
+| [0043](0043-keep-a-bounded-record-of-the-log-for-support.md) | Keep a bounded record of the log for support | Proposed |
 
 New ADRs copy [template.md](template.md).
