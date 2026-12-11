@@ -118,26 +118,39 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitForOrder(moved, in: app), "Research moves one place up: \(order(in: app))")
     }
 
-    /// Once the person taps Edit, a drag of the last skill's handle onto the first one's puts it first. The skills are
-    /// brought clear of the form's edges first: the last one added stays in view above the keyboard, which leaves the
-    /// first above the screen, and a drag that ends near an edge scrolls the form instead of moving the row.
+    /// Once the person taps Edit, a drag of the last skill's handle onto the first one's puts it first, and the editor
+    /// holds it. The skills are brought clear of the form's edges first: the last one added stays in view above the
+    /// keyboard, which leaves the first above the screen, and a drag that ends near an edge scrolls the form instead of
+    /// moving the row.
     @MainActor
     func testDragReorders() throws {
         let app = try launchWithSkills()
-        bringClearOfTheEdges(from: field("Sketching", in: app), to: field("Research", in: app), in: app)
+        let keyboardsPutAway = bringClearOfTheEdges(
+            from: field("Sketching", in: app), to: field("Research", in: app), in: app)
         let edit = app.buttons["editor.edit"]
         XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
         edit.tap()
 
-        let handles = app.reorderHandles
-        XCTAssertTrue(handles.firstMatch.waitForExistence(timeout: 30), "Edit shows the handles of the rows")
-        let first = try handle(of: "Sketching", among: handles, in: app)
-        let last = try handle(of: "Research", among: handles, in: app)
-        last.press(forDuration: 1, thenDragTo: first, withVelocity: .slow, thenHoldForDuration: 0.5)
-
+        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Edit shows the handles of the rows")
         let moved = ["Research", "Sketching", "Prototyping"]
-        XCTAssertTrue(waitForOrder(moved, in: app), "Research moves first: \(order(in: app))")
+        if let failure = drag("Research", onto: "Sketching", until: moved, keyboardsPutAway: keyboardsPutAway, in: app) {
+            XCTFail(failure)
+            return
+        }
         edit.tap()
+        // Done takes the handles away; the order the app shows then is still the moved one, not one it went back to
+        XCTAssertTrue(waitUntilGone(app.reorderHandles.firstMatch), "Done leaves Edit")
+        XCTAssertEqual(order(in: app), moved, "The move stays once Edit is left")
+
+        // A row the list moved on its own and the editor never took would show where it was set down. A new skill makes
+        // the list show the editor's order, in which the skill added goes last; the form scrolls to it, so the first
+        // rows may be off the screen
+        addSkill("Design", in: app)
+        XCTAssertTrue(app.textFields.matching(identifier: "editor.field.skillName")
+            .matching(NSPredicate(format: "value == %@", "Design")).firstMatch.waitForExistence(timeout: 30),
+                      "The new skill shows in the list")
+        XCTAssertTrue(waitForOrderOfThoseOnScreen(moved + ["Design"], in: app),
+                      "The editor holds the move: \(order(in: app))")
     }
 
     // MARK: Reading the order
@@ -166,9 +179,55 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
                              "The row of \(name) has a handle")
     }
 
+    /// Drags the handle of one row onto the handle of another once, and waits for the rows to stand in `order`; nil when
+    /// they do, else what was seen. It makes the gesture once: a starved app can lose it, and a row set down and put back
+    /// a moment later leaves the same order at the end, so a second try could not be told from a lost gesture and would
+    /// hide the revert (#738). The message names the orders seen while it waited (the rows of before, in any order), says
+    /// whether the row ever left its place, and how many keyboards the scroll put away on the way.
     @MainActor
-    private func waitForOrder(_ names: [String], in app: XCUIApplication) -> Bool {
+    private func drag(_ name: String, onto target: String, until order: [String], keyboardsPutAway: Int,
+                      in app: XCUIApplication) -> String? {
+        let before = self.order(in: app)
+        let from: XCUIElement
+        let to: XCUIElement
+        do {
+            from = try handle(of: name, among: app.reorderHandles, in: app)
+            to = try handle(of: target, among: app.reorderHandles, in: app)
+        } catch {
+            return "No handle on screen for \(name) or \(target), the order is \(before): \(error)"
+        }
+        from.press(forDuration: 1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.5)
+
+        var seen: [[String]] = [before]
+        let holds = NSPredicate { _, _ in
+            let now = self.order(in: app)
+            // Rows still being drawn read empty: only the rows of before, in some order, count as an order seen
+            if now.sorted() == before.sorted(), seen.last != now { seen.append(now) }
+            return now == order
+        }
+        let reached = XCTWaiter().wait(for: [expectation(for: holds, evaluatedWith: app)], timeout: 10) == .completed
+        if app.keyboards.firstMatch.exists {
+            return "A press on a handle put the keyboard up, orders seen \(seen)"
+        }
+        if reached { return nil }
+        let left = seen.contains { $0 != before }
+        let what = left ? "The row left its place and did not stay" : "The row never left its place (the gesture may not have reached the app)"
+        return "\(what): orders seen in turn \(seen), asked for \(order), \(keyboardsPutAway) keyboards put away before"
+    }
+
+    @MainActor
+    private func waitForOrder(_ names: [String], in app: XCUIApplication, timeout: TimeInterval = 30) -> Bool {
         let holds = NSPredicate { _, _ in self.order(in: app) == names }
+        return XCTWaiter().wait(for: [expectation(for: holds, evaluatedWith: app)], timeout: timeout) == .completed
+    }
+
+    /// Waits until the skills on the screen, three or more, stand in the order they have in `names`.
+    @MainActor
+    private func waitForOrderOfThoseOnScreen(_ names: [String], in app: XCUIApplication) -> Bool {
+        let holds = NSPredicate { _, _ in
+            let seen = self.order(in: app)
+            return seen.count >= 3 && seen == names.filter(seen.contains)
+        }
         return XCTWaiter().wait(for: [expectation(for: holds, evaluatedWith: app)], timeout: 30) == .completed
     }
 
@@ -182,21 +241,32 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     /// Scrolls the form in short steps until the rows from `top` to `bottom` stand clear of the bar and of the form's
     /// bottom edge, back while `top` is above the room and on while `bottom` is below it.
+    /// Returns how many times it put the keyboard away.
     @MainActor
-    private func bringClearOfTheEdges(from top: XCUIElement, to bottom: XCUIElement, in app: XCUIApplication) {
+    @discardableResult
+    private func bringClearOfTheEdges(from top: XCUIElement, to bottom: XCUIElement, in app: XCUIApplication) -> Int {
         let form = app.descendants(matching: .any).matching(identifier: "shell.detail.opened").firstMatch
         let margin: CGFloat = 88
         let upper = app.navigationBars.firstMatch.frame.maxY + margin
         let lower = form.frame.maxY - margin
         let higher = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         let deeper = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        var keyboardsPutAway = 0
         let topIsClear = { top.exists && top.isHittable && top.frame.minY > upper }
         let bottomIsClear = { bottom.exists && bottom.isHittable && bottom.frame.maxY < lower }
         for _ in 0..<20 where !(topIsClear() && bottomIsClear()) {
+            // A press that the starved app took for a tap has put a field in focus: Done puts the keyboard away
+            if app.keyboards.firstMatch.exists {
+                app.buttons["keyboard.done"].tap()
+                keyboardsPutAway += 1
+                XCTAssertTrue(waitUntilGone(app.keyboards.firstMatch), "Done puts the keyboard away")
+            }
             // Back moves the rows down, on moves them up; held at the end, so the form does not glide on
             let (from, to) = topIsClear() ? (deeper, higher) : (higher, deeper)
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        XCTAssertTrue(topIsClear() && bottomIsClear(), "The skills stand clear of the form's edges")
+        XCTAssertTrue(topIsClear() && bottomIsClear(),
+                      "The skills stand clear of the form's edges (a press took for a tap put the keyboard up \(keyboardsPutAway) times)")
+        return keyboardsPutAway
     }
 }

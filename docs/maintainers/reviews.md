@@ -16,7 +16,8 @@ Pull requests are reviewed by reviewer agents, language models that read the cha
 - **Dimension reviews come first,** only for the dimensions the change touches. An adversarial round, which challenges the approach and its assumptions, comes after them.
 - **Rounds are batched.** Every finding of a round is dealt with before the next round starts.
 - **A round that finds nothing blocking leads to the final gate,** a review of the whole change.
-- **Three rounds without convergence stop the loop.** The open findings go to the maintainer, who decides what happens to them.
+- **Three rounds on one kind of finding stop the loop, without asking the maintainer** (decision of 2026-12-02, confirmed 2026-12-10). The part of the change that passed review, the safe version, is merged. The rest goes to an issue that carries the counterexamples as tests. The pull request says so.
+- **A real security blocker stays blocking.** A secret or data leak, or a bypass of a guard, is never shipped as a follow-up, whatever the round count.
 
 ## Reviewers
 
@@ -28,7 +29,7 @@ Pull requests are reviewed by reviewer agents, language models that read the cha
 
 - **Each finding is checked against the code before it is fixed.** A finding that does not apply is answered with the reason.
 - **A defect is fixed with a test that fails without the fix** (R10), in a new commit; reviewed commits are never amended.
-- **A finding left for later** becomes an issue, and the pull request links it.
+- **A finding left for later** becomes an issue, and the pull request links it. Its counterexamples are kept as tests.
 - **Only open questions reach the maintainer:** a doubt the reviewers cannot settle from the code and the documents, such as a product choice.
 
 ## Code ported from the prototype

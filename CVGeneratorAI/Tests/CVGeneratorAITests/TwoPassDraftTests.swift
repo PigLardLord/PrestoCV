@@ -389,23 +389,28 @@ struct TwoPassDraftTests {
     }
 
     // No time limit on the test: Swift Testing would count in it the wait for the main actor, which the suite's other tests share
-    // (two minutes and more in a full run). The bound below counts only the time this call holds it.
+    // (two minutes and more in a full run). Nor a time on the wait below: the pass runs its race (the time and the
+    // decision) on an executor of the test's own, so the pool that the other tests share, and may keep blocked on the
+    // main thread, cannot delay the cancellation (#722). The wait ends with the cancellation, or once that executor
+    // has nothing left to run: the cancellation then never comes, and the test fails at once.
     @Test("A pass times out even while its call holds the main actor past its time (#400)")
     func timeoutWhileTheMainActorIsBusy() async {
         let calls = Calls()
         let clock = clock
+        let race = OwnThreadExecutor()
 
         await #expect(throws: CVGenerationError.generationFailed) {
-            try await DraftAttempt.run(within: limit) {
-                calls.count += 1
-                clock.runOut()
-                // Holds the main actor until the call is cancelled, as a model that answers on it would: a timer that needs the
-                // main actor cannot end the call while it does. The bound keeps a broken pass from hanging the suite, and the test
-                // fails when the bound, not the cancellation, ended the call.
-                let start = ContinuousClock.now
-                while !Task.isCancelled && ContinuousClock.now - start < .seconds(30) { usleep(1_000) }
-                calls.cancelled = Task.isCancelled
-                return 1
+            try await withTaskExecutorPreference(race) {
+                try await DraftAttempt.run(within: limit) {
+                    calls.count += 1
+                    clock.runOut()
+                    // Holds the main actor until the call is cancelled, as a model that answers on it would: a
+                    // time or a decision that needs the main actor cannot end the call while it does, and leaves
+                    // the race with nothing to run.
+                    while !Task.isCancelled && !race.isIdle { usleep(1_000) }
+                    calls.cancelled = Task.isCancelled
+                    return 1
+                }
             }
         }
         #expect(calls.count == 1)
