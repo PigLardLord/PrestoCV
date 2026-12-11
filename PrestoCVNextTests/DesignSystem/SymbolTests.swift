@@ -17,7 +17,7 @@ struct SymbolTests {
         #expect(found, "The system has no symbol named `\(role.name)` (role `\(role)`).")
     }
 
-    @Test("The test walks every role: the list of roles is not empty")
+    @Test("The test walks the roles: Symbol has at least 20 of them")
     func walksTheRoles() {
         #expect(Symbol.allCases.count >= 20, "Only \(Symbol.allCases.count) roles")
     }
