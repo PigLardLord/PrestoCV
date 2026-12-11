@@ -170,6 +170,19 @@ struct LedgerTests {
                 "words and no colon")
         #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  no Mac test measures its button yet.\n")) == [],
                 "the reason on the line under the colon")
+        for mark in ["-", "*", "+", "12."] {
+            #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  \(mark) `Other.swift`: measured.\n")) == [message],
+                    "a colon and only an indented list under it, marked \(mark)")
+        }
+        for reason in ["*no* Mac test measures its button yet.", "no Mac test measures it - nor its button.",
+                       "44 points: no Mac test measures its button yet."] {
+            #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  \(reason)\n")) == [],
+                    "an indented reason: \(reason)")
+        }
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n\n  no Mac test measures its button yet.\n")) == [],
+                "the reason indented after a blank line")
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n\nno Mac test measures its button yet.\n")) == [message],
+                "the reason not indented after a blank line")
     }
 
     @Test("A folder file whose only line with a control extends a control of the system needs no line in the table")
@@ -198,6 +211,8 @@ extension Ledger {
     private static let ownHeight = try! NSRegularExpression(pattern: #"\bTapTarget\.minimumHeight\b"#)
     /// A bullet: the name in backticks at its start, and the rest of its line
     private static let namedBullet = try! NSRegularExpression(pattern: "^- `([^`]+)`(.*)$")
+    /// An indented line that opens an item of a list: a list mark (`-`, `*`, `+`, or a number and `.`), then a space
+    private static let listItem = try! NSRegularExpression(pattern: #"^ +(?:[-*+]|[0-9]+\.) "#)
 
     /// Every file of the folder whose skeleton holds `TapTarget.minimumHeight` and declares a view (read by
     /// `LookStructure.viewTypes(in:)`) has each of its views named in the skeleton of one of `measuringTests`, or a
@@ -233,7 +248,9 @@ extension Ledger {
     }
 
     /// The names of the bullets under a heading of level 2 to 4 that give no reason. A bullet is a name in backticks, a
-    /// colon, and words, on its line or on the indented lines under it.
+    /// colon, and words. Its reason is the words after the colon on its line and on the indented lines under it that
+    /// are not items of a list (`listItem`). As in Markdown, a blank line does not end the bullet; the next line that
+    /// is not indented, the next bullet or a heading does.
     static func bulletsWithNoReason(under heading: String, in document: String) -> [String] {
         var inside = false
         var bullets: [(name: String, rest: String)] = []
@@ -247,8 +264,10 @@ extension Ledger {
                                 rest: LookStructure.substring(line, found.range(at: 2))))
                 current = bullets.count - 1
             } else if inside, let index = current, line.hasPrefix(" ") {
-                bullets[index].rest += " " + line
-            } else {
+                if LookStructure.first(listItem, in: line) == nil {
+                    bullets[index].rest += " " + line
+                }
+            } else if !line.isEmpty {
                 current = nil
             }
         }
