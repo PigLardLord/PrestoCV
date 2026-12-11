@@ -14,6 +14,14 @@ struct NoDetectedLanguage: CVLanguageDetecting {
 struct NoImporter: CVTextImporting {
     func importText(_ text: String) throws -> ImportResult { throw ImportError.unreadable }
     func importPDF(_ data: Data) async throws -> ImportResult { throw ImportError.unreadable }
+    func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult { throw ImportError.unreadable }
+}
+
+/// A device whose camera scans nothing, for the tests that never scan.
+struct NoScanning: DocumentScanning {
+    var canScan: Bool { false }
+
+    func cameraAccess() async -> CameraAccess { .denied }
 }
 
 /// A file port for the tests that never import a file.
@@ -39,6 +47,16 @@ struct NoExporter: CVExporting {
 /// Background time for the tests that never leave the foreground: its hold asks the system for nothing.
 struct NoBackgroundTime: BackgroundTime {
     @MainActor func hold() -> BackgroundHold { BackgroundHold(end: {}) }
+}
+
+/// A device that cannot write a mail, for the tests that do not write to support: no account in Mail.
+struct NoMail: MailAvailability {
+    @MainActor func canWriteMail() -> Bool { false }
+}
+
+/// A device that can write a mail: an account in Mail.
+struct CanMail: MailAvailability {
+    @MainActor func canWriteMail() -> Bool { true }
 }
 
 /// Look options for the tests that never show a look picker: no design to choose, and the default design's id.

@@ -13,6 +13,15 @@ public protocol PDFTextExtracting: Sendable {
     func layout(ofPDF data: Data, limits: ImportLimits) async throws -> ExtractedLayout
 }
 
+/// Reads the text of a PDF whose pages are images, a scan or a photo saved as a PDF, by recognising it on the device
+/// (#167). Each page's words come with their box on the page, a size read from the height of their line, no weight, and
+/// how sure the recognizer is of each (`ExtractedWord.confidence`), in the recognizer's order: the core decides the
+/// reading order, as for a PDF's text. It reads no more pages than `ImportLimits` allows, and its errors pass as
+/// `PDFTextExtracting`'s do.
+public protocol TextRecognizing: Sendable {
+    func layout(ofScannedPDF data: Data, limits: ImportLimits) async throws -> ExtractedLayout
+}
+
 // MARK: - Limits and errors
 
 /// The bounds of an import's input, checked before it is read (R8). A PDF's geometry is bounded too: its words before
@@ -64,30 +73,37 @@ public enum ImportError: Error, Equatable, Sendable {
     case encrypted
     /// Bytes that are no PDF, or a PDF that cannot be read.
     case unreadable
-    /// A PDF without a text layer: a scan or a photo. The person can paste its text instead.
+    /// No text could be read: a PDF with no text layer whose pages the recognizer read no word on, such as a blank scan.
+    /// The person can paste its text instead. A scan is never refused for how sure the recognizer is of its words, which
+    /// does not follow how sharp it is (#677): what it read goes to the review, where the person checks it.
     case noText
 }
 
 // MARK: - The use case
 
-/// Imports a CV someone already has, with rules only, on every device (ADR 0027). It logs what it read and how it
-/// failed through the logger it is given, as counts, kinds and times (ADR 0030). A text import also records each step,
-/// with the text, through the tracer it is given, which keeps it only in a test build (ADR 0032).
+/// Imports a CV someone already has, with rules only, on every device (ADR 0027). A PDF whose pages hold almost no text
+/// is a scan: its pages go to the text recognizer, once they are known to be within the page limit (#167). The pages of a
+/// camera scan are counted before they become such a PDF. It logs what it
+/// read and how it failed through the logger it is given, as counts, kinds and times (ADR 0030). A text import also
+/// records each step, with the text, through the tracer it is given, which keeps it only in a test build (ADR 0032).
 public struct ImportCV: Sendable {
     private let pdfReader: any PDFTextExtracting
+    private let textRecognizer: any TextRecognizing
     private let limits: ImportLimits
     private let logger: any DiagnosticLogger
     private let clock: any Clock<Duration>
     private let tracer: any DiagnosticTracer
 
     /// - Parameters:
+    ///   - textRecognizer: reads the pages of a PDF that has no text layer.
     ///   - clock: measures the time an import takes, for the log and the trace.
     ///   - tracer: where a text import records its steps; the composition root decides whether it keeps them.
     public init(
-        pdfReader: any PDFTextExtracting, limits: ImportLimits, logger: any DiagnosticLogger, clock: any Clock<Duration>,
-        tracer: any DiagnosticTracer
+        pdfReader: any PDFTextExtracting, textRecognizer: any TextRecognizing, limits: ImportLimits, logger: any DiagnosticLogger,
+        clock: any Clock<Duration>, tracer: any DiagnosticTracer
     ) {
         self.pdfReader = pdfReader
+        self.textRecognizer = textRecognizer
         self.limits = limits
         self.logger = logger
         self.clock = clock
@@ -119,14 +135,42 @@ public struct ImportCV: Sendable {
         }
     }
 
-    /// Imports a PDF's text. Lets `CancellationError` through; every other failure is an `ImportError`.
+    /// Imports a PDF's text, or the text recognised on its pages when it has none. Lets `CancellationError` through; every
+    /// other failure is an `ImportError`.
     public func importPDF(_ data: Data) async throws -> ImportResult {
         let stopwatch = Stopwatch(started: self.clock)
         let log = ImportLog(logger: logger, source: .pdf)
         do {
-            let (reading, pages) = try await readPDF(data)
+            let (reading, pages) = try await readPDF(data, log: log)
             log.finished(reading, pages: pages, elapsed: stopwatch.elapsed)
             return reading.result
+        } catch {
+            throw log.failed(error, elapsed: stopwatch.elapsed)
+        }
+    }
+
+    /// Imports the pages a person scanned with the camera (#167). Their count is checked against the page limit before
+    /// `pdf` encodes them and before any page is recognised (R8); then the PDF they make is read as `importPDF` reads a
+    /// scanned PDF, and its result is a scan's whatever the PDF reader found on them (#682). Pages that cannot be
+    /// encoded are an unreadable scan. Lets `CancellationError` through; every other failure is an `ImportError`.
+    /// - Parameters:
+    ///   - pages: How many pages the person scanned.
+    ///   - pdf: Encodes the pages as one PDF, a page for each; called once, and only for a count within the limit.
+    public func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult {
+        let stopwatch = Stopwatch(started: self.clock)
+        let log = ImportLog(logger: logger, source: .scan)
+        do {
+            guard pages > 0 else { throw ImportError.empty }
+            guard pages <= limits.maximumPages else { throw LimitReached(.pages) }
+            let data = try await Self.encoded(pdf)
+            // An import cancelled while its pages were encoded recognises none of them
+            try Task.checkCancellation()
+            let (reading, read) = try await readPDF(data, log: log)
+            log.finished(reading, pages: read, elapsed: stopwatch.elapsed)
+            // The camera's pages are pictures, whatever the PDF reader found on them
+            var result = reading.result
+            result.isScanned = true
+            return result
         } catch {
             throw log.failed(error, elapsed: stopwatch.elapsed)
         }
@@ -137,19 +181,56 @@ public struct ImportCV: Sendable {
     private func readText(_ text: String) throws -> CVReader.Reading {
         guard text.unicodeScalars.count <= limits.maximumCharacters else { throw LimitReached(.characters) }
         guard text.contains(where: { $0.isLetter }) else { throw ImportError.empty }
-        let lines = PlainTextReader.lines(of: text).map { RawLine(text: $0) }
-        let (document, leftOut) = DocumentBuilder.build(lines: lines, format: .pastedText)
+        let lines = PlainTextReader.lines(of: text)
+        let uncut = try readLines(lines)
+        let separated = ColumnSeparator.separated(lines)
+        guard separated != lines else { return uncut }
+        // The same lines in another order: the same bounds hold, so a failure here is a failure of the import
+        let cut = try readLines(separated)
+        return Self.reads(cut, betterThan: uncut) ? cut : uncut
+    }
+
+    private func readLines(_ lines: [String]) throws -> CVReader.Reading {
+        let (document, leftOut) = DocumentBuilder.build(lines: lines.map { RawLine(text: $0) }, format: .pastedText)
         guard !document.blocks.isEmpty else { throw ImportError.empty }
         return try CVReader.read(document, leftOut: leftOut, work: AnalysisWork(budget: limits.maximumAnalysisSteps))
     }
 
-    /// The reading of a PDF, and its pages when the reader saw any.
-    private func readPDF(_ data: Data) async throws -> (reading: CVReader.Reading, pages: Int?) {
+    /// The arbiter of a cut into columns: it must lose no job and no period the text read as it is, and find more jobs or
+    /// more placed values. The cut is the exception, so a doubt keeps the text as it is.
+    private static func reads(_ cut: CVReader.Reading, betterThan uncut: CVReader.Reading) -> Bool {
+        func periods(_ cv: ImportedCV) -> Int {
+            cv.experience.filter { $0.period != nil }.count + cv.education.filter { $0.period != nil }.count
+        }
+        let (a, b) = (cut.result.cv, uncut.result.cv)
+        guard a.experience.count >= b.experience.count, periods(a) >= periods(b) else { return false }
+        return a.experience.count > b.experience.count || a.sourceSpans.count > b.sourceSpans.count
+    }
+
+    /// The reading of a PDF, and its pages when the reader saw any. A reading of what the recognizer read is a scan's.
+    private func readPDF(_ data: Data, log: ImportLog) async throws -> (reading: CVReader.Reading, pages: Int?) {
         guard !data.isEmpty else { throw ImportError.empty }
         guard data.count <= limits.maximumPDFBytes else { throw LimitReached(.bytes) }
-        let layout: ExtractedLayout
+        let layout = try await Self.read { try await pdfReader.layout(ofPDF: data, limits: limits) }
+        // A scan has no text layer, or only a few stray characters: its pages are drawn, and are read by recognising them
+        guard case .pages(let pages) = layout, !pages.isEmpty, Self.letters(in: pages) < Self.fewestLetters else {
+            return try reading(layout)
+        }
+        guard pages.count <= limits.maximumPages else { throw LimitReached(.pages) }
+        let recognized = try await Self.read { try await textRecognizer.layout(ofScannedPDF: data, limits: limits) }
+        // A cancelled recognition may come back whole: the layout analysis of a cancelled import is work for no one
+        try Task.checkCancellation()
+        if case .pages(let pages) = recognized { log.recognized(pages) }
+        var scan = try reading(recognized)
+        scan.reading.result.isScanned = true
+        return scan
+    }
+
+    /// What a port read, or the failure the import throws: its own `ImportError`, a bound it reached and a cancellation
+    /// pass; any other error is an unreadable PDF.
+    private static func read(_ port: () async throws -> ExtractedLayout) async throws -> ExtractedLayout {
         do {
-            layout = try await pdfReader.layout(ofPDF: data, limits: limits)
+            return try await port()
         } catch let error as ImportError {
             throw error
         } catch let reached as LimitReached {
@@ -157,9 +238,30 @@ public struct ImportCV: Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            // A port's failure while the task is cancelled is the cancellation's: the person left, the PDF is not unreadable
+            try Task.checkCancellation()
             throw ImportError.unreadable
         }
-        return try reading(layout)
+    }
+
+    /// The PDF a scan's pages make, or the failure the import throws: a cancellation passes, any other error is an
+    /// unreadable scan.
+    private static func encoded(_ pdf: () async throws -> Data) async throws -> Data {
+        do {
+            return try await pdf()
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            try Task.checkCancellation()
+            throw ImportError.unreadable
+        }
+    }
+
+    /// Fewer letters than this are no text to read: a scan's stray characters, such as a page number.
+    private static let fewestLetters = 20
+
+    private static func letters(in pages: [ExtractedPage]) -> Int {
+        pages.reduce(0) { $0 + $1.words.reduce(0) { $0 + $1.text.count(where: \.isLetter) } }
     }
 
     private func reading(_ layout: ExtractedLayout) throws -> (reading: CVReader.Reading, pages: Int?) {
@@ -171,9 +273,7 @@ public struct ImportCV: Sendable {
         guard pages.reduce(0, { $0 + $1.words.count }) <= limits.maximumWords else { throw LimitReached(.words) }
         let characters = pages.reduce(0) { $0 + $1.words.reduce(0) { $0 + $1.text.unicodeScalars.count } }
         guard characters <= limits.maximumCharacters else { throw LimitReached(.characters) }
-        // A scan has no text layer, or only a few stray characters
-        let letters = pages.reduce(0) { $0 + $1.words.reduce(0) { $0 + $1.text.filter(\.isLetter).count } }
-        guard letters >= 20 else { throw ImportError.noText }
+        guard Self.letters(in: pages) >= Self.fewestLetters else { throw ImportError.noText }
         var work = AnalysisWork(budget: limits.maximumAnalysisSteps)
         let analysis = try LayoutAnalyzer.analyze(pages, limits: limits, work: &work)
         let (document, leftOut) = DocumentBuilder.build(lines: analysis.lines, format: .pdf)

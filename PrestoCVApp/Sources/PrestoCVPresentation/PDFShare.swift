@@ -6,7 +6,7 @@ import PrestoCVWorkflowPorts
 /// when the share goes, whichever comes first. The share sheet's side holds the share until it calls `end`, so the
 /// share outlives a refresh and the end of the export sheet while a share sheet still reads the file.
 @MainActor
-public final class PDFShare: Identifiable {
+public final class PDFShare: FileShare {
     /// The export that made the PDF.
     let export: ExportID
     /// The file the share sheet reads.

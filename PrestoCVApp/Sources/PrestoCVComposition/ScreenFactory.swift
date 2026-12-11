@@ -31,6 +31,8 @@ public final class ScreenFactory {
     /// What the import screens read through: the workflow, or the wrapper the composition gives it.
     private let importing: any CVImporting
     private let importFiles: any ImportFileReading
+    /// The device's document camera, for "Scan a CV" in the import screens and among the ways to start
+    private let scanning: any DocumentScanning
     private let exportFiles: any ExportFileSharing
     private let exporter: any CVExporting
     private let lookOptions: any LookOptionsProviding
@@ -62,6 +64,7 @@ public final class ScreenFactory {
     ///     for a UI test's launch fixture.
     ///   - importer: Reads a text or a PDF for the import.
     ///   - importFiles: Reads and lets go the files handed to the import screens.
+    ///   - scanning: The device's document camera: whether it scans, and whether the person lets the app use it.
     ///   - exportFiles: Writes and removes the PDFs the export sheets hand to a share.
     ///   - exporter: Renders a CV with the design it keeps, for the export sheets.
     ///   - lookOptions: The designs, palettes and fonts the look pickers offer.
@@ -79,10 +82,11 @@ public final class ScreenFactory {
     init(
         repository: any CVRepository, samples: any SampleCVSource, ids: any IDGenerator, clock: any TimeSource,
         editorClock: any Clock<Duration>, importer: any CVTextImporting, importFiles: any ImportFileReading,
-        exportFiles: any ExportFileSharing, exporter: any CVExporting, lookOptions: any LookOptionsProviding,
-        languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
+        scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting,
+        lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
-        autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch
+        autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage,
+        legacyImport: LegacyImportAtLaunch
     ) {
         browsing = BrowseCVsWorkflow(repository: repository, samples: samples, ids: ids, legacyImport: legacyImport.outcome)
         self.legacyImport = legacyImport
@@ -90,6 +94,7 @@ public final class ScreenFactory {
         listEditing = wrapListEditing(editing)
         importing = wrapImport(ImportCVWorkflow(importer: importer, ids: ids))
         self.importFiles = importFiles
+        self.scanning = scanning
         self.exportFiles = exportFiles
         self.exporter = exporter
         self.lookOptions = lookOptions
@@ -170,9 +175,10 @@ public final class ScreenFactory {
         }, makeImporter: { self.makeImport() }, files: importFiles, backgroundTime: backgroundTime)
     }
 
-    /// The first run and the ways to start another CV, the import first: the shell shows the import (`showImport()`).
+    /// The first run and the ways to start another CV, the import first and, where the device's camera scans, the scan
+    /// right after it: the shell shows the import (`showImport()`), with its camera open for the scan (#679).
     public func makeFirstRun() -> FirstRunViewModel {
-        FirstRunViewModel(browsing: browsing, editing: editing, offersImport: true)
+        FirstRunViewModel(browsing: browsing, editing: editing, offersImport: true, offersScan: scanning.canScan)
     }
 
     /// The report of what the launch's import of the released app's store left out.
@@ -188,9 +194,9 @@ public final class ScreenFactory {
         )
     }
 
-    /// The import of a CV the person already has: a text, a pasted PDF or a PDF file.
+    /// The import of a CV the person already has: a text, a pasted PDF, a PDF file or a camera scan.
     public func makeImport() -> ImportViewModel {
-        ImportViewModel(importer: importing, files: importFiles)
+        ImportViewModel(importer: importing, files: importFiles, scanning: scanning)
     }
 
     /// An editor, stored by the autosave a pause after the last change (one second, as in version 1).

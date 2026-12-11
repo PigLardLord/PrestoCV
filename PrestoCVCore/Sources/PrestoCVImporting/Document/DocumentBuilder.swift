@@ -7,8 +7,11 @@ struct RawLine: Equatable {
     var page: Int?
     var frame: Rect?
     var column: Int?
-    /// The PDF draws it bold, or larger than the body text.
+    /// The PDF draws it bold, or larger than the body text. Never on a line a text recognizer read: a scan gives no weight,
+    /// and the height of its lines, its only size, is unsure by a third (#678).
     var isEmphasized: Bool = false
+    /// A text recognizer read the line on a scan.
+    var isRecognized = false
     /// A wider gap than between lines comes before it on the page.
     var followsGap: Bool = false
     /// Where the line's text starts, past a list marker, in a PDF: a wrapped line of a list item starts there too.
@@ -81,6 +84,7 @@ enum DocumentBuilder {
         var isEmphasized: Bool
         var followsGap: Bool
         var isTableRow: Bool
+        var isRecognized: Bool
         var lineEnd: NormalizedLine.LineEnd
         var page: Int?
         var frame: Rect?
@@ -137,7 +141,8 @@ enum DocumentBuilder {
             }
             pending.append(Pending(
                 cells: line.cells, kind: kind, isEmphasized: line.isBold || raw.isEmphasized, followsGap: followsGap,
-                isTableRow: line.isTableRow, lineEnd: line.lineEnd, page: raw.page, frame: raw.frame, column: raw.column,
+                isTableRow: line.isTableRow, isRecognized: raw.isRecognized, lineEnd: line.lineEnd, page: raw.page, frame: raw.frame,
+                column: raw.column,
                 textStart: raw.textStart, fontSize: raw.fontSize, lastCellX: raw.lastCellX, lastCellBold: raw.lastCellBold,
                 columnRight: raw.columnRight,
                 // Only when the PDF's cells are the line's cells one by one is the PDF's first cell the line's first: a
@@ -154,15 +159,19 @@ enum DocumentBuilder {
     /// by a hyphen, a wrapped line that goes on in lower case after a list item or prose, or, in a PDF, a line
     /// indented under a list item's text.
     private static func continues(_ block: Pending, with line: NormalizedLine, raw: RawLine, followsGap: Bool) -> Bool {
+        // A scan has no look to tell a heading from the text above it: a line a recognizer read that is a section's
+        // heading in a heading's shape starts a block of its own (#678)
+        if raw.isRecognized, line.cells.count == 1, SectionVocabulary.kind(ofShapedHeading: line.cells[0]) != nil { return false }
         // In a PDF, a line the layout wrapped goes on in the next line that starts where its last cell starts, in the
-        // same style
+        // same style: the same weight, and no emphasis (a larger size) when the text it goes on from has none
         // Only a table's cell or prose wraps: a list in a narrow column looks the same, line by line
         let isProse = (block.cells.last?.words.count ?? 0) >= 6
         if !followsGap, line.markup == .none, line.cells.count == 1, block.column == raw.column, block.cells.count >= 2 || isProse,
            let lastCellX = block.lastCellX, let frame = raw.frame, abs(frame.x - lastCellX) < 2,
            let blockFrame = block.frame, let right = block.columnRight, let firstWord = raw.firstWordWidth,
            blockFrame.maxX + 0.3 * (raw.fontSize ?? 10) + firstWord > right + 1,
-           block.lastCellBold == raw.firstCellBold, block.kind == .line || block.kind == .listItem {
+           block.lastCellBold == raw.firstCellBold, !raw.isEmphasized || block.isEmphasized,
+           block.kind == .line || block.kind == .listItem {
             return true
         }
         guard !followsGap, line.markup == .none, block.cells.count == 1, line.cells.count == 1,
@@ -195,8 +204,10 @@ enum DocumentBuilder {
             // The soft hyphen is already gone: the word's two parts meet
             joined = previous + next
         case .hyphen:
-            // A visible hyphen before a lower-case letter only broke the word; before a capital it is part of the word
+            // A visible hyphen before a lower-case letter only broke the word; before a capital it is part of the word,
+            // and in a web address it is the address's own: a narrow column breaks an address only after one
             let brokeTheWord = next.startsInLowerCase && (previous.hasSuffix("-") || previous.hasSuffix("‐"))
+                && !endsInWebAddress(previous)
             joined = brokeTheWord ? String(previous.dropLast()) + next : previous + next
         case .plain:
             joined = previous + " " + next
@@ -215,6 +226,16 @@ enum DocumentBuilder {
         } else if let frame = raw.frame {
             block.frame = frame
         }
+    }
+
+    /// Whether a text ends in a web address: its last word starts with a scheme or "www.", or is a host with a dot
+    /// followed by a path ("linkedin.com/in/…"). A slash alone makes no address: "Marketing/Kommuni-" is a word.
+    private static func endsInWebAddress(_ text: String) -> Bool {
+        guard let last = text.split(whereSeparator: \.isWhitespace).last?.lowercased() else { return false }
+        if last.hasPrefix("http://") || last.hasPrefix("https://") || last.hasPrefix("www.") { return true }
+        guard let slash = last.firstIndex(of: "/") else { return false }
+        let host = last[..<slash].split(separator: ".", omittingEmptySubsequences: false)
+        return host.count >= 2 && host.allSatisfy { !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" } }
     }
 
     // MARK: A chat assistant's sentences
@@ -287,7 +308,7 @@ enum DocumentBuilder {
             blocks.append(SourceBlock(
                 index: index, span: SourceSpan(start, offset), cells: cells, kind: block.kind, isEmphasized: block.isEmphasized,
                 followsGap: block.followsGap, page: block.page, frame: block.frame, column: block.column, fontSize: block.fontSize,
-                isTableRow: block.isTableRow,
+                isTableRow: block.isTableRow, isRecognized: block.isRecognized,
                 firstCellLook: block.firstCellLook
             ))
         }

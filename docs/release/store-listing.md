@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 157 | 1886 | 22 / 59 (6 captions) | 535 |
 | pt-BR | 28 | 29 | 95 | 153 | 1807 | 21 / 58 (6 captions) | 507 |
 
-Notes for App Review: 3367 characters (4000).
+Notes for App Review: 3951 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -88,14 +88,14 @@ Notes for App Review: 3367 characters (4000).
 In English, once for every localization, under App Review Information → Notes. The button names are the app's English texts.
 
 ```text
-PrestoCV is a CV maker for iPhone and iPad. It has no account, no sign-in, no subscription and no ads, so no demo account is needed: every feature is available as soon as the app opens. Its only in-app purchase is an optional tip jar (see TIPS); a tip unlocks nothing.
+PrestoCV is a CV maker for iPhone and iPad. It has no account, sign-in, subscription or ads, so no demo account is needed: every feature works as soon as the app opens. Its only in-app purchase is an optional tip jar (see TIPS); a tip unlocks nothing.
 
 START (any iPhone or iPad)
 1. On the first launch the app offers three ways to start: "Paste or import a CV", "Start from an example" (choose one in the list) and "Start with a blank CV". Later, the "New CV" button in "My CVs" opens the same choices.
-2. Edit any section. The editor saves by itself, and "Saved on this device" shows under the title. In "My CVs", each CV's row offers "Duplicate", "Rename" and "Delete". The examples leave the name and contact details blank: add a name and an email before exporting.
-3. Tap "Export" in the editor to open "Export CV". It shows a preview of the PDF and its page count. In "Template", "Fonts" and "Colours" choose a look; the preview updates. The line for the headings' language lets you change it.
-4. Tap "Send or save PDF" to open the share sheet; Save to Files, for example, saves the PDF.
-5. Saving: change a CV, close the app from the app switcher and open it again: the change is there.
+2. Edit any section; the editor saves by itself ("Saved on this device" under the title). In "My CVs", each row offers "Duplicate", "Rename" and "Delete". Examples leave the name and contact details blank: add a name and an email before exporting.
+3. "Export" in the editor opens "Export CV": a preview of the PDF and its page count. Choose a look in "Template", "Fonts" and "Colours"; the preview updates. The headings' language can be changed there too.
+4. "Send or save PDF" opens the share sheet; Save to Files saves the PDF.
+5. Change a CV, close the app from the app switcher and open it again: the change is there.
 
 IMPORT
 - "Paste or import a CV" opens "Import a CV". Paste with the system's paste button after copying the text of a CV, or tap "Choose a PDF" and pick a PDF from Files, with text or scanned. An exported CV is a PDF with text.
@@ -108,21 +108,23 @@ NEW IN 1.1.1
 - Compact design: in "Export CV", tap "Change" and, under "Template", choose "Compact". The CV takes fewer pages.
 
 AFTER AN UPDATE FROM 1.0.x
-- At the first launch of 1.1 the app finds the CVs of the earlier version and opens them in the new editor. If a CV lost a field in the move, the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it; the old copies stay on the device until "Confirm".
-- A fresh install has no CVs of the earlier version, so this sheet cannot appear there. A reviewer cannot trigger it; every other feature above works on a fresh install.
+- The first launch after an update from 1.0.x finds the earlier CVs and opens them in the new editor. If a CV lost a field in the move, the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it; the old copies stay on the device until "Confirm".
+- A fresh install has no CVs of 1.0.x, so this sheet cannot appear there; every other feature above works on a fresh install.
 
 TIPS
-- Settings (the "Settings" button) > "Support PrestoCV" offers three one-time tips, in the App Store sandbox for review. A tip unlocks nothing, and the app works the same with or without one.
+- In "My CVs" (the first screen), tap the gear button "Settings" at the top left, then "Support PrestoCV". The screen shows "Contacting the App Store…" and then "Small tip", "Medium tip" and "Large tip" with their prices; tapping one opens the App Store sheet to confirm. They are consumable In-App Purchases submitted with this version, available in every territory, with no restriction by storefront, device or account. A tip unlocks nothing, and the app works the same with or without one.
+- If the App Store cannot be reached, that screen says so and offers "Try again".
 
 NETWORK AND DATA
-- The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, which the app asks when Settings opens whether it offers tips. The PDF is rendered on the device.
-- CVs are stored only in the app's container on the device. Nothing is sent to the developer or to anyone else; a PDF leaves the device only when the user shares it from the share sheet.
-- The privacy label "Data Not Collected" is therefore accurate: the app collects no data and does not track. Its privacy manifest declares no collected data types and no tracking domains.
+- The app makes no network requests of its own, and it has no third-party SDKs and no analytics. The only network use is the App Store's own, through StoreKit, for the tips. The PDF is rendered on the device.
+- CVs are stored only in the app's container on the device. The app sends nothing to the developer or to anyone else; a PDF leaves the device only when the user shares it from the share sheet.
+- Settings > "Contact support" shows a small technical file kept on the device (versions, device type, recent event codes; no CV text or names). "Write with the file attached" opens the mail composer with it, removable; "Write without the file" attaches nothing. The file leaves the device only if the user sends it.
+- The privacy label "Data Not Collected" is therefore accurate: the app collects no data and does not track. A support email is optional, and the user sends it each time. Its privacy manifest declares no collected data types and no tracking domains.
 ```
 
 ## In-app purchases: the tips
 
-Settings → Support PrestoCV offers three tips from version 1.1, and the notes for App Review name the tip jar and say how to reach it. The app shows that row only while the App Store offers the tips: the row is absent in a build whose store has none to sell (a TestFlight build without tips), and appears by itself, with no new build, once the tips are approved. A tip is a one-time thank you: it unlocks nothing, and the app works the same with or without one. In App Store Connect they are under Monetization → In-App Purchases; each one is submitted with the first version that offers it. The product identifiers are the app's (`PrestoCVApp/Sources/PrestoCVTipsStoreKit/StoreKitTips+Offers.swift`) and those of the StoreKit test file (`TestPlans/StoreKit/Tips.storekit`).
+Settings → Support PrestoCV offers three tips from version 1.1, and the notes for App Review name the tip jar and say how to reach it. The row is always in Settings, with no question to the store: the tip jar it opens shows the three tips with their prices, or says why there are none (the store is loading, cannot be reached, offers none now, or this device may not pay). In a build whose store has no tips to sell (a TestFlight build without tips) the tip jar says that no tips are available, and the tips appear by themselves, with no new build, once they are approved. A tip is a one-time thank you: it unlocks nothing, and the app works the same with or without one. In App Store Connect they are under Monetization → In-App Purchases; each one is submitted with the first version that offers it. The product identifiers are the app's (`PrestoCVApp/Sources/PrestoCVTipsStoreKit/StoreKitTips+Offers.swift`) and those of the StoreKit test file (`TestPlans/StoreKit/Tips.storekit`).
 
 | Tip | Product identifier | Reference name | Type | Price |
 |---|---|---|---|---|

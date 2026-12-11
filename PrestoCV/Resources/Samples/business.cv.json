@@ -5,8 +5,8 @@
       "issued": {
         "year": 2018
       },
-      "issuer": "American Society for Quality",
-      "link": "https://asq.org/",
+      "issuer": "Northern Lakes Quality Society",
+      "link": "https://example.org/certification/black-belt",
       "name": "Six Sigma Black Belt"
     },
     {
@@ -14,9 +14,9 @@
       "issued": {
         "year": 2015
       },
-      "issuer": "Project Management Institute",
-      "link": "https://www.pmi.org/",
-      "name": "Project Management Professional (PMP)"
+      "issuer": "Harbor Project Management Institute",
+      "link": "https://example.org/certification/project-practitioner",
+      "name": "Certified Project Practitioner"
     }
   ],
   "createdAt": "2026-09-29T00:00:00Z",
@@ -24,8 +24,8 @@
     {
       "current": false,
       "degree": "MBA",
-      "description": "Specialization in Operations Management and Strategy. Dean's List. Led consulting project for Fortune 500 client.",
-      "school": "Northwestern University - Kellogg School of Management",
+      "description": "Specialization in Operations Management and Strategy. Dean's List. Led consulting project for a large multinational client.",
+      "school": "Ridgemont School of Business",
       "start": {
         "year": 2012
       }
@@ -34,7 +34,7 @@
       "current": false,
       "degree": "B.S. in Industrial Engineering",
       "description": "Focus on systems optimization and quality management. Graduated with honors. President of Industrial Engineering Student Association.",
-      "school": "Georgia Institute of Technology",
+      "school": "Lakeshire Institute of Technology",
       "start": {
         "year": 2009
       }
@@ -42,7 +42,7 @@
   ],
   "experiences": [
     {
-      "company": "Global Manufacturing Corp",
+      "company": "Halvard Manufacturing Corp",
       "current": true,
       "description": "Oversee operations across 5 facilities with $2B annual revenue. • Implemented lean manufacturing principles, reducing costs by 18% • Led digital transformation initiative improving supply chain efficiency by 30% • Managed P&L for operations division and consistently exceeded KPIs",
       "location": "Chicago, IL",
@@ -53,7 +53,7 @@
       }
     },
     {
-      "company": "SupplyChain Solutions Inc",
+      "company": "Brannock Supply Solutions Inc",
       "current": false,
       "description": "Managed logistics network serving 500+ clients nationwide. • Expanded operations into 3 new markets, increasing revenue by 45% • Developed key performance metrics dashboard improving decision-making speed by 40% • Negotiated vendor contracts saving $2.5M annually",
       "end": {
@@ -68,7 +68,7 @@
       }
     },
     {
-      "company": "Consulting Partners LLC",
+      "company": "Pelham Advisory Partners LLC",
       "current": false,
       "description": "Provided operational consulting services to mid-market clients. • Conducted process mapping and efficiency analysis for 25+ clients • Developed ROI models for operational improvement initiatives • Facilitated executive workshops on change management and strategy",
       "end": {
@@ -103,16 +103,16 @@
     }
   ],
   "personal": {
-    "email": "james.rodriguez@example.com",
-    "fullName": "James Rodriguez",
+    "email": "torvald.quenby@example.com",
+    "fullName": "Torvald Quenby",
     "location": "Chicago, IL",
-    "phone": "+1 (555) 456-7890",
+    "phone": "+1 (312) 555-0187",
     "professionalTitle": "Director of Operations",
-    "summary": "Results-driven operations executive with 12+ years of experience driving organizational efficiency and growth in Fortune 500 companies. Expert in process optimization, strategic planning, and cross-functional leadership. Proven track record of delivering double-digit improvements in operational metrics and leading teams of 100+ employees."
+    "summary": "Results-driven operations executive with 12+ years of experience driving organizational efficiency and growth in multinational companies. Expert in process optimization, strategic planning, and cross-functional leadership. Proven track record of delivering double-digit improvements in operational metrics and leading teams of 100+ employees."
   },
   "profiles": [
     {
-      "link": "https://linkedin.com/in/jamesrodriguez",
+      "link": "https://example.com/in/torvald-quenby",
       "platform": "LinkedIn"
     }
   ],
@@ -160,6 +160,6 @@
       "name": "Financial Modeling"
     }
   ],
-  "title": "Director of Operations Application - Global Manufacturing Corp",
+  "title": "Director of Operations Application - Halvard Manufacturing Corp",
   "updatedAt": "2026-09-29T00:00:00Z"
 }
