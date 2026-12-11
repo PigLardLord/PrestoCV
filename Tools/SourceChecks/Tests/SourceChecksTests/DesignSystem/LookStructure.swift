@@ -116,11 +116,14 @@ enum LookStructure {
         }
     }
 
-    /// Two tones that show the same symbol: a case of `Tone` and the earlier case whose symbol it shows.
+    /// Two tones that show the same symbol: a case of `Tone`, the earlier case whose symbol it shows, the system name
+    /// of that symbol, and the role of `Symbol` that each of the two names.
     struct SharedSymbol: Equatable, CustomStringConvertible {
         let tone: String
         let earlier: String
         let symbol: String
+        let role: String
+        let earlierRole: String
 
         var description: String { "\(earlier)/\(tone): \(symbol)" }
     }
@@ -152,18 +155,41 @@ enum LookStructure {
     }
 
     /// The cases of the `switch` of `var symbol: Symbol` in `Tone.swift` whose symbol an earlier case shows, as
-    /// `toneSymbols(in:)` reads them.
-    static func sharedSymbols(inTones file: LookSources.File) -> [SharedSymbol] {
-        var first: [String: String] = [:]
+    /// `toneSymbols(in:)` reads them. Two roles may give one system name (`done` and `selectedBadge`), so each role is
+    /// compared by its system name in `systemNames`, as `systemNames(inSymbols:)` reads `Symbols.swift`; a role that
+    /// it does not name is compared by its own name.
+    static func sharedSymbols(inTones file: LookSources.File, systemNames: [String: String]) -> [SharedSymbol] {
+        var first: [String: (tone: String, role: String)] = [:]
         var shared: [SharedSymbol] = []
-        for (name, symbol) in toneSymbols(in: file) {
+        for (name, role) in toneSymbols(in: file) {
+            let symbol = systemNames[role] ?? role
             if let earlier = first[symbol] {
-                shared.append(SharedSymbol(tone: name, earlier: earlier, symbol: symbol))
+                shared.append(SharedSymbol(tone: name, earlier: earlier.tone, symbol: symbol, role: role,
+                                           earlierRole: earlier.role))
             } else {
-                first[symbol] = name
+                first[symbol] = (tone: name, role: role)
             }
         }
         return shared
+    }
+
+    private static let symbolCase = try! NSRegularExpression(
+        pattern: #"case\s+((?:\.\w+\s*,\s*)*\.\w+)\s*:\s*(?:return\s+)?"([^"]+)""#
+    )
+
+    /// The system name of each role of `Symbol`, as `Symbols.swift` writes it: `case .<role>: "<name>"`, or several
+    /// roles before one name. The file is read without its comments. Empty when there is no file.
+    static func systemNames(inSymbols file: LookSources.File?) -> [String: String] {
+        let code = file?.code ?? ""
+        var names: [String: String] = [:]
+        for found in matchesOf(symbolCase, in: code) {
+            let cases = substring(code, found.range(at: 1))
+            for name in cases.split(separator: ",") {
+                let role = name.trimmingCharacters(in: CharacterSet(charactersIn: ". \t"))
+                names[role] = substring(code, found.range(at: 2))
+            }
+        }
+        return names
     }
 
     /// The lines of `Typography.swift` with a font of a fixed size: `.system(size:`, `fixedSize:`, or a `size:` with no

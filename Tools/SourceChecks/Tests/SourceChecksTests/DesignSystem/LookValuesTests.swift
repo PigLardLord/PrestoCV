@@ -83,9 +83,11 @@ struct LookValuesTests {
         let count = listed[LookRules.tone] ?? 0
         if shared.count > count {
             problems += shared.map { found in
-                "`Tone.\(found.earlier)` and `Tone.\(found.tone)` show the same symbol, `\(found.symbol)`. "
-                    + "A tone must not differ from another by colour alone: give it its own symbol, or list it in "
-                    + "docs/design/look-pending.json with the issue that will."
+                let roles = found.role == found.earlierRole
+                    ? "" : " (the roles `\(found.earlierRole)` and `\(found.role)`)"
+                return "`Tone.\(found.earlier)` and `Tone.\(found.tone)` show the same symbol, `\(found.symbol)`"
+                    + "\(roles). A tone must not differ from another by colour alone: give it its own symbol, or list "
+                    + "it in docs/design/look-pending.json with the issue that will."
             }
         } else if shared.count < count && !shared.isEmpty {
             problems.append("The exception files count \(count) `\(family)` hits in `\(LookRules.tone)`; "
@@ -99,15 +101,16 @@ struct LookValuesTests {
     }
 
     /// The failures of the family `tone` for a `Tone.swift`: a file whose `switch` of `var symbol: Symbol` the check
-    /// cannot read, where it would find no two tones alike whatever they show; otherwise those of `toneComparison`.
-    static func toneProblems(in file: LookSources.File, permanent: [LookExceptionsFile.Entry],
-                             pending: [LookPendingFile.Entry]) -> [String] {
+    /// cannot read, where it would find no two tones alike whatever they show; otherwise those of `toneComparison`,
+    /// with each role compared by its system name in `systemNames`.
+    static func toneProblems(in file: LookSources.File, systemNames: [String: String],
+                             permanent: [LookExceptionsFile.Entry], pending: [LookPendingFile.Entry]) -> [String] {
         guard !LookStructure.toneSymbols(in: file).isEmpty else {
             return ["`\(file.path)` has no `switch` of `var symbol: Symbol` with a case line the check reads "
                     + "(`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same symbol. Keep "
                     + "the symbol of each tone in that switch, or change the check with the file."]
         }
-        let shared = LookStructure.sharedSymbols(inTones: file)
+        let shared = LookStructure.sharedSymbols(inTones: file, systemNames: systemNames)
         return toneComparison(shared: shared, permanent: permanent, pending: pending)
     }
 
@@ -224,7 +227,10 @@ struct LookValuesTests {
         let tone = try #require(sources.file(LookRules.tone), "\(LookRules.tone) is not in the repository")
         let (exceptions, pending) = try Self.exceptionFiles()
 
-        Self.record(Self.toneProblems(in: tone, permanent: exceptions.permanent, pending: pending.pending))
+        let names = LookStructure.systemNames(inSymbols: sources.file(LookRules.symbols))
+
+        Self.record(Self.toneProblems(in: tone, systemNames: names, permanent: exceptions.permanent,
+                                      pending: pending.pending))
     }
 
     @Test("No type outside the folder is a style, a shape or a layout")
@@ -375,14 +381,17 @@ struct LookValuesTests {
 
     @Test("Two tones with one symbol pass only as far as the exception files count them; an empty entry fails")
     func toneComparisonSamples() throws {
-        let shared = LookStructure.SharedSymbol(tone: "caution", earlier: "problem", symbol: "alert")
-        let third = LookStructure.SharedSymbol(tone: "done", earlier: "problem", symbol: "alert")
+        let alert = "exclamationmark.triangle"
+        let shared = LookStructure.SharedSymbol(tone: "caution", earlier: "problem", symbol: alert, role: "alert",
+                                                earlierRole: "alert")
+        let third = LookStructure.SharedSymbol(tone: "done", earlier: "problem", symbol: alert, role: "alert",
+                                               earlierRole: "alert")
         let one = try Self.pendingFile([(LookRules.tone, "tone", 1, 702)]).pending
         let two = try Self.pendingFile([(LookRules.tone, "tone", 2, 702)]).pending
         let elsewhere = try Self.pendingFile([(LookRules.tone, "tone", 1, 702), ("A.swift", "tone", 1, 702)]).pending
-        let message = "`Tone.problem` and `Tone.caution` show the same symbol, `alert`. A tone must not differ from "
-            + "another by colour alone: give it its own symbol, or list it in docs/design/look-pending.json with the "
-            + "issue that will."
+        let message = "`Tone.problem` and `Tone.caution` show the same symbol, `exclamationmark.triangle`. A tone must "
+            + "not differ from another by colour alone: give it its own symbol, or list it in "
+            + "docs/design/look-pending.json with the issue that will."
         let pendingFile = "docs/design/look-pending.json"
 
         #expect(Self.toneComparison(shared: [shared], permanent: [], pending: one) == [])
@@ -405,7 +414,7 @@ struct LookValuesTests {
     func plantedTones(sample: PlantedTone) {
         let file = LookSources.File(path: LookRules.tone, source: sample.source)
 
-        #expect(LookStructure.sharedSymbols(inTones: file).count == sample.hits, "\(sample.lines)")
+        #expect(LookStructure.sharedSymbols(inTones: file, systemNames: [:]).count == sample.hits, "\(sample.lines)")
     }
 
     @Test("A Tone.swift whose symbol switch the check cannot read fails, with a pending entry or without one")
@@ -422,10 +431,48 @@ struct LookValuesTests {
             + "the check reads (`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same "
             + "symbol. Keep the symbol of each tone in that switch, or change the check with the file."
 
-        #expect(Self.toneProblems(in: renamed, permanent: [], pending: []) == [unread])
-        #expect(Self.toneProblems(in: renamed, permanent: [], pending: one) == [unread])
-        #expect(Self.toneProblems(in: noCaseLine, permanent: [], pending: []) == [unread])
-        #expect(Self.toneProblems(in: LookSources.File(path: path, source: real), permanent: [], pending: one) == [])
+        #expect(Self.toneProblems(in: renamed, systemNames: [:], permanent: [], pending: []) == [unread])
+        #expect(Self.toneProblems(in: renamed, systemNames: [:], permanent: [], pending: one) == [unread])
+        #expect(Self.toneProblems(in: noCaseLine, systemNames: [:], permanent: [], pending: []) == [unread])
+        let readable = LookSources.File(path: path, source: real)
+        #expect(Self.toneProblems(in: readable, systemNames: [:], permanent: [], pending: one) == [])
+    }
+
+    /// A `Symbols.swift` that gives the roles `done` and `selectedBadge` one system name, and `selected` its own
+    private static let plantedSymbols = """
+        enum Symbol: CaseIterable, Sendable {
+            case done
+            case selected
+            case selectedBadge
+
+            var name: String {
+                switch self {
+                case .done: "checkmark.circle.fill"
+                case .selected: "checkmark"
+                case .selectedBadge: "checkmark.circle.fill"
+                }
+            }
+        }
+        """
+
+    @Test("Two tones that name two roles of one system symbol show the same symbol; two system symbols pass")
+    func toneComparesSystemNames() throws {
+        let symbols = LookSources.File(path: "PrestoCVNext/DesignSystem/Symbols.swift", source: Self.plantedSymbols)
+        let names = LookStructure.systemNames(inSymbols: symbols)
+        let same = PlantedTone(lines: ["case .problem: Symbol.done", "case .done: Symbol.selectedBadge"], hits: 1)
+        let apart = PlantedTone(lines: ["case .problem: Symbol.done", "case .done: Symbol.selected"], hits: 0)
+        let found = LookStructure.sharedSymbols(inTones: LookSources.File(path: LookRules.tone, source: same.source),
+                                                systemNames: names)
+        let message = "`Tone.problem` and `Tone.done` show the same symbol, `checkmark.circle.fill` (the roles `done` "
+            + "and `selectedBadge`). A tone must not differ from another by colour alone: give it its own symbol, or "
+            + "list it in docs/design/look-pending.json with the issue that will."
+        let badge = "checkmark.circle.fill"
+
+        #expect(names == ["done": badge, "selected": "checkmark", "selectedBadge": badge])
+        #expect(found.count == 1, "\(found)")
+        #expect(Self.toneComparison(shared: found, permanent: [], pending: []) == [message])
+        let other = LookSources.File(path: LookRules.tone, source: apart.source)
+        #expect(LookStructure.sharedSymbols(inTones: other, systemNames: names) == [])
     }
 }
 
