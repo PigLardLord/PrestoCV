@@ -2055,6 +2055,25 @@ struct PlantedLook: Sendable, CustomStringConvertible {
         PlantedLook(.family(.systemControl), .screen, #"StoreView(ids: ids)"#, fails: true),
         PlantedLook(.family(.systemControl), .screen, #"SubscriptionStoreView(groupID: id)"#, fails: true),
         PlantedLook(.family(.systemControl), .screen, #".toolbarTitleMenu { Button("a") { go() } }"#, fails: false),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Rectangle() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Text("a").contentShape(.rect) }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Text("a") + WholeWordsText("b") }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #".commands { Button("a") { } }"#, fails: false),
+        PlantedLook(.family(.systemControl), .screen, #"CommandMenu("a") { Button("b") { } }"#, fails: false),
+        PlantedLook(.family(.systemControl), .screen, #"CommandGroup(after: .help) { Button("a") { } }"#, fails: false),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".confirmationDialog(Text("t"), isPresented: $on, actions: { Button("a") { } })"#,
+            fails: false
+        ),
+        // A word after a dot is not the type that is a place, so the control in its closure stands in a page.
+        PlantedLook(.family(.systemControl), .screen, #"items.Menu { Button("a") { } }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"items.CommandMenu("a") { Button("b") { } }"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"items.CommandGroup(after: .help) { Button("a") { } }"#,
+            fails: true
+        ),
     ]
 }
 

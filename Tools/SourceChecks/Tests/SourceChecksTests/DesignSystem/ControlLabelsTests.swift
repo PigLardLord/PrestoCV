@@ -19,6 +19,19 @@ struct LabelCase: Sendable, CustomStringConvertible {
     var description: String { source }
 }
 
+/// A source and the word of a list of the reader that decides how the source is read.
+struct WordSample: Sendable, CustomStringConvertible {
+    let source: String
+    let word: String
+
+    init(_ source: String, _ word: String) {
+        self.source = source
+        self.word = word
+    }
+
+    var description: String { source }
+}
+
 @Suite("The look - the label of a control, and where the system draws a control")
 struct ControlLabelsTests {
 
@@ -93,6 +106,23 @@ struct ControlLabelsTests {
         LabelCase(#"Button(intent: Refresh()) { Text("a") }"#, "Button", #"Text("a")"#),
         LabelCase(#"Toggle(isOn: on, intent: Flip()) { Text("a") }"#, "Toggle", #"Text("a")"#),
         LabelCase(#"PhotosUI.PhotosPicker(selection: $p) { Text("a") }"#, "PhotosPicker", #"Text("a")"#),
+        // Each control and each argument label of `systemControls`, with a label that only it lets the reader see.
+        LabelCase(#"NavigationLink(destination: Detail()) { Text("a") }"#, "NavigationLink", #"Text("a")"#),
+        LabelCase(#"ShareLink(item: url) { Text("a") }"#, "ShareLink", #"Text("a")"#),
+        LabelCase(#"Stepper(onIncrement: up, onDecrement: down) { Text("a") }"#, "Stepper", #"Text("a")"#),
+        LabelCase(#"Slider(value: $v, in: 0...1) { Text("a") }"#, "Slider", #"Text("a")"#),
+        LabelCase(#"DatePicker(selection: $d) { Text("a") }"#, "DatePicker", #"Text("a")"#),
+        LabelCase(#"MultiDatePicker(selection: $d) { Text("a") }"#, "MultiDatePicker", #"Text("a")"#),
+        LabelCase(#"ColorPicker(selection: $c) { Text("a") }"#, "ColorPicker", #"Text("a")"#),
+        LabelCase(#"TextField(text: $t) { Text("a") }"#, "TextField", #"Text("a")"#),
+        LabelCase(#"TextField(value: $n, format: .number) { Text("a") }"#, "TextField", #"Text("a")"#),
+        LabelCase(#"SecureField(text: $t) { Text("a") }"#, "SecureField", #"Text("a")"#),
+        LabelCase(#"LabeledContent { Text("v") } label: { Text("a") }"#, "LabeledContent", #"Text("a")"#),
+        LabelCase(#"ControlGroup { Button("b") { } } label: { Text("a") }"#, "ControlGroup", #"Text("a")"#),
+        // The system writes the intent of a toggle beside `isOn:`; the reader takes `intent:` alone as well.
+        LabelCase(#"Toggle(intent: Flip()) { Text("a") }"#, "Toggle", #"Text("a")"#),
+        // A closure followed by `onEditingChanged:` is the label, whatever the brackets hold.
+        LabelCase(#"Slider { Text("a") } onEditingChanged: { _ in }"#, "Slider", #"Text("a")"#),
     ]
 
     @Test("The label of a control is read in each way the control is written, and only the label", arguments: cases)
@@ -212,6 +242,84 @@ struct ControlLabelsTests {
         }
     }
 
+    /// A label that starts with a keyword, a literal or `nil`, one for each word that starts no name: the label is no
+    /// name, so it has no unread name. `let` and `var` stand after `label:`: in a closure, a statement that starts with
+    /// either is no view, so only a name after `label:` brings them to the rule on names.
+    static let keywordLabels: [WordSample] = [
+        WordSample(#"Button(action: go) { if busy { ProgressView() } else { Text("a") } }"#, "if"),
+        WordSample(#"Button(action: go) { switch state { case .on: Text("a") default: Text("b") } }"#, "switch"),
+        WordSample(#"Button(action: go) { for word in words { Text(word) } }"#, "for"),
+        WordSample(#"Button(action: go) { while busy { Text("a") } }"#, "while"),
+        WordSample(#"Button(action: go) { guard busy else { Text("a") } }"#, "guard"),
+        WordSample(#"Button(action: go, label: let)"#, "let"),
+        WordSample(#"Button(action: go, label: var)"#, "var"),
+        WordSample(#"Button(action: go) { return Text("a") }"#, "return"),
+        WordSample(#"Button(action: go) { try Text("a") }"#, "try"),
+        WordSample(#"Button(action: go) { await Text("a") }"#, "await"),
+        WordSample(#"Button(action: go) { do { Text("a") } }"#, "do"),
+        WordSample(#"Button(action: go) { repeat { Text("a") } while busy }"#, "repeat"),
+        WordSample(#"Button(action: go) { defer { go() } }"#, "defer"),
+        WordSample("Button(action: go) {\n    in Text(\"a\")\n}", "in"),
+        WordSample(#"Button(action: go) { nil }"#, "nil"),
+        WordSample(#"Button(action: go) { true ? Text("a") : Text("b") }"#, "true"),
+        WordSample(#"Button(action: go) { false ? Text("a") : Text("b") }"#, "false"),
+    ]
+
+    @Test("A label that starts with a keyword, a literal or nil is no name, so nothing is left unread",
+          arguments: keywordLabels)
+    func keywordsStartNoName(sample: WordSample) {
+        let read = Self.labels(sample.source).map(\.unreadName)
+
+        #expect(read == [nil], "Button: a label that starts with `\(sample.word)` has no unread name, read \(read)")
+    }
+
+    /// A label of one view and one statement that is no view, one for each word that starts no view. A `case` stands at
+    /// the top level of a label only on the line after an `if`; no Swift puts `default` there, so its sample is written
+    /// for the reader alone.
+    static let statementsThatAreNoView: [WordSample] = [
+        WordSample(#"Button(action: go) { let a = 1; Text("a") }"#, "let"),
+        WordSample(#"Button(action: go) { var a = 1; Text("a") }"#, "var"),
+        WordSample("Button(action: go) {\n    if busy { ProgressView() }\n    else { Text(\"a\") }\n}", "else"),
+        WordSample("Button(action: go) {\n    if\n    case .on = state { Text(\"a\") }\n}", "case"),
+        WordSample("Button(action: go) {\n    Text(\"a\")\n    default\n}", "default"),
+        WordSample("Button(action: go) {\n#if os(iOS)\n    Text(\"a\")\n#endif\n}", "#if"),
+        WordSample("Button(action: go) {\n#if os(iOS)\n#elseif os(macOS)\n    Text(\"a\")\n#endif\n}", "#elseif"),
+        WordSample("Button(action: go) {\n#if os(iOS)\n#else\n    Text(\"a\")\n#endif\n}", "#else"),
+        WordSample("Button(action: go) {\n    Text(\"a\")\n#if os(iOS)\n#endif\n}", "#endif"),
+    ]
+
+    @Test("A statement that starts with let, var, else, case, default or a compiler condition is no view",
+          arguments: statementsThatAreNoView)
+    func statementsThatAreNoViewAreNotCounted(sample: WordSample) {
+        let views = Self.labels(sample.source).map(\.views)
+
+        #expect(views == [1], "Button: a statement that starts with `\(sample.word)` is no view, read \(views)")
+    }
+
+    /// A control on line 2, in the block of a place word that opens no place, one for each word that keeps a place word
+    /// from opening one: a declaration (`let`, `var`, `func`), the parameters of a closure (`in`), a case of a switch,
+    /// or a statement that starts with `if`, `guard`, `while` or `for`. The control stands in a page.
+    static let wordsBeforeAPlace: [WordSample] = [
+        WordSample("if a { } else if let alert {\n    Button(\"a\") { }\n}", "let"),
+        WordSample("if a { } else if var alert {\n    Button(\"a\") { }\n}", "var"),
+        WordSample("func toolbar() {\n    Button(\"a\") { }\n}", "func"),
+        WordSample("ForEach(rows) { row in toolbar {\n    Button(\"a\") { }\n} }", "in"),
+        WordSample("switch mode { case alert(actions: {\n    Button(\"a\") { }\n}): break\ndefault: break\n}", "case"),
+        WordSample("if model.alert {\n    Button(\"a\") { }\n}", "if"),
+        WordSample("guard model.alert(actions: {\n    Button(\"a\") { }\n}) else { return }", "guard"),
+        WordSample("while model.alert {\n    Button(\"a\") { }\n}", "while"),
+        WordSample("for row in model.toolbar {\n    Button(\"a\") { }\n}", "for"),
+    ]
+
+    @Test("A place word after let, var, func, in or case, or in a statement of a condition, opens no place",
+          arguments: wordsBeforeAPlace)
+    func wordsThatOpenNoPlace(sample: WordSample) {
+        let text = NumberedText(SwiftCode(sample.source).skeleton.joined(separator: "\n"))
+        let lines = ControlLabels.systemControlHits(in: text).filter { !$0.isDeclaration }.map(\.line)
+
+        #expect(lines == [2], "after `\(sample.word)` a place word opens no place: expected line 2, read \(lines)")
+    }
+
     // MARK: The folder
 
     @Test("An open slot is a type of the folder that takes a ViewBuilder closure under another name than label:")
@@ -283,5 +391,21 @@ struct ControlLabelsTests {
         #expect(ControlLabels.standsInAPlace(first, in: text))
         #expect(!ControlLabels.standsInAPlace(second, in: text))
         #expect(ControlLabels.systemControlHits(in: text) == [.init(line: 1, name: "Button", isDeclaration: false)])
+    }
+
+    @Test("A Menu in a page is a hit of its own, and the items of its content stand where the system draws them")
+    func aMenuInAPageHoldsItsItems() {
+        let source = """
+            Menu {
+                Button("a") { }
+            } label: {
+                Text("b")
+            }
+            """
+        let text = NumberedText(SwiftCode(source).skeleton.joined(separator: "\n"))
+        let hits = ControlLabels.systemControlHits(in: text)
+
+        #expect(hits == [.init(line: 1, name: "Menu", isDeclaration: false)],
+                "Menu: expected the hit of the Menu alone on line 1, read \(hits)")
     }
 }
