@@ -1712,6 +1712,8 @@
     "PDFKit",
     "QuickLook",
     "UniformTypeIdentifiers",
+    "VisionKit",
+    "AVFoundation",
     "CVRenderingWebKitSupport",
     "PrestoCVPresentation"
    ],

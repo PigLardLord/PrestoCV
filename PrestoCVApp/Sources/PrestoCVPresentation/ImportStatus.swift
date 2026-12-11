@@ -21,14 +21,47 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     case encrypted
     /// The text or the PDF cannot be read.
     case unreadable
-    /// A PDF without a text layer, such as a scan: the person can paste its text instead.
+    /// A PDF in which no text could be read, also by recognising its pages, or one whose scan is not sharp enough to read:
+    /// the person can choose a sharper copy, or paste its text instead.
     case noText
     /// The file the person chose could not be read.
     case fileNotRead
+    /// A camera scan in which no text could be read, such as blank pages (#167).
+    case scanEmpty
+    /// A camera scan of more pages than a CV has.
+    case scanTooManyPages
+    /// A camera scan larger than the import reads, in bytes: fewer pages make it smaller.
+    case scanTooLarge
+    /// A camera scan too blurred to read: refused rather than read wrong, so that the person scans it again.
+    case unclear
+    /// The camera stopped before it handed over any page: nothing was imported.
+    case scanFailed
+    /// The pages saved could not be made into a document, or the document could not be read: nothing was imported.
+    case scanUnreadable
+    /// The person does not let the app use the camera: the app's page in Settings can allow it.
+    case cameraDenied
+    /// The device turns the camera off for the app (Screen Time, or a profile), which its page in Settings cannot undo.
+    case cameraRestricted
+
+    /// Whether the alert offers to open the app's page in Settings, where the problem can be undone.
+    public var opensSettings: Bool { self == .cameraDenied }
+
+    /// Whether closing the alert goes back to the text, which takes the keyboard: true for a problem of a text or a PDF,
+    /// whose words say to paste the text or choose another PDF. A scan's or the camera's says to scan again or to go to
+    /// Settings, and a keyboard would come up over "Scan a CV".
+    public var returnsToText: Bool {
+        switch self {
+        case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: true
+        case .scanEmpty, .scanTooManyPages, .scanTooLarge, .unclear, .scanFailed, .scanUnreadable, .cameraDenied,
+             .cameraRestricted: false
+        }
+    }
 }
 
-/// Where the text of an import came from: typed or pasted, or a PDF, from a file or the clipboard.
+/// Where the text of an import came from: typed or pasted, a PDF, from a file or the clipboard, or the pages of a camera
+/// scan.
 public enum ImportSource: Hashable, Sendable {
     case pasted
     case file
+    case scan
 }

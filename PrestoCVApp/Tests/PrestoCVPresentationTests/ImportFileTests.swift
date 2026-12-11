@@ -95,7 +95,7 @@ struct ImportFileTests {
         let model = world.model()
 
         model.importFile(at: file)
-        await waitUntil("the problem") { model.status == .failed(ImportProblem(failure)) }
+        await waitUntil("the problem") { model.status == .failed(ImportProblem(failure, from: .file)) }
         await model.files.settled()
 
         #expect(world.importer.calls == 0)

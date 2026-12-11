@@ -88,7 +88,7 @@ The tables list every event the code writes; the source checks fail when the cod
 | `import.recognized` | info | `pages`, `words`, `unsure` | A PDF with no text layer was read by the text recognizer: its pages, the words it read, and those it was unsure of. When most letters of a page stand in unsure words, `import.failed` follows with `ImportError.unclear`. |
 | `import.sections` | info | one count per kind of section recognised, such as `experience=2` | The text was read into sections. |
 | `import.unrecognised` | notice | `headings`, `unplaced` | A heading the vocabulary does not know, or text that no rule placed. |
-| `import.finished` | info | `kind` (`pdf` or `text`), `pages` (a PDF only), `characters`, `sections`, `elapsed` | The draft is ready for the review. |
+| `import.finished` | info | `kind` (`pdf`, `scan` for the pages scanned with the camera, or `text`), `pages` (a PDF or a scan only), `characters`, `sections`, `elapsed` | The draft is ready for the review. |
 | `import.failed` | error | `kind`, `error`, `limit` (when a bound was reached, whether the core or the PDF reader found it: `bytes`, `pages`, `characters`, `words`, `lines`, `cells` or `steps`), `elapsed` | The import failed, and the person is told why. |
 | `import.cancelled` | info | `kind`, `elapsed` | The screen went away while the import ran. |
 

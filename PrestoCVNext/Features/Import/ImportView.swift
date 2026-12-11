@@ -1,10 +1,11 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The import of a CV the person already has: they paste or type its text in the box and tap Import, or paste or
-/// choose a PDF, and the shell opens the draft in the editor. A form at the readable width under one large title: the
-/// box for the text, with Paste under it while the clipboard holds a text or a PDF, then the row that chooses a PDF,
-/// with the notes on the PDF and on privacy under it. Import, in the bar, reads the text only, and waits for a text it
+/// The import of a CV the person already has: they paste or type its text in the box and tap Import, paste or choose a
+/// PDF, or scan the printed CV with the camera, and the shell opens the draft in the editor. A form at the readable
+/// width under one large title: the box for the text, with Paste under it while the clipboard holds a text or a PDF,
+/// then the row that chooses a PDF and, on a device whose camera scans, the row that opens the camera, with the notes
+/// on the PDF and on privacy under them. Import, in the bar, reads the text only, and waits for a text it
 /// can read; the bar keeps it in reach with the keyboard up. The box keeps its height and a long CV scrolls inside it.
 /// While the CV is read, a layer over the screen says so and offers Cancel; a problem shows in an alert, and the text
 /// stays.
@@ -55,9 +56,13 @@ struct ImportView: View {
         }
         .pdfFileImporter(isPresented: $choosingPDF, onPick: { importer.importFile(at: $0) },
                          onFailure: { importer.fileNotOpened() })
+        .documentCamera(isPresented: scanning, onSave: { importer.importScan($0) },
+                        onFailure: { importer.scanFailed() })
         .modifier(ImportProblemAlert(problem: problem) {
+            // Back to the text only for a text's or a PDF's problem: a keyboard could hide "Scan a CV"
+            let toText = problem?.returnsToText == true
             importer.clearProblem()
-            focused = true
+            focused = toText
         })
     }
 
@@ -74,7 +79,7 @@ struct ImportView: View {
         }
     }
 
-    /// The PDF, apart from the text: Import never reads it, so its row starts the import of the PDF chosen at once
+    /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once
     private var pdfSection: some View {
         Section {
             Button {
@@ -85,6 +90,16 @@ struct ImportView: View {
             }
             .accessibilityHint(Text("import.pdf.button.hint"))
             .accessibilityIdentifier("import.pdf.button")
+            if importer.canScan {
+                Button {
+                    focused = false
+                    importer.scan()
+                } label: {
+                    Label("import.scan.button", systemImage: "doc.viewfinder")
+                }
+                .accessibilityHint(Text("import.scan.button.hint"))
+                .accessibilityIdentifier("import.scan.button")
+            }
         } footer: {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 Text("import.pdf.footer")
@@ -148,6 +163,11 @@ struct ImportView: View {
     /// Whether a CV is being read, which the layer over the form says
     private var reading: Bool {
         importer.status == .importing
+    }
+
+    /// The camera is open while the screen says so; closing it, the person's cancel included, tells the screen
+    private var scanning: Binding<Bool> {
+        Binding(get: { importer.isScanning }, set: { open in if !open { importer.scanEnded() } })
     }
 
     private var problem: ImportProblem? {

@@ -116,7 +116,7 @@ struct CompositionTests {
             wrapImport: { $0 },
             autosavePause: .seconds(1),
             backgroundTime: NoBackgroundTime(),
-            mail: mail,
+            mail: mail, scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
             sharesWithStandIn: false,
             legacyStore: legacyStore,

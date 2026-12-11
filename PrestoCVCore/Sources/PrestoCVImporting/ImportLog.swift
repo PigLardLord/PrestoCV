@@ -3,7 +3,7 @@ import DiagnosticLogging
 // MARK: - What the import logs (ADR 0030)
 
 extension LogCategory {
-    /// The import of a CV, from a PDF or a pasted text. The modules that read it share this one name: the PDF reader logs
+    /// The import of a CV, from a PDF, a camera scan or a pasted text. The modules that read it share this one name: the PDF reader logs
     /// under it too.
     public static let importing = LogCategory("import")
 }
@@ -79,13 +79,14 @@ extension SectionKind {
 /// The entries of one import: what it read, what it could not place, and how it failed. Counts, kinds and times only:
 /// no text of the CV, which stays on the device and out of the log.
 struct ImportLog {
-    /// What the person gave: a PDF or a pasted text.
+    /// What the person gave: a PDF, the pages of a camera scan, or a pasted text.
     enum Source {
-        case pdf, text
+        case pdf, scan, text
 
         var logName: StaticString {
             switch self {
             case .pdf: "pdf"
+            case .scan: "scan"
             case .text: "text"
             }
         }

@@ -116,6 +116,9 @@ public final class Composition {
         /// Whether this device can write a mail, which Contact support asks: the app's platform layer answers, since asking
         /// is the app's own (MessageUI on iOS, AppKit on a Mac).
         let mail: any MailAvailability
+        /// The device's document camera, for the import's "Scan a CV": the app's platform layer gives it (VisionKit and
+        /// AVFoundation on iOS), or in a Debug build a UI test's fixture.
+        let scanning: any DocumentScanning
         /// The language of the app, which the export sheets offer first when a CV holds none.
         let appLanguage: ExportLanguage
         /// True when a share opens the stand-in of the system's share sheet: only a Debug build's launch argument sets it
@@ -166,6 +169,9 @@ public final class Composition {
     /// The text the app puts on the clipboard as its own copy once its shell shows; nil unless a Debug build was
     /// launched with `-PrestoCVNextPasteboard`. A Release build has no such member.
     public private(set) var pasteboardFixture: PasteboardFixture?
+    /// The pages a stand-in of the camera hands over in place of the device's camera; nil unless a Debug build was launched
+    /// with `-PrestoCVNextScanPages`. A Release build has no such member.
+    public private(set) var scanFixture: ScanFixture?
     #endif
     /// What listens to the store's tip transactions: started once at launch, and held for as long as the app runs
     let tips: any TipsListening
@@ -214,7 +220,8 @@ public final class Composition {
         let importFiles = inputs.importFiles.logging(to: trace.logger)
         screens = ScreenFactory(
             repository: inputs.wrapStore(repository), samples: samples, ids: inputs.ids, clock: inputs.clock,
-            editorClock: ContinuousClock(), importer: importer, importFiles: importFiles, exportFiles: parts.exportFiles,
+            editorClock: ContinuousClock(), importer: importer, importFiles: importFiles, scanning: inputs.scanning,
+            exportFiles: parts.exportFiles,
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
@@ -401,8 +408,10 @@ public final class Composition {
     ///   - backgroundTime: The time the system grants to end the writes once the app leaves the foreground, which the app's
     ///     platform layer asks for.
     ///   - mail: Whether this device can write a mail, which the app's platform layer answers.
+    ///   - scanning: The device's document camera, which the app's platform layer knows.
     public static func launch(
-        arguments: [String], settlement: TraceSettlement, backgroundTime: any BackgroundTime, mail: any MailAvailability
+        arguments: [String], settlement: TraceSettlement, backgroundTime: any BackgroundTime, mail: any MailAvailability,
+        scanning: any DocumentScanning
     ) async -> CompositionState {
         let device = AppPaths.onDevice()
         let paths: AppPaths
@@ -417,6 +426,7 @@ public final class Composition {
         let autosavePause: Duration
         let makeTips: MakeTips
         let mailAvailability: any MailAvailability
+        let camera: any DocumentScanning
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -460,6 +470,7 @@ public final class Composition {
         wrapImport = { fixtures.importing($0) }
         wrapGate = { fixtures.designGate($0) }
         autosavePause = fixtures.autosavePause(Autosave<CV>.pause)
+        camera = fixtures.scanning(scanning)
         makeTips = { logger in
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
@@ -484,6 +495,7 @@ public final class Composition {
         wrapImport = { $0 }
         wrapGate = { $0 }
         autosavePause = Autosave<CV>.pause
+        camera = scanning
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
@@ -522,6 +534,7 @@ public final class Composition {
             autosavePause: autosavePause,
             backgroundTime: backgroundTime,
             mail: mailAvailability,
+            scanning: camera,
             appLanguage: .preferred(Bundle.main.preferredLocalizations),
             sharesWithStandIn: sharesWithStandIn,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
@@ -534,6 +547,7 @@ public final class Composition {
             composition.openedFile = fixtures.openedFileFixture(in: resources)
             composition.pasteboardFixture = fixtures.pasteboardFixture()
             composition.mailsWithStandIn = fixtures.mail == .standIn
+            composition.scanFixture = fixtures.scanFixture(in: resources)
         }
         // A launch with the invented runs returns once its trace has settled, so that a UI test that sees the first screen
         // knows what the gate did with them: a closed gate has purged them. The fixture's distribution answers at once.
