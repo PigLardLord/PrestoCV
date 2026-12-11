@@ -739,7 +739,7 @@ A failure says what to do. The table gives the start of each message.
 | "Pieces whose height no Mac test measures" names `<file>`, which needs no exception | A bullet of that list names a file that sets no height of its own, or whose views a Mac test names. | Remove the bullet. |
 | "Pieces whose height no Mac test measures" names `<file>` with no reason | A bullet of that list names a file and does not say why no Mac test measures it. | Write the reason after the file and a colon. |
 | `<file>`: a copy of the rule for contributors differs from the message of the family systemControl | A copy of the rule for contributors has other words than the message of the check. | Write the words of the message, or change the message and every copy in the same pull request. |
-| `<file>` holds `<n>` copies of the rule for contributors, and `ContributorSentenceTests.knownCopies` gives it `<m>` | A copy of the rule for contributors went from the file, or one more stands there. | Put back the copy that went, or change the number in the list in the same pull request. |
+| `<file>` holds `<n>` copy or copies of the rule for contributors, and `ContributorSentenceTests.knownCopies` gives it `<m>` | A copy of the rule for contributors went from the file, or one more stands there. | Put back the copy that went, or change the number in the list in the same pull request. |
 | `ButtonPressTests.designSystemStyles` names `<style>`, which no file of PrestoCVNext/DesignSystem declares as a button style | The list of styles that keep a pressed control opaque names a style that no file of the folder declares as a `ButtonStyle` or a `PrimitiveButtonStyle`. | Remove it from the list, or declare the style in PrestoCVNext/DesignSystem. |
 
 ## Exceptions

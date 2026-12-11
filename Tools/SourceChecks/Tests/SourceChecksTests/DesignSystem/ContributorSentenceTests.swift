@@ -25,11 +25,7 @@ struct ContributorSentenceTests {
 
     @Test("Every copy of the sentence for contributors has the words of the message of the family systemControl")
     func everyCopyHasTheWordsOfTheMessage() throws {
-        let copies = try Self.repositoryCopies()
-        let sentence = try Self.sentence()
-
-        let counts = Self.countProblems(in: copies, sentence: sentence)
-        for problem in counts + Self.problems(in: copies, sentence: sentence) {
+        for problem in try Self.allProblems(in: Self.repositoryCopies(), sentence: Self.sentence()) {
             Issue.record(Comment(rawValue: problem))
         }
     }
@@ -83,7 +79,7 @@ struct ContributorSentenceTests {
         #expect(try Self.problems(in: planted, sentence: Self.sentence()).count == 1)
     }
 
-    @Test("A file with one copy fewer than the list gives it fails, and the real files pass")
+    @Test("A file with one copy fewer, or one more, than the list gives it fails, and the real files pass")
     func aMissingCopyFails() throws {
         let copies = try Self.repositoryCopies()
         let sentence = try Self.sentence()
@@ -98,15 +94,21 @@ struct ContributorSentenceTests {
         try #require(found.count == 3, "\(path) holds \(found.count) copies")
         let end = try #require(text.range(of: "dialog.", range: found[1].upperBound..<text.endIndex))
         let removed = text.replacingCharacters(in: found[1].lowerBound..<end.upperBound, with: "")
-        let planted = copies.map { $0.path == path ? (path: path, text: removed) : $0 }
-
-        #expect(Self.countProblems(in: copies, sentence: sentence) == [])
-        #expect(Self.problems(in: planted, sentence: sentence) == [], "the copies that stay have the words")
-        #expect(Self.countProblems(in: planted, sentence: sentence) == [
-            "`docs/design/design-system.md` holds 2 copies of the rule for contributors, and "
+        let added = text + "\n" + sentence + "\n"
+        func planting(_ changed: String) -> [(path: String, text: String)] {
+            copies.map { $0.path == path ? (path: path, text: changed) : $0 }
+        }
+        func message(_ number: Int) -> String {
+            "`docs/design/design-system.md` holds \(number) copies of the rule for contributors, and "
                 + "`ContributorSentenceTests.knownCopies` gives it 3: put back the copy that went, or change the "
-                + "number in the list in the same pull request.",
-        ])
+                + "number in the list in the same pull request."
+        }
+
+        #expect(Self.allProblems(in: copies, sentence: sentence) == [])
+        #expect(Self.problems(in: planting(removed), sentence: sentence) == [], "the copies that stay have the words")
+        #expect(Self.allProblems(in: planting(removed), sentence: sentence) == [message(2)], "one copy fewer")
+        #expect(Self.problems(in: planting(added), sentence: sentence) == [], "the added copy has the words")
+        #expect(Self.allProblems(in: planting(added), sentence: sentence) == [message(4)], "one copy more")
     }
 
     @Test("A copy broken over the lines of a quote or a list, with code spans, has the words of the message")
@@ -143,6 +145,12 @@ struct ContributorSentenceTests {
                   anchors.contains(where: normalised(text).contains) else { return nil }
             return (path: path, text: text)
         }
+    }
+
+    /// The problems of `files`: those of the number of copies (`countProblems(in:sentence:)`), then those of the
+    /// wording (`problems(in:sentence:)`). The test of the repository and `aMissingCopyFails` read both here.
+    static func allProblems(in files: [(path: String, text: String)], sentence: String) -> [String] {
+        countProblems(in: files, sentence: sentence) + problems(in: files, sentence: sentence)
     }
 
     /// One problem for each file of `knownCopies` whose number of places (`places(in:sentence:)`) is not the number the
