@@ -52,9 +52,9 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         keepScreenshot("linkedin-row", of: app)
     }
 
-    /// The row opens the four steps under their title, with the note that only the profile is read, and Choose the
-    /// ZIP; Choose the ZIP closes them and opens the picker, whose ZIP opens in the editor as Emily Carter's CV, with
-    /// the review of what to check and what to copy.
+    /// The row opens the four steps in a large sheet under their title, with the note that only the profile is read,
+    /// and Choose the ZIP in view; Choose the ZIP closes them and opens the picker, whose ZIP opens in the editor as
+    /// Emily Carter's CV, with the review of what to check and what to copy.
     @MainActor
     func testRowGuideAndPickerOpenTheArchiveInTheEditor() {
         let app = openImport(choosing: "linkedin")
@@ -66,6 +66,7 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         }
         XCTAssertEqual(app.staticTexts["import.linkedin.footer"].label, "Only your profile is read, on this device.")
         XCTAssertEqual(choose.label, "Choose the ZIP")
+        XCTAssertTrue(choose.canBeTapped(in: app), "The sheet opens large, Choose the ZIP in view with the steps")
         XCTAssertTrue(app.buttons["import.linkedin.cancel"].exists, "The sheet offers Cancel")
         keepScreenshot("linkedin-guide", of: app)
 

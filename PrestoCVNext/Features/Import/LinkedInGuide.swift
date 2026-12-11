@@ -47,12 +47,12 @@ private struct LinkedInArchiveImport: ViewModifier {
 }
 
 /// The four steps to download LinkedIn's data archive, as LinkedIn's help names its menus, then Choose the ZIP; a
-/// footer says that only the profile is read, on the device. Cancel closes it.
+/// footer says that only the profile is read, on the device. Cancel closes it. It opens large: a medium sheet on an
+/// iPhone hid Choose the ZIP under the steps.
 struct LinkedInGuideSheet: View {
     /// The person chose to pick the ZIP; the presenter closes the sheet.
     let choose: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
@@ -86,8 +86,6 @@ struct LinkedInGuideSheet: View {
                 }
             }
         }
-        // A medium sheet at an accessibility size shows one step
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationSizing(.form)
     }
 }
