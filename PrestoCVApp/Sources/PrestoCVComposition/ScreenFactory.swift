@@ -142,9 +142,11 @@ public final class ScreenFactory {
     /// - Parameters:
     ///   - copyTitle: The title of a copy of a CV with the given title, in the person's words (R13).
     ///   - fileNamePattern: The pattern of the PDF's title in a language, with "%@" where the name goes (R13).
+    ///   - support: Makes the Contact support screen the import's sheet is over, as Settings makes its own (#680).
     public func makeShell(
         list: CVListViewModel, firstRun: FirstRunViewModel, copyTitle: @escaping @MainActor (String) -> String,
-        fileNamePattern: @escaping @Sendable (ExportLanguage) -> String
+        fileNamePattern: @escaping @Sendable (ExportLanguage) -> String,
+        support: @escaping @MainActor () -> SupportViewModel
     ) -> ShellNavigationModel {
         ShellNavigationModel(makeEditor: { [weak list, weak firstRun] start, shellTold in
             self.makeEditor(start: start, copyTitle: copyTitle, storeChanged: {
@@ -175,7 +177,7 @@ public final class ScreenFactory {
                     Task { await editor.changeLook(to: look, parts: parts) }
                 }
             )
-        }, makeImporter: { self.makeImport() }, files: importFiles, backgroundTime: backgroundTime)
+        }, makeImporter: { self.makeImport(support: support) }, files: importFiles, backgroundTime: backgroundTime)
     }
 
     /// The first run and the ways to start another CV, the import first and, where the device's camera scans, the scan
@@ -198,8 +200,9 @@ public final class ScreenFactory {
     }
 
     /// The import of a CV the person already has: a text, a pasted PDF, a PDF file or a camera scan.
-    public func makeImport() -> ImportViewModel {
-        ImportViewModel(importer: importing, files: importFiles, scanning: scanning)
+    /// - Parameter support: Makes the Contact support screen of the sheet that writes about a failed import (#680).
+    public func makeImport(support: @escaping @MainActor () -> SupportViewModel) -> ImportViewModel {
+        ImportViewModel(importer: importing, files: importFiles, scanning: scanning, makeSupport: support)
     }
 
     /// An editor, stored by the autosave a pause after the last change (one second, as in version 1).

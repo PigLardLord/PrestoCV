@@ -61,7 +61,13 @@ struct ImportView: View {
         .modifier(ImportProblemAlert(problem: problem) {
             // Back to the text only for a text's or a PDF's problem: a keyboard could hide "Scan a CV"
             if importer.clearProblem() { focused = true }
+        } contactSupport: {
+            importer.contactSupport()
         })
+        // From the model's state, never from the alert's closing: an alert cannot hand over to a sheet on every system
+        .sheet(item: supportRequest) { request in
+            ImportSupportSheet(request: request) { importer.supportDismissed() }
+        }
     }
 
     /// The text of the CV, and Paste while the clipboard holds something to paste
@@ -166,6 +172,11 @@ struct ImportView: View {
     /// The camera is open while the screen says so; closing it, the person's cancel included, tells the screen
     private var scanning: Binding<Bool> {
         Binding(get: { importer.isScanning }, set: { open in if !open { importer.scanEnded() } })
+    }
+
+    /// The sheet shows while the model holds a request; closing it any way tells the model, which drops the CV
+    private var supportRequest: Binding<ImportSupportViewModel?> {
+        Binding(get: { importer.supportRequest }, set: { request in if request == nil { importer.supportDismissed() } })
     }
 
     private var problem: ImportProblem? {

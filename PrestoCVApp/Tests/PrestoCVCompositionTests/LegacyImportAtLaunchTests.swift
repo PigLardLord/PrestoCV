@@ -88,7 +88,8 @@ struct LegacyImportAtLaunchTests {
         await firstRun.load()
         let shell = screens.makeShell(
             list: screens.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { title, number in "\(title) (\(number))" }),
-            firstRun: firstRun, copyTitle: { "Copy of \($0)" }, fileNamePattern: { _ in "CV %@" }
+            firstRun: firstRun, copyTitle: { "Copy of \($0)" }, fileNamePattern: { _ in "CV %@" },
+            support: supportStub
         )
 
         #expect(try await Self.stored(composition) == [Self.good, Self.dropped])

@@ -34,7 +34,8 @@ struct FirstRunScanTests {
 
         let shell = factory.makeShell(
             list: factory.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" }),
-            firstRun: firstRun, copyTitle: { $0 }, fileNamePattern: { _ in "CV %@" }
+            firstRun: firstRun, copyTitle: { $0 }, fileNamePattern: { _ in "CV %@" },
+            support: supportStub
         )
         #expect(shell.start(at: firstRun.start(.scan)) == .left)
         let importer = try #require(shell.importer)

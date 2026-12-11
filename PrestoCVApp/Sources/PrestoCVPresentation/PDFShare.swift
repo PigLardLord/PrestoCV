@@ -11,6 +11,7 @@ public final class PDFShare: FileShare {
     let export: ExportID
     /// The file the share sheet reads.
     public let url: URL
+    public var urls: [URL] { [url] }
     /// The name of the file, as the share sheet shows it.
     public let fileName: String
     private let file: SharedFile

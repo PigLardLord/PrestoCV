@@ -47,6 +47,34 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     /// The device turns the camera off for the app (Screen Time, or a profile), which its page in Settings cannot undo.
     case cameraRestricted
 
+    /// Whether the alert also offers Contact Support (#680): where the app may be at fault, as a PDF or a scan that gave no
+    /// text or could not be read, a camera that stopped or a file that could not be opened. Not where the message says
+    /// what to do instead: a text too short, a CV over the limits, a password, or the camera not allowed. Named one by one.
+    public var offersSupport: Bool {
+        switch self {
+        case .noText, .unreadable, .scanEmpty, .scanUnreadable, .scanFailed, .fileNotRead, .archiveUnreadable: true
+        case .empty, .tooLarge, .tooManyPages, .encrypted, .scanTooManyPages, .scanTooLarge, .cameraDenied,
+             .cameraRestricted, .notLinkedIn, .archiveTooLarge:
+            false
+        }
+    }
+
+    /// Whether the CV that failed is kept for the person to attach to a mail to support, from `source`: only for a scan or
+    /// a PDF that gave no text or could not be read. Never for a pasted text, which is the person's own, and never for
+    /// LinkedIn's archive, which holds far more than a CV.
+    func keepsCV(from source: ImportSource) -> Bool {
+        switch source {
+        case .scan, .file:
+            switch self {
+            case .noText, .unreadable, .scanEmpty, .scanUnreadable: true
+            case .empty, .tooLarge, .tooManyPages, .encrypted, .fileNotRead, .scanTooManyPages, .scanTooLarge, .scanFailed,
+                 .cameraDenied, .cameraRestricted, .notLinkedIn, .archiveUnreadable, .archiveTooLarge:
+                false
+            }
+        case .pasted, .linkedIn: false
+        }
+    }
+
     /// Whether the alert offers to open the app's page in Settings, where the problem can be undone.
     public var opensSettings: Bool { self == .cameraDenied }
 

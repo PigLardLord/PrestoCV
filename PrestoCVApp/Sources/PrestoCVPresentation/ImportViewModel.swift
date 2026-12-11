@@ -20,6 +20,9 @@ public final class ImportViewModel {
     public let canScan: Bool
     /// Whether the camera is open, until it hands over the pages saved, stops or is cancelled.
     public private(set) var isScanning = false
+    /// The sheet that writes to support about a failed import (#680), from Contact Support until it closes. The sheet
+    /// presents from this, never from the alert's closing.
+    public private(set) var supportRequest: ImportSupportViewModel?
 
     /// A text with no letter in it is no CV, and nothing starts while an import runs or once the screen was let go.
     public var canImportText: Bool { text.contains(where: \.isLetter) && status != .importing && !discarded }
@@ -28,6 +31,13 @@ public final class ImportViewModel {
 
     @ObservationIgnored private let importer: any CVImporting
     @ObservationIgnored private let scanning: any DocumentScanning
+    /// Makes the Contact support screen of a request: its own for each, over the same file, address and mail as Settings.
+    @ObservationIgnored private let makeSupport: @MainActor () -> SupportViewModel
+    /// The CV of the import running, which a failure of the right kind keeps (`retained`)
+    @ObservationIgnored private var candidate: RetainedCV?
+    /// The CV of the failed import, in memory only, until OK, a new import, Contact Support (which hands it to the
+    /// request) or the end of the screen
+    @ObservationIgnored private var retained: RetainedCV?
     /// Receives, reads and lets go the files of the imports, off the main actor and in the order they came.
     @ObservationIgnored let files: FileHolder
     @ObservationIgnored private var running: Task<Void, Never>?
@@ -39,7 +49,11 @@ public final class ImportViewModel {
     @ObservationIgnored private var askingCamera = false
 
     /// Does no I/O and starts nothing.
-    public init(importer: any CVImporting, files: any ImportFileReading, scanning: any DocumentScanning) {
+    public init(
+        importer: any CVImporting, files: any ImportFileReading, scanning: any DocumentScanning,
+        makeSupport: @escaping @MainActor () -> SupportViewModel
+    ) {
+        self.makeSupport = makeSupport
         self.importer = importer
         self.files = FileHolder(files: files)
         self.scanning = scanning
@@ -66,7 +80,7 @@ public final class ImportViewModel {
     public func importText() {
         guard canImportText else { return }
         let text = text, importer = importer
-        start(from: .pasted, releasing: nil) { try await importer.importCV(fromText: text) }
+        start(from: .pasted, releasing: nil, keeping: nil) { try await importer.importCV(fromText: text) }
     }
 
     /// A PDF file the person chose or opened in the app. The port receives it first, off the main actor. If an import
@@ -82,12 +96,14 @@ public final class ImportViewModel {
             return hold.receipt
         }
         let importer = importer, files = files
-        start(from: .file, releasing: hold) {
+        start(from: .file, releasing: hold, keeping: nil) { [weak self] in
             let data: Data
             do { data = try await files.read(hold) } catch {
                 throw Self.readFailure(error)
             }
             try Task.checkCancellation()
+            // Kept in memory for the problem to take, if it is one that offers the CV to support
+            self?.candidate = .pdf(data)
             return try await importer.importCV(fromPDF: data)
         }
         return hold.receipt
@@ -105,7 +121,7 @@ public final class ImportViewModel {
             return hold.receipt
         }
         let importer = importer, files = files
-        start(from: .linkedIn, releasing: hold) {
+        start(from: .linkedIn, releasing: hold, keeping: nil) {
             let data: Data
             do { data = try await files.readArchive(hold) } catch {
                 throw Self.readFailure(error)
@@ -145,7 +161,7 @@ public final class ImportViewModel {
         isScanning = false
         guard status != .importing, !discarded else { return }
         let importer = importer
-        start(from: .scan, releasing: nil) { try await importer.importCV(fromScan: pages) }
+        start(from: .scan, releasing: nil, keeping: .pages(pages)) { try await importer.importCV(fromScan: pages) }
     }
 
     /// The camera stopped before it handed over any page: the camera closes, and the screen says the scan was not saved,
@@ -167,6 +183,7 @@ public final class ImportViewModel {
         running?.cancel()
         running = nil
         generation += 1
+        candidate = nil          // the late end of the task is dropped by the generation guard, which would not clear it
         end()
     }
 
@@ -177,6 +194,46 @@ public final class ImportViewModel {
         discarded = true
         isScanning = false
         cancel()
+        candidate = nil
+        retained = nil
+        supportRequest?.departed()
+        supportRequest = nil
+    }
+
+    /// What the alert of the failed import offers beside OK (#680): Contact Support, with the switch for the CV when the
+    /// app kept it. Nil when there is no problem, or one whose message says what to do.
+    public var supportOffer: SupportOffer? {
+        guard case .failed(let problem) = status, problem.offersSupport else { return nil }
+        return SupportOffer(cvKind: retained?.kind)
+    }
+
+    /// Whether the app holds the CV of the failed import for the person to attach.
+    var keepsCV: Bool { retained != nil }
+
+    /// Contact Support, in the alert: the problem goes, as OK takes it away, and the sheet opens from the request set
+    /// here. `clearProblem()` then finds none and answers false, so the focus does not go back to the text under the
+    /// sheet. The sheet holds the CV from now on.
+    public func contactSupport() {
+        guard supportOffer != nil, !discarded else { return }
+        let cv = retained
+        retained = nil
+        supportRequest = ImportSupportViewModel(support: makeSupport(), cv: cv) { [weak self] request in
+            self?.supportEnded(request)
+        }
+        end()
+    }
+
+    /// The sheet closed, by Cancel or by a swipe: the CV is dropped.
+    public func supportDismissed() {
+        guard let request = supportRequest else { return }
+        supportRequest = nil
+        request.departed()
+    }
+
+    /// A mail or a share of the sheet ended: the sheet closes.
+    private func supportEnded(_ request: ImportSupportViewModel) {
+        guard supportRequest === request else { return }
+        supportDismissed()
     }
 
     /// The person read the problem: the screen is ready for another try, with the text kept.
@@ -221,13 +278,15 @@ public final class ImportViewModel {
     private func importPDF(_ data: Data) {
         guard status != .importing else { return }
         let importer = importer
-        start(from: .file, releasing: nil) { try await importer.importCV(fromPDF: data) }
+        start(from: .file, releasing: nil, keeping: .pdf(data)) { try await importer.importCV(fromPDF: data) }
     }
 
-    private func start(from source: ImportSource, releasing hold: FileHold?,
+    private func start(from source: ImportSource, releasing hold: FileHold?, keeping cv: RetainedCV?,
                        _ work: @escaping @MainActor () async throws -> ImportOutcome) {
         running?.cancel()
         generation += 1
+        retained = nil
+        candidate = cv
         let mine = generation
         self.source = source
         result = nil
@@ -245,22 +304,30 @@ public final class ImportViewModel {
     private func finish(_ mine: Int, _ ended: Result<ImportOutcome, any Error>, from source: ImportSource) {
         guard mine == generation else { return }
         running = nil
+        defer { candidate = nil }
         switch ended {
         case .success(let outcome):
             result = ImportedDraft(outcome, from: source)
             status = .ready
         case .failure(let failure as ImportFailure):
-            status = .failed(ImportProblem(failure, from: source))
+            fail(ImportProblem(failure, from: source), from: source)
         case .failure(is CancellationError):
             end()                                          // ADR 0010: cancellation is not a failure
         case .failure:
-            status = .failed(.unreadable)
+            fail(.unreadable, from: source)
         }
+    }
+
+    /// The import gave no draft: the problem shows, and the CV is kept if the problem is one that offers it to support.
+    private func fail(_ problem: ImportProblem, from source: ImportSource) {
+        status = .failed(problem)
+        retained = problem.keepsCV(from: source) ? candidate : nil
     }
 
     private func end() {
         status = .idle
         source = nil
+        retained = nil
     }
 
     /// An import failure of the file port stays what it is; any other error of the file is `fileNotRead`.

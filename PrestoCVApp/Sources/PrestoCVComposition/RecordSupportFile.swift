@@ -11,6 +11,8 @@ import PrestoCVWorkflowPorts
 struct RecordSupportFile: SupportFileReading {
     /// The name of every copy, which the mail and the share sheet show
     static let copyName = "PrestoCV-support.txt"
+    /// The name of the copy of a CV the person chose to attach: neutral, never the person's name
+    static let cvCopyName = "cv.pdf"
 
     let record: any EventStoring
     let device: DeviceFacts
@@ -34,6 +36,10 @@ struct RecordSupportFile: SupportFileReading {
 
     @concurrent func copy(of text: String) async throws -> SharedFile {
         try await copies.write(Data(text.utf8), named: Self.copyName)
+    }
+
+    @concurrent func copy(ofCV data: Data) async throws -> SharedFile {
+        try await copies.write(data, named: Self.cvCopyName)
     }
 
     @concurrent func remove(_ copy: SharedFile) async {
