@@ -16,9 +16,17 @@ public final class TipJarViewModel {
 
     @ObservationIgnored private let selling: any TipSelling
     @ObservationIgnored private var latestRead = 0
+    @ObservationIgnored private let clock: any Clock<Duration>
+    @ObservationIgnored private let limit: Duration
 
-    public init(selling: any TipSelling) {
+    /// - Parameters:
+    ///   - clock: The clock the wait for the store is measured on.
+    ///   - limit: How long a read of the offers may wait for the store: after it the screen shows that the store could not
+    ///     be reached, and an answer that comes later is ignored.
+    public init(selling: any TipSelling, clock: any Clock<Duration>, limit: Duration) {
         self.selling = selling
+        self.clock = clock
+        self.limit = limit
     }
 
     /// Reads the offers when the screen appears. A read that starts while another is still running replaces it: only
@@ -87,14 +95,71 @@ public final class TipJarViewModel {
             state = .unavailable(.notAllowed)
             return
         }
+        guard let answer = await Self.offers(of: selling, within: limit, on: clock), number == latestRead else { return }
         do throws(TipFailure) {
-            let offers = try await selling.offers()
-            guard number == latestRead else { return }
+            let offers = try answer.get()
             state = offers.isEmpty ? .unavailable(.noOffers) : .offers(offers.map(TipRow.init))
         } catch {
-            guard number == latestRead else { return }
             state = .unavailable(error == .unreachable ? .unreachable : .failed)
         }
+    }
+
+    /// The store's answer, or `.unreachable` when it has not come by the limit; the first of the two wins and the other is
+    /// cancelled. A store that ignores the cancellation and answers later is not waited for, and its answer goes nowhere.
+    /// A read that is itself cancelled gives nil: the person left, and nothing is to be shown.
+    private static func offers<C: Clock<Duration>>(
+        of selling: any TipSelling, within limit: Duration, on clock: C
+    ) async -> Result<[TipOffer], TipFailure>? {
+        let first = FirstResult<Result<[TipOffer], TipFailure>>()
+        let asking = Task {
+            do throws(TipFailure) { first.publish(.success(try await selling.offers())) } catch { first.publish(.failure(error)) }
+        }
+        let timing = Task {
+            // Only a cancellation ends the sleep early: the read is over, and nothing is left to say
+            let elapsed: Bool
+            do {
+                try await clock.sleep(until: clock.now.advanced(by: limit), tolerance: nil)
+                elapsed = true
+            } catch {
+                elapsed = false
+            }
+            if elapsed { first.publish(.failure(.unreachable)) }
+        }
+        return await withTaskCancellationHandler {
+            defer {
+                asking.cancel()
+                timing.cancel()
+            }
+            // Nothing comes only when the read is cancelled
+            guard let result = await first.value() else { return nil }
+            return Task.isCancelled ? nil : result
+        } onCancel: {
+            first.end()
+        }
+    }
+}
+
+/// The first of several results, whichever order they are published in before the reader asks: later ones are dropped.
+struct FirstResult<Value: Sendable>: Sendable {
+    private let stream: AsyncStream<Value>
+    private let continuation: AsyncStream<Value>.Continuation
+
+    init() {
+        (stream, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingOldest(1))
+    }
+
+    func publish(_ value: Value) {
+        continuation.yield(value)
+    }
+
+    /// Ends the wait for a result: `value()` gives nil if none came.
+    func end() {
+        continuation.finish()
+    }
+
+    func value() async -> Value? {
+        var results = stream.makeAsyncIterator()
+        return await results.next()
     }
 }
 
