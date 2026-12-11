@@ -263,7 +263,8 @@ struct StoreListingRetiredWordsTests {
     }
 
     @Test("The other retired features are refused", arguments: [
-        "Apple Intelligence writes it", "an on-device model", "Import from LinkedIn", "Scan your CV with the camera", "Also on the Mac", "also for macOS",
+        "Apple Intelligence writes it", "an on-device model", "Import from LinkedIn", "Also on the Mac",
+        "also for macOS",
     ])
     func otherFeaturesAreRefused(claim: String) throws {
         #expect(!(try StoreListingFixture.retiredErrors("en-US", "Description", claim)).isEmpty, "\(claim)")
@@ -286,14 +287,15 @@ struct StoreListingRetiredWordsTests {
         #expect(!(try StoreListingFixture.retiredErrors("pt-PT", "Keywords", "ia")).isEmpty)
     }
 
-    @Test("The camera is refused in every language, in its forms", arguments: [
-        ("en-US", "Use the camera"), ("en-GB", "Photograph it with your camera"), ("en-US", "Cameras too"),
+    @Test("The camera is allowed in every language, in its forms: 1.1.1 scans a printed CV with it", arguments: [
+        ("en-US", "Scan your CV with the camera"), ("en-US", "Use the camera"),
+        ("en-GB", "Photograph it with your camera"), ("en-US", "Cameras too"),
         ("de-DE", "mit der Kamera"), ("de-DE", "Handykamera"), ("it", "con la fotocamera"), ("it", "le fotocamere"),
         ("es-ES", "con la cámara"), ("es-MX", "tu camara"), ("fr-FR", "avec la caméra"), ("fr-FR", "l’appareil photo"),
         ("fr-FR", "l'appareil-photo"), ("pt-PT", "a câmara"), ("pt-BR", "a câmera"), ("pt-BR", "sua CAMERA"),
     ])
-    func cameraIsRefused(locale: String, text: String) throws {
-        #expect(!(try StoreListingFixture.retiredErrors(locale, "Description", text)).isEmpty, "\(text)")
+    func cameraIsAllowed(locale: String, text: String) throws {
+        #expect(try StoreListingFixture.retiredErrors(locale, "Description", text) == [], "\(text)")
     }
 
     @Test("A scanned PDF is allowed: 1.1.1 reads it on the device", arguments: [
