@@ -15,8 +15,12 @@ public struct ImportOutcome: Sendable, Equatable {
     /// Text of the person's CV that is in no field, whole and ready to copy: the text the rules could not place, and the
     /// values the CV cannot hold.
     public let notImported: String
-    public init(cv: CV, review: [ImportReviewItem], saving: SaveVerdict, notImported: String) {
+    /// Whether the CV was read from a scan, its text recognised on the pictures of its pages: a word may be misread or
+    /// missing, so every field needs a check, not only the values in `review` (#682).
+    public let isScanned: Bool
+    public init(cv: CV, review: [ImportReviewItem], saving: SaveVerdict, notImported: String, isScanned: Bool) {
         self.cv = cv; self.review = review; self.saving = saving; self.notImported = notImported
+        self.isScanned = isScanned
     }
 }
 
@@ -83,16 +87,19 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case encrypted
     /// The text or document cannot be read.
     case unreadable
-    /// A document without a text layer.
+    /// A document with no text to read: no text layer, and no word the recognizer could read on its pages (#167).
     case noText
     /// The file the person chose could not be read, for a reason that is none of the above (`ImportFileReading`).
     case fileNotRead
 }
 
-/// Reads the CV a person already has into a new CV, from a text or from the bytes of a PDF. The failure is an
-/// `ImportFailure`; a cancelled task stays a `CancellationError` (R3, R7).
+/// Reads the CV a person already has into a new CV, from a text, from the bytes of a PDF or from the pages of a camera
+/// scan. The failure is an `ImportFailure`; a cancelled task stays a `CancellationError` (R3, R7).
 public protocol CVImporting: Sendable {
     func importCV(fromText text: String) async throws -> ImportOutcome
     /// A PDF is read as a PDF, with the layout of its words, never as a text taken out of it first (ADR 0027).
     func importCV(fromPDF data: Data) async throws -> ImportOutcome
+    /// The pages are counted against the import's page limit before they are encoded, then read as a scanned PDF of them
+    /// (#167). Pages over the limit are `tooManyPages`, pages that cannot be encoded `unreadable`.
+    func importCV(fromScan pages: any ScannedPages) async throws -> ImportOutcome
 }

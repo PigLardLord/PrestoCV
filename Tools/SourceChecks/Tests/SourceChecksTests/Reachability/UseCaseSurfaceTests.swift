@@ -23,9 +23,9 @@ struct UseCaseSurfaceTests {
         return Set(source[declaration.lowerBound...].split(separator: "\n").compactMap { $0.firstMatch(of: functionOfType).map { String($0.output.1) } })
     }
 
-    @Test("ImportCV offers the import of a text and of a PDF, and no function that a test alone calls")
+    @Test("ImportCV offers the import of a text, of a PDF and of a scan, and no function that a test alone calls")
     func importCV() throws {
-        #expect(try Self.functions(in: "PrestoCVCore/Sources/PrestoCVImporting/ImportCV.swift", from: "public struct ImportCV") == ["importText", "importPDF"])
+        #expect(try Self.functions(in: "PrestoCVCore/Sources/PrestoCVImporting/ImportCV.swift", from: "public struct ImportCV") == ["importText", "importPDF", "importScan"])
     }
 
     @Test("CVDataSanitizer offers the sanitising of a draft, the language check the use case logs and what the checks of each section read, and no function that a test alone calls")

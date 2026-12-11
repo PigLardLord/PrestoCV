@@ -1,7 +1,8 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The open CV. Its name shows once, as the screen's large title, which moves into the bar as the form scrolls. The
+/// The open CV. Its name shows once, as the screen's large title, which moves into the bar as the form scrolls, or in the
+/// bar from the start while a notice stands above the form. The
 /// form is one form in the order the PDF shows it. It is stored by itself as the person types, and its first line says
 /// where the text stands. Export shows once the CV is open. While the text cannot be stored as it is, a notice above the
 /// form says what to do and offers the ways out (#402, decision 8). Under it, the draft of an import says what to check
@@ -47,7 +48,9 @@ struct EditorView: View {
     var body: some View {
         content
             .navigationTitle(title)
-            .detailNavigationTitle()
+            // While a notice stands above the form the title stays small: the bar loses a large title that the form's
+            // scrolling by the keyboard collapsed once the notice pushes the form down, and shows it again only after a pull
+            .detailNavigationTitle(large: !editor.saveStatus.blocksLeaving)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.detail.opened")
             .task { await editor.load() }
@@ -66,14 +69,14 @@ struct EditorView: View {
                 symbol: "doc.questionmark",
                 title: "editor.missing.title",
                 message: "editor.missing.message",
-                actions: [close]
+                actions: editor.opening.actions.map(openingAction)
             )
         case .failed:
             EmptyStateView(
                 symbol: "exclamationmark.triangle",
                 title: "editor.failed.title",
                 message: "editor.failed.message",
-                actions: [tryAgain, close]
+                actions: editor.opening.actions.map(openingAction)
             )
         case .open:
             VStack(spacing: 0) {
@@ -84,13 +87,16 @@ struct EditorView: View {
         }
     }
 
-    private var close: NoticeAction {
-        NoticeAction("editor.action.close", actionIdentifier: "editor.close", perform: discard)
-    }
-
-    private var tryAgain: NoticeAction {
-        NoticeAction("editor.action.retry", actionIdentifier: "editor.retryOpening") {
-            Task { await editor.load() }
+    /// The button of a way on while the CV is not open, in the look of its emphasis: reading again filled.
+    private func openingAction(_ action: OpeningAction) -> NoticeAction {
+        let look = action.emphasis.look
+        return switch action {
+        case .retry:
+            NoticeAction("editor.action.retry", actionIdentifier: "editor.retryOpening", emphasis: look) {
+                Task { await editor.load() }
+            }
+        case .close:
+            NoticeAction("editor.action.close", actionIdentifier: "editor.close", emphasis: look, perform: discard)
         }
     }
 

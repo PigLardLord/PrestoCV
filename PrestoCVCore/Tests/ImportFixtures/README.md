@@ -32,7 +32,28 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   with two place lines, the notes after a language's level, a surname given by label, a course on data protection, the native level on the line under its language, languages
   outside the vocabulary told by their level, certifications with a link and a description, one with commas, beside
   titles that hold an address or a sentence.
-- **`scan/scan.pdf`**: a PDF with no text layer.
+- **`twocolumn/`**: six CVs (one per language) laid out in two columns and pasted side by side, a line holding a piece of
+  each column (#660); each is read column after column. Their sidebars wrap long items, so the table's floor for the form
+  is lower: a wrapped item reads as in a text broken at a narrow width.
+- **`scan/scan.pdf`**: a PDF with no text layer and no letter: a grey page with dark bars where lines of text would
+  stand. Unlike the blank sheet of `scans/`, whose page has no ink and never reaches the recognizer, its page is
+  recognised, and no word is found on it.
+- **`scans/`**: scans of invented CVs (#167), PDFs whose pages are images with no text layer: each page of a fixture PDF
+  above, one person per language and a Europass, drawn at 150 dots per inch in shades of grey and saved as a JPEG, as a
+  scanner or a phone saves one. Beside them, a blurred copy of the Italian one and a blank sheet, and the scans of the
+  section headings (#678): the rail CVs, whose headings stand in a narrow column beside their sections, as a flatbed
+  scanner takes them (a light blur and skew) and as a phone does (200 dots per inch, light that falls off, grain), one
+  of them with its last section alone on a second page; one-column CVs and a LinkedIn sidebar whose headings a
+  recognizer's line heights do not tell from the line above; and, as a guard, the English CV in one column, which is
+  read whole either way. `scans/index.json` lists each with
+  what it must give: the fields of the PDF it was drawn from (`cv`); a reading without failure (`read`); or `noText`. The
+  blurred copy is a degraded scan, whose words partly come out wrong: it checks that such a scan still imports, as a scan
+  is never refused for how sure the recognizer is of its words (#677), into a CV with a name and nothing invented, every
+  value in the words the recognizer read; its fields are not compared with the PDF's. `ScanCorpus` in
+  `PrestoCVImportingTestSupport` holds these outcomes and that check, for the Linux tests and the Vision contract test
+  alike. A scan comes with
+  `*.layout.json`, what Apple's text recognition (Vision) read from it, each word with how sure it was (`c`) and the
+  number of the line it read it in (`l`): the Linux tests read it, and the Vision adapter's contract test reads the PDFs.
 - **`*.expected.json`**: the fields each fixture states, which the table compares with what the import found.
 - **`index.json`**: every fixture, its language, form and files.
 
@@ -42,4 +63,9 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   `python3 Tools/ImportFixtures/generate.py` from the repository's root, and review the output like code.
 - A trap is written by hand: add `traps/<name>.txt` and its `traps/<name>.expected.json`, then run the generator to
   list it in `index.json`.
+- The scans are made from the PDFs by `python3 Tools/ImportFixtures/scans.py` (it needs Poppler's `pdftoppm` and
+  Pillow); run it again when a PDF they are drawn from changes. Their layouts are recorded on a Mac:
+  `RECORD_SCAN_LAYOUTS=<absolute path of this scans folder> swift test --package-path PrestoCVCore --filter
+  VisionTextRecognizerTests/record`, which fails on purpose once it wrote them. Record them again when a system update
+  changes what Vision reads, and review the change like code.
 - **Rows are never removed or weakened.** A defect found adds a fixture that fails, before its fix.

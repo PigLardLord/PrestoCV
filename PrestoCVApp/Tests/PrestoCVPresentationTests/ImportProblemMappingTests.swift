@@ -8,7 +8,7 @@ import PrestoCVWorkflowPorts
 @Suite("Import mapping")
 struct ImportProblemMappingTests {
 
-    @Test("each reason an import gives no CV has a problem of its own")
+    @Test("each reason a text or a PDF gives no CV has a problem of its own")
     func eachImportFailureHasItsProblem() {
         let pairs: [(ImportFailure, ImportProblem)] = [
             (.empty, .empty), (.tooLarge, .tooLarge), (.tooManyPages, .tooManyPages), (.encrypted, .encrypted),
@@ -16,9 +16,30 @@ struct ImportProblemMappingTests {
         ]
         #expect(pairs.map(\.0) == ImportValues.everyFailure)
         for (failure, problem) in pairs {
-            #expect(ImportProblem(failure) == problem)
+            #expect(ImportProblem(failure, from: .file) == problem)
+            #expect(ImportProblem(failure, from: .pasted) == problem)
         }
-        #expect(Set(ImportValues.everyFailure.map(ImportProblem.init)) == Set(ImportProblem.allCases))
+    }
+
+    @Test("a camera scan's failures have the scan's words, where they differ from a PDF's")
+    func aScanHasItsOwnWords() {
+        let pairs: [(ImportFailure, ImportProblem)] = [
+            (.empty, .scanEmpty), (.tooLarge, .scanTooLarge), (.tooManyPages, .scanTooManyPages),
+            (.encrypted, .encrypted), (.unreadable, .scanUnreadable), (.noText, .scanEmpty), (.fileNotRead, .fileNotRead),
+        ]
+        #expect(pairs.map(\.0) == ImportValues.everyFailure)
+        for (failure, problem) in pairs {
+            #expect(ImportProblem(failure, from: .scan) == problem, "\(failure)")
+        }
+    }
+
+    @Test("every problem is told for some failure, but the camera's, which no import gives: also a camera that stops")
+    func everyProblemIsReached() {
+        let sources: [ImportSource] = [.pasted, .file, .scan]
+        let reached = Set(sources.flatMap { source in ImportValues.everyFailure.map { ImportProblem($0, from: source) } })
+        let camera: Set<ImportProblem> = [.cameraDenied, .cameraRestricted, .scanFailed]
+        #expect(reached.union(camera) == Set(ImportProblem.allCases))
+        #expect(reached.isDisjoint(with: camera))
     }
 
     @Test("every reason to check a value has a mirror of the same name, and no two share one")
@@ -63,6 +84,14 @@ struct ImportProblemMappingTests {
         let draft = ImportedDraft(ImportValues.outcome(notImported: notImported), from: .file)
         #expect(draft.review.notImported == notImported)
         #expect(draft.review.source == .file)
+    }
+
+    @Test("an outcome read from a scan gives a review read from a scan, from the camera or a file; any other does not")
+    func aScannedOutcomeGivesAScannedReview() {
+        #expect(ImportedDraft(ImportValues.outcome(scanned: true), from: .scan).review.isScanned)
+        #expect(ImportedDraft(ImportValues.outcome(scanned: true), from: .file).review.isScanned)
+        #expect(!ImportedDraft(ImportValues.outcome(), from: .file).review.isScanned)
+        #expect(!ImportedDraft(ImportValues.outcome(), from: .pasted).review.isScanned)
     }
 
     @Test("a CV that cannot be saved carries the reason the editor gives for it")

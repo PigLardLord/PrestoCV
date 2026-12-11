@@ -6,6 +6,7 @@ import Android
 #elseif canImport(Darwin)
 import Darwin
 #endif
+import DiagnosticLogging
 import PrestoCVDomain
 import PrestoCVApplication
 
@@ -16,14 +17,18 @@ import PrestoCVApplication
 public actor FileCVRepository: CVRepository, CVStoreMaintenance {
     let directory: URL
     let clock: any TimeSource
+    /// Where the store writes what it finds damaged: counts and words chosen in code, never a file name (`StoreLog.swift`).
+    let logger: any DiagnosticLogger
+    /// The files already logged as not set aside, so that a listing repeats no line for them (once per file and run).
+    private var unquarantined: Set<String> = []
     let maxFileBytes: Int
     let lockWait: StoreOptions.LockWait
     /// The options of every write, from the protection class the composition root gave: complete unless it said otherwise.
     nonisolated let writeOptions: Data.WritingOptions
     var quarantine: URL { directory.appendingPathComponent("Quarantine", isDirectory: true) }
 
-    public init(directory: URL, clock: any TimeSource, options: StoreOptions = StoreOptions()) {
-        self.directory = directory; self.clock = clock
+    public init(directory: URL, clock: any TimeSource, logger: any DiagnosticLogger, options: StoreOptions = StoreOptions()) {
+        self.directory = directory; self.clock = clock; self.logger = logger
         self.maxFileBytes = options.maxFileBytes; self.lockWait = options.lockWait; self.writeOptions = options.writing
     }
 
@@ -224,7 +229,16 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
                 case .unreadable: issues.append(.unreadable(file: name))
                 case .tooLarge(let n): issues.append(.tooLarge(file: name, bytes: n))
                 case .corrupt(let reason):
-                    issues.append(moveToQuarantine(file) ? .corrupt(file: name, reason: reason) : .quarantineFailed(file: name))
+                    let token = CorruptReason(reason).token
+                    if moveToQuarantine(file) {
+                        issues.append(.corrupt(file: name, reason: reason))
+                        logger.notice(.store, "store.quarantined", .token("reason", token))
+                    } else {
+                        issues.append(.quarantineFailed(file: name))
+                        if unquarantined.insert(name).inserted {
+                            logger.error(.store, "store.quarantineFailed", .token("reason", token))
+                        }
+                    }
                 }
             }
             return CVListing(cvs: cvs.sorted { ($0.updatedAt ?? .distantPast) > ($1.updatedAt ?? .distantPast) }, issues: issues)

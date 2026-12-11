@@ -21,7 +21,10 @@ struct ImportLoggingTests {
     private func importer(
         _ reader: ScriptedPDFReader = ScriptedPDFReader(), limits: ImportLimits? = nil, logger: RecordingLogger
     ) -> ImportCV {
-        ImportCV(pdfReader: reader, limits: limits ?? self.limits, logger: logger, clock: TickingClock(step: Self.step), tracer: NoTracer())
+        ImportCV(
+            pdfReader: reader, textRecognizer: ScriptedRecognizer(), limits: limits ?? self.limits, logger: logger,
+            clock: TickingClock(step: Self.step), tracer: NoTracer()
+        )
     }
 
     private static let pastedCV = """
@@ -80,6 +83,41 @@ struct ImportLoggingTests {
         _ = try importer(logger: logger).importText("Giulia Bianchi\nInfermiera\n\n## Esperienza\nInfermiera | Ospedale Esempio | 2019 – oggi")
 
         #expect(!logger.events.contains("import.unrecognised"))
+    }
+
+    @Test("An import that places fewer than two sections logs its end as a notice, so that the support file keeps it")
+    func fewSections() throws {
+        let logger = RecordingLogger()
+        _ = try importer(logger: logger).importText("Giulia Bianchi\nInfermiera")
+
+        let finished = try #require(logger.entry("import.finished"))
+        #expect(finished.level == .notice)
+        #expect(finished.fields.contains(.count("sections", 1)))
+    }
+
+    @Test("The level of the end by the sections placed: none and one are notices, two stay at info", arguments: [
+        (0, LogLevel.notice), (1, .notice), (2, .info), (3, .info),
+    ])
+    func edges(sections: Int, level: LogLevel) {
+        #expect(ImportLog.finishedLevel(sections: sections) == level)
+    }
+
+    @Test("A single word is read as one section, and its end is a notice")
+    func singleWord() throws {
+        let logger = RecordingLogger()
+        _ = try importer(logger: logger).importText("zxq wvu ptn")
+
+        let finished = try #require(logger.entry("import.finished"))
+        #expect(finished.level == .notice)
+        #expect(finished.fields.contains(.count("sections", 1)))
+    }
+
+    @Test("An import that places two sections or more stays at info")
+    func enoughSections() throws {
+        let logger = RecordingLogger()
+        _ = try importer(logger: logger).importText("Giulia Bianchi\nInfermiera\n\n## Esperienza\nInfermiera | Ospedale Esempio | 2019 – oggi")
+
+        #expect(logger.entry("import.finished")?.level == .info)
     }
 
     @Test("A PDF logs its kind, its pages, the characters read and the time taken")

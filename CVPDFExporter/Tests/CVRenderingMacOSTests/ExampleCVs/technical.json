@@ -1,0 +1,200 @@
+{
+ "schemaVersion": 1,
+ "language": "en",
+ "person": {
+  "name": "Corvin Ashdale",
+  "professionalTitle": "Senior Software Engineer",
+  "email": "corvin.ashdale@example.com",
+  "phone": "+1 (555) 123-4567",
+  "location": "San Francisco, CA",
+  "website": "https://ashdale.example.com"
+ },
+ "sections": [
+  {
+   "kind": "summary",
+   "text": "Senior Software Engineer with 8+ years of experience in building scalable distributed systems and cloud-native applications. Expertise in microservices architecture, DevOps practices, and leading engineering teams. Passionate about clean code, system design, and mentoring junior developers."
+  },
+  {
+   "kind": "experience",
+   "items": [
+    {
+     "role": "Senior Software Engineer",
+     "company": "Vantrelle Inc.",
+     "location": "San Francisco, CA",
+     "period": {
+      "start": {
+       "year": 2020,
+       "month": 3
+      },
+      "end": "present"
+     },
+     "description": "Led development of microservices platform serving 10M+ users. • Architected and implemented event-driven system processing 100K+ events/second • Reduced system latency by 40% through caching strategies and database optimization • Mentored 5 junior engineers and established coding standards across teams"
+    },
+    {
+     "role": "Software Engineer",
+     "company": "Dataloom Solutions",
+     "location": "Seattle, WA",
+     "period": {
+      "start": {
+       "year": 2017,
+       "month": 6
+      },
+      "end": "date",
+      "endDate": {
+       "year": 2020,
+       "month": 2
+      }
+     },
+     "description": "Developed data processing pipelines for financial analytics platform. • Built real-time data streaming solution using Apache Kafka and Spark • Improved data accuracy by 99.9% through validation frameworks • Collaborated with product team to deliver features 30% faster using Agile methodologies"
+    },
+    {
+     "role": "Junior Developer",
+     "company": "Fledgling Ventures",
+     "location": "Austin, TX",
+     "period": {
+      "start": {
+       "year": 2016,
+       "month": 1
+      },
+      "end": "date",
+      "endDate": {
+       "year": 2017,
+       "month": 5
+      }
+     },
+     "description": "Full-stack development for MVP of SaaS product. • Implemented RESTful APIs using Node.js and Express • Developed responsive UI with React and Redux • Participated in code reviews and contributed to technical documentation"
+    }
+   ]
+  },
+  {
+   "kind": "education",
+   "items": [
+    {
+     "degree": "M.S. in Computer Science",
+     "school": "Westmarch University",
+     "period": {
+      "start": {
+       "year": 2015
+      },
+      "end": "unspecified"
+     },
+     "description": "Specialized in Distributed Systems and Machine Learning. Capstone project on optimizing container orchestration in cloud environments."
+    },
+    {
+     "degree": "B.S. in Software Engineering",
+     "school": "Brennard State University",
+     "period": {
+      "start": {
+       "year": 2013
+      },
+      "end": "unspecified"
+     },
+     "description": "Focus on software architecture and design patterns. Graduated with honors. Lead developer for senior project - campus notification system."
+    }
+   ]
+  },
+  {
+   "kind": "skills",
+   "items": [
+    {
+     "name": "JavaScript",
+     "rating": 5
+    },
+    {
+     "name": "Python",
+     "rating": 5
+    },
+    {
+     "name": "React",
+     "rating": 4
+    },
+    {
+     "name": "Node.js",
+     "rating": 5
+    },
+    {
+     "name": "AWS",
+     "rating": 4
+    },
+    {
+     "name": "Docker",
+     "rating": 4
+    },
+    {
+     "name": "Kubernetes",
+     "rating": 3
+    },
+    {
+     "name": "SQL",
+     "rating": 5
+    },
+    {
+     "name": "MongoDB",
+     "rating": 4
+    },
+    {
+     "name": "System Design",
+     "rating": 5
+    }
+   ]
+  },
+  {
+   "kind": "languages",
+   "items": [
+    {
+     "language": "English",
+     "level": "native"
+    },
+    {
+     "language": "Spanish",
+     "level": "b1"
+    }
+   ]
+  },
+  {
+   "kind": "certifications",
+   "items": [
+    {
+     "name": "Cloud Certified Solutions Architect",
+     "issuer": "Stratus Web Services",
+     "year": 2021,
+     "url": "https://cloud.example.com/certification/",
+     "description": "Validates ability to design and deploy scalable, highly available, and fault-tolerant systems on AWS."
+    },
+    {
+     "name": "Certified Container Cluster Administrator",
+     "issuer": "Open Cluster Foundation",
+     "year": 2020,
+     "url": "https://clusters.example.org/certification/",
+     "description": "Demonstrates skills in configuring, deploying, and managing Kubernetes clusters."
+    }
+   ]
+  },
+  {
+   "kind": "profiles",
+   "items": [
+    {
+     "platform": "Code Repository",
+     "url": "https://code.example.net/ashdale"
+    },
+    {
+     "platform": "Professional Network",
+     "url": "https://network.example.net/in/ashdale"
+    },
+    {
+     "platform": "Portfolio",
+     "url": "https://ashdale.example.com"
+    }
+   ]
+  },
+  {
+   "kind": "interests",
+   "items": [
+    "Open Source Contributions",
+    "Tech Blogging",
+    "Mountain Biking",
+    "Photography"
+   ]
+  }
+ ]
+}

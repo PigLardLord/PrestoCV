@@ -22,15 +22,15 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // German writes "Website" and "Link" as English does, Italian and Portuguese "Link", and French "Description" and
             // "Certification". German also names the website a CV of the released app lost "Website".
             // Spanish, French and Italian say "CV" as English does; French counts pages with the English word. German names
-            // the designs "Minimal" and "Modern" and the fonts "System" as English does. An alert's "OK" reads the same in all
-            // but Spanish. German, French and Italian say "Build", German and French "Version", German "Support", French
-            // "Licences", and French and Italian "Open source".
+            // the designs "Minimal" and "Modern" and the fonts "System" as English does, and French the design "Compact".
+            // An alert's "OK" reads the same in all but Spanish. German, French and Italian say "Build", German and French
+            // "Version", German "Support", French "Licences", and French and Italian "Open source".
             sameInSomeLanguages: [
                 "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt"], "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
                 "export.file_name": ["es", "fr", "it"], "export.pages %lld": ["fr"],
                 "editor.entry.title.certification": ["fr"], "import.review.field.certification %lld": ["fr"],
-                "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
+                "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt"],
                 "legacyImport.detail.website": ["de"],
                 "settings.about.build": ["de", "fr", "it"], "settings.about.version": ["de", "fr"],
@@ -41,13 +41,19 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // composition's LookNamesTests checks that those codes and these keys are the same set.
             dynamicKeyPrefixes: ["design.", "fonts.", "palette."],
             // The hint of "Choose a PDF" names the system's Files app, whose name keeps its capital; the name of
-            // the app's licence and the name of the store are ones no translation changes.
+            // the app's licence and the name of the store are ones no translation changes. A camera not allowed
+            // points to the system's Settings app, named as the system names it in each language.
             properNamesOfKey: [
+                "import.error.camera": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
+                "import.error.openSettings": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
                 "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
                 "settings.openSource.statement": ["Apache"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
+                // Apple's Mail app, by its name
+                "support.mail.sent": ["Mail"],
+                "support.noMail": ["Mail"],
             ],
             nonKeyLiterals: [
                 "native": "the code of a language level, which ProficiencyPicker words (R13)",
@@ -56,6 +62,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             ],
             valueTypes: [
                 #"shell.numbered \(title) \(number)"#: ValueTypes(["%@", "%lld"], "makeCVList's numbered takes a String and an Int"),
+                #"support.mail.subject \(version) \(build)"#: ValueTypes(["%@", "%@"], "makeSupport's subject takes the version and the build as Strings"),
                 #"failed.code \(failure.rawValue)"#: ValueTypes(["%@"], "CompositionFailure's raw value is a String"),
                 #"list.row.saved \(saved)"#: ValueTypes(["%@"], "RelativeDateTimeFormatter gives a String"),
                 #"editor.entry.since \(since)"#: ValueTypes(["%@"], "EntryYears' first year is a String"),
@@ -106,7 +113,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             ],
             // The design system's views take a key, as does the bar's BarButtonLabel; the screens hand one to
             // ErrorStateView as title:, message:, code: and retryTitle:.
-            extraViews: ["PrimaryButton", "ScreenTitle", "LoadingView", "WholeWordsText", "BarButtonLabel"],
+            extraViews: ["PrimaryButton", "ActionButton", "ScreenTitle", "LoadingView", "WholeWordsText", "BarButtonLabel"],
             extraArguments: ["title", "message", "code", "retryTitle"],
             // Deny by default: English written anywhere in a view (a ternary, a local, a multiline literal) is not translated.
             everyLiteralInViews: true,

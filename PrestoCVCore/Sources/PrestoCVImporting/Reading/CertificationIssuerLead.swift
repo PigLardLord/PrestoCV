@@ -28,16 +28,20 @@ enum CertificationIssuerLead {
 
     /// The part of the piece after its lead, when the piece starts with one followed by an organisation.
     static func issuer(in piece: Piece) -> Piece? {
-        guard let issuer = afterLead(in: piece) else { return nil }
+        guard let issuer = afterLead(in: piece)?.rest else { return nil }
         return !issuer.isEmpty && issuer.words.count <= mostWords ? issuer : nil
     }
+
+    /// The lead of the piece, "Issued by": words that name the issuer without being it: a label, which the reader that
+    /// takes the issuer leaves out.
+    static func lead(of piece: Piece) -> Piece? { afterLead(in: piece)?.lead }
 
     /// Whether the piece starts with a lead, whatever follows it.
     static func startsWithLead(_ piece: Piece) -> Bool { afterLead(in: piece) != nil }
 
-    /// The part of the piece after its lead. A lead ends at whitespace or a colon, or is itself closed by an apostrophe
-    /// ("dall'").
-    private static func afterLead(in piece: Piece) -> Piece? {
+    /// The lead and the part of the piece after it. A lead ends at whitespace or a colon, or is itself closed by an
+    /// apostrophe ("dall'").
+    private static func afterLead(in piece: Piece) -> (lead: Piece, rest: Piece)? {
         let text = piece.text
         for lead in leads {
             guard let found = text.range(of: lead, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) else { continue }
@@ -45,7 +49,7 @@ enum CertificationIssuerLead {
             let closed = lead.last == "'" || lead.last == "\u{2019}" || (rest.first.map { $0.isWhitespace || $0 == ":" } ?? false)
             guard closed else { continue }
             let start = rest.firstIndex { !$0.isWhitespace && $0 != ":" } ?? text.endIndex
-            return piece.sub(start..<text.endIndex).trimmed()
+            return (piece.sub(text.startIndex..<start).trimmed(), piece.sub(start..<text.endIndex).trimmed())
         }
         return nil
     }

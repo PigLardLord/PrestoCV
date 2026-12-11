@@ -1,4 +1,5 @@
 import Foundation
+import PrestoCVDomain
 
 /// LinkedIn's data archive, its files already read (#166): the canonical text holds the cells of the columns
 /// `LinkedInColumns` names, a line each, a row after the other, and every value quotes its cells. A cell that fits no
@@ -35,6 +36,9 @@ struct LinkedInArchive {
         switch file.name {
         case LinkedInColumns.profile.name: .header
         case LinkedInColumns.education.name: .education
+        case LinkedInColumns.skills.name: .skills
+        case LinkedInColumns.languages.name: .languages
+        case LinkedInColumns.certifications.name: .certifications
         default: .experience
         }
     }
@@ -83,6 +87,15 @@ struct LinkedInArchive {
             (entry.period, entry.check) = Self.period(of: cells)
             cv.education.append(entry)
         }
+        cv.skills = (rows[LinkedInColumns.skills.name] ?? []).compactMap { Self.quote($0[.name]) }
+        for cells in rows[LinkedInColumns.languages.name] ?? [] {
+            try Task.checkCancellation()
+            if let language = Self.language(cells) { cv.languages.append(language) }
+        }
+        for cells in rows[LinkedInColumns.certifications.name] ?? [] {
+            try Task.checkCancellation()
+            if let certification = Self.certification(cells) { cv.certifications.append(certification) }
+        }
         let result = ImportResult(document: document, cv: cv, language: nil, unplaced: [], leftOut: [])
         let swept = Remainder.swept(ImportGrounding.enforced(result), sections: sections)
         return CVReader.Reading(result: swept, sections: sections)
@@ -96,6 +109,48 @@ struct LinkedInArchive {
         person.location = quote(cells[.location])
         person.summary = quote(cells[.summary])
         return person
+    }
+
+    /// A language of a row of Languages.csv: LinkedIn's "Native or bilingual proficiency" is the native level, and
+    /// every other level is its own words, to check: LinkedIn's levels are not CEFR's (the owner's decision D2). A row
+    /// without a name is no language.
+    private static func language(_ cells: Cells) -> ImportedLanguage? {
+        guard let name = quote(cells[.name]) else { return nil }
+        var language = ImportedLanguage(name: name)
+        guard let level = cells[.proficiency], let first = level.first else { return language }
+        if level.count == 1, isNativeLevel(first.text) {
+            language.level = Sourced(value: .native, spans: [first.span], reading: .languageLevel)
+        } else {
+            language.levelWords = quote(level, check: .levelNotCEFR)
+        }
+        return language
+    }
+
+    /// Whether a cell is LinkedIn's native level, `Native or bilingual proficiency`, with case and the spaces around and
+    /// between its words ignored. Nothing like it is native: "Not native" or "Native proficiency" are not LinkedIn's
+    /// words, and going to check is the safe way to fail.
+    static func isNativeLevel(_ text: String) -> Bool {
+        text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ") == "native or bilingual proficiency"
+    }
+
+    /// A certification of a row of Certifications.csv: its name, the authority, the year it started and the address,
+    /// when the cell is a web address. A row without a name is none.
+    private static func certification(_ cells: Cells) -> ImportedCertification? {
+        guard let name = quote(cells[.name]) else { return nil }
+        var certification = ImportedCertification(name: name)
+        certification.issuer = quote(cells[.issuer])
+        certification.year = year(cells[.start])
+        if let link = cells[.link], link.count == 1, let address = WebLink(link[0].text) {
+            certification.link = Sourced(value: address, spans: [link[0].span])
+        }
+        return certification
+    }
+
+    /// The year of a date cell of one line, "Jan 2021" or "2021"; none for a cell that is no one date of the years the
+    /// reader knows.
+    private static func year(_ cell: [Piece]?) -> Sourced<Int>? {
+        guard let cell, cell.count == 1, let start = date(cell[0].text) else { return nil }
+        return Sourced(value: start.year, spans: [cell[0].span], reading: .year)
     }
 
     private static func lines(_ cell: [Piece]?) -> [Sourced<String>] {
@@ -120,6 +175,8 @@ struct LinkedInArchive {
         return EntryReader.isReadable(period) ? period : nil
     }
 
+    /// The one date a cell is, "Jan 2020" or "2020", of the years the reader knows; none for anything else. A period and
+    /// a single date read through it.
     private static func date(_ cell: String) -> YearMonth? {
         let matches = DateReader.periods(in: cell)
         guard matches.count == 1, matches[0].period.end == nil, cell[matches[0].range] == cell[...] else { return nil }
@@ -133,10 +190,10 @@ struct LinkedInArchive {
         return Sourced(value: period, spans: (start + end).map(\.span), reading: .period, check: nil)
     }
 
-    private static func quote(_ lines: [Piece]?) -> Sourced<String>? {
+    private static func quote(_ lines: [Piece]?, check: CheckReason? = nil) -> Sourced<String>? {
         guard let lines, !lines.isEmpty else { return nil }
         let text = lines.map(\.text).joined(separator: " ")
-        return Sourced(value: text, spans: lines.map(\.span), reading: nil, check: nil)
+        return Sourced(value: text, spans: lines.map(\.span), reading: nil, check: check)
     }
 
     /// The canonical text as it grows: each line of a cell, without the white space around it, is a block.

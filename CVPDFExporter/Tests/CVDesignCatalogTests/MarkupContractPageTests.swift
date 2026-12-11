@@ -18,7 +18,7 @@ struct MarkupContractPageTests {
         #expect(try Set(values("Pseudo-classes").map { String($0.drop { $0 == ":" }) }) == MarkupContract.pseudoClasses)
     }
 
-    @Test("the palettes and font schemes the manifest paragraph names are the catalog's")
+    @Test("the palettes, font schemes and entry heads the manifest paragraph names are the catalog's")
     func manifestIdentifiers() throws {
         let page = try Page.text()
         func listed(_ key: String) throws -> [String] {
@@ -27,6 +27,7 @@ struct MarkupContractPageTests {
         }
         #expect(try listed("defaultPalette") == NamedPalette.allCases.map(\.rawValue))
         #expect(try listed("defaultFonts") == FontScheme.allCases.map(\.rawValue))
+        #expect(try listed("entryHead") == EntryHead.allCases.map(\.rawValue))
     }
 
     @Test("the structure uses exactly the contract's classes and elements")

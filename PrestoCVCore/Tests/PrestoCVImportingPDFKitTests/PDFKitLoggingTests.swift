@@ -52,6 +52,28 @@ struct PDFKitLoggingTests {
         #expect(read.fields == [.count("pages", 2), .count("words", 6)])
     }
 
+    @Test("A PDF with no words, a scan, is logged as a notice so that the support file keeps it")
+    func scan() async throws {
+        let logger = RecordingLogger()
+        let pdf = try drawnPDF([[], []])
+
+        _ = try await PDFKitTextExtractor(logger: logger).layout(ofPDF: pdf, limits: limits())
+
+        let read = try #require(logger.entry("pdf.read"))
+        #expect(read.level == .notice)
+        #expect(read.fields == [.count("pages", 2), .count("words", 0)])
+    }
+
+    @Test("A PDF with one word is not a scan: its read stays at info")
+    func oneWord() async throws {
+        let logger = RecordingLogger()
+
+        _ = try await PDFKitTextExtractor(logger: logger).layout(ofPDF: try drawnPDF([["Lena"]]), limits: limits())
+
+        #expect(logger.entry("pdf.read")?.level == .info)
+        #expect(logger.entry("pdf.read")?.fields == [.count("pages", 1), .count("words", 1)])
+    }
+
     @Test("A limit that stops the reading is logged by its name, as a notice, and thrown as that limit", arguments: [
         (10, 5, 20_000, "characters", LimitReached(.characters)), (10, 100_000, 3, "words", LimitReached(.words)),
         (1, 100_000, 20_000, "pages", LimitReached(.pages)),
@@ -92,8 +114,8 @@ struct PDFKitLoggingTests {
         let logger = RecordingLogger()
         let pdf = try drawnPDF([["Lena Hartmann", "Elektrikerin in Leipzig"], ["Berufserfahrung"]])
         let importer = ImportCV(
-            pdfReader: PDFKitTextExtractor(logger: logger), limits: limits(pages: pages, characters: characters, words: words),
-            logger: logger, clock: ContinuousClock(), tracer: NoTracer()
+            pdfReader: PDFKitTextExtractor(logger: logger), textRecognizer: NoRecognition(),
+            limits: limits(pages: pages, characters: characters, words: words), logger: logger, clock: ContinuousClock(), tracer: NoTracer()
         )
 
         await #expect(throws: error) { try await importer.importPDF(pdf) }
@@ -110,7 +132,10 @@ struct PDFKitLoggingTests {
         let marker = "Quorvex"
         let logger = RecordingLogger()
         let pdf = try drawnPDF([["Lena \(marker)", "\(marker) GmbH, Leipzig", "Berufserfahrung", "03/2019 – heute \(marker)"]])
-        let importer = ImportCV(pdfReader: PDFKitTextExtractor(logger: logger), limits: .standard, logger: logger, clock: ContinuousClock(), tracer: NoTracer())
+        let importer = ImportCV(
+            pdfReader: PDFKitTextExtractor(logger: logger), textRecognizer: NoRecognition(), limits: .standard, logger: logger,
+            clock: ContinuousClock(), tracer: NoTracer()
+        )
 
         _ = try await importer.importPDF(pdf)
         _ = try? await PDFKitTextExtractor(logger: logger).layout(ofPDF: pdf, limits: limits(characters: 5))

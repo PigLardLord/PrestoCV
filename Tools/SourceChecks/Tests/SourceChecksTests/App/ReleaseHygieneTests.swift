@@ -365,6 +365,22 @@ struct ReleaseHygieneTests {
         #expect(offenders.isEmpty, "The clipboard fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
     }
 
+    /// A UI test scans through a stand-in of the camera, which hands over a scan of the corpus, as the simulator has no
+    /// camera (#167); no Release build may offer a camera the device lacks, or import pages the person did not scan.
+    @Test("The fixture and the stand-in of the camera are read, passed on and shown only by Debug builds")
+    func theCameraStandInIsReachedOnlyInDebugBuilds() {
+        let names = [
+            "scanPagesArgument", "ScanPages", "ScanFixture", "scanFixture", "GivenScanning", "CorpusScan",
+            "fixtures.scanning", "cameraStandIn", "CameraStandIn",
+        ]
+        let reads = Self.shippedLines().filter { line in names.contains { line.code.contains($0) } }
+
+        let offenders = reads.filter { !$0.isDebugOnly }
+
+        #expect(!reads.isEmpty, "The scan no longer finds the code that reads the fixture: update it with the code")
+        #expect(offenders.isEmpty, "The camera's fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+    }
+
     /// UI tests that are not about the designs accept the bundled designs without rendering them; no Release build may
     /// install a design that no render checked.
     @Test("The fixture that accepts the bundled designs without rendering them is read only by Debug builds")
@@ -392,6 +408,21 @@ struct ReleaseHygieneTests {
 
         #expect(!reads.isEmpty, "The scan no longer finds the code that reaches the stand-in: update it with the code")
         #expect(offenders.isEmpty, "The stand-in of the share sheet outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+    }
+
+    /// A UI test answers for the device about writing a mail, and reads a mail to support through a stand-in of the
+    /// system's composer (#621): no Release build may set the answer, nor reach the stand-in, whose flag is not even
+    /// declared there.
+    @Test("The answer about writing a mail and the stand-in of the composer are set, passed on and shown only by Debug builds")
+    func theMailFixtureIsReachedOnlyInDebugBuilds() {
+        let names = ["mailArgument", "fixtures.mail", "MailAnswer", "GivenMail", "mailsWithStandIn", "MailStandIn"]
+        let reads = Self.shippedLines().filter { line in names.contains { line.code.contains($0) } }
+
+        let offenders = reads.filter { !$0.isDebugOnly }
+
+        #expect(Set(names).isSubset(of: Set(names.filter { name in reads.contains { $0.code.contains(name) } })),
+                "The scan no longer finds each name of the fixture: update it with the code")
+        #expect(offenders.isEmpty, "The mail fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
     }
 
     /// The composition's flag reaches a Release build, which must only declare it, set it to false and hand it on as it

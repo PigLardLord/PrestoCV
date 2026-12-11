@@ -202,10 +202,26 @@ struct ImportFlowTests {
         #expect(model.text == someText)
         #expect(model.result == nil)
 
-        model.clearProblem()
+        #expect(model.clearProblem(), "The box takes the keyboard back after a text's problem")
         #expect(model.status == .idle)
         #expect(model.text == someText)
         #expect(model.canImportText)
+    }
+
+    @Test("only the clear that cleared a problem gives the box the keyboard, and a second clear keeps it there (#691)")
+    func onlyTheClearThatClearedAProblemFocusesTheBox() async {
+        let world = ImportWorld(answers: [.failure(ImportFailure.tooLarge)])
+        let model = world.model()
+        #expect(!model.clearProblem(), "With no problem, the box's focus stays as it is")
+        model.text = someText
+
+        model.importText()
+        await waitUntil("the problem") { model.status == .failed(.tooLarge) }
+
+        #expect(model.clearProblem(), "The first call gives the box the keyboard back")
+        #expect(!model.clearProblem(), "The second call, with no problem left, leaves the focus where the first put it")
+        #expect(model.status == .idle)
+        #expect(model.text == someText)
     }
 
     @Test("a new start clears the problem of the import before it")

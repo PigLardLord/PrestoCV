@@ -27,13 +27,22 @@ public struct PDFKitTextExtractor: PDFTextExtracting {
     public func layout(ofPDF data: Data, limits: ImportLimits) async throws -> ExtractedLayout {
         do {
             let pages = try read(data, limits: limits)
-            logger.info(.importing, "pdf.read", .count("pages", pages.count), .count("words", pages.reduce(0) { $0 + $1.words.count }))
+            let words = pages.reduce(0) { $0 + $1.words.count }
+            // A PDF with no words is a scan, or a page of pictures: the person is told the import found no text, and the
+            // support record keeps the line that says why (ADR 0043).
+            logger.log(LogEntry(
+                level: Self.readLevel(words: words), category: .importing, event: "pdf.read",
+                fields: [.count("pages", pages.count), .count("words", words)]
+            ))
             return .pages(pages)
         } catch let reached as LimitReached {
             logger.notice(.importing, "pdf.limit", .token("limit", reached.logName))
             throw reached
         }
     }
+
+    /// A PDF with no word is a notice, one with a single word is not.
+    static func readLevel(words: Int) -> LogLevel { words == 0 ? .notice : .info }
 
     private func read(_ data: Data, limits: ImportLimits) throws -> [ExtractedPage] {
         try Task.checkCancellation()
