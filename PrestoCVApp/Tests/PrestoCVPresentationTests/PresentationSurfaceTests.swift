@@ -159,7 +159,9 @@ func useEveryPublicMember(of shell: ShellNavigationModel, rows: [CVRow]) async {
         case .left: break
         case .stayed(let status):
             let _: Bool = status.blocksLeaving
-            let _: [StatusAction] = status.statusActions
+            for action in status.statusActions as [StatusAction] {
+                let _: ActionEmphasis = action.emphasis
+            }
         }
     }
     _ = (reference, detail, editor, importer)

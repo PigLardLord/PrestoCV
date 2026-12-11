@@ -29,6 +29,7 @@ The app's accent colour (`AccentColor` in `PrestoCV/Assets.xcassets`) uses the M
 | `SwipeActionColor` (`DesignTokens.Colors.swipeActionTint`) | `#008575` | `#008575` | `#008575` | `#008575` |
 | `AccentPressedColor` (`DesignTokens.Colors.accentPressed`) | `#006A5E` | `#59E7D8` | `#006A5E` | `#90EADD` |
 | `PasteButtonFill` (`Color.pasteButton`) | `#6C6C74` | `#3A3A3C` | `#6C6C74` | `#3A3A3C` |
+| `FilledControlFill` (`Color.filledControl`) | `#008575` | `#008575` | `#008575` | `#008575` |
 
 - **Labels on the accent.** White on the bright Mint of dark mode reaches only 1.8:1. A label on a fill of the accent, such as the title of a primary button, uses `OnAccentColor`: white in light mode and the near-black `#00201C`, from Mint's hue, in dark mode. A disabled primary button has a grey fill, and its title takes the disabled colour instead.
 - **Pressed buttons.** A press never fades a button: fading lets the screen through, and the light Mint at 80% on white reaches only 3.3:1. The design system has a style for each kind of button, and none of them fades:
@@ -38,6 +39,7 @@ The app's accent colour (`AccentColor` in `PrestoCV/Assets.xcassets`) uses the M
 
   Every button, navigation link, menu or link drawn in the accent, or in the system's tint, uses one of these styles, unless the system draws it: the controls of a navigation or keyboard bar, of an alert or a confirmation dialog, of a swipe action, and the items of a menu or a context menu.
 - **Swipe actions.** The system draws a swipe action's symbol in white whatever its fill, so swipe actions are filled with `SwipeActionColor`, the deep Mint, in both modes.
+- **Filled controls of the app built from `PrestoCVNext/`.** The system draws the label of a filled button white whatever its fill, so a filled control fills with `FilledControlFill`, the deep Mint, in both modes: the bar's Done, Share and Import, and the way to take of a notice or a screen (`ActionButton`). A way that drops what the person made is never filled: it is bordered, in the system's red. Its label is the system's red (`ButtonRole.destructive`, never a colour of the app): about 3.3:1 on the grey of a grouped screen in light mode, which the system raises with Increase Contrast, and `NoticeEmphasisUITests` checks that it reads red.
 - **The paste button.** The system's paste button draws its words in white on its tint and takes no button style. On the import it is a secondary action beside Import, filled in the bar, so it is filled with `PasteButtonFill`, a quiet grey, instead of the accent; `PasteFillColourTests` checks that white on it reaches 4.5:1.
 - **No other blue.** No colour of the app is hard-coded to the system blue, purple or indigo.
 
@@ -47,6 +49,7 @@ The app's accent colour (`AccentColor` in `PrestoCV/Assets.xcassets`) uses the M
 | Label of a pressed primary button (`OnAccentColor` on `AccentPressedColor`) | 6.52:1 | 11.32:1 | 6.52:1 | 12.26:1 |
 | Symbol of a swipe action (white on `SwipeActionColor`) | 4.55:1 | 4.55:1 | 4.55:1 | 4.55:1 |
 | Title of the paste button (white on `PasteButtonFill`) | 5.20:1 | 11.35:1 | 5.20:1 | 11.35:1 |
+| Label of a filled control (white on `FilledControlFill`) | 4.55:1 | 4.55:1 | 4.55:1 | 4.55:1 |
 | Accent text on a screen (`systemBackground`) | 4.55:1 | 11.82:1 | 4.55:1 | 12.79:1 |
 | Accent text on a card (`tertiarySystemBackground`) | 4.55:1 | 7.84:1 | 4.55:1 | 7.35:1 |
 | Accent text on a row of a list or form (`secondarySystemGroupedBackground`) | 4.55:1 | 9.57:1 | 4.55:1 | 9.44:1 |

@@ -1638,7 +1638,8 @@
     "Testing",
     "SwiftUI",
     "UIKit",
-    "PrestoCV"
+    "PrestoCV",
+    "PrestoCVPresentation"
    ],
    "rules": [
     "R16"
