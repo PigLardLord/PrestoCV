@@ -535,7 +535,7 @@ A **family** is one kind of look value that `LookValuesTests` refuses. A line th
 | `textSize` | in a screen: a read of the text size, a comparison of a text size, a measure scaled by the text size (`@ScaledMetric`, `UIFontMetrics`), or a layout type that switches by it (`AnyLayout`, `ViewThatFits`) |
 | `clamp` | a limit on lines or on the text size in a screen |
 | `symbol` | the name of a system symbol (`systemName:`, `systemImage:`) outside `Symbols.swift` |
-| `tone` | two cases of `Tone` that show the same symbol: the system names of their roles are compared, so two roles of one system symbol count, and each role must be one that `Symbols.swift` names. The check reads only the `switch` of `var symbol: Symbol` in `Tone.swift`: another member that gives a tone a symbol is not read, and review holds it |
+| `tone` | two cases of `Tone` that show the same symbol: the system names of their roles are compared, so two roles of one system symbol count, and each role must be one that `Symbols.swift` names. The check reads the text of two switches (`var symbol: Symbol` in `Tone.swift`, `name` in `Symbols.swift`), so it does not see what other code does to what they return: `ToneTests` asks the code itself, on the Mac. A view that gives a tone a symbol without `Tone.symbol` is seen by neither, and review holds it |
 | `colourSet` | a colour set that no role reads (`AssetSymbolClashTests` counts it) |
 
 The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSystem`.
@@ -550,6 +550,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `SymbolTests` | the system has a symbol for every role |
 | `GlyphTests` | a glyph has its size at the default text size and grows with the text |
 | `StatusLineTests` | a status line shows its mark in colour and its words |
+| `ToneTests` | no two tones show the same symbol, beyond the pairs an issue will part |
 
 One part of the rule has no check yet, and review holds it: a row or a button built in a screen.
 
@@ -781,8 +782,8 @@ screen.
 | the first user: the screen that shows the new notice | one file under `PrestoCVNext/Features` |
 
 What proves it: `aToneNeverDiffersByColourAlone` of `LookValuesTests` (the new tone has its own symbol),
-`FirstUserTests` (the case and its roles have a user), `SymbolTests` on the Mac (the symbol exists) and
-`StatusLineTests`. No other screen changes.
+`FirstUserTests` (the case and its roles have a user), `SymbolTests` on the Mac (the symbol exists), `ToneTests`
+on the Mac (no two tones show the same symbol) and `StatusLineTests`. No other screen changes.
 
 ### Cards in place of rows
 
@@ -828,7 +829,7 @@ A component owns the accessibility of its pattern, so that a screen cannot forge
 | VoiceOver | A component says what VoiceOver reads: `ScreenTitle` is a heading, `LoadingView` is one element, `LabeledField` reads its label and its note with the field. The words stay with the screen. |
 | Contrast | White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
 | Reduce Motion | `motion(_:value:)` shows a change at once when the person asked for less motion. A screen writes no animation of its own (the family `motion`). |
-| Colour is never the only sign | A mark is a symbol with words: `FieldNote`, `StatusLine`. No two tones differ by colour alone, beyond the pairs the pending list counts (`aToneNeverDiffersByColourAlone`). |
+| Colour is never the only sign | A mark is a symbol with words: `FieldNote`, `StatusLine`. No two tones differ by colour alone, beyond the pairs the pending list counts: `aToneNeverDiffersByColourAlone` reads the text, `ToneTests` asks the code. |
 | The smallest tap target | `TapTarget.minimumHeight`. `ActionButton`, `PageRow`, `LabeledField` and `KeyboardDoneBar` hold it; `ActionButtonTests` measures the buttons with a bezel at every text size. |
 
 A large symbol is a `Glyph`: it grows with the text size and VoiceOver skips it. A status line is one element for
