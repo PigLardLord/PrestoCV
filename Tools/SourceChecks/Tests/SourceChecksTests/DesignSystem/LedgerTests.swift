@@ -166,6 +166,8 @@ struct LedgerTests {
         #expect(replaced("- `KeyboardDoneBar.swift`\n") != document)
         #expect(problems(replaced("- `KeyboardDoneBar.swift`\n")) == [message], "the file alone")
         #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n")) == [message], "a colon and nothing after it")
+        #expect(problems(replaced("- `KeyboardDoneBar.swift` no Mac test measures its button yet.\n")) == [message],
+                "words and no colon")
         #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  no Mac test measures its button yet.\n")) == [],
                 "the reason on the line under the colon")
     }
