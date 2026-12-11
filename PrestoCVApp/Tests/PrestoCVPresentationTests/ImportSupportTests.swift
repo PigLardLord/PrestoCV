@@ -358,3 +358,57 @@ struct ImportSupportTests {
         await waitUntil("both copies to be removed") { world.support.removed.count == 2 }
     }
 }
+
+/// Pages a test can watch: a weak reference to one says whether anything still holds the scan.
+private final class WatchedPages: ScannedPages {
+    let count = 2
+    func pdf() async throws -> Data { Data("scan".utf8) }
+}
+
+/// A cancelled import lets go of its CV, and a late end of its task touches nothing of a newer import.
+@MainActor
+@Suite("The CV of a cancelled import")
+struct CancelledImportCVTests {
+
+    @Test("cancelling lets go of the scan at once; the task, ending late, keeps nothing")
+    func cancelReleasesTheScan() async {
+        let world = ImportWorld(answers: [.failure(ImportFailure.noText)])
+        let model = world.model()
+        weak var pages: WatchedPages?
+        await world.hold(model) { model in
+            let scanned = WatchedPages()
+            pages = scanned
+            model.importScan(scanned)
+        }
+
+        model.cancel()
+        await world.importer.gate.open()                      // the old task ends, the model stays alive
+        await settle()
+
+        #expect(pages == nil, "Nothing holds the scan after the cancel")
+        #expect(model.status == .idle)
+        #expect(model.supportOffer == nil)
+    }
+
+    @Test("a new import after a cancel keeps its own CV when the old task ends late")
+    func theOldTaskEndingLateKeepsTheNewCandidate() async throws {
+        let world = ImportWorld(answers: [.failure(ImportFailure.noText)])
+        let model = world.model()
+        weak var old: WatchedPages?
+        await world.hold(model) { model in
+            let scanned = WatchedPages()
+            old = scanned
+            model.importScan(scanned)
+        }
+        model.cancel()
+        model.importScan(WatchedPages())
+        await waitUntil("both imports at the gate") { await world.importer.gate.waiting == 2 }
+
+        await world.importer.gate.open()
+        await waitUntil("the problem") { model.status == .failed(.scanEmpty) }
+        await settle()
+
+        #expect(old == nil, "The cancelled import's scan is gone")
+        #expect(model.supportOffer == SupportOffer(cvKind: .scan), "The new import's scan is kept for support")
+    }
+}

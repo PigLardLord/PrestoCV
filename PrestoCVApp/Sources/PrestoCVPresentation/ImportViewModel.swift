@@ -183,6 +183,7 @@ public final class ImportViewModel {
         running?.cancel()
         running = nil
         generation += 1
+        candidate = nil          // the late end of the task is dropped by the generation guard, which would not clear it
         end()
     }
 
