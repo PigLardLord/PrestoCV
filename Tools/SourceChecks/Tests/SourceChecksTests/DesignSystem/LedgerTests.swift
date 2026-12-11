@@ -56,6 +56,11 @@ struct LedgerTests {
         try Self.record(.components)
     }
 
+    @Test("The table of the chapter on components names only pieces that the folder declares")
+    func theComponentTableNamesRealPieces() throws {
+        try Self.record(.tableNames)
+    }
+
     @Test("Every piece of the folder with a height of its own is measured by a Mac test, or the document says why not")
     func everyPieceWithAHeightIsMeasured() throws {
         for problem in try Ledger.repositoryUnmeasured() { Issue.record(Comment(rawValue: problem)) }
@@ -196,7 +201,7 @@ extension Ledger {
 /// The rules of `LedgerTests` on a document, the sources of the app, the files git tracks and the colours of the sets.
 struct Ledger {
     enum Rule: String, Sendable {
-        case rows, firstUser, values, ledger, recipes, components
+        case rows, firstUser, values, ledger, recipes, components, tableNames
     }
 
     static let document = "docs/design/design-system.md"
@@ -310,27 +315,27 @@ struct Ledger {
         problems += values().map { (.values, $0) }
         problems += ledger(folder: folder, declared: declared).map { (.ledger, $0) }
         problems += recipes().map { (.recipes, $0) }
-        problems += components(folder: folder, declared: declared).map { (.components, $0) }
+        problems += components(folder: folder, declared: declared)
         return problems
     }
 
     /// Every name in backticks in the second column of the table of the chapter is a name the folder declares (a
     /// function by its base name), or one of `systemNames`. Every file of the folder that holds a control of the closed
     /// list of the family `systemControl` (`ControlLabels.heldControl(in:)`) declares a name that the second column
-    /// holds.
-    private func components(folder: FolderNames, declared: [String: [FolderName]]) -> [String] {
+    /// holds. The first kind of problem is the rule `tableNames`, the second the rule `components`.
+    private func components(folder: FolderNames, declared: [String: [FolderName]]) -> [(rule: Rule, message: String)] {
         func last(_ name: String) -> String { String(Self.base(name).split(separator: ".").last ?? "") }
         let known = Set(declared.keys).union(folder.names.map { last($0.name) })
         let backticks = try! NSRegularExpression(pattern: "`([^`]*)`")
         var named: Set<String> = []
-        var problems: [String] = []
+        var problems: [(rule: Rule, message: String)] = []
         for row in MarkdownTable.tables(under: Self.componentChapter, in: document).joined() where row.count >= 2 {
             for found in LookStructure.matchesOf(backticks, in: row[1]) {
                 let name = LookStructure.substring(row[1], found.range(at: 1))
                 named.insert(Self.base(name))
                 if !known.contains(Self.base(name)) && !Self.systemNames.contains(Self.base(name)) {
-                    problems.append("The table \"\(Self.componentChapter)\" names `\(name)`, which "
-                                    + "PrestoCVNext/DesignSystem does not declare.")
+                    problems.append((.tableNames, "The table \"\(Self.componentChapter)\" names `\(name)`, which "
+                                     + "PrestoCVNext/DesignSystem does not declare."))
                 }
             }
         }
@@ -338,9 +343,9 @@ struct Ledger {
             guard let control = ControlLabels.heldControl(in: file.skeleton) else { continue }
             let mine = folder.names.filter { $0.path == file.path }.flatMap { [Self.base($0.name), last($0.name)] }
             if named.isDisjoint(with: mine) {
-                problems.append("`\(file.path)` holds a `\(control)`, and no line of the table "
-                                + "\"\(Self.componentChapter)\" names a piece it declares. A component that takes a "
-                                + "tap has a line in that table (docs/design/design-system.md).")
+                problems.append((.components, "`\(file.path)` holds a `\(control)`, and no line of the table "
+                                 + "\"\(Self.componentChapter)\" names a piece it declares. A component that takes "
+                                 + "a tap has a line in that table (docs/design/design-system.md)."))
             }
         }
         return problems
