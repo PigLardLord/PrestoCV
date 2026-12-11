@@ -535,7 +535,7 @@ A **family** is one kind of look value that `LookValuesTests` refuses. A line th
 | `textSize` | in a screen: a read of the text size, a comparison of a text size, a measure scaled by the text size (`@ScaledMetric`, `UIFontMetrics`), or a layout type that switches by it (`AnyLayout`, `ViewThatFits`) |
 | `clamp` | a limit on lines or on the text size in a screen |
 | `symbol` | the name of a system symbol (`systemName:`, `systemImage:`) outside `Symbols.swift` |
-| `tone` | two cases of `Tone` that show the same symbol: the system names of their roles are compared, so two roles of one system symbol count. The check reads only the `switch` of `var symbol: Symbol` in `Tone.swift`: another member that gives a tone a symbol is not read, and review holds it |
+| `tone` | two cases of `Tone` that show the same symbol: the system names of their roles are compared, so two roles of one system symbol count, and each role must be one that `Symbols.swift` names. The check reads only the `switch` of `var symbol: Symbol` in `Tone.swift`: another member that gives a tone a symbol is not read, and review holds it |
 | `colourSet` | a colour set that no role reads (`AssetSymbolClashTests` counts it) |
 
 The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSystem`.
@@ -592,6 +592,7 @@ A failure says what to do. The table gives the start of each message.
 | `Tone.<a>` and `Tone.<b>` show the same symbol | Two tones differ by colour alone. | Give the tone its own symbol. |
 | `<file>` has no `switch` of `var symbol: Symbol` with a case line the check reads | The check cannot read the symbols of the tones, so it would find no two tones alike whatever they show. | Keep the symbol of each tone in that switch, as `case .problem: Symbol.alert`, or change the check with the file. |
 | `<file>:<line>`: the check cannot read all of this line of the `switch` of `var symbol: Symbol` | The check reads that switch in one form only: `case`, the names of the tones, a colon and a role of `Symbol`, and nothing more. This line holds something else, so it cannot tell which symbol the tones of the switch show. | Write each case as `case .<tone>: Symbol.<role>`, or change the check with the file. |
+| `<file>:<line>`: `Symbol.<role>` is not a role that `PrestoCVNext/DesignSystem/Symbols.swift` names | The check finds the symbol of a tone through the line of its role in `Symbols.swift`. This role has no such line (a static member of `Symbol` in an extension, say), so the check cannot tell which symbol the tone shows. When it cannot read `Symbols.swift` at all, every case line fails. | Name a case of `Symbol` on the line, or change the check with the file. |
 | `Symbols.swift:<line>`: a string outside `name` | `Symbols.swift` holds something that is not a symbol name. | Move it out of that file. |
 | `Symbols.swift:<line>`: `<text>` is not the name of a system symbol | A name in `name` is not written as the name of a system symbol: lower-case words joined by dots. | Write the name of the system symbol. |
 | The role `<role>` needs exactly one name in `Symbol.name` | A role has no line `case .<role>: "<name>"` in `name`, or two. | Give the role one such line. |
