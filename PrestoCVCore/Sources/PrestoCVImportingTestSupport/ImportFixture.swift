@@ -76,11 +76,14 @@ public struct ImportFixture: Sendable {
         UnplacedText.scripted(section: section, heading: heading, text: piece, span: span(piece))
     }
 
-    /// The result of an import of this text that read `cv`.
+    /// The result of an import of this text that read `cv`, as a scan's when `scanned`.
     public func result(
-        _ cv: ImportedCV, language: CVLanguage? = nil, unplaced: [UnplacedText] = [], leftOut: [LeftOutText] = []
+        _ cv: ImportedCV, language: CVLanguage? = nil, unplaced: [UnplacedText] = [], leftOut: [LeftOutText] = [],
+        scanned: Bool = false
     ) -> ImportResult {
-        ImportResult(document: SourceDocument(format: .pastedText, text: text, blocks: []), cv: cv, language: language,
-                     unplaced: unplaced, leftOut: leftOut)
+        var result = ImportResult(document: SourceDocument(format: .pastedText, text: text, blocks: []), cv: cv,
+                                  language: language, unplaced: unplaced, leftOut: leftOut)
+        result.isScanned = scanned
+        return result
     }
 }

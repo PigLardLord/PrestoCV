@@ -4,7 +4,8 @@ import PrestoCVWorkflowPorts
 // From the import port's values to the screen's (#396), one to one: each switch names every case (R7).
 
 extension ImportedDraft {
-    /// The CV goes into the draft as it is; the review keeps the import's order and the person's words.
+    /// The CV goes into the draft as it is; the review keeps the import's order and the person's words, and whether the
+    /// CV was read from a scan, whatever its source: a PDF chosen in Files may be one.
     init(_ outcome: ImportOutcome, from source: ImportSource) {
         let saving: SaveStatus? = switch outcome.saving {
         case .ok: nil
@@ -12,7 +13,7 @@ extension ImportedDraft {
         }
         self.init(start: .draft(CVDraft(cv: outcome.cv)),
                   review: ImportReview(entries: outcome.review.map(ReviewEntry.init), notImported: outcome.notImported,
-                                       source: source),
+                                       source: source, isScanned: outcome.isScanned),
                   saving: saving)
     }
 }

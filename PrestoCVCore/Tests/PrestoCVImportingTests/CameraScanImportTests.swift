@@ -73,6 +73,27 @@ struct CameraScanImportTests {
         #expect(result.cv == asPDF.cv)
     }
 
+    /// The camera's pages are pictures, so the person checks every field of what was read from them (#682), even when
+    /// the PDF reader finds text on them and the recognizer reads nothing.
+    @Test("The pages of a camera scan are a scan, read by the recognizer or not")
+    func cameraPagesAreAScan() async throws {
+        var sketch = PageSketch()
+        sketch.put("Lena Hartmann", x: 50, y: 50, size: 20, bold: true)
+        sketch.put("Elektrikerin bei der Beispiel GmbH", x: 50, y: 80)
+        let withText = ImportCV(
+            pdfReader: ScriptedPDFReader(layout: .pages([sketch.page])), textRecognizer: ScriptedRecognizer(),
+            limits: limits, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+        )
+
+        let recognised = try await importer(ScriptedRecognizer(layout: .pages([Self.page(sure: 1)])))
+            .importScan(pages: 1) { Data([1]) }
+        let read = try await withText.importScan(pages: 1) { Data([1]) }
+
+        #expect(recognised.isScanned)
+        #expect(read.cv.person.name?.value == "Lena Hartmann")
+        #expect(read.isScanned)
+    }
+
     /// On a phone, the recognizer is unsure of the words of a sharp CV as often as of a blurred one's (#677): the scan is read,
     /// and the person checks it in the review.
     @Test("A scan whose words the recognizer is unsure of is read, and gives its fields")

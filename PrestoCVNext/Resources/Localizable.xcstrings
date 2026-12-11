@@ -9545,6 +9545,88 @@
         }
       }
     },
+    "import.notice.scanCheckAndCopy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfen Sie jedes Feld, bevor Sie Ihren Lebenslauf versenden. Er wurde aus einem Scan importiert, daher sind einige Wörter möglicherweise falsch gelesen oder fehlen. Text, der in kein Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check every field before you send your CV. It was imported from a scan, so some words may be misread or missing. Text that fits no field was not added; you can copy it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa cada campo antes de enviar tu CV. Se importó de un escaneo, así que algunas palabras pueden estar mal leídas o faltar. El texto que no encaja en ningún campo no se añadió; puedes copiarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez chaque champ avant d’envoyer votre CV. Il a été importé depuis une numérisation, certains mots peuvent donc être mal lus ou manquer. Le texte qui ne correspond à aucun champ n’a pas été ajouté ; vous pouvez le copier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla ogni campo prima di inviare il CV. È stato importato da una scansione, quindi alcune parole potrebbero essere lette male o mancare. Il testo che non entra in nessun campo non è stato aggiunto; puoi copiarlo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique cada campo antes de enviar seu CV. Ele foi importado de uma digitalização, então algumas palavras podem ter sido lidas incorretamente ou estar faltando. O texto que não cabe em nenhum campo não foi adicionado; você pode copiá-lo."
+          }
+        }
+      }
+    },
+    "import.notice.scanCheckOnly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfen Sie jedes Feld, bevor Sie Ihren Lebenslauf versenden. Er wurde aus einem Scan importiert, daher sind einige Wörter möglicherweise falsch gelesen oder fehlen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check every field before you send your CV. It was imported from a scan, so some words may be misread or missing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa cada campo antes de enviar tu CV. Se importó de un escaneo, así que algunas palabras pueden estar mal leídas o faltar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez chaque champ avant d’envoyer votre CV. Il a été importé depuis une numérisation, certains mots peuvent donc être mal lus ou manquer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla ogni campo prima di inviare il CV. È stato importato da una scansione, quindi alcune parole potrebbero essere lette male o mancare."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique cada campo antes de enviar seu CV. Ele foi importado de uma digitalização, então algumas palavras podem ter sido lidas incorretamente ou estar faltando."
+          }
+        }
+      }
+    },
     "import.pdf.button" : {
       "extractionState" : "manual",
       "localizations" : {

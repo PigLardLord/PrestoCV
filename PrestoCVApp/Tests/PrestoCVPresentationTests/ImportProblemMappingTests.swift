@@ -86,6 +86,14 @@ struct ImportProblemMappingTests {
         #expect(draft.review.source == .file)
     }
 
+    @Test("an outcome read from a scan gives a review read from a scan, from the camera or a file; any other does not")
+    func aScannedOutcomeGivesAScannedReview() {
+        #expect(ImportedDraft(ImportValues.outcome(scanned: true), from: .scan).review.isScanned)
+        #expect(ImportedDraft(ImportValues.outcome(scanned: true), from: .file).review.isScanned)
+        #expect(!ImportedDraft(ImportValues.outcome(), from: .file).review.isScanned)
+        #expect(!ImportedDraft(ImportValues.outcome(), from: .pasted).review.isScanned)
+    }
+
     @Test("a CV that cannot be saved carries the reason the editor gives for it")
     func aCVThatCannotBeSavedCarriesItsReason() {
         let verdicts: [(SaveVerdict, SaveStatus)] = [

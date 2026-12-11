@@ -15,8 +15,12 @@ public struct ImportOutcome: Sendable, Equatable {
     /// Text of the person's CV that is in no field, whole and ready to copy: the text the rules could not place, and the
     /// values the CV cannot hold.
     public let notImported: String
-    public init(cv: CV, review: [ImportReviewItem], saving: SaveVerdict, notImported: String) {
+    /// Whether the CV was read from a scan, its text recognised on the pictures of its pages: a word may be misread or
+    /// missing, so every field needs a check, not only the values in `review` (#682).
+    public let isScanned: Bool
+    public init(cv: CV, review: [ImportReviewItem], saving: SaveVerdict, notImported: String, isScanned: Bool) {
         self.cv = cv; self.review = review; self.saving = saving; self.notImported = notImported
+        self.isScanned = isScanned
     }
 }
 
