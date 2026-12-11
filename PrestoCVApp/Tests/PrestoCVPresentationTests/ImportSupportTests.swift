@@ -279,7 +279,7 @@ struct ImportSupportTests {
         #expect(model.supportRequest == nil)
     }
 
-    @Test("when the mail ends the copies go, the CV is dropped and the sheet closes, but for a mail that failed",
+    @Test("when the mail ends the copies go; the CV is dropped and the sheet closes, but a mail that failed keeps both",
           arguments: [
         (SupportMailResult.sent, true), (.saved, true), (.cancelled, true), (.handedOver, true), (.failed, false),
     ])
@@ -295,12 +295,51 @@ struct ImportSupportTests {
 
         mail.end(result)
 
-        #expect(!request.holdsCV)
+        #expect(request.holdsCV == !closes, "A failed mail keeps the CV in memory for a retry")
         #expect((model.supportRequest == nil) == closes)
         await waitUntil("both copies to be removed") { world.support.removed.count == 2 }
     }
 
-    @Test("when the share ends the copies go, the CV is dropped and the sheet closes, but for a share that failed",
+    @Test("after a failed mail, writing again with the switch on attaches cv.pdf; closing the sheet then drops the CV")
+    func aRetryAfterAFailedMailStillAttachesTheCV() async throws {
+        let world = ImportWorld(answers: [.failure(ImportFailure.noText)])
+        let model = await failedPDF(world)
+        model.contactSupport()
+        let request = try #require(model.supportRequest)
+        await request.support.load()
+        request.setAttachesCV(true)
+        await request.write().value
+        try #require(request.support.mail).end(.failed)
+        #expect(request.attachesCV, "The switch stays as the person left it")
+        #expect(request.offersCVSwitch)
+
+        await request.write().value
+
+        let retry = try #require(request.support.mail)
+        #expect(retry.attachments.map(\.fileName) == ["PrestoCV-support.txt", "cv.pdf"])
+        retry.end(.sent)
+        #expect(model.supportRequest == nil)
+        #expect(!request.holdsCV)
+    }
+
+    @Test("closing the sheet after a failed mail drops the CV")
+    func closingAfterAFailureDropsTheCV() async throws {
+        let world = ImportWorld(answers: [.failure(ImportFailure.noText)])
+        let model = await failedPDF(world)
+        model.contactSupport()
+        let request = try #require(model.supportRequest)
+        await request.support.load()
+        request.setAttachesCV(true)
+        await request.write().value
+        try #require(request.support.mail).end(.failed)
+
+        model.supportDismissed()
+
+        #expect(!request.holdsCV)
+        #expect(!request.attachesCV)
+    }
+
+    @Test("when the share ends the copies go; the CV is dropped and the sheet closes, but a share that failed keeps both",
           arguments: [(ShareResult.sent, true), (.cancelled, true), (.failed, false)])
     func droppedWhenTheShareEnds(result: ShareResult, closes: Bool) async throws {
         let world = ImportWorld(answers: [.failure(ImportFailure.noText)], mail: false)
@@ -314,7 +353,7 @@ struct ImportSupportTests {
 
         share.end(result)
 
-        #expect(!request.holdsCV)
+        #expect(request.holdsCV == !closes)
         #expect((model.supportRequest == nil) == closes)
         await waitUntil("both copies to be removed") { world.support.removed.count == 2 }
     }

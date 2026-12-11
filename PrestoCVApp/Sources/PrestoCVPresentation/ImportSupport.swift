@@ -101,12 +101,9 @@ public final class ImportSupportViewModel: Identifiable {
 
     private var attached: SupportViewModel.CVBytes? { attachesCV ? cv?.bytes : nil }
 
-    /// The mail or the share ended: the CV is dropped, and the sheet closes, but for a failure, which it tells in the
-    /// sheet, over the support file alone.
+    /// The mail or the share ended: the sheet closes, which drops the CV; but after a failure the sheet stays, with the CV
+    /// and the switch as the person left them, so that a retry attaches it again.
     private func ended(failed: Bool) {
-        cv = nil
-        attachesCV = false
-        cvKind = nil
         if !failed { closing(self) }
     }
 }
