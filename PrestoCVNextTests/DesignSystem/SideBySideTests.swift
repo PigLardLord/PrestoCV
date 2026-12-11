@@ -33,7 +33,7 @@ struct SideBySideTests {
             let drawn = try height(of: pair, at: size.textSize)
             let expected = size.sideBySide ? "side by side" : "one under the other"
             let message = "`\(name)` at `\(size.textSize)`: `\(drawn)` points for pieces of `\(first)` and `\(second)` "
-                + "points; expected \(expected)."
+                + "points; expected `\(expected)`."
 
             #expect(size.sideBySide ? drawn < first + second : drawn >= first + second, Comment(rawValue: message))
         }
