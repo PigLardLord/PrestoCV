@@ -351,11 +351,13 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilHittable(row), "The list shows \(otherTitle)")
         row.tap()
 
-        let heading = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@",
-                                                           "shell.detail.title", otherTitle)).firstMatch
-        XCTAssertTrue(waitUntilHittable(heading), "The row opens \(otherTitle)")
-        XCTAssertTrue(stays(heading), "\(otherTitle) stays open")
-        XCTAssertTrue(heading.isHittable, "The form of \(otherTitle) still shows")
+        // The bar may hold the name twice while it moves between its large and small styles
+        let name = app.navigationBars.staticTexts[otherTitle].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 30), "The row opens \(otherTitle)")
+        XCTAssertTrue(stays(name), "\(otherTitle) stays open")
+        let opened = app.textFields["editor.field.title"]
+        XCTAssertTrue(waitUntilHittable(opened), "The form of \(otherTitle) still shows")
+        XCTAssertEqual(opened.value as? String, otherTitle, "The form is the one of \(otherTitle)")
     }
 
     /// The edge swipe goes back from a row's page to the CV's form, as Back does, and the CV stays open.

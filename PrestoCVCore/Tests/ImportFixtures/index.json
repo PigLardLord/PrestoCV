@@ -810,5 +810,53 @@
   "kind": "text",
   "expected": "traps/weiterbildung-kurse-de.expected.json",
   "source": "traps/weiterbildung-kurse-de.txt"
+ },
+ {
+  "id": "twocolumn/de-kfz-mechatroniker",
+  "language": "de",
+  "form": "twocolumn",
+  "kind": "text",
+  "expected": "twocolumn/de-kfz-mechatroniker.expected.json",
+  "source": "twocolumn/de-kfz-mechatroniker.txt"
+ },
+ {
+  "id": "twocolumn/en-cloud-director",
+  "language": "en",
+  "form": "twocolumn",
+  "kind": "text",
+  "expected": "twocolumn/en-cloud-director.expected.json",
+  "source": "twocolumn/en-cloud-director.txt"
+ },
+ {
+  "id": "twocolumn/es-profesor-quimica",
+  "language": "es",
+  "form": "twocolumn",
+  "kind": "text",
+  "expected": "twocolumn/es-profesor-quimica.expected.json",
+  "source": "twocolumn/es-profesor-quimica.txt"
+ },
+ {
+  "id": "twocolumn/fr-responsable-creche",
+  "language": "fr",
+  "form": "twocolumn",
+  "kind": "text",
+  "expected": "twocolumn/fr-responsable-creche.expected.json",
+  "source": "twocolumn/fr-responsable-creche.txt"
+ },
+ {
+  "id": "twocolumn/it-elettricista",
+  "language": "it",
+  "form": "twocolumn",
+  "kind": "text",
+  "expected": "twocolumn/it-elettricista.expected.json",
+  "source": "twocolumn/it-elettricista.txt"
+ },
+ {
+  "id": "twocolumn/pt-enfermeira",
+  "language": "pt",
+  "form": "twocolumn",
+  "kind": "text",
+  "expected": "twocolumn/pt-enfermeira.expected.json",
+  "source": "twocolumn/pt-enfermeira.txt"
  }
 ]

@@ -5,9 +5,9 @@
       "issued": {
         "year": 2021
       },
-      "issuer": "Google Cloud",
-      "link": "https://cloud.google.com/certification/machine-learning-engineer",
-      "name": "Google Professional Machine Learning Engineer"
+      "issuer": "Quenmoor Cloud Academy",
+      "link": "https://example.org/certification/machine-learning-engineer",
+      "name": "Certified Machine Learning Engineer"
     }
   ],
   "createdAt": "2026-09-29T00:00:00Z",
@@ -15,8 +15,8 @@
     {
       "current": false,
       "degree": "Ph.D. in Computer Science",
-      "description": "Dissertation: 'Scalable Algorithms for Multi-modal Machine Learning'. Advisor: Dr. Andrew Moore. Outstanding Dissertation Award.",
-      "school": "Carnegie Mellon University",
+      "description": "Dissertation: 'Scalable Algorithms for Multi-modal Machine Learning'. Advisor: Dr. Helene Voss. Outstanding Dissertation Award.",
+      "school": "Ashgrove Institute of Technology",
       "start": {
         "year": 2013
       }
@@ -25,7 +25,7 @@
       "current": false,
       "degree": "M.S. in Artificial Intelligence",
       "description": "Specialized in machine learning and neural networks. Thesis on deep reinforcement learning applications.",
-      "school": "University of Edinburgh",
+      "school": "University of Kelmarsh",
       "start": {
         "year": 2009
       }
@@ -34,7 +34,7 @@
       "current": false,
       "degree": "B.S. in Computer Science",
       "description": "Graduated summa cum laude. Minor in Mathematics. Senior thesis on computational complexity theory.",
-      "school": "University of California, Berkeley",
+      "school": "Pinecrest State University",
       "start": {
         "year": 2007
       }
@@ -42,9 +42,9 @@
   ],
   "experiences": [
     {
-      "company": "MIT Computer Science Department",
+      "company": "Orrinwick Computer Science Department",
       "current": true,
-      "description": "Lead research group in machine learning applications for healthcare. • Secured $1.8M in federal funding from NSF and NIH • Supervised 8 PhD students and 15 MS students to graduation • Published 25+ papers in top AI conferences (NeurIPS, ICML, AAAI)",
+      "description": "Lead research group in machine learning applications for healthcare. • Secured $1.8M in public research funding from two national agencies • Supervised 8 PhD students and 15 MS students to graduation • Published 25+ papers in top peer-reviewed AI conferences",
       "location": "Cambridge, MA",
       "role": "Associate Professor",
       "start": {
@@ -53,14 +53,14 @@
       }
     },
     {
-      "company": "Stanford University",
+      "company": "Westmarch University",
       "current": false,
-      "description": "Established research program in deep learning and computer vision. • Received NSF CAREER Award ($500K) for innovative research • Taught graduate and undergraduate courses in AI and machine learning • Built interdisciplinary collaborations with medical school and engineering departments",
+      "description": "Established research program in deep learning and computer vision. • Received an early-career research award ($500K) for innovative research • Taught graduate and undergraduate courses in AI and machine learning • Built interdisciplinary collaborations with medical school and engineering departments",
       "end": {
         "month": 7,
         "year": 2019
       },
-      "location": "Stanford, CA",
+      "location": "Sacramento, CA",
       "role": "Assistant Professor",
       "start": {
         "month": 9,
@@ -68,14 +68,14 @@
       }
     },
     {
-      "company": "Google Research",
+      "company": "Quillfeather Research",
       "current": false,
-      "description": "Advanced research in natural language processing and large language models. • Co-authored 12 papers during postdoc tenure • Developed novel algorithms for text summarization deployed in Google products • Collaborated with industry researchers on practical AI applications",
+      "description": "Advanced research in natural language processing and large language models. • Co-authored 12 papers during postdoc tenure • Developed novel algorithms for text summarization deployed in Quillfeather products • Collaborated with industry researchers on practical AI applications",
       "end": {
         "month": 8,
         "year": 2015
       },
-      "location": "Mountain View, CA",
+      "location": "San Jose, CA",
       "role": "Postdoctoral Researcher",
       "start": {
         "month": 6,
@@ -107,29 +107,29 @@
     }
   ],
   "personal": {
-    "email": "s.johnson@university.edu",
-    "fullName": "Dr. Sarah Johnson",
+    "email": "i.marrowby@orrinwick.example.org",
+    "fullName": "Dr. Ilvane Marrowby",
     "location": "Cambridge, MA",
-    "phone": "+1 (555) 246-8101",
+    "phone": "+1 (617) 555-0142",
     "professionalTitle": "Associate Professor of Computer Science",
     "summary": "Tenured associate professor with 10+ years of experience in artificial intelligence research and education. Published extensively in top-tier conferences and journals with over 50 peer-reviewed publications. Principal investigator on $3M in research grants. Dedicated to mentoring graduate students and advancing the field through innovative research.",
-    "website": "https://sarahjohnson.academic.edu"
+    "website": "https://example.org/marrowby"
   },
   "profiles": [
     {
-      "link": "https://scholar.google.com/citations?user=sarahjohnson",
-      "platform": "Google Scholar"
+      "link": "https://example.org/scholar/marrowby",
+      "platform": "Publications"
     },
     {
-      "link": "https://sarahjohnson.academic.edu",
+      "link": "https://example.org/marrowby",
       "platform": "Academic Website"
     },
     {
-      "link": "https://linkedin.com/in/sarahjohnsonacademic",
+      "link": "https://example.org/in/marrowby",
       "platform": "LinkedIn"
     },
     {
-      "link": "https://orcid.org/0000-0000-0000-0000",
+      "link": "https://example.org/researcher/0000-0000-0000-0000",
       "platform": "ORCID"
     }
   ],
@@ -177,6 +177,6 @@
       "name": "Teaching"
     }
   ],
-  "title": "Associate Professor Application - MIT CS Department",
+  "title": "Associate Professor Application - Orrinwick CS Department",
   "updatedAt": "2026-09-29T00:00:00Z"
 }

@@ -11,13 +11,8 @@ struct ImportingOverlay: View {
         VStack(spacing: Spacing.medium) {
             LoadingView("import.reading")
                 .fixedSize(horizontal: false, vertical: true)
-            Button(action: cancel) {
-                WholeWordsText("import.cancel")
-                    .frame(minHeight: TapTarget.minimumHeight)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-            .accessibilityIdentifier("import.cancel")
+            ActionButton("import.cancel", emphasis: .standard, action: cancel)
+                .accessibilityIdentifier("import.cancel")
         }
         .padding(Spacing.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

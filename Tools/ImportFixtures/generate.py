@@ -800,6 +800,15 @@ def main():
                 language = json.load(handle)["language"]
             index.append({"id": f"traps/{stem}", "language": language, "form": "trap", "kind": "text",
                           "expected": f"traps/{stem}.expected.json", "source": f"traps/{name}"})
+    # Hand-written fixtures of two columns pasted side by side, a line holding a piece of each (#660)
+    columns = os.path.join(OUT, "twocolumn")
+    for name in sorted(os.listdir(columns)):
+        if name.endswith(".txt"):
+            stem = name[:-len(".txt")]
+            with open(os.path.join(columns, f"{stem}.expected.json"), encoding="utf-8") as handle:
+                language = json.load(handle)["language"]
+            index.append({"id": f"twocolumn/{stem}", "language": language, "form": "twocolumn", "kind": "text",
+                          "expected": f"twocolumn/{stem}.expected.json", "source": f"twocolumn/{name}"})
     scan = Layout()
     os.makedirs(os.path.join(OUT, "scan"), exist_ok=True)
     write_pdf(os.path.join(OUT, "scan", "scan.pdf"), scan, scan=True)

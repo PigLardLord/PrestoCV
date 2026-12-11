@@ -180,10 +180,30 @@ public struct ImportCV: Sendable {
     private func readText(_ text: String) throws -> CVReader.Reading {
         guard text.unicodeScalars.count <= limits.maximumCharacters else { throw LimitReached(.characters) }
         guard text.contains(where: { $0.isLetter }) else { throw ImportError.empty }
-        let lines = PlainTextReader.lines(of: text).map { RawLine(text: $0) }
-        let (document, leftOut) = DocumentBuilder.build(lines: lines, format: .pastedText)
+        let lines = PlainTextReader.lines(of: text)
+        let uncut = try readLines(lines)
+        let separated = ColumnSeparator.separated(lines)
+        guard separated != lines else { return uncut }
+        // The same lines in another order: the same bounds hold, so a failure here is a failure of the import
+        let cut = try readLines(separated)
+        return Self.reads(cut, betterThan: uncut) ? cut : uncut
+    }
+
+    private func readLines(_ lines: [String]) throws -> CVReader.Reading {
+        let (document, leftOut) = DocumentBuilder.build(lines: lines.map { RawLine(text: $0) }, format: .pastedText)
         guard !document.blocks.isEmpty else { throw ImportError.empty }
         return try CVReader.read(document, leftOut: leftOut, work: AnalysisWork(budget: limits.maximumAnalysisSteps))
+    }
+
+    /// The arbiter of a cut into columns: it must lose no job and no period the text read as it is, and find more jobs or
+    /// more placed values. The cut is the exception, so a doubt keeps the text as it is.
+    private static func reads(_ cut: CVReader.Reading, betterThan uncut: CVReader.Reading) -> Bool {
+        func periods(_ cv: ImportedCV) -> Int {
+            cv.experience.filter { $0.period != nil }.count + cv.education.filter { $0.period != nil }.count
+        }
+        let (a, b) = (cut.result.cv, uncut.result.cv)
+        guard a.experience.count >= b.experience.count, periods(a) >= periods(b) else { return false }
+        return a.experience.count > b.experience.count || a.sourceSpans.count > b.sourceSpans.count
     }
 
     /// The reading of a PDF, and its pages when the reader saw any.

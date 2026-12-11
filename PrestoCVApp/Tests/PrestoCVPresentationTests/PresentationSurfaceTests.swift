@@ -159,7 +159,9 @@ func useEveryPublicMember(of shell: ShellNavigationModel, rows: [CVRow]) async {
         case .left: break
         case .stayed(let status):
             let _: Bool = status.blocksLeaving
-            let _: [StatusAction] = status.statusActions
+            for action in status.statusActions as [StatusAction] {
+                let _: ActionEmphasis = action.emphasis
+            }
         }
     }
     _ = (reference, detail, editor, importer)
@@ -169,6 +171,8 @@ func useEveryPublicMember(of chrome: EditorChrome) {
     let _: Double = EditorChrome.noticeShareOfHeight
     let _: Bool = chrome.isCompactHeight || chrome.isAccessibilitySize || chrome.isShortOfRoom
     let _: Double? = chrome.noticeHeight(fullHeight: 120, editorHeight: 760)
+    let _: Double = EditorChrome.leastChangeOfRoom
+    let _: Bool = EditorChrome.roomShrank(from: 840, to: 502)
 }
 
 func useEveryPublicMember(of fold: KeyboardBarFold) {
