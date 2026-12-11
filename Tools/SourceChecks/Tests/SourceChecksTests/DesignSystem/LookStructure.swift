@@ -196,15 +196,30 @@ enum LookStructure {
         return lines.sorted()
     }
 
+    /// The case lines of the `switch` of `var symbol: Symbol` in `Tone.swift` whose role is not a key of
+    /// `systemNames`, as `systemNames(inSymbols:)` reads `Symbols.swift`: the line of the word `case` (from 1) and the
+    /// role, in the order of the file, read with the pattern of the one form (`toneCase`). Every case line when
+    /// `systemNames` is empty.
+    static func unnamedToneRoles(in file: LookSources.File,
+                                 systemNames: [String: String]) -> [(line: Int, role: String)] {
+        guard let (body, offset) = toneBody(in: file) else { return [] }
+        return matchesOf(toneCase, in: body).compactMap { found in
+            let role = substring(body, found.range(at: 2))
+            guard systemNames[role] == nil else { return nil }
+            return (line: file.skeleton.line(at: offset + found.range.location), role: role)
+        }
+    }
+
     /// The cases of the `switch` of `var symbol: Symbol` in `Tone.swift` whose symbol an earlier case shows, as
     /// `toneSymbols(in:)` reads them. Two roles may give one system name (`done` and `selectedBadge`), so each role is
-    /// compared by its system name in `systemNames`, as `systemNames(inSymbols:)` reads `Symbols.swift`; a role that
-    /// it does not name is compared by its own name.
-    static func sharedSymbols(inTones file: LookSources.File, systemNames: [String: String]) -> [SharedSymbol] {
+    /// compared by its system name in `systemNames`, as `systemNames(inSymbols:)` reads `Symbols.swift`. Nil when a
+    /// role has no system name there: no role is compared by its own name, and the check fails on such a role first
+    /// (`unnamedToneRoles(in:systemNames:)`), so a caller cannot take a switch with an unnamed role for a whole one.
+    static func sharedSymbols(inTones file: LookSources.File, systemNames: [String: String]) -> [SharedSymbol]? {
         var first: [String: (tone: String, role: String)] = [:]
         var shared: [SharedSymbol] = []
         for (name, role) in toneSymbols(in: file) {
-            let symbol = systemNames[role] ?? role
+            guard let symbol = systemNames[role] else { return nil }
             if let earlier = first[symbol] {
                 shared.append(SharedSymbol(tone: name, earlier: earlier.tone, symbol: symbol, role: role,
                                            earlierRole: earlier.role))

@@ -103,8 +103,9 @@ struct LookValuesTests {
     /// The failures of the family `tone` for a `Tone.swift`: a file whose `switch` of `var symbol: Symbol` the check
     /// cannot read, where it would find no two tones alike whatever they show; otherwise each line of that `switch`
     /// that holds something the check does not read (`LookStructure.unreadToneLines(in:)`: the switch is read whole,
-    /// in one form), and nothing else; otherwise those of `toneComparison`, with each role compared by its system name
-    /// in `systemNames`.
+    /// in one form), and nothing else; otherwise each case line whose role `systemNames` does not hold
+    /// (`LookStructure.unnamedToneRoles(in:systemNames:)`), and nothing else; otherwise those of `toneComparison`, with
+    /// each role compared by its system name in `systemNames`.
     static func toneProblems(in file: LookSources.File, systemNames: [String: String],
                              permanent: [LookExceptionsFile.Entry], pending: [LookPendingFile.Entry]) -> [String] {
         guard !LookStructure.toneSymbols(in: file).isEmpty else {
@@ -121,7 +122,15 @@ struct LookValuesTests {
                     + "`case .<tone>: Symbol.<role>`, or change the check with the file."
             }
         }
-        let shared = LookStructure.sharedSymbols(inTones: file, systemNames: systemNames)
+        let unnamed = LookStructure.unnamedToneRoles(in: file, systemNames: systemNames)
+        guard unnamed.isEmpty, let shared = LookStructure.sharedSymbols(inTones: file, systemNames: systemNames) else {
+            return unnamed.map { found in
+                "`\(file.path):\(found.line)`: `Symbol.\(found.role)` is not a role that "
+                    + "`PrestoCVNext/DesignSystem/Symbols.swift` names with `case .\(found.role): \"<name>\"`, so the "
+                    + "check cannot tell which symbol this tone shows. Name a case of `Symbol` on the line, or change "
+                    + "the check with the file."
+            }
+        }
         return toneComparison(shared: shared, permanent: permanent, pending: pending)
     }
 
@@ -427,10 +436,15 @@ struct LookValuesTests {
 
     @Test("A tone is counted when an earlier tone shows its symbol, for each name of a case line and in each form",
           arguments: PlantedTone.samples)
-    func plantedTones(sample: PlantedTone) {
+    func plantedTones(sample: PlantedTone) throws {
         let file = LookSources.File(path: LookRules.tone, source: sample.source)
+        // An entry counts one hit or more: a sample with no hit is compared with no entry
+        let counted = sample.hits == 0 ? [] : try Self.pendingFile([(LookRules.tone, "tone", sample.hits, 702)]).pending
 
-        #expect(LookStructure.sharedSymbols(inTones: file, systemNames: [:]).count == sample.hits, "\(sample.lines)")
+        #expect(Self.toneProblems(in: file, systemNames: Self.plantedNames, permanent: [], pending: counted) == [],
+                "\(sample.lines)")
+        #expect(Self.toneProblems(in: file, systemNames: Self.plantedNames, permanent: [], pending: []).count
+                    == sample.hits, "\(sample.lines)")
     }
 
     @Test("A Tone.swift whose symbol switch the check cannot read fails, with a pending entry or without one")
@@ -452,15 +466,18 @@ struct LookValuesTests {
         let unread = "`PrestoCVNext/DesignSystem/Tone.swift` has no `switch` of `var symbol: Symbol` with a case line "
             + "the check reads (`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same "
             + "symbol. Keep the symbol of each tone in that switch, or change the check with the file."
+        func problems(_ file: LookSources.File, _ pending: [LookPendingFile.Entry]) -> [String] {
+            Self.toneProblems(in: file, systemNames: Self.plantedNames, permanent: [], pending: pending)
+        }
 
-        #expect(Self.toneProblems(in: renamed, systemNames: [:], permanent: [], pending: []) == [unread])
-        #expect(Self.toneProblems(in: renamed, systemNames: [:], permanent: [], pending: one) == [unread])
-        #expect(Self.toneProblems(in: noCaseLine, systemNames: [:], permanent: [], pending: []) == [unread])
-        #expect(Self.toneProblems(in: noCaseName, systemNames: [:], permanent: [], pending: one) == [unread])
-        #expect(Self.toneProblems(in: noCaseOfTheForm, systemNames: [:], permanent: [], pending: []) == [unread])
-        #expect(Self.toneProblems(in: noCaseOfTheForm, systemNames: [:], permanent: [], pending: one) == [unread])
+        #expect(problems(renamed, []) == [unread])
+        #expect(problems(renamed, one) == [unread])
+        #expect(problems(noCaseLine, []) == [unread])
+        #expect(problems(noCaseName, one) == [unread])
+        #expect(problems(noCaseOfTheForm, []) == [unread])
+        #expect(problems(noCaseOfTheForm, one) == [unread])
         let readable = LookSources.File(path: path, source: real)
-        #expect(Self.toneProblems(in: readable, systemNames: [:], permanent: [], pending: one) == [])
+        #expect(problems(readable, one) == [])
     }
 
     /// The message for a line of the symbol switch of `Tone.swift`, line `line`, that the check does not read whole
@@ -478,8 +495,8 @@ struct LookValuesTests {
         let one = try Self.pendingFile([("PrestoCVNext/DesignSystem/Tone.swift", "tone", 1, 702)]).pending
         let messages = sample.unread.map { Self.unreadLine($0) }
 
-        #expect(Self.toneProblems(in: file, systemNames: [:], permanent: [], pending: []) == messages)
-        #expect(Self.toneProblems(in: file, systemNames: [:], permanent: [], pending: one) == messages)
+        #expect(Self.toneProblems(in: file, systemNames: Self.plantedNames, permanent: [], pending: []) == messages)
+        #expect(Self.toneProblems(in: file, systemNames: Self.plantedNames, permanent: [], pending: one) == messages)
     }
 
     @Test("A switch the check reads whole passes the guard: the verdict is the comparison's")
@@ -515,8 +532,8 @@ struct LookValuesTests {
             .source.replacingOccurrences(of: "        case .", with: "\t\tcase .")
             .replacingOccurrences(of: "        // the tone", with: "\t\t// the tone")
         func problems(_ source: String, _ pending: [LookPendingFile.Entry]) -> [String] {
-            Self.toneProblems(in: LookSources.File(path: path, source: source), systemNames: [:], permanent: [],
-                              pending: pending)
+            Self.toneProblems(in: LookSources.File(path: path, source: source), systemNames: Self.plantedNames,
+                              permanent: [], pending: pending)
         }
         let real = try Self.toneProblems(in: LookSources.repository(), permanent: [], pending: one)
 
@@ -550,22 +567,36 @@ struct LookValuesTests {
         #expect(problems == [Self.unreadLine(4)])
     }
 
-    /// A `Symbols.swift` that gives the roles `done` and `selectedBadge` one system name, and `selected` its own
+    /// The `Symbols.swift` of every planted `Tone.swift`: it names every role the samples use, each with its own system
+    /// name, but `done` and `selectedBadge`, which give one
     private static let plantedSymbols = """
         enum Symbol: CaseIterable, Sendable {
+            case alert
+            case advice
             case done
             case selected
             case selectedBadge
+            case briefcase
+            case caseStudy
 
             var name: String {
                 switch self {
+                case .alert: "exclamationmark.triangle"
+                case .advice: "exclamationmark.circle"
                 case .done: "checkmark.circle.fill"
                 case .selected: "checkmark"
                 case .selectedBadge: "checkmark.circle.fill"
+                case .briefcase: "briefcase"
+                case .caseStudy: "book"
                 }
             }
         }
         """
+
+    /// The system names of `plantedSymbols`, as the check reads them
+    private static let plantedNames = LookStructure.systemNames(
+        inSymbols: LookSources.File(path: "PrestoCVNext/DesignSystem/Symbols.swift", source: plantedSymbols)
+    )
 
     @Test("Two tones that name two roles of one system symbol show the same symbol; two system symbols pass")
     func toneComparesSystemNames() throws {
@@ -575,14 +606,17 @@ struct LookValuesTests {
                                        "case .done: Symbol.selectedBadge"], hits: 1)
         let apart = PlantedTone(lines: ["case .problem: Symbol.done", "case .caution: Symbol.advice",
                                         "case .done: Symbol.selected"], hits: 0)
-        let found = LookStructure.sharedSymbols(inTones: LookSources.File(path: LookRules.tone, source: same.source),
-                                                systemNames: names)
+        let found = try #require(LookStructure.sharedSymbols(
+            inTones: LookSources.File(path: LookRules.tone, source: same.source), systemNames: names
+        ))
         let message = "`Tone.problem` and `Tone.done` show the same symbol, `checkmark.circle.fill` (the roles `done` "
             + "and `selectedBadge`). A tone must not differ from another by colour alone: give it its own symbol, or "
             + "list it in docs/design/look-pending.json with the issue that will."
         let badge = "checkmark.circle.fill"
 
-        #expect(names == ["done": badge, "selected": "checkmark", "selectedBadge": badge])
+        #expect(names == ["alert": "exclamationmark.triangle", "advice": "exclamationmark.circle", "done": badge,
+                          "selected": "checkmark", "selectedBadge": badge, "briefcase": "briefcase",
+                          "caseStudy": "book"])
         #expect(found.count == 1, "\(found)")
         #expect(Self.toneComparison(shared: found, permanent: [], pending: []) == [message])
         let other = LookSources.File(path: LookRules.tone, source: apart.source)
@@ -606,6 +640,67 @@ struct LookValuesTests {
         #expect(try Self.toneProblems(in: shared, permanent: [], pending: []) == [message])
         let distinct = repository.planting([symbols: Self.plantedSymbols, tone: apart.source])
         #expect(try Self.toneProblems(in: distinct, permanent: [], pending: []) == [])
+    }
+
+    /// The message for the case line on line `line` of a `Tone.swift`, whose role `role` the `Symbols.swift` beside it
+    /// does not name
+    private static func unnamedRole(_ line: Int, _ role: String,
+                                    in path: String = "PrestoCVNext/DesignSystem/Tone.swift") -> String {
+        "`\(path):\(line)`: `Symbol.\(role)` is not a role that `PrestoCVNext/DesignSystem/Symbols.swift` names with "
+            + "`case .\(role): \"<name>\"`, so the check cannot tell which symbol this tone shows. Name a case of "
+            + "`Symbol` on the line, or change the check with the file."
+    }
+
+    @Test("A role that Symbols.swift does not name fails on its case line, with a pending entry or without one",
+          arguments: UnnamedToneRoles.samples)
+    func unnamedToneRoles(sample: UnnamedToneRoles) throws {
+        let file = LookSources.File(path: "PrestoCVNext/DesignSystem/Tone.swift", source: sample.tone)
+        let symbols = sample.symbols.map { source in
+            LookSources.File(path: "PrestoCVNext/DesignSystem/Symbols.swift", source: source)
+        }
+        let names = LookStructure.systemNames(inSymbols: symbols)
+        let one = try Self.pendingFile([("PrestoCVNext/DesignSystem/Tone.swift", "tone", 1, 702)]).pending
+        let messages = sample.unnamed.map { Self.unnamedRole($0.line, $0.role) }
+
+        #expect(Self.toneProblems(in: file, systemNames: names, permanent: [], pending: []) == messages)
+        #expect(Self.toneProblems(in: file, systemNames: names, permanent: [], pending: one) == messages)
+    }
+
+    @Test("A line the check does not read speaks before a role that Symbols.swift does not name")
+    func unreadLinesComeBeforeUnnamedRoles() throws {
+        let both = UnreadToneLines(["case .problem: Symbol.alert.fallback", "case .caution: Symbol.warning",
+                                    "case .done: Symbol.done"], unread: [4])
+        let file = LookSources.File(path: "PrestoCVNext/DesignSystem/Tone.swift", source: both.source)
+        let one = try Self.pendingFile([("PrestoCVNext/DesignSystem/Tone.swift", "tone", 1, 702)]).pending
+
+        #expect(Self.toneProblems(in: file, systemNames: [:], permanent: [], pending: []) == [Self.unreadLine(4)])
+        #expect(Self.toneProblems(in: file, systemNames: Self.plantedNames, permanent: [], pending: one)
+                    == [Self.unreadLine(4)])
+    }
+
+    @Test("The check of the repository fails on a role that the Symbols.swift beside the Tone.swift does not name")
+    func toneCheckNamesEveryRole() throws {
+        let tone = "PrestoCVNext/DesignSystem/Tone.swift"
+        let symbols = "PrestoCVNext/DesignSystem/Symbols.swift"
+        let one = try Self.pendingFile([(tone, "tone", 1, 702)]).pending
+        let repository = try LookSources.repository()
+        let realTone = try #require(repository.file(tone)).source
+        // The case lines of the real switch: each names a role, which a Symbols.swift with no case line does not name
+        let realCases = realTone.components(separatedBy: "\n").enumerated().compactMap { index, line in
+            let words = line.trimmingCharacters(in: .whitespaces)
+            return words.hasPrefix("case .") && words.contains(": Symbol.")
+                ? Self.unnamedRole(index + 1, String(words.split(separator: ".").last ?? "")) : nil
+        }
+
+        let warned = try Self.toneProblems(in: repository.planting([tone: UnnamedToneRoles.samples[0].tone]),
+                                           permanent: [], pending: one)
+        let nameless = try Self.toneProblems(in: repository.planting([symbols: UnnamedToneRoles.nameless]),
+                                             permanent: [], pending: one)
+
+        #expect(UnnamedToneRoles.samples[0].tone.contains("static var warning: Symbol { .alert }"))
+        #expect(warned == [Self.unnamedRole(5, "warning")])
+        #expect(realCases.count == 2)
+        #expect(nameless == realCases)
     }
 }
 
@@ -699,6 +794,73 @@ struct UnreadToneLines: Sendable, CustomStringConvertible {
         UnreadToneLines(["case .problem: Symbol.alert", "case .caution:", "    switch flag {",
                          "    case true: Symbol.advice", "    default: Symbol.done", "    }",
                          "case .done: Symbol.done"], unread: [5, 6, 7, 8, 9]),
+    ]
+}
+
+/// A `Tone.swift` whose `switch` of `var symbol` names roles, a `Symbols.swift` beside it (nil: none), and the case
+/// lines whose role that file does not name.
+struct UnnamedToneRoles: Sendable, CustomStringConvertible {
+    let description: String
+    let tone: String
+    let symbols: String?
+    let unnamed: [(line: Int, role: String)]
+
+    /// A `PlantedTone` of these lines, with `after` at the end of the file
+    init(_ lines: [String], after: String = "", symbols: String?, unnamed: [(line: Int, role: String)]) {
+        description = lines.joined(separator: " / ") + (after.isEmpty ? "" : " and an extension")
+            + (symbols == nil ? ", no Symbols.swift" : "")
+        tone = PlantedTone(lines: lines, hits: 0).source + after
+        self.symbols = symbols
+        self.unnamed = unnamed
+    }
+
+    /// A `Symbols.swift` that names `alert`, `done` and `advice`, and no `warning`
+    static let noWarning = """
+        enum Symbol: CaseIterable, Sendable {
+            case alert
+            case done
+            case advice
+
+            var name: String {
+                switch self {
+                case .alert: "exclamationmark.triangle"
+                case .done: "checkmark.circle.fill"
+                case .advice: "exclamationmark.circle"
+                }
+            }
+        }
+        """
+
+    /// A `Symbols.swift` whose `name` has no case line
+    static let nameless = """
+        enum Symbol: CaseIterable, Sendable {
+            case alert
+            case done
+
+            var name: String { "plus" }
+        }
+        """
+
+    private static let warned = ["case .problem: Symbol.alert", "case .caution: Symbol.warning",
+                                 "case .done: Symbol.done"]
+    private static let realForm = ["case .problem, .caution: Symbol.alert", "case .done: Symbol.done"]
+
+    /// The first case line of a `PlantedTone` is line 4 of its file.
+    static let samples: [UnnamedToneRoles] = [
+        // A static member of `Symbol` in an extension: the file compiles, and the role is not a case
+        UnnamedToneRoles(warned, after: "\nextension Symbol {\n    static var warning: Symbol { .alert }\n}\n",
+                         symbols: noWarning, unnamed: [(5, "warning")]),
+        UnnamedToneRoles(warned, symbols: noWarning, unnamed: [(5, "warning")]),
+        UnnamedToneRoles(["case .problem, .caution: Symbol.warning", "case .done: Symbol.done"], symbols: noWarning,
+                         unnamed: [(4, "warning")]),
+        // No system names at all: every case line fails
+        UnnamedToneRoles(realForm, symbols: nil, unnamed: [(4, "alert"), (5, "done")]),
+        UnnamedToneRoles(realForm, symbols: nameless, unnamed: [(4, "alert"), (5, "done")]),
+        // A role on two case lines fails on each; the line is the one of the word `case`
+        UnnamedToneRoles(["case .problem: Symbol.warning", "case .caution: .warning", "case .done: Symbol.done"],
+                         symbols: noWarning, unnamed: [(4, "warning"), (5, "warning")]),
+        UnnamedToneRoles(["case .problem: Symbol.alert", "case .caution:", "    Symbol.warning",
+                          "case .done: Symbol.done"], symbols: noWarning, unnamed: [(5, "warning")]),
     ]
 }
 
