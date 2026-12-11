@@ -25,7 +25,8 @@ extension ImportProblem {
         case .tooManyPages: self = .tooManyPages
         case .encrypted: self = .encrypted
         case .unreadable: self = .unreadable
-        case .noText: self = .noText
+        // An unclear scan is told as a PDF with no text until the import screen has words of its own for it (#640)
+        case .noText, .unclear: self = .noText
         case .fileNotRead: self = .fileNotRead
         }
     }

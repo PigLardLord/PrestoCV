@@ -53,6 +53,7 @@ public struct ImportCVWorkflow: CVImporting {
         case .encrypted: .encrypted
         case .unreadable: .unreadable
         case .noText: .noText
+        case .unclear: .unclear
         }
     }
 }

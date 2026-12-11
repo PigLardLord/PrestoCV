@@ -17,6 +17,7 @@ import PrestoCVExportFiles
 import PrestoCVImportFiles
 import PrestoCVImporting
 import PrestoCVImportingPDFKit
+import PrestoCVImportingVision
 import PrestoCVLegacyLeftovers
 import PrestoCVIntegration
 import PrestoCVPersistence
@@ -193,8 +194,9 @@ public final class Composition {
         sharesWithStandIn = inputs.sharesWithStandIn
         settings = SettingsFactory(facts: inputs.settings, trace: trace.access, tips: tips)
         let importer = ImportCV(
-            pdfReader: PDFKitTextExtractor(logger: trace.logger), limits: .standard, logger: trace.logger,
-            clock: ContinuousClock(), tracer: trace.tracer
+            pdfReader: PDFKitTextExtractor(logger: trace.logger),
+            textRecognizer: VisionTextRecognizer(languages: CVLanguage.allCases, logger: trace.logger), limits: .standard,
+            logger: trace.logger, clock: ContinuousClock(), tracer: trace.tracer
         )
         let importFiles = inputs.importFiles.logging(to: trace.logger)
         screens = ScreenFactory(

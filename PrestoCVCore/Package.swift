@@ -51,6 +51,7 @@ var targets: [Target] = [
 #if !os(Linux)
 products.append(.library(name: "PrestoCVImportingPDFKit", targets: ["PrestoCVImportingPDFKit"]))
 products.append(.library(name: "PrestoCVApplicationNaturalLanguage", targets: ["PrestoCVApplicationNaturalLanguage"]))
+products.append(.library(name: "PrestoCVImportingVision", targets: ["PrestoCVImportingVision"]))
 targets += [
     // PDFKit raises an Objective-C exception that Swift cannot catch while it builds a page's attributed string (#428).
     .target(name: "PrestoCVPDFKitCatching"),
@@ -59,6 +60,14 @@ targets += [
     .testTarget(
         name: "PrestoCVImportingPDFKitTests",
         dependencies: ["PrestoCVImportingPDFKit", "PrestoCVImporting", logging, loggingTestSupport, trace],
+        resources: [.copy("../ImportFixtures")]
+    ),
+    // Recognises the text of a scanned PDF with Vision, on the device (#167). Its contract test reads the corpus's scans
+    // through both readers, as the app does.
+    .target(name: "PrestoCVImportingVision", dependencies: ["PrestoCVImporting", logging]),
+    .testTarget(
+        name: "PrestoCVImportingVisionTests",
+        dependencies: ["PrestoCVImportingVision", "PrestoCVImportingPDFKit", "PrestoCVImporting", logging, loggingTestSupport, trace],
         resources: [.copy("../ImportFixtures")]
     ),
     // Reads which language a text is written in with the system's recognizer (#407).

@@ -9018,37 +9018,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein PDF mit Text, kein Scan und kein Foto."
+            "value" : "Ein PDF Ihres Lebenslaufs, mit Text oder gescannt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A PDF with text, not a scan or a photo."
+            "value" : "A PDF of your CV, with text or scanned."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF con texto, no un escaneo ni una foto."
+            "value" : "Un PDF de tu CV, con texto o escaneado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF avec du texte, pas un scan ni une photo."
+            "value" : "Un PDF de votre CV, avec du texte ou scanné."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF con testo, non una scansione o una foto."
+            "value" : "Un PDF del tuo CV, con testo o scansionato."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um PDF com texto, não uma digitalização nem uma foto."
+            "value" : "Um PDF do seu CV, com texto ou digitalizado."
           }
         }
       }

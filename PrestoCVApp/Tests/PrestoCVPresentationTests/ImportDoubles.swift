@@ -158,10 +158,10 @@ enum ImportValues {
 
     /// Every reason an import gives no CV. Built with a switch that names every case.
     static let everyFailure: [ImportFailure] = {
-        let all: [ImportFailure] = [.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead]
+        let all: [ImportFailure] = [.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .unclear, .fileNotRead]
         for failure in all {
             switch failure {
-            case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: break
+            case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .unclear, .fileNotRead: break
             }
         }
         return all
