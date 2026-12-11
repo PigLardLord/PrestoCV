@@ -1,3 +1,4 @@
+import Foundation
 import PrestoCVCoreTestSupport
 import PrestoCVWorkflowPorts
 import Synchronization
@@ -20,16 +21,20 @@ struct TipJarViewModelTests {
 
     private static let limit = Duration.seconds(15)
 
+    private func makeModel(_ selling: any TipSelling, clock: ManualClock) -> TipJarViewModel {
+        TipJarViewModel(selling: selling, clock: clock, limit: Self.limit)
+    }
+
     @Test("the model shows loading until it has read the offers")
     func loadingFirst() {
-        let model = TipJarViewModel(selling: StubTips(canPay: true, result: .success(all)), clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(StubTips(canPay: true, result: .success(all)), clock: ManualClock())
 
         #expect(model.state == .loading)
     }
 
     @Test("the offers read are shown as given")
     func offersShown() async {
-        let model = TipJarViewModel(selling: StubTips(canPay: true, result: .success(all)), clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(StubTips(canPay: true, result: .success(all)), clock: ManualClock())
 
         await model.load()
 
@@ -39,7 +44,7 @@ struct TipJarViewModelTests {
     @Test("a device that may not pay shows the reason and asks the store nothing")
     func notAllowed() async {
         let selling = StubTips(canPay: false, result: .success(all))
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
 
         await model.load()
 
@@ -54,7 +59,7 @@ struct TipJarViewModelTests {
             (.failure(.unreachable), .unreachable),
             (.failure(.failed), .failed),
         ] {
-            let model = TipJarViewModel(selling: StubTips(canPay: true, result: result), clock: ManualClock(), limit: Self.limit)
+            let model = makeModel(StubTips(canPay: true, result: result), clock: ManualClock())
 
             await model.load()
 
@@ -65,7 +70,7 @@ struct TipJarViewModelTests {
     @Test("retry reads the offers again and shows what the store gives now")
     func retryAfterFailure() async {
         let selling = StubTips(canPay: true, result: .failure(.unreachable))
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         await model.load()
 
         selling.result.withLock { $0 = .success(all) }
@@ -78,7 +83,7 @@ struct TipJarViewModelTests {
     @Test("an older request that ends after a newer one does not replace the newer result")
     func olderRequestEndsLast() async {
         let selling = GatedTips()
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         var arrivals = selling.arrivals.makeAsyncIterator()
 
         let older = Task { await model.load() }
@@ -97,7 +102,7 @@ struct TipJarViewModelTests {
     @Test("an older request that ends while a retry waits leaves the screen loading")
     func olderRequestEndsDuringRetry() async {
         let selling = GatedTips()
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         var arrivals = selling.arrivals.makeAsyncIterator()
 
         let older = Task { await model.load() }
@@ -120,7 +125,7 @@ struct TipJarViewModelTests {
     func neverAnswersThenRetry() async {
         let selling = HangingTips()
         let clock = ManualClock()
-        let model = TipJarViewModel(selling: selling, clock: clock, limit: Self.limit)
+        let model = makeModel(selling, clock: clock)
 
         let loading = Task { await model.load() }
         await waitUntil { clock.sleeping == 1 && selling.asked.withLock { $0 } == 1 }
@@ -144,7 +149,7 @@ struct TipJarViewModelTests {
     func answersJustInTime() async {
         let selling = GatedTips()
         let clock = ManualClock()
-        let model = TipJarViewModel(selling: selling, clock: clock, limit: Self.limit)
+        let model = makeModel(selling, clock: clock)
         var arrivals = selling.arrivals.makeAsyncIterator()
 
         let loading = Task { await model.load() }
@@ -162,7 +167,7 @@ struct TipJarViewModelTests {
     func lateAnswerIgnored() async {
         let selling = GatedTips()
         let clock = ManualClock()
-        let model = TipJarViewModel(selling: selling, clock: clock, limit: Self.limit)
+        let model = makeModel(selling, clock: clock)
         var arrivals = selling.arrivals.makeAsyncIterator()
 
         let loading = Task { await model.load() }
@@ -180,7 +185,7 @@ struct TipJarViewModelTests {
     func pendingCallCancelled() async {
         let selling = HangingTips()
         let clock = ManualClock()
-        let model = TipJarViewModel(selling: selling, clock: clock, limit: Self.limit)
+        let model = makeModel(selling, clock: clock)
 
         let loading = Task { await model.load() }
         await waitUntil { clock.sleeping == 1 && selling.asked.withLock { $0 } == 1 }
@@ -194,7 +199,7 @@ struct TipJarViewModelTests {
     @Test("an answer before the limit leaves no wait on the clock, and a failure before it shows its own reason")
     func failureBeforeTheLimit() async {
         let clock = ManualClock()
-        let model = TipJarViewModel(selling: StubTips(canPay: true, result: .failure(.failed)), clock: clock, limit: Self.limit)
+        let model = makeModel(StubTips(canPay: true, result: .failure(.failed)), clock: clock)
 
         await model.load()
 
@@ -202,12 +207,98 @@ struct TipJarViewModelTests {
         #expect(clock.sleeping == 0)
     }
 
+    @Test("a read cancelled while the store hangs writes no state")
+    func cancelledReadWritesNothing() async {
+        let selling = HangingTips()
+        let clock = ManualClock()
+        let model = makeModel(selling, clock: clock)
+
+        let loading = Task { await model.load() }
+        await waitUntil { clock.sleeping == 1 && selling.asked.withLock { $0 } == 1 }
+        loading.cancel()
+        await loading.value
+
+        #expect(model.state == .loading)
+    }
+
+    @Test("when the answer and the limit come at the same moment, the answer wins")
+    func answerWinsATie() async {
+        let selling = GatedTips()
+        let clock = ManualClock()
+        let model = makeModel(selling, clock: clock)
+        var arrivals = selling.arrivals.makeAsyncIterator()
+        let loading = Task { await model.load() }
+        await arrivals.next()
+        await waitUntil { clock.sleeping == 1 }
+
+        // Nothing here suspends, so the read cannot take either result before both are in: the answer is given first
+        selling.finish(request: 0, with: .success(all))
+        blockBriefly()
+        clock.advance(by: Self.limit)
+        blockBriefly()
+        await loading.value
+
+        #expect(model.state == .offers(rows))
+    }
+
+    @Test("a limit that passes for an older read, after Try again, does not touch the newer read")
+    func olderLimitAfterRetry() async {
+        let selling = GatedTips()
+        let clock = ManualClock()
+        let model = makeModel(selling, clock: clock)
+        var arrivals = selling.arrivals.makeAsyncIterator()
+        let older = Task { await model.load() }
+        await arrivals.next()
+        await waitUntil { clock.sleeping == 1 }
+        clock.advance(by: .seconds(10))
+        let newer = Task { await model.retry() }
+        await arrivals.next()
+        await waitUntil { clock.sleeping == 2 }
+
+        clock.advance(by: .seconds(5))
+        await older.value
+
+        #expect(model.state == .loading, "the older limit passed; the newer read still waits")
+        selling.finish(request: 1, with: .success(all))
+        await newer.value
+        #expect(model.state == .offers(rows))
+        selling.finish(request: 0, with: .failure(.failed))
+    }
+
+    @Test("a limit that passes while a purchase runs leaves the purchase and the offers as they are")
+    func limitDuringPurchase() async {
+        let selling = GatedTips()
+        let clock = ManualClock()
+        let model = makeModel(selling, clock: clock)
+        var arrivals = selling.arrivals.makeAsyncIterator()
+        let first = Task { await model.load() }
+        await arrivals.next()
+        selling.finish(request: 0, with: .success(all))
+        await first.value
+        let reading = Task { await model.load() }
+        await arrivals.next()
+        await waitUntil { clock.sleeping == 1 }
+        let buying = model.buy(.small, in: { .unknown })
+        await arrivals.next()
+
+        clock.advance(by: Self.limit)
+        await reading.value
+
+        #expect(model.attempt == .buying(.small))
+        #expect(model.state == .offers(rows))
+        selling.finishPurchase(with: .success(.completed))
+        await buying?.value
+        #expect(model.attempt == .thanked)
+        #expect(model.state == .offers(rows))
+        selling.finish(request: 1, with: .success(all))
+    }
+
     // MARK: - Buying a tip
 
     @Test("a purchase is asked for in the window where the person tapped")
     func purchaseInTheTappingWindow() async {
         let selling = StubTips(canPay: true, result: .success(all))
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         await model.load()
 
         let left = WindowMark(name: "left")
@@ -225,7 +316,7 @@ struct TipJarViewModelTests {
     @Test("a completed purchase thanks the person, buys the size chosen and keeps the offers")
     func completedPurchaseThanks() async {
         let selling = StubTips(canPay: true, result: .success(all), purchased: .success(.completed))
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         await model.load()
 
         await model.buy(.medium, in: { .unknown })?.value
@@ -237,7 +328,7 @@ struct TipJarViewModelTests {
 
     @Test("a purchase waiting for approval says so and keeps the offers")
     func pendingPurchase() async {
-        let model = TipJarViewModel(selling: StubTips(canPay: true, result: .success(all), purchased: .success(.pending)), clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(StubTips(canPay: true, result: .success(all), purchased: .success(.pending)), clock: ManualClock())
         await model.load()
 
         await model.buy(.small, in: { .unknown })?.value
@@ -248,7 +339,7 @@ struct TipJarViewModelTests {
 
     @Test("a purchase the person cancels leaves the screen as it was")
     func cancelledPurchase() async {
-        let model = TipJarViewModel(selling: StubTips(canPay: true, result: .success(all), purchased: .success(.cancelled)), clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(StubTips(canPay: true, result: .success(all), purchased: .success(.cancelled)), clock: ManualClock())
         await model.load()
 
         await model.buy(.large, in: { .unknown })?.value
@@ -260,7 +351,7 @@ struct TipJarViewModelTests {
     @Test("a purchase that fails says it did not go through, and an unreachable store says so, both keeping the offers")
     func failedPurchase() async {
         for (failure, attempt) in [(TipFailure.failed, TipAttempt.failed), (.unreachable, .unreachable)] {
-            let model = TipJarViewModel(selling: StubTips(canPay: true, result: .success(all), purchased: .failure(failure)), clock: ManualClock(), limit: Self.limit)
+            let model = makeModel(StubTips(canPay: true, result: .success(all), purchased: .failure(failure)), clock: ManualClock())
             await model.load()
 
             await model.buy(.small, in: { .unknown })?.value
@@ -272,7 +363,7 @@ struct TipJarViewModelTests {
 
     @Test("a device the store says may not pay shows the reason in place of the offers")
     func purchaseNotAllowed() async {
-        let model = TipJarViewModel(selling: StubTips(canPay: true, result: .success(all), purchased: .failure(.notAllowed)), clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(StubTips(canPay: true, result: .success(all), purchased: .failure(.notAllowed)), clock: ManualClock())
         await model.load()
 
         await model.buy(.small, in: { .unknown })?.value
@@ -284,7 +375,7 @@ struct TipJarViewModelTests {
     @Test("while a purchase runs, its row shows it and a second tap buys nothing")
     func secondTapWhileBuying() async {
         let selling = GatedTips()
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         var arrivals = selling.arrivals.makeAsyncIterator()
         let loading = Task { await model.load() }
         await arrivals.next()
@@ -308,7 +399,7 @@ struct TipJarViewModelTests {
     @Test("a second tap while a purchase runs reads no window and starts no watch, and the running purchase sees its window close")
     func secondTapKeepsTheWatch() async {
         let selling = GatedTips()
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         var arrivals = selling.arrivals.makeAsyncIterator()
         let loading = Task { await model.load() }
         await arrivals.next()
@@ -342,7 +433,7 @@ struct TipJarViewModelTests {
     @Test("an offers read that ends after a purchase found the device may not pay does not bring the offers back")
     func olderReadAfterPurchase() async {
         let selling = GatedTips()
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         var arrivals = selling.arrivals.makeAsyncIterator()
         let loading = Task { await model.load() }
         await arrivals.next()
@@ -371,7 +462,7 @@ struct TipJarViewModelTests {
         for (purchased, shown) in outcomes {
             for late in lateReads {
                 let selling = GatedTips()
-                let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+                let model = makeModel(selling, clock: ManualClock())
                 var arrivals = selling.arrivals.makeAsyncIterator()
                 let loading = Task { await model.load() }
                 await arrivals.next()
@@ -399,7 +490,7 @@ struct TipJarViewModelTests {
             .success(.completed), .success(.pending), .failure(.failed), .failure(.unreachable),
         ]
         for purchased in answers {
-            let model = TipJarViewModel(selling: StubTips(canPay: true, result: .success(all), purchased: purchased), clock: ManualClock(), limit: Self.limit)
+            let model = makeModel(StubTips(canPay: true, result: .success(all), purchased: purchased), clock: ManualClock())
             await model.load()
             await model.buy(.small, in: { .unknown })?.value
 
@@ -413,7 +504,7 @@ struct TipJarViewModelTests {
     @Test("a purchase still running when the screen reads the offers again keeps its row busy")
     func readWhileBuying() async {
         let selling = GatedTips()
-        let model = TipJarViewModel(selling: selling, clock: ManualClock(), limit: Self.limit)
+        let model = makeModel(selling, clock: ManualClock())
         var arrivals = selling.arrivals.makeAsyncIterator()
         let loading = Task { await model.load() }
         await arrivals.next()
@@ -574,7 +665,8 @@ final class WindowMark: Sendable {
 /// Polls until `condition` holds, yielding between looks: the tasks the model starts need a turn to begin.
 @MainActor
 private func waitUntil(_ condition: () -> Bool) async {
-    for _ in 0..<1000 where !condition() { await Task.yield() }
+    for _ in 0..<100_000 where !condition() { await Task.yield() }
+    if !condition() { Issue.record("the condition was never met") }
 }
 
 /// Tips whose offers call never answers by itself: it ends only when its task is cancelled, which it counts, or never when
@@ -599,4 +691,9 @@ final class HangingTips: TipSelling {
     }
 
     func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase { .cancelled }
+}
+
+/// Holds the main actor for a moment, so that tasks on other threads run while no task of the main actor can.
+private func blockBriefly() {
+    Thread.sleep(forTimeInterval: 0.05)
 }

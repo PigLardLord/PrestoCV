@@ -95,8 +95,7 @@ public final class TipJarViewModel {
             state = .unavailable(.notAllowed)
             return
         }
-        let answer = await Self.offers(of: selling, within: limit, on: clock)
-        guard number == latestRead else { return }
+        guard let answer = await Self.offers(of: selling, within: limit, on: clock), number == latestRead else { return }
         do throws(TipFailure) {
             let offers = try answer.get()
             state = offers.isEmpty ? .unavailable(.noOffers) : .offers(offers.map(TipRow.init))
@@ -107,11 +106,11 @@ public final class TipJarViewModel {
 
     /// The store's answer, or `.unreachable` when it has not come by the limit; the first of the two wins and the other is
     /// cancelled. A store that ignores the cancellation and answers later is not waited for, and its answer goes nowhere.
-    /// A read that is itself cancelled gives up the same way.
+    /// A read that is itself cancelled gives nil: the person left, and nothing is to be shown.
     private static func offers<C: Clock<Duration>>(
         of selling: any TipSelling, within limit: Duration, on clock: C
-    ) async -> Result<[TipOffer], TipFailure> {
-        let (first, deliver) = AsyncStream<Result<[TipOffer], TipFailure>>.makeStream(bufferingPolicy: .bufferingNewest(1))
+    ) async -> Result<[TipOffer], TipFailure>? {
+        let (first, deliver) = AsyncStream<Result<[TipOffer], TipFailure>>.makeStream(bufferingPolicy: .bufferingOldest(1))
         let asking = Task {
             do throws(TipFailure) { deliver.yield(.success(try await selling.offers())) } catch { deliver.yield(.failure(error)) }
         }
@@ -131,8 +130,9 @@ public final class TipJarViewModel {
                 asking.cancel()
                 timing.cancel()
             }
-            for await result in first { return result }
-            return .failure(.unreachable)
+            for await result in first { return Task.isCancelled ? nil : result }
+            // The stream ends only when the read is cancelled
+            return nil
         } onCancel: {
             deliver.finish()
         }
