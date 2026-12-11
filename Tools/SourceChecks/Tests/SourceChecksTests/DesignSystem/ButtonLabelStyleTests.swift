@@ -35,8 +35,8 @@ struct ButtonLabelStyleTests {
 
     /// Where a label may use a hierarchical style, with why: a file, and the reason its buttons are not rows of the person's
     /// own text. Each entry covers every hit of its file, so a new one in that file needs a new look at the entry. An
-    /// entry whose file has no hit (no hierarchical style, status line or footer text style in a label) fails: it
-    /// would hide the next hit in that file.
+    /// entry whose file has no hit (no hierarchical style, status line or footer text style in a label), or is gone,
+    /// fails: it would hide the next hit in that file (`staleEntries`).
     private static let allowed: [String: String] = [
         "PrestoCVNext/Features/Settings/DiagnosticsView.swift":
             "The rows of the diagnostics list pick a run to read; they carry no text the person wrote. The row is "
@@ -88,6 +88,44 @@ struct ButtonLabelStyleTests {
 
     private static func swiftFiles() throws -> [String] {
         try Repository.presentFiles().filter { $0.hasPrefix(folder) && $0.hasSuffix(".swift") }
+    }
+
+    /// The entries of `allowed` that cover nothing, with their message: an entry whose file is not among `sources` (the
+    /// file is gone, or moved), and an entry whose file has no hierarchical style, status line or footer text style in
+    /// a label of one of `controls`. The list skips whole files, so such an entry would hide the next hit in its file.
+    static func staleEntries(_ allowed: [String: String], sources: [String: String],
+                             controls: [String: Set<String>] = button) -> [String] {
+        allowed.keys.sorted().compactMap { path in
+            if let source = sources[path] {
+                let hits = problems(in: source, controls: controls) + carrierProblems(in: source, controls: controls)
+                guard hits.isEmpty else { return nil }
+            }
+            return "`\(path)` is in the allowed list of ButtonLabelStyleTests and has no hierarchical style in a "
+                + "label any more: remove its entry."
+        }
+    }
+
+    /// Every failure of the rule on the Swift files `sources` (path -> text): the entries of `allowed` that cover
+    /// nothing (`staleEntries`), each status line or footer text style in a label, then the hierarchical styles in
+    /// labels, in one message. The files of `allowed` are not read for the last two.
+    static func failures(_ allowed: [String: String], sources: [String: String],
+                         controls: [String: Set<String>] = button) -> [String] {
+        var failures = staleEntries(allowed, sources: sources, controls: controls)
+        var found: [String] = []
+        for (path, source) in sources.sorted(by: { $0.key < $1.key }) where allowed[path] == nil {
+            found += problems(in: source, controls: controls).map { "\(path):\($0)" }
+            failures += carrierProblems(in: source, controls: controls).map { line in
+                "`\(path):\(line)`: a status line or the footer text style in the label of a button. "
+                    + "Both take a hierarchical style, which a button draws in its tint. "
+                    + "Use a colour (`Color.secondary`) in a label that must read as text."
+            }
+        }
+        if !found.isEmpty {
+            failures.append("A hierarchical style in a button's label takes the button's tint, so text the person "
+                            + "wrote reads as a button: use Color.primary or Color.secondary, or .tint(.primary) on "
+                            + "the button: \(found)")
+        }
+        return failures
     }
 
     // MARK: - Tests
@@ -220,33 +258,57 @@ struct ButtonLabelStyleTests {
         #expect(Self.problems(in: status).isEmpty)
     }
 
+    @Test("an entry of the allowed list fails when its file has no hit in a label, or is not read at all")
+    func staleEntriesFail() {
+        let allowed = ["Carrier.swift": "a reason", "Gone.swift": "a reason", "Plain.swift": "a reason",
+                       "Styled.swift": "a reason"]
+        let sources = [
+            "Carrier.swift": #"Button { } label: { StatusLine("a", tone: .done) }"#,
+            "Plain.swift": #"Button(action: go) { Text("a").foregroundStyle(Color.secondary) }"#,
+            "Styled.swift": #"Button(action: go) { Text("a").foregroundStyle(.secondary) }"#,
+        ]
+
+        let read = Self.staleEntries(allowed, sources: sources)
+
+        let expected = ["Gone.swift", "Plain.swift"].map { path in
+            "`\(path)` is in the allowed list of ButtonLabelStyleTests and has no hierarchical style in a label any "
+                + "more: remove its entry."
+        }
+        #expect(read == expected, "expected the entries of Gone.swift and Plain.swift, read \(read)")
+    }
+
+    @Test("the check of the files gives a stale entry, a status line in a label and a hierarchical style, in order")
+    func failuresOfTheFiles() {
+        let allowed = ["Gone.swift": "a reason", "Styled.swift": "a reason"]
+        let styled = #"Button(action: go) { Text("a").foregroundStyle(.secondary) }"#
+        let sources = [
+            "Status.swift": #"Button { } label: { StatusLine("a", tone: .done) }"#,
+            "Hit.swift": styled,
+            "Styled.swift": styled,
+        ]
+
+        let read = Self.failures(allowed, sources: sources)
+
+        let expected: [String] = [
+            "`Gone.swift` is in the allowed list of ButtonLabelStyleTests and has no hierarchical style in a label any "
+                + "more: remove its entry.",
+            "`Status.swift:1`: a status line or the footer text style in the label of a button. Both take a "
+                + "hierarchical style, which a button draws in its tint. Use a colour (`Color.secondary`) in a label "
+                + "that must read as text.",
+            "A hierarchical style in a button's label takes the button's tint, so text the person wrote reads as a "
+                + "button: use Color.primary or Color.secondary, or .tint(.primary) on the button: [\"Hit.swift:1\"]",
+        ]
+        #expect(read == expected, "expected a stale entry, a status line and a hierarchical style, read \(read)")
+    }
+
     @Test("no button label in the new stack has a hierarchical foreground style, a status line or a footer text style")
     func noHierarchicalStyleInALabel() throws {
         let controls = try Self.repositoryControls()
-        var found: [String] = []
-        for path in try Self.swiftFiles() {
-            let source = try Repository.text(path)
-            guard Self.allowed[path] == nil else {
-                if Self.problems(in: source, controls: controls).isEmpty
-                    && Self.carrierProblems(in: source, controls: controls).isEmpty {
-                    let message = "`\(path)` is in the allowed list of ButtonLabelStyleTests and has no hierarchical "
-                        + "style in a label any more: remove its entry."
-                    Issue.record(Comment(rawValue: message))
-                }
-                continue
-            }
-            found += Self.problems(in: source, controls: controls).map { "\(path):\($0)" }
-            for line in Self.carrierProblems(in: source, controls: controls) {
-                let message = "`\(path):\(line)`: a status line or the footer text style in the label of a button. "
-                    + "Both take a hierarchical style, which a button draws in its tint. "
-                    + "Use a colour (`Color.secondary`) in a label that must read as text."
-                Issue.record(Comment(rawValue: message))
-            }
-        }
+        var sources: [String: String] = [:]
+        for path in try Self.swiftFiles() { sources[path] = try Repository.text(path) }
 
-        #expect(
-            found.isEmpty,
-            "A hierarchical style in a button's label takes the button's tint, so text the person wrote reads as a button: use Color.primary or Color.secondary, or .tint(.primary) on the button: \(found)"
-        )
+        for failure in Self.failures(Self.allowed, sources: sources, controls: controls) {
+            Issue.record(Comment(rawValue: failure))
+        }
     }
 }
