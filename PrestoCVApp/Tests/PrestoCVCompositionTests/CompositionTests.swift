@@ -93,7 +93,8 @@ struct CompositionTests {
         legacyLeftovers: @escaping Composition.MakeLegacyLeftovers = { _ in NoLeftovers() },
         check: @escaping @MainActor () throws(CompositionFailure) -> Void = {},
         makeTips: @escaping Composition.MakeTips = { _ in NoTips() },
-        mail: any MailAvailability = NoMail()
+        mail: any MailAvailability = NoMail(),
+        wrapStore: @escaping Composition.WrapStore = { $0 }
     ) -> Composition.Inputs {
         Composition.Inputs(
             paths: paths,
@@ -112,7 +113,7 @@ struct CompositionTests {
             check: check,
             prepare: {},
             wrapListEditing: { $0 },
-            wrapStore: { $0 },
+            wrapStore: wrapStore,
             wrapImport: { $0 },
             autosavePause: .seconds(1),
             backgroundTime: NoBackgroundTime(),

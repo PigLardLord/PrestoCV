@@ -1,3 +1,4 @@
+import DiagnosticLogging
 import Observation
 import PrestoCVCoreTestSupport
 @testable import PrestoCVPresentation
@@ -18,7 +19,7 @@ struct FirstRunScanTests {
             scanning: scanning, exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(),
             languages: [], languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]),
-            legacyImport: .nothing
+            legacyImport: .nothing, logger: SilentLogger()
         )
     }
 
