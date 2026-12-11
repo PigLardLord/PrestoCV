@@ -44,6 +44,7 @@ extension ImportProblem {
     private static func archiveProblem(_ failure: ImportFailure) -> ImportProblem {
         switch failure {
         case .empty, .noText, .notLinkedIn: .notLinkedIn
+        // An archive has no pages: `tooManyPages` cannot come from it, and is kept for the switch to name every case
         case .tooLarge, .tooManyPages: .archiveTooLarge
         case .encrypted, .unreadable: .archiveUnreadable
         case .fileNotRead: .fileNotRead

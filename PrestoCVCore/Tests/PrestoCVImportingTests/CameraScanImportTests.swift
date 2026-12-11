@@ -34,7 +34,7 @@ struct CameraScanImportTests {
     ) -> ImportCV {
         let reader = ScriptedPDFReader(layout: .pages(Array(repeating: Self.drawnPage, count: pages)))
         return ImportCV(
-            pdfReader: reader, textRecognizer: recognizer, limits: limits, logger: logger, clock: ContinuousClock(), tracer: NoTracer()
+            pdfReader: reader, textRecognizer: recognizer, limits: limits, archiveLimits: .standard, logger: logger, clock: ContinuousClock(), tracer: NoTracer()
         )
     }
 
@@ -82,7 +82,7 @@ struct CameraScanImportTests {
         sketch.put("Elektrikerin bei der Beispiel GmbH", x: 50, y: 80)
         let withText = ImportCV(
             pdfReader: ScriptedPDFReader(layout: .pages([sketch.page])), textRecognizer: ScriptedRecognizer(),
-            limits: limits, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+            limits: limits, archiveLimits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
         )
 
         let recognised = try await importer(ScriptedRecognizer(layout: .pages([Self.page(sure: 1)])))

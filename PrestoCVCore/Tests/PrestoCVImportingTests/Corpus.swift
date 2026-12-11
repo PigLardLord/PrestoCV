@@ -168,7 +168,7 @@ enum Corpus {
         let drawn = pages.map { ExtractedPage(width: $0.width, height: $0.height, words: []) }
         let importer = ImportCV(
             pdfReader: ScriptedPDFReader(layout: .pages(drawn)), textRecognizer: ScriptedRecognizer(layout: .pages(pages)),
-            limits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+            limits: .standard, archiveLimits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
         )
         return try await importer.importPDF(Data([1]))
     }

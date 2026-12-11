@@ -105,7 +105,7 @@ public struct ImportCV: Sendable {
     ///   - tracer: where a text import records its steps; the composition root decides whether it keeps them.
     public init(
         pdfReader: any PDFTextExtracting, textRecognizer: any TextRecognizing, limits: ImportLimits,
-        archiveLimits: ArchiveLimits = .standard, logger: any DiagnosticLogger,
+        archiveLimits: ArchiveLimits, logger: any DiagnosticLogger,
         clock: any Clock<Duration>, tracer: any DiagnosticTracer
     ) {
         self.pdfReader = pdfReader

@@ -22,7 +22,8 @@ extension ImportCV {
     /// The import of the tests that do not look at its log or its trace.
     init(pdfReader: any PDFTextExtracting, limits: ImportLimits) {
         self.init(
-            pdfReader: pdfReader, textRecognizer: NoRecognition(), limits: limits, logger: SilentLogger(), clock: ContinuousClock(),
+            pdfReader: pdfReader, textRecognizer: NoRecognition(), limits: limits, archiveLimits: .standard, logger: SilentLogger(),
+            clock: ContinuousClock(),
             tracer: NoTracer()
         )
     }

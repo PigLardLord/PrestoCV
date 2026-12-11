@@ -44,7 +44,7 @@ struct ScanImportTests {
     ) -> ImportCV {
         let reader = ScriptedPDFReader(layout: .pages(Array(repeating: Self.drawnPage, count: pages)))
         return ImportCV(
-            pdfReader: reader, textRecognizer: recognizer, limits: limits, logger: logger, clock: ContinuousClock(), tracer: NoTracer()
+            pdfReader: reader, textRecognizer: recognizer, limits: limits, archiveLimits: .standard, logger: logger, clock: ContinuousClock(), tracer: NoTracer()
         )
     }
 
@@ -96,7 +96,7 @@ struct ScanImportTests {
         let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 1)]))
         let reader = ScriptedPDFReader(layout: .pages([sketch.page]))
         let importer = ImportCV(
-            pdfReader: reader, textRecognizer: recognizer, limits: limits, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+            pdfReader: reader, textRecognizer: recognizer, limits: limits, archiveLimits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
         )
 
         let result = try await importer.importPDF(Data([1]))
@@ -112,7 +112,7 @@ struct ScanImportTests {
         let recognizer = ScriptedRecognizer(layout: .pages([Self.page(sure: 1)]))
         let importer = ImportCV(
             pdfReader: ScriptedPDFReader(layout: .pages([stray.page])), textRecognizer: recognizer, limits: limits,
-            logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+            archiveLimits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
         )
 
         let result = try await importer.importPDF(Data([1]))
@@ -130,7 +130,7 @@ struct ScanImportTests {
         sketch.put("Elektrikerin bei der Beispiel GmbH", x: 50, y: 80)
         let textPDF = ImportCV(
             pdfReader: ScriptedPDFReader(layout: .pages([sketch.page])), textRecognizer: ScriptedRecognizer(),
-            limits: limits, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+            limits: limits, archiveLimits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
         )
 
         let scanned = try await importer(ScriptedRecognizer(layout: .pages([Self.page(sure: 1)]))).importPDF(Data([1]))

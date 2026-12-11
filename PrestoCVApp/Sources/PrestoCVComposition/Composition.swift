@@ -215,7 +215,7 @@ public final class Composition {
         let importer = ImportCV(
             pdfReader: PDFKitTextExtractor(logger: trace.logger),
             textRecognizer: VisionTextRecognizer(languages: CVLanguage.allCases, logger: trace.logger), limits: .standard,
-            logger: trace.logger, clock: ContinuousClock(), tracer: trace.tracer
+            archiveLimits: .standard, logger: trace.logger, clock: ContinuousClock(), tracer: trace.tracer
         )
         let importFiles = inputs.importFiles.logging(to: trace.logger)
         screens = ScreenFactory(

@@ -77,7 +77,7 @@ The tables list every event the code writes; the source checks fail when the cod
 
 | Event | Level | Fields | When |
 |---|---|---|---|
-| `import.file.notRead` | error | `reason` (`notReceived`, `noIdentity` or `releasedDuringRead`), or `error` (`notTheFile`, or a system error by name, such as `ENOENT`) | The file the person chose could not be read: the screen never received it, its identity could not be taken when it came, the path no longer names that regular file, or it was let go while it was read. The import then fails with `fileNotRead`. |
+| `import.file.notRead` | error | `reason` (`notReceived`, `noIdentity`, `releasedDuringRead` or `aboveTheLimit`), or `error` (`notTheFile`, or a system error by name, such as `ENOENT`) | The file the person chose could not be read: the screen never received it, its identity could not be taken when it came, the path no longer names that regular file, or it was let go while it was read. The import then fails with `fileNotRead`. |
 | `import.file.releasedAgain` | notice | none | A file was let go twice, or one never received was let go; nothing else happens. |
 | `import.file.copyNotDeleted` | error | `error` (`notTheFile`, `leftAside`, or a system error by name) | A copy the system made of the chosen file, in one of the app's copy folders, could not be deleted when the last import of that file ended. One line per copy. |
 | `pdf.read` | info, notice when `words` is 0 | `pages`, `words` | PDFKit read the words of a PDF's pages. No word at all means a scan or a PDF of pictures, which the import then fails as `noText`, and the notice puts the reason in the support file. |

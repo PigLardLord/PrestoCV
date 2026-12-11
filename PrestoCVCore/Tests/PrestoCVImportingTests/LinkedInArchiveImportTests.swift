@@ -167,6 +167,41 @@ struct LinkedInArchiveImportTests {
         #expect(failed.fields.contains(.token("kind", "linkedin")))
     }
 
+    /// What an archive of one small Skills.csv takes, as the bounds see it: its bytes, its file and its ratio.
+    private static let small = [ZipWriter.Entry("Skills.csv", "Name\nTriage\n")]
+
+    @Test("An archive exactly at a bound is read: its bytes, its entries, a file's bytes and the files together")
+    func exactlyAtABound() throws {
+        let size = Self.archive(Self.small).count
+        let file = Data("Name\nTriage\n".utf8).count
+        let atBytes = Self.limits(archive: size), atFile = Self.limits(file: file), atTotal = Self.limits(total: file)
+        let atEntries = Self.limits(entries: 1)
+        for (name, bound) in [("bytes", atBytes), ("file", atFile), ("total", atTotal), ("entries", atEntries)] {
+            let result = try importer(limits: bound).importLinkedInArchive(Self.archive(Self.small))
+            #expect(result.cv.skills.map(\.value) == ["Triage"], "\(name)")
+        }
+        // One under each is over it
+        for bound in [Self.limits(archive: size - 1), Self.limits(file: file - 1), Self.limits(total: file - 1), Self.limits(entries: 0)] {
+            #expect(throws: ImportError.tooLarge) { try importer(limits: bound).importLinkedInArchive(Self.archive(Self.small)) }
+        }
+    }
+
+    @Test("A deflated file at the ratio is read, and one under it is too large")
+    func exactlyAtTheRatio() throws {
+        // "Name", then "Triage" over and over, as copies of the last seven bytes: a file that deflates well
+        var writer = DeflateWriter()
+        let head = Array("Name\nTriage\n".utf8).map { DeflateWriter.Symbol.literal($0) }
+        writer.dynamic(head + Array(repeating: .copy(length: 258, distance: 7), count: 20), final: true)
+        var original = Data("Name\nTriage\n".utf8)
+        for _ in 0..<(20 * 258) { original.append(original[original.count - 7]) }
+        let entry = ZipWriter.Entry("Skills.csv", deflated: writer.data, of: original)
+        let ratio = (original.count + writer.data.count - 1) / writer.data.count  // the least ratio that holds it
+        let archive = Self.archive([entry])
+
+        #expect(try importer(limits: Self.limits(ratio: ratio)).importLinkedInArchive(archive).cv.skills.count > 100)
+        #expect(throws: ImportError.tooLarge) { try importer(limits: Self.limits(ratio: ratio - 1)).importLinkedInArchive(archive) }
+    }
+
     @Test("A bomb, a file that inflates a thousand times over, is too large before it inflates, and the log says the ratio")
     func bomb() throws {
         let size = 4_000_000

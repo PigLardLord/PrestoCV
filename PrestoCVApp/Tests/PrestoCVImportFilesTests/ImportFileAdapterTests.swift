@@ -166,7 +166,7 @@ struct ImportFileAdapterTests {
 
         await #expect(throws: ImportFailure.tooLarge) { try await world.adapter.readPDF(of: received) }
 
-        #expect(world.logger.entries("import.file.notRead").isEmpty)
+        #expect(world.logger.entries("import.file.notRead").map { $0.value("reason") } == [.token("aboveTheLimit")])
         await world.adapter.release(received)
         world.expectBalanced()
     }
@@ -195,7 +195,9 @@ struct ImportFileAdapterTests {
         await #expect(throws: ImportFailure.tooLarge) { try await world.adapter.readPDF(of: first) }
         await #expect(throws: ImportFailure.tooLarge) { try await world.adapter.readArchive(of: second) }
 
-        #expect(world.logger.entries("import.file.notRead").isEmpty)
+        // Each refusal says why, with the reason of its own: the file was there and read, it was larger than the bound
+        let reasons = world.logger.entries("import.file.notRead").map { $0.value("reason") }
+        #expect(reasons == [.token("aboveTheLimit"), .token("aboveTheLimit")])
         await world.adapter.release(first)
         await world.adapter.release(second)
         world.expectBalanced()

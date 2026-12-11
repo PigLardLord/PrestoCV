@@ -26,11 +26,11 @@ struct ImportProblemWordsTests {
     }
 
     @Test("LinkedIn's archive says in the title whether the ZIP is not LinkedIn's, cannot be read or is too large", arguments: [
-        ("en", "No LinkedIn Profile", "This ZIP has no LinkedIn profile files.", "Archive Cannot Be Read",
-         "Download it again from LinkedIn’s email.", "Archive Too Large", "Choose the archive of LinkedIn’s first email."),
-        ("it", "Nessun profilo LinkedIn", "Questo ZIP non contiene file del profilo LinkedIn.", "Archivio illeggibile",
+        ("en", "No LinkedIn Profile", "This ZIP has no LinkedIn profile files. Choose the ZIP that LinkedIn emailed you.", "Archive Cannot Be Read",
+         "Download it again from LinkedIn’s email.", "Archive Too Large", "This ZIP is too large to read. Choose the smaller ZIP from LinkedIn’s first email, which holds your profile."),
+        ("it", "Nessun profilo LinkedIn", "Questo ZIP non contiene file del profilo LinkedIn. Scegli lo ZIP che LinkedIn ti ha inviato via email.", "Archivio illeggibile",
          "Scaricalo di nuovo dall’email di LinkedIn.", "Archivio troppo grande",
-         "Scegli l’archivio della prima email di LinkedIn."),
+         "Questo ZIP è troppo grande per essere letto. Scegli lo ZIP più piccolo della prima email di LinkedIn, quello con il tuo profilo."),
     ])
     func anArchiveHasItsWords(
         language: String, foreign: String, foreignMessage: String, damaged: String, damagedMessage: String,

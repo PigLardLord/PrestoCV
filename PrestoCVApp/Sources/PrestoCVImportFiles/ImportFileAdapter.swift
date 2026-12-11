@@ -148,7 +148,9 @@ public final class ImportFileAdapter: ImportFileReading {
             throw ImportFailure.fileNotRead
         }
         switch read {
-        case .aboveTheLimit: throw ImportFailure.tooLarge
+        case .aboveTheLimit:
+            logger.error(.importing, "import.file.notRead", .token("reason", "aboveTheLimit"))
+            throw ImportFailure.tooLarge
         case .bytes(let data): return data
         }
     }
