@@ -46,7 +46,7 @@ private final class ScriptedImporter: CVTextImporting, @unchecked Sendable {
 /// Every reason the import gives for reading nothing, with the failure the workflow gives for it.
 private let everyImportError: [(ImportError, ImportFailure)] = [
     (.empty, .empty), (.tooLarge, .tooLarge), (.tooManyPages, .tooManyPages), (.encrypted, .encrypted),
-    (.unreadable, .unreadable), (.noText, .noText),
+    (.unreadable, .unreadable), (.noText, .noText), (.unclear, .unclear),
 ]
 
 /// Invented bytes: the scripted importer never reads them.

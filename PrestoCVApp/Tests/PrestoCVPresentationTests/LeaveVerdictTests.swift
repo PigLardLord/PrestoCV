@@ -42,7 +42,7 @@ struct LeaveVerdictTests {
         var actions: [StatusAction] {
             switch self {
             case .conflict: [.reload, .saveAsCopy]
-            case .deletedElsewhere: [.saveAsCopy, .discard]
+            case .deletedElsewhere: [.discard, .saveAsCopy]
             case .failed: [.retry]
             case .saved, .pending, .saving, .notEnoughContent, .textTooLong, .tooManyEntries, .tooLarge, .unreadable: []
             }

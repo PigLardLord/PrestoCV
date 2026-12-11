@@ -155,14 +155,16 @@ enum DocumentBuilder {
     /// indented under a list item's text.
     private static func continues(_ block: Pending, with line: NormalizedLine, raw: RawLine, followsGap: Bool) -> Bool {
         // In a PDF, a line the layout wrapped goes on in the next line that starts where its last cell starts, in the
-        // same style
+        // same style: the same weight, and no emphasis (a larger size) when the text it goes on from has none. A scan
+        // gives no weight, so a heading after prose is told by its size alone (#167)
         // Only a table's cell or prose wraps: a list in a narrow column looks the same, line by line
         let isProse = (block.cells.last?.words.count ?? 0) >= 6
         if !followsGap, line.markup == .none, line.cells.count == 1, block.column == raw.column, block.cells.count >= 2 || isProse,
            let lastCellX = block.lastCellX, let frame = raw.frame, abs(frame.x - lastCellX) < 2,
            let blockFrame = block.frame, let right = block.columnRight, let firstWord = raw.firstWordWidth,
            blockFrame.maxX + 0.3 * (raw.fontSize ?? 10) + firstWord > right + 1,
-           block.lastCellBold == raw.firstCellBold, block.kind == .line || block.kind == .listItem {
+           block.lastCellBold == raw.firstCellBold, !raw.isEmphasized || block.isEmphasized,
+           block.kind == .line || block.kind == .listItem {
             return true
         }
         guard !followsGap, line.markup == .none, block.cells.count == 1, line.cells.count == 1,
@@ -195,8 +197,10 @@ enum DocumentBuilder {
             // The soft hyphen is already gone: the word's two parts meet
             joined = previous + next
         case .hyphen:
-            // A visible hyphen before a lower-case letter only broke the word; before a capital it is part of the word
+            // A visible hyphen before a lower-case letter only broke the word; before a capital it is part of the word,
+            // and in a web address it is the address's own: a narrow column breaks an address only after one
             let brokeTheWord = next.startsInLowerCase && (previous.hasSuffix("-") || previous.hasSuffix("‐"))
+                && !endsInWebAddress(previous)
             joined = brokeTheWord ? String(previous.dropLast()) + next : previous + next
         case .plain:
             joined = previous + " " + next
@@ -215,6 +219,16 @@ enum DocumentBuilder {
         } else if let frame = raw.frame {
             block.frame = frame
         }
+    }
+
+    /// Whether a text ends in a web address: its last word starts with a scheme or "www.", or is a host with a dot
+    /// followed by a path ("linkedin.com/in/…"). A slash alone makes no address: "Marketing/Kommuni-" is a word.
+    private static func endsInWebAddress(_ text: String) -> Bool {
+        guard let last = text.split(whereSeparator: \.isWhitespace).last?.lowercased() else { return false }
+        if last.hasPrefix("http://") || last.hasPrefix("https://") || last.hasPrefix("www.") { return true }
+        guard let slash = last.firstIndex(of: "/") else { return false }
+        let host = last[..<slash].split(separator: ".", omittingEmptySubsequences: false)
+        return host.count >= 2 && host.allSatisfy { !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" } }
     }
 
     // MARK: A chat assistant's sentences

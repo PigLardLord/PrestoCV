@@ -1,0 +1,40 @@
+{
+  "kind": "mac",
+  "osVersion": "27.0",
+  "design": "compact",
+  "document": "contract-fixture",
+  "pages": [
+    {"x": 0.00, "y": 0.00, "width": 595.00, "height": 842.00}
+  ],
+  "lines": [
+    {"page": 0, "text": "Ada <Lovelace>", "x": 54.45, "y": 773.67, "width": 160.41, "height": 25.16, "glyphHeight": 21.35},
+    {"page": 0, "text": "Engineer", "x": 54.45, "y": 758.48, "width": 47.54, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "ada@example.com +39 06 1234567 Roma https://ada.example", "x": 54.45, "y": 742.51, "width": 314.09, "height": 11.32, "glyphHeight": 9.61},
+    {"page": 0, "text": "PROFILO PROFESSIONALE", "x": 54.45, "y": 714.83, "width": 162.93, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "Writes {{title}} literally & <script>alert(1)</script>", "x": 54.45, "y": 692.64, "width": 242.83, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "ESPERIENZA PROFESSIONALE", "x": 54.45, "y": 665.98, "width": 187.23, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "Analyst 03/2019 – Oggi", "x": 54.45, "y": 643.27, "width": 486.09, "height": 13.21, "glyphHeight": 9.61},
+    {"page": 0, "text": "Babbage & Co · London", "x": 54.45, "y": 629.37, "width": 115.84, "height": 12.58, "glyphHeight": 9.61},
+    {"page": 0, "text": "Line 1", "x": 54.45, "y": 613.36, "width": 28.60, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "Clerk 2015", "x": 54.45, "y": 591.22, "width": 486.08, "height": 13.21, "glyphHeight": 9.61},
+    {"page": 0, "text": "Old Firm", "x": 54.45, "y": 577.32, "width": 43.92, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "FORMAZIONE", "x": 54.45, "y": 550.67, "width": 84.26, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "Mathematics 2010 – 2014", "x": 54.45, "y": 527.96, "width": 486.08, "height": 13.21, "glyphHeight": 9.61},
+    {"page": 0, "text": "Home", "x": 54.45, "y": 514.06, "width": 30.54, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "Tutored", "x": 54.45, "y": 498.04, "width": 38.42, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "COMPETENZE", "x": 54.45, "y": 470.99, "width": 86.48, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "Swift 5/5 Git", "x": 54.45, "y": 449.19, "width": 69.66, "height": 12.58, "glyphHeight": 9.61},
+    {"page": 0, "text": "LINGUE", "x": 54.45, "y": 420.14, "width": 46.79, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "English Madrelingua", "x": 54.45, "y": 398.34, "width": 104.33, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "Italiano B2", "x": 54.45, "y": 383.12, "width": 56.35, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "CERTIFICAZIONI", "x": 54.45, "y": 356.47, "width": 101.97, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "Swift Certified 2021", "x": 54.45, "y": 333.76, "width": 486.09, "height": 13.21, "glyphHeight": 9.61},
+    {"page": 0, "text": "Apple", "x": 54.45, "y": 319.86, "width": 30.17, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "Concurrency", "x": 54.45, "y": 303.84, "width": 63.81, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "https://cert.example/1", "x": 54.45, "y": 290.46, "width": 98.18, "height": 11.32, "glyphHeight": 9.61},
+    {"page": 0, "text": "PROFILI", "x": 54.45, "y": 263.18, "width": 49.03, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "GitHub https://github.com/ada", "x": 54.45, "y": 241.38, "width": 158.76, "height": 12.58, "glyphHeight": 10.68},
+    {"page": 0, "text": "INTERESSI", "x": 54.45, "y": 214.33, "width": 65.85, "height": 13.84, "glyphHeight": 11.75},
+    {"page": 0, "text": "Poetry", "x": 54.45, "y": 192.53, "width": 32.44, "height": 12.58, "glyphHeight": 10.68}
+  ]
+}

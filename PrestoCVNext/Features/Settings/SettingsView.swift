@@ -2,14 +2,15 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// The Settings sheet: the groups and rows the model gives, in its order. A link row leaves the app for the system's
-/// handler, Licences and Diagnostics open inside the sheet, and the values can be selected to quote them. It holds nothing to lose, so
-/// Done and a swipe down close it alike. It reads the notices when it opens, so the Licences screen keeps them while a
-/// notice is open.
+/// handler, Contact support, Licences and Diagnostics open inside the sheet, and the values can be selected to quote them.
+/// It holds nothing to lose, so Done and a swipe down close it alike. It reads the notices when it opens, so the Licences
+/// screen keeps them while a notice is open.
 struct SettingsView: View {
     let settings: SettingsViewModel
     let licences: LicencesViewModel
     let diagnostics: DiagnosticsViewModel
     let tips: TipJarViewModel
+    let support: SupportViewModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -68,8 +69,8 @@ struct SettingsView: View {
     @ViewBuilder
     private func row(_ row: SettingsRow) -> some View {
         switch row {
-        case .contactSupport(let address):
-            LinkRow("settings.support.contact", hint: "settings.support.contact.hint", destination: address)
+        case .contactSupport:
+            NavigationLink { SupportView(support: support) } label: { Text("settings.support.contact") }
                 .accessibilityIdentifier("settings.contactSupport")
         case .privacyPolicy(let page):
             LinkRow("settings.privacy", hint: "settings.privacy.hint", destination: page)
@@ -102,7 +103,7 @@ struct SettingsView: View {
 
 /// A row that leaves the app: its words in the primary colour and an arrow, where a row that stays in the app has a
 /// chevron. The whole row takes the tap.
-private struct LinkRow: View {
+struct LinkRow: View {
     private let title: LocalizedStringKey
     private let hint: LocalizedStringKey
     private let destination: URL

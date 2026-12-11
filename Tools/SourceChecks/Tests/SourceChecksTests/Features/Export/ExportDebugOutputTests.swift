@@ -21,7 +21,7 @@ struct ExportDebugOutputTests {
     /// Where the pasteboard is used on purpose, and why: the person asks for the copy with a tap, or the import asks
     /// only whether the clipboard holds something it can paste.
     private static let onPurpose = [
-        "PrestoCVNext/Platform/Pasteboard.swift": "the copy that the Copy button of an import's review asks for, of the text the import could not place",
+        "PrestoCVNext/Platform/Pasteboard.swift": "the copy that the Copy button of an import's review asks for, of the text the import could not place, and the copy of the support address that Contact support's Copy address asks for",
         clipboardOffer: "whether the clipboard holds a text or a PDF, so that the import shows Paste only when a paste brings something",
     ]
 

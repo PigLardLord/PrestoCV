@@ -16,8 +16,10 @@ struct LayoutReferenceStoreTests {
         ])
     }
 
-    static func reference(_ kind: DeviceKind, _ version: OSVersion, y: Double = 700) -> LayoutReference {
-        LayoutReference(kind: kind, osVersion: version, design: "minimal", document: .contractFixture, layout: layout(y: y))
+    static func reference(
+        _ kind: DeviceKind, _ version: OSVersion, y: Double = 700, design: String = "minimal"
+    ) -> LayoutReference {
+        LayoutReference(kind: kind, osVersion: version, design: design, document: .contractFixture, layout: layout(y: y))
     }
 
     /// A folder holding `references`, written as `LayoutReference.json()` does.
@@ -137,5 +139,18 @@ struct LayoutReferenceStoreTests {
         #expect(newest[.iphone]?.map(\.osVersion) == [Self.v272])
         #expect(newest[.mac]?.map(\.osVersion) == [Self.v271])
         #expect(newest[.ipad] == nil)
+    }
+
+    /// A Mac that records a newer system version and is away when a design is added (#644): its folder lacks the new
+    /// design, and the design's newest recording of that kind is the one of the version before.
+    @Test("each print of a kind is read from the newest version that recorded it, so a newer folder without it hides none")
+    func newestOfEachPrint() throws {
+        let store = try Self.store([
+            Self.reference(.mac, Self.v270), Self.reference(.mac, Self.v272),
+            Self.reference(.mac, Self.v270, design: "compact"), Self.reference(.iphone, Self.v270, design: "compact"),
+        ])
+        let newest = try LayoutParity.newest(in: store)
+        #expect(newest[.mac]?.map { "\($0.design) \($0.osVersion)" } == ["compact 27.0", "minimal 27.2"])
+        #expect(newest[.iphone]?.map { "\($0.design) \($0.osVersion)" } == ["compact 27.0"])
     }
 }

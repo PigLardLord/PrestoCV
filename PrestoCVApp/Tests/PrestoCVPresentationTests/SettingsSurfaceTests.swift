@@ -7,8 +7,44 @@ import PrestoCVPresentation
 /// Every public member of the Settings sheet and of the Licences screen, each with its type spelled out. It compiles only
 /// while each type is the presentation's own.
 @MainActor
-func useEveryPublicMember(of settings: SettingsViewModel, licences: LicencesViewModel, diagnostics: DiagnosticsViewModel, tips: TipJarViewModel) async {
+func useEveryPublicMember(
+    of settings: SettingsViewModel, licences: LicencesViewModel, diagnostics: DiagnosticsViewModel, tips: TipJarViewModel,
+    support: SupportViewModel
+) async {
     await settings.appear()
+    await support.load()
+    switch support.state as SupportState {
+    case .loading, .shown: break
+    }
+    switch support.record as SupportRecord {
+    case .holdsEvents, .empty, .unreadable: break
+    }
+    let _: String = support.file
+    let _: Bool = support.offersClear || support.clearFailed
+    let _: Int = support.cleared
+    let _: URL? = support.mailWithoutFile
+    let _: Bool = support.offersMailWithFile || support.offersAddressAndShare || support.didCopyAddress
+    let _: String = support.addressToCopy()
+    await support.writeWithFile().value
+    if let mail = support.mail as SupportMail? {
+        let _: String = mail.recipient + mail.subject
+        let attachment: SupportAttachment = mail.attachment
+        let _: (String, Data, URL) = (attachment.fileName, attachment.data, attachment.url)
+        switch SupportMailResult.sent {
+        case .sent, .saved, .cancelled, .handedOver, .failed: mail.end(.cancelled)
+        }
+    }
+    await support.shareFile().value
+    if let share = support.share as SupportShare? {
+        let _: (URL, String) = (share.url, share.fileName)
+        share.end(.cancelled)
+    }
+    if let notice = support.notice as SupportNotice? {
+        switch notice.kind {
+        case .mailSent, .mailFailed, .shareFailed: break
+        }
+    }
+    await support.clear()
     let _: String = settings.appName + settings.supportAddress
     for group in settings.groups as [SettingsGroup] {
         switch group.kind {
@@ -16,8 +52,8 @@ func useEveryPublicMember(of settings: SettingsViewModel, licences: LicencesView
         }
         for row in group.rows as [SettingsRow] {
             switch row {
-            case .contactSupport(let link), .privacyPolicy(let link), .sourceCode(let link): let _: URL = link
-            case .openSourceStatement, .licences, .tips, .diagnostics: break
+            case .privacyPolicy(let link), .sourceCode(let link): let _: URL = link
+            case .contactSupport, .openSourceStatement, .licences, .tips, .diagnostics: break
             case .version(let text), .build(let text): let _: String = text
             }
         }
@@ -88,35 +124,17 @@ struct SettingsSurfaceTests {
         let settings = SettingsViewModel(
             supportAddress: "help@example.org", privacyPolicy: try #require(URL(string: "https://example.org/privacy.html")),
             sourceCode: try #require(URL(string: "https://example.org/source.html")), version: "1.1", build: "140",
-            appName: "PrestoCV", diagnostics: DiagnosticsFake(), tips: TipsOfferedFake(onSale: true)
+            appName: "PrestoCV", diagnostics: DiagnosticsFake()
         )
         let licences = LicencesViewModel(reading: NoticesFake([]))
 
         await useEveryPublicMember(
             of: settings, licences: licences, diagnostics: DiagnosticsViewModel(reading: DiagnosticsFake(runs: [.run(1, at: 0)])),
-            tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([])))
+            tips: TipJarViewModel(selling: StubTips(canPay: true, result: .success([]))),
+            support: SupportViewModel.over(SupportFake([.failedImport]))
         )
 
         #expect(licences.state == .failed)
         #expect(settings.groups.map(\.kind).contains(.tips))
-    }
-
-    @Test("The tips group is on the public surface only after the store said it sells a tip")
-    func tipsGroupFollowsTheStore() async throws {
-        let selling = SettingsViewModel(
-            supportAddress: "help@example.org", privacyPolicy: nil, sourceCode: nil, version: "1.1", build: "140",
-            appName: "PrestoCV", diagnostics: DiagnosticsFake(), tips: TipsOfferedFake(onSale: true)
-        )
-        let notSelling = SettingsViewModel(
-            supportAddress: "help@example.org", privacyPolicy: nil, sourceCode: nil, version: "1.1", build: "140",
-            appName: "PrestoCV", diagnostics: DiagnosticsFake(), tips: TipsOfferedFake(onSale: false)
-        )
-        #expect(!selling.groups.map(\.kind).contains(.tips))
-
-        await selling.appear()
-        await notSelling.appear()
-
-        #expect(selling.groups.map(\.kind).contains(.tips))
-        #expect(!notSelling.groups.map(\.kind).contains(.tips))
     }
 }

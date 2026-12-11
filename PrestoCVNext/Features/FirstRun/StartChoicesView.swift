@@ -66,8 +66,8 @@ extension StartChoicesView {
     }
 }
 
-/// A way to start that is not the main one: bordered, at least as tall as the smallest tap target, with its symbol
-/// unless the choices are dense.
+/// A way to start that is not the main one: the standard look of `ActionButton`, Apple's large bordered button, as wide
+/// as its column, with its symbol unless the choices are dense.
 private struct ChoiceButton: View {
     let title: LocalizedStringResource
     /// The name of a system symbol
@@ -76,7 +76,7 @@ private struct ChoiceButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        ActionButton(emphasis: .standard, action: action) {
             HStack(spacing: Spacing.small) {
                 if !isDense {
                     Image(systemName: symbol)
@@ -84,10 +84,7 @@ private struct ChoiceButton: View {
                 }
                 WholeWordsText(title)
             }
-            .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight)
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-        .controlSize(.large)
     }
 }

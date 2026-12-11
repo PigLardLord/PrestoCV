@@ -1,3 +1,5 @@
+import DiagnosticLogging
+import DiagnosticTrace
 import Foundation
 @testable import PrestoCVImporting
 
@@ -99,8 +101,23 @@ enum Corpus {
             let h: Double
             let s: Double
             let b: Bool
+            /// How sure a text recognizer was of the word: only in the layouts recorded from scans.
+            let c: Double?
+            /// The line a text recognizer read the word in: only in the layouts recorded from scans.
+            let l: Int?
         }
         let pages: [Page]
+    }
+
+    /// A scan of the corpus (`scans/index.json`): a PDF with no text layer, the layout a text recognizer read from it, and
+    /// what it must give: `cv`, with the fields of the fixture it was drawn from, `unclear` or `noText`.
+    struct Scan: Decodable {
+        let id: String
+        let language: String
+        let pdf: String
+        let layout: String
+        let outcome: String
+        let expected: String?
     }
 
     static var directory: URL {
@@ -125,12 +142,34 @@ enum Corpus {
     }
 
     static func pages(of entry: Entry) throws -> [ExtractedPage] {
-        let layout = try JSONDecoder().decode(CompactLayout.self, from: Data(contentsOf: directory.appendingPathComponent(entry.source)))
+        try pages(at: entry.source)
+    }
+
+    static func pages(at path: String) throws -> [ExtractedPage] {
+        let layout = try JSONDecoder().decode(CompactLayout.self, from: Data(contentsOf: directory.appendingPathComponent(path)))
         return layout.pages.map { page in
             ExtractedPage(width: page.width, height: page.height, words: page.words.map {
-                ExtractedWord(text: $0.t, frame: Rect(x: $0.x, y: $0.y, width: $0.w, height: $0.h), fontSize: $0.s, isBold: $0.b)
+                ExtractedWord(
+                    text: $0.t, frame: Rect(x: $0.x, y: $0.y, width: $0.w, height: $0.h), fontSize: $0.s, isBold: $0.b, confidence: $0.c,
+                    recognizedLine: $0.l
+                )
             })
         }
+    }
+
+    static func scans() throws -> [Scan] {
+        try JSONDecoder().decode([Scan].self, from: Data(contentsOf: directory.appendingPathComponent("scans/index.json")))
+    }
+
+    /// Imports a scan as the app does: the PDF reader finds no text on its pages, and the recognizer gives the recorded layout.
+    static func importResult(of scan: Scan) async throws -> ImportResult {
+        let pages = try pages(at: scan.layout)
+        let drawn = pages.map { ExtractedPage(width: $0.width, height: $0.height, words: []) }
+        let importer = ImportCV(
+            pdfReader: ScriptedPDFReader(layout: .pages(drawn)), textRecognizer: ScriptedRecognizer(layout: .pages(pages)),
+            limits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+        )
+        return try await importer.importPDF(Data([1]))
     }
 
     /// Imports a fixture, a text as pasted text and a layout as the PDF a reader that saw it gives.

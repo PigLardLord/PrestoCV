@@ -133,7 +133,7 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         let app = openImport(copying: "Leeds")
 
         XCTAssertEqual(app.importPDFButton.label, "Choose a PDF")
-        XCTAssertEqual(app.staticTexts["import.pdf.footer"].label, "A PDF with text, not a scan or a photo.")
+        XCTAssertEqual(app.staticTexts["import.pdf.footer"].label, "A PDF of your CV, with text or scanned.")
         XCTAssertEqual(app.staticTexts["import.privacy"].label,
                        "Your CV is read on this device. It is not sent anywhere.")
         XCTAssertTrue(app.importPaste.waitForExistence(timeout: 30), "A text on the clipboard offers Paste")
