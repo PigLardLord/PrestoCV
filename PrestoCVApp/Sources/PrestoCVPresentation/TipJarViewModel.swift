@@ -110,9 +110,9 @@ public final class TipJarViewModel {
     private static func offers<C: Clock<Duration>>(
         of selling: any TipSelling, within limit: Duration, on clock: C
     ) async -> Result<[TipOffer], TipFailure>? {
-        let (first, deliver) = AsyncStream<Result<[TipOffer], TipFailure>>.makeStream(bufferingPolicy: .bufferingOldest(1))
+        let first = FirstResult<Result<[TipOffer], TipFailure>>()
         let asking = Task {
-            do throws(TipFailure) { deliver.yield(.success(try await selling.offers())) } catch { deliver.yield(.failure(error)) }
+            do throws(TipFailure) { first.publish(.success(try await selling.offers())) } catch { first.publish(.failure(error)) }
         }
         let timing = Task {
             // Only a cancellation ends the sleep early: the read is over, and nothing is left to say
@@ -123,19 +123,43 @@ public final class TipJarViewModel {
             } catch {
                 elapsed = false
             }
-            if elapsed { deliver.yield(.failure(.unreachable)) }
+            if elapsed { first.publish(.failure(.unreachable)) }
         }
         return await withTaskCancellationHandler {
             defer {
                 asking.cancel()
                 timing.cancel()
             }
-            for await result in first { return Task.isCancelled ? nil : result }
-            // The stream ends only when the read is cancelled
-            return nil
+            // Nothing comes only when the read is cancelled
+            guard let result = await first.value() else { return nil }
+            return Task.isCancelled ? nil : result
         } onCancel: {
-            deliver.finish()
+            first.end()
         }
+    }
+}
+
+/// The first of several results, whichever order they are published in before the reader asks: later ones are dropped.
+struct FirstResult<Value: Sendable>: Sendable {
+    private let stream: AsyncStream<Value>
+    private let continuation: AsyncStream<Value>.Continuation
+
+    init() {
+        (stream, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingOldest(1))
+    }
+
+    func publish(_ value: Value) {
+        continuation.yield(value)
+    }
+
+    /// Ends the wait for a result: `value()` gives nil if none came.
+    func end() {
+        continuation.finish()
+    }
+
+    func value() async -> Value? {
+        var results = stream.makeAsyncIterator()
+        return await results.next()
     }
 }
 

@@ -1,4 +1,3 @@
-import Foundation
 import PrestoCVCoreTestSupport
 import PrestoCVWorkflowPorts
 import Synchronization
@@ -221,24 +220,26 @@ struct TipJarViewModelTests {
         #expect(model.state == .loading)
     }
 
-    @Test("when the answer and the limit come at the same moment, the answer wins")
+    @Test("of an answer and a limit published before anything reads, the answer is the result")
     func answerWinsATie() async {
-        let selling = GatedTips()
-        let clock = ManualClock()
-        let model = makeModel(selling, clock: clock)
-        var arrivals = selling.arrivals.makeAsyncIterator()
-        let loading = Task { await model.load() }
-        await arrivals.next()
-        await waitUntil { clock.sleeping == 1 }
+        let race = FirstResult<String>()
 
-        // Nothing here suspends, so the read cannot take either result before both are in: the answer is given first
-        selling.finish(request: 0, with: .success(all))
-        blockBriefly()
-        clock.advance(by: Self.limit)
-        blockBriefly()
-        await loading.value
+        race.publish("answer")
+        race.publish("limit")
 
-        #expect(model.state == .offers(rows))
+        #expect(await race.value() == "answer")
+    }
+
+    @Test("a result that is waited for when it is published, and no result when the wait ends")
+    func resultOrNothing() async {
+        let race = FirstResult<String>()
+        let waiting = Task { await race.value() }
+        race.publish("answer")
+        #expect(await waiting.value == "answer")
+
+        let ended = FirstResult<String>()
+        ended.end()
+        #expect(await ended.value() == nil)
     }
 
     @Test("a limit that passes for an older read, after Try again, does not touch the newer read")
@@ -691,9 +692,4 @@ final class HangingTips: TipSelling {
     }
 
     func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase { .cancelled }
-}
-
-/// Holds the main actor for a moment, so that tasks on other threads run while no task of the main actor can.
-private func blockBriefly() {
-    Thread.sleep(forTimeInterval: 0.05)
 }
