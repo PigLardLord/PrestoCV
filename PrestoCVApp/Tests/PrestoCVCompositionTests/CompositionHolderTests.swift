@@ -1,3 +1,5 @@
+import DiagnosticEventsFiles
+import DiagnosticLoggingTestSupport
 import Foundation
 import Observation
 import Testing
@@ -61,7 +63,11 @@ struct CompositionHolderTests {
     }
 
     private func holder(_ script: ScriptedLaunch) -> CompositionHolder {
-        CompositionHolder(launch: { await script.launch($0) })
+        let file = CompositionTests.paths().runMarker
+        return CompositionHolder(
+            marker: RunMarkerKeeper(file: file, logger: RecordingLogger()), phases: FakePhases(.active),
+            launch: { await script.launch($0) }
+        )
     }
 
     /// Returns once the holder is no longer launching

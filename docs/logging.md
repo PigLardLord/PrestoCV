@@ -1,6 +1,6 @@
 # The diagnostic log
 
-The import, the AI draft and the Debug launch of a UI test write what they did to one interface, `DiagnosticLogger`, which carries no CV content ([ADR 0030](architecture/adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). In the app, the entry point sends every entry to the unified log of the device, under the subsystem `com.PigLardLord.prestocv`. This page says how to read that log, what it holds, and how to add a line to it.
+The import, the AI draft and the launch write what they did to one interface, `DiagnosticLogger`, which carries no CV content ([ADR 0030](architecture/adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). In the app, the entry point sends every entry to the unified log of the device, under the subsystem `com.PigLardLord.prestocv`. This page says how to read that log, what it holds, and how to add a line to it.
 
 ## Reading the log
 
@@ -116,10 +116,11 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | `draft.cancelled` | info | `stage`, `elapsed` | The person left, or asked again, while the draft was written. |
 | `draft.failed` | error | `stage` (`model`, `grounding`, `claimCheck` or `result`; a first pass that runs out of time fails at `model` with `generationFailed`), `error`, `elapsed` | A step failed. |
 
-### The launch of a UI test (category `launch`, Debug builds only)
+### The launch (category `launch`)
 
 | Event | Level | Fields | When |
 |---|---|---|---|
+| `launch.previousEnded` | notice or info | `phase` (`foreground`, `launching` or `background`) | The first launch that reaches a ready composition tells how the run before it ended (ADR 0043 section 7). `foreground` or `launching` is a notice: the app closed by itself while in use, or before it was known to be away. `background` is info: the system's normal close, which the support file does not keep. After a normal quit nothing is logged. |
 
 ### The CV store (category `store`)
 
@@ -151,8 +152,9 @@ The reason is the group of the damage, never the text of the check that found it
 |---|---|---|---|
 | `record.writeFailed` | error | `error` (`write`) | The support record could not be written to the device, or could not be emptied. The entries wait in memory and are written with the next one. |
 | `record.readFailed` | error | `error` (`unreadable` or `write`) | The support record did not read back: `unreadable` when the file is too large or is no record, which the next entry replaces; `write` when the device could not read it now, which is left as it is. |
+| `record.markerFailed` | error | `error` (`write` or `read`) | The run marker (ADR 0043 section 7) could not be written, which is tried again at the next change of phase; or the earlier marker was refused when read (`read`, logged once per process: before the first unlock it is expected, and a refusal that lasts keeps the marker closed), which is read again before each write. |
 
-These two lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. A failure that goes on is logged once, not at every try, and again when it comes back after a success.
+These three lines go to the unified log only, never into the record, so that a failing record does not fill itself: the `record.*` events are not in the support file. The record's store logs a failure that goes on once, and again when it comes back after a success; the run marker logs every failed write, which can only happen at a change of phase.
 
 ### The designs (category `designs`)
 

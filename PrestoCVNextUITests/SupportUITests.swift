@@ -19,7 +19,9 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
     /// text on the clipboard for the import's Paste when given, and with the device's answer about Mail when given
     /// (`standIn`: the composer's stand-in; `none`: no account), with the share sheet's stand-in.
     @MainActor
-    private func launch(copying text: String? = nil, largestText: Bool = false, mail: String? = nil) throws -> XCUIApplication {
+    private func launch(
+        copying text: String? = nil, largestText: Bool = false, mail: String? = nil, keeping storage: String? = nil
+    ) throws -> XCUIApplication {
         let cv = """
         {"schemaVersion":1,"id":"\(identity)","revision":1,
          "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","title":"Site Electrician",
@@ -28,7 +30,11 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         """
         let app = XCUIApplication()
         app.launchArguments += [
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextReadyDesigns",
+            storage.map { _ in "-PrestoCVNextStorage" } ?? "-PrestoCVNextEmptyStorage",
+        ]
+        if let storage { app.launchArguments += [storage] }
+        app.launchArguments += [
             "-PrestoCVNextSeed", try JSONEncoder().encode(["\(identity).cv.json": cv]).base64EncodedString(),
         ]
         if largestText {
@@ -145,6 +151,42 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(reveal(element("support.empty", in: app), in: app).exists, "The record is empty")
         XCTAssertTrue(reveal(app.links["support.without"], in: app).isHittable, "Write without the file shows")
         XCTAssertTrue(openFile(in: app).label.contains("\nEvents: none"))
+    }
+
+    // MARK: The last run's end
+
+    private let unexpectedEnd = " notice launch.previousEnded phase=foreground"
+
+    /// The app killed while it was open and active tells the next launch's file that the last run ended unexpectedly while in
+    /// use, and the line holds the phase word only (#674).
+    @MainActor
+    func testAnAppKilledWhileInUseTellsTheNextFile() throws {
+        let storage = "support-" + UUID().uuidString
+        let first = try launch(keeping: storage)
+        XCTAssertTrue(first.buttons["shell.add"].waitForExistence(timeout: 30), "The app is open and in use")
+        first.terminate()
+
+        let second = try launch(keeping: storage)
+        openSupport(in: second)
+        let file = openFile(in: second).label
+        XCTAssertTrue(file.contains(unexpectedEnd), file)
+        XCTAssertFalse(file.contains("Tomas") || file.contains("Electrician"), file)
+    }
+
+    /// An app the person left, which the system or the person then closed in the background, tells nothing alarming.
+    @MainActor
+    func testAnAppClosedInTheBackgroundTellsNothingAlarming() throws {
+        let storage = "support-" + UUID().uuidString
+        let first = try launch(keeping: storage)
+        XCTAssertTrue(first.buttons["shell.add"].waitForExistence(timeout: 30), "The app is open and in use")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(first.wait(for: .runningBackground, timeout: 30), "The app moves to the background")
+        first.terminate()
+
+        let second = try launch(keeping: storage)
+        openSupport(in: second)
+        let file = openFile(in: second).label
+        XCTAssertFalse(file.contains("launch.previousEnded"), file)
     }
 
     // MARK: Writing

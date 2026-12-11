@@ -57,6 +57,20 @@
 - **Sending empties nothing.** The record keeps its events until they age out or the person clears it, so the screen says the file stays on the device for at most 14 days and leaves only when the person sends it.
 - **Nothing is sent by the app.** The record leaves the device only in a mail the person writes and sends, or in a share the person makes.
 
+### 7. The run marker: whether the last run closed by itself
+
+- **One small file, `Run/phase`, holds the last phase of the run** as a word: `launching`, `foreground`, `background` or `ended`. It is not in the record's folder, so that Clear cannot remove the marker of a run in use. It holds a word and nothing else, is excluded from backup and, on iOS, closed only until the first unlock (the record's folder is `complete`: a change told while the device is locked, as a background launch can be, must not fail and leave a stale token), and is read strictly: any other text, or a file larger than 16 bytes, reads as no earlier run.
+- **The decision, in order:**
+  1. The app starts the marker in the step that starts the first launch, before the launch's first await: it reads the earlier token, then writes `launching`, or `background` only when the system says it is a prewarm (iOS: the environment variable `ActivePrewarm` is `1`; macOS: never). The app's state is no such signal: it is not yet active while its `App` is made, in a normal launch too. `ActivePrewarm` stays `1` for the whole process, so a crash between `App.init` and the first activation of a prewarmed launch reads `background`. An earlier token the device keeps closed (before the first unlock) is not "no file": nothing is written until it is read again (before each write), and the earlier run is told once, by the first change of phase after it can be read if a composition is ready, or when one becomes ready. A refused read is logged once per process as `record.markerFailed` (`read`), so a refusal that lasts is visible.
+  2. The app's phase is observed once per process by the composition's holder, never by a window or a scene: `active` writes `foreground`, `background` writes `background` (iOS only), a Mac's quit writes `ended`. On a Mac, an app that is not frontmost is `inactive`: a Mac never closes the app quietly in the background (no sudden termination, and every quit posts `willTerminate`), so a crash while another app is in front is told, and a launch that settles before its first activation keeps `launching`. `inactive` (a call, the Control Centre, the app switcher on its way) is no phase and changes nothing.
+  3. Every change goes through one lock in the order the app tells it, and is written before the call returns: the quit of a Mac ends the process right after it is told. **A bounded exception to R19:** the composition root reads, creates the folder, sets its attributes and writes the marker on the main thread (`CompositionHolder.start()` and the observer's block). The bound is one file of at most 16 bytes, written before the call returns, because a write left to a task would be lost at a Mac's quit. The architecture checker does not see it (R19 flags async functions, not synchronous file calls), so there is no `rules.json` entry. No task of its own exists for a change, so none can overtake another.
+  4. A phase told is a fact and is written at once, also during the launch. When the launch settles, ready or failed, the app's real state is read and written, always, so a change that came before anything listened is not missed.
+  5. `ended` absorbs: nothing told or read after it changes the token.
+  6. A write that fails is logged as `record.markerFailed` to the unified log and tried again at the next change.
+  7. The next launch decides by the token it reads, once per process, when its first ready composition logs `launch.previousEnded`: `foreground` or `launching` is a notice (the run ended unexpectedly while in use), `background` is info (the system's normal close), `ended` or no marker logs nothing.
+- **The failure mode is visible, not hidden:** a token one change stale mislabels a phase at worst, and in use is always the last thing the app told. False positives are accepted, and the file says "unexpectedly", never "crash": a Mac force quit, a device that powers off in use, a kill while in use (which is a true one).
+- **No text can reach the marker or the line:** the token is one of four words chosen in code, and the event holds the phase word only.
+
 ## Consequences
 
 - **Support gets the version, the device and the recent error codes** with the first mail, and the person sees exactly what goes.
@@ -67,6 +81,7 @@
   - tests of the screen's choices (with and without Mail, the composer's ends, the copy of the address), of the attachment and its copy through the composition, and UI tests with stand-ins of the composer and of the share sheet, as no test can drive the real composer;
   - a word put in an imported CV is absent from the file and from the record, through the real import and the composition;
   - a source check that the store's API takes no `String`;
+  - the run marker: a table of the eight counterexamples of #674 on the ledger (Linux), the keeper over a real file (Linux), and the holder (Mac) with the app's phase scripted;
   - [modules.md](../modules.md) lists the two targets and their edges, and the architecture checker's `rules.json` gives them their rules.
 
 ## Alternatives considered

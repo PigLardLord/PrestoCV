@@ -12,7 +12,23 @@ public protocol RecordFolderProtecting: Sendable {
 /// The protection the system gives: exclusion from backup and complete file protection on Apple platforms, and nothing on
 /// a platform that has neither.
 public struct SystemRecordProtection: RecordFolderProtecting {
-    public init() {}
+    /// How long the files of the folder stay closed on iOS
+    public enum Level: Sendable, Equatable {
+        /// Closed while the device is locked
+        case complete
+        /// Closed until the first unlock after a start: readable and writable while locked after that
+        case untilFirstUserAuthentication
+    }
+
+    public let level: Level
+
+    public init() {
+        level = .complete
+    }
+
+    public init(level: Level) {
+        self.level = level
+    }
 
     public func protect(_ folder: URL) throws {
         #if canImport(Darwin)
@@ -24,7 +40,8 @@ public struct SystemRecordProtection: RecordFolderProtecting {
             throw EventRecordFailure.write
         }
         #if os(iOS)
-        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: folder.path)
+        let type: FileProtectionType = level == .complete ? .complete : .completeUntilFirstUserAuthentication
+        try FileManager.default.setAttributes([.protectionKey: type], ofItemAtPath: folder.path)
         #endif
         #endif
     }
