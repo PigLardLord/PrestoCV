@@ -16,21 +16,12 @@ struct SideBySideTests {
         (textSize: .accessibility3, sideBySide: false),
     ]
 
-    /// The height the view takes in a column as wide as an iPhone's, at the text size given, as its parent sees it.
-    private func height(of view: AnyView, at size: DynamicTypeSize) throws -> CGFloat {
-        let renderer = ImageRenderer(content: view.dynamicTypeSize(size))
-        renderer.proposedSize = ProposedViewSize(width: 360, height: nil)
-        var laidOut: CGSize?
-        renderer.render { size, _ in laidOut = size }
-        return try #require(laidOut, "The renderer laid the pieces out").height
-    }
-
     /// Checks the pair against the heights of its two texts, measured alone at the same text size.
     private func check(_ name: String, pair: AnyView) throws {
         for size in Self.sizes {
-            let first = try height(of: AnyView(Text(verbatim: "a")), at: size.textSize)
-            let second = try height(of: AnyView(Text(verbatim: "b")), at: size.textSize)
-            let drawn = try height(of: pair, at: size.textSize)
+            let first = try laidOutSize(of: Text(verbatim: "a"), at: size.textSize).height
+            let second = try laidOutSize(of: Text(verbatim: "b"), at: size.textSize).height
+            let drawn = try laidOutSize(of: pair, at: size.textSize).height
             let expected = size.sideBySide ? "side by side" : "one under the other"
             let message = "`\(name)` at `\(size.textSize)`: `\(drawn)` points for pieces of `\(first)` and `\(second)` "
                 + "points; expected `\(expected)`."

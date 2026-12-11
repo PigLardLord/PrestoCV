@@ -40,20 +40,11 @@ struct TappableRowTests {
         OverlayIconButton(.expand, label: "export.preview.open \(2)") {}
     }
 
-    /// The size the view takes in a column as wide as an iPhone's, at the text size given, as its parent sees it.
-    private func size(of view: AnyView, at size: DynamicTypeSize) throws -> CGSize {
-        let renderer = ImageRenderer(content: view.dynamicTypeSize(size))
-        renderer.proposedSize = ProposedViewSize(width: 360, height: nil)
-        var laidOut: CGSize?
-        renderer.render { size, _ in laidOut = size }
-        return try #require(laidOut, "The renderer laid the piece out")
-    }
-
     @Test("A row or a button that takes a tap is never under the smallest tap target",
           arguments: DynamicTypeSize.allCases)
     func neverUnderTheTapTarget(_ textSize: DynamicTypeSize) throws {
         for piece in try pieces() {
-            let height = try size(of: piece.view, at: textSize).height
+            let height = try laidOutSize(of: piece.view, at: textSize).height
             let message = "`\(piece.name)` at `\(textSize)`: `\(height)` points tall; a tap target is at least "
                 + "`\(TapTarget.minimumHeight)`."
 
@@ -63,7 +54,7 @@ struct TappableRowTests {
 
     @Test("The button laid over content is as wide as the smallest tap target", arguments: DynamicTypeSize.allCases)
     func overlayButtonIsWideEnough(_ textSize: DynamicTypeSize) throws {
-        let width = try size(of: AnyView(Self.overlay), at: textSize).width
+        let width = try laidOutSize(of: Self.overlay, at: textSize).width
         let message = "`OverlayIconButton` at `\(textSize)`: `\(width)` points wide; a tap target is at least "
             + "`\(TapTarget.minimumHeight)`."
 
@@ -72,7 +63,7 @@ struct TappableRowTests {
 
     @Test("An action row takes the width of its column")
     func actionRowTakesTheWidth() throws {
-        let width = try size(of: AnyView(ActionRow("support.with") {}), at: .large).width
+        let width = try laidOutSize(of: ActionRow("support.with") {}, at: .large).width
 
         #expect(width == 360, "An action row is `\(width)` points wide in a column of 360.")
     }
