@@ -10,6 +10,8 @@ enum LookStructure {
     private static let extended = ["View", "Text", "Image", "Label", "Button"]
     private static let viewType = try! NSRegularExpression(pattern: #"\b(struct|class|enum)\s+(\w+)\s*(<[^>{]*>)?\s*:\s*([^{]*)\{"#)
     private static let viewConformance = try! NSRegularExpression(pattern: #"\b(View|ViewModifier)\b"#)
+    /// The word that opens the generic constraints of a declaration
+    private static let whereClause = try! NSRegularExpression(pattern: #"\bwhere\b"#)
     private static let boundToShapeStyle = try! NSRegularExpression(pattern: #"(\w+)\s*:\s*ShapeStyle\b"#)
     private static let storedProperty = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(let|var)[ \t]+(\w+)\s*:\s*([^={\n]+)"#)
     private static let function = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(init\??|func[ \t]+\w+)[ \t]*(<[^>(]*>)?\("#)
@@ -32,21 +34,30 @@ enum LookStructure {
         sources.folderFiles.flatMap { viewTypes(in: $0.skeleton) }
     }
 
-    /// The view types a skeleton declares: each `struct`, `class` or `enum` whose conformances, read up to its opening
-    /// brace, name `View` or `ViewModifier`. The one reader of the view types of a file, for every rule that needs
-    /// them.
+    /// The view types a skeleton declares: each `struct`, `class` or `enum` whose conformances, read up to `where` or
+    /// its opening brace, name `View` or `ViewModifier`. The one reader of the view types of a file, for every rule
+    /// that needs them.
     static func viewTypes(in text: NumberedText) -> [String] {
         types(in: text, conformingTo: viewConformance)
     }
 
-    /// The types a skeleton declares whose conformances, read up to the opening brace, match `conformance`: the reader
-    /// of `viewTypes(in:)`, for another protocol (a button style, for `ButtonPressTests`).
+    /// The types a skeleton declares whose conformances match `conformance`: the reader of `viewTypes(in:)`, for
+    /// another protocol (a button style, for `ButtonPressTests`). The conformances are read up to `where` as a whole
+    /// word, or up to the opening brace when there is no `where` (`ownConformances(_:)`): a generic constraint, such as
+    /// `where T: ButtonStyle`, is no conformance of the type.
     static func types(in text: NumberedText, conformingTo conformance: NSRegularExpression) -> [String] {
         text.matches(viewType).compactMap { found -> String? in
-            let conformances = substring(text.text, found.range(at: 4))
+            let conformances = ownConformances(substring(text.text, found.range(at: 4)))
             guard first(conformance, in: conformances) != nil else { return nil }
             return substring(text.text, found.range(at: 2))
         }
+    }
+
+    /// The conformances of a declaration, from the text between its colon and its opening brace: the text before
+    /// `where`, or all of it when there is no `where`.
+    private static func ownConformances(_ text: String) -> String {
+        guard let found = first(whereClause, in: text) else { return text }
+        return substring(text, NSRange(location: 0, length: found.range.location))
     }
 
     /// In a file of the folder: the stored properties that are not private, and the parameters of every initialiser and
@@ -59,8 +70,9 @@ enum LookStructure {
         var scopes: [(name: String, open: Int, close: Int, generics: String)] = []
         for found in text.matches(viewType) {
             let conformances = substring(text.text, found.range(at: 4))
-            guard first(viewConformance, in: conformances) != nil else { continue }
+            guard first(viewConformance, in: ownConformances(conformances)) != nil else { continue }
             let open = NSMaxRange(found.range) - 1
+            // The `where` clause stays here: it may bound a generic parameter to `ShapeStyle`
             let generics = (found.range(at: 3).location == NSNotFound ? "" : substring(text.text, found.range(at: 3))) + " " + conformances
             scopes.append((substring(text.text, found.range(at: 2)), open, text.blockEnd(from: open), generics))
         }

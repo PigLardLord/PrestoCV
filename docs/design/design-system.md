@@ -510,6 +510,8 @@ Fixed words come in as a key or a string resource, and the component builds the 
   that take a tap.
 - A piece that `TappableRowTests` or `ActionButtonTests` names and does not lay out: `LedgerTests` reads the name, not
   the measurement.
+- A class whose superclass takes `ButtonStyle` as a generic argument (`class X: Base<any ButtonStyle>`):
+  `ButtonPressTests` reads it as a button style.
 - A number that the number family does not read: in `Platform`, a number on a line of its own inside a look call that
   is split over lines, and a constant that is used in a look call on another line; in the folder, a measure written in
   `Motion.swift` or `Typography.swift`, and a second statement on a `static let` line.

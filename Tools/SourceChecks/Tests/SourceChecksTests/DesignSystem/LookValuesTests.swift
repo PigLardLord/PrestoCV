@@ -2209,6 +2209,41 @@ struct PlantedLook: Sendable, CustomStringConvertible {
                     """#,
             ]
         ),
+        // A generic constraint in a `where` clause is no conformance: a type of the folder whose `where` clause names
+        // `View` is no view, read by its own declaration and through an extension of it, which the reader of the view
+        // types decides (`LookStructure.viewTypes(in:)`).
+        PlantedLook(
+            .componentTakesRoles, .folder,
+            #"""
+            struct Planted<T>: Equatable where T: View {
+                let tint: Color
+            }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .componentTakesRoles, .folder,
+            #"""
+            struct Planted<T>: Equatable where T: View {
+            }
+            extension Planted {
+                init(tint: Color) {
+                }
+            }
+            """#,
+            fails: false
+        ),
+        // The `where` clause still bounds a parameter of a component: a fill bound to `ShapeStyle` there is a raw look.
+        PlantedLook(
+            .componentTakesRoles, .folder,
+            #"""
+            struct Planted<Fill>: View where Fill: ShapeStyle {
+                init(fill: Fill) {
+                }
+            }
+            """#,
+            fails: true
+        ),
         // The set of pieces that take a tap is read until it stops growing: a piece written on a piece that takes a
         // tap takes one too, and a name in a comment or a string, or inside a longer name, is no call.
         PlantedLook(

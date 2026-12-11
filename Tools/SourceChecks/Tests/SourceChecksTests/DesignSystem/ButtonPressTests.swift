@@ -182,6 +182,8 @@ struct ButtonPressTests {
         let folder = "PrestoCVNext/DesignSystem/PlantedButtonStyle.swift"
         let screen = "PrestoCVNext/Features/Planted.swift"
         let view = "struct PlantedButtonStyle: View {\n    var body: some View { Text(\"a\") }\n}"
+        let constrained = "struct PlantedButtonStyle<T>: View where T: ButtonStyle {\n"
+            + "    var body: some View { Text(\"a\") }\n}"
         func style(_ conformance: String) -> String {
             "struct PlantedButtonStyle: \(conformance) {\n"
                 + "    func makeBody(configuration: Configuration) -> some View {\n"
@@ -202,16 +204,30 @@ struct ButtonPressTests {
         #expect(problems([screen: style("ButtonStyle")]) == undeclared, "a button style of that name in a screen")
         #expect(problems([folder: style("MyButtonStyle")]) == undeclared, "a protocol whose name ends in ButtonStyle")
         #expect(problems([folder: style("ButtonStyleLike")]) == undeclared, "a protocol whose name starts with it")
+        #expect(problems([folder: constrained]) == undeclared, "a view whose where clause names ButtonStyle")
         #expect(problems([folder: style("ButtonStyle")]) == [], "a button style of the folder")
         #expect(problems([folder: style("PrimitiveButtonStyle")]) == [], "a primitive button style of the folder")
+    }
+
+    @Test("A generic constraint in a where clause is no conformance of the type")
+    func aConstraintIsNoConformance() {
+        func views(_ source: String) -> [String] {
+            let file = LookSources.File(path: "PrestoCVNext/DesignSystem/Planted.swift", source: source)
+            return LookStructure.viewTypes(in: file.skeleton)
+        }
+
+        #expect(views("struct Planted<T>: Equatable where T: View {\n}") == [], "a where clause that names View")
+        #expect(views("struct Planted<T>: View where T: Equatable {\n}") == ["Planted"], "View before the where clause")
+        #expect(views("struct Planted: Anywhere, View {\n}") == ["Planted"], "a name that ends in where")
+        #expect(views("struct Planted: whereabouts.Located, View {\n}") == ["Planted"], "a name that starts with where")
     }
 
     /// The conformances that make a type a button style
     private static let buttonStyle = try! NSRegularExpression(pattern: #"\b(?:ButtonStyle|PrimitiveButtonStyle)\b"#)
 
     /// A problem for each name of `styles` that no file of PrestoCVNext/DesignSystem declares as a button style: a
-    /// `struct`, `class` or `enum` of that name whose conformances, read up to its brace, name `ButtonStyle` or
-    /// `PrimitiveButtonStyle` (`LookStructure.types(in:conformingTo:)`).
+    /// `struct`, `class` or `enum` of that name whose conformances, read up to `where` or its brace, name `ButtonStyle`
+    /// or `PrimitiveButtonStyle` (`LookStructure.types(in:conformingTo:)`).
     static func undeclared(_ styles: [String], in sources: LookSources) -> [String] {
         let declared = Set(sources.folderFiles.flatMap { file in
             LookStructure.types(in: file.skeleton, conformingTo: buttonStyle)
