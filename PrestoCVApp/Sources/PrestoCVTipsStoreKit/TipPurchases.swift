@@ -30,20 +30,23 @@ enum TipPurchases {
     static func settle(_ answer: TipPurchaseAnswer, logger: any DiagnosticLogger) async throws(TipFailure) -> TipPurchase {
         let ended: Result<TipPurchase, TipFailure>
         let outcome: StaticString
+        let level: LogLevel
         switch answer {
         case .bought(let transaction):
             await transaction.finish()
-            (ended, outcome) = transaction.isVerified
-                ? (.success(.completed), "completed")
-                : (.failure(.failed), "unverified")
-        case .cancelled: (ended, outcome) = (.success(.cancelled), "cancelled")
-        case .windowClosed: (ended, outcome) = (.success(.cancelled), "windowClosed")
-        case .pending: (ended, outcome) = (.success(.pending), "pending")
-        case .refused(.notAllowed): (ended, outcome) = (.failure(.notAllowed), "notAllowed")
-        case .refused(.unreachable): (ended, outcome) = (.failure(.unreachable), "unreachable")
-        case .refused(.failed): (ended, outcome) = (.failure(.failed), "failed")
+            (ended, outcome, level) = transaction.isVerified
+                ? (.success(.completed), "completed", .info)
+                : (.failure(.failed), "unverified", .notice)
+        case .cancelled: (ended, outcome, level) = (.success(.cancelled), "cancelled", .info)
+        case .windowClosed: (ended, outcome, level) = (.success(.cancelled), "windowClosed", .info)
+        case .pending: (ended, outcome, level) = (.success(.pending), "pending", .notice)
+        case .refused(.notAllowed): (ended, outcome, level) = (.failure(.notAllowed), "notAllowed", .notice)
+        case .refused(.unreachable): (ended, outcome, level) = (.failure(.unreachable), "unreachable", .notice)
+        case .refused(.failed): (ended, outcome, level) = (.failure(.failed), "failed", .notice)
         }
-        logger.info(.tips, "tips.purchase.ended", .token("outcome", outcome))
+        // Every outcome but a tip given and one the person walked away from is a notice: it is what a mail to support says
+        // ("I paid and nothing happened"), so the support record keeps it (ADR 0043).
+        logger.log(LogEntry(level: level, category: .tips, event: "tips.purchase.ended", fields: [.token("outcome", outcome)]))
         return try ended.get()
     }
 }

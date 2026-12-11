@@ -225,7 +225,8 @@ public final class Composition {
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
-            backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport
+            backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
+            logger: trace.logger
         )
     }
 
@@ -302,7 +303,7 @@ public final class Composition {
         } catch {
             return .failed(CompositionFailure(error))
         }
-        let repository = FileCVRepository(directory: inputs.paths.store, clock: inputs.clock)
+        let repository = FileCVRepository(directory: inputs.paths.store, clock: inputs.clock, logger: trace.logger)
         let importer = ImportLegacyStore(source: inputs.legacyStore, target: repository)
         let outcome = await importLegacy(with: importer)
         await cleanLeftovers(after: outcome, with: inputs.legacyLeftovers(trace.logger))
@@ -374,9 +375,12 @@ public final class Composition {
             inspector: inspector,
             headings: headings,
             designs: designs,
-            exporter: DesignResolvingExporter(
-                store: store, designs: designs, renderer: turns.exporting(renderer), inspector: inspector, headings: headings,
-                policy: .standard
+            exporter: LoggedExporter(
+                DesignResolvingExporter(
+                    store: store, designs: designs, renderer: turns.exporting(renderer), inspector: inspector, headings: headings,
+                    policy: .standard
+                ),
+                logger: logger, clock: ContinuousClock()
             ),
             lookOptions: CatalogLookOptions(designs: designs),
             languages: languages.compactMap(ExportLanguage.init),

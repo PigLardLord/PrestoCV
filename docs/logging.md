@@ -80,7 +80,7 @@ The tables list every event the code writes; the source checks fail when the cod
 | `import.file.notRead` | error | `reason` (`notReceived`, `noIdentity` or `releasedDuringRead`), or `error` (`notTheFile`, or a system error by name, such as `ENOENT`) | The file the person chose could not be read: the screen never received it, its identity could not be taken when it came, the path no longer names that regular file, or it was let go while it was read. The import then fails with `fileNotRead`. |
 | `import.file.releasedAgain` | notice | none | A file was let go twice, or one never received was let go; nothing else happens. |
 | `import.file.copyNotDeleted` | error | `error` (`notTheFile`, `leftAside`, or a system error by name) | A copy the system made of the chosen file, in one of the app's copy folders, could not be deleted when the last import of that file ended. One line per copy. |
-| `pdf.read` | info | `pages`, `words` | PDFKit read the words of a PDF's pages. |
+| `pdf.read` | info, notice when `words` is 0 | `pages`, `words` | PDFKit read the words of a PDF's pages. No word at all means a scan or a PDF of pictures, which the import then fails as `noText`, and the notice puts the reason in the support file. |
 | `pdf.limit` | notice | `limit` | The PDF reader stopped at a bound of the reading: `bytes`, `pages`, `characters` or `words`. It throws that bound as a `LimitReached`, so `import.failed` names it too. |
 | `pdf.style` | notice | `page`, `error` | PDFKit raised an exception while it built the style of a page (#428); the page is read as plain text, its words sized from their letters. `page` is the page's index and `error` the kind of exception: `StyleUnreadable.invalidArgument` or `.otherException`. A page PDFKit gives no attributed string for, with no exception, logs nothing. |
 | `scan.read` | info | `pages`, `blank`, `words` | Vision recognised the words of a scanned PDF's pages, a PDF with no text layer (#167). `blank` counts the pages with no ink, which go to no recognition. |
@@ -88,7 +88,7 @@ The tables list every event the code writes; the source checks fail when the cod
 | `import.recognized` | info | `pages`, `words`, `unsure` | A PDF with no text layer was read by the text recognizer: its pages, the words it read, and those it was unsure of (a confidence below 0.6). For support only: the import goes on whatever the count, as the recognizer's confidence does not follow how sharp the scan is (#677). |
 | `import.sections` | info | one count per kind of section recognised, such as `experience=2` | The text was read into sections. |
 | `import.unrecognised` | notice | `headings`, `unplaced` | A heading the vocabulary does not know, or text that no rule placed. |
-| `import.finished` | info | `kind` (`pdf`, `scan` for the pages scanned with the camera, or `text`), `pages` (a PDF or a scan only), `characters`, `sections`, `elapsed` | The draft is ready for the review. |
+| `import.finished` | info, notice when `sections` is fewer than 2 | `kind` (`pdf`, `scan` for the pages scanned with the camera, or `text`), `pages` (a PDF or a scan only), `characters`, `sections`, `elapsed` | The draft is ready for the review. An import that places one section or none read almost nothing of the CV, which the support file should show. |
 | `import.failed` | error | `kind`, `error`, `limit` (when a bound was reached, whether the core or the PDF reader found it: `bytes`, `pages`, `characters`, `words`, `lines`, `cells` or `steps`), `elapsed` | The import failed, and the person is told why. |
 | `import.cancelled` | info | `kind`, `elapsed` | The screen went away while the import ran. |
 
@@ -120,6 +120,22 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 
 | Event | Level | Fields | When |
 |---|---|---|---|
+
+### The CV store (category `store`)
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `store.quarantined` | notice | `reason` (`noEnvelope`, `noDraftEnvelope`, `idMismatch`, `notACVFile`, `draft` or `invalid`) | The store found a CV file that does not read as one and set it aside in the quarantine. One line per file. |
+| `store.quarantineFailed` | error | `reason`, as above | The store found such a file and could not set it aside, so it is left where it is and reported at every listing. The line is written once per file and run, not at every listing, so that one file cannot fill the record. |
+
+The reason is the group of the damage, never the text of the check that found it, which can name a value of the file. The events name no file and no path.
+
+### The editor (category `editor`)
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `editor.saveFailed` | error | `step` (`text`, `look` or `language`), `error` (`unavailable`, `conflict`, `deletedElsewhere`, `tooLarge`, `cvTooLarge`, `textTooLong`, `tooManyEntries`, `notEnoughContent` or `other`) | A write of the open CV (its autosave, its look or its language) failed: the editor shows it as a status, and without this line nothing says the change was not stored. A write that is cancelled is no failure. |
+| `editor.actionFailed` | error | `action` (`save`, `rename`, `duplicate` or `delete`), `error`, as above | A save, rename, copy or deletion the person asked for from the list or the editor failed. A load that fails logs nothing. |
 
 ### The trace store (category `trace`, TestFlight and Debug builds only)
 
@@ -161,6 +177,13 @@ The export sheet writes the PDF to a file of its own for the system's share shee
 
 The `export.share.*` events name no path and no file name: the file's name holds the person's name.
 
+The PDF itself is written where the app calls the exporter, so the exporter package, which stays free of the app's logger, logs nothing of its own. Both events are notices: a PDF that is wrong, cut or never made is what a mail to support is about.
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `export.finished` | notice | `pages`, `required` (the pages the CV needs, more than `pages` when the PDF is cut), `elapsed` | A PDF was made. |
+| `export.failed` | error | `error` (`unsupportedLanguage`, `notReady`, `invalidDocument`, `incomplete`, `textNotVisible`, `renderingFailed`, `designsUnavailable` or `other`), `elapsed` | No PDF was made. A cancelled export is neither. |
+
 ### The released app's leftovers (category `legacy`)
 
 After an import that left nothing out, the launch removes the released app's design files, their cache and its export settings, which hold nothing the person wrote.
@@ -179,7 +202,7 @@ At launch the app listens to the store's tip transactions and finishes each one 
 |---|---|---|---|
 | `tips.unfinished.finished` | info | `count` (the transactions finished), `unverified` (how many of them the store did not verify) | Once per launch, after the transactions the store still held from an earlier run have all been finished. A count of zero is logged too. |
 | `tips.update.finished` | info | `verified` (flag) | A transaction that arrived while the app ran was finished. |
-| `tips.purchase.ended` | info | `outcome` (`completed`, `unverified`, `cancelled`, `windowClosed`, `pending`, `notAllowed`, `unreachable` or `failed`) | A purchase from the tip jar ended. A tip the store sold is finished first, the unverified one too, which grants nothing. `windowClosed`: the window of the tap closed before the store's sheet opened, so no purchase started. |
+| `tips.purchase.ended` | info, notice unless `completed`, `cancelled` or `windowClosed` | `outcome` (`completed`, `unverified`, `cancelled`, `windowClosed`, `pending`, `notAllowed`, `unreachable` or `failed`) | A purchase from the tip jar ended. A tip the store sold is finished first, the unverified one too, which grants nothing. `windowClosed`: the window of the tap closed before the store's sheet opened, so no purchase started. |
 
 The events carry counts, flags and outcome codes only: no product, price, identifier or account.
 
