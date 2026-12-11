@@ -94,7 +94,9 @@ private struct SystemComposer: UIViewRepresentable {
         let composer = MFMailComposeViewController()
         composer.setToRecipients([mail.recipient])
         composer.setSubject(mail.subject)
-        composer.addAttachmentData(mail.attachment.data, mimeType: "text/plain", fileName: mail.attachment.fileName)
+        for attachment in mail.attachments {
+            composer.addAttachmentData(attachment.data, mimeType: attachment.mimeType, fileName: attachment.fileName)
+        }
         // The composer holds its delegate weakly: the delegate keeps itself until the mail ends
         let end = ComposerEnd(mail: mail, composer: composer)
         composer.mailComposeDelegate = end
@@ -174,7 +176,7 @@ private struct SystemComposer: NSViewRepresentable {
         guard let mail, context.coordinator.shown !== mail else { return }
         context.coordinator.shown = mail
         guard mail.presented() else { return }
-        let items: [Any] = [mail.attachment.url]
+        let items: [Any] = mail.attachments.map(\.url)
         guard let service = NSSharingService(named: .composeEmail), service.canPerform(withItems: items) else {
             Task { mail.end(.failed) }
             return

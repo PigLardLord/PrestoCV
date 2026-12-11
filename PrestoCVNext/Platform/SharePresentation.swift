@@ -73,7 +73,7 @@ private struct SystemShareSheet<Share: FileShare>: UIViewRepresentable {
             Task { share.end(.failed) }
             return
         }
-        let sheet = UIActivityViewController(activityItems: [share.url], applicationActivities: nil)
+        let sheet = UIActivityViewController(activityItems: share.urls, applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = anchor
         sheet.popoverPresentationController?.sourceRect = anchor.bounds
         // The handler holds the share, so the file stays for as long as the share sheet can read it. UIKit does not
@@ -135,7 +135,7 @@ private final class SharePicker<Share: FileShare> {
         guard share.presented() else { return }
         let delegate = ShareEnd(share: share)
         self.delegate = delegate
-        let picker = NSSharingServicePicker(items: [share.url])
+        let picker = NSSharingServicePicker(items: share.urls)
         picker.delegate = delegate
         picker.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
     }

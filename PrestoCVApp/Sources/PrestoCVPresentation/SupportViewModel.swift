@@ -202,7 +202,7 @@ public final class SupportViewModel {
         defer { isPreparing = false }
         notice = nil
         do {
-            let copy = SupportCopy(file: try await reading.copy(of: text), reading: reading)
+            let copy = SupportCopy(files: [try await reading.copy(of: text)], reading: reading)
             guard isCurrent(ticket) else {
                 _ = copy.remove()
                 return nil
