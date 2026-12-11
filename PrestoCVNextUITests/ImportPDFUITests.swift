@@ -2,10 +2,11 @@ import UIKit
 import XCTest
 
 /// The import of a PDF (#404, 5-13c): a PDF copied in Files is pasted with the system's paste button and opens in the
-/// editor, a PDF with no text that can be read says to choose a sharper copy, a PDF with a password says so in the alert's title (#640), "Choose
-/// a PDF" opens the system's picker of files, and the text in the box stays through all of it. The PDFs are the
-/// synthetic corpus's (`PrestoCVCore/Tests/ImportFixtures`): an invented person's CV with its text, and a page with no
-/// text; the PDF with a password is made by the test.
+/// editor, a scanned PDF under the notice of a scan (#682), a PDF with no text that can be read says to choose a
+/// sharper copy, a PDF with a password says so in the alert's title (#640), "Choose a PDF" opens the system's picker of
+/// files, and the text in the box stays through all of it. The PDFs are the synthetic corpus's
+/// (`PrestoCVCore/Tests/ImportFixtures`): an invented person's CV with its text, an invented person's CV scanned, and a
+/// page with no text; the PDF with a password is made by the test.
 ///
 /// A UI test cannot pick a file in the system's picker, which runs in another process: it only opens and cancels it.
 /// Reading a picked file is covered by `ImportFileTests` and the file adapter's tests. XCUITest shows neither the
@@ -23,7 +24,8 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Pasting a PDF
 
-    /// A PDF pasted opens in the editor as the CV it holds, in place of the import.
+    /// A PDF pasted opens in the editor as the CV it holds, in place of the import. Its text was the PDF's own, so no
+    /// notice says it was read from a scan.
     @MainActor
     func testPastedPDFOpensInTheEditor() throws {
         let app = openImport()
@@ -33,6 +35,27 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The PDF is read and opens in the editor")
         XCTAssertEqual(name.value as? String, "Emily Carter")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
+        XCTAssertFalse(scanNotice(in: app).exists, "A PDF with text is no scan")
+    }
+
+    /// A scanned PDF, whose pages are pictures, is read by recognising them and opens in the editor under the notice of
+    /// a scan: every field needs a check (#682).
+    @MainActor
+    func testScannedPDFOpensUnderTheScanNotice() throws {
+        let app = openImport()
+        try pastePDF("scans/it-giulia-europass", in: app)
+
+        let name = app.textFields["editor.field.fullName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 60), "The scanned PDF is read and opens in the editor")
+        XCTAssertTrue((name.value as? String ?? "").contains("Giulia"), "The CV's name: \(name.value ?? "none")")
+        let notice = scanNotice(in: app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice says to check every field of a scan")
+        XCTAssertEqual(notice.label, "Check every field before you send your CV. It was imported from a scan, so some "
+                       + "words may be misread or missing. Text that fits no field was not added; you can copy it.")
+        let actions = app.descendants(matching: .any).matching(identifier: "import.review.notice").firstMatch
+            .buttons.allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(actions, ["import.review.notice.review", "import.review.notice.dismiss"],
+                       "The values to check and the text to copy are in the review's sheet")
     }
 
     /// A PDF with no text that can be read shows why in the alert, and OK leads back to the screen with the text of the
@@ -180,6 +203,13 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: (name as NSString).lastPathComponent,
                                                            withExtension: "pdf"), "\(name).pdf is in the test bundle")
         try paste(pdf: try Data(contentsOf: url), in: app)
+    }
+
+    /// The words of the notice of a scan's review, in English: every field to check, since the CV was read from a scan.
+    private func scanNotice(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "import.review.notice").staticTexts
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Check every field before you send your CV. It was "
+                                  + "imported from a scan, so some words may be misread or missing.")).firstMatch
     }
 
     /// Puts the PDF on the system's pasteboard, as Files copies one, comes back to the import as from Files, and pastes

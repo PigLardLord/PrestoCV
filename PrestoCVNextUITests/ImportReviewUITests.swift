@@ -26,6 +26,9 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         Hobbies: chess, sailing
         """
 
+    /// The draft's name in the bar, in English.
+    private let newCV = "New CV"
+
     /// A CV whose every line fits a field, with one value to check.
     private let cvToCheck = """
         Ada Lovelace
@@ -209,7 +212,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Room
 
-    /// At the largest text size the notice takes at most a quarter of the editor and scrolls inside, the form stays in
+    /// At the largest text size the notice takes at most half the editor and scrolls inside (#682), the form stays in
     /// reach, and the sheet opens tall, with every part and action in reach and the actions as tall as a tap target.
     @MainActor
     func testReviewAtTheLargestTextSize() throws {
@@ -217,12 +220,12 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         let editor = element("shell.detail.opened", in: app)
         let notice = app.scrollViews.containing(.any, identifier: "import.review.notice").firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
-        assertQuarterBelowTheBar(notice, of: editor, in: app)
+        assertNotice(notice, of: editor, takesAtMost: 0.5, in: app)
         let review = app.buttons["import.review.notice.review"]
-        guard scroll(notice, toShow: review, named: "Review", in: app) else { return }
+        guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
         assertTall(review, named: "Review")
         app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
-        guard scroll(notice, toShow: review, named: "Review", in: app) else { return }
+        guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
 
         review.tap()
         let done = app.buttons["import.review.done"]
@@ -256,15 +259,57 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         let editor = element("shell.detail.opened", in: app)
         let notice = app.scrollViews.containing(.any, identifier: "import.review.notice").firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
-        assertQuarterBelowTheBar(notice, of: editor, in: app)
+        assertNotice(notice, of: editor, takesAtMost: 0.25, in: app)
         let review = app.buttons["import.review.notice.review"]
-        guard scroll(notice, toShow: review, named: "Review", in: app) else { return }
+        guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
         XCTAssertTrue(review.isHittable, "Review comes into view inside the notice")
         assertTall(review, named: "Review")
         app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
     }
 
+    // MARK: Title
+
+    /// The notice stands above the form, and the form still carries the screen's title: the draft opens with its name
+    /// large, and scrolling the form moves it into the bar's line (#641). A wide window keeps the title in the bar's
+    /// line.
+    @MainActor
+    func testScrollingTheDraftMovesItsNameIntoTheBar() throws {
+        let app = importCV(cvToCheckAndCopy)
+        try XCTSkipUnless(app.isCompactWidth, "A wide window keeps the title in the bar's line")
+        assertScrollingMovesTheNameIntoTheBar(in: app)
+    }
+
+    /// At the largest text size the notice scrolls inside, and the bar does not follow the form there: the draft's name
+    /// stays in the bar, shown once, as the draft opens and once the form has scrolled.
+    @MainActor
+    func testTheDraftShowsItsNameOnceAtTheLargestTextSize() throws {
+        let app = importCV(cvToCheckAndCopy, largestText: true)
+        let notice = element("import.review.notice", in: app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+        assertTheDraftShowsItsNameOnce(in: app, context: "as the draft opens")
+        app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
+        assertTheDraftShowsItsNameOnce(in: app, context: "once the form has scrolled")
+    }
+
     // MARK: VoiceOver
+
+    /// VoiceOver reaches the bar's title, then the notice, then the form's first line, as the person sees them, now that
+    /// the form's first line is the status and the name is the screen's title (#641). The order is that of one snapshot
+    /// of the whole app, whose tree XCUITest gives in the order of the accessibility elements.
+    @MainActor
+    func testVoiceOverReachesTheTitleThenTheNoticeThenTheForm() throws {
+        let app = importCV(cvToCheckAndCopy)
+        let shown = element("import.review.notice", in: app)
+        XCTAssertTrue(shown.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30), "The form says where the text is")
+        let order = try elementsInOrder(of: app, titled: newCV)
+        let title = try XCTUnwrap(order.firstIndex(of: "bar.title"), "The bar holds the title: \(order)")
+        let notice = try XCTUnwrap(
+            order.firstIndex(of: "import.review.notice"), "The editor holds the notice: \(order)")
+        let status = try XCTUnwrap(order.firstIndex(of: "editor.status"), "The editor holds the status: \(order)")
+        XCTAssertLessThan(title, notice, "The bar's title comes before the notice: \(order)")
+        XCTAssertLessThan(notice, status, "The notice comes before the form's first line: \(order)")
+    }
 
     /// The notice's actions say what they act on, each value to check is one element read as where, what and why, and
     /// both parts of the sheet have their titles.
@@ -313,6 +358,39 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         let opened = largestText ? element("shell.detail.opened", in: app) : textInput("editor.field.fullName", in: app)
         XCTAssertTrue(opened.waitForExistence(timeout: 30), "The draft opens")
         return app
+    }
+
+    /// With the notice above the form, the draft opens with its name large, as the import screen before it shows its
+    /// own, and the editor's bar is a line shorter once the form has scrolled: the large name has moved into the bar's
+    /// line.
+    @MainActor
+    private func assertScrollingMovesTheNameIntoTheBar(in app: XCUIApplication) {
+        let notice = element("import.review.notice", in: app)
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+        let bar = app.editorBar
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar")
+        let large = bar.restingHeight()
+        let frames = "bar \(bar.frame), notice \(notice.frame)"
+        XCTAssertTrue(
+            bar.showsLargeTitle(newCV), "The draft opens with its name large: \(app.describeBars(showing: newCV))")
+
+        app.scrollForm(
+            until: { bar.frame.height < large - XCUIApplication.largeTitleLine },
+            named: "The draft's name in the bar's line, from \(frames)")
+    }
+
+    /// The bar names the draft, and the form does not name it again.
+    @MainActor
+    private func assertTheDraftShowsItsNameOnce(
+        in app: XCUIApplication, context: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(
+            app.navigationBars.staticTexts[newCV].firstMatch.exists,
+            "The bar names the draft \(context): \(app.describeBars(showing: newCV))", file: file, line: line)
+        let again = app.openForm.staticTexts.matching(NSPredicate(format: "label == %@", newCV))
+        let frames = again.allElementsBoundByIndex.map(\.frame)
+        XCTAssertEqual(
+            again.count, 0, "The form does not name the draft again \(context): \(frames)", file: file, line: line)
     }
 
     /// Opens the review's sheet from the notice.
@@ -368,6 +446,24 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// The identifiers of all `app` holds, in the order the accessibility tree gives them, read at once from one
+    /// snapshot; a static text with the label `title` inside a navigation bar reads "bar.title".
+    @MainActor
+    private func elementsInOrder(of app: XCUIApplication, titled title: String) throws -> [String] {
+        var order: [String] = []
+        func walk(_ snapshot: any XCUIElementSnapshot, inBar: Bool) {
+            let isBar = inBar || snapshot.elementType == .navigationBar
+            if isBar, snapshot.elementType == .staticText, snapshot.label == title {
+                order.append("bar.title")
+            } else if !snapshot.identifier.isEmpty {
+                order.append(snapshot.identifier)
+            }
+            snapshot.children.forEach { walk($0, inBar: isBar) }
+        }
+        walk(try app.snapshot(), inBar: false)
+        return order
+    }
+
     /// The text input with this identifier, of either kind: a field of one line wraps at the largest text sizes, and
     /// XCUITest may then show it as a text view.
     private func textInput(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
@@ -385,62 +481,6 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
     private func waitUntil(_ element: XCUIElement, reads label: String) -> Bool {
         let reads = expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element)
         return XCTWaiter().wait(for: [reads], timeout: 30) == .completed
-    }
-
-    /// The notice takes at most a quarter of the editor, both measured below the navigation bar. A scroll view at the
-    /// top reaches under the bar, and so does the editor around it: both frames hold the bar's height, which the person
-    /// sees as neither. The frames are kept with the result, so that a failure says what was measured.
-    @MainActor
-    private func assertQuarterBelowTheBar(_ notice: XCUIElement, of editor: XCUIElement, in app: XCUIApplication) {
-        let (bars, top) = navigationBars(in: app)
-        let shown = notice.frame.maxY - max(notice.frame.minY, top)
-        let room = editor.frame.maxY - max(editor.frame.minY, top)
-        let window = app.windows.firstMatch.frame
-        let frames = "notice \(notice.frame), editor \(editor.frame), bars \(bars), window \(window)"
-        let record = XCTAttachment(string: frames)
-        record.name = "Frames of the notice"
-        record.lifetime = .keepAlways
-        add(record)
-        XCTAssertGreaterThan(room, 0, "The editor shows below the bar: \(frames)")
-        XCTAssertLessThanOrEqual(shown, room * 0.25 + 1, "The notice takes at most a quarter of the editor: \(frames)")
-    }
-
-    /// The navigation bars over the window, and the line below them, where what the person sees of the screen begins.
-    @MainActor
-    private func navigationBars(in app: XCUIApplication) -> (frames: [CGRect], bottom: CGFloat) {
-        let window = app.windows.firstMatch.frame
-        let frames = app.navigationBars.allElementsBoundByIndex.map(\.frame)
-            .filter { window.intersects($0) && !$0.isEmpty }
-        return (frames, frames.map(\.maxY).max() ?? window.minY)
-    }
-
-    /// Scrolls the notice with slow drags inside its visible part until the middle of `button` shows in it, and says
-    /// whether it does. A swipe flicks: in a notice a quarter of the editor high it scrolls past the button, under the
-    /// bar, where XCUITest cannot tell whether the button is hittable and records a failure instead of saying no.
-    @MainActor
-    private func scroll(
-        _ notice: XCUIElement, toShow button: XCUIElement, named name: String, in app: XCUIApplication
-    ) -> Bool {
-        XCTAssertTrue(button.waitForExistence(timeout: 30), "The notice offers \(name)")
-        let top = navigationBars(in: app).bottom
-        let origin = notice.coordinate(withNormalizedOffset: .zero)
-        for drag in 0...12 {
-            let frame = notice.frame
-            let visibleTop = max(frame.minY, top)
-            let middle = button.frame.midY
-            if middle > visibleTop, middle < frame.maxY { return true }
-            guard drag < 12 else { break }
-            // Clear of the text and the buttons, which sit in the readable width, and of the scroll bar at the edge.
-            let x = frame.width * 0.9
-            let inset = min(8, (frame.maxY - visibleTop) / 4)
-            let low = origin.withOffset(CGVector(dx: x, dy: frame.maxY - inset - frame.minY))
-            let high = origin.withOffset(CGVector(dx: x, dy: visibleTop + inset - frame.minY))
-            // Below the visible part, a drag up brings the lower text up; above it, a drag down brings it back.
-            let (from, to) = middle >= frame.maxY ? (low, high) : (high, low)
-            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        XCTFail("\(name) does not come into view in the notice: \(button.frame), notice \(notice.frame), bar \(top)")
-        return false
     }
 
     /// An action is at least as tall as the smallest tap target.

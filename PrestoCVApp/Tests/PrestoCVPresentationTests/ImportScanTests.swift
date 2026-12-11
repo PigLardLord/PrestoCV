@@ -77,7 +77,7 @@ struct ImportScanTests {
         #expect(model.source == .scan)
         #expect(!model.isScanning)
         #expect(model.text == "typed before")
-        model.clearProblem()
+        #expect(!model.clearProblem(), "The camera's problem gives the box no keyboard")
         #expect(model.status == .idle && model.source == nil)
     }
 
@@ -134,6 +134,21 @@ struct ImportScanTests {
         #expect(model.result?.review.source == .scan)
     }
 
+    @Test("a scan's draft with nothing flagged opens with the scan's notice, and no sheet to open (#682)")
+    func scanDraftGivesTheScanNotice() async {
+        let world = ImportWorld(answers: [.success(ImportValues.outcome(scanned: true))])
+        let model = world.model()
+        model.scan()
+        await waitUntil("the camera") { model.isScanning }
+
+        model.importScan(ScannedPagesStub(count: 1))
+        await waitUntil("the draft") { model.status == .ready }
+
+        let review = model.result.map { ImportReviewViewModel(review: $0.review) }
+        #expect(review?.noticeKind == .scanCheckOnly)
+        #expect(review?.offersSheet == false)
+    }
+
     @Test("a scan's import shows the reading layer, and its Cancel ends it with nothing to tell")
     func scanImportCanBeCancelled() async {
         let world = ImportWorld()
@@ -153,8 +168,8 @@ struct ImportScanTests {
     @Test("each reason a scan gives no CV is told in the scan's words")
     func scanFailuresHaveTheScanWords() async {
         let pairs: [(ImportFailure, ImportProblem)] = [
-            (.noText, .scanEmpty), (.empty, .scanEmpty), (.tooManyPages, .scanTooManyPages), (.unclear, .unclear),
-            (.unreadable, .scanUnreadable), (.tooLarge, .scanTooLarge),
+            (.noText, .scanEmpty), (.empty, .scanEmpty), (.tooManyPages, .scanTooManyPages), (.unreadable, .scanUnreadable),
+            (.tooLarge, .scanTooLarge),
         ]
         for (failure, problem) in pairs {
             let world = ImportWorld(answers: [.failure(failure)])

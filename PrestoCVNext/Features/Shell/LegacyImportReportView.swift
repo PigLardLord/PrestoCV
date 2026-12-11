@@ -171,15 +171,12 @@ struct LegacyImportReportView: View {
     /// since the CVs stay in the app. It asks first, in a question that comes from the button: on an iPhone and an iPad a
     /// popover with no Cancel, which a tap outside it closes.
     private var remove: some View {
-        Button(role: .destructive) {
+        ActionButton(emphasis: .destructive) {
             report.askToRemove()
         } label: {
             WholeWordsText("legacyImport.remove")
-                .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight)
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-        .controlSize(.large)
         .accessibilityHint(Text("legacyImport.remove.hint"))
         .accessibilityIdentifier("legacyImport.remove")
         .confirmationDialog(Text("legacyImport.remove.title"), isPresented: asksToRemove, titleVisibility: .visible) {

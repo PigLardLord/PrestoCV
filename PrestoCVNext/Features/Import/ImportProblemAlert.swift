@@ -7,7 +7,8 @@ import SwiftUI
 struct ImportProblemAlert: ViewModifier {
     /// The problem to tell; none hides the alert.
     let problem: ImportProblem?
-    /// What follows OK: the screen is ready for another try.
+    /// What follows OK: the screen is ready for another try. SwiftUI can call it twice as the alert closes, the second
+    /// time with the problem already cleared.
     let clear: () -> Void
     /// The last problem told, whose title the alert keeps while it closes, after the problem is cleared
     @State private var told: ImportProblem?
@@ -50,7 +51,6 @@ struct ImportProblemAlert: ViewModifier {
         case .scanEmpty: "import.error.scanEmpty.title"
         case .scanTooManyPages: "import.error.scanPages.title"
         case .scanTooLarge: "import.error.scanTooLarge.title"
-        case .unclear: "import.error.unclear.title"
         case .scanFailed: "import.error.scanFailed.title"
         case .scanUnreadable: "import.error.scanUnreadable.title"
         case .cameraDenied: "import.error.camera.title"
@@ -71,7 +71,6 @@ struct ImportProblemAlert: ViewModifier {
         case .scanEmpty: "import.error.scanEmpty"
         case .scanTooManyPages: "import.error.scanPages"
         case .scanTooLarge: "import.error.scanTooLarge"
-        case .unclear: "import.error.unclear"
         case .scanFailed: "import.error.scanFailed"
         case .scanUnreadable: "import.error.scanUnreadable"
         case .cameraDenied: "import.error.camera"

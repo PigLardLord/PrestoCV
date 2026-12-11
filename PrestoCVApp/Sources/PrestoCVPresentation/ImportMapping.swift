@@ -4,7 +4,8 @@ import PrestoCVWorkflowPorts
 // From the import port's values to the screen's (#396), one to one: each switch names every case (R7).
 
 extension ImportedDraft {
-    /// The CV goes into the draft as it is; the review keeps the import's order and the person's words.
+    /// The CV goes into the draft as it is; the review keeps the import's order and the person's words, and whether the
+    /// CV was read from a scan, whatever its source: a PDF chosen in Files may be one.
     init(_ outcome: ImportOutcome, from source: ImportSource) {
         let saving: SaveStatus? = switch outcome.saving {
         case .ok: nil
@@ -12,15 +13,14 @@ extension ImportedDraft {
         }
         self.init(start: .draft(CVDraft(cv: outcome.cv)),
                   review: ImportReview(entries: outcome.review.map(ReviewEntry.init), notImported: outcome.notImported,
-                                       source: source),
+                                       source: source, isScanned: outcome.isScanned),
                   saving: saving)
     }
 }
 
 extension ImportProblem {
     /// The problem the screen tells for a failure. A camera scan has words of its own where a PDF's would be wrong: what
-    /// to scan again rather than which PDF to choose, and never that the camera stopped, which only the camera tells. A
-    /// PDF that is an unclear scan is told as one with no text, whose words say to choose a sharper copy (#167).
+    /// to scan again rather than which PDF to choose, and never that the camera stopped, which only the camera tells.
     init(_ failure: ImportFailure, from source: ImportSource) {
         let scan = source == .scan
         switch failure {
@@ -30,7 +30,6 @@ extension ImportProblem {
         case .tooManyPages: self = scan ? .scanTooManyPages : .tooManyPages
         case .encrypted: self = .encrypted
         case .unreadable: self = scan ? .scanUnreadable : .unreadable
-        case .unclear: self = scan ? .unclear : .noText
         case .fileNotRead: self = .fileNotRead
         }
     }

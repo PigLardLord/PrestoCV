@@ -60,7 +60,7 @@
   "language": "it",
   "pdf": "scans/it-marco-blurred.pdf",
   "layout": "scans/it-marco-blurred.layout.json",
-  "outcome": "unclear"
+  "outcome": "read"
  },
  {
   "id": "scans/blank",
@@ -68,5 +68,69 @@
   "pdf": "scans/blank.pdf",
   "layout": "scans/blank.layout.json",
   "outcome": "noText"
+ },
+ {
+  "id": "scans/en-james-rail",
+  "language": "en",
+  "pdf": "scans/en-james-rail.pdf",
+  "layout": "scans/en-james-rail.layout.json",
+  "outcome": "cv",
+  "expected": "en-james/railpdf.expected.json"
+ },
+ {
+  "id": "scans/de-jonas-rail",
+  "language": "de",
+  "pdf": "scans/de-jonas-rail.pdf",
+  "layout": "scans/de-jonas-rail.layout.json",
+  "outcome": "cv",
+  "expected": "de-jonas/railpdf.expected.json"
+ },
+ {
+  "id": "scans/fr-thomas-rail-camera",
+  "language": "fr",
+  "pdf": "scans/fr-thomas-rail-camera.pdf",
+  "layout": "scans/fr-thomas-rail-camera.layout.json",
+  "outcome": "cv",
+  "expected": "fr-thomas/railpdf.expected.json"
+ },
+ {
+  "id": "scans/it-marco-rail-camera",
+  "language": "it",
+  "pdf": "scans/it-marco-rail-camera.pdf",
+  "layout": "scans/it-marco-rail-camera.layout.json",
+  "outcome": "cv",
+  "expected": "it-marco/railpdf.expected.json"
+ },
+ {
+  "id": "scans/en-james-rail-tail",
+  "language": "en",
+  "pdf": "scans/en-james-rail-tail.pdf",
+  "layout": "scans/en-james-rail-tail.layout.json",
+  "outcome": "cv",
+  "expected": "en-james/railpdf.expected.json"
+ },
+ {
+  "id": "scans/de-jonas-scanner",
+  "language": "de",
+  "pdf": "scans/de-jonas-scanner.pdf",
+  "layout": "scans/de-jonas-scanner.layout.json",
+  "outcome": "cv",
+  "expected": "de-jonas/wordpdf.expected.json"
+ },
+ {
+  "id": "scans/fr-camille-linkedin",
+  "language": "fr",
+  "pdf": "scans/fr-camille-linkedin.pdf",
+  "layout": "scans/fr-camille-linkedin.layout.json",
+  "outcome": "cv",
+  "expected": "fr-camille/linkedin.expected.json"
+ },
+ {
+  "id": "scans/en-james-scan",
+  "language": "en",
+  "pdf": "scans/en-james-scan.pdf",
+  "layout": "scans/en-james-scan.layout.json",
+  "outcome": "cv",
+  "expected": "en-james/wordpdf.expected.json"
  }
 ]

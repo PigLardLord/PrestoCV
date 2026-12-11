@@ -48,7 +48,6 @@ extension ImportError: LoggableError {
         case .encrypted: "encrypted"
         case .unreadable: "unreadable"
         case .noText: "noText"
-        case .unclear: "unclear"
         }
     }
 }

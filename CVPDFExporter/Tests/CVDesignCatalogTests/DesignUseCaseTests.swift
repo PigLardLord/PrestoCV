@@ -473,18 +473,18 @@ struct SyncBundledDesignsTests {
         }
     }
 
-    @Test("the real bundle installs all three designs, each rendered once, and a second sync changes nothing")
+    @Test("the real bundle installs all four designs, each rendered once, and a second sync changes nothing")
     func realBundle() async throws {
         let store = InMemoryDesignStore(), gate = FakeRenderingGate()
         let sync = SyncBundledDesigns(source: BundleDesignSource(), gate: gate, store: store)
         let first = try await sync()
-        #expect(first.installed == ["minimal", "modern", "professional"])
+        #expect(first.installed == ["compact", "minimal", "modern", "professional"])
         #expect(first.rejected.isEmpty && first.upgraded.isEmpty && first.unchanged.isEmpty && first.notRendered.isEmpty && first.failed.isEmpty)
-        #expect(try await store.installedDesigns().map(\.id) == ["minimal", "modern", "professional"])
-        #expect(await gate.verified.count == 3)
+        #expect(try await store.installedDesigns().map(\.id) == ["compact", "minimal", "modern", "professional"])
+        #expect(await gate.verified.count == 4)
         let second = try await sync()
-        #expect(second.unchanged == ["minimal", "modern", "professional"] && second.installed.isEmpty)
-        #expect(await gate.verified.count == 3)
+        #expect(second.unchanged == ["compact", "minimal", "modern", "professional"] && second.installed.isEmpty)
+        #expect(await gate.verified.count == 4)
     }
 }
 
@@ -651,7 +651,7 @@ struct InstallDesignTests {
     @Test("the identifiers of the designs that ship with the app are reserved")
     func realBundleReservesItsIdentifiers() async throws {
         let install = InstallDesign(source: BundleDesignSource(), gate: FakeRenderingGate(), store: InMemoryDesignStore())
-        for id in ["minimal", "modern", "professional"] {
+        for id in ["compact", "minimal", "modern", "professional"] {
             await #expect(throws: DesignCatalogError.bundledIdentifier(id)) { _ = try await install(DesignStoreContract.package(id: id)) }
         }
     }

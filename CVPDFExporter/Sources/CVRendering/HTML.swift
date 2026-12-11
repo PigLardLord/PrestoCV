@@ -12,6 +12,9 @@ indirect enum HTML: Sendable {
     /// A no-break space that keeps two inline parts on one line, such as a skill's name and its level (#619).
     /// It is not a text node either.
     case noBreakSpace
+    /// A middle dot between spaces, which joins two parts of one line, such as an entry's organisation and place in a
+    /// two-line head (#644). It is not a text node either.
+    case middleDot
     /// Only built by the builder from a ValidatedStylesheet, a Palette or a FontScheme.
     case trustedStyle(String)
 
@@ -20,6 +23,7 @@ indirect enum HTML: Sendable {
         case .text(let t): return Self.escape(t)
         case .separator: return " "
         case .noBreakSpace: return "&nbsp;"
+        case .middleDot: return " \u{00B7} "
         case .trustedStyle(let css):
             // Defence in depth: validated CSS cannot contain "<"; if it ever did, emit nothing.
             return css.unicodeScalars.contains("<") ? "<style></style>" : "<style>" + css + "</style>"
@@ -34,7 +38,7 @@ indirect enum HTML: Sendable {
     var textNodes: [String] {
         switch self {
         case .text(let t): return [t]
-        case .separator, .noBreakSpace, .trustedStyle: return []
+        case .separator, .noBreakSpace, .middleDot, .trustedStyle: return []
         case let .element(_, _, children): return children.flatMap(\.textNodes)
         }
     }

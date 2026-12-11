@@ -225,7 +225,8 @@ struct ImportMirrorCompletenessTests {
         var personal = cv.personal
         personal.email = nil
         cv.setPersonalDetails(personal)
-        let dropping = ImportOutcome(cv: cv, review: outcome.review, saving: outcome.saving, notImported: outcome.notImported)
+        let dropping = ImportOutcome(cv: cv, review: outcome.review, saving: outcome.saving, notImported: outcome.notImported,
+                                     isScanned: outcome.isScanned)
         #expect(lost(FullImport.result.cv.fields, in: dropping) == ["person.email"])
     }
 
@@ -243,7 +244,8 @@ struct ImportMirrorCompletenessTests {
         origins[.personal(.email)] = nil
         origins[.entry(.certificationLink, index: 0)] = nil
         try cv.setDraft(DraftBlock(origins: origins, notPlaced: cv.draft?.notPlaced ?? []))
-        let leaving = ImportOutcome(cv: cv, review: outcome.review, saving: outcome.saving, notImported: outcome.notImported)
+        let leaving = ImportOutcome(cv: cv, review: outcome.review, saving: outcome.saving, notImported: outcome.notImported,
+                                    isScanned: outcome.isScanned)
         #expect(unmarked(FullImport.result.cv.fields, in: leaving) == ["person.email", "certifications[0].link"])
     }
 
@@ -251,7 +253,8 @@ struct ImportMirrorCompletenessTests {
     func aMapperThatDropsAnUnplacedTextFails() throws {
         var cv = outcome.cv
         try cv.setDraft(DraftBlock(origins: cv.draft?.origins ?? [:], notPlaced: []))
-        let dropping = ImportOutcome(cv: cv, review: outcome.review, saving: outcome.saving, notImported: outcome.notImported)
+        let dropping = ImportOutcome(cv: cv, review: outcome.review, saving: outcome.saving, notImported: outcome.notImported,
+                                     isScanned: outcome.isScanned)
         #expect(notKept(FullImport.result.unplaced, in: dropping) == ["Volunteering at the harbour clean-up."])
     }
 }

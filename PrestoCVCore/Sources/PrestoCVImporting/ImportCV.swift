@@ -74,11 +74,9 @@ public enum ImportError: Error, Equatable, Sendable {
     /// Bytes that are no PDF, or a PDF that cannot be read.
     case unreadable
     /// No text could be read: a PDF with no text layer whose pages the recognizer read no word on, such as a blank scan.
-    /// The person can paste its text instead.
+    /// The person can paste its text instead. A scan is never refused for how sure the recognizer is of its words, which
+    /// does not follow how sharp it is (#677): what it read goes to the review, where the person checks it.
     case noText
-    /// A scan the recognizer could not read sharply: on one of its pages, most letters stand in words it is unsure of. It
-    /// is refused rather than read wrong, and the person scans it again.
-    case unclear
 }
 
 // MARK: - The use case
@@ -153,8 +151,8 @@ public struct ImportCV: Sendable {
 
     /// Imports the pages a person scanned with the camera (#167). Their count is checked against the page limit before
     /// `pdf` encodes them and before any page is recognised (R8); then the PDF they make is read as `importPDF` reads a
-    /// scanned PDF. Pages that cannot be encoded are an unreadable scan. Lets `CancellationError` through; every other
-    /// failure is an `ImportError`.
+    /// scanned PDF, and its result is a scan's whatever the PDF reader found on them (#682). Pages that cannot be
+    /// encoded are an unreadable scan. Lets `CancellationError` through; every other failure is an `ImportError`.
     /// - Parameters:
     ///   - pages: How many pages the person scanned.
     ///   - pdf: Encodes the pages as one PDF, a page for each; called once, and only for a count within the limit.
@@ -169,7 +167,10 @@ public struct ImportCV: Sendable {
             try Task.checkCancellation()
             let (reading, read) = try await readPDF(data, log: log)
             log.finished(reading, pages: read, elapsed: stopwatch.elapsed)
-            return reading.result
+            // The camera's pages are pictures, whatever the PDF reader found on them
+            var result = reading.result
+            result.isScanned = true
+            return result
         } catch {
             throw log.failed(error, elapsed: stopwatch.elapsed)
         }
@@ -180,27 +181,49 @@ public struct ImportCV: Sendable {
     private func readText(_ text: String) throws -> CVReader.Reading {
         guard text.unicodeScalars.count <= limits.maximumCharacters else { throw LimitReached(.characters) }
         guard text.contains(where: { $0.isLetter }) else { throw ImportError.empty }
-        let lines = PlainTextReader.lines(of: text).map { RawLine(text: $0) }
-        let (document, leftOut) = DocumentBuilder.build(lines: lines, format: .pastedText)
+        let lines = PlainTextReader.lines(of: text)
+        let uncut = try readLines(lines)
+        let separated = ColumnSeparator.separated(lines)
+        guard separated != lines else { return uncut }
+        // The same lines in another order: the same bounds hold, so a failure here is a failure of the import
+        let cut = try readLines(separated)
+        return Self.reads(cut, betterThan: uncut) ? cut : uncut
+    }
+
+    private func readLines(_ lines: [String]) throws -> CVReader.Reading {
+        let (document, leftOut) = DocumentBuilder.build(lines: lines.map { RawLine(text: $0) }, format: .pastedText)
         guard !document.blocks.isEmpty else { throw ImportError.empty }
         return try CVReader.read(document, leftOut: leftOut, work: AnalysisWork(budget: limits.maximumAnalysisSteps))
     }
 
-    /// The reading of a PDF, and its pages when the reader saw any.
+    /// The arbiter of a cut into columns: it must lose no job and no period the text read as it is, and find more jobs or
+    /// more placed values. The cut is the exception, so a doubt keeps the text as it is.
+    private static func reads(_ cut: CVReader.Reading, betterThan uncut: CVReader.Reading) -> Bool {
+        func periods(_ cv: ImportedCV) -> Int {
+            cv.experience.filter { $0.period != nil }.count + cv.education.filter { $0.period != nil }.count
+        }
+        let (a, b) = (cut.result.cv, uncut.result.cv)
+        guard a.experience.count >= b.experience.count, periods(a) >= periods(b) else { return false }
+        return a.experience.count > b.experience.count || a.sourceSpans.count > b.sourceSpans.count
+    }
+
+    /// The reading of a PDF, and its pages when the reader saw any. A reading of what the recognizer read is a scan's.
     private func readPDF(_ data: Data, log: ImportLog) async throws -> (reading: CVReader.Reading, pages: Int?) {
         guard !data.isEmpty else { throw ImportError.empty }
         guard data.count <= limits.maximumPDFBytes else { throw LimitReached(.bytes) }
         let layout = try await Self.read { try await pdfReader.layout(ofPDF: data, limits: limits) }
         // A scan has no text layer, or only a few stray characters: its pages are drawn, and are read by recognising them
         guard case .pages(let pages) = layout, !pages.isEmpty, Self.letters(in: pages) < Self.fewestLetters else {
-            return try reading(layout, isRecognized: false)
+            return try reading(layout)
         }
         guard pages.count <= limits.maximumPages else { throw LimitReached(.pages) }
         let recognized = try await Self.read { try await textRecognizer.layout(ofScannedPDF: data, limits: limits) }
         // A cancelled recognition may come back whole: the layout analysis of a cancelled import is work for no one
         try Task.checkCancellation()
         if case .pages(let pages) = recognized { log.recognized(pages) }
-        return try reading(recognized, isRecognized: true)
+        var scan = try reading(recognized)
+        scan.reading.result.isScanned = true
+        return scan
     }
 
     /// What a port read, or the failure the import throws: its own `ImportError`, a bound it reached and a cancellation
@@ -241,8 +264,7 @@ public struct ImportCV: Sendable {
         pages.reduce(0) { $0 + $1.words.reduce(0) { $0 + $1.text.count(where: \.isLetter) } }
     }
 
-    /// - Parameter isRecognized: the layout is what the text recognizer read on a scan's pages, which must be sharp.
-    private func reading(_ layout: ExtractedLayout, isRecognized: Bool) throws -> (reading: CVReader.Reading, pages: Int?) {
+    private func reading(_ layout: ExtractedLayout) throws -> (reading: CVReader.Reading, pages: Int?) {
         guard case .pages(let pages) = layout else {
             if case .text(let lines) = layout { return (try readText(lines.joined(separator: "\n")), nil) }
             throw ImportError.unreadable
@@ -251,10 +273,6 @@ public struct ImportCV: Sendable {
         guard pages.reduce(0, { $0 + $1.words.count }) <= limits.maximumWords else { throw LimitReached(.words) }
         let characters = pages.reduce(0) { $0 + $1.words.reduce(0) { $0 + $1.text.unicodeScalars.count } }
         guard characters <= limits.maximumCharacters else { throw LimitReached(.characters) }
-        // A page with only a few letters, a stamp or a page number, says nothing of how sharp the scan is
-        if isRecognized, pages.contains(where: { Self.letters(in: [$0]) >= Self.fewestLetters && RecognizedPage.isUnclear($0) }) {
-            throw ImportError.unclear
-        }
         guard Self.letters(in: pages) >= Self.fewestLetters else { throw ImportError.noText }
         var work = AnalysisWork(budget: limits.maximumAnalysisSteps)
         let analysis = try LayoutAnalyzer.analyze(pages, limits: limits, work: &work)

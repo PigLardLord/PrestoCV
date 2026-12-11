@@ -8,12 +8,11 @@ import PrestoCVWorkflowPorts
 @Suite("Import mapping")
 struct ImportProblemMappingTests {
 
-    @Test("each reason a text or a PDF gives no CV has a problem of its own; an unclear PDF is told as one with no text")
+    @Test("each reason a text or a PDF gives no CV has a problem of its own")
     func eachImportFailureHasItsProblem() {
-        // A PDF's words for no text say to choose a sharper copy, which is what an unclear scanned PDF needs (#167)
         let pairs: [(ImportFailure, ImportProblem)] = [
             (.empty, .empty), (.tooLarge, .tooLarge), (.tooManyPages, .tooManyPages), (.encrypted, .encrypted),
-            (.unreadable, .unreadable), (.noText, .noText), (.unclear, .noText), (.fileNotRead, .fileNotRead),
+            (.unreadable, .unreadable), (.noText, .noText), (.fileNotRead, .fileNotRead),
         ]
         #expect(pairs.map(\.0) == ImportValues.everyFailure)
         for (failure, problem) in pairs {
@@ -26,8 +25,7 @@ struct ImportProblemMappingTests {
     func aScanHasItsOwnWords() {
         let pairs: [(ImportFailure, ImportProblem)] = [
             (.empty, .scanEmpty), (.tooLarge, .scanTooLarge), (.tooManyPages, .scanTooManyPages),
-            (.encrypted, .encrypted), (.unreadable, .scanUnreadable), (.noText, .scanEmpty), (.unclear, .unclear),
-            (.fileNotRead, .fileNotRead),
+            (.encrypted, .encrypted), (.unreadable, .scanUnreadable), (.noText, .scanEmpty), (.fileNotRead, .fileNotRead),
         ]
         #expect(pairs.map(\.0) == ImportValues.everyFailure)
         for (failure, problem) in pairs {
@@ -86,6 +84,14 @@ struct ImportProblemMappingTests {
         let draft = ImportedDraft(ImportValues.outcome(notImported: notImported), from: .file)
         #expect(draft.review.notImported == notImported)
         #expect(draft.review.source == .file)
+    }
+
+    @Test("an outcome read from a scan gives a review read from a scan, from the camera or a file; any other does not")
+    func aScannedOutcomeGivesAScannedReview() {
+        #expect(ImportedDraft(ImportValues.outcome(scanned: true), from: .scan).review.isScanned)
+        #expect(ImportedDraft(ImportValues.outcome(scanned: true), from: .file).review.isScanned)
+        #expect(!ImportedDraft(ImportValues.outcome(), from: .file).review.isScanned)
+        #expect(!ImportedDraft(ImportValues.outcome(), from: .pasted).review.isScanned)
     }
 
     @Test("a CV that cannot be saved carries the reason the editor gives for it")

@@ -1,9 +1,10 @@
 import Testing
 import PrestoCVPresentation
 
-/// Where the form is short of room (a compact height, as in landscape on an iPhone, or an accessibility text size), the
-/// notice above it takes at most a quarter of the editor's height and scrolls inside; elsewhere it takes what it needs
-/// (#402, decision 9).
+/// Where the form is short of room, the notice above it takes at most a share of the editor's height and scrolls
+/// inside: a quarter where the height is compact, as in landscape on an iPhone (#402, decision 9), and half at an
+/// accessibility text size, where a quarter showed a few words of a notice and none of its buttons (#682). Elsewhere it
+/// takes what it needs.
 @Suite("Notice share of the editor's height")
 struct NoticeShareTests {
 
@@ -11,11 +12,18 @@ struct NoticeShareTests {
     private static let landscape = EditorChrome(isCompactHeight: true, isAccessibilitySize: false)
     private static let largestText = EditorChrome(isCompactHeight: false, isAccessibilitySize: true)
 
-    @Test("the notice share is a quarter of the editor's height where the form is short of room")
-    func noticeShareIsAQuarterWhereShortOfRoom() {
+    @Test("the notice share is a quarter of the editor's height where the height is compact, at a regular text size")
+    func noticeShareIsAQuarterInACompactHeight() {
         #expect(EditorChrome.noticeShareOfHeight == 0.25)
-        #expect(Self.largestText.noticeHeight(fullHeight: 400, editorHeight: 760) == 190)
         #expect(Self.landscape.noticeHeight(fullHeight: 200, editorHeight: 320) == 80)
+    }
+
+    @Test("the notice share is half the editor's height at an accessibility text size, on its side too")
+    func noticeShareIsHalfAtAnAccessibilitySize() {
+        #expect(EditorChrome.noticeShareAtAccessibilitySizes == 0.5)
+        #expect(Self.largestText.noticeHeight(fullHeight: 400, editorHeight: 760) == 380)
+        #expect(EditorChrome(isCompactHeight: true, isAccessibilitySize: true)
+            .noticeHeight(fullHeight: 400, editorHeight: 320) == 160)
     }
 
     @Test("a regular height at a regular text size gives the notice all it needs")

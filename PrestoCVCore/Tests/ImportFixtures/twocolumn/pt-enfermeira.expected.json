@@ -1,0 +1,98 @@
+{
+ "id": "twocolumn/pt-enfermeira",
+ "language": "pt",
+ "form": "twocolumn",
+ "person": {
+  "name": "ANA ESTEVES",
+  "title": null,
+  "email": "hello@example.com",
+  "phone": "555-555-5555",
+  "location": null,
+  "links": [],
+  "summary": "Enfermeira Vocacional Licenciada com mais de 15 anos... Consistentemente, recebe elogios dos pacientes e mantém uma... Capacidade demonstrada para manter registos precisos e assegurar... Tem diversos conhecimentos especializados no cuidado dos..."
+ },
+ "experience": [
+  {
+   "role": "Enfermeira Profissional Licenciada",
+   "employer": "Hospital de Convalescença",
+   "location": "Leicester, Reino Unido",
+   "details": 4,
+   "start": [
+    2010,
+    8
+   ],
+   "end": [
+    2019,
+    8
+   ]
+  },
+  {
+   "role": "Enfermeira Vocacional Licenciada",
+   "employer": "Hospital Regional St. Elizabeth",
+   "location": "Leicester, Reino Unido",
+   "details": 5,
+   "start": [
+    2007,
+    3
+   ],
+   "end": [
+    2010,
+    7
+   ]
+  },
+  {
+   "role": "Enfermeira Profissional Licenciada",
+   "employer": "Aureus Medical Group",
+   "location": "Londres, Reino Unido",
+   "details": 2,
+   "start": [
+    2005,
+    1
+   ],
+   "end": [
+    2007,
+    3
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Associates Degree in Nursing",
+   "school": "University of Leicester",
+   "location": "Leicester, Reino Unido",
+   "start": [
+    2001,
+    1
+   ],
+   "end": [
+    2005,
+    1
+   ]
+  }
+ ],
+ "skills": [
+  "Capacidade de desenvolver relações com doentes e outros...",
+  "Experiência excepcional em acalmar pacientes perturbados ou preocupados...",
+  "Capacidade notável de observar o estado do paciente...",
+  "Excelente conhecimento e experiência dos princípios e práticas...",
+  "Excelentes capacidades organizacionais e de gestão do tempo..."
+ ],
+ "languages": [],
+ "certifications": [
+  {
+   "name": "Enfermeira prática licenciada: Licença de Leicester n. 324289...",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  },
+  {
+   "name": "Suporte básico de vida (BLS) - expira em Setembro de 2030",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  }
+ ],
+ "interests": []
+}

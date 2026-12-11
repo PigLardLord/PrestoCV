@@ -172,8 +172,8 @@ enum ImportValues {
     }
 
     static func outcome(name: String = "Ada Ferro", review: [ImportReviewItem] = [], saving: SaveVerdict = .ok,
-                        notImported: String = "") -> ImportOutcome {
-        ImportOutcome(cv: cv(name), review: review, saving: saving, notImported: notImported)
+                        notImported: String = "", scanned: Bool = false) -> ImportOutcome {
+        ImportOutcome(cv: cv(name), review: review, saving: saving, notImported: notImported, isScanned: scanned)
     }
 
     /// Every field the import can name, with entry numbers that differ from field to field. Built with a switch that
@@ -194,10 +194,10 @@ enum ImportValues {
 
     /// Every reason an import gives no CV. Built with a switch that names every case.
     static let everyFailure: [ImportFailure] = {
-        let all: [ImportFailure] = [.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .unclear, .fileNotRead]
+        let all: [ImportFailure] = [.empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead]
         for failure in all {
             switch failure {
-            case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .unclear, .fileNotRead: break
+            case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: break
             }
         }
         return all
