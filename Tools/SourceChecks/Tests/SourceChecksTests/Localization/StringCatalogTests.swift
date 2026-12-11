@@ -46,13 +46,14 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             properNamesOfKey: [
                 "import.error.camera": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
                 "import.error.openSettings": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
-                // The hint of LinkedIn's archive names the Files app too, and the first step of its guide names
-                // LinkedIn's menus as LinkedIn's help names them in each language
+                // The hint of LinkedIn's archive names the Files app too, and the first two steps of its guide name
+                // LinkedIn's menus and its button as LinkedIn's help names them in each language
                 "import.linkedin.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
                 "import.linkedin.step1": [
                     "Tu", "Impostazioni", "Privacy", "Scarica", "Yo", "Ajustes", "Privacidad", "Descarga", "Vous",
                     "Préférences", "Confidentialité", "Télécharger", "Eu", "Configurações", "Privacidade", "Baixar",
                 ],
+                "import.linkedin.step2": ["Richiedi", "Seleccionar", "Demander", "Solicitar"],
                 "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
                 "settings.openSource.statement": ["Apache"],
                 "settings.tips.loading": ["App", "Store"],

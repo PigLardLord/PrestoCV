@@ -152,14 +152,15 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         XCTAssertGreaterThan(choose.frame.height, 43.99, "Choose a PDF, \(way)")
     }
 
-    /// The PDF has its row, then a note on the PDFs that can be read and the note on privacy, read in that order after
-    /// the paste button.
+    /// The PDF has its row, then a note on the files that can be read (a PDF, or LinkedIn's archive) and the note on
+    /// privacy, read in that order after the paste button.
     @MainActor
     func testPDFSectionLabelsForVoiceOver() throws {
         let app = openImport(copying: "Leeds")
 
         XCTAssertEqual(app.importPDFButton.label, "Choose a PDF")
-        XCTAssertEqual(app.staticTexts["import.pdf.footer"].label, "A PDF of your CV, with text or scanned.")
+        XCTAssertEqual(app.staticTexts["import.pdf.footer"].label,
+                       "A PDF of your CV, with text or scanned, or LinkedIn’s data archive.")
         XCTAssertEqual(app.staticTexts["import.privacy"].label,
                        "Your CV is read on this device. It is not sent anywhere.")
         XCTAssertTrue(app.importPaste.waitForExistence(timeout: 30), "A text on the clipboard offers Paste")

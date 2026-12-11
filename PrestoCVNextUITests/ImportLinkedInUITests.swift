@@ -15,9 +15,9 @@ import XCTest
 final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
     /// The four steps, in English, as LinkedIn's help names its menus.
     private let steps = [
-        "1. In a browser, go to Me › Settings & Privacy › Data Privacy › Download your data.",
-        "2. Request the larger archive.",
-        "3. LinkedIn’s first email, in about 10 minutes, is enough.",
+        "1. On a computer, go to Me › Settings & Privacy › Data Privacy › Download your data.",
+        "2. Choose the larger download, then Request archive.",
+        "3. Don’t wait for the full archive: LinkedIn’s first email, within minutes, already has your profile.",
         "4. Download the ZIP within 72 hours and choose it here.",
     ]
 
@@ -82,6 +82,10 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
         let review = app.buttons["import.review.notice.review"]
         XCTAssertTrue(review.waitForExistence(timeout: 30), "The notice offers the review")
+        let notice = element("import.review.notice", in: app).staticTexts.allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(notice.contains("Imported from your LinkedIn data. Check every field before you send it. "
+                                      + "Text that fits no field was not added; you can copy it."),
+                      "The notice names LinkedIn's data: \(notice)")
         review.tap()
         let done = app.buttons["import.review.done"]
         XCTAssertTrue(done.waitForExistence(timeout: 30), "Review opens the sheet")

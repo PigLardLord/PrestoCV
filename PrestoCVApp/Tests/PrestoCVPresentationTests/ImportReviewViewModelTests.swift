@@ -169,6 +169,27 @@ struct ImportReviewViewModelTests {
         }
     }
 
+    // MARK: LinkedIn's archive
+
+    /// A draft from LinkedIn's archive is the person's LinkedIn data, not a CV they wrote, so its notice says so (#166).
+    @Test("the notice of LinkedIn's archive names LinkedIn's data, and follows what the review holds as any notice does")
+    func linkedInNoticeNamesTheData() {
+        func linkedIn(_ entries: [ReviewEntry], notImported: String) -> ImportReviewViewModel {
+            ImportReviewViewModel(review: ImportReview(entries: entries, notImported: notImported, source: .linkedIn,
+                                                       isScanned: false))
+        }
+        #expect(linkedIn(entries, notImported: "EX-0001").noticeKind == .linkedInCheckAndCopy)
+        #expect(linkedIn(entries, notImported: "").noticeKind == .linkedInCheckOnly)
+        #expect(linkedIn([], notImported: "EX-0001").noticeKind == .linkedInCopyOnly)
+        let nothing = linkedIn([], notImported: "")
+        #expect(!nothing.isShown && nothing.noticeKind == nil, "an archive with nothing to check or copy shows no notice")
+        for source: ImportSource in [.pasted, .file] {
+            let other = ImportReviewViewModel(review: ImportReview(entries: entries, notImported: "x", source: source,
+                                                                   isScanned: false))
+            #expect(other.noticeKind == .checkAndCopy, "\(source)")
+        }
+    }
+
     @Test("a scan's review ends as any review does: on Dismiss, or once the editor stored a change")
     func scanReviewEnds() {
         let dismissed = review([], notImported: "", scanned: true)
