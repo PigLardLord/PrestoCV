@@ -19,7 +19,10 @@ struct ImportTraceTests {
     private static let step = Duration.milliseconds(7)
 
     private func importer(tracer: any DiagnosticTracer, logger: any DiagnosticLogger = RecordingLogger(), limits: ImportLimits? = nil) -> ImportCV {
-        ImportCV(pdfReader: ScriptedPDFReader(), limits: limits ?? self.limits, logger: logger, clock: TickingClock(step: Self.step), tracer: tracer)
+        ImportCV(
+            pdfReader: ScriptedPDFReader(), textRecognizer: ScriptedRecognizer(), limits: limits ?? self.limits, logger: logger,
+            clock: TickingClock(step: Self.step), tracer: tracer
+        )
     }
 
     /// A fictional CV with a marker word, Zorblaxine, that no rule reads as anything but text.
@@ -213,8 +216,10 @@ struct ImportTraceTests {
     @Test("Without a trace, an import records nothing and reads the same")
     func noTracer() throws {
         let traced = try importer(tracer: RecordingTracer()).importText(Self.pastedCV)
-        let silent = try ImportCV(pdfReader: ScriptedPDFReader(), limits: limits, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer())
-            .importText(Self.pastedCV)
+        let silent = try ImportCV(
+            pdfReader: ScriptedPDFReader(), textRecognizer: ScriptedRecognizer(), limits: limits, logger: SilentLogger(),
+            clock: ContinuousClock(), tracer: NoTracer()
+        ).importText(Self.pastedCV)
         #expect(traced == silent)
     }
 }

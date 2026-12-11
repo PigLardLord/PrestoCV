@@ -42,6 +42,21 @@ struct ImportFileTests {
         #expect(model.source == .file && model.result?.review.source == .file)
     }
 
+    @Test("a PDF whose pages were recognised opens with the scan's notice; a text PDF, with nothing flagged, with none")
+    func aScannedPDFGivesTheScanNotice() async {
+        let scanned = ImportWorld(answers: [.success(ImportValues.outcome(scanned: true))])
+        let typed = ImportWorld()
+        let scannedModel = scanned.model()
+        let typedModel = typed.model()
+
+        scannedModel.paste([], pdfs: [ImportValues.pdf])
+        typedModel.paste([], pdfs: [ImportValues.pdf])
+        await waitUntil("the drafts") { scannedModel.status == .ready && typedModel.status == .ready }
+
+        #expect(scannedModel.result.map { ImportReviewViewModel(review: $0.review) }?.noticeKind == .scanCheckOnly)
+        #expect(typedModel.result.map { ImportReviewViewModel(review: $0.review) }?.noticeKind == nil)
+    }
+
     @Test("a PDF pasted with strings wins over them: the first PDF is imported, and the text stays as it was typed")
     func aPastedPDFWinsOverTheStringsPastedWithIt() async {
         let world = ImportWorld()
@@ -70,7 +85,7 @@ struct ImportFileTests {
         #expect(model.text == "typed before")
         #expect(world.importer.calls == 0)
         #expect(world.files.recorded.isEmpty)
-        model.clearProblem()
+        #expect(model.clearProblem(), "The box takes the keyboard back after a file's problem")
         #expect(model.status == .idle && model.source == nil)
     }
 
@@ -95,7 +110,7 @@ struct ImportFileTests {
         let model = world.model()
 
         model.importFile(at: file)
-        await waitUntil("the problem") { model.status == .failed(ImportProblem(failure)) }
+        await waitUntil("the problem") { model.status == .failed(ImportProblem(failure, from: .file)) }
         await model.files.settled()
 
         #expect(world.importer.calls == 0)

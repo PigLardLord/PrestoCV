@@ -12,7 +12,7 @@ struct ShareOutcomeLine: View {
                 WholeWordsText(outcome.words)
             } icon: {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(.secondary)
             }
             .footerTextStyle()
             .frame(maxWidth: .infinity, alignment: .leading)

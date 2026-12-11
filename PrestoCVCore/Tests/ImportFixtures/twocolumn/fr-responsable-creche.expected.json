@@ -1,0 +1,125 @@
+{
+ "id": "twocolumn/fr-responsable-creche",
+ "language": "fr",
+ "form": "twocolumn",
+ "person": {
+  "name": "Amélie Dubois",
+  "title": "Pédiatre certifiée | Bien-être de l'enfant | Animation créative",
+  "email": "help@example.com",
+  "phone": "+33 6 39 98 01 02",
+  "location": "Reims",
+  "links": [],
+  "summary": "Professionnelle avec plus de 10 ans d'expérience en... Passionnée par le développement des enfants et la..."
+ },
+ "experience": [
+  {
+   "role": "Responsable de crèche",
+   "employer": "Les Petites Canailles",
+   "location": "Reims",
+   "details": 6,
+   "start": [
+    2018,
+    6
+   ],
+   "end": [
+    2023,
+    9
+   ]
+  },
+  {
+   "role": "Puéricultrice",
+   "employer": "La Maison des Bibous",
+   "location": "Paris",
+   "details": 5,
+   "start": [
+    2013,
+    3
+   ],
+   "end": [
+    2018,
+    5
+   ]
+  },
+  {
+   "role": "Assistant puéricultrice",
+   "employer": "Crèche Les Abeilles",
+   "location": "Lyon",
+   "details": 4,
+   "start": [
+    2010,
+    1
+   ],
+   "end": [
+    2013,
+    2
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Master en Pédiatrie",
+   "school": "Université Paris Descartes",
+   "location": "Paris",
+   "start": [
+    2007,
+    1
+   ],
+   "end": [
+    2009,
+    1
+   ]
+  },
+  {
+   "degree": "Licence en Sciences de l'Éducation",
+   "school": "Université de Reims Champagne-Ardenne",
+   "location": "Reims",
+   "start": [
+    2004,
+    1
+   ],
+   "end": [
+    2007,
+    1
+   ]
+  }
+ ],
+ "skills": [
+  "Soins pédiatriques",
+  "Conception d'activités éducatives",
+  "Gestion d'équipe",
+  "Communication parent-enfant",
+  "Sécurité et hygiène",
+  "Premiers secours"
+ ],
+ "languages": [
+  {
+   "name": "Français",
+   "level": "native"
+  },
+  {
+   "name": "Anglais",
+   "level": "c1"
+  }
+ ],
+ "certifications": [
+  {
+   "name": "Formation en Psychologie de l'Enfant",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  },
+  {
+   "name": "Formation en Premiers Secours Pédiatriques",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  }
+ ],
+ "interests": [
+  "Voyages culturels",
+  "Développement de l'enfant",
+  "Fitness et bien-être"
+ ]
+}

@@ -3,7 +3,8 @@ import Testing
 @testable import PrestoCV
 
 /// The alert of an import that gave no draft names its problem in its title, one title for each problem the import
-/// gives (#640): "Nothing to Import" said the same for a PDF with a password as for a text too long.
+/// gives (#640): "Nothing to Import" said the same for a PDF with a password as for a text too long. A scan's problems
+/// have words of their own (#167).
 @MainActor
 @Suite("Titles of the import's problems")
 struct ImportProblemWordsTests {
@@ -11,7 +12,7 @@ struct ImportProblemWordsTests {
     @Test("Each problem has a title of its own, and its message under it")
     func eachProblemHasItsOwnTitle() {
         let titles = keys(ImportProblemAlert.title(of:))
-        #expect(titles.count == 7, "Every problem has a title")
+        #expect(titles.count == 14, "Every problem has a title")
         #expect(Set(titles.values).count == titles.count, "No two problems share a title: \(titles.values.sorted())")
         let messages = keys(ImportProblemAlert.message(of:))
         #expect(Set(titles.values).isDisjoint(with: messages.values), "A title is never its message")
@@ -22,6 +23,60 @@ struct ImportProblemWordsTests {
     ])
     func aPasswordIsInTheTitle(language: String, title: String) {
         #expect(Self.text(of: ImportProblemAlert.title(of: .encrypted), in: language) == title)
+    }
+
+    @Test("A camera the person did not allow says so in the title, and where to allow it in the message", arguments: [
+        ("en", "Camera Not Allowed", "Allow PrestoCV to use the camera in Settings."),
+        ("it", "Fotocamera non consentita", "Consenti a PrestoCV di usare la fotocamera in Impostazioni."),
+    ])
+    func aCameraNotAllowedIsInTheTitle(language: String, title: String, message: String) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: .cameraDenied), in: language) == title)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .cameraDenied), in: language) == message)
+    }
+
+    @Test("A camera the device turns off says it is not available, and names no Settings", arguments: [
+        ("en", "Camera Not Available", "The camera is turned off on this device."),
+        ("it", "Fotocamera non disponibile", "La fotocamera è disattivata su questo dispositivo."),
+    ])
+    func aCameraTurnedOffIsNotAvailable(language: String, title: String, message: String) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: .cameraRestricted), in: language) == title)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .cameraRestricted), in: language) == message)
+    }
+
+    @Test("A scan too large and a scan not read have the scan's words, and no camera's", arguments: [
+        ("en", "Scan Too Large", "Scan fewer pages, only those of your CV.", "Scan Not Read",
+         "The scan could not be read. Scan again."),
+        ("it", "Scansione troppo grande", "Scansiona meno pagine, solo quelle del CV.", "Scansione non letta",
+         "Non è stato possibile leggere la scansione. Scansiona di nuovo."),
+        ("de", "Scan zu groß", "Scannen Sie weniger Seiten, nur die Ihres Lebenslaufs.", "Scan nicht gelesen",
+         "Der Scan konnte nicht gelesen werden. Scannen Sie noch einmal."),
+        ("es", "Escaneo demasiado grande", "Escanea menos páginas, solo las de tu CV.", "Escaneo no leído",
+         "No se pudo leer el escaneo. Vuelve a escanear."),
+        ("fr", "Numérisation trop volumineuse", "Numérisez moins de pages, seulement celles de votre CV.",
+         "Numérisation non lue", "La numérisation n’a pas pu être lue. Numérisez de nouveau."),
+        ("pt", "Digitalização grande demais", "Digitalize menos páginas, apenas as do seu CV.",
+         "Digitalização não lida", "Não foi possível ler a digitalização. Digitalize novamente."),
+    ])
+    func aScanTooLargeOrNotReadHasItsWords(
+        language: String, largeTitle: String, largeMessage: String, unreadTitle: String, unreadMessage: String
+    ) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: .scanTooLarge), in: language) == largeTitle)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .scanTooLarge), in: language) == largeMessage)
+        #expect(Self.text(of: ImportProblemAlert.title(of: .scanUnreadable), in: language) == unreadTitle)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .scanUnreadable), in: language) == unreadMessage)
+    }
+
+    @Test("A scan's problems have the scan's words, apart from a PDF's (#167)")
+    func aScanHasItsOwnWords() {
+        // The test target sees the problems only through the alert, which names their type
+        let pdf = [ImportProblemAlert.message(of: .noText), ImportProblemAlert.message(of: .tooManyPages),
+                   ImportProblemAlert.message(of: .unreadable), ImportProblemAlert.message(of: .tooLarge)]
+        let scan = [ImportProblemAlert.message(of: .scanEmpty), ImportProblemAlert.message(of: .scanTooManyPages),
+                    ImportProblemAlert.message(of: .scanFailed), ImportProblemAlert.message(of: .scanTooLarge),
+                    ImportProblemAlert.message(of: .scanUnreadable)]
+
+        #expect(Set(scan.map(\.key)).count == scan.count)
+        #expect(Set(pdf.map(\.key)).isDisjoint(with: Set(scan.map(\.key))))
     }
 
     /// The key of each problem's words, for every problem the import gives.

@@ -1,0 +1,142 @@
+{
+ "id": "twocolumn/it-elettricista",
+ "language": "it",
+ "form": "twocolumn",
+ "person": {
+  "name": "Luca Moretti",
+  "title": "Elettricista",
+  "email": "l.moretti@example.com",
+  "phone": "+39 333 000 0102",
+  "location": "Via Don Minzoni 18, 40127 Bologna (BO)",
+  "links": [],
+  "summary": "Elettricista qualificato con oltre 12 anni di esperienza..."
+ },
+ "experience": [
+  {
+   "role": "Elettricista industriale senior",
+   "employer": "CEFLA Società Cooperativa",
+   "location": "Imola (BO)",
+   "details": 3,
+   "start": [
+    2020,
+    2
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Tecnico elettricista specializzato in fotovoltaico",
+   "employer": "Enerray S.p.A. (Gruppo Seci)",
+   "location": "Bologna",
+   "details": 3,
+   "start": [
+    2016,
+    3
+   ],
+   "end": [
+    2020,
+    1
+   ]
+  },
+  {
+   "role": "Elettricista impiantista civile",
+   "employer": "CEMI Impianti Elettrici",
+   "location": "Bologna",
+   "details": 3,
+   "start": [
+    2011,
+    9
+   ],
+   "end": [
+    2016,
+    2
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Diploma di Perito Elettrotecnico",
+   "school": "Istituto Tecnico Industriale “Aldini Valeriani”",
+   "location": "Bologna",
+   "start": [
+    2006,
+    null
+   ],
+   "end": [
+    2011,
+    null
+   ]
+  },
+  {
+   "degree": "Corso PES/PAV/PEI",
+   "school": "Ente di Formazione IFOA",
+   "location": "Bologna",
+   "start": [
+    2022,
+    null
+   ],
+   "end": null
+  }
+ ],
+ "skills": [
+  "Installazione e manutenzione impianti elettrici civili e industriali",
+  "Cablaggio quadri, sistemi di automazione e impianti domotici",
+  "Lettura schemi elettrici e disegni tecnici",
+  "Ricerca guasti con strumenti professionali (tester, multimetro, pinza amperometrica)",
+  "Conoscenza normative CEI 64-8, 11-27 e sicurezza elettrica",
+  "Installazione impianti fotovoltaici e sistemi d’accumulo",
+  "Precisione e attenzione al dettaglio",
+  "Ottima gestione del tempo e delle priorità",
+  "Capacità di lavorare in autonomia o in squadra",
+  "Problem solving tecnico e adattabilità ai cantieri",
+  "Comunicazione efficace con colleghi, clienti e fornitori",
+  "Orientamento alla sicurezza e al rispetto delle norme",
+  "Autocad Electrical (base)",
+  "Eplan P8 (lettura schemi)",
+  "Microsoft Office (Excel per preventivi e cronoprogrammi)",
+  "QElectroTech per schemi elettrici",
+  "Portali per monitoraggio impianti fotovoltaici (SolarEdge, SMA Sunny Portal)",
+  "Affidabilità e serietà professionale",
+  "Proattività nella risoluzione dei problemi",
+  "Rapidità di intervento in situazioni d’emergenza",
+  "Flessibilità oraria e disponibilità agli straordinari",
+  "Spirito di iniziativa e voglia di migliorare"
+ ],
+ "languages": [
+  {
+   "name": "Italiano",
+   "level": "native"
+  },
+  {
+   "name": "Inglese",
+   "level": "b1"
+  }
+ ],
+ "certifications": [
+  {
+   "name": "Certificato PES/PAV rilasciato da IFOA Bologna",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  },
+  {
+   "name": "Corso sicurezza sul lavoro DLgs 81/08 – rischio alto",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  },
+  {
+   "name": "Abilitazione FER (Fonti Energetiche Rinnovabili) – Regione Emilia-Romagna",
+   "issuer": null,
+   "year": null,
+   "link": null,
+   "description": null
+  }
+ ],
+ "interests": [
+  "Elettronica fai-da-te e sistemi di automazione domestica",
+  "Escursionismo e attività all’aperto",
+  "Volontario presso Protezione Civile Emilia-Romagna (supporto tecnico)"
+ ]
+}

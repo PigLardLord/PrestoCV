@@ -18,6 +18,8 @@ public enum NativeCheckFailure: Error, Equatable {
     case wordsRunTogether(missing: [String], text: String)
     /// A bundled design printed a rated skill without its level after its name, or a level after an unrated skill (#619).
     case skillLevels(design: String, faults: [String], text: String)
+    /// A bundled design's PDF read an entry's head out of its form's order, or a two-line head off its two lines (#644).
+    case entryHeads(design: String, faults: [String], text: String)
     case scriptRan
     case requestEscaped(connections: Int)
     case controlMadeNoRequest
@@ -127,6 +129,18 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
         try Self.complete(text, rendered.textNodes)
         let faults = SkillLevelDocument.faults(in: text)
         guard faults.isEmpty else { throw NativeCheckFailure.skillLevels(design: name, faults: faults, text: text) }
+    }
+
+    /// The PDF of the bundled design `name`, read back by PDFKit as a reader or a screening system copies it, gives each
+    /// entry's head in the order of the design's form, a two-line head's title with its dates and its organisation with
+    /// its place, and the whole document (#644).
+    public func entryHeadsRead(design name: String) async throws {
+        let design = try await Self.bundledDesign(name)
+        let rendered = try EntryHeadDocument.rendered(with: design)
+        let text = try await printedText(of: rendered.html)
+        try Self.complete(text, rendered.textNodes)
+        let faults = EntryHeadDocument.faults(in: text, form: design.stylesheet.entryHead, lines: true)
+        guard faults.isEmpty else { throw NativeCheckFailure.entryHeads(design: name, faults: faults, text: text) }
     }
 
     // MARK: R8 on the renderer

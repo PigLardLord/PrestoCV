@@ -123,6 +123,66 @@ struct FirstRunViewModelTests {
         #expect(firstRun.entries == [.importCV, .examples(examples), .blank])
     }
 
+    @Test("where the camera scans, the scan comes right after the import, then the examples, then blank")
+    func scanFollowsTheImport() async throws {
+        let world = Browsing()
+        samples(world, ["Nurse", "Electrician"])
+        let firstRun = world.firstRun(offersScan: true)
+        await firstRun.load()
+
+        let examples = try #require(examples(firstRun))
+        #expect(firstRun.entries == [.importCV, .scan, .examples(examples), .blank])
+    }
+
+    @Test("the scan stays right after the import when the examples are missing or cannot be read")
+    func scanFollowsTheImportWithoutExamples() async {
+        let empty = Browsing()
+        let failed = Browsing()
+        failed.browsing.samplesError.withLock { $0 = .unavailable }
+        let withoutExamples = empty.firstRun(offersScan: true)
+        let withIssue = failed.firstRun(offersScan: true)
+
+        await withoutExamples.load()
+        await withIssue.load()
+
+        #expect(withoutExamples.entries == [.importCV, .scan, .blank])
+        #expect(withIssue.entries == [.importCV, .scan, .examplesIssue(.unavailable), .blank])
+    }
+
+    @Test("where no camera scans, there is no scan among the ways to start")
+    func noScanWithoutACamera() async {
+        let world = Browsing()
+        let firstRun = world.firstRun(offersScan: false)
+        await firstRun.load()
+
+        #expect(!firstRun.entries.contains(.scan))
+        #expect(firstRun.entries == [.importCV, .blank])
+    }
+
+    @Test("without the import there is no scan either: the scan goes through the import")
+    func noScanWithoutTheImport() async {
+        let world = Browsing()
+        let firstRun = world.firstRun(offersImport: false, offersScan: true)
+        await firstRun.load()
+
+        #expect(firstRun.entries == [.blank])
+    }
+
+    @Test("scan is a code the screen turns into the import with its camera: nothing is scanned or stored here")
+    func scanIsAChoiceCodeNotAnAction() async throws {
+        let world = Browsing()
+        let firstRun = world.firstRun(offersScan: true)
+        await firstRun.load()
+
+        let destination = firstRun.start(.scan)
+
+        guard case .scan = destination else {
+            Issue.record("expected the scan, got \(String(describing: destination))")
+            return
+        }
+        #expect(try await world.editing.store.list().cvs.isEmpty)
+    }
+
     @Test("without the import offered, the examples come first and blank last")
     func noImportWhenNotOffered() async throws {
         let world = Browsing()
@@ -185,9 +245,10 @@ struct FirstRunViewModelTests {
     func entriesHaveDistinctIds() async {
         let world = Browsing()
         samples(world, ["Nurse"])
-        let firstRun = world.firstRun()
+        let firstRun = world.firstRun(offersScan: true)
         await firstRun.load()
 
+        #expect(firstRun.entries.count == 4)
         #expect(Set(firstRun.entries.map(\.id)).count == firstRun.entries.count)
         #expect(StartEntry.examplesIssue(.failed).id != StartEntry.examples([]).id)
     }
