@@ -133,16 +133,23 @@ enum LookStructure {
         pattern: #"\bcase\s+([^:]+):\s*(?:return\s+)?(?:Symbol)?\.(\w+)"#
     )
     private static let caseName = try! NSRegularExpression(pattern: #"\.(\w+)"#)
+    private static let toneLabel = try! NSRegularExpression(pattern: #"\b(?:case\b|default\s*:)"#)
+
+    /// The skeleton of `Tone.swift` from the brace of the first `var symbol: Symbol {` to its matching brace, with the
+    /// offset of that brace in the skeleton. Nil when the file has no such property.
+    private static func toneBody(in file: LookSources.File) -> (body: String, offset: Int)? {
+        let text = file.skeleton
+        guard let start = text.matches(toneSymbol).first else { return nil }
+        let open = NSMaxRange(start.range) - 1
+        return (body: text.slice(open, text.blockEnd(from: open) + 1), offset: open)
+    }
 
     /// The case names of the `switch` of `var symbol: Symbol` in `Tone.swift`, each with the symbol it shows, in the
     /// order of the file. A line of the `switch` may name several cases (`case .problem, .caution: Symbol.alert`), and
     /// each name of the list counts; the symbol is read as `Symbol.alert` or `.alert`, with or without `return`. Empty
     /// when the file has no such `switch`, or when none of its case lines reads so.
     static func toneSymbols(in file: LookSources.File) -> [(tone: String, symbol: String)] {
-        let text = file.skeleton
-        guard let start = text.matches(toneSymbol).first else { return [] }
-        let open = NSMaxRange(start.range) - 1
-        let body = text.slice(open, text.blockEnd(from: open) + 1)
+        guard let body = toneBody(in: file)?.body else { return [] }
         var read: [(tone: String, symbol: String)] = []
         for found in matchesOf(toneCase, in: body) {
             let symbol = substring(body, found.range(at: 2))
@@ -152,6 +159,18 @@ enum LookStructure {
             }
         }
         return read
+    }
+
+    /// The lines, from 1, of the labels of the `switch` of `var symbol: Symbol` in `Tone.swift` that `toneSymbols(in:)`
+    /// does not read, in the order of the file. A label is each word `case` and each `default` with its colon in that
+    /// body, wherever it stands; it is read when a case line of the form `case .problem: Symbol.alert` starts at it,
+    /// so a `default` is never read. Swift makes the `switch` cover every case of `Tone`: when every label is read,
+    /// every tone is.
+    static func unreadToneLabels(in file: LookSources.File) -> [Int] {
+        guard let (body, offset) = toneBody(in: file) else { return [] }
+        let read = Set(matchesOf(toneCase, in: body).map(\.range.location))
+        return matchesOf(toneLabel, in: body).filter { !read.contains($0.range.location) }
+            .map { file.skeleton.line(at: offset + $0.range.location) }
     }
 
     /// The cases of the `switch` of `var symbol: Symbol` in `Tone.swift` whose symbol an earlier case shows, as

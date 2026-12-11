@@ -101,14 +101,24 @@ struct LookValuesTests {
     }
 
     /// The failures of the family `tone` for a `Tone.swift`: a file whose `switch` of `var symbol: Symbol` the check
-    /// cannot read, where it would find no two tones alike whatever they show; otherwise those of `toneComparison`,
-    /// with each role compared by its system name in `systemNames`.
+    /// cannot read, where it would find no two tones alike whatever they show; otherwise each label of that `switch`
+    /// that the check does not read, whose tones it cannot compare, and nothing else; otherwise those of
+    /// `toneComparison`, with each role compared by its system name in `systemNames`.
     static func toneProblems(in file: LookSources.File, systemNames: [String: String],
                              permanent: [LookExceptionsFile.Entry], pending: [LookPendingFile.Entry]) -> [String] {
         guard !LookStructure.toneSymbols(in: file).isEmpty else {
             return ["`\(file.path)` has no `switch` of `var symbol: Symbol` with a case line the check reads "
                     + "(`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same symbol. Keep "
                     + "the symbol of each tone in that switch, or change the check with the file."]
+        }
+        let unread = LookStructure.unreadToneLabels(in: file)
+        guard unread.isEmpty else {
+            return unread.map { line in
+                "`\(file.path):\(line)`: the check reads no symbol on this line of the `switch` of "
+                    + "`var symbol: Symbol` (it reads `case .problem: Symbol.alert`), so it cannot tell whether its "
+                    + "tones show the symbol of another. Write the symbol as a role of `Symbol` on a case line, or "
+                    + "change the check with the file."
+            }
         }
         let shared = LookStructure.sharedSymbols(inTones: file, systemNames: systemNames)
         return toneComparison(shared: shared, permanent: permanent, pending: pending)
@@ -443,6 +453,58 @@ struct LookValuesTests {
         #expect(Self.toneProblems(in: readable, systemNames: [:], permanent: [], pending: one) == [])
     }
 
+    /// The message for a label of the symbol switch of `Tone.swift`, on line `line`, that the check does not read
+    private static func unreadLabel(_ line: Int, in path: String = "PrestoCVNext/DesignSystem/Tone.swift") -> String {
+        "`\(path):\(line)`: the check reads no symbol on this line of the `switch` of `var symbol: Symbol` (it reads "
+            + "`case .problem: Symbol.alert`), so it cannot tell whether its tones show the symbol of another. Write "
+            + "the symbol as a role of `Symbol` on a case line, or change the check with the file."
+    }
+
+    @Test("A label of the symbol switch that the check does not read fails on its line, and nothing else is said",
+          arguments: UnreadToneLabels.samples)
+    func unreadToneLabels(sample: UnreadToneLabels) throws {
+        let file = LookSources.File(path: "PrestoCVNext/DesignSystem/Tone.swift", source: sample.tone.source)
+        let one = try Self.pendingFile([("PrestoCVNext/DesignSystem/Tone.swift", "tone", 1, 702)]).pending
+        let messages = sample.unread.map { Self.unreadLabel($0) }
+
+        #expect(Self.toneProblems(in: file, systemNames: [:], permanent: [], pending: []) == messages)
+        #expect(Self.toneProblems(in: file, systemNames: [:], permanent: [], pending: one) == messages)
+    }
+
+    @Test("A switch whose every label the check reads passes the guard: the verdict is the comparison's")
+    func readToneLabelsPassTheGuard() throws {
+        let path = "PrestoCVNext/DesignSystem/Tone.swift"
+        let one = try Self.pendingFile([(path, "tone", 1, 702)]).pending
+        let two = try Self.pendingFile([(path, "tone", 2, 702)]).pending
+        let nextLine = PlantedTone(lines: ["case .problem:", "    Symbol.alert", "case .caution: Symbol.advice",
+                                           "case .done: Symbol.done"], hits: 0)
+        let returned = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: return .alert",
+                                           "case .done: Symbol.done"], hits: 1)
+        let together = PlantedTone(lines: ["case .problem, .caution, .done: Symbol.alert"], hits: 2)
+        func problems(_ tone: PlantedTone, _ pending: [LookPendingFile.Entry]) -> [String] {
+            Self.toneProblems(in: LookSources.File(path: path, source: tone.source), systemNames: [:], permanent: [],
+                              pending: pending)
+        }
+        let real = try Self.toneProblems(in: LookSources.repository(), permanent: [], pending: one)
+
+        #expect(real == [])
+        #expect(problems(nextLine, []) == [])
+        #expect(problems(returned, one) == [])
+        #expect(problems(returned, []).count == 1)
+        #expect(problems(together, two) == [])
+        #expect(problems(together, one).count == 2)
+    }
+
+    @Test("The check of the repository fails on a label of the planted Tone.swift that it does not read")
+    func toneCheckReadsEveryLabel() throws {
+        let tone = "PrestoCVNext/DesignSystem/Tone.swift"
+        let one = try Self.pendingFile([(tone, "tone", 1, 702)]).pending
+        let planted = try LookSources.repository().planting([tone: UnreadToneLabels.samples[0].tone.source])
+        let problems = try Self.toneProblems(in: planted, permanent: [], pending: one)
+
+        #expect(problems == [Self.unreadLabel(5)])
+    }
+
     /// A `Symbols.swift` that gives the roles `done` and `selectedBadge` one system name, and `selected` its own
     private static let plantedSymbols = """
         enum Symbol: CaseIterable, Sendable {
@@ -520,6 +582,34 @@ struct PlantedTone: Sendable, CustomStringConvertible {
         PlantedTone(
             lines: ["case .problem: Symbol.alert", "case .caution: .advice", "case .done: return Symbol.done"], hits: 0
         ),
+    ]
+}
+
+/// A `switch` of `Tone.symbol` with labels the check does not read, and the lines of those labels in the planted file.
+struct UnreadToneLabels: Sendable, CustomStringConvertible {
+    let tone: PlantedTone
+    let unread: [Int]
+
+    init(_ lines: [String], unread: [Int]) {
+        tone = PlantedTone(lines: lines, hits: 0)
+        self.unread = unread
+    }
+
+    var description: String { tone.description }
+
+    /// The first case line of a `PlantedTone` is line 4 of its file.
+    static let samples: [UnreadToneLabels] = [
+        UnreadToneLabels(["case .done: Symbol.done", "default: Symbol.alert"], unread: [5]),
+        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: Self.mark", "case .done: Symbol.done"],
+                         unread: [5]),
+        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: warning", "case .done: Symbol.done"],
+                         unread: [5]),
+        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: Symbol(rawValue: \"alert\")!",
+                          "case .done: Symbol.done"], unread: [5]),
+        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: flag ? .alert : .done",
+                          "case .done: Symbol.done"], unread: [5]),
+        UnreadToneLabels(["case .problem: Self.first", "case .caution: Symbol.alert", "case .done: second"],
+                         unread: [4, 6]),
     ]
 }
 
