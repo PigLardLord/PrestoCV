@@ -200,6 +200,8 @@ struct ButtonPressTests {
         #expect(problems([screen: view]) == undeclared, "a view of that name in a screen")
         #expect(problems([folder: view]) == undeclared, "a view of that name in the folder")
         #expect(problems([screen: style("ButtonStyle")]) == undeclared, "a button style of that name in a screen")
+        #expect(problems([folder: style("MyButtonStyle")]) == undeclared, "a protocol whose name ends in ButtonStyle")
+        #expect(problems([folder: style("ButtonStyleLike")]) == undeclared, "a protocol whose name starts with it")
         #expect(problems([folder: style("ButtonStyle")]) == [], "a button style of the folder")
         #expect(problems([folder: style("PrimitiveButtonStyle")]) == [], "a primitive button style of the folder")
     }
