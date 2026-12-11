@@ -12046,6 +12046,47 @@
         }
       }
     },
+    "import.support.write.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet eine E-Mail an den Support mit dem oben Beschriebenen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens an email to support with what is described above."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre un correo a soporte con lo descrito arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre un e-mail à l’assistance avec ce qui est décrit ci-dessus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre un’email all’assistenza con quanto descritto sopra."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre um e-mail para o suporte com o que está descrito acima."
+          }
+        }
+      }
+    },
     "import.text.hint" : {
       "extractionState" : "manual",
       "localizations" : {

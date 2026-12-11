@@ -24,7 +24,7 @@ struct ImportProblemAlert: ViewModifier {
                     Button("import.error.openSettings") { openURL(settings) }
                     Button("import.error.ok", role: .cancel) {}
                 } else if problem.offersSupport {
-                    Button("import.error.ok") {}
+                    Button("import.error.ok", role: .cancel) {}
                     Button("import.error.contactSupport") { contactSupport() }
                 } else {
                     Button("import.error.ok") {}

@@ -129,30 +129,57 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         app.buttons["share.standIn.cancel"].tap()
     }
 
-    /// At the largest text size the switch and Write to Support stay in reach.
+    /// After a mail that failed, the sheet stays with the switch as it was, and writing again attaches the CV.
+    @MainActor
+    func testARetryAfterAFailedMailStillAttachesTheCV() throws {
+        let app = openImport(mail: "standIn")
+        try pastePDF("scan/scan", in: app)
+        openSheet(in: app)
+        turnOn(app.switches["import.support.attach"])
+        app.buttons["import.support.write"].tap()
+        let fail = app.buttons["mail.standIn.fail"]
+        XCTAssertTrue(fail.waitForExistence(timeout: 30))
+        fail.tap()
+        XCTAssertTrue(app.staticTexts["The email could not be prepared."].waitForExistence(timeout: 30))
+        XCTAssertEqual(app.switches["import.support.attach"].value as? String, "1", "The switch stays as it was")
+
+        app.buttons["import.support.write"].tap()
+
+        XCTAssertTrue(app.staticTexts["mail.standIn.fileName"].waitForExistence(timeout: 30))
+        XCTAssertEqual(app.staticTexts["mail.standIn.fileName.2"].label, "cv.pdf")
+        app.buttons["mail.standIn.cancel"].tap()
+    }
+
+    /// At the largest text size the switch, its footnote, Cancel and Write to Support all exist and can be reached.
     @MainActor
     func testTheSheetIsReachableAtTheLargestTextSize() throws {
         let app = openImport(largestText: true, mail: "standIn")
         try pastePDF("scan/scan", in: app)
         openSheet(in: app)
+        XCTAssertTrue(app.buttons["import.support.cancel"].exists, "Cancel is there")
+        XCTAssertTrue(app.switches["import.support.attach"].exists, "The switch is there")
+        keepScreenshot("support-sheet-largest-text", of: app)
 
+        let footer = app.staticTexts["import.support.attach.footer"]
         let write = app.buttons["import.support.write"]
         var tries = 0
-        while !write.isHittable && tries < 8 {
+        while !(footer.exists && write.isHittable) && tries < 8 {
             app.swipeUp()
             tries += 1
         }
+        XCTAssertTrue(footer.exists, "The footnote under the switch is there")
         XCTAssertTrue(write.isHittable, "Write to Support is in reach")
-        keepScreenshot("support-sheet-largest-text", of: app)
+        keepScreenshot("support-sheet-largest-text-end", of: app)
     }
 
     // MARK: Helpers
 
-    /// Taps the switch where it is drawn, at the row's trailing edge: a tap in the row's middle lands on its words.
+    /// Taps the switch. The row's identifier names a switch that holds the real one: tapping the outer element, in its middle
+    /// or on its words, changes nothing on iOS 26 and 27, iPhone and iPad; the inner switch toggles.
     @MainActor
     private func turnOn(_ toggle: XCUIElement) {
         XCTAssertTrue(toggle.waitForExistence(timeout: 30))
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        toggle.switches.firstMatch.tap()
     }
 
     /// Contact Support in the alert, and the sheet that follows.

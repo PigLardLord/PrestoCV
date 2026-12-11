@@ -25,6 +25,7 @@ struct ImportSupportSheet: View {
                         .accessibilityIdentifier("import.support.attach")
                     } footer: {
                         Text("import.support.attach.footer")
+                            .accessibilityIdentifier("import.support.attach.footer")
                     }
                 }
                 Section {
@@ -67,6 +68,7 @@ struct ImportSupportSheet: View {
                     .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight)
                     .contentShape(Rectangle())
             }
+            .accessibilityHint(Text("import.support.write.hint"))
             .accessibilityIdentifier("import.support.write")
             .mailPresentation(support.mail)
         }
