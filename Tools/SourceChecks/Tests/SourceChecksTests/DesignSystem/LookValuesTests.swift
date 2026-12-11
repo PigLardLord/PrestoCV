@@ -441,6 +441,8 @@ struct LookValuesTests {
         let renamed = LookSources.File(path: path, source: glyph)
         let defaultOnly = PlantedTone(lines: ["default: Symbol.alert"], hits: 0).source
         let noCaseLine = LookSources.File(path: path, source: defaultOnly)
+        let nameless = PlantedTone(lines: ["case let tone: .alert"], hits: 0).source
+        let noCaseName = LookSources.File(path: path, source: nameless)
         let one = try Self.pendingFile([(path, "tone", 1, 702)]).pending
         let unread = "`PrestoCVNext/DesignSystem/Tone.swift` has no `switch` of `var symbol: Symbol` with a case line "
             + "the check reads (`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same "
@@ -449,6 +451,7 @@ struct LookValuesTests {
         #expect(Self.toneProblems(in: renamed, systemNames: [:], permanent: [], pending: []) == [unread])
         #expect(Self.toneProblems(in: renamed, systemNames: [:], permanent: [], pending: one) == [unread])
         #expect(Self.toneProblems(in: noCaseLine, systemNames: [:], permanent: [], pending: []) == [unread])
+        #expect(Self.toneProblems(in: noCaseName, systemNames: [:], permanent: [], pending: one) == [unread])
         let readable = LookSources.File(path: path, source: real)
         #expect(Self.toneProblems(in: readable, systemNames: [:], permanent: [], pending: one) == [])
     }
@@ -481,6 +484,11 @@ struct LookValuesTests {
         let returned = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: return .alert",
                                            "case .done: Symbol.done"], hits: 1)
         let together = PlantedTone(lines: ["case .problem, .caution, .done: Symbol.alert"], hits: 2)
+        // A role that ends or starts with `case` holds no label: the label is the word `case` alone
+        let endsInCase = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: Symbol.briefcase",
+                                             "case .done: Symbol.done"], hits: 0)
+        let startsWithCase = PlantedTone(lines: ["case .problem: Symbol.alert", "case .caution: Symbol.caseStudy",
+                                                 "case .done: Symbol.done"], hits: 0)
         func problems(_ tone: PlantedTone, _ pending: [LookPendingFile.Entry]) -> [String] {
             Self.toneProblems(in: LookSources.File(path: path, source: tone.source), systemNames: [:], permanent: [],
                               pending: pending)
@@ -493,6 +501,8 @@ struct LookValuesTests {
         #expect(problems(returned, []).count == 1)
         #expect(problems(together, two) == [])
         #expect(problems(together, one).count == 2)
+        #expect(problems(endsInCase, []) == [])
+        #expect(problems(startsWithCase, []) == [])
     }
 
     @Test("The check of the repository fails on a label of the planted Tone.swift that it does not read")
@@ -608,6 +618,8 @@ struct UnreadToneLabels: Sendable, CustomStringConvertible {
                           "case .done: Symbol.done"], unread: [5]),
         UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: flag ? .alert : .done",
                           "case .done: Symbol.done"], unread: [5]),
+        UnreadToneLabels(["case .problem: Symbol.alert", "case .caution: Symbol.advice", "default : Symbol.done"],
+                         unread: [6]),
         UnreadToneLabels(["case .problem: Self.first", "case .caution: Symbol.alert", "case .done: second"],
                          unread: [4, 6]),
     ]
