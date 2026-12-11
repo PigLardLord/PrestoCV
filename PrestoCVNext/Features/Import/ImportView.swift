@@ -60,9 +60,7 @@ struct ImportView: View {
                         onFailure: { importer.scanFailed() })
         .modifier(ImportProblemAlert(problem: problem) {
             // Back to the text only for a text's or a PDF's problem: a keyboard could hide "Scan a CV"
-            let toText = problem?.returnsToText == true
-            importer.clearProblem()
-            focused = toText
+            if importer.clearProblem() { focused = true }
         })
     }
 

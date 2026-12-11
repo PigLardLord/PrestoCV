@@ -77,7 +77,7 @@ struct ImportScanTests {
         #expect(model.source == .scan)
         #expect(!model.isScanning)
         #expect(model.text == "typed before")
-        model.clearProblem()
+        #expect(!model.clearProblem(), "The camera's problem gives the box no keyboard")
         #expect(model.status == .idle && model.source == nil)
     }
 
