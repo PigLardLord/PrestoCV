@@ -114,6 +114,15 @@ struct LookValuesTests {
         return toneComparison(shared: shared, permanent: permanent, pending: pending)
     }
 
+    /// The failures of the family `tone` in `sources`: their `Tone.swift`, with each role compared by the system name
+    /// their `Symbols.swift` gives it.
+    static func toneProblems(in sources: LookSources, permanent: [LookExceptionsFile.Entry],
+                             pending: [LookPendingFile.Entry]) throws -> [String] {
+        let tone = try #require(sources.file(LookRules.tone), "\(LookRules.tone) is not in the repository")
+        let names = LookStructure.systemNames(inSymbols: sources.file(LookRules.symbols))
+        return toneProblems(in: tone, systemNames: names, permanent: permanent, pending: pending)
+    }
+
     /// The rules of `exceptionsAreWellFormed` on the two files: a permanent entry has a reason, a decision record that
     /// exists and a kind of the closed list (a behaviour or a stand-in in a structural family); a pending entry has a
     /// positive issue; `families` is the list of the test; every file is one git tracks.
@@ -223,14 +232,10 @@ struct LookValuesTests {
 
     @Test("No two tones show the same symbol, but for the cases the pending list counts")
     func aToneNeverDiffersByColourAlone() throws {
-        let sources = try LookSources.repository()
-        let tone = try #require(sources.file(LookRules.tone), "\(LookRules.tone) is not in the repository")
         let (exceptions, pending) = try Self.exceptionFiles()
 
-        let names = LookStructure.systemNames(inSymbols: sources.file(LookRules.symbols))
-
-        Self.record(Self.toneProblems(in: tone, systemNames: names, permanent: exceptions.permanent,
-                                      pending: pending.pending))
+        Self.record(try Self.toneProblems(in: LookSources.repository(), permanent: exceptions.permanent,
+                                          pending: pending.pending))
     }
 
     @Test("No type outside the folder is a style, a shape or a layout")
@@ -473,6 +478,23 @@ struct LookValuesTests {
         #expect(Self.toneComparison(shared: found, permanent: [], pending: []) == [message])
         let other = LookSources.File(path: LookRules.tone, source: apart.source)
         #expect(LookStructure.sharedSymbols(inTones: other, systemNames: names) == [])
+    }
+
+    @Test("The check of the repository reads the system names from the Symbols.swift beside the Tone.swift")
+    func toneCheckReadsSymbolsFile() throws {
+        let same = PlantedTone(lines: ["case .problem: Symbol.done", "case .done: Symbol.selectedBadge"], hits: 1)
+        let apart = PlantedTone(lines: ["case .problem: Symbol.done", "case .done: Symbol.selected"], hits: 0)
+        let symbols = "PrestoCVNext/DesignSystem/Symbols.swift"
+        let tone = "PrestoCVNext/DesignSystem/Tone.swift"
+        let repository = try LookSources.repository()
+        let message = "`Tone.problem` and `Tone.done` show the same symbol, `checkmark.circle.fill` (the roles `done` "
+            + "and `selectedBadge`). A tone must not differ from another by colour alone: give it its own symbol, or "
+            + "list it in docs/design/look-pending.json with the issue that will."
+
+        let shared = repository.planting([symbols: Self.plantedSymbols, tone: same.source])
+        #expect(try Self.toneProblems(in: shared, permanent: [], pending: []) == [message])
+        let distinct = repository.planting([symbols: Self.plantedSymbols, tone: apart.source])
+        #expect(try Self.toneProblems(in: distinct, permanent: [], pending: []) == [])
     }
 }
 
