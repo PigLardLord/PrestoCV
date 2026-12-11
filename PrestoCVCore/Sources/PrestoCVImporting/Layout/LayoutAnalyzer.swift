@@ -31,8 +31,11 @@ enum LayoutAnalyzer {
             pageGroups.append(groups)
         }
         let headings = try HeadingRails(lines: pageGroups, of: pages, bodySize: bodySize, work: &work)
+        // The rails read the lines of a text layer, the recognized headings the lines a recognizer read: never both
+        let recognized = try RecognizedHeadings(lines: pageGroups, of: pages, work: &work)
         for (index, groups) in pageGroups.enumerated() {
-            let found = lines(of: groups, headingEnds: headings.headingEnds[index], number: index + 1)
+            let ends = zip(headings.headingEnds[index], recognized.headingEnds[index]).map { $0 ?? $1 }
+            let found = lines(of: groups, headingEnds: ends, number: index + 1)
             cellCount += found.reduce(0) { $0 + $1.cells.count }
             guard cellCount <= limits.maximumCells else { throw LimitReached(.cells) }
             pageLines.append(found)
@@ -85,9 +88,10 @@ enum LayoutAnalyzer {
             var rawLine = RawLine(
                 text: line.cells.map(\.text).joined(separator: "\t"), page: line.page, frame: line.frame,
                 column: split == nil ? nil : entry.column,
-                isEmphasized: line.isBold || line.fontSize >= bodySize * 1.15, followsGap: followsGap,
+                isEmphasized: !line.isRecognized && (line.isBold || line.fontSize >= bodySize * 1.15), followsGap: followsGap,
                 textStart: line.textStart, fontSize: line.fontSize
             )
+            rawLine.isRecognized = line.isRecognized
             rawLine.lastCellX = line.cells.last?.frame.x
             rawLine.lastCellBold = line.cells.last?.isBold ?? false
             rawLine.firstCellBold = line.cells.first?.isBold ?? false
@@ -146,6 +150,8 @@ enum LayoutAnalyzer {
         var text: String { cells.map(\.text).joined(separator: "\t") }
         var fontSize: Double { cells.map(\.fontSize).max() ?? 0 }
         var isBold: Bool { cells.allSatisfy(\.isBold) }
+        /// A text recognizer read the line on a scan: it has no weight, and its size is unsure (#678).
+        var isRecognized: Bool { cells.contains { $0.words.contains(where: \.isRecognized) } }
 
         /// Where the text starts past a list marker: a wrapped line of the item starts there too.
         var textStart: Double? {
@@ -153,7 +159,7 @@ enum LayoutAnalyzer {
         }
     }
 
-    private static let bulletMarks: Set<String> = ["•", "-", "–", "▪", "◦", "●", "■", "►", "➢", "*", "·", "o", "\u{F0B7}"]
+    static let bulletMarks: Set<String> = ["•", "-", "–", "▪", "◦", "●", "■", "►", "➢", "*", "·", "o", "\u{F0B7}"]
 
     /// The words of a page grouped into lines by their height on the page, each line's words from left to right. A word
     /// without a box on the page, one not finite or of a negative size, cannot be placed and is no text.
@@ -185,7 +191,7 @@ enum LayoutAnalyzer {
     ///
     /// A section's heading in a column of its own, right-aligned to the left of its section's first line, stands closer to
     /// that line than two cells of a table do. So a line's first cell also ends where `headingEnds` says a heading drawn
-    /// in such a column ends: `HeadingRails` reads them (#287).
+    /// in such a column ends: `HeadingRails` reads them on a text layer (#287), `RecognizedHeadings` on a scan (#678).
     ///
     /// - Parameter groups: The words of each line, from left to right, at least one word in each.
     private static func lines(of groups: [[ExtractedWord]], headingEnds: [Int?], number: Int) -> [PageLine] {
@@ -205,7 +211,7 @@ enum LayoutAnalyzer {
     /// Whether two words side by side stand in two cells: their gap is wider than one and a half of their font size. A
     /// text recognizer reads the cells of a row as lines of their own, and the height of its line, a scan's only size,
     /// is unsure by a third (#167): between two of its lines, a gap wider than the smaller size, no space, is a cell's.
-    private static func isCellGap(between previous: ExtractedWord, and word: ExtractedWord) -> Bool {
+    static func isCellGap(between previous: ExtractedWord, and word: ExtractedWord) -> Bool {
         let gap = word.frame.x - previous.frame.maxX
         if let line = previous.recognizedLine, let next = word.recognizedLine, line != next {
             return gap > max(8, min(previous.fontSize, word.fontSize))
@@ -354,7 +360,7 @@ enum LayoutAnalyzer {
         return low
     }
 
-    private static func median(_ values: [Double]) -> Double? {
+    static func median(_ values: [Double]) -> Double? {
         guard !values.isEmpty else { return nil }
         let sorted = values.sorted()
         return sorted[sorted.count / 2]
