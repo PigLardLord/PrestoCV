@@ -101,6 +101,18 @@ struct LedgerTests {
                                           + "ActionButtonTests names.") == true, "\(problems)")
     }
 
+    @Test("A new piece with a height of its own that only ActionButtonTests names passes, through the repository")
+    func aPieceNamedInTheSecondTestIsMeasured() throws {
+        let row = "struct PlantedRow: View {\n"
+            + "    var body: some View { Text(\"a\").frame(minHeight: TapTarget.minimumHeight) }\n}"
+        let second = "PrestoCVNextTests/DesignSystem/ActionButtonTests.swift"
+        let tests = try Repository.text(second) + "\nprivate let planted = PlantedRow()\n"
+        let problems = try Ledger.repositoryUnmeasured(planting: ["PrestoCVNext/DesignSystem/PlantedRow.swift": row,
+                                                                  second: tests])
+
+        #expect(problems == [])
+    }
+
     @Test("An exception that no piece needs fails")
     func aStaleExceptionFails() throws {
         let document = try Repository.text(Ledger.document)
@@ -169,10 +181,13 @@ extension Ledger {
         return problems
     }
 
-    /// `unmeasured(sources:tests:document:)` on the repository, with `planted` laid over its files.
+    /// `unmeasured(sources:tests:document:)` on the repository, with `planted` laid over its files: a file of the app,
+    /// or one of `measuringTests`.
     static func repositoryUnmeasured(planting planted: [String: String] = [:]) throws -> [String] {
-        try unmeasured(sources: LookSources.repository().planting(planted), tests: measuringTests.map(Repository.text),
-                       document: Repository.text(document))
+        let app = planted.filter { !measuringTests.contains($0.key) }
+        return try unmeasured(sources: LookSources.repository().planting(app),
+                              tests: measuringTests.map { try planted[$0] ?? Repository.text($0) },
+                              document: Repository.text(document))
     }
 }
 
