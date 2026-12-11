@@ -13,8 +13,8 @@ struct ButtonPressTests {
     static let controlNames = ["Button", "NavigationLink", "Menu", "Link"]
 
     /// The styles of the design system, none of which fades a pressed control. None today: the buttons of the app take
-    /// their look from the components of `PrestoCVNext/DesignSystem`. A style listed here is declared by a file of the
-    /// app (`everyListedStyleIsDeclared`).
+    /// their look from the components of `PrestoCVNext/DesignSystem`. A style listed here is declared as a button style
+    /// by a file of that folder (`everyListedStyleIsDeclared`).
     static let designSystemStyles: [String] = []
 
     /// The style the small sources below use in place of a style of the design system
@@ -169,39 +169,54 @@ struct ButtonPressTests {
         }
     }
 
-    @Test("Every style the list names is declared by a file of the app")
+    @Test("Every style the list names is declared as a button style by a file of the folder")
     func everyListedStyleIsDeclared() throws {
         for problem in Self.undeclared(Self.designSystemStyles, in: try LookSources.repository()) {
             Issue.record(Comment(rawValue: problem))
         }
     }
 
-    @Test("A listed style that no file declares fails, and one that a file declares passes")
+    @Test("A listed style counts only when a file of the folder declares it as a button style")
     func aListedStyleThatNoFileDeclaresFails() throws {
         let repository = try LookSources.repository()
-        let declared = repository.planting([
-            "PrestoCVNext/DesignSystem/PlantedButtonStyle.swift":
-                "struct PlantedButtonStyle: ButtonStyle {\n"
+        let folder = "PrestoCVNext/DesignSystem/PlantedButtonStyle.swift"
+        let screen = "PrestoCVNext/Features/Planted.swift"
+        let view = "struct PlantedButtonStyle: View {\n    var body: some View { Text(\"a\") }\n}"
+        func style(_ conformance: String) -> String {
+            "struct PlantedButtonStyle: \(conformance) {\n"
                 + "    func makeBody(configuration: Configuration) -> some View {\n"
-                + "        configuration.label\n    }\n}",
-        ])
+                + "        configuration.label\n    }\n}"
+        }
+        func problems(_ planted: [String: String]) -> [String] {
+            Self.undeclared([Self.plantedStyle], in: repository.planting(planted))
+        }
+        let undeclared = [
+            "`ButtonPressTests.designSystemStyles` names `PlantedButtonStyle`, which no file of "
+                + "PrestoCVNext/DesignSystem declares as a button style: remove it from the list, or declare the "
+                + "style there.",
+        ]
 
-        #expect(Self.undeclared([Self.plantedStyle], in: repository) == [
-            "`ButtonPressTests.designSystemStyles` names `PlantedButtonStyle`, which no file of PrestoCVNext declares: "
-                + "remove it from the list, or declare the style in PrestoCVNext/DesignSystem.",
-        ])
-        #expect(Self.undeclared([Self.plantedStyle], in: declared) == [])
+        #expect(problems([:]) == undeclared, "no file declares it")
+        #expect(problems([screen: view]) == undeclared, "a view of that name in a screen")
+        #expect(problems([folder: view]) == undeclared, "a view of that name in the folder")
+        #expect(problems([screen: style("ButtonStyle")]) == undeclared, "a button style of that name in a screen")
+        #expect(problems([folder: style("ButtonStyle")]) == [], "a button style of the folder")
+        #expect(problems([folder: style("PrimitiveButtonStyle")]) == [], "a primitive button style of the folder")
     }
 
-    /// A problem for each name of `styles` that no file of PrestoCVNext declares as a type.
+    /// The conformances that make a type a button style
+    private static let buttonStyle = try! NSRegularExpression(pattern: #"\b(?:ButtonStyle|PrimitiveButtonStyle)\b"#)
+
+    /// A problem for each name of `styles` that no file of PrestoCVNext/DesignSystem declares as a button style: a
+    /// `struct`, `class` or `enum` of that name whose conformances, read up to its brace, name `ButtonStyle` or
+    /// `PrimitiveButtonStyle` (`LookStructure.types(in:conformingTo:)`).
     static func undeclared(_ styles: [String], in sources: LookSources) -> [String] {
-        let declaration = try! NSRegularExpression(pattern: #"\b(?:struct|class|enum)\s+(\w+)"#)
-        let declared = Set(sources.files.flatMap { file in
-            file.skeleton.matches(declaration).map { file.skeleton.group($0, 1) }
+        let declared = Set(sources.folderFiles.flatMap { file in
+            LookStructure.types(in: file.skeleton, conformingTo: buttonStyle)
         })
         return styles.filter { !declared.contains($0) }.map { style in
-            "`ButtonPressTests.designSystemStyles` names `\(style)`, which no file of PrestoCVNext declares: remove it "
-                + "from the list, or declare the style in PrestoCVNext/DesignSystem."
+            "`ButtonPressTests.designSystemStyles` names `\(style)`, which no file of PrestoCVNext/DesignSystem "
+                + "declares as a button style: remove it from the list, or declare the style there."
         }
     }
 

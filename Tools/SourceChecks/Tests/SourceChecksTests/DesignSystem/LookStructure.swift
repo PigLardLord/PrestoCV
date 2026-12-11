@@ -36,9 +36,15 @@ enum LookStructure {
     /// brace, name `View` or `ViewModifier`. The one reader of the view types of a file, for every rule that needs
     /// them.
     static func viewTypes(in text: NumberedText) -> [String] {
+        types(in: text, conformingTo: viewConformance)
+    }
+
+    /// The types a skeleton declares whose conformances, read up to the opening brace, match `conformance`: the reader
+    /// of `viewTypes(in:)`, for another protocol (a button style, for `ButtonPressTests`).
+    static func types(in text: NumberedText, conformingTo conformance: NSRegularExpression) -> [String] {
         text.matches(viewType).compactMap { found -> String? in
             let conformances = substring(text.text, found.range(at: 4))
-            guard first(viewConformance, in: conformances) != nil else { return nil }
+            guard first(conformance, in: conformances) != nil else { return nil }
             return substring(text.text, found.range(at: 2))
         }
     }
