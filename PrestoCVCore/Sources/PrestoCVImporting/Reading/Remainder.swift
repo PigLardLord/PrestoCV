@@ -10,7 +10,9 @@ enum Remainder {
         var spans = result.cv.sourceSpans
         spans += result.unplaced.map(\.span)
         spans += result.leftOut.compactMap(\.span)
-        spans += sections.compactMap(\.headingSpan)
+        // A heading accounts for its line. On a scan, one that opens a section holding nothing may be the last words of
+        // the line above, which no look tells from a heading there: its line is text (#678)
+        spans += sections.filter { !$0.blocks.isEmpty || $0.heading?.isRecognized != true }.compactMap(\.headingSpan)
         // The section of a passage is the first one that holds it in one of its blocks
         let blocks = sections.enumerated().flatMap { place, section in section.blocks.map { (span: $0.span, section: place) } }
         let holders = SpanIndex(blocks.map(\.span))

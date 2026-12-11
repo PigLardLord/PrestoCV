@@ -139,8 +139,8 @@ struct ImportReviewViewModelTests {
 
     // MARK: A scan
 
-    /// A scan's words may be misread or missing whatever the rules flagged (#677), so its review is always shown: the
-    /// blurred scan of the corpus gave a name alone, with nothing to check and nothing to copy (#682).
+    /// A scan's words may be misread or missing whatever the rules flagged (#677), so its review is always shown, also
+    /// when a scan gives nothing to check and nothing to copy (#682).
     @Test("a scan's review with nothing to check or copy is shown, says to check every field, and offers no sheet")
     func scanWithNothingListedIsShownWithoutASheet() {
         let model = review([], notImported: "", scanned: true)

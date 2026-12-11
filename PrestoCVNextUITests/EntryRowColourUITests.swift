@@ -29,6 +29,10 @@ final class EntryRowColourUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func checkRows(in app: XCUIApplication) throws {
         for section in ["experiences", "education"] {
+            guard app.opensOnAPage(section) else {
+                throw XCTSkip("The rows of \(section) that open a page show only at a compact width: a regular width "
+                              + "edits the section in place")
+            }
             let row = app.buttons.matching(identifier: "editor.entry.\(section)").firstMatch
             app.scrollForm(until: row, named: "The first row of \(section)")
             guard let picture = Picture(of: row, in: app) else { return }
@@ -53,13 +57,17 @@ final class EntryRowColourUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Level
 
+    /// The level of a language shows in grey and opens its menu: on the language's page at a compact width, in the
+    /// form at a regular width, which edits the language in place with the same menu.
     @MainActor
     func testLevelOfALanguageIsGreyAndOpensItsMenu() throws {
         let app = try launch()
-        let row = app.buttons.matching(identifier: "editor.entry.languages").firstMatch
-        app.scrollForm(until: row, named: "The first row of languages")
-        row.tap()
-        XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "The row opens its page")
+        if app.opensOnAPage("languages") {
+            let row = app.buttons.matching(identifier: "editor.entry.languages").firstMatch
+            app.scrollForm(until: row, named: "The first row of languages")
+            row.tap()
+            XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "The row opens its page")
+        }
         let menu = app.buttons.matching(identifier: "editor.field.languageProficiency").firstMatch
         app.scrollForm(until: menu, named: "The level of the language")
         guard let picture = Picture(of: menu, in: app) else { return }

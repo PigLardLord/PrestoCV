@@ -18,12 +18,19 @@ struct AppPaths: Equatable, Sendable {
     var designs: URL { root.appendingPathComponent("Designs", isDirectory: true) }
     /// The mark that the person asked not to see the report of the released app's import again (`LegacyReportMarker`)
     var legacyReportOff: URL { root.appendingPathComponent("LegacyReportOff", isDirectory: false) }
+    /// The record of the support file (ADR 0043), in a folder of its own that its store makes on the first event
+    var record: URL {
+        root.appendingPathComponent("Support", isDirectory: true).appendingPathComponent("record.json", isDirectory: false)
+    }
     /// The runs of the trace, made by its store on the first run the gate lets through
     var trace: URL { root.appendingPathComponent("Diagnostics", isDirectory: true) }
     /// The copies of a run made to share
     var traceShare: URL { temporary.appendingPathComponent("DiagnosticsShare", isDirectory: true) }
     /// The PDFs written for an export's share, each in a folder of its own; the next launch removes what is left
     var exportShare: URL { temporary.appendingPathComponent("ExportShare", isDirectory: true) }
+    /// The copies of the support file that a mail attaches or the share sheet sends (#621), each in a folder of its own; the
+    /// next launch removes what is left
+    var supportShare: URL { temporary.appendingPathComponent("SupportShare", isDirectory: true) }
 
     /// Makes the root and the store; making them again changes nothing. It waits for the file system, so it runs off the
     /// main actor (R19) while the app shows that it is loading.

@@ -43,6 +43,13 @@ struct CertificationIssuerLineTests {
         #expect(found.unplaced.isEmpty)
     }
 
+    @Test("The lead of an issuer line is left out as a label, so that the reader itself holds every word of the line")
+    func leadIsLeftOut() throws {
+        let found = read(["First Aid Certificate", "Issued by Red Cross, 2021"])
+        #expect(found.leftOut.map(\.text) == ["Issued by"])
+        #expect(found.leftOut.first?.reason == .categoryLabel)
+    }
+
     @Test("An issuer line is read at every separator the reader splits at", arguments: separators)
     func separatorsOfTheLine(separator: String) throws {
         let found = read(["First Aid Certificate", "Issued by Red Cross\(separator)2021"])

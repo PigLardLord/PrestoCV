@@ -34,6 +34,41 @@ struct ScanContractTests {
         print(ContractTableTests.report(rows))
     }
 
+    /// The scans of the section headings (#678): the rail CVs, the short last page, the CVs whose headings the
+    /// recognizer's line heights would join to the line above, and a guard, the English CV in one column, which is read
+    /// whole either way. The strict check of `ScanCorpus` covers these rows only: on the two-column English scan, a link
+    /// wrapped onto a second line is read right but stands whole in no recognized line (#686).
+    static let headingScans: Set = [
+        "scans/en-james-rail", "scans/de-jonas-rail", "scans/fr-thomas-rail-camera", "scans/it-marco-rail-camera",
+        "scans/en-james-rail-tail", "scans/de-jonas-scanner", "scans/fr-camille-linkedin", "scans/en-james-scan",
+    ]
+
+    /// A heading split from the line beside it must invent nothing: every value of these scans stands whole in the words
+    /// the recognizer read, as a read scan's does (`ScanCorpus`).
+    @Test("The scans of the section headings invent nothing: every value stands whole in the words the recognizer read")
+    func headingScansInventNothing() async throws {
+        let scans = try Corpus.scans().filter { Self.headingScans.contains($0.id) }
+        #expect(Set(scans.map(\.id)) == Self.headingScans)
+        for scan in scans {
+            let result = try await Corpus.importResult(of: scan)
+            let problems = ScanCorpus.problems(ofReading: result, recognized: try Corpus.pages(at: scan.layout))
+            #expect(problems.isEmpty, "\(scan.id): \(problems)")
+        }
+    }
+
+    /// Nothing the person wrote goes without a trace on a scan (#678): every word the recognizer read is in a value, in the
+    /// text not imported or left out, or in the heading of a section that holds a line too.
+    @Test("No word of a read scan goes without a trace")
+    func scansLoseNothing() async throws {
+        let scans = try Corpus.scans().filter { $0.outcome == "cv" || $0.outcome == "read" }
+        // The fifteen scans that give a CV, the eight of the section headings among them, and the blurred one
+        #expect(scans.count == 16 && Self.headingScans.isSubset(of: scans.map(\.id)), "\(scans.map(\.id))")
+        for scan in scans {
+            let result = try await Corpus.importResult(of: scan)
+            #expect(Coverage.lostOnAScan(result).isEmpty, "\(scan.id): \(Coverage.describe(Coverage.lostOnAScan(result)))")
+        }
+    }
+
     /// The entries are told by their dates, which the recognizer reads as the text layer states them; a misread letter in an
     /// employer's name is the floor's business, not the columns'.
     @Test("The English scan in two columns keeps each column whole: its entries come in their order, its skills together")

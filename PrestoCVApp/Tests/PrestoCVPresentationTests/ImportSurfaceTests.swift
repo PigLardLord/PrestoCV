@@ -44,7 +44,7 @@ func useEveryPublicMember(of screen: ImportViewModel, file: URL, pdf: Data) {
     screen.importFile(at: file)
     screen.cancel()
     screen.fileNotOpened()
-    screen.clearProblem()
+    let _: Bool = screen.clearProblem()
 }
 
 /// Every public member a window uses of the files opened in it from another app, the shell's among them.

@@ -162,6 +162,10 @@ The package builds only on Apple platforms. Tests use `FakeCVGenerationService` 
 the framework's availability and errors (`FoundationModelsServiceTests`) needs macOS 26 with the FoundationModels
 framework.
 
+A test that holds the main thread while it waits for a pass to be cancelled runs the pass on an executor of its own
+(`OwnThreadExecutor`): the pool of threads that the other tests share may stay busy, or blocked on the main thread, for
+longer than any time a test could allow.
+
 `ClaimCheckEvaluation` and `DraftingEvaluation` call the real model, only when asked: [Docs/evaluation.md](Docs/evaluation.md)
 says how to run them and how to read their results.
 

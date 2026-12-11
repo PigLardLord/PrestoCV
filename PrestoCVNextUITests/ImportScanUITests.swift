@@ -97,9 +97,10 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
     }
 
     /// A blurry scan is read too, never refused: how sure the recognizer is of its words does not tell how sharp the scan
-    /// is (#677). It opens in the editor under the scan's notice, even when the reading flagged nothing (#682): with
-    /// no value to check and no text to copy, the notice offers Dismiss alone, and goes on it. A blurred reading may
-    /// differ from the CV, so no field is compared.
+    /// is (#677). It opens in the editor under the scan's notice (#682), and Dismiss ends it. The headings of its sections
+    /// that hold nothing are text to copy (#678), so the notice says so and offers Review; the notice of a scan with
+    /// nothing flagged, Dismiss alone, is the review's unit test. A blurred reading may differ from the CV, so no field
+    /// is compared.
     @MainActor
     func testBlurredScanOpensInTheEditor() {
         let app = openImport(scanning: "blurred")
@@ -109,7 +110,7 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
                       "The scan is read and opens in the editor")
         XCTAssertFalse(app.alerts.firstMatch.exists, "No alert refuses the scan")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
-        let notice = checkScanNotice(in: app, reads: scanCheck, offersReview: false)
+        let notice = checkScanNotice(in: app, reads: scanCheck + scanCopy, offersReview: true)
         keepScreenshot("scan-blurred-editor", of: app)
 
         app.buttons["import.review.notice.dismiss"].tap()
