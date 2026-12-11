@@ -244,18 +244,18 @@ enum StringChecks {
                 stale.append("\(key) no longer capitalises \(names.subtracting(capitalised).sorted()): remove it from properNamesOfKey")
             }
         }
-        let handed = Set(viewLiterals(in: try urls.map(SwiftSource.init(url:)), rules: rules).map(\.literal.text))
+        let sources = try urls.map(SwiftSource.init(url:))
+        let handed = Set(viewLiterals(in: sources, rules: rules).map(\.literal.text))
         for literal in rules.nonKeyLiterals.keys.sorted() where !handed.contains(literal) {
             stale.append("\"\(literal)\" is handed to no view: remove it from nonKeyLiterals")
         }
-        let sources = try urls.map(SwiftSource.init(url:))
         for path in rules.symbolNameFiles.keys.sorted() {
             let file = sources.first { $0.path == path }
             if file.map({ StringLiteralLexer.literals(in: $0.code).isEmpty }) ?? true {
                 stale.append("`\(path)` is listed in symbolNameFiles and holds no symbol name: remove it.")
             }
         }
-        stale += staleValueTypes(catalog: catalog, sources: try urls.map(SwiftSource.init(url:)), rules: rules)
+        stale += staleValueTypes(catalog: catalog, sources: sources, rules: rules)
         return stale
     }
 
