@@ -2270,6 +2270,30 @@ struct PlantedLook: Sendable, CustomStringConvertible {
             """#,
             fails: false
         ),
+        // The set starts empty, so a folder file that holds no control and calls only its own view gives it nothing.
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"""
+            PlantedSelf()
+                .frame(minHeight: size)
+            """#,
+            fails: false,
+            beside: [
+                "PrestoCVNext/DesignSystem/PlantedSelf.swift": #"""
+                    struct PlantedSelf: View {
+                        var body: some View {
+                            Text("a")
+                        }
+                    }
+
+                    extension View {
+                        func marked() -> some View {
+                            overlay { PlantedSelf() }
+                        }
+                    }
+                    """#,
+            ]
+        ),
     ]
 }
 

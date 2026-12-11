@@ -113,7 +113,6 @@ struct LookRules: Sendable {
         }
     }
 
-
     /// The names the build makes for a colour set: its name with the first letter lowered; when the name ends in
     /// `Color`, the name without that ending too.
     static func generatedNames(of set: String) -> [String] {
