@@ -17,13 +17,10 @@ struct NewCVSheet: View {
             // On a wide screen the empty list beside it offers the same choices
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("start.sheet")
-            .navigationTitle(Text("start.title"))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("start.cancel") { dismiss() }
-                        .accessibilityIdentifier("start.cancel")
-                }
+            .sheetTitleBar(
+                Text("start.title"), button: .cancel, words: "start.cancel", actionIdentifier: "start.cancel"
+            ) {
+                dismiss()
             }
         }
     }

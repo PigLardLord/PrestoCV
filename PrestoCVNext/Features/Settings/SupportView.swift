@@ -84,12 +84,8 @@ struct SupportView: View {
             .accessibilityIdentifier("support.notice")
         }
         if support.offersMailWithFile {
-            Button {
+            ActionRow("support.with") {
                 support.writeWithFile()
-            } label: {
-                Text("support.with")
-                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-                    .contentShape(Rectangle())
             }
             .accessibilityHint(Text("support.with.hint"))
             .accessibilityFocused($focused, equals: .writing)
@@ -99,26 +95,18 @@ struct SupportView: View {
         if support.offersAddressAndShare {
             WholeWordsText("support.noMail")
                 .accessibilityIdentifier("support.noMail")
-            Button {
+            ActionRow {
                 copyToPasteboard(support.addressToCopy())
             } label: {
-                Group {
-                    if support.didCopyAddress {
-                        Label("support.copied", symbol: .copied)
-                    } else {
-                        Label("support.copyAddress", symbol: .copy)
-                    }
+                if support.didCopyAddress {
+                    Label("support.copied", symbol: .copied)
+                } else {
+                    Label("support.copyAddress", symbol: .copy)
                 }
-                .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("support.copyAddress")
-            Button {
+            ActionRow("support.share", symbol: .share) {
                 support.shareFile()
-            } label: {
-                Label("support.share", symbol: .share)
-                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-                    .contentShape(Rectangle())
             }
             .accessibilityIdentifier("support.share")
             .sharePresentation(support.share)
@@ -146,11 +134,8 @@ struct SupportView: View {
                 .accessibilityIdentifier("support.clear.failed")
         }
         if support.offersClear {
-            Button(role: .destructive) {
+            ActionRow("support.clear", role: .destructive) {
                 Task { await support.clear() }
-            } label: {
-                Text("support.clear")
-                    .frame(minHeight: TapTarget.minimumHeight)
             }
             .accessibilityIdentifier("support.clear")
         } else {

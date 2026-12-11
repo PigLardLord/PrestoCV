@@ -5,7 +5,8 @@ import Foundation
 /// A kind of look value that `LookValuesTests` refuses outside its home (docs/design/design-system.md, "What the checks
 /// hold"). The order is the order of `families` in docs/design/look-pending.json.
 enum LookFamily: String, CaseIterable, Sendable {
-    case type, colour, number, motion, surface, control, textSize, clamp, colourSet, symbol, tone
+    case type, colour, number, motion, surface, control, textSize, clamp, colourSet, symbol, tone, tapTarget, label
+    case systemControl
 }
 
 /// A file and a family: the key of an entry of the exception files.
@@ -20,8 +21,8 @@ struct LookPair: Hashable, Comparable, Sendable {
 
 /// The rules of the families, read on the skeleton of each file. A hit is one line that matches at least one pattern of a
 /// family. What the rules read from the sources themselves: the type roles (the names of `static var <name>: Font` in
-/// `Typography.swift`), the names the build makes for the colour sets, and the modifiers of the folder whose name ends
-/// in `Style`.
+/// `Typography.swift`), the names the build makes for the colour sets, the modifiers of the folder whose name ends in
+/// `Style`, the components of the folder that take a tap or a label and its open slots, and the views of the screens.
 struct LookRules: Sendable {
     let sources: LookSources
     /// The type roles of `Typography.swift`
@@ -31,6 +32,19 @@ struct LookRules: Sendable {
     let generatedNames: [String]
     /// The modifiers the folder declares in an extension of `View` whose name ends in `Style`
     let styleModifiers: Set<String>
+    /// The view types of the folder whose file holds a control of the closed list (`ControlLabels.heldControl(in:)`):
+    /// the components that take a tap or an entry, read by pattern 2 of the family `tapTarget`
+    let tappableComponents: Set<String>
+    /// The label takers of the folder, with their argument labels (`ControlLabels.labelTakers(inFolder:)`)
+    let labelTakers: [String: Set<String>]
+    /// The types of the folder that take any content under another name than `label:`
+    let openSlots: Set<String>
+    /// The types declared in a screen that conform to `View`
+    let screenViews: Set<String>
+    /// Pattern 5 of the family `label`: an open slot, followed by a bracket or a brace
+    private let openSlot: NSRegularExpression?
+    /// Pattern 3 of the family `label`: a view declared in a screen, followed by a bracket
+    private let screenView: NSRegularExpression?
 
     static let typography = LookSources.folder + "Typography.swift"
     static let colours = LookSources.folder + "Colours.swift"
@@ -63,6 +77,18 @@ struct LookRules: Sendable {
             }
         }
         styleModifiers = modifiers
+        let folder = sources.folderFiles.map(\.skeleton)
+        let tappable = sources.folderFiles.filter { ControlLabels.heldControl(in: $0.skeleton) != nil }
+        tappableComponents = Set(tappable.flatMap { Self.viewTypes(in: $0.skeleton) })
+        labelTakers = ControlLabels.labelTakers(inFolder: folder)
+        openSlots = ControlLabels.openSlots(inFolder: folder)
+        screenViews = Set(sources.screens.flatMap { Self.viewTypes(in: $0.skeleton) })
+        openSlot = openSlots.isEmpty ? nil : try! NSRegularExpression(
+            pattern: #"\b("# + openSlots.sorted().map(NumberedText.escaped).joined(separator: "|") + #")\s*[({]"#
+        )
+        screenView = screenViews.isEmpty ? nil : try! NSRegularExpression(
+            pattern: #"\b("# + screenViews.sorted().map(NumberedText.escaped).joined(separator: "|") + #")\s*\("#
+        )
     }
 
     /// The names the build makes for a colour set: its name with the first letter lowered; when the name ends in
@@ -119,6 +145,32 @@ struct LookRules: Sendable {
     private static let symbolPattern = try! NSRegularExpression(
         pattern: #"\b(systemName|systemImage|systemSymbolName)\s*:"#
     )
+    /// Pattern 1 of the family `tapTarget`: a tap target, a tap shape, the button trait, a gesture
+    private static let tapTargetPattern = try! NSRegularExpression(pattern:
+        #"\bTapTarget\b|\bcontentShape\(|\baccessibilityAddTraits\([^)\n]*\.isButton\b"#
+        + #"|\b(onTapGesture|onLongPressGesture|gesture|simultaneousGesture|highPriorityGesture)\s*[({]"#
+        + #"|\b(TapGesture|LongPressGesture|DragGesture|SpatialTapGesture|MagnifyGesture|RotateGesture"#
+        + #"|MagnificationGesture|RotationGesture)\b"#)
+    /// A view type: `struct <name>` that conforms to `View`
+    private static let viewType = try! NSRegularExpression(pattern: #"\bstruct\s+(\w+)[^{\n]*:[^{\n]*\bView\b"#)
+
+    /// The names of the view types `text` declares
+    private static func viewTypes(in text: NumberedText) -> [String] {
+        text.matches(viewType).map { text.group($0, 1) }
+    }
+    /// Pattern 1 of the family `label`: a view that builds a look
+    private static let builtView = try! NSRegularExpression(pattern:
+        #"\b(HStack|VStack|ZStack|LazyHStack|LazyVStack|LazyVGrid|LazyHGrid|Grid|GridRow|ViewThatFits|AnyLayout"#
+        + #"|HStackLayout|VStackLayout|Spacer|Divider|Image|Circle|Rectangle|RoundedRectangle|UnevenRoundedRectangle"#
+        + #"|Capsule|Ellipse|ForEach)\s*[({.]"#)
+    /// Pattern 2 of the family `label`: a modifier that dresses or places
+    private static let dressing = try! NSRegularExpression(pattern:
+        #"\.(frame|padding(?!\(\s*toLength)|contentShape|background|overlay|clipShape|offset|border|opacity"#
+        + #"|containerRelativeFrame|safeAreaPadding|scenePadding|fixedSize|layoutPriority|position|mask|badge"#
+        + #"|aspectRatio|cornerRadius|clipped|hidden|scaledToFit|scaledToFill|alignmentGuide)\s*[({]"#)
+    /// Pattern 4 of the family `label`: texts joined with a plus sign
+    private static let joinedTexts = try! NSRegularExpression(pattern: #"\+\s*(?:Text|WholeWordsText)\b"#)
+    private static let text = try! NSRegularExpression(pattern: #"\bText\("#)
 
     // MARK: Hits
 
@@ -146,6 +198,10 @@ struct LookRules: Sendable {
             found[.control] = controlHits(in: text)
             found[.textSize] = text.lines(matching: Self.textSizePattern)
             found[.clamp] = text.lines(matching: Self.clampPattern)
+            found[.tapTarget] = text.lines(matching: Self.tapTargetPattern)
+                .union(ControlLabels.framesOnControls(in: text, components: tappableComponents))
+            found[.label] = Set(labelHits(in: text).keys)
+            found[.systemControl] = Set(ControlLabels.systemControlHits(in: text).map(\.line))
         }
         if path != Self.symbols {
             found[.symbol] = text.lines(matching: Self.symbolPattern)
@@ -255,6 +311,61 @@ struct LookRules: Sendable {
             lines.insert(text.line(at: found.range.location))
         }
         return lines.union(text.lines(matching: Self.controlType))
+    }
+
+    // MARK: Labels
+
+    /// What a hit of the family `label` is, for its message.
+    enum LabelHit: Equatable, Sendable {
+        /// A line of the label matches one of the five patterns
+        case built(control: String)
+        /// The label closure holds more than one view statement
+        case views(control: String, count: Int)
+        /// The label is a name that the file gives no body to read
+        case unreadName(control: String, name: String)
+    }
+
+    /// The controls whose labels the family `label` reads: the system's, and the label takers of the folder.
+    var labelControls: [String: Set<String>] {
+        ControlLabels.systemControls.merging(labelTakers) { _, taker in taker }
+    }
+
+    /// The hits of the family `label` in a skeleton, by line from 1: a line of a label that one of the five patterns
+    /// refuses, and the first line of a label that holds more than one view or is a name with no body to read. A line
+    /// keeps the first reason found.
+    func labelHits(in text: NumberedText) -> [Int: LabelHit] {
+        var hits: [Int: LabelHit] = [:]
+        for label in ControlLabels.labels(in: text, of: labelControls) {
+            for (number, line) in label.text.sorted(by: { $0.key < $1.key }) where refuses(line, in: label.control) {
+                if hits[number + 1] == nil { hits[number + 1] = .built(control: label.control) }
+            }
+            if let views = label.views, views > 1, hits[label.firstLine + 1] == nil {
+                hits[label.firstLine + 1] = .views(control: label.control, count: views)
+            }
+            if let name = label.unreadName, hits[label.firstLine + 1] == nil {
+                hits[label.firstLine + 1] = .unreadName(control: label.control, name: name)
+            }
+        }
+        return hits
+    }
+
+    /// Whether a line of the label of `control` matches one of the five patterns: a view that builds a look, a
+    /// modifier that dresses or places, a view declared in a screen, texts joined (with a plus sign, or a `Text` inside
+    /// the brackets of a `Text`), an open slot of the folder in the label of a control that is no label taker.
+    private func refuses(_ line: String, in control: String) -> Bool {
+        let range = NSRange(location: 0, length: line.utf16.count)
+        if Self.builtView.firstMatch(in: line, range: range) != nil
+            || Self.dressing.firstMatch(in: line, range: range) != nil
+            || Self.joinedTexts.firstMatch(in: line, range: range) != nil {
+            return true
+        }
+        for found in Self.text.matches(in: line, range: range) {
+            let open = String.Index(utf16Offset: NSMaxRange(found.range), in: line)
+            let arguments = SwiftCode.arguments(of: line, from: open)
+            if LookStructure.first(Self.text, in: arguments) != nil { return true }
+        }
+        if labelTakers[control] == nil, let openSlot, openSlot.firstMatch(in: line, range: range) != nil { return true }
+        return screenView.map { $0.firstMatch(in: line, range: range) != nil } ?? false
     }
 
     // MARK: Colour sets

@@ -10,7 +10,6 @@ struct PageRow: View {
     let line: String?
     let level: Text?
     let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var textSize
 
     /// The share of the secondary grey that the arrow keeps, which makes it as light as the system's tertiary label.
     private static let arrowOpacity = 0.5
@@ -18,10 +17,7 @@ struct PageRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.small) {
-                let layout = textSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.small))
-                    : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.small))
-                layout {
+                SideBySide(.rowParts) {
                     texts
                     if let level {
                         level.foregroundStyle(Color.secondary)

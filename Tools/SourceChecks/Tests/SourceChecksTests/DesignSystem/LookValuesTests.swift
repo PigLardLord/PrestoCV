@@ -16,16 +16,18 @@ struct LookValuesTests {
     /// The six kinds of a permanent exception, as ADR 0044 (decision 8) lists them
     static let kinds = ["sample", "shim", "fact", "systemAnimation", "behaviour", "standIn"]
     /// The families that read how a screen is built: a permanent entry there is a behaviour or a stand-in only
-    static let structuralFamilies = ["textSize"]
+    static let structuralFamilies = ["textSize", "tapTarget", "label", "systemControl"]
     static let families = LookFamily.allCases.map(\.rawValue)
 
     // MARK: - The exception files against the hits
 
     /// The failures of the comparison of the hits with the entries: a hit with no entry, a count that differs, an entry
     /// that covers nothing. A colour set with no entry is reported by `AssetSymbolClashTests`. The family `tone` counts
-    /// cases, not lines: `toneComparison` reads its entries.
+    /// cases, not lines: `toneComparison` reads its entries. A hit with no entry of a structural family has a message
+    /// of its own (`firstFailure`).
     static func comparison(hits: [LookPair: [Int]], sources: LookSources, permanent: [LookExceptionsFile.Entry],
                            pending: [LookPendingFile.Entry]) -> [String] {
+        let rules = LookRules(sources)
         let tone = LookFamily.tone.rawValue
         var listed: [LookPair: Int] = [:]
         var where_: [LookPair: [String]] = [:]
@@ -45,10 +47,8 @@ struct LookValuesTests {
             guard let count = listed[pair] else {
                 guard pair.family != LookFamily.colourSet.rawValue else { continue }
                 let file = sources.file(pair.file)
-                problems += lines.map { line in
-                    "`\(pair.file):\(line)`: a `\(pair.family)` value in a screen: `\(file?.sourceLine(line) ?? "")`. Use a role or a "
-                        + "component of PrestoCVNext/DesignSystem (docs/design/design-system.md). If none fits, add one with this "
-                        + "line as its first user."
+                problems += lines.map {
+                    firstFailure(family: pair.family, file: file, path: pair.file, line: $0, rules: rules)
                 }
                 continue
             }
@@ -62,6 +62,67 @@ struct LookValuesTests {
             problems.append("`\(pair.file)` has no `\(pair.family)` hit any more: remove its entry from \(files).")
         }
         return problems
+    }
+
+    /// The message of a hit that no entry covers. Each structural family has its own; the others share one.
+    static func firstFailure(family: String, file: LookSources.File?, path: String, line: Int,
+                             rules: LookRules) -> String {
+        let shown = file?.sourceLine(line) ?? ""
+        let place = "`\(path):\(line)`"
+        let chapter = "docs/design/design-system.md, \"Use a component, never build one in a screen\""
+        switch family {
+        case LookFamily.systemControl.rawValue:
+            let hit = file.flatMap { ControlLabels.systemControlHits(in: $0.skeleton).first { $0.line == line } }
+            if let hit, hit.isDeclaration {
+                return "\(place): `\(hit.name)` is declared in a screen and has the name of a place where the system "
+                    + "draws controls: `\(shown)`. Give it another name: the check reads that word as the system's "
+                    + "call."
+            }
+            return "\(place): `\(hit?.name ?? "")` in a page: `\(shown)`. In a page you write no system control: a "
+                + "row, a button, a switch, a menu and a field come from the folder. You write Button only in a bar, a "
+                + "menu, a swipe action or a dialog. \(chapter), says which component to take. If none fits, add the "
+                + "component, or a case of one, to PrestoCVNext/DesignSystem in this pull request, with this screen as "
+                + "its first user. If the control stands in a member that only a bar, a menu, a swipe action or a "
+                + "dialog uses: the member must be a computed property or a function, used by its bare name, and its "
+                + "name must be the only one of that name in the file."
+        case LookFamily.tapTarget.rawValue:
+            return "\(place): a tap target built in a screen: `\(shown)`. A row, a button and any piece that takes a "
+                + "tap comes from PrestoCVNext/DesignSystem: \(chapter), says which one. If none fits, add the "
+                + "component, or a case of one, to the folder in this pull request, with this screen as its first user."
+        case LookFamily.label.rawValue:
+            let hit = file.flatMap { rules.labelHits(in: $0.skeleton)[line] } ?? .built(control: "")
+            return labelFailure(hit, place: place, shown: shown)
+        case LookFamily.textSize.rawValue:
+            return "\(place): a screen reads the text size, switches a layout by it, or scales a measure by it: "
+                + "`\(shown)`. The switch between side by side and stacked, and a measure that grows with the text, "
+                + "belong to a component: use SideBySide, NameAndValue, sheetDetents(), Glyph or a row of "
+                + "PrestoCVNext/DesignSystem."
+        default:
+            return "\(place): a `\(family)` value in a screen: `\(shown)`. Use a role or a component of "
+                + "PrestoCVNext/DesignSystem (docs/design/design-system.md). If none fits, add one with this line as "
+                + "its first user."
+        }
+    }
+
+    /// The message of a hit of the family `label`, by its reason.
+    private static func labelFailure(_ hit: LookRules.LabelHit, place: String, shown: String) -> String {
+        switch hit {
+        case .views(let control, let count):
+            return "\(place): the label of `\(control)` holds `\(count)` views: `\(shown)`. A label is one view: "
+                + "words, words with a symbol, or one view of PrestoCVNext/DesignSystem. Two views side by side are a "
+                + "row built in a screen: use NameAndValue inside the label of a row of the folder, or add the "
+                + "component."
+        case .unreadName(let control, let name):
+            return "\(place): the label of `\(control)` is `\(name)`, and this file gives `\(name)` no body to read: "
+                + "`\(shown)`. A label that comes from a stored property, a parameter or another file cannot be read. "
+                + "Write the label as words, or as a computed property or a function of this file. A screen declares "
+                + "no wrapper around a row or a button of PrestoCVNext/DesignSystem: take the component itself."
+        case .built(let control):
+            return "\(place): the label of `\(control)` is built in a screen: `\(shown)`. A label is words (Text, "
+                + "WholeWordsText), words with a symbol (Label), or one view of PrestoCVNext/DesignSystem. Use a row "
+                + "or a button of the folder (docs/design/design-system.md, \"Use a component, never build one in a "
+                + "screen\"), or add one with this screen as its first user."
+        }
     }
 
     /// The failures of the family `tone`: two tones that show the same symbol, beyond what the exception files count
@@ -347,15 +408,25 @@ struct LookValuesTests {
 
     private static let permanentEntry = #"{ "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044", "reason": "The scheme's own face." }"#
     private static let pendingEntry = #"{ "file": "PrestoCVNext/Features/CVList/CVRowView.swift", "family": "colour", "hits": 1, "issue": 704 }"#
-    private static let familiesLine = #""families": ["type", "colour", "number", "motion", "surface", "control", "textSize", "clamp", "colourSet", "symbol", "tone"]"#
+    private static let familiesLine = #""families": ["type", "colour", "number", "motion", "surface", "control", "#
+        + #""textSize", "clamp", "colourSet", "symbol", "tone", "tapTarget", "label", "systemControl"]"#
     private static let tracked = ["PrestoCVNext/Features/Export/LookSample.swift", "PrestoCVNext/Features/CVList/CVRowView.swift",
                                   "PrestoCVNext/Features/Editor/EditorNotices.swift",
+                                  "PrestoCVNext/Features/Import/ImportingOverlay.swift",
+                                  "PrestoCVNext/Features/Export/ExportSheetView.swift",
+                                  "PrestoCVNext/Platform/PasteImportButton.swift",
                                   "docs/architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md"]
 
     private static func wellFormed(permanent: String = permanentEntry, pending: String = pendingEntry, families: String = familiesLine) throws -> [String] {
         let exceptions = try LookExceptionsFile.decode(#"{ "permanent": ["# + permanent + "] }")
         let pendingFile = try LookPendingFile.decode("{ " + families + #", "pending": ["# + pending + "] }")
         return Self.wellFormed(exceptions, pendingFile, tracked: Self.tracked)
+    }
+
+    /// A permanent entry of one hit for `file`, in `family`, with `kind`
+    private static func entry(_ file: String, _ family: String, kind: String) -> String {
+        #"{ "file": ""# + file + #"", "family": ""# + family + #"", "hits": 1, "kind": ""# + kind
+            + #"", "adr": "0044", "reason": "A reason." }"#
     }
 
     @Test("Well-formed exception files pass, and each broken rule fails with its message")
@@ -369,9 +440,21 @@ struct LookValuesTests {
         #expect(look.count == 1 && look[0].contains("has the kind `look`. The kinds are"), "\(look)")
         let textSize = try Self.wellFormed(permanent: #"{ "file": "PrestoCVNext/Features/Editor/EditorNotices.swift", "family": "textSize", "hits": 2, "kind": "fact", "adr": "0044", "reason": "A fact." }"#)
         #expect(textSize.count == 1 && textSize[0].contains("is never permanent"), "\(textSize)")
+        let overlay = "PrestoCVNext/Features/Import/ImportingOverlay.swift"
+        let tapTarget = try Self.wellFormed(permanent: Self.entry(overlay, "tapTarget", kind: "fact"))
+        #expect(tapTarget.count == 1 && tapTarget[0].contains("is never permanent"), "\(tapTarget)")
+        let sheet = "PrestoCVNext/Features/Export/ExportSheetView.swift"
+        let label = try Self.wellFormed(permanent: Self.entry(sheet, "label", kind: "sample"))
+        #expect(label.count == 1 && label[0].contains("is never permanent"), "\(label)")
+        let paste = "PrestoCVNext/Platform/PasteImportButton.swift"
+        let control = try Self.wellFormed(permanent: Self.entry(paste, "systemControl", kind: "shim"))
+        #expect(control.count == 1 && control[0].contains("is never permanent"), "\(control)")
+        let behaviour = try Self.wellFormed(permanent: Self.entry(paste, "systemControl", kind: "behaviour"))
+        #expect(behaviour == [], "\(behaviour)")
         let noIssue = try Self.wellFormed(pending: Self.pendingEntry.replacingOccurrences(of: #", "issue": 704"#, with: ""))
         #expect(noIssue == ["The pending exception for `PrestoCVNext/Features/CVList/CVRowView.swift` (`colour`) needs the issue that will remove it."])
-        let families = try Self.wellFormed(families: Self.familiesLine.replacingOccurrences(of: #", "tone""#, with: ""))
+        let families = try Self.wellFormed(families: Self.familiesLine.replacingOccurrences(of: #", "systemControl""#,
+                                                                                              with: ""))
         #expect(families.count == 1 && families[0].contains("lists the families"), "\(families)")
         let untracked = try Self.wellFormed(pending: Self.pendingEntry.replacingOccurrences(of: "CVRowView", with: "GoneView"))
         #expect(untracked == ["`PrestoCVNext/Features/CVList/GoneView.swift` is not in the repository: remove its entry."])
@@ -1255,6 +1338,723 @@ struct PlantedLook: Sendable, CustomStringConvertible {
         PlantedLook(.lookType, .screen, #"protocol Themed: ShapeStyle {"#, fails: true),
         PlantedLook(.lookType, .screen, #"private struct Shaken: ViewModifier {"#, fails: false),
         PlantedLook(.lookType, .folder, #"private struct OpenWidthAsUnlimited: Layout {"#, fails: false),
+        PlantedLook(.family(.systemControl), .screen, #"Button("a") { go() }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"Button.init("a") { go() }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"let b: Button<Text>"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"typealias Tap = Button"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"SwiftUI.Button("a") { go() }"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"NavigationLink { Detail() } label: { Text("a") }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.systemControl), .screen, #"Toggle(isOn: $on) { Text("a") }"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"Picker(selection: $x) { Text("a") } label: { Text("b") }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.systemControl), .screen, #"Menu("a") { Button("b") { } }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"Link("a", destination: url)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"TextField("a", text: $t)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"TextEditor(text: $t)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"DisclosureGroup("a") { Text("b") }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #".sheet(isPresented: $on) { Button("a") { } }"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".safeAreaInset(edge: .bottom) { Button("a") { } }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.systemControl), .screen, #".overlay { Button("a") { } }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #".toolbar(content: { Button("a") { } })"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"Menu { Button("a") { } } label: { Button("b") { } }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.systemControl), .screen, #"private var save: some View { Button("a") { } }"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"struct Wrapper: View { var body: some View { Button("a") { } } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { VStack { save }.toolbar { save } }
+            private var save: some View { Button("a") { } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { Text("a").toolbar { save } }
+            var save: some View { Button("a") { } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { Wrapper() }
+            private struct Wrapper: View { var body: some View { Button("a") { } } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            private var first: some View { second }
+            private var second: some View { Group { first; Button("a") { } } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".toolbar { ToolbarItem { Glyph(.add).popover(isPresented: $on) { Toggle("a", isOn: $x) } } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { Text("a").toolbar { ToolbarItem { more } } }
+            private var more: some View { Glyph(.add).sheet(isPresented: $on) { Button("a") { } } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".swipeActions { Glyph(.add).fullScreenCover(isPresented: $on) { Button("a") { } } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".toolbar { ToolbarItem { Glyph(.add).inspector(isPresented: $on) { Button("a") { } } } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".contextMenu { Glyph(.add).navigationDestination(isPresented: $on) { Button("a") { } } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".toolbar { ToolbarItem { Glyph(.add).popover(isPresented: $on, content: { Button("a") { } }) } }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.systemControl), .screen, #".safeAreaBar(edge: .bottom) { Button("a") { } }"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { ForEach(rows, content: row).toolbar { row(first) } }
+            private func row(_ i: Item) -> some View { Button(i.name) { } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { VStack { on ? save : nil }.toolbar { save } }
+            private var save: some View { Button("a") { } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(.family(.systemControl), .screen, #"if let alert { Button("a") { } }"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"switch model.alert { case .some: Button("a") { } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"private func contextMenu<V: View>(@ViewBuilder _ c: () -> V) -> some View { c() }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"PhotosUI.PhotosPicker(selection: $p) { Text("a") }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.systemControl), .screen, #"StoreKit.ProductView(id: "x")"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"OutlineGroup(items, children: \.children) { Text($0.name) }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"#Preview { Form { Toggle(isOn: .constant(true)) { Text("a") } } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .file("PrestoCVNext/Widgets/Planted.swift"),
+            #"Button("a") { }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".toolbar { ToolbarItem(placement: .primaryAction) { Button("a") { } } }"#,
+            fails: false
+        ),
+        PlantedLook(.family(.systemControl), .screen, #"toolbar { Button("a") { } }"#, fails: false),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"ToolbarItemGroup(placement: .keyboard) { Button("a") { } }"#,
+            fails: false
+        ),
+        PlantedLook(.family(.systemControl), .screen, #".swipeActions { Button("a") { } }"#, fails: false),
+        PlantedLook(.family(.systemControl), .screen, #".contextMenu { Button("a") { } }"#, fails: false),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            .alert(Text("t"), isPresented: $on) { TextField("a", text: $t); Button("b") { } } message: { Text("m") }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".alert(Text("t"), isPresented: $on, actions: { Button("b") { } })"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".confirmationDialog(Text("t"), isPresented: $on) { Button("a", role: .destructive) { } }"#,
+            fails: false
+        ),
+        PlantedLook(.family(.systemControl), .screen, #".accessibilityActions { Button("a") { } }"#, fails: false),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".toolbar { Menu { Picker(selection: $x) { Text("a") } label: { Text("b") } } label: { Text("c") } }"#,
+            fails: false
+        ),
+        PlantedLook(.family(.systemControl), .screen, #"let role: ButtonRole = .cancel"#, fails: false),
+        PlantedLook(.family(.systemControl), .screen, #"LinkRow("a", hint: "b", destination: url)"#, fails: false),
+        PlantedLook(.family(.systemControl), .screen, #"import SwiftUI"#, fails: false),
+        PlantedLook(.family(.systemControl), .screen, #"// Button("a") { }"#, fails: false),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { Text("a").toolbar { ToolbarItem { save } } }
+            private var save: some View { Button("a") { } }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { Text("a").contextMenu { item(a) }.swipeActions { swipe(a) } }
+            private func item(_ a: RowAction) -> some View { Button("a") { } }
+            private func swipe(_ a: RowAction) -> some View { item(a).tint(.accentColor) }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            extension View { func editItem() -> some View { toolbar { ToolbarItem { EditItem() } } } }
+            private struct EditItem: View { var body: some View { EditButton() } }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".commands { CommandMenu("a") { Button("b") { } } }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".commands { CommandGroup(replacing: .help) { Button("a") { } } }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".accessibilityRepresentation { Toggle("a", isOn: $x) }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".swipeActions { Button("a") { }.confirmationDialog(Text("t"), isPresented: $on) { Button("b") { } } }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".toolbar { ToolbarItem { Button("a") { }.overlay { Glyph(.selected) } } }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".toolbar { ToolbarItem { Glyph(.add).overlay { Button("a") { } } } }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #".swipeActions { Glyph(.add).background { Button("a") { } } }"#,
+            fails: false
+        ),
+        PlantedLook(.family(.systemControl), .screen, #".searchSuggestions { Button("a") { } }"#, fails: false),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"""
+            var body: some View { Text("a").toolbar { ToolbarItem { Self.save } } }
+            private static var save: some View { Button("a") { } }
+            """#,
+            fails: false
+        ),
+        PlantedLook(.family(.systemControl), .folder, #"Button("a") { }"#, fails: false),
+        PlantedLook(.family(.tapTarget), .screen, #".frame(minHeight: TapTarget.minimumHeight)"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #".contentShape(Rectangle())"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #".contentShape(.rect)"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #".onTapGesture { open() }"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #".onTapGesture(count: 2) { open() }"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #".onLongPressGesture { hold() }"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #".gesture(DragGesture())"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #".simultaneousGesture(TapGesture().onEnded { })"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"let pinch = MagnificationGesture()"#, fails: true),
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"""
+            ActionRow("a") { go() }
+            .frame(minHeight: 60)
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"SwitchRow(isOn: $on) { Text("a") }.frame(minWidth: Spacing.large)"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"""
+            ActionRow("a") { go() }
+            #if os(iOS)
+            .frame(minHeight: Swatch.diameter)
+            #endif
+            """#,
+            fails: true
+        ),
+        PlantedLook(.family(.tapTarget), .screen, #".accessibilityAddTraits(.isButton)"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #".accessibilityAddTraits([.isButton, .isSelected])"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"ActionRow("a") { go() }"#, fails: false),
+        PlantedLook(.family(.tapTarget), .screen, #".accessibilityAddTraits(.isHeader)"#, fails: false),
+        PlantedLook(.family(.tapTarget), .screen, #"VStack { }.frame(minHeight: proxy.size.height)"#, fails: false),
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"Circle().frame(minWidth: Swatch.diameter, minHeight: Swatch.diameter)"#,
+            fails: false
+        ),
+        PlantedLook(.family(.tapTarget), .screen, #".allowsHitTesting(false)"#, fails: false),
+        PlantedLook(.family(.tapTarget), .screen, #".onSubmit { go() }"#, fails: false),
+        PlantedLook(.family(.tapTarget), .screen, #"// .contentShape(Rectangle())"#, fails: false),
+        PlantedLook(.family(.tapTarget), .folder, #".frame(minHeight: TapTarget.minimumHeight)"#, fails: false),
+        PlantedLook(.family(.tapTarget), .folder, #".contentShape(Rectangle())"#, fails: false),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button { go() } label: { HStack { Text("a"); Spacer() } }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Image(symbol: .add) }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button { go() } label: { Text("a").frame(maxWidth: .infinity) }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"NavigationLink { Detail() } label: { VStack(alignment: .leading) { Text("a"); Text("b") } }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"Toggle(isOn: $on) { Text("a").padding(Spacing.small) }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Menu { Button("a") {} } label: { Text("a").contentShape(Rectangle()) }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"DisclosureGroup(isExpanded: $open) { Text("a") } label: { Circle() }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Link(destination: url) { RoundedRectangle(cornerRadius: CornerRadius.box) }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { HStack { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"SwitchRow(isOn: $on) { Text("a").background(.bar) }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go) { row }
+            var row: some View { ZStack { Text("a") } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go) { Badge() }
+            struct Badge: View {
+            """#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Text("a") + Text("b") }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { NameAndValue { Text("a") } value: { Text("b") } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go, label: rowLabel)
+            func rowLabel() -> some View { HStack { Text("a") } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"Button.init(action: go) { HStack { Text("a") } }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button<Text>(action: go) { Text("a").padding(Spacing.small) }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go) { content }
+            let content = HStack { Text("a") }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go) { self.row }
+            var row: some View { ZStack { Text("a") } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go, label: self.rowLabel)
+            func rowLabel() -> some View { HStack { Text("a") } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go, label: Self.rowLabel)
+            static func rowLabel() -> some View { HStack { Text("a") } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { Parts.title }
+            enum Parts {
+            static var title: some View { HStack { Text("a") } }
+            }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go, label: content)
+            let content: () -> Content
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { content }
+            let content: Content
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { content() }
+            let content: () -> Content
+            """#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { content }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { item.rowLabel }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { item.rowLabel }
+            var rowLabel: some View { HStack { Text("a") } }
+            """#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text(name); Text(value) }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Glyph(.document); Text("a") }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { ForEach(parts, id: \.self) { Text($0) } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { Text("a").overlay { Glyph(.selected) } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { Text("a").background { Text("b") } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { Text("a").border(Color.secondary) }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").opacity(0.5) }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { Text("a").containerRelativeFrame(.horizontal) }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").safeAreaPadding() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").scenePadding() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").fixedSize() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").layoutPriority(1) }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { Text("a").position(x: 0, y: 0) }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").mask { Text("b") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").badge(2) }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { Text("a").aspectRatio(1, contentMode: .fit) }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { Text("a").cornerRadius(CornerRadius.box) }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").clipped() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").hidden() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").scaledToFit() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"ActionRow(action: go) { Text("a").scaledToFill() }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { Text("a").alignmentGuide(.leading) { $0.width } }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"Button(intent: Refresh()) { HStack { Text("a") } }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Stepper { HStack { Text("a") } } onIncrement: { up() } onDecrement: { down() }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Slider(value: $v) { HStack { Text("a") } } onEditingChanged: { _ in }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Toggle(isOn: on, intent: Flip()) { HStack { Text("a") } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { Text("\(Text("a").font(.lead)) \(Text("b"))") }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { InlineNotice(actions: []) { Text("a") } }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"Button("a", action: go)"#, fails: false),
+        PlantedLook(.family(.label), .screen, #"Button("a", symbol: .add) { go() }"#, fails: false),
+        PlantedLook(.family(.label), .screen, #"Button { go() } label: { Label("a", symbol: .copy) }"#, fails: false),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { if busy { ProgressView() } else { Text("a") } }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"NavigationLink { VStack { Text("x") } } label: { Text("a") }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: buy) { NameAndValue { Text(name) } value: { "#
+                + #"Text(verbatim: price).figure().foregroundStyle(.secondary) } }"#,
+            fails: false
+        ),
+        PlantedLook(.family(.label), .screen, #"Toggle(isOn: $on) { WholeWordsText("a") }"#, fails: false),
+        PlantedLook(.family(.label), .screen, #"HStack"#, fails: false),
+        PlantedLook(.family(.label), .screen, #"Button(role: .cancel) { stack.removeAll() }"#, fails: false),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { Text("a").foregroundStyle(Color.secondary) }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go) { Label("a", symbol: .share) }
+            private var share: some View { HStack { } }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go) { Label("a", symbol: .export) }
+            func export() { }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go) { row }
+            var row: some View { Text(name.padding(toLength: 8, withPad: " ", startingAt: 0)) }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { Text("a")
+            .foregroundStyle(Color.secondary) }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { Text("a").accessibilityLabel(Text("b")) }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            Button(action: go, label: rowLabel)
+            func rowLabel() -> some View { Text("a") }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"ActionRow(action: go) { InlineNotice(actions: []) { Text("a") } }"#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { title }
+            var title: some View { Text("a") }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { title.foregroundStyle(Color.secondary) }
+            var title: some View { Text("a") }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { item.rowLabel }
+            var rowLabel: some View { Text("a") }
+            """#,
+            fails: false
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            ActionRow(action: go) { priceLabel(for: tip) }
+            func priceLabel(for tip: Tip) -> some View { Text(tip.price) }
+            """#,
+            fails: false
+        ),
+        PlantedLook(.family(.label), .folder, #"Button(action: action) { HStack { label; Spacer() } }"#, fails: false),
+        // Each word of the lists of the families tapTarget, label and systemControl, with a sample that only that word
+        // catches (a place word with a sample that only it lets pass).
+        PlantedLook(.family(.tapTarget), .screen, #"Text("a").highPriorityGesture(tap)"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"Text("a").simultaneousGesture(tap)"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"Text("a").gesture(drag)"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"let tap = TapGesture()"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"let drag = DragGesture()"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"let press = LongPressGesture()"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"let tap = SpatialTapGesture()"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"let pinch = MagnifyGesture()"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"let turn = RotateGesture()"#, fails: true),
+        PlantedLook(.family(.tapTarget), .screen, #"let turn = RotationGesture()"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { ZStack { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Spacer() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { LazyHStack { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { LazyVStack { Text("a") } }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { LazyVGrid(columns: columns) { Text("a") } }"#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { LazyHGrid(rows: rows) { Text("a") } }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Grid { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { GridRow { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { ViewThatFits { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { AnyLayout(stack) { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { HStackLayout { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { VStackLayout { Text("a") } }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Divider() }"#, fails: true),
+        PlantedLook(
+            .family(.label), .screen,
+            #"Button(action: go) { UnevenRoundedRectangle(cornerRadii: radii) }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Capsule() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Ellipse() }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Text("a").clipShape(shape) }"#, fails: true),
+        PlantedLook(.family(.label), .screen, #"Button(action: go) { Text("a").offset(x: gap) }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"Menu("a") { }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"ShareLink(item: url)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"PasteButton(payloadType: String.self) { _ in }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"EditButton()"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"RenameButton()"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"Stepper(value: $n) { Text("a") }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"Slider(value: $v)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"DatePicker("a", selection: $d)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"MultiDatePicker("a", selection: $d)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"ColorPicker("a", selection: $c)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"SecureField("a", text: $t)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"LabeledContent("a", value: v)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"ControlGroup { }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"SettingsLink()"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"HelpLink { }"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"NewDocumentButton()"#, fails: true),
+        PlantedLook(
+            .family(.systemControl), .screen,
+            #"SignInWithAppleButton(.signIn) { _ in } onCompletion: { _ in }"#,
+            fails: true
+        ),
+        PlantedLook(.family(.systemControl), .screen, #"StoreView(ids: ids)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #"SubscriptionStoreView(groupID: id)"#, fails: true),
+        PlantedLook(.family(.systemControl), .screen, #".toolbarTitleMenu { Button("a") { go() } }"#, fails: false),
     ]
 }
 

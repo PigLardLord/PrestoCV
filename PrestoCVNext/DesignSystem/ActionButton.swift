@@ -23,6 +23,8 @@ enum ButtonEmphasis: Hashable, Sendable {
 /// large rounded button: about 50 points tall at the default text size, never under the smallest tap target, and it
 /// grows with the text, so no minimum height goes inside it. A preferred button is filled with the fill of the filled
 /// controls, on which white reads in both modes (`Color.filledControl`).
+///
+/// It is the one button with a bezel: a screen that needs another one adds an emphasis or a form here.
 struct ActionButton<Label: View>: View {
     private let emphasis: ButtonEmphasis
     private let action: () -> Void
@@ -58,5 +60,26 @@ extension ActionButton where Label == WholeWordsText {
     /// A button whose label is its title alone.
     init(_ title: LocalizedStringResource, emphasis: ButtonEmphasis, action: @escaping () -> Void) {
         self.init(emphasis: emphasis, action: action) { WholeWordsText(title) }
+    }
+}
+
+extension ActionButton where Label == WideButtonWords {
+    /// A button as wide as its column, such as the one action under the text of a screen.
+    init(wide title: LocalizedStringResource, emphasis: ButtonEmphasis, action: @escaping () -> Void) {
+        self.init(emphasis: emphasis, action: action) { WideButtonWords(title) }
+    }
+}
+
+/// The title of a button that takes the width it is given.
+struct WideButtonWords: View {
+    private let title: LocalizedStringResource
+
+    fileprivate init(_ title: LocalizedStringResource) {
+        self.title = title
+    }
+
+    var body: some View {
+        WholeWordsText(title)
+            .frame(maxWidth: .infinity)
     }
 }

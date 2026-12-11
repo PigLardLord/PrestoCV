@@ -89,30 +89,17 @@ private struct RunRow: View {
     let choose: () -> Void
 
     var body: some View {
-        Button(action: choose) {
-            HStack(spacing: Spacing.small) {
-                VStack(alignment: .leading) {
-                    kind
-                    HStack(spacing: Spacing.small) {
-                        Text(row.started.formatted(date: .abbreviated, time: .shortened))
-                        outcome
-                    }
-                    .font(.note)
-                    .foregroundStyle(.secondary)
+        TickRow(isSelected: isSelected, action: choose) {
+            VStack(alignment: .leading) {
+                kind
+                HStack(spacing: Spacing.small) {
+                    Text(row.started.formatted(date: .abbreviated, time: .shortened))
+                    outcome
                 }
-                Spacer(minLength: Spacing.small)
-                if isSelected {
-                    Image(symbol: .selected)
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
-                }
+                .font(.note)
+                .foregroundStyle(.secondary)
             }
-            .frame(minHeight: TapTarget.minimumHeight)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("diagnostics.run")
     }
 

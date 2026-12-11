@@ -23,13 +23,10 @@ struct ExamplesSheet: View {
                         .accessibilityIdentifier("examples.footer")
                 }
             }
-            .navigationTitle(Text("examples.title"))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("start.cancel") { dismiss() }
-                        .accessibilityIdentifier("examples.cancel")
-                }
+            .sheetTitleBar(
+                Text("examples.title"), button: .cancel, words: "start.cancel", actionIdentifier: "examples.cancel"
+            ) {
+                dismiss()
             }
         }
     }

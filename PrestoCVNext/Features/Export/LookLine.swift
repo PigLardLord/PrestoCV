@@ -8,11 +8,10 @@ import SwiftUI
 struct LookLine: View {
     let sheet: ExportSheetViewModel
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var textSize
     @State private var isPicking = false
 
     var body: some View {
-        Button {
+        ActionRow {
             isPicking = true
         } label: {
             label
@@ -30,10 +29,7 @@ struct LookLine: View {
 
     /// "Design" and the chosen names, with Change beside them, or under them at the accessibility sizes
     private var label: some View {
-        let layout = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.small))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.small))
-        return layout {
+        SideBySide(.textRun) {
             WholeWordsText("look.title")
                 .footerTextStyle()
             Text(verbatim: LookName.chosen(sheet.lookPicker, in: locale))
@@ -43,8 +39,6 @@ struct LookLine: View {
                 .font(.note)
                 .foregroundStyle(.tint)
         }
-        .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-        .contentShape(Rectangle())
     }
 
     private var picker: some View {
@@ -56,20 +50,13 @@ struct LookLine: View {
                 }
                 .padding(Spacing.medium)
             }
-            .navigationTitle("look.title")
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        isPicking = false
-                    } label: {
-                        Label("export.done", symbol: .confirm)
-                    }
-                    .accessibilityIdentifier("look.done")
-                }
+            .sheetTitleBar(
+                Text("look.title"), button: .done, words: "export.done", actionIdentifier: "look.done"
+            ) {
+                isPicking = false
             }
         }
-        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .sheetDetents()
         // A scroll moves the choices, not the sheet: without it the first scroll to the colours opens the sheet to
         // the whole height and covers the PDF. A drag on the grabber still opens it.
         .presentationContentInteraction(.scrolls)

@@ -66,6 +66,7 @@ final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
 
         let corner = app.buttons["Show the full PDF, 1 page"]
         XCTAssertTrue(corner.waitForExistence(timeout: 60), "The corner button shows once the PDF's pages are laid out")
+        XCTAssertEqual(corner.identifier, "export.preview.open", "The corner button keeps its identifier")
         XCTAssertTrue(corner.isHittable, "The corner button can be tapped, and VoiceOver reads it with the page count")
         XCTAssertGreaterThan(corner.frame.width, 43.99, "The corner button is wide enough to tap")
         XCTAssertGreaterThan(corner.frame.height, 43.99, "The corner button is tall enough to tap")

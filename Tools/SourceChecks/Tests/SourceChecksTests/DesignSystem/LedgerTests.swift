@@ -5,8 +5,9 @@ import Foundation
 
 /// `docs/design/design-system.md` lists every piece the folder declares, once, with a first user that uses it; the values
 /// it gives are the values of the code; each piece the planned tickets need has one owner, and is not built twice or in
-/// silence. Limit, stated in the document: the check forces one row per new name; it cannot see one piece built under two
-/// names, and review holds that.
+/// silence; every component that takes a tap has a line in the table of the chapter "Use a component, never build one
+/// in a screen", and that table names only real pieces. Limit, stated in the document: the check forces one row per new
+/// name; it cannot see one piece built under two names, and review holds that.
 @Suite("The look - the document of the design system matches the folder")
 struct LedgerTests {
 
@@ -14,7 +15,8 @@ struct LedgerTests {
     func checkReadsTheDocument() throws {
         let document = try Repository.text(Ledger.document)
 
-        for heading in ["Type roles", "Colour roles", "Tokens", "Motion and surfaces", "Components", "Ledger"] {
+        let headings = ["Type roles", "Colour roles", "Tokens", "Motion and surfaces", "Components", "Ledger"]
+        for heading in headings + [Ledger.componentChapter] {
             #expect(!MarkdownTable.tables(under: heading, in: document).isEmpty, "No table under \(heading)")
         }
         let declared = Ledger.declared(FolderNames(try LookSources.repository()))
@@ -47,6 +49,11 @@ struct LedgerTests {
         try Self.record(.recipes)
     }
 
+    @Test("Every component that takes a tap has a line in the table of the chapter, which names only real pieces")
+    func everyComponentHasALine() throws {
+        try Self.record(.components)
+    }
+
     /// The problems of the real document against the real folder, found once per run: each test above records those of
     /// its rule.
     private static let found = Result {
@@ -74,6 +81,18 @@ struct LedgerTests {
 
         #expect(problems.contains { $0.contains(sample.message) }, "\(sample.what): \(problems)")
     }
+
+    @Test("A folder file whose only line with a control extends a control of the system needs no line in the table")
+    func anExtensionOfAControlNeedsNoLine() {
+        let planted = ["PrestoCVNext/DesignSystem/Planted.swift": """
+            extension Button where Label == Text {
+                init(words: LocalizedStringKey) { self.init(words) { } }
+            }
+            """]
+        let problems = PlantedLedger.ledger(document: PlantedLedger.document, planted: planted).problems()
+
+        #expect(problems.filter { $0.rule == .components }.map(\.message) == [])
+    }
 }
 
 // MARK: - The rules
@@ -81,12 +100,17 @@ struct LedgerTests {
 /// The rules of `LedgerTests` on a document, the sources of the app, the files git tracks and the colours of the sets.
 struct Ledger {
     enum Rule: String, Sendable {
-        case rows, firstUser, values, ledger, recipes
+        case rows, firstUser, values, ledger, recipes, components
     }
 
     static let document = "docs/design/design-system.md"
     static let headings = ["Type roles", "Colour roles", "Tokens", "Motion and surfaces", "Components", "Symbols"]
     static let appearances = ["light", "dark", "light with more contrast", "dark with more contrast"]
+    /// The chapter whose table says which component a screen takes
+    static let componentChapter = "Use a component, never build one in a screen"
+    /// The system's names a screen may write itself, which the table of the chapter may name: `Button` (in a bar, a
+    /// menu, a swipe action or a dialog), `Section`, `Text`, `Label`
+    static let systemNames: Set<String> = ["Button", "Section", "Text", "Label"]
 
     let sources: LookSources
     let document: String
@@ -190,6 +214,39 @@ struct Ledger {
         problems += values().map { (.values, $0) }
         problems += ledger(folder: folder, declared: declared).map { (.ledger, $0) }
         problems += recipes().map { (.recipes, $0) }
+        problems += components(folder: folder, declared: declared).map { (.components, $0) }
+        return problems
+    }
+
+    /// Every name in backticks in the second column of the table of the chapter is a name the folder declares (a
+    /// function by its base name), or one of `systemNames`. Every file of the folder that holds a control of the closed
+    /// list of the family `systemControl` (`ControlLabels.heldControl(in:)`) declares a name that the second column
+    /// holds.
+    private func components(folder: FolderNames, declared: [String: [FolderName]]) -> [String] {
+        func last(_ name: String) -> String { String(Self.base(name).split(separator: ".").last ?? "") }
+        let known = Set(declared.keys).union(folder.names.map { last($0.name) })
+        let backticks = try! NSRegularExpression(pattern: "`([^`]*)`")
+        var named: Set<String> = []
+        var problems: [String] = []
+        for row in MarkdownTable.tables(under: Self.componentChapter, in: document).joined() where row.count >= 2 {
+            for found in LookStructure.matchesOf(backticks, in: row[1]) {
+                let name = LookStructure.substring(row[1], found.range(at: 1))
+                named.insert(Self.base(name))
+                if !known.contains(Self.base(name)) && !Self.systemNames.contains(Self.base(name)) {
+                    problems.append("The table \"\(Self.componentChapter)\" names `\(name)`, which "
+                                    + "PrestoCVNext/DesignSystem does not declare.")
+                }
+            }
+        }
+        for file in sources.folderFiles {
+            guard let control = ControlLabels.heldControl(in: file.skeleton) else { continue }
+            let mine = folder.names.filter { $0.path == file.path }.flatMap { [Self.base($0.name), last($0.name)] }
+            if named.isDisjoint(with: mine) {
+                problems.append("`\(file.path)` holds a `\(control)`, and no line of the table "
+                                + "\"\(Self.componentChapter)\" names a piece it declares. A component that takes a "
+                                + "tap has a line in that table (docs/design/design-system.md).")
+            }
+        }
         return problems
     }
 
@@ -496,6 +553,12 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
         | `AppCard` | component | #701 | planned | — | Nothing today. Needed also by #711. |
         | `Spacing` | tokens | #690 | landed | `PrestoCVNext/DesignSystem/Tokens.swift` | The numbers of the screens. |
 
+        ## Use a component, never build one in a screen
+
+        | I need … | Use … | Until the planned piece exists |
+        |---|---|---|
+        | a button in a bar | a `Button` with words | |
+
         ## How to change the look
 
         Edit `PrestoCVNext/DesignSystem/Tokens.swift`, then `docs/design/design-system.md`.
@@ -583,6 +646,22 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
         PlantedLedger(what: "a recipe that names a file git does not track",
                       document: changing("then `docs/design/design-system.md`", to: "then `docs/design/gone.md`"), files: [:],
                       message: "The recipe names `docs/design/gone.md`, which is not in the repository."),
+        PlantedLedger(what: "a second column of the table of the chapter that names GhostRow",
+                      document: changing("| a button in a bar | a `Button` with words | |",
+                                         to: "| a button in a bar | `GhostRow` | |"),
+                      files: [:],
+                      message: "The table \"Use a component, never build one in a screen\" names `GhostRow`, which "
+                        + "PrestoCVNext/DesignSystem does not declare."),
+        PlantedLedger(what: "a second column of the table of the chapter that names Toggle, not written in a screen",
+                      document: changing("a `Button` with words |", to: "a `Button` with words, or a `Toggle` |"),
+                      files: [:],
+                      message: "The table \"Use a component, never build one in a screen\" names `Toggle`"),
+        PlantedLedger(what: "a folder file with a Button whose type has no line in the table of the chapter",
+                      document: document,
+                      files: ["PrestoCVNext/DesignSystem/Planted.swift":
+                                "struct GhostTap: View {\n    var body: some View { Button(\"a\") { } }\n}"],
+                      message: "`PrestoCVNext/DesignSystem/Planted.swift` holds a `Button`, and no line of the table "
+                        + "\"Use a component, never build one in a screen\" names a piece it declares."),
         PlantedLedger(what: "a landed row whose file does not exist",
                       document: changing("| landed | `PrestoCVNext/DesignSystem/Tokens.swift` |", to: "| landed | `PrestoCVNext/DesignSystem/Gone.swift` |"),
                       files: [:], message: "The ledger row `Spacing` is landed and names no file of the app that exists"),

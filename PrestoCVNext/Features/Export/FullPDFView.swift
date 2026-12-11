@@ -12,16 +12,10 @@ struct FullPDFView: View {
         NavigationStack {
             PDFPages(pdf: full.document.pdf, id: full.id, isForTheEyeOnly: false, shown: nil)
                 .ignoresSafeArea(edges: .bottom)
-                .navigationTitle(Text(verbatim: full.fileName))
-                .inlineNavigationTitle()
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(action: done) {
-                            Label("export.full.done", symbol: .confirm)
-                        }
-                        .accessibilityIdentifier("export.full.done")
-                    }
-                }
+                .sheetTitleBar(
+                    Text(verbatim: full.fileName), button: .done, words: "export.full.done",
+                    actionIdentifier: "export.full.done", action: done
+                )
         }
     }
 }

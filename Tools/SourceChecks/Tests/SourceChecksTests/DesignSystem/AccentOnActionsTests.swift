@@ -32,8 +32,8 @@ struct AccentOnActionsTests {
             "\"Change\" on the line that names the look, which opens the look picker",
         "PrestoCVNext/Features/Export/LookItemButton.swift":
             "the ring and the check of the chosen design, font or colour, on the button that chooses it",
-        "PrestoCVNext/Features/Settings/DiagnosticsView.swift":
-            "the check of the chosen run, on the row that chooses it",
+        "PrestoCVNext/DesignSystem/TickRow.swift":
+            "the tick of the chosen row, on the row that chooses it",
     ]
 
     /// The lines of `source` where a call that gives a view a colour starts and the accent is among its arguments, from
