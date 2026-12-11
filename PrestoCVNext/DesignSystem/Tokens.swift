@@ -66,10 +66,22 @@ enum PageShape {
     static let a4: CGFloat = 210.0 / 297.0
 }
 
-/// The narrowest a tile of the look picker may be: a design or a font scheme, and a colour
+/// The narrowest a tile of the look picker may be: a design or a font scheme, and a colour. A design's name must stay
+/// whole in its tile, and "Professionale" and "Professionnel" are the widest, 82 points at the usual text size and 93 at
+/// the next one up (#644). At the usual size or smaller a tile may be 83 points wide, which lets the four designs share
+/// one line on an iPhone 390 points wide or more (4 × 83 + 3 × 8 + 2 × 16 = 388), so that the fonts start above the fold
+/// of the sheet's first height; on a 375-point iPhone, 80 points at most would fit four, and cut those two names, so
+/// there the designs take two lines. At the larger sizes a tile keeps 96 points.
 enum LookTile {
     static let minimumWidth: CGFloat = 96
+    /// The least width of a design or font tile at the usual text size or smaller
+    static let usualSizeMinimumWidth: CGFloat = 83
     static let colorMinimumWidth: CGFloat = 72
+
+    /// The least width of a design or font tile at `size`, as wide as the names: a colour's is `colorMinimumWidth`.
+    static func minimumWidth(at size: DynamicTypeSize) -> CGFloat {
+        size <= .large ? usualSizeMinimumWidth : minimumWidth
+    }
 }
 
 /// The round sample of a colour in the look picker, as wide as a tap target

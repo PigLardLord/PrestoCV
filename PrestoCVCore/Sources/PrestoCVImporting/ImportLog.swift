@@ -3,7 +3,7 @@ import DiagnosticLogging
 // MARK: - What the import logs (ADR 0030)
 
 extension LogCategory {
-    /// The import of a CV, from a PDF or a pasted text. The modules that read it share this one name: the PDF reader logs
+    /// The import of a CV, from a PDF, a camera scan or a pasted text. The modules that read it share this one name: the PDF reader logs
     /// under it too.
     public static let importing = LogCategory("import")
 }
@@ -78,17 +78,24 @@ extension SectionKind {
 /// The entries of one import: what it read, what it could not place, and how it failed. Counts, kinds and times only:
 /// no text of the CV, which stays on the device and out of the log.
 struct ImportLog {
-    /// What the person gave: a PDF or a pasted text.
+    /// What the person gave: a PDF, the pages of a camera scan, or a pasted text.
     enum Source {
-        case pdf, text
+        case pdf, scan, text
 
         var logName: StaticString {
             switch self {
             case .pdf: "pdf"
+            case .scan: "scan"
             case .text: "text"
             }
         }
     }
+
+    /// The sections an import places before its end is worth a notice: one or none read almost nothing of the CV.
+    static let fewSections = 2
+
+    /// The level of the end of an import that placed `sections` sections.
+    static func finishedLevel(sections: Int) -> LogLevel { sections < fewSections ? .notice : .info }
 
     let logger: any DiagnosticLogger
     let source: Source
@@ -112,7 +119,17 @@ struct ImportLog {
             .count("characters", reading.result.document.scalarCount), .count("sections", reading.sections.count),
             .duration("elapsed", elapsed),
         ]
-        logger.log(LogEntry(level: .info, category: .importing, event: "import.finished", fields: fields))
+        // An import that places fewer than `fewSections` is one the person may write to support about, so its end is a
+        // notice, which the support record keeps (ADR 0043); a full one stays at info.
+        let level = Self.finishedLevel(sections: reading.sections.count)
+        logger.log(LogEntry(level: level, category: .importing, event: "import.finished", fields: fields))
+    }
+
+    /// The text the recognizer read on a scan's pages: its pages, its words and those it is unsure of.
+    func recognized(_ pages: [ExtractedPage]) {
+        let words = pages.reduce(0) { $0 + $1.words.count }
+        logger.info(.importing, "import.recognized", .count("pages", pages.count), .count("words", words),
+                    .count("unsure", RecognizedPage.unsureWords(in: pages)))
     }
 
     /// Logs a failure and gives the error to throw: a reached limit becomes the `ImportError` the app words, and a

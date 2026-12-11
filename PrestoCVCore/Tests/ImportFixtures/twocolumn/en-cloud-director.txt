@@ -1,0 +1,64 @@
+Owen Wright
+Director of Cloud Operations | Cloud Strategy | DevOps
+
++1-(234)-555-1234                 Summary
+help@example.com                  Dynamic leader with over 11 years of experience...
+linkedin.com                      Expertise in AWS, Azure, and DevOps practices, leveraging...
+Austin, Texas                     Increased cloud infrastructure efficiency by 40% through
+                                  innovative automation processes.
+Skills                            Eager to enhance digital landscapes and drive growth
+Cloud Strategy                    through...
+AWS
+Azure                             Experience
+Google Cloud Platform             Google Cloud
+DevOps                            Seattle, WA
+CI/CD                             Senior Cloud Operations Manager
+Docker                            02/2024 - Present
+Kubernetes                        • Spearheaded the development and implementation of scalable
+Terraform                         cloud...
+CloudFormation                    • Directed cross-functional teams to foster innovation and
+                                  integration...
+Languages                         • Established key performance metrics for operational success,
+English                           resulting...
+Native                            • Promoted a culture of continuous improvement by mentoring
+Spanish                           teams in...
+Advanced                          • Engaged with stakeholders to align cloud operations
+                                  initiatives...
+Training / Courses                Amazon Web Services
+AWS Certified Solutions           Seattle, WA
+Architect                         Cloud Operations Lead
+Issued by Amazon Web Services,    05/2019 - 01/2024
+2021                              • Led a team of cloud engineers to design...
+Microsoft Certified: Azure        • Enhanced cloud cost management procedures, reducing
+Solutions Architect Expert        operational expenses...
+Issued by Microsoft, 2020         • Facilitated transformation projects to transition legacy
+                                  systems to...
+                                  • Partnered with product teams to drive technological
+                                  advancements...
+                                  Microsoft Azure
+                                  Redmond, WA
+                                  Cloud Infrastructure Engineer
+                                  06/2015 - 04/2019
+                                  • Engineered cloud infrastructure solutions improving system
+                                  uptime by...
+                                  • Collaborated with teams to implement CI/CD pipelines,
+                                  reducing...
+                                  • Conducted comprehensive risk assessments of cloud services,
+                                  implementing...
+                                  • Communicated complex technical information to non-technical
+                                  stakeholders, ensuring...
+
+                                  Education
+                                  University of Texas at Austin
+                                  Austin, TX
+                                  Bachelor of Science in Computer Science
+                                  01/2011 - 01/2015
+
+                                  Key Achievements
+                                  Boosted Infrastructure Efficiency
+                                  Led a team to increase cloud infrastructure efficiency...
+                                  Multi-million Dollar Cost Savings
+                                  Implemented cloud cost-optimization strategies, resulting in
+                                  $2 million...
+                                  Cross-Functional Cloud Deployment
+                                  Oversaw deployment of a cloud platform across multiple...

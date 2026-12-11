@@ -2,6 +2,7 @@ import CVBundledDesigns
 import CVDesignCatalog
 import CVRenderingTestSupport
 import CVRenderingWebKitSupport
+import DiagnosticEvents
 import DiagnosticLogging
 import DiagnosticLoggingTestSupport
 import DiagnosticTrace
@@ -10,6 +11,7 @@ import Foundation
 import PrestoCVApplication
 import PrestoCVCoreTestSupport
 import PrestoCVIntegration
+import PrestoCVPresentation
 import Testing
 import WebKit
 @testable import PrestoCVComposition
@@ -90,7 +92,9 @@ struct CompositionTests {
         legacyStore: any LegacyStore = EmptyLegacyStore(),
         legacyLeftovers: @escaping Composition.MakeLegacyLeftovers = { _ in NoLeftovers() },
         check: @escaping @MainActor () throws(CompositionFailure) -> Void = {},
-        makeTips: @escaping Composition.MakeTips = { _ in NoTips() }
+        makeTips: @escaping Composition.MakeTips = { _ in NoTips() },
+        mail: any MailAvailability = NoMail(),
+        wrapStore: @escaping Composition.WrapStore = { $0 }
     ) -> Composition.Inputs {
         Composition.Inputs(
             paths: paths,
@@ -98,7 +102,7 @@ struct CompositionTests {
             ids: ids,
             log: log,
             gate: .asking(FixedDistribution(.production)),
-            device: TraceDevice(appVersion: "1.0", build: "1", osVersion: "iOS 26.5", model: "iPhone17,1"),
+            device: DeviceFacts(appVersion: "1.0", build: "1", systemVersion: "26.5", family: .iPhone, model: "iPhone17,1"),
             settlement: settlement,
             samples: paths.root.appendingPathComponent("Samples", isDirectory: true),
             importFiles: Composition.importFiles(copyFolders: copyFolders, logger: log),
@@ -109,10 +113,11 @@ struct CompositionTests {
             check: check,
             prepare: {},
             wrapListEditing: { $0 },
-            wrapStore: { $0 },
+            wrapStore: wrapStore,
             wrapImport: { $0 },
             autosavePause: .seconds(1),
             backgroundTime: NoBackgroundTime(),
+            mail: mail, scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
             sharesWithStandIn: false,
             legacyStore: legacyStore,
@@ -145,7 +150,7 @@ struct CompositionTests {
     }
 
     /// The designs a PDF can be made with, as the app offers them: the default design first, then the others by identifier
-    private static let offered = ["professional", "minimal", "modern"]
+    private static let offered = ["professional", "compact", "minimal", "modern"]
 
     @Test("It builds ready over an empty folder, and the repository it holds reads and writes there")
     func readyOverAnEmptyFolder() async throws {
@@ -226,7 +231,7 @@ struct CompositionTests {
         #expect(after.designs.map(\.manifest.id) == Self.offered)
     }
 
-    @Test("The first launch renders and installs the three bundled designs in the designs folder, and the second renders none")
+    @Test("The first launch renders and installs every bundled design in the designs folder, and the second renders none")
     func designsInstalledOnce() async throws {
         let paths = Self.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
@@ -292,7 +297,7 @@ struct CompositionTests {
             paths, compileRules: Self.counting(CompileCounter()), makeGate: GateMaker(next).make
         ))))
 
-        #expect(interrupted.designs.map(\.manifest.id) == ["professional", "minimal"])
+        #expect(interrupted.designs.map(\.manifest.id) == ["professional", "compact", "minimal"])
         #expect(await next.verified == ["modern"])
         #expect(again.designs.map(\.manifest.id) == Self.offered)
     }
@@ -308,7 +313,7 @@ struct CompositionTests {
         ))))
 
         #expect(designs.status == .ready)
-        #expect(designs.designs.map(\.manifest.id) == ["professional", "minimal"])
+        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", "minimal"])
     }
 
     @Test("Rules that cannot be compiled give a failed state with a code, and no store folder is left half made")

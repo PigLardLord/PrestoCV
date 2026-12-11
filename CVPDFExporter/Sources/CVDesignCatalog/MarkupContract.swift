@@ -7,6 +7,10 @@
 /// A section's title and its first entry are wrapped in `div.cv-section-start`, which the builder keeps on one page where
 /// it fits; an inline section's (skills, profiles, interests) holds the title alone, and its entries follow. The title
 /// reserves room for what must follow it, so it is never alone at the foot of a page (#467).
+///
+/// An entry's head has the form the design's manifest names (`EntryHead`): stacked, or on two lines in
+/// `div.cv-entry-head`, whose classes only a design that chooses that form meets (#644). They are additive, so the
+/// version stays.
 public enum MarkupContract {
     /// Bumped on any change a design could depend on; designs declare the version they target. Version 2 added
     /// `div.cv-section-start`, which changed the nesting (#467).
@@ -16,6 +20,7 @@ public enum MarkupContract {
         "cv", "cv-header", "cv-name", "cv-title", "cv-contact", "cv-phone", "cv-location", "cv-website",
         "cv-section", "cv-section-start", "cv-section-title", "cv-summary",
         "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-location", "cv-entry-period", "cv-entry-description", "cv-entry-link",
+        "cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line",
         "cv-skill", "cv-skill-level", "cv-language", "cv-language-level", "cv-profile", "cv-profile-platform", "cv-profile-url", "cv-interest",
     ]
     public static let sectionKinds: Set<String> = ["summary", "experience", "education", "skills", "languages", "certifications", "profiles", "interests"]

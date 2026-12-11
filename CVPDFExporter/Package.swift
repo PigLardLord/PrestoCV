@@ -66,7 +66,7 @@ targets += [
         "CVRenderingMacOS", "CVRenderingWebKitSupport", "CVRenderingPDFKitInspector", "CVRendering", "CVRenderingTestSupport",
         "CVDocumentModel", "CVDesignCatalog", "CVBundledDesigns", "CVBundledHeadings",
         "CVRenderingNativeTestSupport",
-    ], resources: [.copy("../LayoutReferences")]),
+    ], resources: [.copy("../LayoutReferences"), .copy("ExampleCVs")]),
 ]
 #endif
 

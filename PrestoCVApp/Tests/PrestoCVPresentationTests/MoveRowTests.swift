@@ -100,6 +100,32 @@ struct MoveRowTests {
         #expect(!editor.canMoveRow(in: .interests, id: skill, by: 1))
     }
 
+    // MARK: A move and a write
+
+    @Test("a drag's move stays in the form while the write of an older edit runs and ends, and then it is stored")
+    func dragMoveSurvivesAWriteInFlight() async throws {
+        let world = Editing()
+        let (editor, cv) = try await editor(withSkills: ["Sketching", "Prototyping", "Research"], in: world)
+        await world.editing.gate.close()
+
+        // An older edit is being written when the drag ends
+        editor.type(\.summary, "Designs forms.")
+        await world.passThePause(thenWrites: 1)
+        editor.moveRows(in: .skills, from: IndexSet(integer: 2), to: 0)
+        #expect(editor.content.skills.map(\.name) == ["Research", "Sketching", "Prototyping"])
+
+        await world.editing.gate.open()
+        await waitUntil("the write of the older edit to end") { editor.saveStatus == .pending }
+        // The write ended and told the store changed: the form is what it was after the drag
+        #expect(editor.content.skills.map(\.name) == ["Research", "Sketching", "Prototyping"])
+
+        await world.passThePause(thenWrites: 2)
+        await waitUntil("the write of the move to end") { editor.saveStatus == .saved }
+        #expect(editor.content.skills.map(\.name) == ["Research", "Sketching", "Prototyping"])
+        #expect(try await world.editing.inStore(cv.id).sections.skills.map(\.name)
+            == ["Research", "Sketching", "Prototyping"])
+    }
+
     // MARK: Whether a section can be reordered
 
     @Test("a section with one row or none cannot be reordered; with two it can, and the others still cannot")

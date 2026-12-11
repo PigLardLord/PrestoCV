@@ -1,7 +1,7 @@
 import XCTest
 
 /// Settings opens from the gear in the sidebar's bar as a sheet, and Done closes it. Its rows that leave the app are links,
-/// and Licences opens the notices the app ships, each with its text.
+/// Contact support opens its own screen, and Licences opens the notices the app ships, each with its text.
 final class SettingsUITests: RuntimeIssueFailingTestCase {
     private let identity = "5B1C9E44-7A2D-4F60-8E13-2D9A6C0B7F35"
 
@@ -88,14 +88,14 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    /// Contact support, Privacy policy and Source code leave the app, Licences stays in it. The address of support
+    /// Privacy policy and Source code leave the app; Contact support and Licences stay in it. The address of support
     /// shows under its row. The privacy policy and the source code open in the browser: a link in a form row reaches
     /// the test as a button, so the browser coming forward is what shows that it leaves the app.
     @MainActor
     func testTheLinkRowsLeaveTheAppForTheBrowser() throws {
         let app = try openSettings()
 
-        XCTAssertTrue(element("settings.contactSupport", in: app).isHittable)
+        XCTAssertTrue(app.buttons["settings.contactSupport"].isHittable)
         XCTAssertTrue(element("settings.support.footer", in: app).label.contains("support@prestocv.app"))
         XCTAssertTrue(app.buttons["settings.licences"].exists)
         let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
@@ -121,7 +121,7 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    // MARK: The tips row (#630)
+    // MARK: The tips row (#630, #737)
 
     /// A picture of the open sheet for the record, kept with the run.
     @MainActor
@@ -145,16 +145,26 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         keepPicture(of: app, named: "settings-tips-on-sale")
     }
 
-    /// With no tip on sale there is no row, and no empty group in its place: the privacy row follows the support row's group
-    /// as it does in a build with no tips.
+    /// With no tip on sale, or a store that cannot be reached, the row is there all the same, in the same place, and the
+    /// tip jar it opens says what is happening.
     @MainActor
-    func testThereIsNoTipsRowWhenTheStoreSellsNoTip() throws {
-        let app = try openSettings(tips: "notOnSale")
+    func testTheTipsRowShowsWhateverTheStoreAnswers() throws {
+        for (answer, message) in [
+            ("noOffers", "No tips are available right now."),
+            ("unreachable", "The App Store could not be reached"),
+        ] {
+            let app = try openSettings(tips: answer)
 
-        XCTAssertTrue(element("settings.privacy", in: app).waitForExistence(timeout: 30))
-        XCTAssertFalse(app.buttons["settings.tips"].exists)
-        XCTAssertFalse(app.staticTexts["Support PrestoCV"].exists)
-        keepPicture(of: app, named: "settings-no-tips")
+            let tips = app.buttons["settings.tips"]
+            XCTAssertTrue(tips.waitForExistence(timeout: 30), answer)
+            XCTAssertLessThan(element("settings.contactSupport", in: app).frame.minY, tips.frame.minY, answer)
+            XCTAssertLessThan(tips.frame.minY, element("settings.privacy", in: app).frame.minY, answer)
+            if answer == "noOffers" { keepPicture(of: app, named: "settings-tips-row-no-offers") }
+            tips.tap()
+            XCTAssertTrue(text(containing: message, in: app).waitForExistence(timeout: 30), answer)
+            if answer == "noOffers" { keepPicture(of: app, named: "tip-jar-no-offers") }
+            app.terminate()
+        }
     }
 
     /// The tip jar still opens from the row.

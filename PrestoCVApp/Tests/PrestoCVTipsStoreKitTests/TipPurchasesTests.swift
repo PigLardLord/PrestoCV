@@ -20,6 +20,7 @@ struct TipPurchasesTests {
         #expect(finishes.count == 1)
         #expect(logger.entries.map(\.event.description) == ["tips.purchase.ended"])
         #expect(logger.entries.first?.fields == [.token("outcome", "completed")])
+        #expect(logger.entries.first?.level == .info)
     }
 
     @Test("a tip the store did not verify is finished too, grants nothing and does not go through")
@@ -33,18 +34,20 @@ struct TipPurchasesTests {
 
         #expect(finishes.count == 1)
         #expect(logger.entries.first?.fields == [.token("outcome", "unverified")])
+        #expect(logger.entries.first?.level == .notice)
     }
 
     @Test("a purchase that sold nothing finishes nothing, and its outcome is logged by its code")
     func nothingSold() async {
-        let cases: [(TipPurchaseAnswer, Result<TipPurchase, TipFailure>, LogField)] = [
-            (.cancelled, .success(.cancelled), .token("outcome", "cancelled")),
-            (.pending, .success(.pending), .token("outcome", "pending")),
-            (.refused(.notAllowed), .failure(.notAllowed), .token("outcome", "notAllowed")),
-            (.refused(.unreachable), .failure(.unreachable), .token("outcome", "unreachable")),
-            (.refused(.failed), .failure(.failed), .token("outcome", "failed")),
+        // An outcome the person may write to support about is a notice, which the support record keeps (ADR 0043)
+        let cases: [(TipPurchaseAnswer, Result<TipPurchase, TipFailure>, LogField, LogLevel)] = [
+            (.cancelled, .success(.cancelled), .token("outcome", "cancelled"), .info),
+            (.pending, .success(.pending), .token("outcome", "pending"), .notice),
+            (.refused(.notAllowed), .failure(.notAllowed), .token("outcome", "notAllowed"), .notice),
+            (.refused(.unreachable), .failure(.unreachable), .token("outcome", "unreachable"), .notice),
+            (.refused(.failed), .failure(.failed), .token("outcome", "failed"), .notice),
         ]
-        for (answer, expected, field) in cases {
+        for (answer, expected, field, level) in cases {
             let logger = KeptLogger()
 
             let ended: Result<TipPurchase, TipFailure>
@@ -56,6 +59,7 @@ struct TipPurchasesTests {
 
             #expect(ended == expected)
             #expect(logger.entries.first?.fields == [field])
+            #expect(logger.entries.first?.level == level)
         }
     }
 
@@ -67,6 +71,7 @@ struct TipPurchasesTests {
 
         #expect(ended == .cancelled)
         #expect(logger.entries.first?.fields == [.token("outcome", "windowClosed")])
+        #expect(logger.entries.first?.level == .info)
     }
 
     @Test("what the store throws reads as the port's answer")

@@ -30,13 +30,30 @@ public struct ExtractedWord: Hashable, Sendable, Codable {
     public let frame: Rect
     public let fontSize: Double
     public let isBold: Bool
+    /// How sure a text recognizer is of the word, from 0 to 1 (#167); nil when the document holds its text, as a PDF's
+    /// text layer does.
+    public let confidence: Double?
+    /// The line a text recognizer read the word in, counted from 0 on its page (#167): the cells of a table's row are
+    /// lines of their own to it. Nil when the document holds its text.
+    public let recognizedLine: Int?
 
-    public init(text: String, frame: Rect, fontSize: Double, isBold: Bool) {
+    public init(
+        text: String, frame: Rect, fontSize: Double, isBold: Bool, confidence: Double? = nil, recognizedLine: Int? = nil
+    ) {
         self.text = text
         self.frame = frame
         self.fontSize = fontSize
         self.isBold = isBold
+        self.confidence = confidence
+        self.recognizedLine = recognizedLine
     }
+}
+
+extension ExtractedWord {
+    /// A text recognizer read the word on a scan (#678): it gives no weight, and the height of its line, a scan's only
+    /// size, is unsure by a third. The line it read the word in tells, not a confidence: the recognizer gives both, and a
+    /// text layer neither.
+    var isRecognized: Bool { recognizedLine != nil }
 }
 
 /// A rectangle in page space, origin at the top left.

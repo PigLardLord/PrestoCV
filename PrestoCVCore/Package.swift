@@ -18,25 +18,30 @@ let traceTestSupport = Target.Dependency.product(name: "DiagnosticTraceTestSuppo
 var targets: [Target] = [
     .target(name: "PrestoCVDomain"),
     .target(name: "PrestoCVApplication", dependencies: ["PrestoCVDomain"]),
-    .target(name: "PrestoCVPersistence", dependencies: ["PrestoCVApplication", "PrestoCVDomain"]),
+    // The store logs what it sets aside as damaged through the logger it is given (ADR 0030).
+    .target(name: "PrestoCVPersistence", dependencies: ["PrestoCVApplication", "PrestoCVDomain", logging]),
     .target(name: "PrestoCVCoreTestSupport", dependencies: ["PrestoCVApplication", "PrestoCVDomain"]),
     .testTarget(name: "PrestoCVAuthoringTests", dependencies: ["PrestoCVDomain", "PrestoCVApplication", "PrestoCVCoreTestSupport"]),
-    .testTarget(name: "PrestoCVPersistenceTests", dependencies: ["PrestoCVPersistence", "PrestoCVDomain", "PrestoCVApplication", "PrestoCVCoreTestSupport"]),
+    .testTarget(
+        name: "PrestoCVPersistenceTests",
+        dependencies: ["PrestoCVPersistence", "PrestoCVDomain", "PrestoCVApplication", "PrestoCVCoreTestSupport", logging, loggingTestSupport]
+    ),
     // CV Import (ADR 0027): downstream of Authoring, whose value objects it reads.
     // It logs its decisions through the logger it is given (ADR 0030), and traces a text import's steps (ADR 0032).
     // The page beside the LinkedIn reader says which files and columns it reads; its tests hold the reader to it.
     .target(
         name: "PrestoCVImporting", dependencies: ["PrestoCVDomain", logging, trace], exclude: ["LinkedIn/README.md"]
     ),
-    // Imports that no reader read, for the tests of what consumes them: it uses what the package keeps to itself.
+    // Imports that no reader read, for the tests of what consumes them: it uses what the package keeps to itself. Also
+    // what the corpus's scans must give, for the two tests that read them.
     .target(name: "PrestoCVImportingTestSupport", dependencies: ["PrestoCVImporting", "PrestoCVDomain"]),
     // The synthetic corpus is shared with the PDFKit reader's tests, so it sits next to both test targets. The tests of
     // LinkedIn's archive read invented archives through the ZIP reader.
     .testTarget(
         name: "PrestoCVImportingTests",
         dependencies: [
-            "PrestoCVImporting", "PrestoCVDomain", "BoundedZip", "BoundedZipTestSupport", logging, loggingTestSupport,
-            trace, traceTestSupport,
+            "PrestoCVImporting", "PrestoCVImportingTestSupport", "PrestoCVDomain", "BoundedZip", "BoundedZipTestSupport",
+            logging, loggingTestSupport, trace, traceTestSupport,
         ],
         resources: [.copy("../ImportFixtures"), .copy("../../Sources/PrestoCVImporting/LinkedIn/README.md")]
     ),
@@ -51,6 +56,7 @@ var targets: [Target] = [
 #if !os(Linux)
 products.append(.library(name: "PrestoCVImportingPDFKit", targets: ["PrestoCVImportingPDFKit"]))
 products.append(.library(name: "PrestoCVApplicationNaturalLanguage", targets: ["PrestoCVApplicationNaturalLanguage"]))
+products.append(.library(name: "PrestoCVImportingVision", targets: ["PrestoCVImportingVision"]))
 targets += [
     // PDFKit raises an Objective-C exception that Swift cannot catch while it builds a page's attributed string (#428).
     .target(name: "PrestoCVPDFKitCatching"),
@@ -59,6 +65,17 @@ targets += [
     .testTarget(
         name: "PrestoCVImportingPDFKitTests",
         dependencies: ["PrestoCVImportingPDFKit", "PrestoCVImporting", logging, loggingTestSupport, trace],
+        resources: [.copy("../ImportFixtures")]
+    ),
+    // Recognises the text of a scanned PDF with Vision, on the device (#167). Its contract test reads the corpus's scans
+    // through both readers, as the app does.
+    .target(name: "PrestoCVImportingVision", dependencies: ["PrestoCVImporting", logging]),
+    .testTarget(
+        name: "PrestoCVImportingVisionTests",
+        dependencies: [
+            "PrestoCVImportingVision", "PrestoCVImportingPDFKit", "PrestoCVImporting", "PrestoCVImportingTestSupport", logging,
+            loggingTestSupport, trace,
+        ],
         resources: [.copy("../ImportFixtures")]
     ),
     // Reads which language a text is written in with the system's recognizer (#407).

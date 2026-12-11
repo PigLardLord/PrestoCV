@@ -5,11 +5,12 @@ import SwiftUI
 /// `PrestoCVComposition` and `PrestoCVPresentation`.
 @main
 struct PrestoCVNextApp: App {
-    /// The only composition of the process (R4, ADR 0008), made from the launch arguments and the background time of this
-    /// platform: every window shows the same one, and a retry after a failure makes a new one.
+    /// The only composition of the process (R4, ADR 0008), made from the launch arguments, the background time and the
+    /// mail and document camera of this platform: every window shows the same ones, and a retry after a failure makes new ones.
     private static let holder = CompositionHolder(launch: { settlement in
         await Composition.launch(
-            arguments: ProcessInfo.processInfo.arguments, settlement: settlement, backgroundTime: SystemBackgroundTime()
+            arguments: ProcessInfo.processInfo.arguments, settlement: settlement, backgroundTime: SystemBackgroundTime(),
+            mail: SystemMailAvailability(), scanning: SystemDocumentScanning()
         )
     })
 
