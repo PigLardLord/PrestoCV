@@ -25,15 +25,24 @@ public final class SupportMail: Identifiable {
     /// Whether a presenter took the mail to show it (`presented`)
     private(set) var isTaken = false
 
-    init(recipient: String, subject: String, text: String, copy: SupportCopy, screen: SupportViewModel) {
+    init(recipient: String, subject: String, text: String, copy: SupportCopy, cv: Data? = nil, screen: SupportViewModel) {
         self.recipient = recipient
         self.subject = subject
-        attachments = [
+        var attached = [
             SupportAttachment(
                 fileName: copy.files[0].url.lastPathComponent, data: Data(text.utf8), url: copy.files[0].url,
                 mimeType: "text/plain"
             ),
         ]
+        if let cv {
+            attached.append(
+                SupportAttachment(
+                    fileName: copy.files[1].url.lastPathComponent, data: cv, url: copy.files[1].url,
+                    mimeType: "application/pdf"
+                )
+            )
+        }
+        attachments = attached
         self.copy = copy
         self.screen = screen
     }

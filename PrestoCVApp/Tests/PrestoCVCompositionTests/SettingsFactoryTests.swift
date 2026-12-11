@@ -191,5 +191,6 @@ struct EmptySupport: SupportFileReading {
     func file() async -> SupportFile { SupportFile(text: "", record: .empty) }
     func clear() async throws {}
     func copy(of text: String) async throws -> SharedFile { throw NoCopy() }
+    func copy(ofCV data: Data) async throws -> SharedFile { throw NoCopy() }
     func remove(_ copy: SharedFile) async {}
 }

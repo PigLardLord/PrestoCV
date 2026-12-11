@@ -58,8 +58,13 @@ final class ImportingFake: CVImporting {
 /// Pages a camera scanned: the screen hands them on and never encodes them, so their PDF is never asked for.
 struct ScannedPagesStub: ScannedPages {
     let count: Int
+    /// The PDF the pages make, for a test of the support mail that attaches it; nil: encoding them fails.
+    var bytes: Data?
 
-    func pdf() async throws -> Data { throw NotScripted() }
+    func pdf() async throws -> Data {
+        guard let bytes else { throw NotScripted() }
+        return bytes
+    }
 }
 
 /// The device's document camera, scripted: whether it can scan, and the answer about the camera, given after a gate a
@@ -210,15 +215,26 @@ final class ImportWorld {
     let importer: ImportingFake
     let files: FileReadingFake
     let scanning: ScanningFake
+    /// What the support sheets of the screen's problems read and write.
+    let support = SupportFake([.failedImport])
+    /// Whether the device can write a mail
+    let mail: Bool
 
     init(answers: [Result<ImportOutcome, any Error>] = [.success(ImportValues.outcome())],
-         file: Result<Data, any Error> = .success(ImportValues.pdf), scanning: ScanningFake = ScanningFake()) {
+         file: Result<Data, any Error> = .success(ImportValues.pdf), scanning: ScanningFake = ScanningFake(),
+         mail: Bool = true) {
+        self.mail = mail
         importer = ImportingFake(answers)
         files = FileReadingFake(file)
         self.scanning = scanning
     }
 
-    func model() -> ImportViewModel { ImportViewModel(importer: importer, files: files, scanning: scanning) }
+    func model() -> ImportViewModel {
+        let support = support, mail = mail
+        return ImportViewModel(
+            importer: importer, files: files, scanning: scanning, makeSupport: { SupportViewModel.over(support, mail: mail) }
+        )
+    }
 
     /// Closes both gates and waits until a call of `model` waits at one of them.
     func hold(_ model: ImportViewModel, _ start: (ImportViewModel) -> Void) async {

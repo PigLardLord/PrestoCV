@@ -251,6 +251,13 @@ private struct MailStandIn: View {
             Text(verbatim: String(decoding: mail.attachment.data, as: UTF8.self))
                 .font(.footnote.monospaced())
                 .accessibilityIdentifier("mail.standIn.attachment")
+            // The attachments after the support file, by their place: the name and the media type
+            ForEach(Array(mail.attachments.dropFirst().enumerated()), id: \.offset) { offset, attachment in
+                Text(verbatim: attachment.fileName)
+                    .accessibilityIdentifier("mail.standIn.fileName.\(offset + 2)")
+                Text(verbatim: attachment.mimeType)
+                    .accessibilityIdentifier("mail.standIn.mimeType.\(offset + 2)")
+            }
             Button { mail.finish(.sent) } label: { Text(verbatim: "Send") }
                 .accessibilityIdentifier("mail.standIn.send")
             Button { mail.finish(.saved) } label: { Text(verbatim: "Save draft") }
