@@ -14,14 +14,14 @@ import Testing
 struct AcceptedDesignsTests {
     private static let program = "/path/to/PrestoCVNext"
 
-    @Test("The real check, over the real bundled packages, offers the three designs through the accepted gate")
+    @Test("The real check, over the real bundled packages, offers the four designs through the accepted gate")
     func checkOffersTheBundledDesigns() async {
         let designs = await DesignBootstrap(
             store: InMemoryDesignStore(), source: BundleDesignSource(), gate: AcceptedDesigns(), logger: RecordingLogger(),
             clock: TickingClock(step: .milliseconds(5))
         ).checked().current
 
-        #expect(designs.designs.map(\.manifest.id) == ["professional", "minimal", "modern"])
+        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", "minimal", "modern"])
         #expect(designs.status == .ready)
     }
 

@@ -21,7 +21,8 @@ let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0])
 struct CatalogTests {
     @Test("bundled designs load from Bundle.module on every platform, Linux included")
     func bundledLoad() async throws {
-        #expect(try await BundleDesignSource().bundledPackages().map(\.name) == ["minimal", "modern", "professional"])
+        let names = try await BundleDesignSource().bundledPackages().map(\.name)
+        #expect(names == ["compact", "minimal", "modern", "professional"])
     }
 
     @Test("a <style> breakout is rejected wherever it hides: bare, in a comment, in a string (security C1)", arguments: [

@@ -85,6 +85,49 @@ struct DesignManifestTests {
         #expect(DesignPackageViolation.unknownKeys(["scripts"]).description == #"unknown keys (1): "scripts""#)
     }
 
+    // MARK: Entry head (#644)
+
+    @Test("a manifest that names no entry head has the stacked one, in the manifest and in the stylesheet")
+    func noEntryHead() throws {
+        let design = try DesignPackageValidator().validate(designData(".cv{}"))
+        #expect(design.manifest.entryHead == .stacked && design.stylesheet.entryHead == .stacked)
+    }
+
+    @Test("a manifest's entry head reaches the manifest and the stylesheet, which never part", arguments: EntryHead.allCases)
+    func entryHead(form: EntryHead) throws {
+        let design = try DesignPackageValidator().validate(designData(".cv{}", manifestExtra: ["entryHead": form.rawValue]))
+        #expect(design.manifest.entryHead == form && design.stylesheet.entryHead == form)
+    }
+
+    @Test("an unknown entry head is reported by its name",
+          arguments: ["", "twolines", "TwoLines", "twoLines ", "inline", "sidebar"])
+    func unknownEntryHead(form: String) {
+        #expect(violations(of: designData(".cv{}", manifestExtra: ["entryHead": form])) == [.unknownEntryHead(form)])
+        #expect(DesignPackageViolation.unknownEntryHead("inline").description == #"unknown entry head "inline""#)
+    }
+
+    @Test("an entry head that is not a string is a malformed manifest", arguments: ["2", "null", #"["twoLines"]"#, "true"])
+    func entryHeadNotAString(json: String) throws {
+        let data = designData(".cv{}", manifestExtra: ["entryHead": try fragment(json)])
+        #expect(violations(of: data) == [.malformed("manifest")])
+    }
+
+    /// A store writes the manifest back into the package it keeps: the stacked head is written as no key, so a design
+    /// stored before the key existed reads and writes as it did, and the two-line head survives the round trip.
+    @Test("the manifest writes the stacked head as no key and reads a missing key as stacked; another head round-trips")
+    func entryHeadCoding() throws {
+        let stacked = DesignManifest(id: "a", name: "A", version: try version("1.0.0"), description: "",
+                                     defaultPalette: .ink, defaultFonts: .system)
+        let written = try JSONSerialization.jsonObject(with: JSONEncoder().encode(stacked)) as? [String: Any]
+        #expect(written?["entryHead"] == nil && written?.count == 7)
+        #expect(try JSONDecoder().decode(DesignManifest.self, from: JSONEncoder().encode(stacked)) == stacked)
+        var twoLines = stacked
+        twoLines.entryHead = .twoLines
+        let data = try JSONEncoder().encode(twoLines)
+        #expect((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["entryHead"] as? String == "twoLines")
+        #expect(try JSONDecoder().decode(DesignManifest.self, from: data) == twoLines)
+    }
+
     // MARK: Violations do not echo a package at length
 
     private static func hostile(_ violation: (String) -> DesignPackageViolation) -> [String] {

@@ -20,7 +20,7 @@ struct LicencesView: View {
         case .failed:
             Form {
                 InlineNotice(actionTitle: "settings.licences.retry", actionIdentifier: "settings.licences.retry",
-                             action: { Task { await licences.load() } }) {
+                             emphasis: .preferred, action: { Task { await licences.load() } }) {
                     WholeWordsText("settings.licences.failed")
                 }
             }

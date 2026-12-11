@@ -91,9 +91,9 @@ struct CVListView: View {
         ForEach(list.notices, id: \.self) { notice in
             switch notice {
             case .stale:
-                InlineNotice(actionTitle: "list.retry", action: reload) { WholeWordsText("list.stale") }
+                InlineNotice(actionTitle: "list.retry", emphasis: .preferred, action: reload) { WholeWordsText("list.stale") }
             case .failed:
-                InlineNotice(actionTitle: "list.retry", action: reload) { WholeWordsText("list.failed") }
+                InlineNotice(actionTitle: "list.retry", emphasis: .preferred, action: reload) { WholeWordsText("list.failed") }
             case .unreadable(let unreadable):
                 InlineNotice(actionTitle: "list.hide", action: { list.dismissNotice() }) { unreadableMessage(unreadable) }
                     .accessibilityIdentifier("list.notice")

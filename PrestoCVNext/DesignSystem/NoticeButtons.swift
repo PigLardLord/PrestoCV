@@ -1,24 +1,29 @@
 import SwiftUI
 
-/// One action a notice or an empty state offers: its title, what VoiceOver reads for it, and the name UI tests find it by.
+/// One action a notice or an empty state offers: its title, what VoiceOver reads for it, the name UI tests find it by,
+/// and how it stands beside the others.
 struct NoticeAction {
     let title: LocalizedStringResource
     let identifier: String?
     let label: LocalizedStringResource?
+    let emphasis: ButtonEmphasis
     let perform: () -> Void
 
     /// `actionIdentifier` names the button for UI tests, when a screen shows several notices that each need their own.
     /// `label` is what VoiceOver reads for the button instead of its title, when several notices offer the same action
-    /// and the title alone does not say which notice the button acts on.
+    /// and the title alone does not say which notice the button acts on. `emphasis` says whether the action is the way to
+    /// take, another way, or one that drops what the person made.
     init(
         _ title: LocalizedStringResource,
         actionIdentifier: String? = nil,
         label: LocalizedStringResource? = nil,
+        emphasis: ButtonEmphasis = .standard,
         perform: @escaping () -> Void
     ) {
         self.title = title
         self.identifier = actionIdentifier
         self.label = label
+        self.emphasis = emphasis
         self.perform = perform
     }
 
@@ -29,7 +34,7 @@ struct NoticeAction {
     }
 }
 
-/// The buttons of a notice or an empty state, in the order given. Each is at least as tall as the smallest tap target;
+/// The buttons of a notice or an empty state, in the order given, each in the look of its emphasis (`ActionButton`);
 /// they stand side by side when they fit and one under the other, aligned as `alignment` says, when they do not.
 struct NoticeButtons: View {
     private let actions: [NoticeAction]
@@ -55,14 +60,9 @@ struct NoticeButtons: View {
 
     @ViewBuilder
     private func button(for action: NoticeAction) -> some View {
-        let base = Button(action: action.perform) {
-            WholeWordsText(action.title)
-                .frame(minHeight: TapTarget.minimumHeight)
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-        .accessibilityLabel(Text(action.label ?? action.title))
-        .accessibilityInputLabels(action.inputLabels.map { Text($0) })
+        let base = ActionButton(action.title, emphasis: action.emphasis, action: action.perform)
+            .accessibilityLabel(Text(action.label ?? action.title))
+            .accessibilityInputLabels(action.inputLabels.map { Text($0) })
         if let identifier = action.identifier {
             base.accessibilityIdentifier(identifier)
         } else {

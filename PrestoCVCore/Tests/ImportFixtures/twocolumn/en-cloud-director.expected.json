@@ -1,0 +1,109 @@
+{
+ "id": "twocolumn/en-cloud-director",
+ "language": "en",
+ "form": "twocolumn",
+ "person": {
+  "name": "Owen Wright",
+  "title": "Director of Cloud Operations | Cloud Strategy | DevOps",
+  "email": "help@example.com",
+  "phone": "+1-(234)-555-1234",
+  "location": "Austin, Texas",
+  "links": [],
+  "summary": "Dynamic leader with over 11 years of experience... Expertise in AWS, Azure, and DevOps practices, leveraging... Increased cloud infrastructure efficiency by 40% through innovative automation processes. Eager to enhance digital landscapes and drive growth through..."
+ },
+ "experience": [
+  {
+   "role": "Senior Cloud Operations Manager",
+   "employer": "Google Cloud",
+   "location": "Seattle, WA",
+   "details": 5,
+   "start": [
+    2024,
+    2
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Cloud Operations Lead",
+   "employer": "Amazon Web Services",
+   "location": "Seattle, WA",
+   "details": 4,
+   "start": [
+    2019,
+    5
+   ],
+   "end": [
+    2024,
+    1
+   ]
+  },
+  {
+   "role": "Cloud Infrastructure Engineer",
+   "employer": "Microsoft Azure",
+   "location": "Redmond, WA",
+   "details": 4,
+   "start": [
+    2015,
+    6
+   ],
+   "end": [
+    2019,
+    4
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Bachelor of Science in Computer Science",
+   "school": "University of Texas at Austin",
+   "location": "Austin, TX",
+   "start": [
+    2011,
+    1
+   ],
+   "end": [
+    2015,
+    1
+   ]
+  }
+ ],
+ "skills": [
+  "Cloud Strategy",
+  "AWS",
+  "Azure",
+  "Google Cloud Platform",
+  "DevOps",
+  "CI/CD",
+  "Docker",
+  "Kubernetes",
+  "Terraform",
+  "CloudFormation"
+ ],
+ "languages": [
+  {
+   "name": "English",
+   "level": "native"
+  },
+  {
+   "name": "Spanish",
+   "level": "c1"
+  }
+ ],
+ "certifications": [
+  {
+   "name": "AWS Certified Solutions Architect",
+   "issuer": "Amazon Web Services",
+   "year": 2021,
+   "link": null,
+   "description": null
+  },
+  {
+   "name": "Microsoft Certified: Azure Solutions Architect Expert",
+   "issuer": "Microsoft",
+   "year": 2020,
+   "link": null,
+   "description": null
+  }
+ ],
+ "interests": []
+}

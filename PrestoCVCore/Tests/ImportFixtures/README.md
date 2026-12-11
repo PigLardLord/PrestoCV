@@ -32,6 +32,9 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   with two place lines, the notes after a language's level, a surname given by label, a course on data protection, the native level on the line under its language, languages
   outside the vocabulary told by their level, certifications with a link and a description, one with commas, beside
   titles that hold an address or a sentence.
+- **`twocolumn/`**: six CVs (one per language) laid out in two columns and pasted side by side, a line holding a piece of
+  each column (#660); each is read column after column. Their sidebars wrap long items, so the table's floor for the form
+  is lower: a wrapped item reads as in a text broken at a narrow width.
 - **`scan/scan.pdf`**: a PDF with no text layer and no letter: a grey page with dark bars where lines of text would
   stand. Unlike the blank sheet of `scans/`, whose page has no ink and never reaches the recognizer, its page is
   recognised, and no word is found on it.

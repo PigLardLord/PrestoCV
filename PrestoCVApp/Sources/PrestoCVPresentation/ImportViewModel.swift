@@ -157,9 +157,14 @@ public final class ImportViewModel {
     }
 
     /// The person read the problem: the screen is ready for another try, with the text kept.
-    public func clearProblem() {
-        guard case .failed = status else { return }
+    /// - Returns: Whether the box takes the keyboard back: true when this call cleared the problem of a text or a PDF
+    ///   (`ImportProblem.returnsToText`); a scan's or the camera's leaves the keyboard down, so that none hides "Scan a
+    ///   CV". The alert's closing can tell it twice; the second call finds no problem and answers false, so the screen
+    ///   keeps the focus the first call gave the box, and does not take it away (#691).
+    public func clearProblem() -> Bool {
+        guard case .failed(let problem) = status else { return false }
         end()
+        return problem.returnsToText
     }
 
     /// The editor opened the draft: coming back to the screen does not open it again.
