@@ -48,6 +48,7 @@ extension ImportError: LoggableError {
         case .encrypted: "encrypted"
         case .unreadable: "unreadable"
         case .noText: "noText"
+        case .unclear: "unclear"
         }
     }
 }
@@ -113,6 +114,13 @@ struct ImportLog {
             .duration("elapsed", elapsed),
         ]
         logger.log(LogEntry(level: .info, category: .importing, event: "import.finished", fields: fields))
+    }
+
+    /// The text the recognizer read on a scan's pages: its pages, its words and those it is unsure of.
+    func recognized(_ pages: [ExtractedPage]) {
+        let words = pages.reduce(0) { $0 + $1.words.count }
+        logger.info(.importing, "import.recognized", .count("pages", pages.count), .count("words", words),
+                    .count("unsure", RecognizedPage.unsureWords(in: pages)))
     }
 
     /// Logs a failure and gives the error to throw: a reached limit becomes the `ImportError` the app words, and a

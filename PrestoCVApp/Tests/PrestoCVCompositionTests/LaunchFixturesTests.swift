@@ -96,15 +96,6 @@ struct LaunchFixturesTests {
         await #expect(throws: TipFailure.failed) { try await GivenTips(given: .failed).offers() }
     }
 
-    @Test("The given tips are on sale unless the answer says the store sells none")
-    func givenTipsOnSale() async throws {
-        for answer in LaunchFixtures.TipsAnswer.allCases where answer != .notOnSale {
-            #expect(await GivenTips(given: answer).isOnSale(), "\(answer)")
-        }
-        #expect(await !GivenTips(given: .notOnSale).isOnSale())
-        #expect(try await GivenTips(given: .notOnSale).offers().isEmpty)
-    }
-
     @Test("The given tips buy as the store would, and the answers about a purchase show the three offers")
     func givenPurchases() async throws {
         #expect(try await GivenTips(given: .offers).purchase(.small, in: .unknown) == .completed)

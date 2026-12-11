@@ -8,14 +8,15 @@ import CVBundledHeadings
 
 let cleanCSS = ".cv-name{color:var(--color-primary)}.cv-entry-title{font-weight:600}.cv-section-title{text-transform:uppercase}"
 
-func designData(_ css: String, id: String = "clean") -> Data {
-    let object: [String: Any] = ["manifest": ["id": id, "name": "Clean", "version": "1.0.0", "description": "", "defaultPalette": "ink",
-                                              "defaultFonts": "system", "markupContract": MarkupContract.version], "cssContent": css]
-    return try! JSONSerialization.data(withJSONObject: object)   // test fixture only
+func designData(_ css: String, id: String = "clean", entryHead: EntryHead = .stacked) -> Data {
+    var manifest: [String: Any] = ["id": id, "name": "Clean", "version": "1.0.0", "description": "", "defaultPalette": "ink",
+                                   "defaultFonts": "system", "markupContract": MarkupContract.version]
+    if entryHead != .stacked { manifest["entryHead"] = entryHead.rawValue }
+    return try! JSONSerialization.data(withJSONObject: ["manifest": manifest, "cssContent": css])   // test fixture only
 }
 
-func stylesheet(_ css: String = cleanCSS) throws -> ValidatedStylesheet {
-    try DesignPackageValidator().validate(designData(css)).stylesheet
+func stylesheet(_ css: String = cleanCSS, entryHead: EntryHead = .stacked) throws -> ValidatedStylesheet {
+    try DesignPackageValidator().validate(designData(css, entryHead: entryHead)).stylesheet
 }
 
 let palette = Palette(primary: HexColor("#1F3A5F")!, text: HexColor("#111111")!, background: HexColor("#FFFFFF")!)!
@@ -405,6 +406,118 @@ struct BuilderTests {
             .reduce(full) { $0.replacingOccurrences(of: $1, with: "") }
         // Occurrences count substrings too, so "GitHub" and "Git" inside the removed URL are reported as well.
         #expect(Set(DocumentCompleteness.missing(in: noDestinations, expected: rendered.textNodes)).isSuperset(of: ["https://ada.example", "https://cert.example/1", "https://github.com/ada"]))
+    }
+}
+
+/// A design chooses the form of an entry's head in its manifest (#644). The two-line form puts the title and the dates on
+/// one line and the organisation and the place on the next, and its markup is in that order, which is the PDF's text.
+@Suite("#644 · entry heads")
+struct EntryHeadTests {
+    func built(_ doc: CVDocument = fixture, _ head: EntryHead = .stacked, language: String = "it") throws -> String {
+        DocumentHTMLBuilder().build(doc, stylesheet: try stylesheet(entryHead: head), palette: palette,
+                                    headings: try headingsCatalog.headings(for: language))
+    }
+
+    func baseStyle(of html: String) throws -> Substring {
+        try #require(html.firstMatch(of: #/<style>([^<]*)</style>/#)?.1)
+    }
+
+    @Test("a two-line head holds the title and the dates, then the organisation and the place, in reading order")
+    func twoLines() throws {
+        let rendered = DocumentHTMLBuilder().render(fixture, stylesheet: try stylesheet(entryHead: .twoLines),
+                                                    palette: palette, headings: try headingsCatalog.headings(for: "it"))
+        let html = rendered.html
+        #expect(html.contains([#"<article class="cv-entry"><div class="cv-entry-head"><div class="cv-entry-title-line">"#,
+                                #"<h3 class="cv-entry-title">Analyst</h3>"#,
+                                #"<p class="cv-entry-period">03/2019 – Oggi</p></div>"#,
+                                #"<p class="cv-entry-subtitle-line"><span class="cv-entry-subtitle">Babbage &amp; Co</span>"#,
+                                #" · <span class="cv-entry-location">London</span></p></div>"#,
+                                #"<p class="cv-entry-description">Line 1</p></article>"#].joined()))
+        #expect(html.contains([#"<h3 class="cv-entry-title">Clerk</h3><p class="cv-entry-period">2015</p></div>"#,
+                                #"<p class="cv-entry-subtitle-line"><span class="cv-entry-subtitle">Old Firm</span></p>"#,
+                                #"</div></article>"#].joined()))
+        #expect(html.contains([#"<h3 class="cv-entry-title">Mathematics</h3>"#,
+                                #"<p class="cv-entry-period">2010 – 2014</p></div>"#,
+                                #"<p class="cv-entry-subtitle-line"><span class="cv-entry-subtitle">Home</span></p></div>"#,
+                                #"<p class="cv-entry-description">Tutored</p></article>"#].joined()))
+        #expect(html.contains([#"<h3 class="cv-entry-title">Swift Certified</h3><p class="cv-entry-period">2021</p></div>"#,
+                                #"<p class="cv-entry-subtitle-line"><span class="cv-entry-subtitle">Apple</span></p></div>"#,
+                                #"<p class="cv-entry-description">Concurrency</p>"#,
+                                #"<a class="cv-entry-link" href="https://cert.example/1">https://cert.example/1</a>"#,
+                                #"</article>"#].joined()))
+        // The text reads the title, the dates, the organisation, the place; the middle dot is not a field.
+        let nodes = rendered.textNodes
+        let analyst = try #require(nodes.firstIndex(of: "Analyst"))
+        #expect(Array(nodes[analyst..<(analyst + 5)]) == ["Analyst", "03/2019 – Oggi", "Babbage & Co", "London", "Line 1"])
+        #expect(!nodes.contains { $0.contains("·") })
+    }
+
+    @Test("a two-line head leaves out a part with no value, its dot too, and a line with no part")
+    func twoLinesLeaveOutWhatIsMissing() throws {
+        let doc = CVDocument(language: "en", person: Person(name: "A"), sections: [
+            .experience([
+                ExperienceItem(role: "", company: "", location: "Rome"),
+                ExperienceItem(role: "Dev", company: ""),
+                ExperienceItem(role: "", company: "Co", location: nil,
+                               period: DocumentPeriod(start: DocumentDate(year: 2020), end: .unspecified)),
+                ExperienceItem(role: "", company: "", description: "Only"),
+            ]),
+        ])
+        let html = try built(doc, .twoLines, language: "en")
+        let head = #"<article class="cv-entry"><div class="cv-entry-head">"#
+        #expect(html.contains([head, #"<p class="cv-entry-subtitle-line"><span class="cv-entry-location">Rome</span></p>"#,
+                                #"</div></article>"#].joined()))
+        #expect(html.contains([head, #"<div class="cv-entry-title-line"><h3 class="cv-entry-title">Dev</h3></div></div>"#,
+                                #"</article>"#].joined()))
+        #expect(html.contains([head, #"<div class="cv-entry-title-line"><p class="cv-entry-period">2020</p></div>"#,
+                                #"<p class="cv-entry-subtitle-line"><span class="cv-entry-subtitle">Co</span></p>"#,
+                                #"</div></article>"#].joined()))
+        #expect(html.contains(#"<article class="cv-entry"><p class="cv-entry-description">Only</p></article>"#))
+        #expect(!html.contains("·"), "no dot without a part on each side")
+    }
+
+    @Test("a design that names no form keeps the stacked head, the markup every design had")
+    func stacked() throws {
+        let html = try built()
+        #expect(html.contains([#"<article class="cv-entry"><h3 class="cv-entry-title">Analyst</h3>"#,
+                                #"<p class="cv-entry-subtitle">Babbage &amp; Co</p><p class="cv-entry-location">London</p>"#,
+                                #"<p class="cv-entry-period">03/2019 – Oggi</p><p class="cv-entry-description">Line 1</p>"#,
+                                #"</article>"#].joined()))
+        #expect(!html.contains("cv-entry-head") && !html.contains("cv-entry-title-line") && !html.contains("·"))
+    }
+
+    @Test("the base style keeps a two-line head whole and ends the document at its last line at the head's depth")
+    func baseStyle() throws {
+        let html = try built(fixture, .twoLines)
+        let base = try baseStyle(of: html)
+        let keep = try #require(base.range(of: ".cv-entry-head{break-inside:avoid!important}"))
+        #expect(keep.upperBound <= (try #require(base.range(of: "body,.cv{margin-bottom:0!important}"))).lowerBound)
+        let reset = try #require(base.firstMatch(of: #/([^}]*)\{margin-bottom:0!important\}$/#)?.1)
+        let depth = BuilderTests.depthBelowMain(html)
+        #expect(depth == 6)
+        let lastChildren = (1...depth).map { ".cv" + String(repeating: ">:last-child", count: $0) }
+        #expect(Set(reset.split(separator: ",").map(String.init)) == Set(lastChildren))
+        // The stacked base style is the one the designs had: no rule for a head it does not print.
+        #expect(!(try baseStyle(of: try built())).contains("cv-entry-head"))
+    }
+
+    /// The contract's classes are the page's (`MarkupContractPageTests`), so this holds the page to what the builder
+    /// prints: the fixture has every kind of section and every field.
+    @Test("the builder prints only the contract's classes and elements, and the two forms together print every one of them")
+    func classesAreTheContracts() throws {
+        func printed(_ head: EntryHead) throws -> (classes: Set<String>, elements: Set<String>) {
+            let html = try built(fixture, head)
+            let body = html[(try #require(html.range(of: "<main"))).lowerBound...]
+            return (Set(body.matches(of: #/class="([^"]*)"/#).flatMap { $0.1.split(separator: " ").map(String.init) }),
+                    Set(body.matches(of: #/<([a-z0-9]+)/#).map { String($0.1) }))
+        }
+        let stacked = try printed(.stacked), twoLines = try printed(.twoLines)
+        let headClasses: Set<String> = ["cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line"]
+        let contract = MarkupContract.classes
+        #expect(stacked.classes.isSubset(of: contract) && twoLines.classes.isSubset(of: contract))
+        #expect(stacked.classes.union(twoLines.classes) == contract)
+        #expect(stacked.classes.isDisjoint(with: headClasses) && twoLines.classes.isSuperset(of: headClasses))
+        #expect(stacked.elements.union(twoLines.elements) == MarkupContract.elements)
     }
 }
 

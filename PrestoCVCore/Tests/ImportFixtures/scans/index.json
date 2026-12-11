@@ -1,0 +1,72 @@
+[
+ {
+  "id": "scans/it-marco",
+  "language": "it",
+  "pdf": "scans/it-marco.pdf",
+  "layout": "scans/it-marco.layout.json",
+  "outcome": "cv",
+  "expected": "it-marco/wordpdf.expected.json"
+ },
+ {
+  "id": "scans/en-emily",
+  "language": "en",
+  "pdf": "scans/en-emily.pdf",
+  "layout": "scans/en-emily.layout.json",
+  "outcome": "cv",
+  "expected": "en-emily/linkedin.expected.json"
+ },
+ {
+  "id": "scans/de-jonas",
+  "language": "de",
+  "pdf": "scans/de-jonas.pdf",
+  "layout": "scans/de-jonas.layout.json",
+  "outcome": "cv",
+  "expected": "de-jonas/wordpdf.expected.json"
+ },
+ {
+  "id": "scans/es-javier",
+  "language": "es",
+  "pdf": "scans/es-javier.pdf",
+  "layout": "scans/es-javier.layout.json",
+  "outcome": "cv",
+  "expected": "es-javier/wordpdf.expected.json"
+ },
+ {
+  "id": "scans/fr-thomas",
+  "language": "fr",
+  "pdf": "scans/fr-thomas.pdf",
+  "layout": "scans/fr-thomas.layout.json",
+  "outcome": "cv",
+  "expected": "fr-thomas/wordpdf.expected.json"
+ },
+ {
+  "id": "scans/pt-joao",
+  "language": "pt",
+  "pdf": "scans/pt-joao.pdf",
+  "layout": "scans/pt-joao.layout.json",
+  "outcome": "cv",
+  "expected": "pt-joao/wordpdf.expected.json"
+ },
+ {
+  "id": "scans/it-giulia-europass",
+  "language": "it",
+  "pdf": "scans/it-giulia-europass.pdf",
+  "layout": "scans/it-giulia-europass.layout.json",
+  "outcome": "cv",
+  "expected": "it-giulia/europasspdf.expected.json"
+ },
+ {
+  "id": "scans/it-marco-blurred",
+  "language": "it",
+  "pdf": "scans/it-marco-blurred.pdf",
+  "layout": "scans/it-marco-blurred.layout.json",
+  "outcome": "unclear"
+ },
+ {
+  "id": "scans/blank",
+  "language": "it",
+  "pdf": "scans/blank.pdf",
+  "layout": "scans/blank.layout.json",
+  "outcome": "noText"
+ }
+]

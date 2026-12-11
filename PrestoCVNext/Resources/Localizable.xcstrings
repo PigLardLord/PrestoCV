@@ -1,6 +1,47 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "design.compact" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompakt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compact"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compacta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compact"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compatto"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compacto"
+          }
+        }
+      }
+    },
     "design.minimal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3574,37 +3615,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Als Kopie speichern“ behält Ihren Text in einem neuen Lebenslauf. „Verwerfen“ schließt ihn, ohne zu speichern."
+            "value" : "„Verwerfen“ schließt ihn, ohne zu speichern. „Als Kopie speichern“ behält Ihren Text in einem neuen Lebenslauf."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Save as a copy” keeps your text in a new CV. “Discard” closes it without saving."
+            "value" : "“Discard” closes it without saving. “Save as a copy” keeps your text in a new CV."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Guardar como copia» conserva tu texto en un CV nuevo. «Descartar» lo cierra sin guardar."
+            "value" : "«Descartar» lo cierra sin guardar. «Guardar como copia» conserva tu texto en un CV nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Enregistrer une copie » garde votre texte dans un nouveau CV. « Abandonner » le ferme sans enregistrer."
+            "value" : "« Abandonner » le ferme sans enregistrer. « Enregistrer une copie » garde votre texte dans un nouveau CV."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Salva come copia” tiene il testo in un nuovo CV. “Scarta” lo chiude senza salvare."
+            "value" : "“Scarta” lo chiude senza salvare. “Salva come copia” tiene il testo in un nuovo CV."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Salvar como cópia” mantém seu texto em um novo CV. “Descartar” o fecha sem salvar."
+            "value" : "“Descartar” o fecha sem salvar. “Salvar como cópia” mantém seu texto em um novo CV."
           }
         }
       }
@@ -8977,37 +9018,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein PDF mit Text, kein Scan und kein Foto."
+            "value" : "Ein PDF Ihres Lebenslaufs, mit Text oder gescannt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A PDF with text, not a scan or a photo."
+            "value" : "A PDF of your CV, with text or scanned."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF con texto, no un escaneo ni una foto."
+            "value" : "Un PDF de tu CV, con texto o escaneado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF avec du texte, pas un scan ni une photo."
+            "value" : "Un PDF de votre CV, avec du texte ou scanné."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF con testo, non una scansione o una foto."
+            "value" : "Un PDF del tuo CV, con testo o scansionato."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um PDF com texto, não uma digitalização nem uma foto."
+            "value" : "Um PDF do seu CV, com texto ou digitalizado."
           }
         }
       }

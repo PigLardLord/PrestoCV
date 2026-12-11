@@ -1,19 +1,21 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The open CV: one form in the order the PDF shows it, stored by itself as the person types, with the line that says
-/// where the text stands, and Export once the CV is open. While the text cannot be stored as it is, a notice above the
-/// form says what to do and offers the ways out (#402, decision 8); under it, the draft of an import says what to check
-/// and copy, and opens its review (#404). It waits while the CV is read, and says so when it
-/// cannot be, with a way to close it. VoiceOver is told of each change in one announcement, queued after what it is
-/// saying: where the status settled and, while the person cannot leave, what to do and the ways on
-/// (`SaveStatus.spoken(in:)`), then the problems met that the status does not name. A row the person adds comes into
-/// view, and its first field takes the focus; while the focus stays in it, it stays in view when the keyboard rises.
-/// Done puts the keyboard away, and once it is gone VoiceOver's focus goes back to the field Done closed (#479). On
-/// a narrow screen a job, a study, a language, a certification and a profile open on a page of their own.
+/// The open CV. Its name shows once, as the screen's large title, which moves into the bar as the form scrolls, or in the
+/// bar from the start while a notice stands above the form. The
+/// form is one form in the order the PDF shows it. It is stored by itself as the person types, and its first line says
+/// where the text stands. Export shows once the CV is open. While the text cannot be stored as it is, a notice above the
+/// form says what to do and offers the ways out (#402, decision 8). Under it, the draft of an import says what to check
+/// and copy, and opens its review (#404). The editor waits while the CV is read, and says so when it cannot be read,
+/// with a way to close it. VoiceOver is told of each change in one announcement, queued after what it is saying: where
+/// the status settled and, while the person cannot leave, what to do and the ways on (`SaveStatus.spoken(in:)`), then
+/// the problems met that the status does not name. A row the person adds comes into view, and its first field takes the
+/// focus; while the focus stays in it, it stays in view when the keyboard rises. Done puts the keyboard away, and once
+/// it is gone VoiceOver's focus goes back to the field Done closed (#479). On a narrow screen a job, a study, a
+/// language, a certification and a profile open on a page of their own.
 struct EditorView: View {
     @Bindable var editor: EditorViewModel
-    /// The CV's name as the list shows it, or "New CV" for a draft.
+    /// The CV's name as the list shows it, or "New CV" for a draft: the screen's title, shown nowhere else.
     let title: Text
     /// The review of the import whose draft this is, nil for any other CV.
     let review: ImportReviewViewModel?
@@ -46,7 +48,9 @@ struct EditorView: View {
     var body: some View {
         content
             .navigationTitle(title)
-            .inlineNavigationTitle()
+            // While a notice stands above the form the title stays small: the bar loses a large title that the form's
+            // scrolling by the keyboard collapsed once the notice pushes the form down, and shows it again only after a pull
+            .detailNavigationTitle(large: !editor.saveStatus.blocksLeaving)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.detail.opened")
             .task { await editor.load() }
@@ -65,14 +69,14 @@ struct EditorView: View {
                 symbol: "doc.questionmark",
                 title: "editor.missing.title",
                 message: "editor.missing.message",
-                actions: [close]
+                actions: editor.opening.actions.map(openingAction)
             )
         case .failed:
             EmptyStateView(
                 symbol: "exclamationmark.triangle",
                 title: "editor.failed.title",
                 message: "editor.failed.message",
-                actions: [tryAgain, close]
+                actions: editor.opening.actions.map(openingAction)
             )
         case .open:
             VStack(spacing: 0) {
@@ -83,13 +87,16 @@ struct EditorView: View {
         }
     }
 
-    private var close: NoticeAction {
-        NoticeAction("editor.action.close", actionIdentifier: "editor.close", perform: discard)
-    }
-
-    private var tryAgain: NoticeAction {
-        NoticeAction("editor.action.retry", actionIdentifier: "editor.retryOpening") {
-            Task { await editor.load() }
+    /// The button of a way on while the CV is not open, in the look of its emphasis: reading again filled.
+    private func openingAction(_ action: OpeningAction) -> NoticeAction {
+        let look = action.emphasis.look
+        return switch action {
+        case .retry:
+            NoticeAction("editor.action.retry", actionIdentifier: "editor.retryOpening", emphasis: look) {
+                Task { await editor.load() }
+            }
+        case .close:
+            NoticeAction("editor.action.close", actionIdentifier: "editor.close", emphasis: look, perform: discard)
         }
     }
 
@@ -97,10 +104,6 @@ struct EditorView: View {
         ScrollViewReader { proxy in
             Form {
                 Section {
-                    title
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("shell.detail.title")
                     SaveStatusLine(status: editor.saveStatus)
                 }
                 DetailsSection(editor: editor, focus: detailFieldFocus)
@@ -127,12 +130,17 @@ struct EditorView: View {
             // near the bottom (a new skill goes last) would stay under them: once the room the form shows its rows in
             // shrinks, that row comes into view. The room is read from the form's scroll view, after it has taken the
             // bar and the keyboard into its insets: the view's own size changes first, and a scroll to the row from
-            // there still counts the old inset and does not move. A row the person taps is the system's to keep in
-            // view; a row taller than the room left would be scrolled to its top, away from the field being typed in
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
+            // there still counts the old inset and does not move. Only the bottom inset counts, and only a change of a
+            // point or more (`EditorChrome.roomShrank`): the top one grows whenever the name grows large again as the
+            // person scrolls back up, and the bottom one wobbles by a fraction of a point meanwhile; a scroll to the
+            // row from there would undo theirs. A row the person taps is the system's to keep in view; a row taller
+            // than the room left would be scrolled to its top, away from the field being typed in
+            .onScrollGeometryChange(for: Double.self) { geometry in
+                Double(geometry.containerSize.height - geometry.contentInsets.bottom)
             } action: { old, new in
-                if new < old, let row = newRow, rowFocus?.row == row { withAnimation { proxy.scrollTo(row) } }
+                if EditorChrome.roomShrank(from: old, to: new), let row = newRow, rowFocus?.row == row {
+                    withAnimation { proxy.scrollTo(row) }
+                }
             }
             .doneAboveTheKeyboard(
                 "editor.done",

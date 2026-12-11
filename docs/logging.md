@@ -83,6 +83,9 @@ The tables list every event the code writes; the source checks fail when the cod
 | `pdf.read` | info | `pages`, `words` | PDFKit read the words of a PDF's pages. |
 | `pdf.limit` | notice | `limit` | The PDF reader stopped at a bound of the reading: `bytes`, `pages`, `characters` or `words`. It throws that bound as a `LimitReached`, so `import.failed` names it too. |
 | `pdf.style` | notice | `page`, `error` | PDFKit raised an exception while it built the style of a page (#428); the page is read as plain text, its words sized from their letters. `page` is the page's index and `error` the kind of exception: `StyleUnreadable.invalidArgument` or `.otherException`. A page PDFKit gives no attributed string for, with no exception, logs nothing. |
+| `scan.read` | info | `pages`, `blank`, `words` | Vision recognised the words of a scanned PDF's pages, a PDF with no text layer (#167). `blank` counts the pages with no ink, which go to no recognition. |
+| `scan.limit` | notice | `limit` | The text recognizer stopped at a bound of the reading: `bytes`, `pages`, `characters` or `words`. It throws that bound as a `LimitReached`, so `import.failed` names it too. |
+| `import.recognized` | info | `pages`, `words`, `unsure` | A PDF with no text layer was read by the text recognizer: its pages, the words it read, and those it was unsure of. When most letters of a page stand in unsure words, `import.failed` follows with `ImportError.unclear`. |
 | `import.sections` | info | one count per kind of section recognised, such as `experience=2` | The text was read into sections. |
 | `import.unrecognised` | notice | `headings`, `unplaced` | A heading the vocabulary does not know, or text that no rule placed. |
 | `import.finished` | info | `kind` (`pdf` or `text`), `pages` (a PDF only), `characters`, `sections`, `elapsed` | The draft is ready for the review. |
@@ -137,7 +140,7 @@ These two lines go to the unified log only, never into the record, so that a fai
 
 ### The designs (category `designs`)
 
-The app opens before the designs that ship with it are checked (#566). Once it is open, a check in the background brings them into the design store, the default design first, and renders a design only when it is new or changed: the first launch renders the three bundled designs, a launch after it renders none. The designs the store already holds are offered at once; a bundled design joins the picker and the export once it passes. The launch never waits for the check and never fails because of it.
+The app opens before the designs that ship with it are checked (#566). Once it is open, a check in the background brings them into the design store, the default design first, and renders a design only when it is new or changed: the first launch renders every bundled design, a launch after it renders none. The designs the store already holds are offered at once; a bundled design joins the picker and the export once it passes. The launch never waits for the check and never fails because of it.
 
 | Event | Level | Fields | When |
 |---|---|---|---|
