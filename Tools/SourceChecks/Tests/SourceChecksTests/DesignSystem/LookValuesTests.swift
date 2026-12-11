@@ -98,6 +98,19 @@ struct LookValuesTests {
         return problems
     }
 
+    /// The failures of the family `tone` for a `Tone.swift`: a file whose `switch` of `var symbol: Symbol` the check
+    /// cannot read, where it would find no two tones alike whatever they show; otherwise those of `toneComparison`.
+    static func toneProblems(in file: LookSources.File, permanent: [LookExceptionsFile.Entry],
+                             pending: [LookPendingFile.Entry]) -> [String] {
+        guard !LookStructure.toneSymbols(in: file).isEmpty else {
+            return ["`\(file.path)` has no `switch` of `var symbol: Symbol` with a case line the check reads "
+                    + "(`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same symbol. Keep "
+                    + "the symbol of each tone in that switch, or change the check with the file."]
+        }
+        let shared = LookStructure.sharedSymbols(inTones: file)
+        return toneComparison(shared: shared, permanent: permanent, pending: pending)
+    }
+
     /// The rules of `exceptionsAreWellFormed` on the two files: a permanent entry has a reason, a decision record that
     /// exists and a kind of the closed list (a behaviour or a stand-in in a structural family); a pending entry has a
     /// positive issue; `families` is the list of the test; every file is one git tracks.
@@ -211,8 +224,7 @@ struct LookValuesTests {
         let tone = try #require(sources.file(LookRules.tone), "\(LookRules.tone) is not in the repository")
         let (exceptions, pending) = try Self.exceptionFiles()
 
-        let shared = LookStructure.sharedSymbols(inTones: tone)
-        Self.record(Self.toneComparison(shared: shared, permanent: exceptions.permanent, pending: pending.pending))
+        Self.record(Self.toneProblems(in: tone, permanent: exceptions.permanent, pending: pending.pending))
     }
 
     @Test("No type outside the folder is a style, a shape or a layout")
@@ -394,6 +406,26 @@ struct LookValuesTests {
         let file = LookSources.File(path: LookRules.tone, source: sample.source)
 
         #expect(LookStructure.sharedSymbols(inTones: file).count == sample.hits, "\(sample.lines)")
+    }
+
+    @Test("A Tone.swift whose symbol switch the check cannot read fails, with a pending entry or without one")
+    func unreadToneSwitch() throws {
+        let path = "PrestoCVNext/DesignSystem/Tone.swift"
+        let real = PlantedTone(lines: ["case .problem, .caution: Symbol.alert", "case .done: Symbol.done"], hits: 1)
+            .source
+        let glyph = real.replacingOccurrences(of: "var symbol: Symbol", with: "var glyph: Symbol")
+        let renamed = LookSources.File(path: path, source: glyph)
+        let defaultOnly = PlantedTone(lines: ["default: Symbol.alert"], hits: 0).source
+        let noCaseLine = LookSources.File(path: path, source: defaultOnly)
+        let one = try Self.pendingFile([(path, "tone", 1, 702)]).pending
+        let unread = "`PrestoCVNext/DesignSystem/Tone.swift` has no `switch` of `var symbol: Symbol` with a case line "
+            + "the check reads (`case .problem: Symbol.alert`), so it cannot tell whether two tones show the same "
+            + "symbol. Keep the symbol of each tone in that switch, or change the check with the file."
+
+        #expect(Self.toneProblems(in: renamed, permanent: [], pending: []) == [unread])
+        #expect(Self.toneProblems(in: renamed, permanent: [], pending: one) == [unread])
+        #expect(Self.toneProblems(in: noCaseLine, permanent: [], pending: []) == [unread])
+        #expect(Self.toneProblems(in: LookSources.File(path: path, source: real), permanent: [], pending: one) == [])
     }
 }
 

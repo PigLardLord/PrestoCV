@@ -131,25 +131,36 @@ enum LookStructure {
     )
     private static let caseName = try! NSRegularExpression(pattern: #"\.(\w+)"#)
 
-    /// The cases of the `switch` of `var symbol: Symbol` in `Tone.swift` whose symbol an earlier case shows. A line of
-    /// the `switch` may name several cases (`case .problem, .caution: Symbol.alert`), and each name of the list counts;
-    /// the symbol is read as `Symbol.alert` or `.alert`, with or without `return`.
-    static func sharedSymbols(inTones file: LookSources.File) -> [SharedSymbol] {
+    /// The case names of the `switch` of `var symbol: Symbol` in `Tone.swift`, each with the symbol it shows, in the
+    /// order of the file. A line of the `switch` may name several cases (`case .problem, .caution: Symbol.alert`), and
+    /// each name of the list counts; the symbol is read as `Symbol.alert` or `.alert`, with or without `return`. Empty
+    /// when the file has no such `switch`, or when none of its case lines reads so.
+    static func toneSymbols(in file: LookSources.File) -> [(tone: String, symbol: String)] {
         let text = file.skeleton
         guard let start = text.matches(toneSymbol).first else { return [] }
         let open = NSMaxRange(start.range) - 1
         let body = text.slice(open, text.blockEnd(from: open) + 1)
-        var first: [String: String] = [:]
-        var shared: [SharedSymbol] = []
+        var read: [(tone: String, symbol: String)] = []
         for found in matchesOf(toneCase, in: body) {
             let symbol = substring(body, found.range(at: 2))
             let list = substring(body, found.range(at: 1))
             for name in matchesOf(caseName, in: list).map({ substring(list, $0.range(at: 1)) }) {
-                if let earlier = first[symbol] {
-                    shared.append(SharedSymbol(tone: name, earlier: earlier, symbol: symbol))
-                } else {
-                    first[symbol] = name
-                }
+                read.append((tone: name, symbol: symbol))
+            }
+        }
+        return read
+    }
+
+    /// The cases of the `switch` of `var symbol: Symbol` in `Tone.swift` whose symbol an earlier case shows, as
+    /// `toneSymbols(in:)` reads them.
+    static func sharedSymbols(inTones file: LookSources.File) -> [SharedSymbol] {
+        var first: [String: String] = [:]
+        var shared: [SharedSymbol] = []
+        for (name, symbol) in toneSymbols(in: file) {
+            if let earlier = first[symbol] {
+                shared.append(SharedSymbol(tone: name, earlier: earlier, symbol: symbol))
+            } else {
+                first[symbol] = name
             }
         }
         return shared
