@@ -158,7 +158,7 @@ struct ScanHeadingTests {
         let drawn = pages.map { ExtractedPage(width: $0.width, height: $0.height, words: []) }
         return try await ImportCV(
             pdfReader: ScriptedPDFReader(layout: .pages(drawn)), textRecognizer: ScriptedRecognizer(layout: .pages(pages)),
-            limits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
+            limits: .standard, archiveLimits: .standard, logger: SilentLogger(), clock: ContinuousClock(), tracer: NoTracer()
         ).importPDF(Data([1]))
     }
 

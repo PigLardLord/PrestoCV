@@ -14,6 +14,7 @@ struct NoDetectedLanguage: CVLanguageDetecting {
 struct NoImporter: CVTextImporting {
     func importText(_ text: String) throws -> ImportResult { throw ImportError.unreadable }
     func importPDF(_ data: Data) async throws -> ImportResult { throw ImportError.unreadable }
+    func importLinkedInArchive(_ archive: Data) throws -> ImportResult { throw ImportError.unreadable }
     func importScan(pages: Int, pdf: () async throws -> Data) async throws -> ImportResult { throw ImportError.unreadable }
 }
 
@@ -28,6 +29,7 @@ struct NoScanning: DocumentScanning {
 struct NoImportFiles: ImportFileReading {
     func receive(_ url: URL) async -> ReceivedFile { ReceivedFile(id: 0, url: url) }
     func readPDF(of file: ReceivedFile) async throws -> Data { throw ImportFailure.fileNotRead }
+    func readArchive(of file: ReceivedFile) async throws -> Data { throw ImportFailure.fileNotRead }
     func release(_ file: ReceivedFile) async {}
 }
 

@@ -89,7 +89,7 @@ struct VisionTextRecognizerTests {
 
     private func importer(_ logger: any DiagnosticLogger = SilentLogger()) -> ImportCV {
         ImportCV(
-            pdfReader: PDFKitTextExtractor(logger: logger), textRecognizer: recognizer(logger), limits: .standard, logger: logger,
+            pdfReader: PDFKitTextExtractor(archiveLimits: .standard, logger: logger), textRecognizer: recognizer(logger), limits: .standard, logger: logger,
             clock: ContinuousClock(), tracer: NoTracer()
         )
     }

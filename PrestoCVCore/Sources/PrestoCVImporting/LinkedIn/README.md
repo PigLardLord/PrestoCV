@@ -33,6 +33,11 @@ characters in a cell, and 10,000 lines of text for all its cells together, each 
 a bound is refused, and nothing of it is read. A row counts as a line and a column as a cell of the import's limits
 (`LimitReached`).
 
+The bounds of the archive's ZIP (`ArchiveLimits.standard`): 100,000,000 bytes and 5,000 entries for the ZIP, 5,000,000
+bytes for each file the import reads and 10,000,000 for all of them, and 200 bytes read for each byte a file takes in the
+ZIP. Only the files named below are opened. A ZIP with none of them is not LinkedIn's (`ImportError.notLinkedIn`); an
+encrypted file is `encrypted`; a bound reached is `tooLarge`; a damaged or hostile ZIP is `unreadable`.
+
 ## Profile.csv
 
 The first row only: LinkedIn writes one. Every other column of the file is never read, among them Address, Birth Date,

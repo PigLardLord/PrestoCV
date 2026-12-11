@@ -22,7 +22,7 @@ struct ImportLoggingTests {
         _ reader: ScriptedPDFReader = ScriptedPDFReader(), limits: ImportLimits? = nil, logger: RecordingLogger
     ) -> ImportCV {
         ImportCV(
-            pdfReader: reader, textRecognizer: ScriptedRecognizer(), limits: limits ?? self.limits, logger: logger,
+            pdfReader: reader, textRecognizer: ScriptedRecognizer(), limits: limits ?? self.limits, archiveLimits: .standard, logger: logger,
             clock: TickingClock(step: Self.step), tracer: NoTracer()
         )
     }

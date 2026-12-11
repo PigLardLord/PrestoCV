@@ -29,6 +29,10 @@ public protocol ImportFileReading: Sendable {
     /// does. A file above the bound throws `ImportFailure.tooLarge`, one that cannot be read `ImportFailure.fileNotRead`;
     /// a cancelled task stays a `CancellationError` (R3, R7).
     func readPDF(of file: ReceivedFile) async throws -> Data
+    /// The bytes of the ZIP of LinkedIn's data archive in `file`, read within the bound of an archive (#166). It does not
+    /// let the file go. A file above the bound throws `ImportFailure.tooLarge`, one that cannot be read
+    /// `ImportFailure.fileNotRead`; a cancelled task stays a `CancellationError`.
+    func readArchive(of file: ReceivedFile) async throws -> Data
     /// Called exactly once for each received file: after the import that reads it has ended, however it ended (success,
     /// failure, cancel, the screen gone), or at once when the screen does not read it (a second file while an import
     /// runs). Nothing of the file is kept (ADR 0027). It may remove a copy, so the screen awaits it off the main actor

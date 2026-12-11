@@ -12,7 +12,7 @@ struct ImportProblemWordsTests {
     @Test("Each problem has a title of its own, and its message under it")
     func eachProblemHasItsOwnTitle() {
         let titles = keys(ImportProblemAlert.title(of:))
-        #expect(titles.count == 14, "Every problem has a title")
+        #expect(titles.count == 17, "Every problem has a title")
         #expect(Set(titles.values).count == titles.count, "No two problems share a title: \(titles.values.sorted())")
         let messages = keys(ImportProblemAlert.message(of:))
         #expect(Set(titles.values).isDisjoint(with: messages.values), "A title is never its message")
@@ -23,6 +23,25 @@ struct ImportProblemWordsTests {
     ])
     func aPasswordIsInTheTitle(language: String, title: String) {
         #expect(Self.text(of: ImportProblemAlert.title(of: .encrypted), in: language) == title)
+    }
+
+    @Test("LinkedIn's archive says in the title whether the ZIP is not LinkedIn's, cannot be read or is too large", arguments: [
+        ("en", "No LinkedIn Profile", "This ZIP has no LinkedIn profile files. Choose the ZIP that LinkedIn emailed you.", "Archive Cannot Be Read",
+         "Download it again from LinkedIn’s email.", "Archive Too Large", "This ZIP is too large to read. Choose the smaller ZIP from LinkedIn’s first email, which holds your profile."),
+        ("it", "Nessun profilo LinkedIn", "Questo ZIP non contiene file del profilo LinkedIn. Scegli lo ZIP che LinkedIn ti ha inviato via email.", "Archivio illeggibile",
+         "Scaricalo di nuovo dall’email di LinkedIn.", "Archivio troppo grande",
+         "Questo ZIP è troppo grande per essere letto. Scegli lo ZIP più piccolo della prima email di LinkedIn, quello con il tuo profilo."),
+    ])
+    func anArchiveHasItsWords(
+        language: String, foreign: String, foreignMessage: String, damaged: String, damagedMessage: String,
+        large: String, largeMessage: String
+    ) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: .notLinkedIn), in: language) == foreign)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .notLinkedIn), in: language) == foreignMessage)
+        #expect(Self.text(of: ImportProblemAlert.title(of: .archiveUnreadable), in: language) == damaged)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .archiveUnreadable), in: language) == damagedMessage)
+        #expect(Self.text(of: ImportProblemAlert.title(of: .archiveTooLarge), in: language) == large)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .archiveTooLarge), in: language) == largeMessage)
     }
 
     @Test("A camera the person did not allow says so in the title, and where to allow it in the message", arguments: [
