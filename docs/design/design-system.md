@@ -633,7 +633,7 @@ The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/Desig
 | `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol of its case; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader; the lines of the chapter on components name pieces of the folder, and every file of the folder that holds a control has a line in the table that names a view the file declares (the table of "Use a component, never build one in a screen"); every piece of the folder that sets a height of its own is named in `TappableRowTests` or `ActionButtonTests`, or listed under "Pieces whose height no Mac test measures" with the reason. Review holds the other cells |
 | `SymbolNamesTests` | `Symbols.swift` holds symbol names only, one for each role |
 | `ControlLabelsTests` | the reader of labels finds the label of every kind of control, and only the label |
-| `ContributorSentenceTests` | the rule for contributors, a sentence that the message of the family `systemControl` gives, has the same words in every file that holds it |
+| `ContributorSentenceTests` | the rule for contributors, a sentence that the message of the family `systemControl` gives, has the same words in every file that holds it, and each file of the check's list holds as many copies as the list gives it |
 | `AccentColorTests` | no colour of the app's code is the system's blue |
 | `AccentOnActionsTests` | the accent marks only what acts |
 | `ButtonLabelStyleTests` | no hierarchical style in the label of a button, which a button draws in its tint; no status line and no footer text style there either |
@@ -739,6 +739,7 @@ A failure says what to do. The table gives the start of each message.
 | "Pieces whose height no Mac test measures" names `<file>`, which needs no exception | A bullet of that list names a file that sets no height of its own, or whose views a Mac test names. | Remove the bullet. |
 | "Pieces whose height no Mac test measures" names `<file>` with no reason | A bullet of that list names a file and does not say why no Mac test measures it. | Write the reason after the file and a colon. |
 | `<file>`: a copy of the rule for contributors differs from the message of the family systemControl | A copy of the rule for contributors has other words than the message of the check. | Write the words of the message, or change the message and every copy in the same pull request. |
+| `<file>` holds `<n>` copies of the rule for contributors, and `ContributorSentenceTests.knownCopies` gives it `<m>` | A copy of the rule for contributors went from the file, or one more stands there. | Put back the copy that went, or change the number in the list in the same pull request. |
 | `ButtonPressTests.designSystemStyles` names `<style>`, which no file of PrestoCVNext/DesignSystem declares as a button style | The list of styles that keep a pressed control opaque names a style that no file of the folder declares as a `ButtonStyle` or a `PrimitiveButtonStyle`. | Remove it from the list, or declare the style in PrestoCVNext/DesignSystem. |
 
 ## Exceptions

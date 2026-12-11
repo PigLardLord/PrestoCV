@@ -3,9 +3,10 @@ import Foundation
 
 /// The rule for contributors has one wording: "In a page you write no system control: …". The message of the family
 /// `systemControl` builds it, and every place of a file of the repository that holds its first words, or the words
-/// of its list (`anchors`), holds it with the same words: `AGENTS.md`, `CONTRIBUTING.md`, ADR 0044 and three places of
-/// `docs/design/design-system.md` today. Line breaks, list marks and code spans do not count. The files of
-/// `Tools/SourceChecks`, where the message is built from pieces, are not read.
+/// of its list (`anchors`), holds it with the same words. Each file of `knownCopies` holds it in as many places as
+/// the list gives it: `AGENTS.md`, `CONTRIBUTING.md` and ADR 0044 once, `docs/design/design-system.md` three times
+/// today. Line breaks, list marks and code spans do not count. The files of `Tools/SourceChecks`, where the message is
+/// built from pieces, are not read.
 @Suite("The look - the sentence for contributors has one wording")
 struct ContributorSentenceTests {
     /// The first words of the sentence
@@ -13,20 +14,22 @@ struct ContributorSentenceTests {
     /// The words by which the check finds the copies: the first words, and the list of the first part. They share no
     /// word, so a copy with one word changed still holds one of them and is found.
     static let anchors = [firstWords, "a row, a button, a switch, a menu and a field come from the folder"]
-    /// The files that hold a copy today: the search must find each of them, so that it cannot go empty
-    static let knownCopies = [
-        "AGENTS.md", "CONTRIBUTING.md",
-        "docs/architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md",
-        "docs/design/design-system.md",
+    /// The files that hold a copy today, each with its number of copies: the search must find each copy, so that it
+    /// cannot go empty and a copy that goes is seen
+    static let knownCopies: [String: Int] = [
+        "AGENTS.md": 1, "CONTRIBUTING.md": 1,
+        "docs/architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md": 1,
+        "docs/design/design-system.md": 3,
     ]
     private static let listMark = try! NSRegularExpression(pattern: #"^[ \t]*(?:[-*+>]|[0-9]+\.)[ \t]+"#)
 
     @Test("Every copy of the sentence for contributors has the words of the message of the family systemControl")
     func everyCopyHasTheWordsOfTheMessage() throws {
         let copies = try Self.repositoryCopies()
+        let sentence = try Self.sentence()
 
-        #expect(Set(Self.knownCopies).isSubset(of: copies.map(\.path)), "copies found in \(copies.map(\.path))")
-        for problem in Self.problems(in: copies, sentence: try Self.sentence()) {
+        let counts = Self.countProblems(in: copies, sentence: sentence)
+        for problem in counts + Self.problems(in: copies, sentence: sentence) {
             Issue.record(Comment(rawValue: problem))
         }
     }
@@ -80,6 +83,32 @@ struct ContributorSentenceTests {
         #expect(try Self.problems(in: planted, sentence: Self.sentence()).count == 1)
     }
 
+    @Test("A file with one copy fewer than the list gives it fails, and the real files pass")
+    func aMissingCopyFails() throws {
+        let copies = try Self.repositoryCopies()
+        let sentence = try Self.sentence()
+        let path = "docs/design/design-system.md"
+        let text = try #require(copies.first { $0.path == path }).text
+        var found: [Range<String.Index>] = []
+        var rest = text.startIndex..<text.endIndex
+        while let next = text.range(of: "In a page you write", range: rest) {
+            found.append(next)
+            rest = next.upperBound..<text.endIndex
+        }
+        try #require(found.count == 3, "\(path) holds \(found.count) copies")
+        let end = try #require(text.range(of: "dialog.", range: found[1].upperBound..<text.endIndex))
+        let removed = text.replacingCharacters(in: found[1].lowerBound..<end.upperBound, with: "")
+        let planted = copies.map { $0.path == path ? (path: path, text: removed) : $0 }
+
+        #expect(Self.countProblems(in: copies, sentence: sentence) == [])
+        #expect(Self.problems(in: planted, sentence: sentence) == [], "the copies that stay have the words")
+        #expect(Self.countProblems(in: planted, sentence: sentence) == [
+            "`docs/design/design-system.md` holds 2 copies of the rule for contributors, and "
+                + "`ContributorSentenceTests.knownCopies` gives it 3: put back the copy that went, or change the "
+                + "number in the list in the same pull request.",
+        ])
+    }
+
     @Test("A copy broken over the lines of a quote or a list, with code spans, has the words of the message")
     func aCopyOverLinesPasses() throws {
         let sentence = try Self.sentence()
@@ -116,32 +145,53 @@ struct ContributorSentenceTests {
         }
     }
 
-    /// One problem for each place of a file where an anchor stands and the whole sentence does not. A place is where
-    /// the sentence would start, from the offset of the anchor in it; the starts that the anchors give one copy lie
-    /// closer together than the length of the sentence, and count once.
+    /// One problem for each file of `knownCopies` whose number of places (`places(in:sentence:)`) is not the number the
+    /// list gives it. A file that is not among `files` holds none.
+    static func countProblems(in files: [(path: String, text: String)], sentence: String) -> [String] {
+        knownCopies.keys.sorted().compactMap { path in
+            let expected = knownCopies[path] ?? 0
+            let text = files.first { $0.path == path }.map { normalised($0.text) }
+            let found = text.map { places(in: $0, sentence: sentence).count } ?? 0
+            guard found != expected else { return nil }
+            return "`\(path)` holds \(found) \(found == 1 ? "copy" : "copies") of the rule for contributors, and "
+                + "`ContributorSentenceTests.knownCopies` gives it \(expected): put back the copy that went, or change "
+                + "the number in the list in the same pull request."
+        }
+    }
+
+    /// The places of a normalised text where an anchor stands, each with the starts the anchors give it. A start is
+    /// where the sentence would begin, from the offset of the anchor in it; the starts that the anchors give one copy
+    /// lie closer together than the length of the sentence, and make one place.
+    static func places(in text: String, sentence: String) -> [[Int]] {
+        var starts: [Int] = []
+        for anchor in anchors {
+            guard let inSentence = sentence.range(of: anchor) else { continue }
+            let offset = sentence.distance(from: sentence.startIndex, to: inSentence.lowerBound)
+            var rest = text[...]
+            while let found = rest.range(of: anchor) {
+                starts.append(text.distance(from: text.startIndex, to: found.lowerBound) - offset)
+                rest = rest[found.upperBound...]
+            }
+        }
+        var places: [[Int]] = []
+        for start in starts.sorted() {
+            if let first = places.last?.first, start - first < sentence.count {
+                places[places.count - 1].append(start)
+            } else {
+                places.append([start])
+            }
+        }
+        return places
+    }
+
+    /// One problem for each place of a file where an anchor stands and the whole sentence does not
+    /// (`places(in:sentence:)`).
     static func problems(in files: [(path: String, text: String)], sentence: String) -> [String] {
         var problems: [String] = []
         for file in files {
             let text = normalised(file.text)
-            var starts: [Int] = []
-            for anchor in anchors {
-                guard let inSentence = sentence.range(of: anchor) else { continue }
-                let offset = sentence.distance(from: sentence.startIndex, to: inSentence.lowerBound)
-                var rest = text[...]
-                while let found = rest.range(of: anchor) {
-                    starts.append(text.distance(from: text.startIndex, to: found.lowerBound) - offset)
-                    rest = rest[found.upperBound...]
-                }
-            }
-            var places: [[Int]] = []
-            for start in starts.sorted() {
-                if let first = places.last?.first, start - first < sentence.count {
-                    places[places.count - 1].append(start)
-                } else {
-                    places.append([start])
-                }
-            }
-            for place in places where !place.contains(where: { $0 >= 0 && text.dropFirst($0).hasPrefix(sentence) }) {
+            for place in places(in: text, sentence: sentence)
+            where !place.contains(where: { $0 >= 0 && text.dropFirst($0).hasPrefix(sentence) }) {
                 problems.append("`\(file.path)`: a copy of the rule for contributors differs from the message of "
                                 + "the family systemControl. The rule has one wording: write \"\(sentence)\", or "
                                 + "change the message and every copy in the same pull request.")
