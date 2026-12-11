@@ -998,18 +998,21 @@ enum PlantedPlace: Sendable {
 }
 
 /// A sample of SPEC.md, planted as a file of its own among the files of the repository, with the role list of the real
-/// `Typography.swift` (unless the sample is that file). An open brace is closed at the end of the sample.
+/// `Typography.swift` (unless the sample is that file). An open brace is closed at the end of the sample. `beside`
+/// holds more files, by path, planted with it (a component of the folder that a screen sample uses).
 struct PlantedLook: Sendable, CustomStringConvertible {
     let rule: PlantedRule
     let place: PlantedPlace
     let text: String
     let fails: Bool
+    let beside: [String: String]
 
-    init(_ rule: PlantedRule, _ place: PlantedPlace, _ text: String, fails: Bool) {
+    init(_ rule: PlantedRule, _ place: PlantedPlace, _ text: String, fails: Bool, beside: [String: String] = [:]) {
         self.rule = rule
         self.place = place
         self.text = text
         self.fails = fails
+        self.beside = beside
     }
 
     var path: String { place.path }
@@ -1023,7 +1026,7 @@ struct PlantedLook: Sendable, CustomStringConvertible {
 
     /// Whether the rule of the sample finds it.
     func isFound(in repository: LookSources) -> Bool {
-        let sources = repository.planting([path: source])
+        let sources = repository.planting(beside.merging([path: source]) { $1 })
         guard let file = sources.file(path) else { return false }
         switch rule {
         case .family(let family):
@@ -2158,6 +2161,53 @@ struct PlantedLook: Sendable, CustomStringConvertible {
             .family(.systemControl), .screen,
             #"items.CommandGroup(after: .help) { Button("a") { } }"#,
             fails: true
+        ),
+        // One reader of the view types of a file, `LookStructure.viewTypes(in:)`: a class that conforms to `View` and a
+        // `ViewModifier` declared in a screen, and a class of the folder that holds a control.
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            var body: some View {
+                Button { go() } label: {
+                    Tag()
+                }
+            }
+            final class Tag: View {
+                var body: some View { Text("a") }
+            }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.label), .screen,
+            #"""
+            var body: some View {
+                Button { go() } label: {
+                    Text("a").modifier(Press())
+                }
+            }
+            struct Press: ViewModifier {
+                func body(content: Content) -> some View { content }
+            }
+            """#,
+            fails: true
+        ),
+        PlantedLook(
+            .family(.tapTarget), .screen,
+            #"""
+            PlantedPress()
+                .frame(minHeight: size)
+            """#,
+            fails: true,
+            beside: [
+                "PrestoCVNext/DesignSystem/PlantedPress.swift": #"""
+                    final class PlantedPress: View {
+                        var body: some View {
+                            Button("a") { }
+                        }
+                    }
+                    """#,
+            ]
         ),
     ]
 }
