@@ -358,6 +358,21 @@ struct ContrastPairsTests {
         #expect(problems == ["The colour set `PaleFill` cannot be read: Unreadable()."], "\(problems)")
     }
 
+    @Test("A gray colour set, read from its Contents.json, cannot be read: the check says why, and nothing else fails")
+    func aGraySetFails() {
+        let gray = FilledControlColourTests.contents(#""color-space" : "gray-gamma-22", "#
+                                                     + #""components" : { "alpha" : "1.000", "white" : "0.500" }"#)
+        let contrast = Contrast(data: PlantedContrast.data, document: PlantedContrast.document,
+                                roles: PlantedContrast.roles, sets: PlantedContrast.sets.keys.sorted()) { name in
+            if name == "PaleFill" { return try FilledControlColourTests.variants(inContents: gray) }
+            return PlantedContrast.sets[name] ?? []
+        }
+        let problems = contrast.problems().map(\.message)
+
+        #expect(problems == ["The colour set `PaleFill` cannot be read: a value has no component `red`."],
+                "\(problems)")
+    }
+
     // MARK: - Planted samples
 
     @Test("The small data file passes: white on #008575 reaches 4.55 over 4.5; two pending pairs stay under")
@@ -514,7 +529,11 @@ struct Contrast {
             do {
                 let found = try variants(set)
                 if found.contains(where: { $0.appearances.contains("dark") }) { darkSets.insert(set) }
-                if let values = Self.place(found) {
+                if let other = found.first(where: { $0.colourSpace != "srgb" || $0.alpha != 1 }) {
+                    problems.append("The colour set `\(set)` cannot be placed in the four appearances: a value is in "
+                                    + "`\(other.colourSpace)` with the alpha `\(Self.text(floor: other.alpha))`; the "
+                                    + "check computes values in `srgb` with the alpha `1`.")
+                } else if let values = Self.place(found) {
                     placed[set] = values
                 } else {
                     let given = found.map { $0.appearances.isEmpty ? "any" : $0.appearances.joined(separator: "+") }
@@ -1344,9 +1363,10 @@ struct PlantedContrast: Sendable, CustomStringConvertible {
     /// The text a change of a sample gives when the text it replaces does not stand once in the base.
     static let unapplied = "A CHANGE OF THE SAMPLE DID NOT APPLY"
 
-    static func variant(_ hex: String, _ appearances: String...) -> Variant {
+    static func variant(_ hex: String, space: String = "srgb", alpha: Double = 1, _ appearances: String...) -> Variant {
         let colour = Contrast.variant(hex: hex)
-        return Variant(red: colour.red, green: colour.green, blue: colour.blue, appearances: appearances)
+        return Variant(red: colour.red, green: colour.green, blue: colour.blue, appearances: appearances, alpha: alpha,
+                       colourSpace: space)
     }
 
     static let data = """
@@ -1522,6 +1542,20 @@ struct PlantedContrast: Sendable, CustomStringConvertible {
                "The colour set `PaleFill` cannot be placed in the four appearances: it has values for any, any;"),
         sample("a set with no value cannot be placed", sets: setting("PaleFill", []),
                "The colour set `PaleFill` cannot be placed in the four appearances: it has no value;"),
+        sample("a set with a value in display-p3 cannot be placed",
+               sets: setting("PaleFill", [variant("#ABABAB"), variant("#ABABAB", space: "display-p3", "dark")]),
+               "The colour set `PaleFill` cannot be placed in the four appearances: a value is in `display-p3` with "
+                   + "the alpha `1`; the check computes values in `srgb` with the alpha `1`."),
+        sample("a set with a value in extended-srgb cannot be placed",
+               sets: setting("PaleFill", [variant("#ABABAB", space: "extended-srgb"), variant("#ABABAB", "dark")]),
+               "a value is in `extended-srgb` with the alpha `1`;"),
+        sample("a set with a translucent value cannot be placed",
+               sets: setting("PaleFill", [variant("#ABABAB"), variant("#ABABAB", alpha: 0.5, "dark")]),
+               "The colour set `PaleFill` cannot be placed in the four appearances: a value is in `srgb` with the "
+                   + "alpha `0.5`;"),
+        sample("a set with a value of the alpha 0.999 cannot be placed",
+               sets: setting("PaleFill", [variant("#ABABAB", alpha: 0.999), variant("#ABABAB", "dark")]),
+               "a value is in `srgb` with the alpha `0.999`;"),
     ]
 
     // MARK: The file and its colours of the system
