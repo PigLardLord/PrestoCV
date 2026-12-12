@@ -568,6 +568,8 @@ Fixed words come in as a key or a string resource, and the component builds the 
   view.
 - A planned piece of the ledger that a screen builds under another name, and a member of another type that has the
   name of a modifier or of a case of the folder (the first-user check reads it as a user).
+- A key written twice inside one entry of `docs/design/look-exceptions.json` or `docs/design/look-pending.json`: the
+  checks read those files with `JSONDecoder`, which keeps one of the two values and says nothing.
 - A new permanent entry: is its reason a behaviour, and could a component give it instead?
 
 ## Ledger
