@@ -286,6 +286,10 @@ The table has limits:
   row is a symbol with the floor 3:1. The two pairs have the same colours and different floors.
 - A colour put on a ground that has no pair: the check asks one pair for each role, not one for each ground, so
   `statusProblem` put on a card passes.
+- The system draws some text in its own colours, and the table does not hold it, because the app chooses neither
+  colour: the semantic styles (`.secondary`, `.tertiary`) and the title of a swipe action. On pictures of the screens,
+  a footer in `.secondary` on white reaches 3.44:1 in light (5.94:1 in dark), and the title of a swipe action, the
+  system's grey under the circle, 3.29:1 on the light ground of a list (6.36:1 in dark).
 
 ## Tokens
 
