@@ -808,11 +808,13 @@ struct Contrast {
             && NumberedText.whole(cells[0], matches: "`[A-Za-z][A-Za-z0-9]*`")
     }
 
-    /// One row for each pair, and the cells of each row: the floor and the state as the data file gives them, and the
-    /// ratio of each appearance with two decimals, or a dash where the pair is not computed.
+    /// One row for each pair, sorted by name as `LedgerTests` sorts its tables, and the cells of each row: the floor
+    /// and the state as the data file gives them, and the ratio of each appearance with two decimals, or a dash where
+    /// the pair is not computed.
     private func tableProblems() -> [String] {
         let (rows, problems) = Self.table(in: document)
-        var found = problems
+        let names = rows.map { $0.cells[0].trimmingCharacters(in: CharacterSet(charactersIn: "`")) }
+        var found = problems + Ledger.order(of: names, under: "Contrast")
         let byName = Dictionary(grouping: rows) { $0.cells[0].trimmingCharacters(in: CharacterSet(charactersIn: "`")) }
         let all = file.pairs + file.pending
         for name in Set(byName.keys).union(all.map(\.name)).sorted() {
@@ -1467,6 +1469,7 @@ struct PlantedContrast: Sendable, CustomStringConvertible {
     private static let deepRow = "| `deepLabel` | A label. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |"
     private static let deepRowLightAndDark = "| `deepLabel` | A label. | 4.5 | 4.55 | 4.55 | — | — | passes |"
     private static let paleRow = "| `paleMark` | A mark. | 3 | 2.30 | 2.30 | — | — | pending, #702 |"
+    private static let inkRow = "| `inkOnGround` | Ink. | 4.5 | 4.48 | 1.00 | — | — | pending, #704 |"
     private static let oneValueLine = #""DeepFill": "One deep value, so that white reads on it.""#
 
     static let samples: [PlantedContrast] = floorSamples + roleSamples + systemSamples + pairSamples + tableSamples
@@ -1749,6 +1752,9 @@ struct PlantedContrast: Sendable, CustomStringConvertible {
         sample("a document with no part Contrast", document: changedDocument("## Contrast", "## Contrasts"),
                "docs/design/design-system.md needs one heading `## Contrast` with the table of pairs under it: it has "
                    + "none."),
+        sample("two rows out of order", document: changedDocument(deepRow + "\n" + inkRow, inkRow + "\n" + deepRow),
+               "The rows under \"Contrast\" are not in order: `deepLabel` must stand before `inkOnGround`. The rows of "
+                   + "a table are sorted by name, compared in lower case, character by character."),
     ]
 }
 

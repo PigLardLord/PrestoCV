@@ -23,6 +23,8 @@ test reads them:
 - The last cell of a row is the first user: the path of one file of the app that uses the name. The test checks that
   the file uses it.
 - A dash (`—`) fills a cell that has no value.
+- The table of pairs of "Contrast" is read as well (`ContrastPairsTests`), in a form of its own: eight cells in each
+  row, the name of the pair alone in backticks in the first cell, and the rows sorted by name as above.
 
 ## The idea
 
