@@ -118,5 +118,16 @@ struct PlantedColourSet: Sendable, CustomStringConvertible {
         PlantedColourSet(what: "a role named like a set, as a function",
                          colours: "extension Color {\n    static func onAccent() -> Color { Color(ColorResource(name: \"OnAccentColor\", bundle: .main)) }\n}",
                          sets: ["OnAccentColor"], fails: false),
+        PlantedColourSet(what: "a reader with no space after name: is no reader",
+                         colours: spaced(#"name:"PasteButtonFill""#), sets: ["PasteButtonFill"], fails: true),
+        PlantedColourSet(what: "a reader with three spaces after name: is no reader",
+                         colours: spaced(#"name:   "PasteButtonFill""#), sets: ["PasteButtonFill"], fails: true),
+        PlantedColourSet(what: "a reader with a line break after name: is no reader",
+                         colours: spaced("name:\n        \"PasteButtonFill\""), sets: ["PasteButtonFill"], fails: true),
     ]
+
+    /// A role that reads `PasteButtonFill` with `argument` as the name of the resource.
+    private static func spaced(_ argument: String) -> String {
+        "extension Color {\n    static var pasteButton: Color { Color(ColorResource(\(argument), bundle: .main)) }\n}"
+    }
 }

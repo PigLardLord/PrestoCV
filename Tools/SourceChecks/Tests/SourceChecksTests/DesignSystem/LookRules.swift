@@ -399,9 +399,10 @@ struct LookRules: Sendable {
     }
 
     /// Whether `code` (comments blanked, the text of strings kept) reads the colour set `name`:
-    /// `ColorResource(name: "<name>"`.
+    /// `ColorResource(name: "<name>"`, written as SPEC.md writes it, one space after the colon. Another spacing is no
+    /// reader, so the set is reported and the reader is written in that one form.
     static func reads(colourSet name: String, in code: String) -> Bool {
-        NumberedText.contains(code, #"ColorResource\(name:\s*""# + NumberedText.escaped(name) + #"""#)
+        NumberedText.contains(code, #"ColorResource\(name: ""# + NumberedText.escaped(name) + #"""#)
     }
 
     /// Every pair of file and family with a hit, with its lines; a colour set with no reader counts one hit of the family
