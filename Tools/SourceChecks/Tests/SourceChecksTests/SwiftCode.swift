@@ -400,4 +400,124 @@ enum MarkdownTable {
         cells.append(cell)
         return cells.map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "\\|", with: "|") }
     }
+
+    // MARK: One table in one form
+
+    /// The form of the one table that `strictTable(_:in:)` reads, and the words its problems use.
+    struct StrictForm: Sendable {
+        /// The path of the document, as a problem names it
+        let path: String
+        /// The heading line of the part, with its marks, such as `## Contrast`
+        let heading: String
+        /// What the table holds, as a problem names it, such as "the table of pairs"
+        let table: String
+        /// The cells of the header row
+        let header: [String]
+        /// A pattern that the whole first cell of every row matches
+        let firstCell: String
+    }
+
+    /// A row of the table that `strictTable(_:in:)` reads: its line in the document, and its cells.
+    struct Row: Sendable {
+        let line: Int
+        let cells: [String]
+    }
+
+    /// The rows of the one table of a part, read in one form; `tables(under:in:)` is the lenient reader, which skips
+    /// a line that is not a row of a table without a word. The part is the lines under the one heading line
+    /// `form.heading` outside fenced code, up to the next heading of the same level or a higher one. Its first line
+    /// that starts with `|` is the header of the table, and the next line its separator. Every line after them up to
+    /// the first blank line is a row: it starts and ends with `|`, has as many cells as the header, and its first cell
+    /// matches `form.firstCell`. Any other line of the table, and any line of a table after it in the part, is a
+    /// problem, with its line.
+    static func strictTable(_ form: StrictForm, in document: String) -> (rows: [Row], problems: [String]) {
+        let lines = document.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+        var outside: [Bool] = []
+        var fence: Character?
+        for line in lines {
+            if let mark = fenceMark(line), fence == nil || fence == mark {
+                fence = fence == nil ? mark : nil
+                outside.append(false)
+            } else {
+                outside.append(fence == nil)
+            }
+        }
+        let headings = lines.indices.filter { outside[$0] && lines[$0] == form.heading }
+        let wanted = "\(form.path) needs one heading `\(form.heading)` with \(form.table) under it"
+        guard let start = headings.first else { return ([], ["\(wanted): it has none."]) }
+        var problems = headings.count > 1 ? ["\(wanted): it has \(headings.count)."] : []
+        let level = form.heading.prefix { $0 == "#" }.count
+        let end = lines.indices.first { $0 > start && outside[$0] && endsThePart(lines[$0], level: level) }
+            ?? lines.endIndex
+        var rows: [Row] = []
+        var read = 0
+        var after = false
+        func refuse(_ index: Int) {
+            problems.append("\(form.path):\(index + 1): \(form.table) under `\(form.heading)` does "
+                            + "not take this line: \(lines[index])")
+        }
+        for index in (start + 1)..<end {
+            let line = lines[index]
+            if read > 0 && !after {
+                if line.trimmingCharacters(in: .whitespaces).isEmpty {
+                    after = true
+                } else if !outside[index] {
+                    refuse(index)
+                    after = true
+                } else if read == 1 {
+                    let cells = Self.cells(of: line)
+                    if !isBordered(line) || cells.count != form.header.count
+                        || !cells.allSatisfy({ NumberedText.whole($0, matches: ":?-+:?") }) {
+                        refuse(index)
+                    }
+                    read = 2
+                } else if isRow(line, of: form) {
+                    rows.append(Row(line: index + 1, cells: Self.cells(of: line)))
+                } else {
+                    refuse(index)
+                }
+            } else if outside[index] && isTableLine(line) {
+                if read == 0 {
+                    if !isBordered(line) || Self.cells(of: line) != form.header { refuse(index) }
+                    read = 1
+                } else {
+                    refuse(index)
+                }
+            }
+        }
+        if read == 0 { problems.append("\(wanted): the part has no table.") }
+        return (rows, problems)
+    }
+
+    /// The mark of a line that opens or closes fenced code: three backticks or three tildes, after at most three
+    /// spaces.
+    private static func fenceMark(_ line: String) -> Character? {
+        let text = line.drop { $0 == " " }
+        guard line.count - text.count <= 3 else { return nil }
+        if text.hasPrefix("```") { return "`" }
+        if text.hasPrefix("~~~") { return "~" }
+        return nil
+    }
+
+    /// A heading of `level` or a higher one (fewer marks), after at most three spaces: it ends the part.
+    private static func endsThePart(_ line: String, level: Int) -> Bool {
+        NumberedText.whole(line, matches: #" {0,3}#{1,"# + String(level) + #"}(?:[ \t].*)?"#)
+    }
+
+    /// A line of a table: one that starts with `|` after white space, or a separator line, which may have no outer
+    /// bars.
+    private static func isTableLine(_ line: String) -> Bool {
+        line.trimmingCharacters(in: .whitespaces).hasPrefix("|")
+            || (line.contains("|") && line.contains("-") && line.allSatisfy { "|-: \t".contains($0) })
+    }
+
+    private static func isBordered(_ line: String) -> Bool {
+        line.hasPrefix("|") && line.hasSuffix("|")
+    }
+
+    private static func isRow(_ line: String, of form: StrictForm) -> Bool {
+        let cells = Self.cells(of: line)
+        return isBordered(line) && cells.count == form.header.count
+            && NumberedText.whole(cells[0], matches: form.firstCell)
+    }
 }

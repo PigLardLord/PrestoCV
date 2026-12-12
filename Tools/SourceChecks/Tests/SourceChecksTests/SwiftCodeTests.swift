@@ -201,4 +201,139 @@ struct SwiftCodeReadersTests {
 
         #expect(tables == [[["-", "-"], ["", ""], ["`Spacing.small`", "8"]]])
     }
+
+    @Test("The strict reader takes the rows of one table under one heading, and fails on every other line there",
+          arguments: PlantedTable.samples)
+    func strictTables(sample: PlantedTable) {
+        let read = MarkdownTable.strictTable(PlantedTable.form, in: sample.document)
+
+        #expect(read.problems == sample.problems, "\(sample.what)")
+        #expect(read.rows.map(\.cells.first) == sample.rows, "\(sample.what)")
+    }
+}
+
+/// A small document and what the strict reader of tables gives for it in the form of the table of pairs
+/// (`Contrast.form`): the first cells of the rows it reads, and its problems.
+struct PlantedTable: Sendable, CustomStringConvertible {
+    let what: String
+    let document: String
+    let rows: [String?]
+    let problems: [String]
+
+    var description: String { what }
+
+    /// The one form a check reads today: the samples hold the reader, and the form that `ContrastPairsTests` gives it.
+    static let form = Contrast.form
+
+    private static let header =
+        "| Pair | Where | Floor | Light | Dark | Light with more contrast | Dark with more contrast | State |"
+    private static let separator = "|---|---|---|---|---|---|---|---|"
+    private static let first = "| `first` | A. | 3 | 4.00 | 4.00 | — | — | passes |"
+    private static let second = "| `second` | B. | 3 | 4.00 | 4.00 | — | — | passes |"
+    private static let third = "| `third` | C. | 3 | 4.00 | 4.00 | — | — | passes |"
+    private static let names: [String?] = ["`first`", "`second`"]
+    private static let wanted =
+        "docs/design/design-system.md needs one heading `## Contrast` with the table of pairs under it"
+
+    /// The document: a part with a table before, the heading, `before`, the table of two rows (lines 15 and 16 when
+    /// `before` is a line and a blank line), `after` from line 17, and a part with a table after.
+    private static func part(_ after: String = "\n", before: String = "A pair is a colour and its ground.\n\n",
+                             heading: String = "## Contrast") -> String {
+        "# The design system\n\n## Symbols\n\n| a | b |\n|---|---|\n| c | d |\n\n\(heading)\n\n\(before)\(header)\n"
+            + "\(separator)\n\(first)\n\(second)\n\(after)Text after the table.\n\n## Tokens\n\n| e | f |\n|---|---|\n"
+    }
+
+    /// The base document with `old` replaced by `new`.
+    private static func changed(_ old: String, _ new: String) -> String {
+        part().replacingOccurrences(of: old, with: new)
+    }
+
+    private static func refused(_ line: Int, _ text: String) -> String {
+        "docs/design/design-system.md:\(line): the table of pairs under `## Contrast` does not take this line: \(text)"
+    }
+
+    private static func sample(_ what: String, _ document: String, rows: [String?] = names,
+                               _ problems: [String]) -> PlantedTable {
+        PlantedTable(what: what, document: document, rows: rows, problems: problems)
+    }
+
+    static let samples: [PlantedTable] = linesAfter + rowsAndHeader + headings
+
+    /// Lines right under the last row, and lines of the part after the table.
+    private static let linesAfter: [PlantedTable] = [
+        sample("the table, the text around it, and the tables of other parts", part(), []),
+        sample("a list item marked - right under the last row", part("- an item\n\n"), [refused(17, "- an item")]),
+        sample("a list item marked * right under the last row", part("* an item\n\n"), [refused(17, "* an item")]),
+        sample("a list item marked + right under the last row", part("+ an item\n\n"), [refused(17, "+ an item")]),
+        sample("a list item marked 1. right under the last row", part("1. an item\n\n"), [refused(17, "1. an item")]),
+        sample("a list item marked 1) right under the last row", part("1) an item\n\n"), [refused(17, "1) an item")]),
+        sample("a line of words right under the last row", part("words\n\n"), [refused(17, "words")]),
+        sample("a row after a blank line: a second table", part("\n\(third)\n\n"), [refused(18, third)]),
+        sample("a second table after words, with its header", part("\nWords.\n\n\(header)\n\(separator)\n\n"),
+               [refused(20, header), refused(21, separator)]),
+        sample("an indented row after the table", part("\n   | `third` | x |\n\n"),
+               [refused(18, "   | `third` | x |")]),
+        sample("the separator of a table with no outer bars after the table", part("\nx | y\n--|--\n\n"),
+               [refused(19, "--|--")]),
+        sample("a fence right under the last row", part("```\n| `third` | x |\n```\n\n"), [refused(17, "```")]),
+        sample("a table in a fence after the table is code", part("\n```\n| `third` | x |\n```\n\n"), []),
+        sample("a table in a tilde fence that holds backticks is code",
+               part("\n~~~\n```\n| `third` | x |\n~~~\n\n"), []),
+        sample("a fence indented by four spaces is no fence", part("\n    ```\n| `third` | x |\n    ```\n\n"),
+               [refused(19, "| `third` | x |")]),
+        sample("a heading of level three right under the last row", part("### Notes\n\n| x | y |\n\n"),
+               [refused(17, "### Notes"), refused(19, "| x | y |")]),
+        sample("a table under a heading of level three after the table", part("\n### Notes\n\n| x | y |\n\n"),
+               [refused(20, "| x | y |")]),
+        sample("a heading of level two right under the last row ends the part", part("## Notes\n\n| x | y |\n\n"), []),
+        sample("a heading of level one after the table ends the part", part("\n# Notes\n\n| x | y |\n\n"), []),
+        sample("a line with a bar inside its words after the table", part("\nUse a | b here.\n\n"), []),
+    ]
+
+    /// The header, the separator and the rows.
+    private static let rowsAndHeader: [PlantedTable] = [
+        sample("a row with seven cells", changed(first, "| `first` | A. | 3 | 4.00 | 4.00 | — | passes |"),
+               rows: ["`second`"], [refused(15, "| `first` | A. | 3 | 4.00 | 4.00 | — | passes |")]),
+        sample("a row with no bar at its end", changed(first, String(first.dropLast())), rows: ["`second`"],
+               [refused(15, String(first.dropLast()))]),
+        sample("a row with a space before its first bar", changed(first, " " + first), rows: ["`second`"],
+               [refused(15, " " + first)]),
+        sample("a first cell with two names", changed("| `first` |", "| `first`, `one` |"), rows: ["`second`"],
+               [refused(15, "| `first`, `one` | A. | 3 | 4.00 | 4.00 | — | — | passes |")]),
+        sample("a first cell with a name and words", changed("| `first` |", "| `first` pair |"), rows: ["`second`"],
+               [refused(15, "| `first` pair | A. | 3 | 4.00 | 4.00 | — | — | passes |")]),
+        sample("a first cell with no backticks", changed("| `first` |", "| first |"), rows: ["`second`"],
+               [refused(15, "| first | A. | 3 | 4.00 | 4.00 | — | — | passes |")]),
+        sample("a first cell whose name starts with a digit", changed("| `first` |", "| `1st` |"),
+               rows: ["`second`"], [refused(15, "| `1st` | A. | 3 | 4.00 | 4.00 | — | — | passes |")]),
+        sample("a first cell whose name has a digit after its first letter", changed("| `first` |", "| `first2` |"),
+               rows: ["`first2`", "`second`"], []),
+        sample("a blank line between two rows", changed(first + "\n", first + "\n\n"), rows: ["`first`"],
+               [refused(17, second)]),
+        sample("another header", changed("| State |", "| Status |"),
+               [refused(13, header.replacingOccurrences(of: "| State |", with: "| Status |"))]),
+        sample("a header with no bar at its end", changed(header, String(header.dropLast())),
+               [refused(13, String(header.dropLast()))]),
+        sample("a separator with seven cells", changed(separator, "|---|---|---|---|---|---|---|"),
+               [refused(14, "|---|---|---|---|---|---|---|")]),
+        sample("a separator with a cell that is no dash", changed(separator, "|---|---|---|---|---|---|---|x|"),
+               [refused(14, "|---|---|---|---|---|---|---|x|")]),
+        sample("a separator with aligned cells", changed(separator, "|:---|---:|:-:|---|---|---|---|---|"), []),
+        sample("a header right under the heading", part(before: ""), []),
+    ]
+
+    /// The heading of the part.
+    private static let headings: [PlantedTable] = [
+        sample("no heading Contrast", part(heading: "## Contrasts"), rows: [], ["\(wanted): it has none."]),
+        sample("a heading Contrast of level three", part(heading: "### Contrast"), rows: [],
+               ["\(wanted): it has none."]),
+        sample("a heading Contrast in a fence is no heading",
+               "```\n## Contrast\n\n\(header)\n\(separator)\n\(first)\n```\n", rows: [], ["\(wanted): it has none."]),
+        sample("two headings Contrast", part() + "\n## Contrast\n", ["\(wanted): it has 2."]),
+        sample("a part with no table", "## Contrast\n\nWords.\n\n## Tokens\n\n\(header)\n\(separator)\n", rows: [],
+               ["\(wanted): the part has no table."]),
+        sample("a table in a fence of the part is no table",
+               "## Contrast\n\n```\n\(header)\n\(separator)\n\(first)\n```\n", rows: [],
+               ["\(wanted): the part has no table."]),
+    ]
 }
