@@ -12,8 +12,11 @@ public final class SupportMail: Identifiable {
     public let recipient: String
     /// The subject, with the app's version and build, in the language the app shows
     public let subject: String
-    /// The support file, as the screen showed it when the person asked for the mail
-    public let attachment: SupportAttachment
+    /// What the mail attaches, in order: the support file as the screen showed it when the person asked for the mail, then,
+    /// when the person chose it, the PDF of their CV (#680)
+    public let attachments: [SupportAttachment]
+    /// The support file, which is always the first attachment
+    public var attachment: SupportAttachment { attachments[0] }
     private let copy: SupportCopy
     /// The screen the mail was asked from; it is told how the mail ended while it is there
     private weak var screen: SupportViewModel?
@@ -22,10 +25,24 @@ public final class SupportMail: Identifiable {
     /// Whether a presenter took the mail to show it (`presented`)
     private(set) var isTaken = false
 
-    init(recipient: String, subject: String, text: String, copy: SupportCopy, screen: SupportViewModel) {
+    init(recipient: String, subject: String, text: String, copy: SupportCopy, cv: Data? = nil, screen: SupportViewModel) {
         self.recipient = recipient
         self.subject = subject
-        attachment = SupportAttachment(fileName: copy.file.url.lastPathComponent, data: Data(text.utf8), url: copy.file.url)
+        var attached = [
+            SupportAttachment(
+                fileName: copy.files[0].url.lastPathComponent, data: Data(text.utf8), url: copy.files[0].url,
+                mimeType: "text/plain"
+            ),
+        ]
+        if let cv {
+            attached.append(
+                SupportAttachment(
+                    fileName: copy.files[1].url.lastPathComponent, data: cv, url: copy.files[1].url,
+                    mimeType: "application/pdf"
+                )
+            )
+        }
+        attachments = attached
         self.copy = copy
         self.screen = screen
     }
@@ -61,12 +78,14 @@ public final class SupportMail: Identifiable {
     }
 }
 
-/// The support file a mail attaches: its name, its bytes for the composer of iPhone and iPad, and the copy on disk a Mac's
-/// mail app reads.
+/// A file a mail attaches: its name, its bytes and media type for the composer of iPhone and iPad, and the copy on disk a
+/// Mac's mail app reads.
 public struct SupportAttachment: Hashable, Sendable {
     public let fileName: String
     public let data: Data
     public let url: URL
+    /// The media type the composer of iPhone and iPad says, such as `text/plain` for the support file
+    public let mimeType: String
 }
 
 /// How the composer ended, as the platform tells it.
@@ -100,7 +119,8 @@ public enum SupportMailResult: Hashable, Sendable {
 /// account in Mail. As `PDFShare`, it holds its copy of the file until the share sheet ends it.
 @MainActor
 public final class SupportShare: FileShare {
-    public let url: URL
+    public let urls: [URL]
+    public var url: URL { urls[0] }
     public let fileName: String
     private let copy: SupportCopy
     /// The screen the share was asked from; it is told how the share ended while it is there
@@ -109,8 +129,8 @@ public final class SupportShare: FileShare {
     private(set) var isTaken = false
 
     init(copy: SupportCopy, screen: SupportViewModel) {
-        url = copy.file.url
-        fileName = copy.file.url.lastPathComponent
+        urls = copy.files.map(\.url)
+        fileName = copy.files[0].url.lastPathComponent
         self.copy = copy
         self.screen = screen
     }
@@ -167,17 +187,18 @@ public struct SupportCopyConfirmation: Hashable, Sendable {
     let ordinal: Int
 }
 
-/// The copy of the support file that one mail or one share reads. It is removed once, off the main actor (R19): by the
+/// The copy of the files that one mail or one share reads. It is removed once, off the main actor (R19): by the
 /// end of the mail or the share, or, when they go without an end, as when the composer was never shown, when it goes.
 @MainActor
 final class SupportCopy {
-    let file: SharedFile
+    /// The files written, the support file first
+    let files: [SharedFile]
     private let reading: any SupportFileReading
     private var removed = false
     var isRemoved: Bool { removed }
 
-    init(file: SharedFile, reading: any SupportFileReading) {
-        self.file = file
+    init(files: [SharedFile], reading: any SupportFileReading) {
+        self.files = files
         self.reading = reading
     }
 
@@ -185,8 +206,8 @@ final class SupportCopy {
     func remove() -> Bool {
         guard !removed else { return false }
         removed = true
-        let reading = reading, file = file
-        Task { await reading.remove(file) }
+        let reading = reading, files = files
+        Task { for file in files { await reading.remove(file) } }
         return true
     }
 
@@ -194,7 +215,7 @@ final class SupportCopy {
         guard !removed else { return }
         // A deinit cannot wait for the removal: a detached task, which holds only the port and the file, removes it off
         // the main actor (R19)
-        let reading = reading, file = file
-        Task.detached { await reading.remove(file) }
+        let reading = reading, files = files
+        Task.detached { for file in files { await reading.remove(file) } }
     }
 }

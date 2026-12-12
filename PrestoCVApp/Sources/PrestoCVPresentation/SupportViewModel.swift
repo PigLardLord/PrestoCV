@@ -45,6 +45,13 @@ public final class SupportViewModel {
     /// result, once the composer has finished closing, so that the focus does not move while the screen changes.
     public private(set) var focus: SupportFocus?
 
+    /// The PDF of a CV a mail or a share attaches (#680), produced when the copy is written, off the main actor.
+    public typealias CVBytes = @Sendable () async throws -> Data
+
+    /// Told once a mail or a share ended, as the import's sheet needs it: whether it failed. Set by that sheet, which
+    /// owns the screen.
+    @ObservationIgnored var finished: (@MainActor (_ failed: Bool) -> Void)?
+
     @ObservationIgnored private let reading: any SupportFileReading
     @ObservationIgnored private let mailAvailability: any MailAvailability
     @ObservationIgnored private let subject: String
@@ -161,15 +168,24 @@ public final class SupportViewModel {
     /// being prepared. A copy that cannot be written opens no composer, and the screen says the email could not be prepared.
     @discardableResult
     public func writeWithFile() -> Task<Void, Never> {
-        let ticket = ticket()
-        return Task { await self.prepareMail(ticket) }
+        writeWithFile(attaching: nil)
     }
 
-    private func prepareMail(_ ticket: Int?) async {
+    /// As `writeWithFile()`, with the PDF of the CV `cv` makes attached too (#680); nil attaches none. A CV that cannot be
+    /// made opens no composer, and the screen says the email could not be prepared.
+    @discardableResult
+    func writeWithFile(attaching cv: CVBytes?) -> Task<Void, Never> {
+        let ticket = ticket()
+        return Task { await self.prepareMail(ticket, cv: cv) }
+    }
+
+    private func prepareMail(_ ticket: Int?, cv: CVBytes?) async {
         guard offersMailWithFile else { return }
         let text = file
-        guard let copy = await prepareCopy(of: text, ticket: ticket, failing: .mailFailed) else { return }
-        mail = SupportMail(recipient: supportAddress, subject: subject, text: text, copy: copy, screen: self)
+        guard let prepared = await prepareCopy(of: text, cv: cv, ticket: ticket, failing: .mailFailed) else { return }
+        mail = SupportMail(
+            recipient: supportAddress, subject: subject, text: text, copy: prepared.copy, cv: prepared.cv, screen: self
+        )
     }
 
     /// Opens the share sheet with a copy of the file as the screen shows it, on a device that cannot write a mail. Nothing
@@ -177,14 +193,20 @@ public final class SupportViewModel {
     /// the screen says the file could not be shared.
     @discardableResult
     public func shareFile() -> Task<Void, Never> {
-        let ticket = ticket()
-        return Task { await self.prepareShare(ticket) }
+        shareFile(attaching: nil)
     }
 
-    private func prepareShare(_ ticket: Int?) async {
+    /// As `shareFile()`, with the PDF of the CV `cv` makes shared too (#680); nil shares none.
+    @discardableResult
+    func shareFile(attaching cv: CVBytes?) -> Task<Void, Never> {
+        let ticket = ticket()
+        return Task { await self.prepareShare(ticket, cv: cv) }
+    }
+
+    private func prepareShare(_ ticket: Int?, cv: CVBytes?) async {
         guard offersAddressAndShare else { return }
-        guard let copy = await prepareCopy(of: file, ticket: ticket, failing: .shareFailed) else { return }
-        share = SupportShare(copy: copy, screen: self)
+        guard let prepared = await prepareCopy(of: file, cv: cv, ticket: ticket, failing: .shareFailed) else { return }
+        share = SupportShare(copy: prepared.copy, screen: self)
     }
 
     /// The address the view puts on the clipboard, counted as copied so that the button says so.
@@ -196,22 +218,29 @@ public final class SupportViewModel {
 
     /// Writes the copy of `text` for one mail or one share, once at a time and never while one is open; nil when nothing
     /// is to be shown, after telling `failing` when the copy could not be written.
-    private func prepareCopy(of text: String, ticket: Int?, failing: SupportNotice.Kind) async -> SupportCopy? {
+    private func prepareCopy(
+        of text: String, cv: CVBytes?, ticket: Int?, failing: SupportNotice.Kind
+    ) async -> (copy: SupportCopy, cv: Data?)? {
         guard isCurrent(ticket), !isPreparing, mail == nil, closing == nil, share == nil else { return nil }
         isPreparing = true
         defer { isPreparing = false }
         notice = nil
+        var written: [SharedFile] = []
         do {
-            let copy = SupportCopy(file: try await reading.copy(of: text), reading: reading)
+            // The CV first: pages that cannot be encoded write nothing
+            let cvData = try await cv?()
+            written.append(try await reading.copy(of: text))
+            if let cvData { written.append(try await reading.copy(ofCV: cvData)) }
+            let copy = SupportCopy(files: written, reading: reading)
             guard isCurrent(ticket) else {
                 _ = copy.remove()
                 return nil
             }
-            return copy
-        } catch is CancellationError {
-            return nil
+            return (copy, cvData)
         } catch {
-            tell(failing)
+            // What was written before the failure goes with it
+            if !written.isEmpty { _ = SupportCopy(files: written, reading: reading).remove() }
+            if !(error is CancellationError) { tell(failing) }
             return nil
         }
     }
@@ -234,6 +263,7 @@ public final class SupportViewModel {
         case .failed: tell(.mailFailed, announced: false)
         case .saved, .cancelled, .handedOver: break
         }
+        finished?(result == .failed)
         focusMoves += 1
         focus = SupportFocus(target: notice == nil ? .writing : .notice, ordinal: focusMoves)
     }
@@ -242,6 +272,7 @@ public final class SupportViewModel {
     func shareEnded(_ ended: SupportShare, with result: ShareResult) {
         if share === ended { share = nil }
         if result == .failed { tell(.shareFailed) }
+        finished?(result == .failed)
     }
 
     /// Shows the notice; `announced` is false when the focus is moved to it, which reads it.
