@@ -102,9 +102,12 @@ struct FilledControlColourTests {
         return (max(first, second) + 0.05) / (min(first, second) + 0.05)
     }
 
+    /// White, as the system draws the label of a filled control.
+    static let white = Variant(red: 1, green: 1, blue: 1, appearances: [])
+
     /// The contrast of white on `fill`.
     static func contrastOfWhite(on fill: Variant) -> Double {
-        1.05 / (luminance(fill) + 0.05)
+        contrast(white, fill)
     }
 
     /// The name of the colour asset a control of `path` fills with: the one `Color.filledControl` names when the file asks for

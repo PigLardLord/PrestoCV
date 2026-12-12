@@ -475,8 +475,18 @@ enum ContrastAppearance: String, CaseIterable, Comparable, Sendable {
     case lightMore = "light with more contrast"
     case darkMore = "dark with more contrast"
 
+    /// The place of the appearance among the ratio cells of a row of the table, from the cell Light on.
+    var column: Int {
+        switch self {
+        case .light: 0
+        case .dark: 1
+        case .lightMore: 2
+        case .darkMore: 3
+        }
+    }
+
     static func < (a: ContrastAppearance, b: ContrastAppearance) -> Bool {
-        (allCases.firstIndex(of: a) ?? 0) < (allCases.firstIndex(of: b) ?? 0)
+        a.column < b.column
     }
 }
 
@@ -722,7 +732,7 @@ struct Contrast {
             }
         }
         let headings = lines.indices.filter { outside[$0] && lines[$0] == heading }
-        let wanted = "docs/design/design-system.md needs one heading `\(heading)` with the table of pairs under it"
+        let wanted = "\(Ledger.document) needs one heading `\(heading)` with the table of pairs under it"
         guard let start = headings.first else { return ([], ["\(wanted): it has none."]) }
         var problems = headings.count > 1 ? ["\(wanted): it has \(headings.count)."] : []
         let end = lines.indices.first { $0 > start && outside[$0] && endsThePart(lines[$0]) } ?? lines.endIndex
@@ -730,7 +740,7 @@ struct Contrast {
         var read = 0
         var after = false
         func refuse(_ index: Int) {
-            problems.append("docs/design/design-system.md:\(index + 1): the table of pairs under `\(heading)` does "
+            problems.append("\(Ledger.document):\(index + 1): the table of pairs under `\(heading)` does "
                             + "not take this line: \(lines[index])")
         }
         for index in (start + 1)..<end {
@@ -815,20 +825,20 @@ struct Contrast {
             }
             let floor = Self.text(floor: pair.floor)
             if row.cells[2] != floor {
-                found.append("docs/design/design-system.md says `\(row.cells[2])` for the floor of `\(name)`; "
+                found.append("\(Ledger.document) says `\(row.cells[2])` for the floor of `\(name)`; "
                              + "\(Self.path) gives `\(floor)`.")
             }
             let state = pair.issue.map { "pending, #\($0)" } ?? "passes"
             if row.cells[7] != state {
-                found.append("docs/design/design-system.md says `\(row.cells[7])` for the state of `\(name)`; "
+                found.append("\(Ledger.document) says `\(row.cells[7])` for the state of `\(name)`; "
                              + "\(Self.path) gives `\(state)`.")
             }
             guard let ratios = ratios(pair) else { continue }
-            for (offset, appearance) in ContrastAppearance.allCases.enumerated() {
+            for appearance in ContrastAppearance.allCases {
                 let given = ratios.first { $0.appearance == appearance }.map { Self.text($0.ratio) } ?? "—"
-                let said = row.cells[3 + offset]
+                let said = row.cells[3 + appearance.column]
                 if said != given {
-                    found.append("docs/design/design-system.md says \(Self.shown(said)) for `\(name)` in "
+                    found.append("\(Ledger.document) says \(Self.shown(said)) for `\(name)` in "
                                  + "`\(appearance.rawValue)`; the colours give \(Self.shown(given)).")
                 }
             }
@@ -900,7 +910,7 @@ struct ContrastFile: Sendable {
     private static let colourForms: [Set<String>] = [["light", "dark", "from"], ["every", "from"]]
 
     static func at(_ line: Int) -> String {
-        "docs/design/contrast-pairs.json:\(line):"
+        "\(Contrast.path):\(line):"
     }
 
     static func read(_ text: String) -> (file: ContrastFile, problems: [String]) {
@@ -1563,7 +1573,7 @@ struct PlantedContrast: Sendable, CustomStringConvertible {
     private static let systemSamples: [PlantedContrast] = [
         sample("a part the file does not know", data: changedData(#""oneValue": {"#, #""oneValues": {"#),
                "docs/design/contrast-pairs.json:6: `oneValues` is not a part the check knows"),
-        sample("a missing part", data: changedData(#""oneValue": {"#, #""oneValues": {"#),
+        sample("a missing part", data: changedData("  \"oneValue\": {\n    \(oneValueLine)\n  },\n", ""),
                "docs/design/contrast-pairs.json:1: the file has no `oneValue`."),
         sample("a file that is a list", data: "[\n]",
                "docs/design/contrast-pairs.json:1: the file is one object of `system`, `oneValue`, `pairs` and "
