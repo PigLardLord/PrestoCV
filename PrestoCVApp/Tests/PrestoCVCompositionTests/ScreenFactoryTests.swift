@@ -458,7 +458,8 @@ struct ScreenFactoryTests {
         let list = factory.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: Self.words)
         let shell = factory.makeShell(
             list: list, firstRun: factory.makeFirstRun(), copyTitle: { $0 },
-            fileNamePattern: { _ in "CV %@" }
+            fileNamePattern: { _ in "CV %@" },
+            support: supportStub
         )
         shell.open(.blank)
         let first = try #require(shell.editor)
@@ -528,7 +529,7 @@ struct ScreenFactoryTests {
     func importOfAText() async throws {
         let fixture = try await Self.fixture()
         defer { fixture.clean() }
-        let screen = fixture.composition.screens.makeImport()
+        let screen = fixture.composition.screens.makeImport(support: supportStub)
         screen.paste(["""
         Ada Lovelace
         ada@example.com
@@ -559,7 +560,7 @@ struct ScreenFactoryTests {
         let fixture = try await Self.fixture(paths, copyFolders: [inbox])
         defer { fixture.clean() }
         let copy = try Self.junk(named: "cv.pdf", in: inbox)
-        let screen = fixture.composition.screens.makeImport()
+        let screen = fixture.composition.screens.makeImport(support: supportStub)
 
         screen.importFile(at: copy)
         await Self.ended(screen)
@@ -578,7 +579,7 @@ struct ScreenFactoryTests {
         let fixture = try await Self.fixture(paths, copyFolders: [inbox])
         defer { fixture.clean() }
         let file = try Self.junk(named: "cv.pdf", in: chosen)
-        let screen = fixture.composition.screens.makeImport()
+        let screen = fixture.composition.screens.makeImport(support: supportStub)
 
         screen.importFile(at: file)
         await Self.ended(screen)
@@ -595,7 +596,7 @@ struct ScreenFactoryTests {
     func supportFileAfterAFailedImport() async throws {
         let fixture = try await Self.fixture()           // the App Store answer: no trace, the record only
         defer { fixture.clean() }
-        let screen = fixture.composition.screens.makeImport()
+        let screen = fixture.composition.screens.makeImport(support: supportStub)
         screen.paste([String(repeating: "Zwetschgenkuchen, analyst at Example Engines\n", count: 3_000)], pdfs: [])
         screen.importText()
         await Self.ended(screen)
@@ -731,7 +732,7 @@ struct ScreenFactoryTests {
         await fixture.composition.screens.makeFirstRun().load()
         let editor = Self.editor(fixture, .blank)
         await editor.load()
-        _ = fixture.composition.screens.makeImport()
+        _ = fixture.composition.screens.makeImport(support: supportStub)
         await fixture.composition.screens.makeLook(for: try #require(list.rows.first?.reference)).load()
         _ = try Self.sheet(fixture, editor)
 
@@ -756,7 +757,8 @@ struct ScreenFactoryTests {
     ) -> ShellNavigationModel {
         fixture.composition.screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { "Copy of \($0)" },
-            fileNamePattern: { _ in "CV %@" }
+            fileNamePattern: { _ in "CV %@" },
+            support: supportStub
         )
     }
 

@@ -60,6 +60,8 @@ struct SupportMailTests {
         #expect(mail.attachment.data == Data(SupportFile.failedImport.text.utf8))
         #expect(mail.attachment.fileName == "PrestoCV-support.txt")
         #expect(mail.attachment.url.path == "/copies/1/PrestoCV-support.txt")
+        #expect(mail.attachments == [mail.attachment], "One attachment today: the support file, first in the list")
+        #expect(mail.attachment.mimeType == "text/plain")
         #expect(reading.copied == [SupportFile.failedImport.text])
         #expect(reading.reads == 1, "The file is the one shown, not read again")
     }
@@ -506,6 +508,7 @@ struct SupportMailTests {
         let share = try #require(support.share)
         #expect(share.fileName == "PrestoCV-support.txt")
         #expect(share.url.path == "/copies/1/PrestoCV-support.txt")
+        #expect(share.urls == [share.url], "The share sheet reads every file of the share, the support file first")
         #expect(reading.copied == [SupportFile.failedImport.text])
 
         share.end(.sent)

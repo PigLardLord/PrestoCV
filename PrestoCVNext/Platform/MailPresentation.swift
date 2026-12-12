@@ -94,7 +94,9 @@ private struct SystemComposer: UIViewRepresentable {
         let composer = MFMailComposeViewController()
         composer.setToRecipients([mail.recipient])
         composer.setSubject(mail.subject)
-        composer.addAttachmentData(mail.attachment.data, mimeType: "text/plain", fileName: mail.attachment.fileName)
+        for attachment in mail.attachments {
+            composer.addAttachmentData(attachment.data, mimeType: attachment.mimeType, fileName: attachment.fileName)
+        }
         // The composer holds its delegate weakly: the delegate keeps itself until the mail ends
         let end = ComposerEnd(mail: mail, composer: composer)
         composer.mailComposeDelegate = end
@@ -174,7 +176,7 @@ private struct SystemComposer: NSViewRepresentable {
         guard let mail, context.coordinator.shown !== mail else { return }
         context.coordinator.shown = mail
         guard mail.presented() else { return }
-        let items: [Any] = [mail.attachment.url]
+        let items: [Any] = mail.attachments.map(\.url)
         guard let service = NSSharingService(named: .composeEmail), service.canPerform(withItems: items) else {
             Task { mail.end(.failed) }
             return
@@ -249,6 +251,13 @@ private struct MailStandIn: View {
             Text(verbatim: String(decoding: mail.attachment.data, as: UTF8.self))
                 .font(.footnote.monospaced())
                 .accessibilityIdentifier("mail.standIn.attachment")
+            // The attachments after the support file, by their place: the name and the media type
+            ForEach(Array(mail.attachments.dropFirst().enumerated()), id: \.offset) { offset, attachment in
+                Text(verbatim: attachment.fileName)
+                    .accessibilityIdentifier("mail.standIn.fileName.\(offset + 2)")
+                Text(verbatim: attachment.mimeType)
+                    .accessibilityIdentifier("mail.standIn.mimeType.\(offset + 2)")
+            }
             Button { mail.finish(.sent) } label: { Text(verbatim: "Send") }
                 .accessibilityIdentifier("mail.standIn.send")
             Button { mail.finish(.saved) } label: { Text(verbatim: "Save draft") }

@@ -804,9 +804,9 @@ struct LaunchFixturesTests {
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let scan = try #require(composition.scanFixture?.pages as? CorpusScan)
         #expect(scan.file == resources.appendingPathComponent("it-giulia-europass.pdf") && scan.count == 11)
-        #expect(composition.screens.makeImport().canScan)
+        #expect(composition.screens.makeImport(support: supportStub).canScan)
         #expect(without.scanFixture == nil)
-        #expect(!without.screens.makeImport().canScan, "The device's camera, which the launch was given, scans nothing")
+        #expect(!without.screens.makeImport(support: supportStub).canScan, "The device's camera, which the launch was given, scans nothing")
     }
 
     @MainActor

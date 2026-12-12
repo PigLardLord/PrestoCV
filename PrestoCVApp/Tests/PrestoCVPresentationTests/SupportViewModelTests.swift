@@ -16,6 +16,7 @@ final class SupportFake: SupportFileReading {
         var failsClear = false
         var failsCopy = false
         var copied: [String] = []
+        var copiedCVs: [Data] = []
         var removed: [SharedFile] = []
     }
 
@@ -35,6 +36,8 @@ final class SupportFake: SupportFileReading {
     var clears: Int { state.withLock { $0.clears } }
     /// The texts of the copies written, in order
     var copied: [String] { state.withLock { $0.copied } }
+    /// The bytes of the CV copies written, in order
+    var copiedCVs: [Data] { state.withLock { $0.copiedCVs } }
     /// The copies removed, in order
     var removed: [SharedFile] { state.withLock { $0.removed } }
 
@@ -68,6 +71,17 @@ final class SupportFake: SupportFileReading {
         }
         await copying.pass()
         return written
+    }
+
+    func copy(ofCV data: Data) async throws -> SharedFile {
+        try state.withLock { state in
+            if state.failsCopy { throw CopyFailed() }
+            state.copiedCVs.append(data)
+            return SharedFile(
+                id: state.copied.count + state.copiedCVs.count,
+                url: URL(fileURLWithPath: "/copies/cv\(state.copiedCVs.count)/cv.pdf", isDirectory: false)
+            )
+        }
     }
 
     func remove(_ copy: SharedFile) async {
