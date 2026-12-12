@@ -164,9 +164,9 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | `statusProblem` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/FieldNote.swift` |
 
 A hex cell is the value the app shows in that appearance. A colour set with one value shows it in every appearance, so
-its row holds that value four times: the set has one value on purpose, and the contrast table gives the reason. A dash
-stands where a set with a light and a dark value has none for more contrast, and in the row of a colour that the
-system chooses.
+its row holds that value four times: the set has one value on purpose, and `oneValue` of
+`docs/design/contrast-pairs.json` gives the reason. A dash stands where a set with a light and a dark value has none
+for more contrast, and in the row of a colour that the system chooses.
 
 What each role marks:
 
@@ -267,8 +267,10 @@ How to read the cells:
 - A ratio has two decimals. `4.55` means 4.55:1.
 - A dash stands where the pair is not computed. A colour of the system with a light and a dark value is measured in
   those appearances only.
-- A colour with one value counts in every appearance, so its pair has four cells: the system's white, and the colour
-  set `FilledControlFill`, which has one value on purpose (`oneValue` of the data file gives the reason).
+- The cells of a pair are the appearances that both of its colours have, and a colour with one value has all four.
+  White on `FilledControlFill` has four cells: the system's white and the colour set both have one value (`oneValue`
+  of the data file gives the set's reason). A pair with a colour of the system that has a light and a dark value has
+  those two cells.
 
 The values of the system's colours are not read from the system. They were measured on pictures of the screens, and
 `docs/design/contrast-pairs.json` holds them. A new release of the system may draw another red, another orange or
@@ -872,11 +874,11 @@ To add an exception, see "How to add a role or a component".
 2. Look first. If a role with the same meaning exists, use it. Two meanings may share a value (`confirm`, `copied` and
    `selected` are three roles over one checkmark). One meaning never has two names.
 3. Name a role for what it marks, never for how it looks: `statusCaution`, not a hue word; `lead`, not a size.
-4. A colour of our own is a colour set with a light and a dark value, or with one value on purpose, listed with
-   its reason in the contrast table, a role in
-   `PrestoCVNext/DesignSystem/Colours.swift` that reads it through `Color(ColorResource(name:bundle:))`, and a pair in
-   the contrast table. The role's name differs from the name the build generates for the set
-   (`AssetSymbolClashTests`). Its row holds the hex values of the set.
+4. A colour of our own is a colour set with a light and a dark value, or with one value on purpose, with its reason
+   in `oneValue` of `docs/design/contrast-pairs.json`, a role in `PrestoCVNext/DesignSystem/Colours.swift` that reads
+   it through `Color(ColorResource(name:bundle:))`, and a pair in that file with its row in the part "Contrast". The
+   role's name differs from the name the build generates for the set (`AssetSymbolClashTests`). Its row holds the hex
+   values of the set.
 5. A font role is built on a system text style, so that it follows the person's text size (`typeFollowsTheTextSize` of
    `LookValuesTests`).
 6. When the last user leaves, the role leaves in the same pull request, with its row.
