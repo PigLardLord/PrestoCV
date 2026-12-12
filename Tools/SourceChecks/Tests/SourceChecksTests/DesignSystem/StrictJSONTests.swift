@@ -44,6 +44,7 @@ struct StrictJSONTests {
         ("{\"a\": \"\\x\"}", 1, "`\\x` is no escape of JSON"),
         ("{\"a\": \"\\u00g0\"}", 1, "`\\u` takes four hexadecimal digits"),
         ("{\"a\": \"\\u+0a1\"}", 1, "`\\u` takes four hexadecimal digits"),
+        ("{\"a\": \"\\u123", 1, "`\\u` takes four hexadecimal digits"),
         ("{\"a\": \"\\ud83d\"}", 1, "a lone surrogate"),
         ("{\"a\": \"\\ude00\"}", 1, "a lone surrogate"),
         ("{\"a\": \"\\ud83d\\u0041\"}", 1, "a lone surrogate"),
