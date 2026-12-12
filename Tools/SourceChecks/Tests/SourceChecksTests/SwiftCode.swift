@@ -433,14 +433,21 @@ enum MarkdownTable {
     static func strictTable(_ form: StrictForm, in document: String) -> (rows: [Row], problems: [String]) {
         let lines = document.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
         var outside: [Bool] = []
-        var fence: Character?
+        var fence: (mark: Character, length: Int)?
         for line in lines {
-            if let mark = fenceMark(line), fence == nil || fence == mark {
-                fence = fence == nil ? mark : nil
-                outside.append(false)
-            } else {
+            guard let run = fenceRun(line) else {
                 outside.append(fence == nil)
+                continue
             }
+            if let open = fence {
+                if run.mark == open.mark && run.length >= open.length
+                    && run.rest.allSatisfy({ $0 == " " || $0 == "\t" }) {
+                    fence = nil
+                }
+            } else {
+                fence = (run.mark, run.length)
+            }
+            outside.append(false)
         }
         let headings = lines.indices.filter { outside[$0] && lines[$0] == form.heading }
         let wanted = "\(form.path) needs one heading `\(form.heading)` with \(form.table) under it"
@@ -489,14 +496,16 @@ enum MarkdownTable {
         return (rows, problems)
     }
 
-    /// The mark of a line that opens or closes fenced code: three backticks or three tildes, after at most three
-    /// spaces.
-    private static func fenceMark(_ line: String) -> Character? {
+    /// The run of marks of a line that can open or close fenced code: three backticks or more, or three tildes or
+    /// more, after at most three spaces, and the rest of the line. Any line of a run opens a fence; inside one, only a
+    /// run of the same mark, at least as long as the one that opened it, with nothing after it but white space,
+    /// closes it, and any other line is code.
+    private static func fenceRun(_ line: String) -> (mark: Character, length: Int, rest: Substring)? {
         let text = line.drop { $0 == " " }
-        guard line.count - text.count <= 3 else { return nil }
-        if text.hasPrefix("```") { return "`" }
-        if text.hasPrefix("~~~") { return "~" }
-        return nil
+        guard line.count - text.count <= 3, let mark = text.first, mark == "`" || mark == "~" else { return nil }
+        let length = text.prefix { $0 == mark }.count
+        guard length >= 3 else { return nil }
+        return (mark, length, text.dropFirst(length))
     }
 
     /// A heading of `level` or a higher one (fewer marks), after at most three spaces: it ends the part.
