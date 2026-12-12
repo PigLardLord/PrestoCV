@@ -3,8 +3,8 @@ import Foundation
 
 // MARK: - Every colour pair reaches its floor
 
-/// Every pair of colours that the app chooses reaches its floor in every appearance: 4.5:1 for text, 3:1 for a symbol
-/// or large text (WCAG 1.4.3 and 1.4.11). The pairs are in `docs/design/contrast-pairs.json`. A colour of a pair is a
+/// Every pair listed in `docs/design/contrast-pairs.json` reaches its floor in each appearance it is computed in: 4.5:1
+/// for text, 3:1 for a symbol or large text (WCAG 1.4.3 and 1.4.11). A colour of a pair is a
 /// colour set of the catalogue, read in each appearance it has, or a colour of the system, with the values measured on
 /// pictures of the screens. A pair known to fail is pending, with the issue that fixes it, and the check fails the day
 /// it passes while it is still listed. Every colour role of `Colours.swift` and `FilledControl.swift` is in a pair, and
@@ -12,7 +12,8 @@ import Foundation
 ///
 /// Limits: the values of the system's colours come from the data file, so neither the check nor its tests see the
 /// colour the system draws today. A role that takes a colour of the system (`.red`) is matched to its pair by the name
-/// the pair gives, and neither sees whether the pair's colour is the role's.
+/// the pair gives, and neither sees whether the pair's colour is the role's. The check asks one pair for each role,
+/// not one for each ground: a colour put on a ground that has no pair passes.
 @Suite("The look - every colour pair reaches its floor in every appearance")
 struct ContrastPairsTests {
 

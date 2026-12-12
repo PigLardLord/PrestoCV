@@ -284,6 +284,8 @@ The table has limits:
   and the red label 3.40:1. The table has no pair for that fill: #730 adds the grounds it needs.
 - The red words of a row that removes are text, so their floor is 4.5:1, while the red mark of a problem on the same
   row is a symbol with the floor 3:1. The two pairs have the same colours and different floors.
+- A colour put on a ground that has no pair: the check asks one pair for each role, not one for each ground, so
+  `statusProblem` put on a card passes.
 
 ## Tokens
 
@@ -570,6 +572,10 @@ Fixed words come in as a key or a string resource, and the component builds the 
   view.
 - A planned piece of the ledger that a screen builds under another name, and a member of another type that has the
   name of a modifier or of a case of the folder (the first-user check reads it as a user).
+- A colour put on a ground that has no pair in `docs/design/contrast-pairs.json`: `ContrastPairsTests` asks one
+  pair for each role, not one for each ground, so `statusProblem` put on a card passes.
+- A role that takes a colour of the system: `ContrastPairsTests` matches the pair to the role by the name the pair
+  gives, and nothing shows that the pair's colour is the one the role draws.
 - A key written twice inside one entry of `docs/design/look-exceptions.json` or `docs/design/look-pending.json`: the
   checks read those files with `JSONDecoder`, which keeps one of the two values and says nothing.
 - A new permanent entry: is its reason a behaviour, and could a component give it instead?
@@ -685,7 +691,7 @@ The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/Desig
 | `FirstUserTests` | every role, token, case, modifier and component of the folder has a user in the app. A test, a document, a preview and a Debug-only line are not users |
 | `AssetSymbolClashTests` | no role takes the name the build generates for a colour set; every colour set has a role that reads it, or a pending entry |
 | `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol of its case; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader; the lines of the chapter on components name pieces of the folder, and every file of the folder that holds a control has a line in the table that names a view the file declares (the table of "Use a component, never build one in a screen"); every piece of the folder that sets a height of its own is named in `TappableRowTests` or `ActionButtonTests`, or listed under "Pieces whose height no Mac test measures" with the reason. Review holds the other cells |
-| `ContrastPairsTests` | every pair of colours that the app chooses reaches its floor in every appearance, or is listed as pending with its issue; every colour role is in a pair; the ratios of this document are the computed ones |
+| `ContrastPairsTests` | every pair listed in `docs/design/contrast-pairs.json` reaches its floor in each appearance it is computed in (see "Contrast"), or is listed as pending with its issue; every colour role is in a pair; the ratios of the document are the computed ones |
 | `SymbolNamesTests` | `Symbols.swift` holds symbol names only, one for each role |
 | `ControlLabelsTests` | the reader of labels finds the label of every kind of control, and only the label |
 | `ContributorSentenceTests` | the rule for contributors, a sentence that the message of the family `systemControl` gives, has the same words in every file that holds it, and each file of the check's list holds as many copies as the list gives it |
@@ -1140,7 +1146,7 @@ A component owns the accessibility of its pattern, so that a screen cannot forge
 | The person's text size | Every type role is built on a system text style (`typeFollowsTheTextSize`). A screen sets no limit on lines or on the text size (the family `clamp`). A text never breaks inside a word (`WholeWordsText`). |
 | The largest text sizes | A component owns its layout there: `PageRow`, `LabeledField`, `NoticeButtons`, `SideBySide`, `NameAndValue`, `sheetDetents()`. A screen does not read the text size or switch a layout by it (the family `textSize`). The components carry unit tests at the largest size. |
 | VoiceOver | A component says what VoiceOver reads: `ScreenTitle` is a heading, `LoadingView` is one element, `LabeledField` reads its label and its note with the field. The words stay with the screen. |
-| Contrast | Every pair of colours that the app chooses reaches its floor in every appearance, or is listed as pending with its issue (`ContrastPairsTests`; see "Contrast"). White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
+| Contrast | Every pair listed in `docs/design/contrast-pairs.json` reaches its floor in each appearance it is computed in (see "Contrast"), or is listed as pending with its issue; every colour role is in a pair; the ratios of the document are the computed ones (`ContrastPairsTests`). White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
 | Reduce Motion | `motion(_:value:)` shows a change at once when the person asked for less motion. A screen writes no animation of its own (the family `motion`). |
 | Colour is never the only sign | A mark is a symbol with words: `FieldNote`, `StatusLine`. No two tones differ by colour alone, beyond the pairs the pending list counts: `aToneNeverDiffersByColourAlone` reads the text, `ToneTests` asks the code. |
 | The smallest tap target | `TapTarget.minimumHeight`. `ActionButtonTests` measures the buttons with a bezel at every text size. See also under this table. |
