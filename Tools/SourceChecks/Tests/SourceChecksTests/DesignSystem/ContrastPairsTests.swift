@@ -18,19 +18,37 @@ struct ContrastPairsTests {
 
     // MARK: - The repository
 
+    /// It holds relations, not counts: a pair that moves from `pending` to `pairs`, a new pair, a new role and a new
+    /// row keep it green, as the design document asks a contributor to make them.
     @Test("The check reads the pairs, the roles with the colour sets they read, and the table of the document")
     func checkReadsItsInputs() throws {
         let contrast = try Self.repository()
         let roles = Dictionary(uniqueKeysWithValues: contrast.roles.map { ($0.name, $0.sets) })
-        let table = Contrast.table(in: contrast.document)
+        let declared = try Self.declaredColourRoles()
+        let pairs = (contrast.file.pairs + contrast.file.pending).map { "`\($0.name)`" }
+        let rows = Contrast.table(in: contrast.document).rows.map { $0.cells[0] }
 
         #expect(contrast.read == [], "the data file is read in its form")
-        #expect(contrast.file.pairs.count == 5 && contrast.file.pending.count == 6,
-                "\(contrast.file.pairs.count) pairs and \(contrast.file.pending.count) pending")
+        #expect(!contrast.file.pairs.isEmpty && !contrast.file.system.isEmpty, "the data file has pairs and colours")
+        #expect(!declared.isEmpty && Set(roles.keys) == declared, "\(roles.keys.sorted()) against \(declared.sorted())")
         #expect(roles["filledControl"] == ["FilledControlFill"] && roles["pasteButton"] == ["PasteButtonFill"],
                 "\(roles)")
-        #expect(roles["statusProblem"] == [] && roles.count == 5, "\(roles)")
-        #expect(table.rows.count == 11, "\(table.rows.count) rows")
+        #expect(roles["statusProblem"] == [], "a role that takes a colour of the system reads no set: \(roles)")
+        #expect(rows.sorted() == pairs.sorted(), "\(rows) against \(pairs)")
+    }
+
+    /// The names of `static var <name>: Color` in the code of `Colours.swift` and `FilledControl.swift`, read apart
+    /// from `FolderNames`, so that a role the reader of roles drops shows.
+    private static func declaredColourRoles() throws -> Set<String> {
+        let declaration = try NSRegularExpression(pattern: #"\bstatic\s+var\s+(\w+)\s*:\s*Color\b"#)
+        var names: Set<String> = []
+        for path in [LookRules.colours, LookRules.filledControl] {
+            let code = SwiftCode(try Repository.text(path)).code.joined(separator: "\n")
+            for match in declaration.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
+                names.insert((code as NSString).substring(with: match.range(at: 1)))
+            }
+        }
+        return names
     }
 
     @Test("The data file is in its one form, and names colours, roles and colour sets that exist")
@@ -92,26 +110,26 @@ struct ContrastPairsTests {
 
     @Test("A floor raised above the ratio of its pair fails, through the reading of the repository")
     func aRaisedFloorFails() throws {
-        let data = try Self.changing(#""background": "row", "floor": 3, "role": "statusProblem""#,
-                                     to: #""background": "row", "floor": 4.5, "role": "statusProblem""#)
-        let found = try Self.repository(planting: ["docs/design/contrast-pairs.json": data]).problems()
-            .filter { $0.rule == .floor }.map(\.message)
+        let data = try Repository.text(Contrast.path)
+        let range = try Self.pairRange("problemMark", in: data)
+        let raised = data[range].replacingOccurrences(of: #""floor"\s*:\s*3\b"#, with: #""floor": 4.5"#,
+                                                      options: .regularExpression)
+        try #require(raised != String(data[range]), "the pair problemMark has the floor 3")
+        let contrast = try Self.repository(planting: [Contrast.path: data.replacingCharacters(in: range, with: raised)])
+        let pair = try #require(contrast.file.pairs.first { $0.name == "problemMark" })
+        let found = contrast.problems().filter { $0.rule == .floor }.map(\.message)
 
-        #expect(found == ["`problemMark`: `systemRed` on `row` reaches `3.57`:1 in `light`; the floor is `4.5`:1."],
-                "\(found)")
+        #expect(!found.isEmpty && found.allSatisfy {
+            $0.hasPrefix("`problemMark`: `\(pair.foreground)` on `\(pair.background)` reaches `")
+                && $0.hasSuffix("; the floor is `4.5`:1.")
+        }, "\(found)")
     }
 
     @Test("A passing pair listed as pending fails and asks to leave the list, through the repository")
     func aPassingPendingPairFails() throws {
-        var lines = try Repository.text(Contrast.path).components(separatedBy: "\n")
-        let at = try #require(lines.firstIndex { $0.contains(#""name": "pasteLabel""#) })
-        try #require(at + 1 < lines.count)
-        let moved = [lines[at].replacingOccurrences(of: #""floor": 4.5,"#, with: #""floor": 4.5, "issue": 730,"#),
-                     lines[at + 1]]
-        lines.removeSubrange(at...(at + 1))
-        let pending = try #require(lines.firstIndex(of: #"  "pending": ["#))
-        lines.insert(contentsOf: moved, at: pending + 1)
-        let contrast = try Self.repository(planting: ["docs/design/contrast-pairs.json": lines.joined(separator: "\n")])
+        let (rest, pair) = try Self.takingOut("pasteLabel", of: Repository.text(Contrast.path))
+        let data = try Self.puttingFirstInPending(#"{ "issue": 730,"# + pair.dropFirst(), into: rest)
+        let contrast = try Self.repository(planting: [Contrast.path: data])
 
         #expect(contrast.read == [] && contrast.file.pending.first?.name == "pasteLabel", "\(contrast.read)")
         withKnownIssue("the pending pair pasteLabel passes in every appearance") {
@@ -124,13 +142,11 @@ struct ContrastPairsTests {
 
     @Test("A role whose pair is deleted from the data file is in no pair, through the repository")
     func aRoleWithNoPairFails() throws {
-        var lines = try Repository.text(Contrast.path).components(separatedBy: "\n")
-        let at = try #require(lines.firstIndex { $0.contains(#""name": "pasteLabel""#) })
-        try #require(at + 1 < lines.count)
-        lines.removeSubrange(at...(at + 1))
-        let roles = try Self.repository(planting: ["docs/design/contrast-pairs.json": lines.joined(separator: "\n")])
-            .problems().filter { $0.rule == .roles }.map(\.message)
+        let data = try Self.takingOut("pasteLabel", of: Repository.text(Contrast.path)).data
+        let contrast = try Self.repository(planting: [Contrast.path: data])
+        let roles = contrast.problems().filter { $0.rule == .roles }.map(\.message)
 
+        #expect(contrast.read == [], "\(contrast.read)")
         #expect(roles == ["The colour role `pasteButton` is in no pair of docs/design/contrast-pairs.json."],
                 "\(roles)")
     }
@@ -154,12 +170,13 @@ struct ContrastPairsTests {
         let filled = try Repository.text("PrestoCVNext/DesignSystem/FilledControl.swift").replacingOccurrences(
             of: #"static var pasteButton: Color { Color(ColorResource(name: "PasteButtonFill", bundle: .main)) }"#,
             with: #"static var pasteButton: Color { Color(ColorResource(name: "SwipeActionColor", bundle: .main)) }"#)
-        let problems = try Self.repository(planting: ["PrestoCVNext/DesignSystem/FilledControl.swift": filled])
-            .problems()
+        let contrast = try Self.repository(planting: ["PrestoCVNext/DesignSystem/FilledControl.swift": filled])
+        let problems = contrast.problems()
+        let line = try #require(contrast.file.pairs.first { $0.name == "pasteLabel" }).line
 
         #expect(problems.filter { $0.rule == .data }.map(\.message) == [
-            "docs/design/contrast-pairs.json:16: `pasteLabel` names the role `pasteButton`, which reads the colour set "
-                + "`SwipeActionColor`; neither colour of the pair is that set.",
+            "docs/design/contrast-pairs.json:\(line): `pasteLabel` names the role `pasteButton`, which reads the "
+                + "colour set `SwipeActionColor`; neither colour of the pair is that set.",
         ], "\(problems)")
         #expect(problems.filter { $0.rule == .roles }.map(\.message) == [
             "The colour set `SwipeActionColor` has no dark value and no reason in `oneValue`.",
@@ -168,32 +185,110 @@ struct ContrastPairsTests {
 
     @Test("A key the data file does not know fails, through the reading of the repository")
     func anUnknownKeyFails() throws {
-        let data = try Self.changing(#""oneValue": {"#, to: #""oneValues": {"#)
-        let found = try Self.repository(planting: ["docs/design/contrast-pairs.json": data]).problems()
+        let data = try Repository.text(Contrast.path).replacingOccurrences(
+            of: #""oneValue"(\s*:)"#, with: #""oneValues"$1"#, options: .regularExpression)
+        let line = try #require(data.components(separatedBy: "\n").firstIndex { $0.contains(#""oneValues""#) }) + 1
+        let found = try Self.repository(planting: [Contrast.path: data]).problems()
             .filter { $0.rule == .data }.map(\.message)
 
-        #expect(found.contains("docs/design/contrast-pairs.json:10: `oneValues` is not a part the check knows: the "
-                               + "file holds `system`, `oneValue`, `pairs` and `pending`."), "\(found)")
+        #expect(found.contains("docs/design/contrast-pairs.json:\(line): `oneValues` is not a part the check knows: "
+                               + "the file holds `system`, `oneValue`, `pairs` and `pending`."), "\(found)")
     }
 
     @Test("A cell of the table that differs from the colours fails, through the reading of the repository")
     func aCellOfTheDocumentFails() throws {
         let document = try Repository.text(Ledger.document)
-        let row = "| `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 |"
-        try #require(document.components(separatedBy: row).count == 2)
-        let planted = document.replacingOccurrences(of: row, with: row.replacingOccurrences(of: "11.35", with: "11.34"))
-        let found = try Self.repository(planting: ["docs/design/design-system.md": planted]).problems()
+        let rows = document.components(separatedBy: "\n").filter { $0.hasPrefix("| `pasteLabel` |") }
+        let row = try #require(rows.count == 1 ? rows.first : nil, "one row of pasteLabel: \(rows)")
+        var cells = MarkdownTable.cells(of: row)
+        try #require(cells.count == Contrast.header.count, "\(cells)")
+        let dark = cells[4]
+        cells[4] = "0.00"
+        let planted = document.replacingOccurrences(of: row, with: "| " + cells.joined(separator: " | ") + " |")
+        let found = try Self.repository(planting: [Ledger.document: planted]).problems()
             .filter { $0.rule == .table }.map(\.message)
 
-        #expect(found == ["docs/design/design-system.md says `11.34`:1 for `pasteLabel` in `dark`; the colours give "
-                          + "`11.35`:1."], "\(found)")
+        #expect(found == ["docs/design/design-system.md says `0.00`:1 for `pasteLabel` in `dark`; the colours give "
+                          + "`\(dark)`:1."], "\(found)")
     }
 
-    /// The data file of the repository with `old` replaced by `new`; `old` must stand in it once.
-    private static func changing(_ old: String, to new: String) throws -> String {
-        let data = try Repository.text(Contrast.path)
-        try #require(data.components(separatedBy: old).count == 2, "\(old)")
-        return data.replacingOccurrences(of: old, with: new)
+    @Test("A pair is taken out of its list with the comma beside it, and put first in pending, in any layout")
+    func pairsAreMoved() throws {
+        let data = "{\n  \"pairs\": [\n    { \"name\": \"a\", \"where\": \"{ a }\" },\n    {\n      \"name\": \"b\"\n"
+            + "    }\n  ],\n  \"pending\": [ ]\n}\n"
+        let (rest, last) = try Self.takingOut("b", of: data)
+        let (none, first) = try Self.takingOut("a", of: rest)
+        let moved = try Self.puttingFirstInPending(last, into: Self.puttingFirstInPending(first, into: none))
+
+        #expect(last == "{\n      \"name\": \"b\"\n    }" && first == #"{ "name": "a", "where": "{ a }" }"#)
+        #expect(Self.names(in: "pairs", of: rest) == ["a"] && Self.names(in: "pairs", of: moved) == [])
+        #expect(Self.names(in: "pending", of: moved) == ["b", "a"], "\(moved)")
+    }
+
+    // MARK: - Edits of the data file of the repository
+
+    /// The range of the object of the pair `name` in the data file `data`: from the `{` that holds
+    /// `"name": "<name>"` to the `}` that closes it. Braces inside strings do not count.
+    private static func pairRange(_ name: String, in data: String) throws -> Range<String.Index> {
+        let key = try #require(data.range(of: #""name"\s*:\s*""# + NumberedText.escaped(name) + #"""#,
+                                          options: .regularExpression), "the data file has the pair `\(name)`")
+        var opens: [String.Index] = []
+        var holder: String.Index?
+        var quoted = false
+        var escaped = false
+        for index in data.indices {
+            if index == key.lowerBound { holder = opens.last }
+            switch data[index] {
+            case _ where escaped: escaped = false
+            case "\\" where quoted: escaped = true
+            case "\"": quoted.toggle()
+            case "{" where !quoted: opens.append(index)
+            case "}" where !quoted:
+                if let open = opens.popLast(), open == holder { return open..<data.index(after: index) }
+            default: break
+            }
+        }
+        throw Unplaced(name: name)
+    }
+
+    private struct Unplaced: Error {
+        let name: String
+    }
+
+    /// The data file with the pair `name` taken out of its list, with the comma that parts it from the next pair, or
+    /// from the one before when it is the last; and the text of the pair.
+    private static func takingOut(_ name: String, of data: String) throws -> (data: String, pair: String) {
+        let range = try pairRange(name, in: data)
+        let pair = String(data[range])
+        var data = data
+        if let after = data[range.upperBound...].firstIndex(where: { !$0.isWhitespace }), data[after] == "," {
+            data.removeSubrange(range.lowerBound...after)
+        } else if let before = data[..<range.lowerBound].lastIndex(where: { !$0.isWhitespace }), data[before] == "," {
+            data.removeSubrange(before..<range.upperBound)
+        } else {
+            data.removeSubrange(range)
+        }
+        return (data, pair)
+    }
+
+    /// The data file with the text of a pair put first in `pending`.
+    private static func puttingFirstInPending(_ pair: String, into data: String) throws -> String {
+        let list = try #require(data.range(of: #""pending"\s*:\s*\["#, options: .regularExpression))
+        let empty = data[list.upperBound...].first { !$0.isWhitespace } == "]"
+        var data = data
+        data.insert(contentsOf: "\n    " + pair + (empty ? "" : ","), at: list.upperBound)
+        return data
+    }
+
+    /// The names of the pairs of the list `part`, as the JSON reader reads them; nil when the text is no such file.
+    private static func names(in part: String, of data: String) -> [String]? {
+        guard case .success(let root) = StrictJSON.read(data), case .object(let members) = root.value,
+              case .array(let pairs) = members.first(where: { $0.key == part })?.value else { return nil }
+        return pairs.compactMap { pair in
+            guard case .object(let keys) = pair.value,
+                  case .string(let name) = keys.first(where: { $0.key == "name" })?.value else { return nil }
+            return name
+        }
     }
 
     // MARK: - The computation
