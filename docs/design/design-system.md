@@ -513,6 +513,15 @@ matches it. Every other form joins that list, as one line, by name.
 | the title and the footer of a section | the system's `Section` with words; `footerTextStyle()` for a footer outside a form | planned: `SectionHeader` (#694) |
 | a card, a chip | | planned: `card()` (#702), `Chip` (#697) |
 
+### A new screen
+
+A new screen, and a new part of a screen, is written with the roles and the components from its first pull request,
+in the look the maintainer approved. That look is the visual pass (#693): each of its tickets names the mock-ups of its
+screens. A screen is never written first in the look of before, to be moved later. A screen that no approved mock-up
+shows gets its design approved in its issue before its code. When it needs a piece that the ledger gives to another
+ticket, it waits for that ticket, or takes the piece over: its pull request builds the piece in the folder, and the
+row of the ledger names its issue as the owner.
+
 ### When no component fits
 
 A screen that needs a row, a button or another piece that takes a tap, and finds none in the table, adds it to
@@ -595,8 +604,8 @@ Fixed words come in as a key or a string resource, and the component builds the 
 
 The ledger lists the shared pieces that the planned tickets need and that the folder does not hold yet. Each piece has
 one owner: the ticket that builds it, in its first pull request, with a screen of that ticket as its first user.
-Another ticket that needs the piece waits for it. A planned name is the name the piece will have: the pull request
-that builds the piece uses it, or changes the row.
+Another ticket that needs the piece waits for it, or takes it over and becomes its owner (see "A new screen"). A
+planned name is the name the piece will have: the pull request that builds the piece uses it, or changes the row.
 
 When a piece is built, its pull request turns the row to `landed` with its file, or removes the row, and adds the row
 of the piece to the table of its kind. A piece built in a screen under a planned name fails `LedgerTests`.
