@@ -242,8 +242,8 @@ export sheet, the sheet's button hands the file to the system.
 
 A pair is a colour and the ground it is drawn on, where the app chooses at least one of the two. Text needs a contrast
 of 4.5:1 with its ground. A symbol or large text needs 3:1. `ContrastPairsTests` computes each pair from the colour
-sets, in every appearance, and compares the cells of this table with what it computes. The pairs are listed in
-`docs/design/contrast-pairs.json`.
+sets, in each appearance both of its colours have, and compares the cells of this table with what it computes. The
+pairs are listed in `docs/design/contrast-pairs.json`.
 
 | Pair | Where | Floor | Light | Dark | Light with more contrast | Dark with more contrast | State |
 |---|---|---|---|---|---|---|---|
@@ -965,10 +965,11 @@ with a look at the screens it touches, in light and in dark, on an iPhone and on
 | the deep fill under the system's white labels | `PrestoCV/Assets.xcassets/FilledControlFill.colorset/Contents.json` |
 | the hex cells of the colour table, and the ratios | `docs/design/design-system.md`; the table of `docs/design/app-icon.md` |
 
-What proves it: `FilledControlColourTests` (white reads on the fill), `ContrastPairsTests` (every pair with the
-accent, in every appearance; a pending pair that now passes must leave the list), `LedgerTests` (the hex cells of this
-document equal the colour sets), `AccentOnActionsTests` (unchanged: the accent still marks only what acts). No Swift
-file changes. The new colour shows on every screen that has a control in the tint.
+What proves it: `FilledControlColourTests` (white reads on the fill), `ContrastPairsTests` (every pair of
+`docs/design/contrast-pairs.json` with the accent, in each appearance both of its colours have; a pending pair that now
+passes must leave the list), `LedgerTests` (the hex cells of this document equal the colour sets),
+`AccentOnActionsTests` (unchanged: the accent still marks only what acts). No Swift file changes. The new colour shows
+on every screen that has a control in the tint.
 
 ### Another corner and spacing rhythm
 

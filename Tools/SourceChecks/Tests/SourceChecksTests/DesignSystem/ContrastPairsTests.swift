@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 
-// MARK: - Every colour pair reaches its floor
+// MARK: - Every listed colour pair reaches its floor
 
 /// Every pair listed in `docs/design/contrast-pairs.json` reaches its floor in each appearance it is computed in: 4.5:1
 /// for text, 3:1 for a symbol or large text (WCAG 1.4.3 and 1.4.11). A colour of a pair is a
@@ -14,7 +14,7 @@ import Foundation
 /// colour the system draws today. A role that takes a colour of the system (`.red`) is matched to its pair by the name
 /// the pair gives, and neither sees whether the pair's colour is the role's. The check asks one pair for each role,
 /// not one for each ground: a colour put on a ground that has no pair passes.
-@Suite("The look - every colour pair reaches its floor in every appearance")
+@Suite("The look - every listed colour pair reaches its floor in each appearance it is computed in")
 struct ContrastPairsTests {
 
     // MARK: - The repository
