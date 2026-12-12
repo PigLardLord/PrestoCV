@@ -105,6 +105,17 @@ struct ImportProblemWordsTests {
         Dictionary(uniqueKeysWithValues: Problem.allCases.map { ($0, words($0).key) })
     }
 
+    /// The picker of LinkedIn's archive tells a file the system could not hand over with the words the picker of a PDF
+    /// uses (`fileNotOpened()`), so those words name no PDF (#166).
+    @Test("A file the system could not hand over names no PDF, in any language, so that a ZIP's picker says it too",
+          arguments: ["de", "en", "es", "fr", "it", "pt"])
+    func aFileNotReadNamesNoPDF(language: String) {
+        for words in [ImportProblemAlert.title(of: .fileNotRead), ImportProblemAlert.message(of: .fileNotRead)] {
+            let text = Self.text(of: words, in: language)
+            #expect(!text.localizedCaseInsensitiveContains("PDF"), "\(language): \(text)")
+        }
+    }
+
     private static func text(of words: LocalizedStringResource, in language: String) -> String {
         var words = words
         words.locale = Locale(identifier: language)

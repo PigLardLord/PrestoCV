@@ -381,6 +381,22 @@ struct ReleaseHygieneTests {
         #expect(offenders.isEmpty, "The camera's fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
     }
 
+    /// A UI test chooses LinkedIn's archive through a stand-in of the picker of files, which hands over a ZIP of the
+    /// corpus (#166); no Release build may import an archive the person did not choose.
+    @Test("The fixture and the stand-in of the picker of LinkedIn's archive are read, passed on and shown only by Debug builds")
+    func theArchivePickerStandInIsReachedOnlyInDebugBuilds() {
+        let names = [
+            "archivePickArgument", "PickedArchive", "pickedArchive", "ArchiveFixture", "archiveFixture",
+            "archivePickerStandIn", "ArchivePickerStandIn",
+        ]
+        let reads = Self.shippedLines().filter { line in names.contains { line.code.contains($0) } }
+
+        let offenders = reads.filter { !$0.isDebugOnly }
+
+        #expect(!reads.isEmpty, "The scan no longer finds the code that reads the fixture: update it with the code")
+        #expect(offenders.isEmpty, "The archive's fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+    }
+
     /// UI tests that are not about the designs accept the bundled designs without rendering them; no Release build may
     /// install a design that no render checked.
     @Test("The fixture that accepts the bundled designs without rendering them is read only by Debug builds")
@@ -564,14 +580,16 @@ struct ReleaseHygieneTests {
     /// `Tools/Release/check-archive.sh` enforces the same rule on the archive before it is uploaded: change both together.
     private static let infoPlist = "PrestoCV/Info.plist"
 
-    @Test("Info.plist declares PDFs only, as a viewer of alternate rank, so that \"Open in PrestoCV\" offers the import")
+    @Test("Info.plist declares PDFs and ZIP archives only, each as a viewer of alternate rank, so that \"Open in PrestoCV\" offers the import")
     func infoPlistOpensPDFs() throws {
         let types = try #require(try propertyList(at: Self.infoPlist)["CFBundleDocumentTypes"] as? [[String: Any]])
 
-        #expect(types.count == 1)
-        #expect(types.first?["LSItemContentTypes"] as? [String] == ["com.adobe.pdf"])
-        #expect(types.first?["LSHandlerRank"] as? String == "Alternate", "PrestoCV is no default reader of PDFs")
-        #expect(types.first?["CFBundleTypeRole"] as? String == "Viewer")
+        // The ZIP is LinkedIn's data archive (#166)
+        #expect(types.map { $0["LSItemContentTypes"] as? [String] } == [["com.adobe.pdf"], ["public.zip-archive"]])
+        for type in types {
+            #expect(type["LSHandlerRank"] as? String == "Alternate", "PrestoCV is no default reader of PDFs or ZIPs")
+            #expect(type["CFBundleTypeRole"] as? String == "Viewer")
+        }
     }
 
     @Test("Info.plist declares no type of its own", arguments: ["UTExportedTypeDeclarations", "UTImportedTypeDeclarations"])

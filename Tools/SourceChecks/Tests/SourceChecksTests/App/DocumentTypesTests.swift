@@ -3,11 +3,11 @@ import Testing
 
 // MARK: - Document Types Tests
 
-/// The app is among the apps another app can open a PDF in (step 5-13d of #404): as a viewer at the alternate rank, so
-/// that it never becomes the one that opens PDFs by default, and a PDF it is handed is a copy, never the file in place
-/// (ADR 0027). The app builds for macOS too, which rejects the key that asks iOS for a copy as NO, so the project sets
-/// that key to NO for the iOS SDKs and to YES for macOS. A Debug build carries a PDF of the corpus for the UI tests
-/// that open it; no Release build does.
+/// The app is among the apps another app can open a PDF in (step 5-13d of #404), and the ZIP of LinkedIn's data archive
+/// (#166): as a viewer at the alternate rank, so that it never becomes the one that opens PDFs or ZIPs by default, and a
+/// file it is handed is a copy, never the file in place (ADR 0027). The app builds for macOS too, which rejects the key
+/// that asks iOS for a copy as NO, so the project sets that key to NO for the iOS SDKs and to YES for macOS. A Debug
+/// build carries PDFs and LinkedIn archives of the corpus for the UI tests that open them; no Release build does.
 @Suite("Document Types Tests")
 struct DocumentTypesTests {
 
@@ -37,15 +37,16 @@ struct DocumentTypesTests {
             .filter { $0.offset % 2 == 1 }.map { String($0.element) }
     }
 
-    @Test("The app declares PDF as a document it views, at the alternate rank, and nothing else")
+    @Test("The app declares PDF and ZIP archive as documents it views, each at the alternate rank, and nothing else")
     func pdfIsDeclaredAtTheAlternateRank() throws {
         let types = try #require(try Self.info()["CFBundleDocumentTypes"] as? [[String: Any]])
 
-        #expect(types.count == 1)
-        let pdf = try #require(types.first)
-        #expect(pdf["CFBundleTypeRole"] as? String == "Viewer")
-        #expect(pdf["LSHandlerRank"] as? String == "Alternate")
-        #expect(pdf["LSItemContentTypes"] as? [String] == ["com.adobe.pdf"])
+        #expect(types.count == 2)
+        #expect(types.map { $0["LSItemContentTypes"] as? [String] } == [["com.adobe.pdf"], ["public.zip-archive"]])
+        for type in types {
+            #expect(type["CFBundleTypeRole"] as? String == "Viewer")
+            #expect(type["LSHandlerRank"] as? String == "Alternate")
+        }
     }
 
     @Test("On iOS a PDF opened from another app is handed over as a copy, and the key that asks for it is set for no other SDK")
@@ -91,7 +92,7 @@ struct DocumentTypesTests {
         #expect(copied.isEmpty, "A folder the app compiles holds \(copied), which the build copies into the app")
     }
 
-    @Test("Each PDF of the corpus the project copies into the app is left out of a Release build")
+    @Test("Each PDF and LinkedIn archive of the corpus the project copies into the app is left out of a Release build")
     func corpusPDFsAreLeftOutOfRelease() throws {
         let project = try Repository.text(Self.projectFile)
         let target = try #require(try Self.block(from: "\"name\": \"PrestoCV\"", to: "\"name\": \""))
@@ -103,6 +104,7 @@ struct DocumentTypesTests {
         let excluded = Self.values(of: "EXCLUDED_SOURCE_FILE_NAMES[config=Release]", in: target)
 
         #expect(!copied.isEmpty, "The scan no longer finds the corpus PDF a Debug build opens: update it with the project")
+        #expect(copied.contains { $0.hasSuffix(".zip") }, "The scan finds no archive of the corpus the picker's stand-in hands over")
         #expect(Set(copied).isSubset(of: Set(excluded)), "Copied into a Release build: \(Set(copied).subtracting(excluded))")
     }
 }

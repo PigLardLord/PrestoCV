@@ -6,7 +6,8 @@ import SwiftUI
 
 extension ReviewNoticeKind {
     /// What the notice says: that the CV was imported, and what the review holds. It names no source, since a PDF was
-    /// never the person's text (#310), except a scan, whose words may be misread or missing (#682).
+    /// never the person's text (#310), except a scan, whose words may be misread or missing (#682), and LinkedIn's
+    /// archive, which is the person's LinkedIn data and not a CV they wrote (#166).
     var words: LocalizedStringResource {
         switch self {
         case .checkAndCopy: "import.notice.checkAndCopy"
@@ -14,6 +15,9 @@ extension ReviewNoticeKind {
         case .copyOnly: "import.notice.copyOnly"
         case .scanCheckOnly: "import.notice.scanCheckOnly"
         case .scanCheckAndCopy: "import.notice.scanCheckAndCopy"
+        case .linkedInCheckAndCopy: "import.notice.linkedInCheckAndCopy"
+        case .linkedInCheckOnly: "import.notice.linkedInCheckOnly"
+        case .linkedInCopyOnly: "import.notice.linkedInCopyOnly"
         }
     }
 }

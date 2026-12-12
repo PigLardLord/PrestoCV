@@ -47,8 +47,13 @@ import PrestoCVWorkflowPorts
 ///   took. It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextHoldImport`: a read of the import never ends by itself, and ends as cancelled when the person cancels it.
 ///   It writes nothing, so it needs no folder.
-/// - `-PrestoCVNextOpenedFile <linkedin>`: each time a window becomes active, it is handed the PDF of the corpus of that
-///   name, which only a Debug build carries, as if another app opened it there. It writes nothing, so it needs no folder.
+/// - `-PrestoCVNextOpenedFile <linkedin|archive>`: each time a window becomes active, it is handed a file of the
+///   corpus, which only a Debug build carries, as if another app opened it there: the PDF of Emily Carter's LinkedIn
+///   profile, or her LinkedIn data archive, a ZIP (#166). It writes nothing, so it needs no folder.
+/// - `-PrestoCVNextArchive <linkedin|foreign|damaged>`: the import's picker of LinkedIn's archive is a stand-in that
+///   hands over, on its Choose, the ZIP of the corpus of that name, which only a Debug build carries: Emily Carter's
+///   LinkedIn data archive, a ZIP with none of LinkedIn's files, or the first half of the first (#166). The simulator's
+///   picker of files shows only the files of its own folders. It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextScanPages <europass|blank|blurred|eleven|denied|restricted>`: the device scans documents, and a
 ///   stand-in of the camera hands over, on its Save, the scan of the corpus of that name, which only a Debug build
 ///   carries: the Italian Europass CV, a blank sheet, a blurred CV, or the Europass CV counted as eleven pages. With
@@ -92,9 +97,31 @@ struct LaunchFixtures: Equatable, Sendable {
         case none
     }
 
-    /// The PDF of the corpus a window is handed as if another app opened it, by its name in the bundle
+    /// The file of the corpus a window is handed as if another app opened it
     enum OpenedFile: String, CaseIterable, Equatable, Sendable {
+        /// The PDF of Emily Carter's LinkedIn profile
         case linkedin
+        /// Her LinkedIn data archive, a ZIP
+        case archive
+
+        /// Its name in the bundle
+        var fileName: String {
+            switch self {
+            case .linkedin: "linkedin.pdf"
+            case .archive: "archive-linkedin.zip"
+            }
+        }
+    }
+
+    /// The ZIP of the corpus the stand-in of the picker of LinkedIn's archive hands over, named `archive-<name>.zip` in
+    /// the bundle
+    enum PickedArchive: String, CaseIterable, Equatable, Sendable {
+        /// Emily Carter's LinkedIn data archive
+        case linkedin
+        /// A ZIP with none of LinkedIn's files
+        case foreign
+        /// The first half of the first, as a download cut short
+        case damaged
     }
 
     /// What the stand-in of the camera hands over on its Save, or that the camera is not allowed
@@ -130,6 +157,7 @@ struct LaunchFixtures: Equatable, Sendable {
         case unreadableAutosavePause
         case unreadableOpenedFile
         case unreadableScanPages
+        case unreadablePickedArchive
         case unreadablePasteboard
         case traceRunsWithoutFolder
         case readyDesignsWithoutFolder
@@ -154,6 +182,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let holdImportArgument = "-PrestoCVNextHoldImport"
     static let openedFileArgument = "-PrestoCVNextOpenedFile"
     static let scanPagesArgument = "-PrestoCVNextScanPages"
+    static let archivePickArgument = "-PrestoCVNextArchive"
     static let pasteboardArgument = "-PrestoCVNextPasteboard"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
     static let readyDesignsArgument = "-PrestoCVNextReadyDesigns"
@@ -185,10 +214,12 @@ struct LaunchFixtures: Equatable, Sendable {
     var autosavePauseSeconds: Int?
     /// The import's reads wait until they are cancelled
     var holdsImport = false
-    /// The PDF a window is handed each time it becomes active, nil when none is
+    /// The file a window is handed each time it becomes active, nil when none is
     var openedFile: OpenedFile?
     /// What the stand-in of the camera hands over, nil when the device's own camera scans
     var scanPages: ScanPages?
+    /// What the stand-in of the picker of LinkedIn's archive hands over, nil when the system's picker of files shows
+    var pickedArchive: PickedArchive?
     /// The text the app puts on the clipboard as its own copy once its shell shows, nil when none
     var pasteboardText: String?
     /// Two invented runs of the diagnostics are stored before the app starts
@@ -269,6 +300,10 @@ struct LaunchFixtures: Equatable, Sendable {
                     throw .unreadableScanPages
                 }
                 fixtures.scanPages = pages
+            case archivePickArgument:
+                let name = try value(after: argument, in: arguments, at: &index)
+                guard let archive = PickedArchive(rawValue: name) else { throw .unreadablePickedArchive }
+                fixtures.pickedArchive = archive
             case pasteboardArgument:
                 guard let data = Data(base64Encoded: try value(after: argument, in: arguments, at: &index)),
                       let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw .unreadablePasteboard }
@@ -344,9 +379,15 @@ struct LaunchFixtures: Equatable, Sendable {
         holdsImport ? HeldImport() : importer
     }
 
-    /// What a window is handed as if another app opened it: the PDF of that name among `resources`, the bundle's.
+    /// What a window is handed as if another app opened it: the file of that name among `resources`, the bundle's.
     func openedFileFixture(in resources: URL) -> OpenedFileFixture? {
-        openedFile.map { OpenedFileFixture(file: resources.appendingPathComponent("\($0.rawValue).pdf")) }
+        openedFile.map { OpenedFileFixture(file: resources.appendingPathComponent($0.fileName)) }
+    }
+
+    /// What the stand-in of the picker of LinkedIn's archive hands over on its Choose: the ZIP of that name among
+    /// `resources`, the bundle's.
+    func archiveFixture(in resources: URL) -> ArchiveFixture? {
+        pickedArchive.map { ArchiveFixture(file: resources.appendingPathComponent("archive-\($0.rawValue).zip")) }
     }
 
     /// The device's document camera: the one it is given, or with the fixture one that scans, and that the app may use

@@ -289,15 +289,21 @@ struct LaunchFixturesTests {
         }
     }
 
-    @Test("The PDF a window is handed as if another app opened it is read, and needs no folder: it writes nothing", arguments: LaunchFixtures.OpenedFile.allCases)
-    func openedFile(_ file: LaunchFixtures.OpenedFile) throws {
-        let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextOpenedFile", file.rawValue])
+    @Test("The file a window is handed as if another app opened it, a PDF or LinkedIn's archive, is read, and needs no folder: it writes nothing")
+    func openedFile() throws {
         let resources = URL(filePath: "/bundle/Resources", directoryHint: .isDirectory)
+        let expected: [(LaunchFixtures.OpenedFile, String, String)] = [
+            (.linkedin, "linkedin", "linkedin.pdf"), (.archive, "archive", "archive-linkedin.zip"),
+        ]
+        #expect(expected.map(\.0) == LaunchFixtures.OpenedFile.allCases)
+        for (file, argument, name) in expected {
+            let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextOpenedFile", argument])
 
-        #expect(fixtures.openedFile == file)
-        #expect(fixtures.storage == .device)
-        #expect(fixtures.unknownArguments.isEmpty)
-        #expect(fixtures.openedFileFixture(in: resources)?.file == resources.appendingPathComponent("\(file.rawValue).pdf"))
+            #expect(fixtures.openedFile == file)
+            #expect(fixtures.storage == .device)
+            #expect(fixtures.unknownArguments.isEmpty)
+            #expect(fixtures.openedFileFixture(in: resources)?.file == resources.appendingPathComponent(name))
+        }
         let plain = try LaunchFixtures.parse([Self.program])
         #expect(plain.openedFile == nil)
         #expect(plain.openedFileFixture(in: resources) == nil)
@@ -337,6 +343,39 @@ struct LaunchFixturesTests {
         let plain = try LaunchFixtures.parse([Self.program])
         #expect(plain.scanPages == nil && plain.scanFixture(in: resources) == nil)
         #expect(plain.scanning(NoScanning()) is NoScanning)
+    }
+
+    @Test("The ZIP a stand-in of the picker of LinkedIn's archive hands over is read, and needs no folder: it writes nothing")
+    func pickedArchive() throws {
+        let resources = URL(filePath: "/bundle/Resources", directoryHint: .isDirectory)
+        let expected: [(LaunchFixtures.PickedArchive, String, String)] = [
+            (.linkedin, "linkedin", "archive-linkedin.zip"), (.foreign, "foreign", "archive-foreign.zip"),
+            (.damaged, "damaged", "archive-damaged.zip"),
+        ]
+        #expect(expected.map(\.0) == LaunchFixtures.PickedArchive.allCases)
+        for (archive, argument, name) in expected {
+            let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextArchive", argument])
+
+            #expect(fixtures.pickedArchive == archive)
+            #expect(fixtures.storage == .device)
+            #expect(fixtures.unknownArguments.isEmpty)
+            #expect(fixtures.archiveFixture(in: resources)?.file == resources.appendingPathComponent(name))
+        }
+        let plain = try LaunchFixtures.parse([Self.program])
+        #expect(plain.pickedArchive == nil && plain.archiveFixture(in: resources) == nil)
+    }
+
+    @Test("An archive to choose that is not in the corpus, or is missing, is a failure of the launch")
+    func unreadablePickedArchive() {
+        #expect(throws: LaunchFixtures.Failure.unreadablePickedArchive) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextArchive", "../secret"])
+        }
+        #expect(throws: LaunchFixtures.Failure.unreadablePickedArchive) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextArchive", "archive-linkedin.zip"])
+        }
+        #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextArchive")) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextArchive"])
+        }
     }
 
     @Test("A scan that is not in the corpus, or is missing, is a failure of the launch")
@@ -707,6 +746,7 @@ struct LaunchFixturesTests {
         #expect(composition.legacyImport == .ran(LegacyImportReport()), "The fixture folder has no legacy store: a run with nothing")
         #expect(!composition.sharesWithStandIn, "Only the argument opens the stand-in of the share sheet")
         #expect(composition.openedFile == nil, "Only the argument hands a window a PDF")
+        #expect(composition.archiveFixture == nil, "Only the argument puts a stand-in in place of the picker of the archive")
         #expect(composition.pasteboardFixture == nil, "Only the argument puts a text on the clipboard")
     }
 
@@ -779,6 +819,27 @@ struct LaunchFixturesTests {
         }
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         #expect(composition.openedFile?.file == resources.appendingPathComponent("linkedin.pdf"))
+    }
+
+    @MainActor
+    @Test("A launch with the argument of the archive to choose gives a composition whose stand-in of the picker hands over that ZIP of the bundle", .printsForReal)
+    func launchHandsAnArchiveToChoose() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let state = await Composition.launch(
+            arguments: try Self.arguments(storage: name) + ["-PrestoCVNextArchive", "foreign"], settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
+        )
+
+        guard case .ready(let composition) = state else {
+            Issue.record("expected ready, got \(state)")
+            return
+        }
+        let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
+        #expect(composition.archiveFixture?.file == resources.appendingPathComponent("archive-foreign.zip"))
+        #expect(composition.openedFile == nil)
     }
 
     @MainActor

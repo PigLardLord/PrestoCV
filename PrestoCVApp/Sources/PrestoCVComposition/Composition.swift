@@ -163,7 +163,7 @@ public final class Composition {
     /// True when a mail to support opens a stand-in of the system's composer, which a UI test can read and answer: only in
     /// a Debug build launched with `-PrestoCVNextMail standIn`. A Release build has no such member.
     public private(set) var mailsWithStandIn = false
-    /// The PDF of the bundle a window is handed each time it becomes active, as if another app opened it there; nil
+    /// The file of the bundle a window is handed each time it becomes active, as if another app opened it there; nil
     /// unless a Debug build was launched with `-PrestoCVNextOpenedFile`. A Release build has no such member.
     public private(set) var openedFile: OpenedFileFixture?
     /// The text the app puts on the clipboard as its own copy once its shell shows; nil unless a Debug build was
@@ -172,6 +172,9 @@ public final class Composition {
     /// The pages a stand-in of the camera hands over in place of the device's camera; nil unless a Debug build was launched
     /// with `-PrestoCVNextScanPages`. A Release build has no such member.
     public private(set) var scanFixture: ScanFixture?
+    /// The ZIP a stand-in of the picker of LinkedIn's archive hands over in place of the system's picker of files; nil
+    /// unless a Debug build was launched with `-PrestoCVNextArchive`. A Release build has no such member.
+    public private(set) var archiveFixture: ArchiveFixture?
     #endif
     /// What listens to the store's tip transactions: started once at launch, and held for as long as the app runs
     let tips: any TipsListening
@@ -552,6 +555,7 @@ public final class Composition {
             composition.pasteboardFixture = fixtures.pasteboardFixture()
             composition.mailsWithStandIn = fixtures.mail == .standIn
             composition.scanFixture = fixtures.scanFixture(in: resources)
+            composition.archiveFixture = fixtures.archiveFixture(in: resources)
         }
         // A launch with the invented runs returns once its trace has settled, so that a UI test that sees the first screen
         // knows what the gate did with them: a closed gate has purged them. The fixture's distribution answers at once.

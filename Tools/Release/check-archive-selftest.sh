@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Self-test of check-archive.sh. It builds minimal fake archives (an Info.plist, the privacy manifest) and runs the check
-# on each. One archive passes: PDF as the only document type, a viewer of alternate rank, never opened in place. Each of
+# on each. One archive passes: PDF then ZIP as the document types, each a viewer of alternate rank, never opened in
+# place. Each of
 # the others breaks one rule of the document type, of the minimum iOS release or of the privacy manifest, and must fail
 # with its own message. The archive of a case carries a copy of the source manifest PrestoCV/PrivacyInfo.xcprivacy unless
 # the case changes it. Runs on macOS, where check-archive.sh reads the plists with PlistBuddy and plutil.
@@ -42,7 +43,8 @@ document_types() { printf '<key>CFBundleDocumentTypes</key><array>%s</array>' "$
 in_place() { printf '<key>LSSupportsOpeningDocumentsInPlace</key><%s/>' "$1"; }
 
 PDF="$(document_type Viewer Alternate com.adobe.pdf)"
-VALID_TYPES="$(document_types "$PDF")"
+ZIP="$(document_type Viewer Alternate public.zip-archive)"
+VALID_TYPES="$(document_types "$PDF" "$ZIP")"
 COPIED="$(in_place false)"
 
 # check <name> <message the check must fail with, or "" when it must pass> <the plist keys that differ from the base>...
@@ -67,7 +69,7 @@ check() {
   fail=$((fail+1)); echo "FAIL $name (exit $rc, want $want)"; sed 's/^/     /' <<< "$out"
 }
 
-check "PDF only, viewer, alternate, not in place" "" "$VALID_TYPES" "$COPIED"
+check "PDF then ZIP, viewers, alternate, not in place" "" "$VALID_TYPES" "$COPIED"
 
 # check_os <name> <message the check must fail with, or "" when it must pass> <the plist keys for the minimum iOS release,
 # or "" for none>
@@ -90,30 +92,45 @@ check_os "minimum iOS as a dictionary" "MinimumOSVersion is not a string" "<key>
 
 check "no document type" "the app declares no document type" "$COPIED"
 check "an empty list of document types" "the app declares no document type" "$(document_types)" "$COPIED"
-check "a second document type" "the app declares more than one document type" \
-  "$(document_types "$PDF" "$PDF")" "$COPIED"
-check "a second document type that is not PDF" "the app declares more than one document type" \
+check "PDF only" "the app declares no second document type" "$(document_types "$PDF")" "$COPIED"
+check "a third document type" "the app declares more than two document types" \
+  "$(document_types "$PDF" "$ZIP" "$PDF")" "$COPIED"
+check "a third document type that is neither" "the app declares more than two document types" \
+  "$(document_types "$PDF" "$ZIP" "$(document_type Viewer Alternate public.plain-text)")" "$COPIED"
+check "ZIP before PDF" "the first document type is not PDF only" "$(document_types "$ZIP" "$PDF")" "$COPIED"
+check "PDF twice" "the second document type is not ZIP only" "$(document_types "$PDF" "$PDF")" "$COPIED"
+check "a non-PDF content type" "the first document type is not PDF only" \
+  "$(document_types "$(document_type Viewer Alternate public.plain-text)" "$ZIP")" "$COPIED"
+check "a content type besides PDF" "the first document type is not PDF only" \
+  "$(document_types "$(document_type Viewer Alternate com.adobe.pdf public.image)" "$ZIP")" "$COPIED"
+check "a non-ZIP content type" "the second document type is not ZIP only" \
   "$(document_types "$PDF" "$(document_type Viewer Alternate public.plain-text)")" "$COPIED"
-check "a non-PDF content type" "the document type is not PDF only" \
-  "$(document_types "$(document_type Viewer Alternate public.plain-text)")" "$COPIED"
-check "a content type besides PDF" "the document type is not PDF only" \
-  "$(document_types "$(document_type Viewer Alternate com.adobe.pdf public.image)")" "$COPIED"
+check "a content type besides ZIP" "the second document type is not ZIP only" \
+  "$(document_types "$PDF" "$(document_type Viewer Alternate public.zip-archive public.image)")" "$COPIED"
 for role in Editor Shell None; do
-  check "role $role" "the document type's role is not Viewer" \
-    "$(document_types "$(document_type "$role" Alternate com.adobe.pdf)")" "$COPIED"
+  check "role $role of PDF" "the first document type's role is not Viewer" \
+    "$(document_types "$(document_type "$role" Alternate com.adobe.pdf)" "$ZIP")" "$COPIED"
+  check "role $role of ZIP" "the second document type's role is not Viewer" \
+    "$(document_types "$PDF" "$(document_type "$role" Alternate public.zip-archive)")" "$COPIED"
 done
 for rank in Default Owner None; do
-  check "rank $rank" "the document type's rank is not Alternate" \
-    "$(document_types "$(document_type Viewer "$rank" com.adobe.pdf)")" "$COPIED"
+  check "rank $rank of PDF" "the first document type's rank is not Alternate" \
+    "$(document_types "$(document_type Viewer "$rank" com.adobe.pdf)" "$ZIP")" "$COPIED"
+  check "rank $rank of ZIP" "the second document type's rank is not Alternate" \
+    "$(document_types "$PDF" "$(document_type Viewer "$rank" public.zip-archive)")" "$COPIED"
 done
 
 # A value of the wrong plist type reads the same as the right one in text, and the app reads it as nothing at all.
 check "document types as a dictionary with the key 0" "CFBundleDocumentTypes is not an array" \
   "<key>CFBundleDocumentTypes</key><dict><key>0</key>$PDF</dict>" "$COPIED"
-check "a document type that is not a dictionary" "the document type is not a dictionary" \
-  "$(document_types "<string>com.adobe.pdf</string>")" "$COPIED"
-check "content types as a dictionary with the key 0" "the document type's content types are not an array" \
-  "$(document_types "$(document_type_with Viewer Alternate "<dict><key>0</key><string>com.adobe.pdf</string></dict>")")" "$COPIED"
+check "a document type that is not a dictionary" "the first document type is not a dictionary" \
+  "$(document_types "<string>com.adobe.pdf</string>" "$ZIP")" "$COPIED"
+check "a ZIP document type that is not a dictionary" "the second document type is not a dictionary" \
+  "$(document_types "$PDF" "<string>public.zip-archive</string>")" "$COPIED"
+check "content types as a dictionary with the key 0" "the first document type's content types are not an array" \
+  "$(document_types "$(document_type_with Viewer Alternate "<dict><key>0</key><string>com.adobe.pdf</string></dict>")" "$ZIP")" "$COPIED"
+check "ZIP content types as a dictionary with the key 0" "the second document type's content types are not an array" \
+  "$(document_types "$PDF" "$(document_type_with Viewer Alternate "<dict><key>0</key><string>public.zip-archive</string></dict>")")" "$COPIED"
 check "opened in place" "LSSupportsOpeningDocumentsInPlace is true, not false" "$VALID_TYPES" "$(in_place true)"
 check "in place as the string false" "LSSupportsOpeningDocumentsInPlace is not a boolean" "$VALID_TYPES" \
   "<key>LSSupportsOpeningDocumentsInPlace</key><string>false</string>"

@@ -11,6 +11,8 @@ public final class ImportReviewViewModel {
     public let notImported: String
     /// Whether the CV was read from a scan: a word may be misread or missing, so every field needs a check.
     public let isScanned: Bool
+    /// Where the draft came from, for the notice to say it.
+    private let source: ImportSource
 
     public var hasEntries: Bool { !entries.isEmpty }
     public var hasNotImported: Bool { !notImported.isEmpty }
@@ -25,19 +27,21 @@ public final class ImportReviewViewModel {
         entries = review.entries
         notImported = review.notImported
         isScanned = review.isScanned
+        source = review.source
     }
 
-    /// What the notice says, by what the review holds, while it is shown: nil once it ended, and for a review that holds
-    /// nothing and is no scan's (R13: the view words it). A scan's says to check every field, whatever was flagged.
+    /// What the notice says, by what the review holds and where the draft came from, while it is shown: nil once it
+    /// ended, and for a review that holds nothing and is no scan's (R13: the view words it). A scan's says to check every
+    /// field, whatever was flagged; LinkedIn's archive's says the draft came from the person's LinkedIn data (#166).
     public var noticeKind: ReviewNoticeKind? {
         guard isShown else { return nil }
-        return switch (isScanned, hasEntries, hasNotImported) {
-        case (true, _, true): .scanCheckAndCopy
-        case (true, _, false): .scanCheckOnly
-        case (false, true, true): .checkAndCopy
-        case (false, true, false): .checkOnly
-        case (false, false, true): .copyOnly
-        case (false, false, false): nil
+        if isScanned { return hasNotImported ? .scanCheckAndCopy : .scanCheckOnly }
+        let fromLinkedIn = source == .linkedIn
+        return switch (hasEntries, hasNotImported) {
+        case (true, true): fromLinkedIn ? .linkedInCheckAndCopy : .checkAndCopy
+        case (true, false): fromLinkedIn ? .linkedInCheckOnly : .checkOnly
+        case (false, true): fromLinkedIn ? .linkedInCopyOnly : .copyOnly
+        case (false, false): nil
         }
     }
 
@@ -84,6 +88,12 @@ public enum ReviewNoticeKind: Hashable, Sendable {
     case scanCheckOnly
     /// A scan, whose every field needs a check, and a text the import could not place.
     case scanCheckAndCopy
+    /// LinkedIn's archive: values to check and a text the import could not place.
+    case linkedInCheckAndCopy
+    /// LinkedIn's archive: values to check only.
+    case linkedInCheckOnly
+    /// LinkedIn's archive: a text the import could not place only.
+    case linkedInCopyOnly
 }
 
 extension ImportReviewViewModel: Identifiable {}
