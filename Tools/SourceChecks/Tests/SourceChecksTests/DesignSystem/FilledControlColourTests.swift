@@ -66,6 +66,12 @@ struct FilledControlColourTests {
         return 0.2126 * linear(colour.red) + 0.7152 * linear(colour.green) + 0.0722 * linear(colour.blue)
     }
 
+    /// The contrast of two colours as WCAG 2.2 gives it, the lighter over the darker: `(Lmax + 0.05) / (Lmin + 0.05)`.
+    static func contrast(_ a: Variant, _ b: Variant) -> Double {
+        let (first, second) = (luminance(a), luminance(b))
+        return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+    }
+
     /// The contrast of white on `fill`.
     static func contrastOfWhite(on fill: Variant) -> Double {
         1.05 / (luminance(fill) + 0.05)

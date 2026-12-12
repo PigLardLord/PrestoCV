@@ -394,8 +394,14 @@ struct LookRules: Sendable {
         return sources.colourSets.filter { folder in
             let name = LookSources.setName(folder)
             guard name != "AccentColor" else { return false }
-            return !NumberedText.contains(code, #"ColorResource\(name:\s*""# + NumberedText.escaped(name) + #"""#)
+            return !Self.reads(colourSet: name, in: code)
         }
+    }
+
+    /// Whether `code` (comments blanked, the text of strings kept) reads the colour set `name`:
+    /// `ColorResource(name: "<name>"`.
+    static func reads(colourSet name: String, in code: String) -> Bool {
+        NumberedText.contains(code, #"ColorResource\(name:\s*""# + NumberedText.escaped(name) + #"""#)
     }
 
     /// Every pair of file and family with a hit, with its lines; a colour set with no reader counts one hit of the family
