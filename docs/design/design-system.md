@@ -254,7 +254,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 3.76 | 8.49 | — | — | pending, #730 |
 | `cautionMark` | The mark of a CV in the list whose import left details out. | 3 | 2.31 | 7.62 | — | — | pending, #702 |
 | `chosenBadgeOnPage` | The circle that marks the chosen design on its sample page. | 3 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
-| `chosenTileRing` | The ring of the chosen tile in the look picker. | 3 | 4.48 | 6.39 | — | — | passes |
+| `chosenTileRing` | The ring of the chosen tile in the look picker. | 3 | 4.18 | 2.16 | — | — | pending, #748 |
 | `doneOnAccent` | The Done of a sheet's bar, which the system fills with the tint. | 4.5 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
 | `filledLabel` | The label of a preferred `ActionButton` and of the main button of a bar. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 | — | — | passes |

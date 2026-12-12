@@ -7,7 +7,7 @@
     "systemRed":            { "light": "#FF383C", "dark": "#FF4245", "from": "03r-editor-notice-conflict" },
     "systemOrange":         { "light": "#FF8D28", "dark": "#FF9230", "from": "08d-list-incomplete-mark" },
     "raisedRow":            { "light": "#FFFFFF", "dark": "#2C2C2E", "from": "01b-examples-sheet: a row of a sheet, or a card" },
-    "lookSheetGlass":       { "light": "#FDFDFD", "dark": "#3A3A3C", "from": "05c-look-sheet: the glass of the look sheet, #19191B to #3A3A3C in dark; the lightest is kept, where the accent reads least" },
+    "lookSheetGlass":       { "light": "#F5F5F5", "dark": "#828282", "from": "05c-look-sheet: the glass along the ring of the chosen tile, #3A3A3C to #828282 in dark; the value where the accent reads least is kept, at the ring's bottom in light and at its top in dark" },
     "samplePage":           { "every": "#FFFFFF", "from": "05c-look-sheet: the white page of a design's sample" },
     "keyboardBar":          { "light": "#F7F8F7", "dark": "#272827", "from": "03f-editor-keyboard" }
   },
@@ -26,9 +26,7 @@
     { "name": "accentTextOnRow", "foreground": "AccentColor", "background": "row", "floor": 4.5,
       "where": "text in the tint on a row, such as the row that adds an entry in the editor (RowsSection.swift), \"Change\" on the export sheet, and the tick of the chosen item in the look picker at the largest text sizes" },
     { "name": "accentTextOnRaisedRow", "foreground": "AccentColor", "background": "raisedRow", "floor": 4.5,
-      "where": "text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet, the links of the settings and the rows of the tip jar" },
-    { "name": "chosenTileRing", "foreground": "AccentColor", "background": "lookSheetGlass", "floor": 3,
-      "where": "the ring of the chosen tile in the look picker" }
+      "where": "text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet, the links of the settings and the rows of the tip jar" }
   ],
   "pending": [
     { "name": "cautionMark", "foreground": "systemOrange", "background": "row", "floor": 3, "role": "statusCaution", "issue": 702,
@@ -48,6 +46,8 @@
     { "name": "doneOnAccent", "foreground": "white", "background": "AccentColor", "floor": 4.5, "issue": 748,
       "where": "the Done of a sheet's bar, which the system fills with the tint" },
     { "name": "accentTextOnKeyboardBar", "foreground": "AccentColor", "background": "keyboardBar", "floor": 4.5, "issue": 748,
-      "where": "the Done of the keyboard bar in the editor" }
+      "where": "the Done of the keyboard bar in the editor" },
+    { "name": "chosenTileRing", "foreground": "AccentColor", "background": "lookSheetGlass", "floor": 3, "issue": 748,
+      "where": "the ring of the chosen tile in the look picker" }
   ]
 }
