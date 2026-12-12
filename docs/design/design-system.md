@@ -247,10 +247,15 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 
 | Pair | Where | Floor | Light | Dark | Light with more contrast | Dark with more contrast | State |
 |---|---|---|---|---|---|---|---|
-| `accentTextOnRow` | Text in the tint on a row, such as the row that adds an entry in the editor. | 4.5 | 4.55 | 9.57 | — | — | passes |
+| `accentTextOnKeyboardBar` | The Done of the keyboard bar in the editor. | 4.5 | 4.28 | 8.33 | — | — | pending, #748 |
+| `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet, the links of the settings and the rows of the tip jar. | 4.5 | 4.55 | 7.84 | — | — | passes |
+| `accentTextOnRow` | Text in the tint on a row, such as the row that adds an entry in the editor, "Change" on the export sheet, and the tick of the chosen item in the look picker at the largest text sizes. | 4.5 | 4.55 | 9.57 | — | — | passes |
 | `borderedLabelOnGround` | The label of a standard `ActionButton` on the ground of a form, as in a notice of the editor. | 4.5 | 3.40 | 8.49 | — | — | pending, #730 |
 | `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 3.76 | 8.49 | — | — | pending, #730 |
 | `cautionMark` | The mark of a CV in the list whose import left details out. | 3 | 2.31 | 7.62 | — | — | pending, #702 |
+| `chosenBadgeOnPage` | The circle that marks the chosen design on its sample page. | 3 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
+| `chosenTileRing` | The ring of the chosen tile in the look picker. | 3 | 4.48 | 6.39 | — | — | passes |
+| `doneOnAccent` | The Done of a sheet's bar, which the system fills with the tint. | 4.5 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
 | `filledLabel` | The label of a preferred `ActionButton` and of the main button of a bar. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 | — | — | passes |
 | `problemMark` | The mark of a note under a field and of a share that failed. | 3 | 3.57 | 4.96 | — | — | passes |
@@ -280,8 +285,10 @@ The table has limits:
 
 - It lists the pairs the app shows today. A ticket that puts a colour on a new ground adds the pair. Text in the
   accent straight on the grey ground of a form would reach 4.08:1 in light, under the floor for text.
-- A bordered button inside a row of a list has another fill in dark, `#38383B`. On it the accent label reaches 6.58:1
-  and the red label 3.40:1. The table has no pair for that fill: #730 adds the grounds it needs.
+- Two grounds have no pair yet. A bordered button inside a row of a list or on a sheet has another fill in dark,
+  `#39393D`: on it the accent label reaches 6.47:1 and the red label 3.35:1. The button that removes the old copies in
+  the report of the old app's data has a fill of its own, `#FCFCFC` in light and `#141514` in dark: on it the red
+  label reaches 3.48:1 and 5.33:1. #730 adds the grounds it needs.
 - The red words of a row that removes are text, so their floor is 4.5:1, while the red mark of a problem on the same
   row is a symbol with the floor 3:1. The two pairs have the same colours and different floors.
 - A colour put on a ground that has no pair: the check asks one pair for each role, not one for each ground, so

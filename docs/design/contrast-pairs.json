@@ -5,7 +5,11 @@
     "borderedFillOnWhite":  { "light": "#E9E9EB", "dark": "#262629", "from": "01a-firstrun: a bordered button on the plain ground, white or black" },
     "borderedFillOnGround": { "light": "#DEDEE4", "dark": "#262629", "from": "06d-import-draft: a bordered button on the ground of a form, #F2F2F7 or black" },
     "systemRed":            { "light": "#FF383C", "dark": "#FF4245", "from": "03r-editor-notice-conflict" },
-    "systemOrange":         { "light": "#FF8D28", "dark": "#FF9230", "from": "08d-list-incomplete-mark" }
+    "systemOrange":         { "light": "#FF8D28", "dark": "#FF9230", "from": "08d-list-incomplete-mark" },
+    "raisedRow":            { "light": "#FFFFFF", "dark": "#2C2C2E", "from": "01b-examples-sheet: a row of a sheet, or a card" },
+    "lookSheetGlass":       { "light": "#FDFDFD", "dark": "#3A3A3C", "from": "05c-look-sheet: the glass of the look sheet, #19191B to #3A3A3C in dark; the lightest is kept, where the accent reads least" },
+    "samplePage":           { "every": "#FFFFFF", "from": "05c-look-sheet: the white page of a design's sample" },
+    "keyboardBar":          { "light": "#F7F8F7", "dark": "#272827", "from": "03f-editor-keyboard" }
   },
   "oneValue": {
     "FilledControlFill": "One deep value in every appearance, so that the system's white label reads on it."
@@ -20,7 +24,11 @@
     { "name": "removalSwipeSymbol", "foreground": "white", "background": "systemRed", "floor": 3, "role": "destructiveFill",
       "where": "the symbol of a swipe action that removes" },
     { "name": "accentTextOnRow", "foreground": "AccentColor", "background": "row", "floor": 4.5,
-      "where": "text in the tint on a row, such as the row that adds an entry in the editor (RowsSection.swift)" }
+      "where": "text in the tint on a row, such as the row that adds an entry in the editor (RowsSection.swift), \"Change\" on the export sheet, and the tick of the chosen item in the look picker at the largest text sizes" },
+    { "name": "accentTextOnRaisedRow", "foreground": "AccentColor", "background": "raisedRow", "floor": 4.5,
+      "where": "text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet, the links of the settings and the rows of the tip jar" },
+    { "name": "chosenTileRing", "foreground": "AccentColor", "background": "lookSheetGlass", "floor": 3,
+      "where": "the ring of the chosen tile in the look picker" }
   ],
   "pending": [
     { "name": "cautionMark", "foreground": "systemOrange", "background": "row", "floor": 3, "role": "statusCaution", "issue": 702,
@@ -34,6 +42,12 @@
     { "name": "removalBorderedLabel", "foreground": "systemRed", "background": "borderedFillOnGround", "floor": 4.5, "issue": 730,
       "where": "the label of a destructive ActionButton, as in the editor's conflict notice" },
     { "name": "removalRowWords", "foreground": "systemRed", "background": "row", "floor": 4.5, "issue": 730,
-      "where": "the red words of a row that removes: the row that removes an entry (EntryPage.swift) and the row that clears the record (SupportView.swift)" }
+      "where": "the red words of a row that removes: the row that removes an entry (EntryPage.swift) and the row that clears the record (SupportView.swift)" },
+    { "name": "chosenBadgeOnPage", "foreground": "AccentColor", "background": "samplePage", "floor": 3, "issue": 748,
+      "where": "the circle that marks the chosen design on its sample page (LookItemButton.swift)" },
+    { "name": "doneOnAccent", "foreground": "white", "background": "AccentColor", "floor": 4.5, "issue": 748,
+      "where": "the Done of a sheet's bar, which the system fills with the tint" },
+    { "name": "accentTextOnKeyboardBar", "foreground": "AccentColor", "background": "keyboardBar", "floor": 4.5, "issue": 748,
+      "where": "the Done of the keyboard bar in the editor" }
   ]
 }
