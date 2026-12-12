@@ -114,8 +114,9 @@ struct PDFKitLoggingTests {
         let logger = RecordingLogger()
         let pdf = try drawnPDF([["Lena Hartmann", "Elektrikerin in Leipzig"], ["Berufserfahrung"]])
         let importer = ImportCV(
-            pdfReader: PDFKitTextExtractor(archiveLimits: .standard, logger: logger), textRecognizer: NoRecognition(),
-            limits: limits(pages: pages, characters: characters, words: words), logger: logger, clock: ContinuousClock(), tracer: NoTracer()
+            pdfReader: PDFKitTextExtractor(logger: logger), textRecognizer: NoRecognition(),
+            limits: limits(pages: pages, characters: characters, words: words), archiveLimits: .standard, logger: logger,
+            clock: ContinuousClock(), tracer: NoTracer()
         )
 
         await #expect(throws: error) { try await importer.importPDF(pdf) }
@@ -133,7 +134,7 @@ struct PDFKitLoggingTests {
         let logger = RecordingLogger()
         let pdf = try drawnPDF([["Lena \(marker)", "\(marker) GmbH, Leipzig", "Berufserfahrung", "03/2019 – heute \(marker)"]])
         let importer = ImportCV(
-            pdfReader: PDFKitTextExtractor(archiveLimits: .standard, logger: logger), textRecognizer: NoRecognition(), limits: .standard, logger: logger,
+            pdfReader: PDFKitTextExtractor(logger: logger), textRecognizer: NoRecognition(), limits: .standard, archiveLimits: .standard, logger: logger,
             clock: ContinuousClock(), tracer: NoTracer()
         )
 
