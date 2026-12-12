@@ -68,7 +68,7 @@ In this record, **the folder** is `PrestoCVNext/DesignSystem`, and **a screen** 
   - `AssetSymbolClashTests` compares the role names with the names the build generates, and finds a colour set that nothing reads;
   - `LedgerTests` compares the design document with the folder: every piece has one row, every first user is real, the value of a token and the name of a symbol in the document equal the code, every component that takes a tap has a line in the chapter, and a planned piece is not built in a screen;
   - `SymbolNamesTests` keeps the names of the system's symbols in their one place;
-  - `ContrastPairsTests` computes each colour pair in every appearance.
+  - `ContrastPairsTests` computes each colour pair that `docs/design/contrast-pairs.json` lists, in each appearance both of its colours have.
 
   The checks that exist stay: the accent only on what acts, no hierarchical style in the label of a button, white on the fills, every literal a key of the string catalogue.
 - **Unit tests on the Mac hold what Linux cannot build.** Every symbol role loads a symbol. Every component that takes a tap and sets its own height is at least a tap target tall at every text size; a row that the system's list sizes keeps the height the list gives it. The pieces that stand side by side go one under the other at the accessibility sizes. The largest text size is tested, not photographed.
