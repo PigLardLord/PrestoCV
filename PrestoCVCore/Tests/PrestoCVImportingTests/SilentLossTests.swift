@@ -22,9 +22,11 @@ enum Coverage {
         return spans
     }
 
-    /// A section's heading: its block, or, in a row of cells, its first cell.
+    /// The heading of each section that holds a block or goes on in the next one: its block, or, in a row of cells, its
+    /// first cell. A heading with nothing under it may be the last word of the line above, so it vouches for nothing: its
+    /// word is a value or text not imported (#689).
     static func headings(of document: SourceDocument) -> [SourceSpan] {
-        SectionSegmenter.sections(of: document).compactMap(\.headingSpan)
+        Remainder.accountedHeadings(of: SectionSegmenter.sections(of: document)).compactMap(\.headingSpan)
     }
 
     /// What the person wrote that no value, no text not imported, no text left out and no heading holds, and that is no
@@ -102,6 +104,8 @@ struct SilentLossTests {
             spans += found.findings.unplaced.map(\.span)
             spans += found.findings.leftOut.compactMap(\.span)
             spans += Coverage.headings(of: result.document)
+            // A heading with nothing under it is the final sweep's to show (#689)
+            spans += SectionSegmenter.sections(of: result.document).filter { $0.blocks.isEmpty }.compactMap(\.headingSpan)
             let lost = Coverage.lost(in: result.document, by: spans)
             #expect(lost.isEmpty, "\(entry.id): the readers lost \(Coverage.describe(lost))")
         }
@@ -163,6 +167,30 @@ struct SilentLossTests {
         let swept = Remainder.swept(result, sections: sections)
         #expect(!swept.unplaced.isEmpty)
         #expect(swept.unplaced.allSatisfy { $0.heading == "Volontariato" }, "\(swept.unplaced.map(\.heading))")
+    }
+
+    // MARK: A heading with nothing under it
+
+    @Test("A heading repeated by the row that opens its section is no word that went missing")
+    func headingRepeatedByItsRow() throws {
+        let found = try importText("""
+        James Carter
+        james.carter@example.com
+
+        Technical Skills
+        Technical Skills   SQL, Python, Power BI
+        """)
+        #expect(found.cv.skills.map(\.value) == ["SQL", "Python", "Power BI"])
+        #expect(found.unplaced.isEmpty, "\(found.unplaced.map(\.text))")
+    }
+
+    @Test("A title with nothing under it is text not imported, over the next title or at the end of the text")
+    func titleWithNothingUnderIt() throws {
+        for tail in ["", "\n\nExperience\nSenior Electrician\nExample Ltd, Leeds\n03/2019 – 05/2024"] {
+            let found = try importText("Emma Clarke\nemma.clarke@example.com\n\nProjects" + tail)
+            #expect(found.unplaced.map(\.text).contains("Projects"), "\(found.unplaced.map(\.text))")
+            #expect(Coverage.lost(found).isEmpty)
+        }
     }
 
     // MARK: A second place of an entry
