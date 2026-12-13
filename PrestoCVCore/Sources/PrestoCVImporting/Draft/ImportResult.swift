@@ -7,7 +7,7 @@ public struct ImportResult: Hashable, Sendable {
     public let language: CVLanguage?
     /// Text that fits no field, in reading order.
     public internal(set) var unplaced: [UnplacedText]
-    public let leftOut: [LeftOutText]
+    public internal(set) var leftOut: [LeftOutText]
     /// The fields whose values the final gate refused, their text kept as text not imported. Always empty, unless a
     /// rule has a defect: the contract table requires it empty.
     public internal(set) var ungrounded: [String] = []

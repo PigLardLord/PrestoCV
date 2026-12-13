@@ -10,9 +10,13 @@ enum Remainder {
         var spans = result.cv.sourceSpans
         spans += result.unplaced.map(\.span)
         spans += result.leftOut.compactMap(\.span)
-        // A heading accounts for its line. On a scan, one that opens a section holding nothing may be the last words of
-        // the line above, which no look tells from a heading there: its line is text (#678)
-        spans += sections.filter { !$0.blocks.isEmpty || $0.heading?.isRecognized != true }.compactMap(\.headingSpan)
+        // A heading accounts for its line when its section holds a block. One that opens a section holding nothing may be
+        // the last words of the line above, which no look tells from a heading: its line is text (#678, #689)
+        spans += accountedHeadings(of: sections, in: result.document).compactMap(\.headingSpan)
+        for title in titlesOverNothing(sections, in: result.document) {
+            swept.leftOut.append(LeftOutText(text: title.text, span: title.span, reason: .documentTitle))
+            spans.append(title.span)
+        }
         // The section of a passage is the first one that holds it in one of its blocks
         let blocks = sections.enumerated().flatMap { place, section in section.blocks.map { (span: $0.span, section: place) } }
         let holders = SpanIndex(blocks.map(\.span))
@@ -25,6 +29,49 @@ enum Remainder {
         }
         swept.unplaced = merged(swept.unplaced, in: result.document)
         return swept
+    }
+
+    /// The sections whose heading accounts for its line: those that hold a block, and those that hold nothing because the
+    /// next section goes on from them. Two shapes go on from an empty heading, and only these: the row that opens the next
+    /// section of its kind repeats it ("Technical Skills" over a row "Technical Skills   SQL, Python", the same words),
+    /// and the skills' group called "Languages" stands between it and a group of skills of another name ("Skills",
+    /// "Languages", ..., "Trade skills", #305). Even then the heading is hidden only when the text above cannot run on into
+    /// it (`textAbove(canRunOnInto:)`): else it may be the last word of a sentence. Any other empty heading is words that
+    /// went missing.
+    static func accountedHeadings(of sections: [Section], in document: SourceDocument) -> [Section] {
+        let headings = Set(sections.compactMap { $0.heading?.index })
+        return sections.enumerated().filter { place, section in
+            guard section.blocks.isEmpty, let heading = section.heading else { return true }
+            guard sections.indices.contains(place + 1), !textAbove(canRunOnInto: heading, headings: headings, in: document) else { return false }
+            let word = SectionVocabulary.key(document.text(of: heading.span))
+            let next = sections[place + 1]
+            if next.kind == section.kind, let row = next.heading, row.cells.count > 1, next.blocks.first?.index == row.index {
+                return SectionVocabulary.key(document.text(of: row.cells[0])) == word
+            }
+            guard section.kind == .skills, next.kind == .languages, sections.indices.contains(place + 2) else { return false }
+            let group = sections[place + 2]
+            return group.kind == .skills && group.headingText(in: document).map(SectionVocabulary.key) != word
+        }.map(\.element)
+    }
+
+    /// Whether the line above a heading may go on into it: it is in the same column, no blank line or gap comes before the
+    /// heading, it is no heading itself, and it does not end a sentence (`.`, `!`, `?`, `:`, `;`).
+    private static func textAbove(canRunOnInto heading: SourceBlock, headings: Set<Int>, in document: SourceDocument) -> Bool {
+        guard !heading.followsGap, heading.index > 0, document.blocks.indices.contains(heading.index - 1) else { return false }
+        let above = document.blocks[heading.index - 1]
+        guard above.column == heading.column, !headings.contains(above.index) else { return false }
+        guard let last = document.text(of: above.span).last(where: { !$0.isWhitespace }) else { return false }
+        return !".!?:;".contains(last)
+    }
+
+    /// The title of the document over nothing ("Lebenslauf", "Curriculum Vitae", a title split over two lines), which a
+    /// pasted text leaves out as the title: the heading sections that hold nothing and are not accounted for.
+    static func titlesOverNothing(_ sections: [Section], in document: SourceDocument) -> [Piece] {
+        let accounted = accountedHeadings(of: sections, in: document)
+        return sections.filter { section in !accounted.contains(section) }.compactMap { section in
+            guard let span = section.headingSpan, EntryVocabulary.isDocumentTitle(document.text(of: span)) else { return nil }
+            return Piece(text: document.text(of: span), span: span)
+        }
     }
 
     /// The text not imported as separate passages of the source, in order: passages that share some of their text are

@@ -7,7 +7,7 @@ import Foundation
 /// a present word or a year that belongs to another entry authorises nothing.
 @Suite("Sanitizer: an entry is backed only by what the description says about it")
 struct SanitizerEntryAnchorTests {
-    private let sanitizer = CVDataSanitizer()
+    private let sanitizer = CVDataSanitizer(wordList: TableWordList())
 
     private func sanitized(_ cvData: CVData, from description: String) throws -> CVData {
         try sanitizer.sanitize(cvData, against: description)

@@ -7,7 +7,7 @@ import Foundation
 /// closed vocabulary surely has; these hold what depends on the shape of the clauses.
 @Suite("Sanitizer: a clause that names no employer joins the one next to it")
 struct SanitizerJoiningClauseTests {
-    private let sanitizer = CVDataSanitizer()
+    private let sanitizer = CVDataSanitizer(wordList: TableWordList())
 
     private func job(_ company: String, from start: String? = nil, to end: String? = nil, achievements: [String] = []) -> Experience {
         Experience(title: "", company: company, startDate: start, endDate: end, achievements: achievements)

@@ -22,7 +22,7 @@ struct DraftLoggingTests {
 
     private func generator(
         _ service: FakeCVGenerationService = FakeCVGenerationService(), checker: FakeClaimChecker = FakeClaimChecker(),
-        sanitizer: CVDataSanitizer = CVDataSanitizer(), logger: RecordingLogger
+        sanitizer: CVDataSanitizer = CVDataSanitizer(wordList: DeviceWordList()), logger: RecordingLogger
     ) -> CVGeneratorUseCase {
         CVGeneratorUseCase(
             service: service, claimChecker: checker, logger: logger, clock: TickingClock(step: Self.step), tracer: NoTracer(),
@@ -85,8 +85,10 @@ struct DraftLoggingTests {
     @Test("The language of the description is logged, with whether grounding it needs the device's language data and has it")
     func language() async throws {
         let logger = RecordingLogger()
-        let present = CVDataSanitizer(lexicalClasses: ForcedLexicalTagger([.english: .words([])]))
-        let other = CVDataSanitizer(languageOfText: { _ in "ja" })
+        let present = CVDataSanitizer(
+            lexicalClasses: ForcedLexicalTagger([.english: .words([])]), wordList: DeviceWordList()
+        )
+        let other = CVDataSanitizer(languageOfText: { _ in "ja" }, wordList: DeviceWordList())
 
         _ = try? await generator(drafting(example.draft), logger: logger).generateCV(from: CVGenerationRequest(userPrompt: example.description))
         _ = try? await generator(sanitizer: present, logger: logger)
@@ -105,7 +107,9 @@ struct DraftLoggingTests {
     @Test("Language data the device has not got is logged as a notice, then the draft as rejected by the language check, before the model is asked")
     func missingLanguageData() async {
         let logger = RecordingLogger()
-        let missing = CVDataSanitizer(lexicalClasses: ForcedLexicalTagger([.german: .noAssets]))
+        let missing = CVDataSanitizer(
+            lexicalClasses: ForcedLexicalTagger([.german: .noAssets]), wordList: DeviceWordList()
+        )
 
         await #expect(throws: CVGenerationError.languageDataUnavailable(languageCode: "de")) {
             try await generator(sanitizer: missing, logger: logger).generateCV(from: CVGenerationRequest(userPrompt: faithfulExamples[2].description))

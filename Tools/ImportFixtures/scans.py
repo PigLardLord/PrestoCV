@@ -61,6 +61,15 @@ HEADING_SCANS = [
     ("fr-camille-linkedin", "fr", "fr-camille/linkedin", "scanner"),
     ("en-james-scan", "en", "en-james/wordpdf", "plain"),
 ]
+# Two scans that the probe of #678 drew from the fixtures as a scanner takes a page on grey paper: 150 dots per inch, a
+# blur of 0.6 dots, a skew of up to 1.5 degrees, a JPEG at 60. In each the recognizer gave a line a box much taller than
+# its text, reaching into the line beside it (#687): in the German CV a job's first bullet reaches its dates above it, in
+# the LinkedIn one a line of the summary reaches two skills of the sidebar. The probe's drawing is not kept, and what the
+# recognizer reads turns on every dot of a page: so these PDFs stay as the probe drew them, and are only listed here.
+KEPT_SCANS = [
+    ("de-jonas-paper", "de", "de-jonas/wordpdf"),
+    ("fr-camille-paper", "fr", "fr-camille/linkedin"),
+]
 CAMERA_DPI = 200
 CAMERA_QUALITY = 65
 # The scanner's blur, in dots, and its skew, in degrees
@@ -155,6 +164,10 @@ def main():
     index += [entry("it-marco-blurred", "it", "read"), entry("blank", "it", "noText")]
     for name, language, source, how in HEADING_SCANS:
         heading_scan(name, source, how)
+        index.append(entry(name, language, "cv", source))
+    for name, language, source in KEPT_SCANS:
+        if not os.path.exists(os.path.join(OUT, f"{name}.pdf")):
+            sys.exit(f"scans/{name}.pdf is missing: it is kept as the probe of #678 drew it, and never drawn here")
         index.append(entry(name, language, "cv", source))
     with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as handle:
         json.dump(index, handle, ensure_ascii=False, indent=1)

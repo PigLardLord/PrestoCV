@@ -144,7 +144,8 @@ struct CVGeneratorUseCaseTests {
     func missingLanguageDataStopsBeforeTheModel(description: String, language: String) async {
         let service = FakeCVGenerationService()
         let withoutData = ForcedLexicalTagger([.english: .noAssets, .german: .noAssets])
-        let useCase = CVGeneratorUseCase(service: service, claimChecker: FakeClaimChecker(), sanitizer: CVDataSanitizer(lexicalClasses: withoutData))
+        let sanitizer = CVDataSanitizer(lexicalClasses: withoutData, wordList: DeviceWordList())
+        let useCase = CVGeneratorUseCase(service: service, claimChecker: FakeClaimChecker(), sanitizer: sanitizer)
 
         await #expect(throws: CVGenerationError.languageDataUnavailable(languageCode: language)) {
             try await useCase.generateCV(from: CVGenerationRequest(userPrompt: description))
@@ -157,7 +158,8 @@ struct CVGeneratorUseCaseTests {
         let service = FakeCVGenerationService()
         service.generateResult = .success(CVData(experience: [Experience(title: "", company: "Tech Corp")]))
         let withoutData = ForcedLexicalTagger(Dictionary(uniqueKeysWithValues: Vocabulary.Language.allCases.map { ($0, .noAssets) }))
-        let useCase = CVGeneratorUseCase(service: service, claimChecker: FakeClaimChecker(), sanitizer: CVDataSanitizer(lexicalClasses: withoutData))
+        let sanitizer = CVDataSanitizer(lexicalClasses: withoutData, wordList: DeviceWordList())
+        let useCase = CVGeneratorUseCase(service: service, claimChecker: FakeClaimChecker(), sanitizer: sanitizer)
 
         let cvData = try await useCase.generateCV(from: CVGenerationRequest(userPrompt: "Dal 2020 lavoro presso Tech Corp.")).cvData
 
