@@ -192,21 +192,12 @@ enum LayoutAnalyzer {
         for word in words {
             try work.count(2 * open.count + 1)
             open.removeAll { frames[$0].maxY < word.frame.y }
-            var joined: Int?
             let span = word.recognizedLine.flatMap { spans[$0] }
+            var joined: Int?
             if let line = word.recognizedLine, let placed = groupOfLine[line] {
                 joined = placed
-            } else if let span {
-                for candidate in open.reversed() where overlaps(frames[candidate], word.frame) {
-                    try work.count(rows[candidate].searchSteps)
-                    guard let position = rows[candidate].position(of: span) else { continue }
-                    try work.count(rows[candidate].count - position)
-                    rows[candidate].insert(span, at: position)
-                    joined = candidate
-                    break
-                }
             } else {
-                joined = open.last { overlaps(frames[$0], word.frame) }
+                joined = try lineToJoin(word, span: span, among: open, frames: frames, rows: &rows, work: &work)
             }
             let index: Int
             if let joined {
@@ -223,6 +214,28 @@ enum LayoutAnalyzer {
             if let line = word.recognizedLine { groupOfLine[line] = index }
         }
         return groups.map { $0.sorted { $0.frame.x < $1.frame.x } }
+    }
+
+    /// The open line that takes `word`, nil when it starts a line of its own. A line the recognizer read (`span`) joins
+    /// the last open line it stands beside (`RecognizedRow`) and takes its place in that row. A word of a text layer
+    /// joins the last open line of a text layer whose box shares half the smaller height with its own. The two never
+    /// join each other: a page is read by the recognizer or holds its text, and a row of lines has no meaning for words
+    /// that carry no line.
+    private static func lineToJoin(
+        _ word: ExtractedWord, span: RecognizedRow.Span?, among open: [Int], frames: [Rect], rows: inout [RecognizedRow],
+        work: inout AnalysisWork
+    ) throws -> Int? {
+        guard let span else {
+            return open.last { rows[$0].count == 0 && overlaps(frames[$0], word.frame) }
+        }
+        for candidate in open.reversed() where rows[candidate].count > 0 && overlaps(frames[candidate], word.frame) {
+            try work.count(rows[candidate].searchSteps)
+            guard let position = rows[candidate].position(of: span) else { continue }
+            try work.count(rows[candidate].count - position)
+            rows[candidate].insert(span, at: position)
+            return candidate
+        }
+        return nil
     }
 
     /// The lines a text recognizer read in one line of a page, from left to right (#687). Each starts and ends left of

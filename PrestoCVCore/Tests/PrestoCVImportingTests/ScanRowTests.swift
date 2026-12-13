@@ -180,6 +180,25 @@ struct ScanRowTests {
         #expect(lines == ["Experience Experience"])
     }
 
+    /// A page is read by the recognizer or holds its text, never both today; were a page to hold both, a word the
+    /// recognizer read would still not join a line of a text layer, nor one of a text layer a line it read.
+    @Test("Words a recognizer read and words of a text layer never join one line")
+    func recognizedAndTextLayerStayApart() throws {
+        func word(_ text: String, x: Double, line: Int?) -> ExtractedWord {
+            ExtractedWord(text: text, frame: Rect(x: x, y: 100, width: 40, height: 10), fontSize: 10, isBold: false,
+                          confidence: line.map { _ in 0.9 }, recognizedLine: line)
+        }
+        func lines(_ words: [ExtractedWord]) throws -> [String] {
+            var work = AnalysisWork(budget: ImportLimits.standard.maximumAnalysisSteps)
+            let page = ExtractedPage(width: 595, height: 842, words: words)
+            return try LayoutAnalyzer.analyze([page], limits: .standard, work: &work).lines.map(\.text)
+        }
+        let textLayerThenRecognized = try lines([word("Layer", x: 50, line: nil), word("Read", x: 200, line: 0)])
+        #expect(textLayerThenRecognized == ["Layer", "Read"])
+        let recognizedThenTextLayer = try lines([word("Read", x: 50, line: 0), word("Layer", x: 200, line: nil)])
+        #expect(recognizedThenTextLayer == ["Read", "Layer"])
+    }
+
     // MARK: Bounds
 
     /// A row's lines are kept in order across the page: a line takes its place by a binary search, and one that goes in
