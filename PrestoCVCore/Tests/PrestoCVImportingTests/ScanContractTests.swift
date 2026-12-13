@@ -56,17 +56,92 @@ struct ScanContractTests {
         }
     }
 
+    /// fr-camille's LinkedIn address wraps after "camille-", and the recognizer reads its two parts at the end of one
+    /// line and the start of the next: the import joins them at the hyphen, right, and the strict check finds them
+    /// there and only there (#686).
+    @Test("The strict check finds an address wrapped after its hyphen only across the end of a recognized line")
+    func wrappedAddress() async throws {
+        let scan = try #require(try Corpus.scans().first { $0.id == "scans/fr-camille-linkedin" })
+        let result = try await Corpus.importResult(of: scan)
+        let pages = try Corpus.pages(at: scan.layout)
+        let first = try #require(pages[0].words.first { $0.text == "www.linkedin.com/in/camille-" })
+        func read(_ change: (ExtractedWord) -> ExtractedWord) -> [String] {
+            let changed = pages.map { ExtractedPage(width: $0.width, height: $0.height, words: $0.words.map(change)) }
+            let problems = ScanCorpus.problems(ofReading: result, recognized: changed)
+            return problems.filter { $0.hasPrefix("person.links[0]") }
+        }
+        func word(_ word: ExtractedWord, text: String? = nil, line: Int? = nil, frame: Rect? = nil) -> ExtractedWord {
+            ExtractedWord(text: text ?? word.text, frame: frame ?? word.frame, fontSize: word.fontSize, isBold: word.isBold,
+                          confidence: word.confidence, recognizedLine: line ?? word.recognizedLine)
+        }
+        let asRead = read { $0 }
+        // The two parts on one line stand a space apart
+        let oneLine = read { $0.text == "laurent-example" ? word($0, line: first.recognizedLine) : $0 }
+        // The hyphen at the start of the next line, the first part ends a word
+        let hyphenBelow = read { candidate in
+            switch candidate.text {
+            case first.text: word(candidate, text: "www.linkedin.com/in/camille")
+            case "laurent-example": word(candidate, text: "-laurent-example")
+            default: candidate
+            }
+        }
+        // The rest read in another column, right of the first part and not under it, is no wrap of it
+        let elsewhere = read { candidate in
+            guard candidate.text == "laurent-example" else { return candidate }
+            let frame = candidate.frame
+            return word(candidate, frame: Rect(x: first.frame.maxX + 40, y: frame.y, width: frame.width, height: frame.height))
+        }
+        #expect(asRead.isEmpty)
+        #expect(oneLine.count == 1)
+        #expect(hyphenBelow.count == 1)
+        #expect(elsewhere.count == 1, "a word that opens a line in another column does not continue the hyphenated one")
+    }
+
     /// Nothing the person wrote goes without a trace on a scan (#678): every word the recognizer read is in a value, in the
     /// text not imported or left out, or in the heading of a section that holds a line too.
     @Test("No word of a read scan goes without a trace")
     func scansLoseNothing() async throws {
         let scans = try Corpus.scans().filter { $0.outcome == "cv" || $0.outcome == "read" }
-        // The fifteen scans that give a CV, the eight of the section headings among them, and the blurred one
-        #expect(scans.count == 16 && Self.headingScans.isSubset(of: scans.map(\.id)), "\(scans.map(\.id))")
+        // The seventeen scans that give a CV, the eight of the section headings and the two of the tall lines among
+        // them, and the blurred one
+        let rows = Self.headingScans.union(Self.tallLineScans)
+        #expect(scans.count == 18 && rows.isSubset(of: scans.map(\.id)), "\(scans.map(\.id))")
         for scan in scans {
             let result = try await Corpus.importResult(of: scan)
             #expect(Coverage.lostOnAScan(result).isEmpty, "\(scan.id): \(Coverage.describe(Coverage.lostOnAScan(result)))")
         }
+    }
+
+    /// The scans on grey paper (#687), in which the recognizer gave a line a box much taller than its text, reaching
+    /// into the line beside it.
+    static let tallLineScans: Set = ["scans/de-jonas-paper", "scans/fr-camille-paper"]
+
+    /// The scan and the fields of the PDF it was drawn from.
+    private static func read(_ id: String) async throws -> (ImportResult, Corpus.Expected) {
+        let scan = try #require(try Corpus.scans().first { $0.id == id })
+        let fields = try Corpus.directory.appendingPathComponent(#require(scan.expected))
+        let expected = try JSONDecoder().decode(Corpus.Expected.self, from: Data(contentsOf: fields))
+        return (try await Corpus.importResult(of: scan), expected)
+    }
+
+    /// The box of a job's first bullet reaches half into the job's dates above it: they stay the job's, and the job one
+    /// of five, not the end of the job before it.
+    @Test("A tall line takes no job's dates: the German nurse's CV on grey paper gives five jobs, each with its dates")
+    func tallLineUnderTheDates() async throws {
+        let (result, expected) = try await Self.read("scans/de-jonas-paper")
+        let roles = result.cv.experience.map { $0.role?.value }
+        let starts = result.cv.experience.map { $0.period.map { [$0.value.start.year, $0.value.start.month] } }
+        #expect(roles == expected.experience.map(\.role))
+        #expect(starts == expected.experience.map(\.start))
+    }
+
+    /// A line of the summary is so tall that two skills of the sidebar, one under the other, each share half their
+    /// height with it: they stay two skills.
+    @Test("A tall line joins no two skills: the French LinkedIn CV on grey paper gives its three top skills")
+    func tallLineBesideTheSkills() async throws {
+        let (result, expected) = try await Self.read("scans/fr-camille-paper")
+        let skills = result.cv.skills.map(\.value)
+        #expect(skills == expected.skills)
     }
 
     /// The entries are told by their dates, which the recognizer reads as the text layer states them; a misread letter in an

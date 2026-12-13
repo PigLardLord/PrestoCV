@@ -132,5 +132,21 @@
   "layout": "scans/en-james-scan.layout.json",
   "outcome": "cv",
   "expected": "en-james/wordpdf.expected.json"
+ },
+ {
+  "id": "scans/de-jonas-paper",
+  "language": "de",
+  "pdf": "scans/de-jonas-paper.pdf",
+  "layout": "scans/de-jonas-paper.layout.json",
+  "outcome": "cv",
+  "expected": "de-jonas/wordpdf.expected.json"
+ },
+ {
+  "id": "scans/fr-camille-paper",
+  "language": "fr",
+  "pdf": "scans/fr-camille-paper.pdf",
+  "layout": "scans/fr-camille-paper.layout.json",
+  "outcome": "cv",
+  "expected": "fr-camille/linkedin.expected.json"
  }
 ]
