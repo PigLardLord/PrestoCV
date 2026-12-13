@@ -8,7 +8,7 @@ import Foundation
 /// nor lend its own to them. The examples use the words of the closed vocabulary (worked, for, years), not descriptive ones.
 @Suite("Sanitizer: only a clause that names the employer backs its facts")
 struct SanitizerOmittedEntryTests {
-    private let sanitizer = CVDataSanitizer()
+    private let sanitizer = CVDataSanitizer(wordList: TableWordList())
 
     private func sanitized(_ cvData: CVData, from description: String) throws -> CVData {
         try sanitizer.sanitize(cvData, against: description)

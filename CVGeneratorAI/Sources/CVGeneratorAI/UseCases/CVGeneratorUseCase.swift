@@ -27,6 +27,8 @@ public final class CVGeneratorUseCase {
     ///   - logger: Where the steps of a draft are logged (ADR 0030).
     ///   - clock: What times a draft and each of its stages, from the request to the model to its end.
     ///   - tracer: Where each step of a draft is recorded with its text (ADR 0032).
+    ///   - sanitizer: What takes out of a draft what the description does not support: by default with the device's
+    ///     dictionary, which the use case reads on the main actor, where it checks its drafts.
     public convenience init(
         service: CVGenerationService,
         claimChecker: ClaimChecking,
@@ -34,7 +36,7 @@ public final class CVGeneratorUseCase {
         clock: any Clock<Duration>,
         tracer: any DiagnosticTracer,
         validator: CVValidator = DefaultCVValidator(),
-        sanitizer: CVDataSanitizer = CVDataSanitizer()
+        sanitizer: CVDataSanitizer = CVDataSanitizer(wordList: DeviceWordList())
     ) {
         self.init(
             service: service, claimChecker: claimChecker, logger: logger, clock: clock, tracer: tracer, validator: validator,

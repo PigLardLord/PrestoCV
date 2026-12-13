@@ -203,18 +203,10 @@ struct InferredSkillLanguageTests {
     }
 }
 
-/// The device's dictionary and tagger of names, which the contract replaces with fixed ones.
-@Suite("Written text: the device's dictionary and names")
+/// The device's tagger of names, which the contract replaces with a fixed one. The device's dictionary is in
+/// `DeviceWordListTests`: it is read on the main thread only.
+@Suite("Written text: the device's tagger of names")
 struct WrittenTextOnTheDeviceTests {
-    @Test("The device's dictionary knows a word of the language and no invented one, and has none of an unknown language")
-    func deviceWordList() {
-        let dictionary = DeviceWordList()
-
-        #expect(dictionary.knows("teacher", inLanguage: "en") == true)
-        #expect(dictionary.knows("glorbexquint", inLanguage: "en") == false)
-        #expect(dictionary.knows("teacher", inLanguage: "xx") == nil)
-    }
-
     #if canImport(NaturalLanguage)
     @Test("The device tags a place of a German text as a name, and not its nouns")
     func deviceNames() {

@@ -7,7 +7,7 @@ import Foundation
 /// the text of an entry), it states no address the description lacks, and a summary holds no number.
 @Suite("Sanitizer: prose keeps no claim the description cannot back")
 struct SanitizerProseTests {
-    private let sanitizer = CVDataSanitizer()
+    private let sanitizer = CVDataSanitizer(wordList: TableWordList())
 
     private func summary(_ summary: String, from description: String) throws -> String? {
         try sanitizer.sanitize(CVData(summary: summary), against: description).summary
@@ -138,7 +138,7 @@ struct SanitizerProseTests {
 
     /// A detector that knows the language of a few texts and is unsure of the rest.
     private func sanitizer(languages: [String: String]) -> CVDataSanitizer {
-        CVDataSanitizer(languageOfText: { text in languages[text] })
+        CVDataSanitizer(languageOfText: { text in languages[text] }, wordList: TableWordList())
     }
 
     @Test("Prose in another language than the description's is dropped, sentence by sentence")
@@ -164,11 +164,12 @@ struct SanitizerProseTests {
         let sameLanguage = sanitizer(languages: [description: "pt-BR", prose: "pt-PT"])
         let unsure = sanitizer(languages: [description: "pt-BR"])
         let undetectableDescription = sanitizer(languages: [prose: "en"])
+        let noDetector = CVDataSanitizer(wordList: TableWordList())
 
         #expect(try sameLanguage.sanitize(CVData(summary: prose), against: description).summary == prose)
         #expect(try unsure.sanitize(CVData(summary: prose), against: description).summary == prose)
         #expect(try undetectableDescription.sanitize(CVData(summary: prose), against: description).summary == prose, "Without the description's language there is nothing to compare")
-        #expect(try CVDataSanitizer().sanitize(CVData(summary: prose), against: description).summary == prose)
+        #expect(try noDetector.sanitize(CVData(summary: prose), against: description).summary == prose)
     }
 
     @Test("Descriptions and achievements of an entry follow the same language rule")

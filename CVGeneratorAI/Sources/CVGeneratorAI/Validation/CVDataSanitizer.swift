@@ -48,11 +48,11 @@ public struct CVDataSanitizer: Sendable {
     ///   - lexicalClasses: What tells the verbs of English and German (`LexicalClasses`), and the names of German (`WrittenText`):
     ///     the device's lexical class.
     ///   - wordList: What tells a word of the description's language from a name, in the text the model writes around the facts
-    ///     (`WrittenText`): the device's dictionary.
+    ///     (`WrittenText`): in the app the device's dictionary (`DeviceWordList`), read on the main actor only.
     public init(
         languageOfText: @escaping @Sendable (String) -> String? = { _ in nil },
         lexicalClasses: any LexicalTagger = DeviceLexicalTagger(),
-        wordList: any WordList = DeviceWordList()
+        wordList: any WordList
     ) {
         self.languageOfText = languageOfText
         self.lexicalClasses = lexicalClasses

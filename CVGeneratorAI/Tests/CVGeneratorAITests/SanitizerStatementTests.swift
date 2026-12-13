@@ -5,7 +5,7 @@ import Foundation
 /// A mention of an entry is a statement of fact, and the words of a purpose or a detail after it give no facts (ADR 0023, rule (c)).
 @Suite("Sanitizer: the verbs of a clause decide what it says about an entry")
 struct SanitizerStatementTests {
-    private let sanitizer = CVDataSanitizer(languageOfText: { _ in "en" })
+    private let sanitizer = CVDataSanitizer(languageOfText: { _ in "en" }, wordList: TableWordList())
 
     private func sanitized(_ job: Experience, from description: String) throws -> Experience? {
         try sanitizer.sanitize(CVData(experience: [job]), against: description).experience.first
@@ -24,7 +24,7 @@ struct SanitizerStatementTests {
     @Test("The person's own place explains itself before the name of an entry, and an unexplained word does not; their name is no subject")
     func personExplainsItsWords() throws {
         let job = Experience(title: "", company: "Acme", startDate: "2016")
-        let sanitizer = CVDataSanitizer(languageOfText: { _ in "it" })
+        let sanitizer = CVDataSanitizer(languageOfText: { _ in "it" }, wordList: TableWordList())
         let draft = CVData(personalInfo: PersonalInfo(name: "Anna Rossi", location: "Bologna"), experience: [job])
 
         #expect(try sanitizer.sanitize(draft, against: "A Bologna ho lavorato presso Acme dal 2016.").experience.first?.startDate == "2016")
@@ -67,7 +67,7 @@ struct SanitizerStatementTests {
 
     @Test("A clause about someone else joins nothing: the achievement that quotes it goes")
     func clauseOfAnotherPersonJoinsNothing() throws {
-        let italian = CVDataSanitizer(languageOfText: { _ in "it" })
+        let italian = CVDataSanitizer(languageOfText: { _ in "it" }, wordList: TableWordList())
         let job = Experience(title: "", company: "Acme", achievements: ["ha formato 3 insegnanti"])
         let mine = Experience(title: "", company: "Acme", achievements: ["ho formato 3 insegnanti"])
 

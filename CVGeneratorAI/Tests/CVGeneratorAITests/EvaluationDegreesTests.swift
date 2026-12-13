@@ -22,7 +22,7 @@ struct EvaluationDegreesTests {
         let written = try #require(DraftingInputs.written.first { $0.id == input })
         let draft = CVData(education: [Education(degree: degree, institution: school)])
 
-        let result = try CVDataSanitizer().sanitize(draft, against: written.description)
+        let result = try CVDataSanitizer(wordList: TableWordList()).sanitize(draft, against: written.description)
 
         #expect(result.education.first?.degree == degree,
                 "\(input): \"\(degree)\" is a qualification of the description and stays, got \(String(describing: result.education.first?.degree))")
@@ -34,7 +34,7 @@ struct EvaluationDegreesTests {
         let input = try #require(DraftingInputs.written.first { $0.id == "es-plain" })
         let draft = CVData(education: [Education(degree: "terminé", institution: "Escuela de Arte Turia")])
 
-        let result = try CVDataSanitizer().sanitize(draft, against: input.description)
+        let result = try CVDataSanitizer(wordList: TableWordList()).sanitize(draft, against: input.description)
 
         #expect(result.education.first?.degree == nil, "terminé is the verb of the sentence, not a degree")
         #expect(result.education.first?.institution == "Escuela de Arte Turia", "the school is stated and stays")
