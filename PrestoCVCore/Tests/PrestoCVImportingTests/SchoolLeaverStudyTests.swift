@@ -228,25 +228,56 @@ struct SchoolLeaverStudyTests {
 
     // MARK: A study read by its words keeps the check where it is unsure
 
-    /// A title a comma cuts, in each layout of the class: its last subjects find no part, so the study is flagged for
-    /// the person, as it was when its title was read by its order.
-    fileprivate static let titlesCutAtAComma: [[String]] = {
-        let title = "A-Levels in Mathematics, Physics and Chemistry"
-        let school = "Kingsway Sixth Form College, Leeds"
-        let period = "2016 – 2018"
-        return [
-            [period, title, school], [period, school, title], [title, school, period], [school, title, period],
-            ["\(period)  \(title)", school], ["\(period)  \(school)", title], ["\(title), \(school), \(period)"],
-            ["\(period) | \(title) | \(school)"], ["\(school) – \(title) (\(period))"],
-        ]
-    }()
+    /// A study whose title a comma cuts, as the person wrote it, and the school it must read.
+    fileprivate struct CutTitle: CustomTestStringConvertible, Sendable {
+        let heading: String
+        let lines: [String]
+        let school: String
+        var testDescription: String { lines.joined(separator: " / ") }
+    }
 
-    @Test("A study whose title a comma cuts stays flagged for the person to check", arguments: titlesCutAtAComma)
-    func titleCutAtAComma(lines: [String]) throws {
-        let found = try importText(cv("Education", lines))
+    /// A title a comma cuts, in each layout of the class, beside a town no list knows ("Leeds"), towns and a country
+    /// the lists know: its last subjects find no part, so the study is flagged for the person, as it was when its
+    /// title was read by its order, wherever its place is read from.
+    fileprivate static let titlesCutAtAComma: [CutTitle] = ["Leeds", "London", "Manchester", "United Kingdom"]
+        .flatMap { town in
+            let title = "A-Levels in Mathematics, Physics and Chemistry"
+            let school = "Kingsway Sixth Form College, \(town)"
+            let period = "2016 – 2018"
+            return [
+                [period, title, school], [period, school, title], [title, school, period], [school, title, period],
+                ["\(period)  \(title)", school], ["\(period)  \(school)", title], ["\(title), \(school), \(period)"],
+                ["\(period) | \(title) | \(school)"], ["\(school) – \(title) (\(period))"],
+            ].map { CutTitle(heading: "Education", lines: $0, school: "Kingsway Sixth Form College") }
+        }
+
+    /// A title a comma cuts in other forms: subjects after "mit", "with … in", "em", a colon or two commas, subjects
+    /// that hold a degree's word ("Maths and Science"), and a school with no place, where the subjects take the place.
+    fileprivate static let titlesCutInOtherForms: [CutTitle] = [
+        ("Ausbildung", "Abitur mit Leistungskursen Mathematik, Physik und Chemie", "Goethe-Gymnasium", "Leipzig"),
+        ("Ausbildung", "Allgemeine Hochschulreife mit Mathematik, Physik und Chemie", "Goethe-Gymnasium", "Berlin"),
+        ("Education", "High School Diploma with Honors in Math, Physics and Chemistry", "Jefferson High School",
+         "Boston"),
+        ("Formação", "Ensino Médio em Matemática, Física e Química", "Colégio Estadual Dom Pedro II", "Lisboa"),
+        ("Education", "A-Levels in Mathematics, Physics, Chemistry", "Kingsway Sixth Form College", "London"),
+        ("Education", "A-Levels: Mathematics, Physics, Chemistry", "Kingsway Sixth Form College", "London"),
+        ("Education", "GCSEs in English, Maths and Science", "Oakwood Academy", "Manchester"),
+        ("Education", "High School Diploma with Honors in Math, Physics and Chemistry", "Jefferson High School", nil),
+        ("Ausbildung", "Abitur mit Leistungskursen Mathematik, Physik und Chemie", "Goethe-Gymnasium", nil),
+    ].flatMap { (heading: String, title: String, school: String, town: String?) in
+        let line = town.map { "\(school), \($0)" } ?? school
+        let period = "2014 – 2018"
+        return [[period, title, line], [line, title, period], ["\(title), \(line), \(period)"]]
+            .map { CutTitle(heading: heading, lines: $0, school: school) }
+    }
+
+    @Test("A study whose title a comma cuts stays flagged, whether the lists know its place or not",
+          arguments: titlesCutAtAComma + titlesCutInOtherForms)
+    fileprivate func titleCutAtAComma(_ shape: CutTitle) throws {
+        let found = try importText(cv(shape.heading, shape.lines))
         let study = try #require(found.cv.education.first)
         #expect(found.cv.education.count == 1)
-        #expect(study.school?.value == "Kingsway Sixth Form College")
+        #expect(study.school?.value == shape.school)
         #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.check))")
         #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
@@ -278,7 +309,7 @@ struct SchoolLeaverStudyTests {
         #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 
-    @Test("A study read right is not flagged for a line of its own, a degree word inside a detail or an unknown town",
+    @Test("A study read right is not flagged for a line of its own, a degree word in a detail, a town or a grade",
           arguments: [
               Study(heading: "Education",
                     lines: ["2016 – 2018", "Diploma, Northgate School, Leeds", "Maths and science"],
@@ -302,6 +333,16 @@ struct SchoolLeaverStudyTests {
                             "Istituto Tecnico Industriale Aldini Valeriani, Bologna"],
                     degree: "Diploma di Perito Elettrotecnico", school: "Istituto Tecnico Industriale Aldini Valeriani",
                     place: "Bologna", details: ["voto 100/100"]),
+              Study(heading: "Ausbildung", lines: ["2005 – 2013", "Abitur, Note 1,3", "Goethe-Gymnasium, Leipzig"],
+                    degree: "Abitur", school: "Goethe-Gymnasium", place: "Leipzig", details: ["Note 1,3"]),
+              Study(heading: "Education",
+                    lines: ["2014 – 2018", "Bachelor of Science", "First Class Honours", "Lakewood University, London"],
+                    degree: "Bachelor of Science", school: "Lakewood University", place: "London",
+                    details: ["First Class Honours"]),
+              Study(heading: "Education",
+                    lines: ["Bachelor of Science, 2014 – 2018, First Class Honours", "Lakewood University, London"],
+                    degree: "Bachelor of Science", school: "Lakewood University", place: "London",
+                    details: ["First Class Honours"]),
           ])
     fileprivate func studyReadRightIsNotFlagged(_ shape: Study) throws {
         try expectRead(shape, isChecked: false)

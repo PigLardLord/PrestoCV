@@ -554,6 +554,7 @@ enum EntryReader {
 
     private static func append(_ draft: Draft, kind: Kind, order: Order, section: Section, into findings: inout Findings) {
         var segments = segments(of: draft, kind: kind)
+        let inTheirOrder = segments
         var primary: Segment?
         var secondary: Segment?
         var locations: [Segment] = []
@@ -596,17 +597,18 @@ enum EntryReader {
             .contains { section.doubtfulHeadings.contains($0.block.index) }
             || (draft.inheritsADoubtfulHeading && secondary?.piece == draft.inheritedEmployer)
         // A study read by its words is still unsure where its own lines hold more than its parts: a second school, or a
-        // second title a degree word opens, as when two studies without dates are read as one; or a place taken by its
-        // order beside a part of a line no list reads, which a comma cut off and the details took, as the subjects
-        // after a comma in a title or a country no list knows (#299). The person checks it, as when its parts were read
-        // by their order.
+        // second title a degree word opens, as when two studies without dates are read as one; a degree a comma cut
+        // before words no list reads, the subjects after "A-Levels in Mathematics", whatever place the study names; or
+        // a place taken by its order beside a part of a line no list reads, which a comma cut off and the details took,
+        // as a country no list knows (#299). The person checks it, as when its parts were read by their order.
         let holdsASecondStudy = extra.contains { segment in
             let firstWord = segment.piece.words.first.map(String.init) ?? ""
             return segment.part == .secondary || segment.part == .primary && EntryVocabulary.isDegree(firstWord)
         }
         let leavesUnreadText = locations.contains { !$0.isMarked }
             && extra.contains { !$0.isMarked && $0.isCommaPart }
-        let holdsMoreThanItsParts = kind == .education && (holdsASecondStudy || leavesUnreadText)
+        let cutsTheDegree = primary.map { isCutByAComma($0, in: inTheirOrder, document: findings.document) } == true
+        let holdsMoreThanItsParts = kind == .education && (holdsASecondStudy || cutsTheDegree || leavesUnreadText)
         // A job no heading marks is checked as a whole: that doubt comes first
         let check: CheckReason? = section.isUnderTheSummary ? .experienceWithoutHeading
             : draft.boundsUnsure ? .entryBoundsUnsure
@@ -673,6 +675,19 @@ enum EntryReader {
         return groups.map { group in
             covering(group[0].piece, group[group.count - 1].piece, in: document, check: group.contains(where: \.isUnsure) ? .locationByPosition : nil)
         }
+    }
+
+    /// Whether a comma cuts the degree before a part of its line that no list reads or that reads as a degree again,
+    /// as "Physics and Chemistry" after "A-Levels in Mathematics", "Maths and Science" after "GCSEs in English": the
+    /// degree's own words then stand in the place or the details. A part with a number is a grade or a year ("voto
+    /// 100/100"), not the degree's.
+    private static func isCutByAComma(_ degree: Segment, in segments: [Segment], document: SourceDocument) -> Bool {
+        guard let index = segments.firstIndex(where: { $0.piece.span == degree.piece.span }),
+              segments.indices.contains(index + 1) else { return false }
+        let next = segments[index + 1]
+        let between = document.text(of: SourceSpan(degree.piece.span.upperBound, next.piece.span.lowerBound))
+        return (!next.isMarked || next.part == .primary) && between.filter { !$0.isWhitespace } == ","
+            && !next.piece.text.contains(where: \.isNumber)
     }
 
     /// Whether a letter, a digit or a line break comes between two pieces.
