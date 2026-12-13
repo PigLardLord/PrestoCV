@@ -469,6 +469,49 @@ struct ScanHeadingTests {
         #expect(Coverage.lost(layer).isEmpty, "text layer: \(Coverage.describe(Coverage.lost(layer)))")
     }
 
+    /// A text-layer PDF whose page 1 ends in an unfinished sentence under "Profile" and whose page 2 starts with a bold
+    /// "Skills" over nothing: the rows of page 2 follow, each as cells `(x, text, bold)`.
+    private static func openSentencePages(_ second: [[(x: Double, text: String, bold: Bool)]]) -> [ExtractedPage] {
+        var first = PageSketch()
+        first.put("Emma Clarke", x: 46, y: 40, size: 20, bold: true)
+        first.put("emma.clarke@example.com", x: 46, y: 70, size: 9.3)
+        first.put("Profile", x: 46, y: 100, size: 11, bold: true)
+        first.put("Electrician with focus on", x: 46, y: 118, size: 9.3)
+        var next = PageSketch()
+        for (index, row) in second.enumerated() {
+            for cell in row {
+                next.put(cell.text, x: cell.x, y: 90 + Double(index) * 18, size: cell.bold ? 11 : 9.3, bold: cell.bold)
+            }
+        }
+        return [first.page, next.page]
+    }
+
+    @Test("A title over the Languages group at the top of a page, after a sentence cut off at the foot of the last, is shown (#754)")
+    func titleAtThePageBreakBeforeLanguages() async throws {
+        let found = try await importText(Self.openSentencePages([
+            [(46, "Skills", true)], [(46, "Languages", true)], [(46, "German C1", false)],
+            [(46, "Trade skills", true)], [(46, "Welding", false)],
+        ]))
+        #expect(found.cv.person.summary?.value == "Electrician with focus on", "\(reading(found))")
+        #expect(found.cv.languages.map(\.name.value) == ["German"], "\(reading(found))")
+        #expect(found.cv.skills.map(\.value) == ["Welding"], "\(reading(found))")
+        withKnownIssue("#754: a page break counts as a gap, so the word at the top of the next page is hidden") {
+            #expect(shows("Skills", in: found), "\(reading(found))")
+        }
+    }
+
+    @Test("A title repeated by the first row at the top of a page, after a sentence cut off at the foot of the last, is shown (#754)")
+    func titleAtThePageBreakBeforeARepeatedRow() async throws {
+        let found = try await importText(Self.openSentencePages([
+            [(46, "Skills", true)], [(46, "Skills", false), (100, "Git, Docker", false)],
+        ]))
+        #expect(found.cv.person.summary?.value == "Electrician with focus on", "\(reading(found))")
+        #expect(found.cv.skills.map(\.value) == ["Git", "Docker"], "\(reading(found))")
+        withKnownIssue("#754: a page break counts as a gap, so the word at the top of the next page is hidden") {
+            #expect(shows("Skills", in: found), "\(reading(found))")
+        }
+    }
+
     /// A label in a heading's words over some lines of a job ("Projects:"): as with a text layer, it opens a section of its
     /// own, whose lines are shown as text not imported. Read as a part of the job, the lines of a real section of
     /// projects after the jobs would go into the last one unseen.
