@@ -11718,6 +11718,47 @@
         }
       }
     },
+    "import.review.reason.experienceWithoutHeading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No heading marks this job. It was read from the lines after the summary: check it."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Überschrift kennzeichnet diese Berufserfahrung. Sie wurde aus den Zeilen nach dem Kurzprofil gelesen: Prüfen Sie sie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún título marca esta experiencia. Se leyó de las líneas después del perfil profesional: revísala."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun titre ne signale cette expérience. Elle a été lue dans les lignes après le profil professionnel : vérifiez-la."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun titolo indica questa esperienza. È stata letta dalle righe dopo il profilo professionale: controllala."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum título marca esta experiência. Ela foi lida das linhas depois do perfil profissional: verifique-a."
+          }
+        }
+      }
+    },
     "import.review.reason.heading" : {
       "extractionState" : "manual",
       "localizations" : {

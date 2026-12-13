@@ -62,6 +62,7 @@ extension ReviewReason {
         case .locationNotKept: "import.review.reason.place"
         case .yearUnreadable: "import.review.reason.year"
         case .descriptionOrEntryUnsure: "import.review.reason.description"
+        case .experienceWithoutHeading: "import.review.reason.experienceWithoutHeading"
         }
     }
 }

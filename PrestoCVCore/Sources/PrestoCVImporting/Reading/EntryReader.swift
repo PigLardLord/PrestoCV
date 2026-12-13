@@ -570,7 +570,9 @@ enum EntryReader {
         let takesADoubtfulHeading = (draft.head + [draft.anchor].compactMap { $0 } + draft.tail + draft.body)
             .contains { section.doubtfulHeadings.contains($0.block.index) }
             || (draft.inheritsADoubtfulHeading && secondary?.piece == draft.inheritedEmployer)
-        let check: CheckReason? = draft.boundsUnsure ? .entryBoundsUnsure
+        // A job no heading marks is checked as a whole: that doubt comes first
+        let check: CheckReason? = section.isUnderTheSummary ? .experienceWithoutHeading
+            : draft.boundsUnsure ? .entryBoundsUnsure
             : takesADoubtfulHeading ? .headingUnsure
             : (byOrder || secondary?.isGuessedSplit == true) && (primary != nil && secondary != nil) ? .roleOrEmployerByOrder : nil
         switch kind {

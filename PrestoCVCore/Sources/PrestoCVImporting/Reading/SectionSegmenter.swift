@@ -25,6 +25,10 @@ struct Section: Equatable {
     /// The kinds the heading joins ("Education & Certifications"), when it joins two or more; empty otherwise.
     var parts: Set<SectionKind> = []
 
+    /// The section is the jobs a summary held after its own sentences, in a CV whose heading over its jobs is missing
+    /// (#688): no heading marks them, and each is to be checked.
+    var isUnderTheSummary = false
+
     /// What the heading is in the text: its block, or, when a row of cells opens the section, its first cell.
     var headingSpan: SourceSpan? {
         guard let heading else { return nil }
@@ -47,8 +51,9 @@ struct Section: Equatable {
 /// Splits the document into sections at its headings (ADR 0027).
 enum SectionSegmenter {
 
-    /// - Throws: `LimitReached` with its steps when looking again at the head for each heading that could be the name
-    ///   would pass the budget of `work`, and `CancellationError` once the task is cancelled.
+    /// - Throws: `LimitReached` with its steps when looking again at the head for each heading that could be the name, or
+    ///   at the lines of a summary for jobs without a heading, would pass the budget of `work`, and `CancellationError`
+    ///   once the task is cancelled.
     static func sections(of document: SourceDocument, work: inout AnalysisWork) throws -> [Section] {
         var sections: [Section] = [Section(kind: .header, heading: nil, blocks: [], languages: [])]
         var column = document.blocks.first?.column
@@ -130,7 +135,7 @@ enum SectionSegmenter {
             }
             sections[sections.count - 1].blocks.append(block)
         }
-        return sections.filter { $0.heading != nil || !$0.blocks.isEmpty }
+        return try JobsUnderTheSummary.split(sections.filter { $0.heading != nil || !$0.blocks.isEmpty }, in: document, work: &work)
     }
 
     private static let sidebarKinds: Set<SectionKind> = [.personal, .skills, .languages, .certifications]

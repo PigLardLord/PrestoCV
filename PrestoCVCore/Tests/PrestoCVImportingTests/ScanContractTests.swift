@@ -102,10 +102,10 @@ struct ScanContractTests {
     @Test("No word of a read scan goes without a trace")
     func scansLoseNothing() async throws {
         let scans = try Corpus.scans().filter { $0.outcome == "cv" || $0.outcome == "read" }
-        // The seventeen scans that give a CV, the eight of the section headings and the two of the tall lines among
-        // them, and the blurred one
-        let rows = Self.headingScans.union(Self.tallLineScans)
-        #expect(scans.count == 18 && rows.isSubset(of: scans.map(\.id)), "\(scans.map(\.id))")
+        // The eighteen scans that give a CV, the eight of the section headings, the two of the tall lines and the one
+        // of the missed heading among them, and the blurred one
+        let rows = Self.headingScans.union(Self.tallLineScans).union([Self.missedHeadingScan])
+        #expect(scans.count == 19 && rows.isSubset(of: scans.map(\.id)), "\(scans.map(\.id))")
         for scan in scans {
             let result = try await Corpus.importResult(of: scan)
             #expect(Coverage.lostOnAScan(result).isEmpty, "\(scan.id): \(Coverage.describe(Coverage.lostOnAScan(result)))")
@@ -115,6 +115,10 @@ struct ScanContractTests {
     /// The scans on grey paper (#687), in which the recognizer gave a line a box much taller than its text, reaching
     /// into the line beside it.
     static let tallLineScans: Set = ["scans/de-jonas-paper", "scans/fr-camille-paper"]
+
+    /// The Italian rail CV on grey paper (#688), in which the recognizer read no word of the heading over the jobs:
+    /// they follow the summary's sentence in its section.
+    static let missedHeadingScan = "scans/it-marco-rail-paper"
 
     /// The scan and the fields of the PDF it was drawn from.
     private static func read(_ id: String) async throws -> (ImportResult, Corpus.Expected) {
@@ -133,6 +137,20 @@ struct ScanContractTests {
         let starts = result.cv.experience.map { $0.period.map { [$0.value.start.year, $0.value.start.month] } }
         #expect(roles == expected.experience.map(\.role))
         #expect(starts == expected.experience.map(\.start))
+    }
+
+    /// No heading marks the jobs, which the summary's section holds after its sentence: they open as jobs, each one to
+    /// be checked, and the summary is its sentence again.
+    @Test("A heading the recognizer missed: the Italian rail CV on grey paper gives its two jobs, each to be checked")
+    func missedHeadingOverTheJobs() async throws {
+        let (result, expected) = try await Self.read(Self.missedHeadingScan)
+        let roles = result.cv.experience.map { $0.role?.value }
+        let starts = result.cv.experience.map { $0.period.map { [$0.value.start.year, $0.value.start.month] } }
+        #expect(roles == expected.experience.map(\.role))
+        #expect(starts == expected.experience.map(\.start))
+        let checks = result.cv.experience.map(\.check)
+        #expect(!checks.isEmpty && checks.allSatisfy { $0 == .experienceWithoutHeading }, "\(checks)")
+        #expect(result.cv.person.summary?.value == expected.person.summary)
     }
 
     /// A line of the summary is so tall that two skills of the sidebar, one under the other, each share half their

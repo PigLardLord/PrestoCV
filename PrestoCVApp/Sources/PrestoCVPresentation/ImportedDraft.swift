@@ -82,4 +82,6 @@ public enum ReviewReason: Hashable, Sendable, CaseIterable {
     case yearUnreadable
     /// A line may be the certification's description or a certification of its own.
     case descriptionOrEntryUnsure
+    /// No heading marks the job: it was read from the lines after the summary.
+    case experienceWithoutHeading
 }
