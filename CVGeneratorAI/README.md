@@ -84,7 +84,9 @@ are its planned replacement and are still empty.
     name (`NLTagger`, `nameType`) or one the vocabulary and the dictionary do not know as written. The person's title and
     the titles and degrees of the draft are no names. A summary that keeps no sentence is nil.
   - The dictionary is the port `WordList`: `DeviceWordList` (`UITextChecker` on iOS, `NSSpellChecker` on macOS) in the
-    app. Where the device has no dictionary of a language, the other rules still apply.
+    app. Where the device has no dictionary of a language, the other rules still apply. The app checks its drafts on the
+    main actor, where the dictionary is read; anywhere else `DeviceWordList` answers at once that it has none, and never
+    waits for the main thread (#723).
   - A skill the description names is a fact and follows the rules above. One it does not name is inferred and stays
     (`InferredSkills`) without a level, as a name of at most 4 words and 40 characters with no digit, no word of level,
     duration or seniority the description does not write, no language, no word of a qualification, no employer, school,
@@ -163,8 +165,14 @@ the framework's availability and errors (`FoundationModelsServiceTests`) needs m
 framework.
 
 A test that holds the main thread while it waits for a pass to be cancelled runs the pass on an executor of its own
-(`OwnThreadExecutor`): the pool of threads that the other tests share may stay busy, or blocked on the main thread, for
-longer than any time a test could allow.
+(`OwnThreadExecutor`): the pool of threads that the other tests share may stay busy for longer than any time a test
+could allow.
+
+Every sanitizer a test builds is given its dictionary (`wordList:` has no default): a table (`TableWordList`,
+`KnownWords`) in the tests of the checks that run off the main actor, and the device's (`DeviceWordList`) where the
+checks run on the main actor as in the app: in a main-actor suite, through a use case, in the evaluations. Off the main
+actor the device's dictionary answers at once that it has none (`DeviceWordListTests`), so no test waits for the main
+thread.
 
 `ClaimCheckEvaluation` and `DraftingEvaluation` call the real model, only when asked: [Docs/evaluation.md](Docs/evaluation.md)
 says how to run them and how to read their results.

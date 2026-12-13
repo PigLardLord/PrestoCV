@@ -5,7 +5,7 @@ import Foundation
 /// What an AI draft may say about how to reach the person: only a contact detail the description gives in full.
 @Suite("Sanitizer: contact details must be the person's own, in full")
 struct SanitizerContactDetailTests {
-    private let sanitizer = CVDataSanitizer()
+    private let sanitizer = CVDataSanitizer(wordList: TableWordList())
 
     private func kept(_ info: PersonalInfo, from description: String) throws -> PersonalInfo {
         try sanitizer.sanitize(CVData(personalInfo: info), against: description).personalInfo
@@ -93,7 +93,7 @@ struct SanitizerContactDetailTests {
 
     @Test("A sentence with an address whose digits only look the same is dropped")
     func unicodeDigitInProse() throws {
-        let sanitizer = CVDataSanitizer()
+        let sanitizer = CVDataSanitizer(wordList: TableWordList())
         let description = "I'm a nurse. Write to alice\u{0661}@example.com or see example.com/user\u{0661}."
 
         func summary(_ text: String) throws -> String? {
@@ -107,7 +107,7 @@ struct SanitizerContactDetailTests {
 
     @Test("A sentence with another script's digit in an address is dropped even when the description has the ASCII one")
     func unicodeDigitInProseAgainstAsciiDescription() throws {
-        let sanitizer = CVDataSanitizer()
+        let sanitizer = CVDataSanitizer(wordList: TableWordList())
         let description = "I'm a nurse. Write to alice1@example.com or see example.com/user1."
 
         func summary(_ text: String) throws -> String? {

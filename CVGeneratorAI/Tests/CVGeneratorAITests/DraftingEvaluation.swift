@@ -91,7 +91,8 @@ struct DraftingEvaluation {
         let service = RecordingService()
         let log = CheckLog()
         let sanitizer = CVDataSanitizer(
-            languageOfText: { AppLanguageDetector.languageTag(of: $0) }, lexicalClasses: DeviceLexicalTagger()
+            languageOfText: { AppLanguageDetector.languageTag(of: $0) }, lexicalClasses: DeviceLexicalTagger(),
+            wordList: DeviceWordList()
         )
         let checker = CheckRecorder(wrapped: FoundationModelsClaimChecker(tracer: NoTracer()), log: log)
         // The real model: the real limits.

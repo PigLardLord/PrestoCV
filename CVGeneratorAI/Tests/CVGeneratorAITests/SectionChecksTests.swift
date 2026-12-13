@@ -484,7 +484,7 @@ struct SectionChecksTests {
                 achievements: ["j'ai formé 3 nouveaux enseignants"]
             ),
         ])
-        let french = CVDataSanitizer(languageOfText: { _ in "fr" })
+        let french = CVDataSanitizer(languageOfText: { _ in "fr" }, wordList: TableWordList())
 
         let step = try french.dutyCheck(of: cv, job: 1, duties: "J'ai formé trois nouveaux enseignants. J'enseigne à l'école Don Milani.", against: description)
         let writing = DraftWriting(summary: nil, roleDescriptions: [nil, step.kept.joined(separator: " ")], technologies: [], softSkills: [])
@@ -511,7 +511,7 @@ struct SectionChecksTests {
                 achievements: ["j'ai formé 4 stagiaires"]
             ),
         ])
-        let french = CVDataSanitizer(languageOfText: { _ in "fr" })
+        let french = CVDataSanitizer(languageOfText: { _ in "fr" }, wordList: TableWordList())
 
         let step = try french.dutyCheck(of: cv, job: 1, duties: duty, against: description)
         let writing = DraftWriting(summary: nil, roleDescriptions: [nil, step.kept.joined(separator: " ")], technologies: [], softSkills: [])
@@ -937,7 +937,7 @@ struct SectionChecksTests {
         let jobs = CVData(experience: [
             Self.job("deckhand", "Pelican Ferries", from: "2012", to: "2019"), Self.job("boat mechanic", "Gullwing Marina", from: "2019"),
         ])
-        let english = CVDataSanitizer(languageOfText: { _ in "en" })
+        let english = CVDataSanitizer(languageOfText: { _ in "en" }, wordList: TableWordList())
         let writing = DraftWriting(summary: nil, roleDescriptions: [nil, nil], technologies: [], softSkills: [])
 
         let final = try english.sanitize(jobs, writing: writing, against: description).experience

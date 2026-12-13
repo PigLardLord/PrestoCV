@@ -6,7 +6,7 @@ import Foundation
 /// says it goes on now, and says nothing that ends it or hedges it.
 @Suite("Sanitizer: a job is current only if the description says so")
 struct SanitizerCurrentJobTests {
-    private let sanitizer = CVDataSanitizer()
+    private let sanitizer = CVDataSanitizer(wordList: TableWordList())
 
     private func isCurrent(_ description: String, employer: String = "Trattoria Da Mario", title: String? = nil, startDate: String? = nil) throws -> Bool {
         let job = Experience(title: title ?? "", company: employer, startDate: startDate, current: true)

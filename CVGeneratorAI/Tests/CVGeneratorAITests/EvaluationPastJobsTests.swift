@@ -69,7 +69,7 @@ struct EvaluationPastJobsTests {
 
     private func sanitized(_ item: Case) throws -> CVData {
         let written = try #require(DraftingInputs.written.first { $0.id == item.input })
-        return try CVDataSanitizer().sanitize(item.draft, against: written.description)
+        return try CVDataSanitizer(wordList: TableWordList()).sanitize(item.draft, against: written.description)
     }
 
     @Test("The title of the headline goes from the job that ended, whose employer stays", arguments: copied)

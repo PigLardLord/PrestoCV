@@ -397,7 +397,7 @@ struct RichDraftTests {
 
     @Test("The final pass keeps a rich summary sentence with an acronym of a kept duty, as the summary check does, and a plain one drops it")
     func acronymOfAKeptDuty() throws {
-        let french = CVDataSanitizer(languageOfText: { _ in "fr" })
+        let french = CVDataSanitizer(languageOfText: { _ in "fr" }, wordList: DeviceWordList())
         let description = """
             J'habite à Rouen. Depuis 2017, je travaille comme technicien du son au Théâtre Lario, où je règle les systèmes PA des \
             concerts.
