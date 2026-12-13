@@ -98,9 +98,14 @@ struct ScanHeadingTests {
     }
 
     /// Draws a CV twice, as a scan and with a text layer. With `rail`, the headings stand right-aligned in a narrow
-    /// column on the left, ten points off their section's lines; otherwise each heading stands on a line of its own above
-    /// its section. The sections from `nextPage` on go on a second page.
-    private static func draw(_ cv: CV, rail: Bool, nextPage: Int? = nil) -> (scan: [ExtractedPage], text: [ExtractedPage]) {
+    /// column on the left, ten points off their section's lines, or left-aligned from `railStart`; otherwise each
+    /// heading stands on a line of its own above its section. The sections from `nextPage` on go on a second page; with
+    /// `centredHead`, the lines of the head are centred on the page; on the scan, the recognizer reads the text beside
+    /// the last rail heading `shift` points right of where the page draws it.
+    private static func draw(
+        _ cv: CV, rail: Bool, nextPage: Int? = nil, railStart: Double? = nil, centredHead: Bool = false,
+        shift: Double = 0
+    ) -> (scan: [ExtractedPage], text: [ExtractedPage]) {
         var scans = [ScanSketch()]
         var texts = [PageSketch()]
         var turn = 0
@@ -111,8 +116,9 @@ struct ScanHeadingTests {
         var y = 40.0
         for (index, line) in cv.head.enumerated() {
             let size = index == 0 ? 20.0 : 9.3
-            scans[0].put(line, x: 46, y: y, size: size, height: index == 0 ? 26 : height())
-            texts[0].put(line, x: 46, y: y, size: size, bold: index == 0)
+            let x = centredHead ? 297.5 - Double(line.count) * size * 0.25 : 46
+            scans[0].put(line, x: x, y: y, size: size, height: index == 0 ? 26 : height())
+            texts[0].put(line, x: x, y: y, size: size, bold: index == 0)
             y += index == 0 ? 30 : 16
         }
         y += 14
@@ -127,12 +133,17 @@ struct ScanHeadingTests {
             var lines = section.lines[...]
             if rail {
                 let first = lines.removeFirst()
-                scans[scans.count - 1].put(
-                    heading: section.heading, edge: edge, text: first, textStart: textStart, y: y, height: height(), apart: section.apart
-                )
                 let words = section.heading.split(separator: " ")
-                let width = words.reduce(0.0) { $0 + Double($1.count) * 9.5 * 0.5 } + Double(words.count - 1) * 9.5 * 0.28
-                texts[texts.count - 1].put(section.heading, x: edge - width, y: y, size: 9.5, bold: true)
+                func width(_ size: Double) -> Double {
+                    words.reduce(0.0) { $0 + Double($1.count) * size * 0.5 } + Double(words.count - 1) * size * 0.28
+                }
+                scans[scans.count - 1].put(
+                    heading: section.heading, edge: railStart.map { $0 + width(9.3) } ?? edge, text: first,
+                    textStart: textStart + (index == cv.sections.count - 1 ? shift : 0), y: y, height: height(),
+                    apart: section.apart
+                )
+                texts[texts.count - 1].put(section.heading, x: railStart ?? edge - width(9.5), y: y, size: 9.5,
+                                           bold: true)
                 texts[texts.count - 1].put(first, x: textStart, y: y, size: 9.3)
                 y += 15
             } else {
@@ -254,15 +265,17 @@ struct ScanHeadingTests {
 
     /// A one-page rail CV of two short sections: beside each heading a row, and under it one line. Those two lines are the
     /// only ones that may vouch for a heading, as two lines wrapped from prose that starts with a heading's word are
-    /// (`indentedProse`): three must vouch, so the rows are text not imported, never lost.
+    /// (`indentedProse`): three must vouch, so the rows are text not imported, never lost. Reading them as a rail needs
+    /// evidence beyond two rows (#690).
     static let tinyRail = CV(language: "en", head: railCVs[0].head, sections: [
         Section(heading: "Experience", lines: ["Senior iOS Developer", "Example Ltd, Leeds, 03/2019 – 05/2024"]),
         Section(heading: "Education", lines: ["BSc Computer Science", "University of Example, 2012 – 2016"]),
     ])
 
-    @Test("A one-page rail CV of two short sections loses nothing, its headings read or not")
-    func tinyRailPage() async throws {
-        let drawn = Self.draw(Self.tinyRail, rail: true)
+    @Test("A one-page rail CV of two short sections loses nothing, its headings read or not",
+          arguments: [0.0, 2])
+    func tinyRailPage(shift: Double) async throws {
+        let drawn = Self.draw(Self.tinyRail, rail: true, shift: shift)
         let text = try await importText(drawn.text)
         #expect(text.cv.experience.count == 1 && text.cv.education.count == 1 && text.unplaced.isEmpty, "\(reading(text))")
         let scan = try await importScan(drawn.scan)
@@ -270,6 +283,20 @@ struct ScanHeadingTests {
         withKnownIssue("#690: two lines under the rows do not vouch for a heading") {
             #expect(scan.cv.experience.count == 1 && scan.cv.education.count == 1 && scan.unplaced.isEmpty, "\(reading(scan))")
         }
+    }
+
+    /// The tiny rail with its headings left-aligned: at the page's margin, two points either side of where the head
+    /// starts, as a recognizer may read a line there, where prose that starts with a heading's word starts too
+    /// (`indentedProse`); or inside the page, where two titles of a second column start at one margin too
+    /// (`columnPages`, two titles as long). Nothing in the boxes tells its rows from those lines: they stay whole.
+    @Test("A one-page rail CV whose headings are left-aligned keeps each row whole, as text not imported",
+          arguments: [44.0, 48, 100])
+    func tinyRailLeftAligned(railStart: Double) async throws {
+        let scan = try await importScan(Self.draw(Self.tinyRail, rail: true, railStart: railStart).scan)
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan)))")
+        #expect(scan.cv.experience.isEmpty && scan.cv.education.isEmpty, "\(reading(scan))")
+        #expect(wholeCount("Experience Senior iOS Developer", in: scan) == 1, "\(reading(scan))")
+        #expect(wholeCount("Education BSc Computer Science", in: scan) == 1, "\(reading(scan))")
     }
 
     // MARK: Headings above their sections
@@ -400,6 +427,193 @@ struct ScanHeadingTests {
         try await expectSameReading(Self.draw(cv, rail: false), cv.testDescription)
     }
 
+    /// The English prose under a centred head, where no other line starts at its margin: alone on the page, or with the
+    /// lines of the other sections indented under their headings. It starts where no other line does, as a rail's
+    /// heading does; but no other such line pairs with it (#690).
+    static let marginlessProseCVs: [CV] = {
+        let profile = indented("Profile", indentedProse[0])
+        let others = columnCVs[0].sections.dropFirst().map { section in
+            let indents = Dictionary(uniqueKeysWithValues: section.lines.indices.map { ($0, 14.0) })
+            return Section(heading: section.heading, lines: section.lines, indents: indents)
+        }
+        return [
+            CV(language: "en", head: columnCVs[0].head, sections: [profile], label: "alone"),
+            CV(language: "en", head: columnCVs[0].head, sections: [profile] + others, label: "others indented"),
+        ]
+    }()
+
+    @Test("A line of prose that starts with a heading's word stays whole where no other line starts at its margin",
+          arguments: marginlessProseCVs)
+    func marginlessProse(cv: CV) async throws {
+        let scan = try await importScan(Self.draw(cv, rail: false, centredHead: true).scan)
+        let prose = Self.indentedProse[0]
+        #expect(scan.cv.person.summary?.value == [prose.0, prose.1, prose.2].joined(separator: " "), "\(reading(scan))")
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan)))")
+    }
+
+    /// Two paragraphs under a centred head that start with the words of two sections, each wrapped to a line at its
+    /// second word, or both to lines that start at one place between them: no other line starts at their margin, and
+    /// the words after their first words start a letter apart, as no two rows of a column do (#690).
+    @Test("Two paragraphs that start with two sections' words stay whole where no other line starts at their margin",
+          arguments: [false, true])
+    func marginlessParagraphs(oneIndent: Bool) async throws {
+        let first = ("Experience in retail banking and payments", "for eight years, building apps for banks.")
+        let second = ("Education matters to me, so I trained", "apprentices on site for five years.")
+        let experience = Double("Experience".count) * 9.3 * 0.5 + ScanSketch.wordGap
+        let education = Double("Education".count) * 9.3 * 0.5 + ScanSketch.wordGap
+        let between = (experience + education) / 2
+        let indents = oneIndent ? [1: between, 3: between] : [1: experience, 3: education]
+        let cv = CV(language: "en", head: Self.columnCVs[0].head, sections: [
+            Section(heading: "Profile", lines: [first.0, first.1, second.0, second.1], indents: indents),
+        ])
+        let scan = try await importScan(Self.draw(cv, rail: false, centredHead: true).scan)
+        #expect(wholeCount(first.0, in: scan) == 1, "\(reading(scan))")
+        #expect(wholeCount(second.0, in: scan) == 1, "\(reading(scan))")
+        #expect(scan.cv.experience.isEmpty && scan.cv.education.isEmpty, "\(reading(scan))")
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan)))")
+    }
+
+    /// A page of a second column whose lines start with a heading's word: the name and a title, then a main column at
+    /// 300, and a sidebar at 46 that starts beside the main column's line `sidebarFrom`, so that the lines above share
+    /// no row with it.
+    struct ColumnPage: CustomTestStringConvertible {
+        let label: String
+        /// The main column's lines: how far right of the column each starts, and its text.
+        let lines: [(indent: Double, text: String)]
+        let sidebarFrom: Int
+        /// The lines that stay whole, and how many times the page holds each.
+        let whole: [String]
+        let count: Int
+
+        var testDescription: String { label }
+
+        var page: ExtractedPage {
+            var sketch = ScanSketch()
+            sketch.put("Emma Clarke", x: 46, y: 40, size: 20, height: 26)
+            sketch.put("Electrician", x: 46, y: 70, height: ScanHeadingTests.heights[0])
+            let heights = ScanHeadingTests.heights
+            for (index, line) in lines.enumerated() {
+                let y = 100 + Double(index) * 15
+                sketch.put(line.text, x: 300 + line.indent, y: y, height: heights[(index + 1) % 10])
+            }
+            let sidebar = ["emma.clarke@example.com", "Leeds", "Wiring, Testing", "English (native)"]
+            for (index, line) in sidebar.enumerated() {
+                sketch.put(line, x: 46, y: 100 + Double(sidebarFrom + index) * 15, height: heights[(index + 5) % 10])
+            }
+            return sketch.page
+        }
+    }
+
+    /// The prose wrapped at its second word at the top of the main column, with more lines at the column's margin or
+    /// alone; the same title twice, a line under each at its second word; two titles of two sections, a line under each
+    /// and only one of them at the word after its title, or both, their first words a letter apart or as long, the
+    /// last as a recognizer may read a line at a margin, two points off it. Each first word starts where no other line
+    /// of the main column does in all but the first; only one line, or one section, or one line at the edge, or the
+    /// words after two titles a letter apart, or two titles that start at one margin, as no two rows of a right-aligned
+    /// column do.
+    static let columnPages: [ColumnPage] = {
+        let prose = indentedProse[0]
+        let indent = Double("Experience".count) * 9.3 * 0.5 + ScanSketch.wordGap
+        let job = ["Example Ltd, Leeds", "03/2019 – 05/2024", "Rewired the operating theatres of a hospital.",
+                   "Sample Trust, York"]
+        let consultant = Double("Education".count) * 9.3 * 0.5 + ScanSketch.wordGap
+        let eightLetters = Double("Projects".count) * 9.3 * 0.5 + ScanSketch.wordGap
+        let wrapped: [(indent: Double, text: String)] = [(0, prose.0), (indent, prose.1), (indent, prose.2)]
+        return [
+            ColumnPage(label: "prose over more lines", lines: wrapped + job.map { (indent: 0, text: $0) },
+                       sidebarFrom: 3, whole: [prose.0], count: 1),
+            ColumnPage(label: "prose alone", lines: wrapped, sidebarFrom: 3, whole: [prose.0], count: 1),
+            ColumnPage(label: "the same title twice", lines: [
+                (0, "Education Consultant"), (consultant, "Sample Trust, York, 2015 – 2019"),
+                (0, "Education Consultant"), (consultant, "Example Ltd, Leeds, 2019 – 2024"),
+            ], sidebarFrom: 4, whole: ["Education Consultant"], count: 2),
+            ColumnPage(label: "two titles, one line at the edge", lines: [
+                (0, "Experience Designer"), (indent, "Example Ltd, Leeds, 2019 – 2024"),
+                (0, "Education Consultant"), (20, "Sample Trust, York, 2015 – 2019"),
+            ], sidebarFrom: 4, whole: ["Education Consultant"], count: 1),
+            ColumnPage(label: "two titles, both lines at the edge", lines: [
+                (0, "Experience Designer"), (indent, "Example Ltd, Leeds, 2019 – 2024"),
+                (0, "Education Consultant"), (consultant, "Sample Trust, York, 2015 – 2019"),
+            ], sidebarFrom: 4, whole: ["Experience Designer", "Education Consultant"], count: 1),
+            ColumnPage(label: "two titles as long, both lines at the edge", lines: [
+                (0, "Projects Manager"), (eightLetters, "Example Ltd, Leeds, 2019 – 2024"),
+                (0, "Training Lead"), (eightLetters, "Sample Trust, York, 2015 – 2019"),
+            ], sidebarFrom: 4, whole: ["Projects Manager", "Training Lead"], count: 1),
+            ColumnPage(label: "two titles as long, read two points apart", lines: [
+                (0, "Projects Manager"), (eightLetters, "Example Ltd, Leeds, 2019 – 2024"),
+                (2, "Training Lead"), (eightLetters, "Sample Trust, York, 2015 – 2019"),
+            ], sidebarFrom: 4, whole: ["Projects Manager", "Training Lead"], count: 1),
+        ]
+    }()
+
+    @Test("A line that starts with a heading's word at the top of a second column stays whole: one row is no column",
+          arguments: columnPages)
+    func secondColumn(page: ColumnPage) async throws {
+        let scan = try await importScan([page.page])
+        for line in page.whole {
+            #expect(wholeCount(line, in: scan) == page.count, "\(line): \(reading(scan))")
+        }
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan)))")
+    }
+
+    /// A table of key facts inside the page, its labels from x 100 and its values from x 190, each row read as one line
+    /// whose label's box swallows the gap before the value, as a recognizer reads a row with no gap between its cells.
+    /// Two labels are a heading's words, and their values go on to a second line at the values' edge.
+    @Test("A table row whose first cell is a heading's word, read with no gap between the cells, opens no section")
+    func tableRowWithAHeadingsWord() async throws {
+        var sketch = ScanSketch()
+        sketch.put("James Carter", x: 46, y: 40, size: 20, height: 26)
+        sketch.put("iOS Developer", x: 46, y: 70, height: Self.heights[0])
+        sketch.put("james.carter@example.com · Leeds", x: 46, y: 86, height: Self.heights[1])
+        let rows: [(label: String, values: [String])] = [
+            ("Experience", ["8 years in retail banking,", "payments and insurance"]),
+            ("Education", ["BSc Computer Science,", "University of Example"]),
+            ("Location", ["Leeds"]),
+            ("Availability", ["from June 2025"]),
+        ]
+        var y = 116.0
+        for (index, row) in rows.enumerated() {
+            let edge = 100 + Double(row.label.count) * 9.3 * 0.5
+            sketch.put(
+                heading: row.label, edge: edge, text: row.values[0], textStart: 190, y: y,
+                height: Self.heights[(index + 2) % 10]
+            )
+            for value in row.values.dropFirst() {
+                y += 15
+                sketch.put(value, x: 190, y: y, height: Self.heights[(index + 6) % 10])
+            }
+            y += 15
+        }
+        let scan = try await importScan([sketch.page])
+        #expect(scan.cv.experience.isEmpty && scan.cv.education.isEmpty, "\(reading(scan))")
+        #expect(wholeCount("Experience 8 years in retail banking", in: scan) == 1, "\(reading(scan))")
+        #expect(wholeCount("Education BSc Computer Science", in: scan) == 1, "\(reading(scan))")
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan)))")
+    }
+
+    /// Right-aligned job titles that share a suffix: `Projects Manager` starts at 304.65 and `Education Manager` at 300,
+    /// so both `Manager` start at 343.15 and the titles end together. A hanging employer and date line stands under
+    /// each at 343.15; the other lines start at 46, all of body size 12. Two rows of one column, by their text; but they are two titles,
+    /// and stay whole (#690).
+    @Test("Right-aligned job titles with a shared suffix stay whole")
+    func sharedSuffixTitles() async throws {
+        var sketch = ScanSketch()
+        sketch.put("Emma Clarke", x: 46, y: 40, size: 20, height: 26)
+        sketch.put("Project Lead", x: 46, y: 70, height: 12)
+        sketch.put("Projects Manager", x: 304.65, y: 100, height: 12)
+        sketch.put("Example Ltd, Leeds, 2019 – 2024", x: 343.15, y: 118, height: 12)
+        sketch.put("Education Manager", x: 300, y: 136, height: 12)
+        sketch.put("Sample Trust, York, 2015 – 2019", x: 343.15, y: 154, height: 12)
+        sketch.put("emma.clarke@example.com", x: 46, y: 100, height: 12)
+        sketch.put("Leeds", x: 46, y: 118, height: 12)
+        sketch.put("Wiring, Testing", x: 46, y: 136, height: 12)
+        sketch.put("English (native)", x: 46, y: 154, height: 12)
+        let scan = try await importScan([sketch.page])
+        #expect(wholeCount("Projects Manager", in: scan) == 1, "\(reading(scan))")
+        #expect(wholeCount("Education Manager", in: scan) == 1, "\(reading(scan))")
+        #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan)))")
+    }
+
     // MARK: Nothing goes without a trace
 
     /// For each column CV, in order: a line of prose, a heading's word that may end it, and another heading's word over a
@@ -441,6 +655,14 @@ struct ScanHeadingTests {
         var parts = [cv.head.joined(separator: "\n")]
         parts += cv.sections.map { ([$0.heading] + $0.lines).joined(separator: "\n") }
         return parts.joined(separator: "\n\n")
+    }
+
+    /// How many times an import keeps the line whole: in the summary, as a job's title, or in a passage of the text not
+    /// imported.
+    private func wholeCount(_ line: String, in result: ImportResult) -> Int {
+        let summary = [result.cv.person.summary?.value].compactMap { $0 }
+        let texts = summary + result.cv.experience.compactMap { $0.role?.value } + result.unplaced.map(\.text)
+        return texts.reduce(0) { $0 + $1.components(separatedBy: line).count - 1 }
     }
 
     /// Where the word is: the text not imported, or a value of the CV.
