@@ -296,6 +296,20 @@ struct JobsUnderTheSummaryTests {
         #expect(found.jobs.isEmpty)
     }
 
+    @Test("A course whose title and provider stand on either side of its dates opens as an entry to check",
+          arguments: [
+            ["First Aid Course", "2019 – 2020", "Example Hospital"],
+            ["Example Hospital", "2019 – 2020", "First Aid Course"],
+          ])
+    func aCourseAcrossItsDatesOpensAnEntryToCheck(_ course: [String]) throws {
+        let result = try importText(Self.cv(["PROFILE", Self.sentence] + course))
+        #expect(result.cv.person.summary?.value == Self.sentence)
+        #expect(result.cv.experience.count == 1, "\(result.cv.experience.map { [$0.role?.value, $0.employer?.value] })")
+        #expect(result.cv.experience.allSatisfy { $0.check == .experienceWithoutHeading && $0.heading == nil })
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+        #expect(Coverage.overlaps(result.unplaced).isEmpty, "\(Coverage.overlaps(result.unplaced))")
+    }
+
     @Test("Two jobs and a study after them, its heading missing too: the jobs open from the first, the study with them",
           arguments: dateOrders)
     func twoJobsAndAStudyOpen(_ order: DateOrder) throws {
