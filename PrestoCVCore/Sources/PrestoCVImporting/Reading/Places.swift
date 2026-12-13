@@ -33,6 +33,14 @@ enum Places {
         return true
     }
 
+    /// Whether a piece is a place by the names of the lists alone, as "London", "United Kingdom" or "Sachsen": what
+    /// `isPlaceOnly` reads, without a mode of work or a postal code, which other words may stand beside ("Physics and
+    /// Chemistry via Remote Learning", "Physics and Chemistry 10115 Berlin").
+    static func isPlaceNameOnly(_ text: String) -> Bool {
+        let words = text.words.map { $0.folded }
+        return isPlaceOnly(text) && !hasPostalCode(text) && !workModePhrases.contains { contains($0, in: words) }
+    }
+
     private static func contains(_ phrase: [String], in words: [String]) -> Bool {
         guard !phrase.isEmpty, phrase.count <= words.count else { return false }
         return (0...(words.count - phrase.count)).contains { words[$0..<($0 + phrase.count)].elementsEqual(phrase) }

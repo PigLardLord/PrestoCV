@@ -15,14 +15,15 @@ struct EntryLayout: Equatable {
     /// The entries, by date, that the two readings part differently, where the evidence did not choose.
     var unsure: Set<Int> = []
 
-    /// The layout of a section's lines, given its dates (`anchors`). `usuallyDatesFirst` is the layout to keep when
-    /// both readings fit equally.
+    /// The layout of a section's lines, given its dates (`anchors`), their parts read by `lists`. `usuallyDatesFirst`
+    /// is the layout to keep when both readings fit equally.
     /// - Throws: `LimitReached` with its steps when scoring the readings of the dates after their heads would pass the
     ///   budget of `work`, and `CancellationError` once the task is cancelled.
     static func reading(
-        _ lines: [EntryReader.Line], anchors: [Int], kind: EntryReader.Kind, usuallyDatesFirst: Bool, work: inout AnalysisWork
+        _ lines: [EntryReader.Line], anchors: [Int], kind: EntryReader.Kind, usuallyDatesFirst: Bool,
+        by lists: EntryVocabulary.StudyWords, work: inout AnalysisWork
     ) throws -> EntryLayout {
-        let evidence = Evidence(lines, anchors: anchors, kind: kind)
+        let evidence = Evidence(lines, anchors: anchors, kind: kind, by: lists)
         var datesFirst = EntryLayout(starts: anchors)
         datesFirst.opensWithSummary = evidence.isSummary(0, entry: datesFirst.range(of: 0, lineCount: lines.count))
         let datesAfter = try evidence.bestReadingWithDatesAfter(work: &work)
@@ -72,13 +73,14 @@ private extension EntryLayout {
         let headsOrMarked: [Int]
         let periods: [ImportedPeriod]
 
-        init(_ lines: [EntryReader.Line], anchors: [Int], kind: EntryReader.Kind) {
+        init(_ lines: [EntryReader.Line], anchors: [Int], kind: EntryReader.Kind,
+             by lists: EntryVocabulary.StudyWords) {
             self.lines = lines
             self.anchors = anchors
             var primary = [0], secondary = [0], marked = [0], markedHeads = [0], headsOrMarked = [0]
             var parts: [(primary: Int, secondary: Int, isEmpty: Bool)] = []
             for line in lines {
-                let segments = EntryReader.segments(of: EntryReader.Draft(head: [line]), kind: kind)
+                let segments = EntryReader.segments(of: EntryReader.Draft(head: [line]), kind: kind, by: lists)
                 let lineParts = (primary: segments.filter { $0.isMarked && $0.part == .primary }.count,
                                  secondary: segments.filter { $0.isMarked && $0.part == .secondary }.count,
                                  isEmpty: segments.isEmpty)

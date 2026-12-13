@@ -437,18 +437,74 @@ enum EntryVocabulary {
         institutionWords.contains(word) || institutionStems.contains(where: word.hasPrefix)
     }
 
+    /// The lists a study's parts are read by: with the school-leaving titles and the school names of #299, or as the
+    /// reader read them before. A study keeps every check the earlier reading gives it, so the new words never hide a
+    /// doubt that reading raised (`EntryReader`).
+    enum StudyWords: Sendable {
+        case withSchoolLeaverTitles
+        case beforeSchoolLeaverTitles
+    }
+
     /// Whether a piece reads as a school or a university.
     static func isSchool(_ text: String) -> Bool {
-        let words = text.words.map { $0.folded }
-        return words.contains { word in
-            schoolWords.contains(word) || schoolStems.contains(where: word.hasPrefix) || (word.hasSuffix("schule") && word.count > 6)
+        isSchool(text, by: .withSchoolLeaverTitles)
+    }
+
+    /// Whether a piece reads as a school or a university by the given lists. Before the school-leaving titles a word
+    /// was a school's only by the lists themselves, with no compound after a hyphen and no degree word left out.
+    static func isSchool(_ text: String, by lists: StudyWords) -> Bool {
+        switch lists {
+        case .withSchoolLeaverTitles: text.words.contains { isSchoolWord($0.folded) }
+        case .beforeSchoolLeaverTitles: text.words.contains { isListedSchoolWord($0.folded) }
         }
     }
 
+    /// Whether a folded word names a school: by the lists, or as the last part of a compound a hyphen joins
+    /// ("Goethe-Gymnasium", "Max-Planck-Institut").
+    private static func isSchoolWord(_ word: String) -> Bool {
+        isWordOfASchool(word) || word.split(separator: "-").last.map { isWordOfASchool(String($0)) } == true
+    }
+
+    /// Whether a folded word is a school's by the lists. A word the degree list names is a qualification, never a
+    /// school, though a school's stem opens it ("Hochschulreife").
+    private static func isWordOfASchool(_ word: String) -> Bool {
+        !degreeWords.contains(word) && !schoolLeaverTitles.contains(word) && isListedSchoolWord(word)
+    }
+
+    /// Whether a folded word is a school's by the lists alone.
+    private static func isListedSchoolWord(_ word: String) -> Bool {
+        schoolWords.contains(word) || schoolStems.contains(where: word.hasPrefix)
+            || (word.hasSuffix("schule") && word.count > 6)
+    }
+
+    /// Whether a piece names a school by its kind or its level and by no name: each of its words is a school's or a
+    /// level's ("High School", "Oberschule", "Scuola superiore", "Gymnasium"). It may be the level a person reached as
+    /// much as the school they went to; "Lincoln High School" and "Goethe-Gymnasium" name a school, and "High School
+    /// Diploma" a qualification. A mark with no word ("+") names nothing either: beside a named school it is the degree
+    /// or a detail, where its order puts it too.
+    static func namesOnlyAKindOfSchool(_ text: String) -> Bool {
+        let words = text.words.map { $0.folded }
+        return words.allSatisfy { levelWords.contains($0) || isWordOfASchool($0) }
+    }
+
+    /// The words that tell the level of a school: "High School", "Scuola superiore".
+    private static let levelWords: Set<String> = Set([
+        "high", "secondary", "middle", "primary", "elementary", "junior", "senior", "superiore", "secondaria",
+        "secundaria", "secundario", "secondaire",
+    ].map(\.folded))
+
     /// Whether a piece reads as a degree or a qualification.
     static func isDegree(_ text: String) -> Bool {
-        let words = text.words.map { $0.folded }
-        return words.contains { degreeWords.contains($0) || degreeStems.contains(where: $0.hasPrefix) }
+        isDegree(text, by: .withSchoolLeaverTitles)
+    }
+
+    /// Whether a piece reads as a degree or a qualification by the given lists: the school-leaving titles are degrees
+    /// only with them.
+    static func isDegree(_ text: String, by lists: StudyWords) -> Bool {
+        text.words.map { $0.folded }.contains { word in
+            degreeWords.contains(word) || degreeStems.contains(where: word.hasPrefix)
+                || lists == .withSchoolLeaverTitles && schoolLeaverTitles.contains(word)
+        }
     }
 
     /// Whether a piece names a certification by its word: "Certified Scrum Developer", "Certificazione ITIL Foundation",
@@ -624,6 +680,11 @@ enum EntryVocabulary {
         "informatik", "wirtschaftsinformatik", "pflege", "elektrotechnik", "betriebswirtschaft", "bwl", "ingeniería", "informática",
         "enfermería", "derecho", "ingénierie", "informatique", "soins", "infirmiers", "droit", "engenharia", "enfermagem", "direito",
         "gestão", "gestión", "gestion", "management", "studies", "studi", "studien", "estudios", "études", "estudos",
+    ].map(\.folded))
+
+    /// The school-leaving titles (#299), degrees with the lists of `StudyWords.withSchoolLeaverTitles`.
+    private static let schoolLeaverTitles: Set<String> = Set([
+        "hochschulreife", "fachhochschulreife", "gcse", "gcses", "a-level", "a-levels", "ged", "brevet", "ensino",
     ].map(\.folded))
 
     private static let degreeStems = ["laurea", "diplom", "bachelor", "master", "licenci", "ausbildung", "studium", "studiengang", "dottor", "doktor"].map(\.folded)
