@@ -104,8 +104,8 @@ struct SilentLossTests {
             spans += found.findings.unplaced.map(\.span)
             spans += found.findings.leftOut.compactMap(\.span)
             spans += Coverage.headings(of: result.document)
-            // A heading with nothing under it is the final sweep's to show (#689)
-            spans += SectionSegmenter.sections(of: result.document).filter { $0.blocks.isEmpty }.compactMap(\.headingSpan)
+            // The title of the document over nothing is the sweep's to leave out, as a pasted text does (#689)
+            spans += Remainder.titlesOverNothing(SectionSegmenter.sections(of: result.document), in: result.document).map(\.span)
             let lost = Coverage.lost(in: result.document, by: spans)
             #expect(lost.isEmpty, "\(entry.id): the readers lost \(Coverage.describe(lost))")
         }
@@ -228,6 +228,16 @@ struct SilentLossTests {
             #expect(found.unplaced.map(\.text).contains(word), "\(found.unplaced.map(\.text))")
             #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
         }
+    }
+
+    @Test("The title of the document over nothing is left out as the title, not shown as text not imported", arguments: [
+        "Lebenslauf", "Curriculum Vitae", "Resume", "FORMATO EUROPEO PER IL\nCURRICULUM VITAE",
+    ])
+    func documentTitleOverNothing(title: String) throws {
+        let found = try importText("\(title)\n\nProfile\nElectrician\nExperience\nSenior Electrician\nExample Ltd, Leeds\n03/2019 – 05/2024")
+        #expect(found.unplaced.isEmpty, "\(found.unplaced.map(\.text))")
+        #expect(found.leftOut.filter { $0.reason == .documentTitle }.map(\.text).joined(separator: "\n") == title, "\(found.leftOut)")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 
     // MARK: A second place of an entry
