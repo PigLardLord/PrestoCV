@@ -26,7 +26,7 @@ enum Coverage {
     /// first cell. A heading with nothing under it may be the last word of the line above, so it vouches for nothing: its
     /// word is a value or text not imported (#689).
     static func headings(of document: SourceDocument) -> [SourceSpan] {
-        Remainder.accountedHeadings(of: SectionSegmenter.sections(of: document)).compactMap(\.headingSpan)
+        Remainder.accountedHeadings(of: SectionSegmenter.sections(of: document), in: document).compactMap(\.headingSpan)
     }
 
     /// What the person wrote that no value, no text not imported, no text left out and no heading holds, and that is no
@@ -190,6 +190,43 @@ struct SilentLossTests {
             let found = try importText("Emma Clarke\nemma.clarke@example.com\n\nProjects" + tail)
             #expect(found.unplaced.map(\.text).contains("Projects"), "\(found.unplaced.map(\.text))")
             #expect(Coverage.lost(found).isEmpty)
+        }
+    }
+
+    @Test("A title cut off from its sentence is shown, though the row under it starts with a title of the same kind", arguments: [
+        ("Profile\nElectrician with focus on\nSkills\nTools   Git, Docker", ["Git", "Docker"]),
+        ("Skills\nTools   Git, Docker, SQL", ["Git", "Docker", "SQL"]),
+        ("Competenze\nStrumenti   Git, Docker", ["Git", "Docker"]),
+    ] as [(String, [String])])
+    func headingBesideARowOfAnotherTitle(text: String, skills: [String]) throws {
+        let found = try importText(text)
+        #expect(found.cv.skills.map(\.value) == skills)
+        #expect(found.unplaced.map(\.text).contains(text.hasPrefix("Competenze") ? "Competenze" : "Skills"), "\(found.unplaced.map(\.text))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("An empty skills title before a Languages group is shown unless a group of skills of another name follows it", arguments: [
+        "Profile\nElectrician with focus on\nSkills\nLanguages\nGerman C1\nSkills\nWelding",
+        "Skills\nLanguages\nGerman, French\nSkills\nWelding",
+    ])
+    func emptySkillsTitleBeforeLanguages(text: String) throws {
+        let found = try importText(text)
+        #expect(found.unplaced.map(\.text).filter { $0 == "Skills" }.count == 1, "\(found.unplaced.map(\.text))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("A title with nothing under it, in the six languages, is text not imported", arguments: [
+        ("Progetti", "Esperienza\nElettricista\nRossi Srl, Milano\n03/2019 – 05/2024"),
+        ("Projekte", "Berufserfahrung\nElektriker\nMüller GmbH, Berlin\n03/2019 – 05/2024"),
+        ("Projets", "Expérience professionnelle\nÉlectricien\nDupont SARL, Lyon\n03/2019 – 05/2024"),
+        ("Proyectos", "Experiencia laboral\nElectricista\nGarcía SL, Madrid\n03/2019 – 05/2024"),
+        ("Projetos", "Experiência profissional\nEletricista\nSilva Lda, Lisboa\n03/2019 – 05/2024"),
+    ] as [(String, String)])
+    func titleWithNothingUnderItInOtherLanguages(word: String, next: String) throws {
+        for tail in ["", "\n\n" + next] {
+            let found = try importText("Emma Clarke\nemma.clarke@example.com\n\n\(word)" + tail)
+            #expect(found.unplaced.map(\.text).contains(word), "\(found.unplaced.map(\.text))")
+            #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
         }
     }
 

@@ -12,7 +12,7 @@ enum Remainder {
         spans += result.leftOut.compactMap(\.span)
         // A heading accounts for its line when its section holds a block. One that opens a section holding nothing may be
         // the last words of the line above, which no look tells from a heading: its line is text (#678, #689)
-        spans += accountedHeadings(of: sections).compactMap(\.headingSpan)
+        spans += accountedHeadings(of: sections, in: result.document).compactMap(\.headingSpan)
         // The section of a passage is the first one that holds it in one of its blocks
         let blocks = sections.enumerated().flatMap { place, section in section.blocks.map { (span: $0.span, section: place) } }
         let holders = SpanIndex(blocks.map(\.span))
@@ -28,17 +28,22 @@ enum Remainder {
     }
 
     /// The sections whose heading accounts for its line: those that hold a block, and those that hold nothing because the
-    /// next section goes on from them. A heading repeated by the row that opens its section ("Technical Skills" over a row
-    /// of skills that starts with the same words) and the skills' group called "Languages" before a group of skills (#305)
-    /// are not words that went missing.
-    static func accountedHeadings(of sections: [Section]) -> [Section] {
+    /// next section goes on from them. Two shapes go on from an empty heading, and only these: the row that opens the next
+    /// section of its kind repeats it ("Technical Skills" over a row "Technical Skills   SQL, Python", the same words),
+    /// and the skills' group called "Languages" stands between it and a group of skills of another name ("Skills",
+    /// "Languages", ..., "Trade skills", #305). Any other empty heading is words that went missing.
+    static func accountedHeadings(of sections: [Section], in document: SourceDocument) -> [Section] {
         sections.enumerated().filter { place, section in
-            guard section.blocks.isEmpty, section.heading != nil else { return true }
+            guard section.blocks.isEmpty, let heading = section.heading else { return true }
             guard sections.indices.contains(place + 1) else { return false }
+            let word = SectionVocabulary.key(document.text(of: heading.span))
             let next = sections[place + 1]
-            if next.kind == section.kind, let row = next.heading, row.cells.count > 1, next.blocks.first?.index == row.index { return true }
-            return section.kind == .skills && next.kind == .languages
-                && sections.indices.contains(place + 2) && sections[place + 2].kind == .skills
+            if next.kind == section.kind, let row = next.heading, row.cells.count > 1, next.blocks.first?.index == row.index {
+                return SectionVocabulary.key(document.text(of: row.cells[0])) == word
+            }
+            guard section.kind == .skills, next.kind == .languages, sections.indices.contains(place + 2) else { return false }
+            let group = sections[place + 2]
+            return group.kind == .skills && group.headingText(in: document).map(SectionVocabulary.key) != word
         }.map(\.element)
     }
 
