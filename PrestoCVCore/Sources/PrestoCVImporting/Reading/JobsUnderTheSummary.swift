@@ -12,9 +12,12 @@
 /// 2. The entry's dates are a range ("2019 – oggi", "since 2019", "– present"), stated where an entry states them, on a
 ///    line that is neither a bullet nor a sentence. A single date (an award, a course) is none.
 /// 3. The summary keeps a line of its own, a sentence or a bullet: the jobs start after the last one before the dates.
-/// 4. Beside the dates, an undated line just before or after them names a role or an employer by its words, or the dated
-///    line names one in parts a separator parts ("Data Analyst | Example Ltd | June 2021 – Present").
-/// 5. Nothing beside the dates reads as a study: a school, or a degree that is no role.
+/// 4. On one side of the dates, the entry's lines name a role or an employer by their words: the undated lines just
+///    before them, or just after them where the dates come first; or the dated line names one in parts a separator
+///    parts ("Data Analyst | Example Ltd | June 2021 – Present").
+/// 5. Nothing on that side, nor the dated line, reads as a study: a school, or a degree that is no role. Each side is
+///    read on its own, as the other holds the lines of the entry before or the head of the next: a study whose heading
+///    is missing too, before the job or after it, does not keep the job in the summary.
 enum JobsUnderTheSummary {
 
     /// The sections, where a summary holds jobs after its own sentences, with those lines in a section of jobs of their
@@ -62,10 +65,13 @@ enum JobsUnderTheSummary {
             guard hasOwnLine, period.value.end != nil else { continue }
             let before = lines[max(runStart, afterLastDates)..<index]
             let after = lines[(index + 1)...].prefix { !$0.isBody && $0.period == nil }
-            let beside = (before + after).map { text(of: $0) }
-            let namesAJob = beside.contains(where: namesARoleOrAnEmployer) || holdsItsEntry(line, in: document)
-            let readsAsAStudy = (beside + [text(of: line)]).contains(where: namesAStudy)
-            if namesAJob && !readsAsAStudy { return runStart }
+            let holdsItsEntry = holdsItsEntry(line, in: document)
+            let opens = [Array(before), Array(after)].contains { side in
+                let head = side.map { text(of: $0) }
+                return (holdsItsEntry || head.contains(where: namesARoleOrAnEmployer))
+                    && !(head + [text(of: line)]).contains(where: namesAStudy)
+            }
+            if opens { return runStart }
         }
         return nil
     }

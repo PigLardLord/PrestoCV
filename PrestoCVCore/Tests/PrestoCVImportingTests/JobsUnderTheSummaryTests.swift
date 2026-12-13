@@ -250,6 +250,83 @@ struct JobsUnderTheSummaryTests {
         #expect(found.jobs.isEmpty)
     }
 
+    // MARK: The lines of the entries beside
+
+    private static let wardManager = ["Ward Manager", "St Mary's Hospital, Leeds"]
+    private static let degree = ["University of Leeds", "BSc Nursing"]
+    private static let wardManagerAsAJob = "Ward Manager / St Mary's Hospital / experienceWithoutHeading"
+    /// A study among the jobs, its heading missing too, is read as one more job to check, its school as the role.
+    private static let degreeAsAJob = "University of Leeds / BSc Nursing / experienceWithoutHeading"
+
+    /// Where each entry states its dates: on the line after its own lines, or on the line before them.
+    struct DateOrder: Sendable, CustomTestStringConvertible {
+        let datesFirst: Bool
+        var testDescription: String { datesFirst ? "dates first" : "dates after" }
+
+        func lines(_ entries: [(lines: [String], dates: String)]) -> [String] {
+            entries.flatMap { datesFirst ? [$0.dates] + $0.lines : $0.lines + [$0.dates] }
+        }
+    }
+
+    static let dateOrders = [DateOrder(datesFirst: false), DateOrder(datesFirst: true)]
+
+    @Test("A study after the job, its heading missing too, does not keep the job in the summary: it opens, to check",
+          arguments: dateOrders)
+    func aStudyAfterTheJobDoesNotKeepIt(_ order: DateOrder) throws {
+        let entries = order.lines([(Self.wardManager, "2019 – present"), (Self.degree, "2009 – 2012")])
+        let found = try read(["PROFILE", Self.sentence] + entries)
+        #expect(found.summary == Self.sentence)
+        #expect(found.jobs == [Self.wardManagerAsAJob, Self.degreeAsAJob])
+    }
+
+    @Test("A study alone after the summary stays in it, its dates after its lines or first", arguments: dateOrders)
+    func aStudyAloneStays(_ order: DateOrder) throws {
+        let lines = order.lines([(Self.degree, "2009 – 2012")])
+        let found = try read(["PROFILE", Self.sentence] + lines)
+        #expect(found.summary == ([Self.sentence] + lines).joined(separator: "\n"))
+        #expect(found.jobs.isEmpty)
+    }
+
+    @Test("A degree on the dated line is a study, the hospital of its placements beside it: it stays in the summary",
+          arguments: dateOrders)
+    func aDatedDegreeStays(_ order: DateOrder) throws {
+        let lines = order.lines([(["St Mary's Hospital, Leeds"], "BSc Nursing, 2009 – 2012")])
+        let found = try read(["PROFILE", Self.sentence] + lines)
+        #expect(found.summary == ([Self.sentence] + lines).joined(separator: "\n"))
+        #expect(found.jobs.isEmpty)
+    }
+
+    @Test("Two jobs and a study after them, its heading missing too: the jobs open from the first, the study with them",
+          arguments: dateOrders)
+    func twoJobsAndAStudyOpen(_ order: DateOrder) throws {
+        let found = try read(["PROFILE", Self.sentence] + order.lines([
+            (Self.wardManager, "2019 – present"),
+            (["Staff Nurse", "Leeds General Infirmary, Leeds"], "2012 – 2019"),
+            (Self.degree, "2009 – 2012"),
+        ]))
+        #expect(found.summary == Self.sentence)
+        let staffNurse = "Staff Nurse / Leeds General Infirmary / experienceWithoutHeading"
+        #expect(found.jobs == [Self.wardManagerAsAJob, staffNurse, Self.degreeAsAJob])
+    }
+
+    @Test("A job on one line opens, to be checked, whatever study follows it with its heading missing too")
+    func aOneLineJobBeforeAStudyOpens() throws {
+        let job = "Ward Manager, St Mary's Hospital, 2019 – present"
+        let found = try read(["PROFILE", Self.sentence, job] + Self.degree + ["2009 – 2012"])
+        #expect(found.summary == Self.sentence)
+        #expect(found.jobs.first == Self.wardManagerAsAJob, "\(found.jobs)")
+        #expect(found.jobs.allSatisfy { $0.hasSuffix("experienceWithoutHeading") }, "\(found.jobs)")
+    }
+
+    @Test("A study before the job, its dates first, does not keep the job in the summary: both open, to be checked")
+    func aStudyBeforeTheJobDoesNotKeepIt() throws {
+        let order = DateOrder(datesFirst: true)
+        let entries = order.lines([(Self.degree, "2009 – 2012"), (Self.wardManager, "2019 – present")])
+        let found = try read(["PROFILE", Self.sentence] + entries)
+        #expect(found.summary == Self.sentence)
+        #expect(found.jobs == [Self.degreeAsAJob, Self.wardManagerAsAJob])
+    }
+
     @Test("The lines of a summary are counted against the budget of the reading")
     func theLinesAreCounted() throws {
         let text = Self.cv(["PROFILE", Self.sentence, "Ward Manager", "St Mary's Hospital, Leeds", "2019 – present"])
