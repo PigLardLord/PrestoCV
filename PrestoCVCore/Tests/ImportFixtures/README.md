@@ -46,12 +46,12 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   of them with its last section alone on a second page; one-column CVs and a LinkedIn sidebar whose headings a
   recognizer's line heights do not tell from the line above; as a guard, the English CV in one column, which is
   read whole either way; and two CVs scanned on grey paper (`de-jonas-paper`, `fr-camille-paper`, #687), where the
-  recognizer gave a line a box much taller than its text, reaching into the line above or below. `scans/index.json`
-  lists each with
-  what it must give: the fields of the PDF it was drawn from (`cv`); a reading without failure (`read`); or `noText`. The
-  blurred copy is a degraded scan, whose words partly come out wrong: it checks that such a scan still imports, as a scan
-  is never refused for how sure the recognizer is of its words (#677), into a CV with a name and nothing invented, every
-  value in the words the recognizer read; its fields are not compared with the PDF's. `ScanCorpus` in
+  recognizer gave a line a box much taller than its text, reaching into the line above or below.
+  `scans/index.json` lists each with what it must give: the fields of the PDF it was drawn from (`cv`); a reading
+  without failure (`read`); or `noText`. The blurred copy is a degraded scan, whose words partly come out wrong: it
+  checks that such a scan still imports, as a scan is never refused for how sure the recognizer is of its words (#677),
+  into a CV with a name and nothing invented, every value in the words the recognizer read; its fields are not
+  compared with the PDF's. `ScanCorpus` in
   `PrestoCVImportingTestSupport` holds these outcomes and that check, for the Linux tests and the Vision contract test
   alike. A scan comes with
   `*.layout.json`, what Apple's text recognition (Vision) read from it, each word with how sure it was (`c`) and the
