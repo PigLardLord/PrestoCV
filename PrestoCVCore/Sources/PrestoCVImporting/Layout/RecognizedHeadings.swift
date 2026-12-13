@@ -17,12 +17,15 @@ extension LayoutAnalyzer {
     /// on a one-page CV with a line or two under each row (#690): its heading's first word starts where none of the
     /// lines that may vouch on its page starts, as a heading right-aligned in its column does, while prose starts at
     /// the margin of the lines around it; and another such row of the page, of another section, has the word after its
-    /// heading as near its own. A column of one row, or of headings at the page's margin, stays text not imported. The
-    /// lines that vouch are lines a recognizer read that start with no list marker and no heading of the vocabulary, so
-    /// a line that starts with a heading's word never vouches for another, nor stands where a row's heading starts. The
-    /// longest heading that passes is read; a line with none stays whole. On a page with fewer than three lines that
-    /// may vouch, a short last page that holds a row or two, the pages of its size vouch: the median start of their
-    /// lines that start right of the line's first word must lie as near the word.
+    /// heading within a quarter of the body size of its own. A column's rows start their text at one edge, while lines
+    /// at one margin start their second words as far apart as their first words differ in length: a third of the body
+    /// size for a letter. A column of one row, or of headings at the page's margin, stays text not imported, and two
+    /// such lines whose first words are as long still read as two rows. The lines that vouch are lines a recognizer
+    /// read that start with no list marker and no heading of the vocabulary, so a line that starts with a heading's
+    /// word never vouches for another, nor stands where a row's heading starts. The longest heading that passes is
+    /// read; a line with none stays whole. On a page with fewer than three lines that may vouch, a short last page that
+    /// holds a row or two, the pages of its size vouch: the median start of their lines that start right of the line's
+    /// first word must lie as near the word.
     struct RecognizedHeadings {
         /// How many lines vouch, at most, and how many of them must start at the word after a heading: alone, or for a
         /// row that another row pairs with.
@@ -36,6 +39,10 @@ extension LayoutAnalyzer {
         /// real scans of the corpus, the rows beside a column are within half a body size of their lines, and every other
         /// line that starts with a heading's word is three and a half body sizes or more away.
         private static let reach = 0.75
+        /// How far apart, in body sizes, the words after the headings of two rows of a column may start: on the real
+        /// scans of the corpus, two rows of two sections of a page start them within a quarter of the body size in
+        /// three pairs of four.
+        private static let pairing = 0.25
         private static let maximumWords = SectionVocabulary.maximumWords
 
         /// A line that may vouch: where it starts, and its middle's height on the page.
@@ -126,7 +133,9 @@ extension LayoutAnalyzer {
                     }
                     if let row { rows.append(row) }
                 }
-                for row in try Self.paired(rows, within: reach, work: &work) { headingEnds[page][row.line] = row.end }
+                for row in try Self.paired(rows, within: Self.pairing * body, work: &work) {
+                    headingEnds[page][row.line] = row.end
+                }
             }
         }
 
