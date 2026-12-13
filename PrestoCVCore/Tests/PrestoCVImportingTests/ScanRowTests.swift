@@ -202,6 +202,22 @@ struct ScanRowTests {
         #expect(recognizedThenTextLayer == ["Read", "Layer"])
     }
 
+    /// Two skills, the second indented less, their tall boxes sharing 12 points of height and 15 of width: they are not
+    /// side by side, so they keep the order of the page, top down.
+    @Test("Stacked lines whose boxes overlap in both directions keep their order, however far one reaches into the other")
+    func stackedIndentedLines() throws {
+        func line(_ text: String, x: Double, y: Double, width: Double, number: Int) -> ExtractedWord {
+            ExtractedWord(text: text, frame: Rect(x: x, y: y, width: width, height: 20), fontSize: 9.3, isBold: false,
+                          confidence: 0.9, recognizedLine: number)
+        }
+        var work = AnalysisWork(budget: ImportLimits.standard.maximumAnalysisSteps)
+        let page = ExtractedPage(width: 595, height: 842, words: [
+            line("JavaScript", x: 60, y: 100, width: 100, number: 0), line("SQL", x: 54, y: 108, width: 21, number: 1),
+        ])
+        let lines = try LayoutAnalyzer.analyze([page], limits: .standard, work: &work).lines.map(\.text)
+        #expect(lines == ["JavaScript", "SQL"])
+    }
+
     // MARK: Through the import
 
     /// A rail heading whose box reaches 6 points into the text beside it, more than half its own height of 9.3: the two

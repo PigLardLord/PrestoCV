@@ -164,12 +164,13 @@ enum LayoutAnalyzer {
         var isBold: Bool { cells.allSatisfy(\.isBold) }
 
         /// Whether both lines were read by a text recognizer and stand in one row of the page, though each is a line of
-        /// its own: they share more than half the smaller height, and this one starts and ends left of `other`, reaching
-        /// into it by at most the smaller height. A line over or under another, across its words, is in no row with it.
+        /// its own: they share more than half the smaller height, and this one starts and ends left of `other`, its box
+        /// reaching into the other's by a point or two, at most the smaller height and a quarter of its own width. A line
+        /// over or under another, indented less, is in no row with it.
         func isInRow(before other: PageLine) -> Bool {
             let height = min(frame.height, other.frame.height)
             return isRecognized && other.isRecognized && frame.x < other.frame.x && frame.maxX < other.frame.maxX
-                && frame.maxX - other.frame.x <= height
+                && frame.maxX - other.frame.x <= min(height, frame.width / 4)
                 && min(frame.maxY, other.frame.maxY) - max(frame.y, other.frame.y) > height / 2
         }
 
