@@ -44,8 +44,10 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   section headings (#678): the rail CVs, whose headings stand in a narrow column beside their sections, as a flatbed
   scanner takes them (a light blur and skew) and as a phone does (200 dots per inch, light that falls off, grain), one
   of them with its last section alone on a second page; one-column CVs and a LinkedIn sidebar whose headings a
-  recognizer's line heights do not tell from the line above; and, as a guard, the English CV in one column, which is
-  read whole either way. `scans/index.json` lists each with
+  recognizer's line heights do not tell from the line above; as a guard, the English CV in one column, which is
+  read whole either way; and two CVs scanned on grey paper (`de-jonas-paper`, `fr-camille-paper`, #687), where the
+  recognizer gave a line a box much taller than its text, reaching into the line above or below. `scans/index.json`
+  lists each with
   what it must give: the fields of the PDF it was drawn from (`cv`); a reading without failure (`read`); or `noText`. The
   blurred copy is a degraded scan, whose words partly come out wrong: it checks that such a scan still imports, as a scan
   is never refused for how sure the recognizer is of its words (#677), into a CV with a name and nothing invented, every
@@ -69,7 +71,8 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
 - A trap is written by hand: add `traps/<name>.txt` and its `traps/<name>.expected.json`, then run the generator to
   list it in `index.json`.
 - The scans are made from the PDFs by `python3 Tools/ImportFixtures/scans.py` (it needs Poppler's `pdftoppm` and
-  Pillow); run it again when a PDF they are drawn from changes. Their layouts are recorded on a Mac:
+  Pillow); run it again when a PDF they are drawn from changes. It only lists the two scans on grey paper, which a
+  study drew once and are kept as they are (`KEPT_SCANS`). Their layouts are recorded on a Mac:
   `RECORD_SCAN_LAYOUTS=<absolute path of this scans folder> swift test --package-path PrestoCVCore --filter
   VisionTextRecognizerTests/record`, which fails on purpose once it wrote them. Record them again when a system update
   changes what Vision reads, and review the change like code.

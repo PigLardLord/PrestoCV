@@ -163,28 +163,131 @@ enum LayoutAnalyzer {
 
     /// The words of a page grouped into lines by their height on the page, each line's words from left to right. A word
     /// without a box on the page, one not finite or of a negative size, cannot be placed and is no text.
+    ///
+    /// A word of a text layer joins the last line whose box shares half the smaller height with its own. A text
+    /// recognizer reads whole lines, and the height it gives one, a scan's only size, may reach into the line above or
+    /// below (#687): so the words of a line it read stay together, and that line joins another only where it also
+    /// stands beside each line the recognizer read in it (`RecognizedRow`), as two columns, the cells of a table's row
+    /// or a heading beside its text do. A line over or under one of them, such as a wrapped line or a date over its
+    /// first bullet, starts a line of its own, however tall its box: joined, the words of the two would mix from left
+    /// to right unseen, where two lines kept apart show.
     private static func lineWords(of page: ExtractedPage, work: inout AnalysisWork) throws -> [[ExtractedWord]] {
         let words = page.words.filter { !$0.text.allSatisfy(\.isWhitespace) && isPlaceable($0.frame) }
             .sorted { ($0.frame.y, $0.frame.x) < ($1.frame.y, $1.frame.x) }
         try work.count(2 * AnalysisWork.sortSteps(page.words.count))
+        // Where each line the recognizer read stands, from all its words: its first word places the whole line
+        var spans: [Int: RecognizedRow.Span] = [:]
+        for word in words {
+            guard let line = word.recognizedLine else { continue }
+            spans[line] = spans[line]?.union(word.frame) ?? RecognizedRow.Span(word.frame)
+        }
+        try work.count(words.count)
         var groups: [[ExtractedWord]] = []
         var frames: [Rect] = []
+        var rows: [RecognizedRow] = []
+        var groupOfLine: [Int: Int] = [:]
         // The lines a word may still join, oldest first. The words come from the top down: a line that ends above a
         // word ends above every word after it, and is closed.
         var open: [Int] = []
         for word in words {
             try work.count(2 * open.count + 1)
             open.removeAll { frames[$0].maxY < word.frame.y }
-            if let index = open.last(where: { overlaps(frames[$0], word.frame) }) {
+            var joined: Int?
+            let span = word.recognizedLine.flatMap { spans[$0] }
+            if let line = word.recognizedLine, let placed = groupOfLine[line] {
+                joined = placed
+            } else if let span {
+                for candidate in open.reversed() where overlaps(frames[candidate], word.frame) {
+                    try work.count(rows[candidate].searchSteps)
+                    guard let position = rows[candidate].position(of: span) else { continue }
+                    try work.count(rows[candidate].count - position)
+                    rows[candidate].insert(span, at: position)
+                    joined = candidate
+                    break
+                }
+            } else {
+                joined = open.last { overlaps(frames[$0], word.frame) }
+            }
+            let index: Int
+            if let joined {
+                index = joined
                 groups[index].append(word)
                 frames[index] = frames[index].union(word.frame)
             } else {
+                index = groups.count
                 groups.append([word])
                 frames.append(word.frame)
-                open.append(groups.count - 1)
+                rows.append(RecognizedRow(span.map { [$0] } ?? []))
+                open.append(index)
             }
+            if let line = word.recognizedLine { groupOfLine[line] = index }
         }
         return groups.map { $0.sorted { $0.frame.x < $1.frame.x } }
+    }
+
+    /// The lines a text recognizer read in one line of a page, from left to right (#687). Each starts and ends left of
+    /// the next and reaches into it by at most half the smaller of their heights: the recognizer's box of a line may
+    /// take in a point or two of the gap beside it, as a heading's does beside its text, never a word of the next line.
+    private struct RecognizedRow {
+        /// Where a line the recognizer read stands across the page, and its height.
+        struct Span {
+            let minX: Double
+            let maxX: Double
+            let height: Double
+
+            init(_ frame: Rect) {
+                minX = frame.x
+                maxX = frame.maxX
+                height = frame.height
+            }
+
+            private init(minX: Double, maxX: Double, height: Double) {
+                self.minX = minX
+                self.maxX = maxX
+                self.height = height
+            }
+
+            func union(_ frame: Rect) -> Span {
+                Span(minX: min(minX, frame.x), maxX: max(maxX, frame.maxX), height: max(height, frame.height))
+            }
+
+            /// The line stands beside `next`, left of it: it starts and ends left of it, and reaches into it by at most
+            /// half the smaller of their heights. A line that lies over or under another, inside its span or across one
+            /// of its words, stands beside it on neither side.
+            func standsBefore(_ next: Span) -> Bool {
+                minX < next.minX && maxX < next.maxX && maxX - next.minX <= min(height, next.height) / 2
+            }
+        }
+
+        /// From left to right, each standing before the next.
+        private var spans: [Span]
+
+        init(_ spans: [Span]) {
+            self.spans = spans
+        }
+
+        var count: Int { spans.count }
+
+        /// The steps of a binary search among the lines.
+        var searchSteps: Int { Int.bitWidth - max(spans.count, 1).leadingZeroBitCount }
+
+        /// Where a line goes among these, when it stands beside the line before it and the line after it; nil when it
+        /// lies over or under one of them.
+        func position(of span: Span) -> Int? {
+            var low = 0
+            var high = spans.count
+            while low < high {
+                let middle = (low + high) / 2
+                if spans[middle].minX < span.minX { low = middle + 1 } else { high = middle }
+            }
+            if low > 0, !spans[low - 1].standsBefore(span) { return nil }
+            if low < spans.count, !span.standsBefore(spans[low]) { return nil }
+            return low
+        }
+
+        mutating func insert(_ span: Span, at position: Int) {
+            spans.insert(span, at: position)
+        }
     }
 
     /// The lines of a page, each split into cells at its wide gaps.

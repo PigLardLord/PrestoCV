@@ -14,23 +14,28 @@ public enum ScanCorpus {
     /// scan was read into a CV with nothing invented. The final gate drops what its spans do not ground, so an empty CV
     /// passes it: this reads the CV that came out.
     ///
-    /// Each span a value quotes must stand whole, between whole words, in the words the recognizer read: in its order, or
-    /// with its lines in their places on the page, top to bottom and left to right, as its order of lines is not the
-    /// reading order (it read the last line of it-marco's summary before its first). A value quoted from the text must be
-    /// its spans' text, and a value a rule read, such as a period, must have its years in those words. A value of several
-    /// spans, a Europass label and its value, is found span by span. No fallback without spaces: a word the recognizer
-    /// split at the end of a line, with its hyphen ("emily-carter- example" of en-emily's link), is not found, and no scan
-    /// that must be read has one.
+    /// Each span a value quotes must stand whole, between whole words, in the words the recognizer read: in its order,
+    /// or with its lines in their places on the page, top to bottom and left to right, as its order of lines is not the
+    /// reading order (it read the last line of it-marco's summary before its first). A value quoted from the text must
+    /// be its spans' text, and a value a rule read, such as a period, must have its years in those words. A value of
+    /// several spans, a Europass label and its value, is found span by span. A word the CV wraps after a hyphen, as a
+    /// web address, is found when the recognizer read its first part at the end of a line and the rest at the start of
+    /// the next (#686): the import joins the two at the hyphen, as fr-camille-linkedin's link once a tall line no
+    /// longer mixes its two lines (#687).
     public static func problems(ofReading result: ImportResult, recognized pages: [ExtractedPage]) -> [String] {
         let words = normalised(pages.flatMap(\.words).map(\.text).joined(separator: " "))
         let placed = normalised(linesInPlace(pages).joined(separator: " "))
+        let wrapped = normalised(wordsWrappedAtHyphens(pages))
         var problems: [String] = []
         if words.isEmpty || result.document.text.isEmpty { problems.append("no text was read") }
         if result.cv.person.name == nil { problems.append("no name was read") }
         if !result.ungrounded.isEmpty { problems.append("values the final gate refused: \(result.ungrounded)") }
         for field in result.cv.fields where !field.spans.isEmpty {
             let quoted = field.spans.map { result.document.text(of: $0) }
-            if let missing = quoted.first(where: { !contains(words, whole: normalised($0)) && !contains(placed, whole: normalised($0)) }) {
+            let isRead = { (quote: String) in
+                [words, placed, wrapped].contains { contains($0, whole: normalised(quote)) }
+            }
+            if let missing = quoted.first(where: { !isRead($0) }) {
                 problems.append("\(field.path): its text \"\(missing)\" is not, whole, in what the recognizer read")
             } else if field.reading == nil, normalised(field.value) != normalised(quoted.joined(separator: " ")) {
                 problems.append("\(field.path): \"\(field.value)\" is not the text it quotes, \(quoted)")
@@ -55,6 +60,17 @@ public enum ScanCorpus {
                 }
                 .map { $0.words.map(\.text).joined(separator: " ") }
         }
+    }
+
+    /// The words the recognizer read, in its order, a line that ends in a hyphen run into the next line with no space.
+    private static func wordsWrappedAtHyphens(_ pages: [ExtractedPage]) -> String {
+        pages.map { page in
+            zip(page.words, page.words.dropFirst()).reduce(page.words.first?.text ?? "") { text, pair in
+                let (word, next) = pair
+                let wraps = word.recognizedLine != next.recognizedLine && word.text.hasSuffix("-")
+                return text + (wraps ? "" : " ") + next.text
+            }
+        }.joined(separator: " ")
     }
 
     /// Whether `piece` stands in `text` with no letter or digit right before or after it: "di" is not in "Edificio", and
