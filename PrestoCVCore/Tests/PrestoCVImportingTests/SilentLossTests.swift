@@ -215,6 +215,31 @@ struct SilentLossTests {
         #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 
+    private static let repeatedRow = "Skills\nSkills   Git, Docker"
+    private static let languagesBetween = "Skills\nLanguages\nGerman C1\nTrade skills\nWelding"
+
+    @Test("An empty title that the text above can run on into is shown, in both shapes that otherwise hide it", arguments: [
+        "Profile\nElectrician with focus on\n" + repeatedRow,
+        "Profile\nElectrician with focus on\n" + languagesBetween,
+    ])
+    func emptyTitleAfterAnOpenSentence(text: String) throws {
+        let found = try importText(text)
+        #expect(found.unplaced.map(\.text).filter { $0 == "Skills" }.count == 1, "\(found.unplaced.map(\.text))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("An empty title the text above cannot run on into stays accounted for by the next section", arguments: [
+        "", "Electrician with focus on\n\n", "Profile\n", "Electrician with focus on.\n", "Electrician with focus on!\n",
+        "Electrician with focus on?\n", "Electrician with focus on:\n", "Electrician with focus on;\n",
+    ])
+    func emptyTitleNothingRunsOnInto(above: String) throws {
+        for shape in [Self.repeatedRow, Self.languagesBetween] {
+            let found = try importText(above + shape)
+            #expect(!found.unplaced.map(\.text).contains("Skills"), "\(above.debugDescription) \(found.unplaced.map(\.text))")
+            #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+        }
+    }
+
     @Test("A title with nothing under it, in the six languages, is text not imported", arguments: [
         ("Progetti", "Esperienza\nElettricista\nRossi Srl, Milano\n03/2019 – 05/2024"),
         ("Projekte", "Berufserfahrung\nElektriker\nMüller GmbH, Berlin\n03/2019 – 05/2024"),
