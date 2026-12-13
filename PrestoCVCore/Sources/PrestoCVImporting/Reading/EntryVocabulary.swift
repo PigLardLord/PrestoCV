@@ -439,11 +439,38 @@ enum EntryVocabulary {
 
     /// Whether a piece reads as a school or a university.
     static func isSchool(_ text: String) -> Bool {
-        let words = text.words.map { $0.folded }
-        return words.contains { word in
-            schoolWords.contains(word) || schoolStems.contains(where: word.hasPrefix) || (word.hasSuffix("schule") && word.count > 6)
-        }
+        text.words.contains { isSchoolWord($0.folded) }
     }
+
+    /// Whether a folded word names a school: by the lists, or as the last part of a compound a hyphen joins
+    /// ("Goethe-Gymnasium", "Max-Planck-Institut").
+    private static func isSchoolWord(_ word: String) -> Bool {
+        isWordOfASchool(word) || word.split(separator: "-").last.map { isWordOfASchool(String($0)) } == true
+    }
+
+    /// Whether a folded word is a school's by the lists. A word the degree list names is a qualification, never a
+    /// school, though a school's stem opens it ("Hochschulreife").
+    private static func isWordOfASchool(_ word: String) -> Bool {
+        guard !degreeWords.contains(word) else { return false }
+        return schoolWords.contains(word) || schoolStems.contains(where: word.hasPrefix)
+            || (word.hasSuffix("schule") && word.count > 6)
+    }
+
+    /// Whether a piece names a school by its kind or its level and by no name: each of its words is a school's or a
+    /// level's ("High School", "Oberschule", "Scuola superiore", "Gymnasium"). It may be the level a person reached as
+    /// much as the school they went to; "Lincoln High School" and "Goethe-Gymnasium" name a school, and "High School
+    /// Diploma" a qualification. A mark with no word ("+") names nothing either: beside a named school it is the degree
+    /// or a detail, where its order puts it too.
+    static func namesOnlyAKindOfSchool(_ text: String) -> Bool {
+        let words = text.words.map { $0.folded }
+        return words.allSatisfy { levelWords.contains($0) || isWordOfASchool($0) }
+    }
+
+    /// The words that tell the level of a school: "High School", "Scuola superiore".
+    private static let levelWords: Set<String> = Set([
+        "high", "secondary", "middle", "primary", "elementary", "junior", "senior", "superiore", "secondaria",
+        "secundaria", "secundario", "secondaire",
+    ].map(\.folded))
 
     /// Whether a piece reads as a degree or a qualification.
     static func isDegree(_ text: String) -> Bool {
@@ -617,7 +644,9 @@ enum EntryVocabulary {
         "doutorado", "abitur", "ausbildung", "licenciatura", "grado", "máster", "licence", "mestrado", "bsc", "msc", "mba",
         "beng", "meng", "llb", "llm", "matura", "maturità", "maturita", "baccalauréat", "bac", "bachillerato", "fp", "cfgs", "cfgm",
         "bts", "dut", "bep", "staatsexamen", "magister", "promotion", "fachabitur", "mittlere", "reife", "realschulabschluss",
-        "hauptschulabschluss", "gesellenbrief", "meisterbrief", "qualifica", "attestato", "certificate", "certificado", "certificat",
+        "hauptschulabschluss", "hochschulreife", "fachhochschulreife", "gcse", "gcses", "a-level", "a-levels", "ged",
+        "brevet", "ensino",
+        "gesellenbrief", "meisterbrief", "qualifica", "attestato", "certificate", "certificado", "certificat",
         "título", "titolo", "graduate", "degree", "specializzazione", "specialization", "postgraduate", "post-graduação", "pós-graduação",
         "posgrado", "técnico", "tecnico", "corso", "course", "curso", "cours", "lehrgang", "umschulung", "weiterbildung",
         "ingegneria", "informatica", "infermieristica", "economia", "giurisprudenza", "medicina", "engineering", "computer", "science",

@@ -1,0 +1,285 @@
+import Testing
+@testable import PrestoCVImporting
+
+/// The studies of a person who left school (#299): the school-leaving title is the degree and the named school is
+/// the school, whatever words the two share ("High School Diploma" at "Jefferson High School"), in every layout, and
+/// a school named only by its kind or level ("High School", "Oberschule") gives way to the school a line names. The
+/// person is invented; the schools and towns are invented or common public names.
+@Suite("School-leaver studies: the qualification is the degree, the named school the school")
+struct SchoolLeaverStudyTests {
+
+    private func importText(_ text: String) throws -> ImportResult {
+        try ImportCV(pdfReader: ScriptedPDFReader(), limits: .standard).importText(text)
+    }
+
+    private func cv(_ heading: String, _ lines: [String]) -> String {
+        (["Anna Example", "anna@example.com", "", heading] + lines).joined(separator: "\n")
+    }
+
+    /// A study as the person wrote it, and the parts it must read as.
+    fileprivate struct Study: CustomTestStringConvertible, Sendable {
+        let heading: String
+        let lines: [String]
+        let degree: String?
+        let school: String?
+        var place: String?
+        var details: [String] = []
+        var testDescription: String { lines.joined(separator: " / ") }
+    }
+
+    /// The study read from the shape: one study, its parts as the shape says, nothing lost and nothing left aside.
+    private func expectRead(_ shape: Study, isChecked: Bool? = nil) throws {
+        let found = try importText(cv(shape.heading, shape.lines))
+        let reading = found.cv.education.map {
+            "\($0.degree?.value ?? "-") | \($0.school?.value ?? "-") | \($0.location?.value ?? "-")"
+        }
+        let study = try #require(found.cv.education.first, "\(found.unplaced.map(\.text))")
+        #expect(found.cv.education.count == 1, "\(reading)")
+        #expect(study.degree?.value == shape.degree, "\(reading)")
+        #expect(study.school?.value == shape.school, "\(reading)")
+        #expect(study.location?.value == shape.place, "\(reading)")
+        #expect(study.details.map(\.value) == shape.details, "\(reading)")
+        if let isChecked { #expect((study.check != nil) == isChecked, "\(String(describing: study.check))") }
+        #expect(found.unplaced.isEmpty, "\(found.unplaced.map(\.text))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    // MARK: A school-leaving title that shares its words with the school
+
+    /// The same study in each layout a CV gives it: the dates first or last, on a line of their own or beside the
+    /// title, the title or the school first, all on one line.
+    private static func layouts(title: String, school: String, town: String, period: String,
+                                heading: String) -> [Study] {
+        let schoolLine = "\(school), \(town)"
+        return [
+            [period, title, schoolLine], [period, schoolLine, title],
+            [title, schoolLine, period], [schoolLine, title, period],
+            ["\(period)  \(title)", schoolLine], ["\(title), \(school), \(town), \(period)"],
+            ["\(period) | \(title) | \(schoolLine)"], [title, schoolLine],
+        ].map { Study(heading: heading, lines: $0, degree: title, school: school, place: town) }
+    }
+
+    fileprivate static let titlesWithASchoolWord =
+        layouts(title: "High School Diploma", school: "Jefferson High School", town: "Dallas, TX",
+                period: "2014 – 2018", heading: "Education")
+        + layouts(title: "Allgemeine Hochschulreife", school: "Goethe-Gymnasium", town: "Leipzig",
+                  period: "2012 – 2015", heading: "Schulbildung")
+        + [Study(heading: "Education", lines: ["High School Diploma", "High School, Wexby", "2014 – 2018"],
+                 degree: "High School Diploma", school: "High School", place: "Wexby")]
+
+    @Test("A school-leaving title that holds a school's word is the degree, and the named school is the school",
+          arguments: titlesWithASchoolWord)
+    fileprivate func titleWithASchoolWord(_ shape: Study) throws {
+        try expectRead(shape)
+    }
+
+    /// Each school-leaving title the lists name, after its school and a town no list knows: the title is the degree,
+    /// so the town is the place and not the degree by its order.
+    private static let titleAndSchool: [(heading: String, title: String, school: String)] = [
+        ("Ausbildung", "Allgemeine Hochschulreife", "Goethe-Gymnasium"),
+        ("Ausbildung", "Fachhochschulreife", "Berufskolleg Mitte"),
+        ("Education", "GCSE", "Oakwood Academy"),
+        ("Education", "GCSEs", "Oakwood Academy"),
+        ("Education", "A-Level", "Kingsway Sixth Form College"),
+        ("Education", "A-Levels", "Kingsway Sixth Form College"),
+        ("Education", "GED", "Wexby Adult School"),
+        ("Formation", "Brevet des collèges", "Collège Jules Ferry"),
+        ("Formação", "Ensino Médio completo", "Colégio Estadual Dom Pedro II"),
+    ]
+
+    fileprivate static let titlesAfterTheirSchool = titleAndSchool.map { study in
+        Study(heading: study.heading, lines: ["2012 – 2015", "\(study.school), Wexby", study.title],
+              degree: study.title, school: study.school, place: "Wexby")
+    }
+
+    @Test("A school-leaving title after its school and a town is the degree, and the town the place",
+          arguments: titlesAfterTheirSchool)
+    fileprivate func titleAfterItsSchool(_ shape: Study) throws {
+        try expectRead(shape)
+    }
+
+    @Test("A school whose name ends in a school's word after a hyphen is the school", arguments: [
+        Study(heading: "Schulbildung", lines: ["2005 – 2013", "Goethe-Gymnasium, Leipzig"], degree: nil,
+              school: "Goethe-Gymnasium", place: "Leipzig"),
+        Study(heading: "Ausbildung",
+              lines: ["2015 – 2020", "Goethe-Universität Frankfurt", "Master of Science Informatik"],
+              degree: "Master of Science Informatik", school: "Goethe-Universität Frankfurt"),
+    ])
+    fileprivate func hyphenatedSchool(_ shape: Study) throws {
+        try expectRead(shape)
+    }
+
+    // MARK: A school named only by its kind or level
+
+    @Test("A school named only by its kind or level, beside a named school, is the degree, or a detail beside a title",
+          arguments: [
+              Study(heading: "Education", lines: ["2010 – 2014", "High School", "Lincoln High School, Omaha, NE"],
+                    degree: "High School", school: "Lincoln High School", place: "Omaha, NE"),
+              Study(heading: "Education", lines: ["Lincoln High School, Omaha, NE", "High School", "2010 – 2014"],
+                    degree: "High School", school: "Lincoln High School", place: "Omaha, NE"),
+              Study(heading: "Education", lines: ["High School, Lincoln High School, Omaha, NE, 2010 – 2014"],
+                    degree: "High School", school: "Lincoln High School", place: "Omaha, NE"),
+              Study(heading: "Education", lines: ["2010 – 2013", "Junior High School", "Lincoln Junior High School"],
+                    degree: "Junior High School", school: "Lincoln Junior High School"),
+              Study(heading: "Ausbildung", lines: ["Oberschule, Goethe-Gymnasium", "2018"], degree: "Oberschule",
+                    school: "Goethe-Gymnasium"),
+              Study(heading: "Education",
+                    lines: ["2010 – 2014", "High School", "Lincoln High School", "High School Diploma"],
+                    degree: "High School Diploma", school: "Lincoln High School", details: ["High School"]),
+              Study(heading: "Schulbildung",
+                    lines: ["2006 – 2012", "Realschule", "Realschule am Park, Erfurt", "Mittlere Reife"],
+                    degree: "Mittlere Reife", school: "Realschule am Park", place: "Erfurt", details: ["Realschule"]),
+          ])
+    fileprivate func kindBesideANamedSchool(_ shape: Study) throws {
+        try expectRead(shape, isChecked: false)
+    }
+
+    /// Each word of a level, in the kind it names beside a school of that kind with a name.
+    @Test("A school named only by its level, beside a school of that level with a name, is the degree",
+          arguments: [
+        ("Education", "High School", "Lincoln High School"),
+        ("Education", "Secondary School", "Oakwood Secondary School"),
+        ("Education", "Middle School", "Lincoln Middle School"),
+        ("Education", "Primary School", "St Mary's Primary School"),
+        ("Education", "Elementary School", "Lincoln Elementary School"),
+        ("Education", "Junior High School", "Lincoln Junior High School"),
+        ("Education", "Senior High School", "Rizal Senior High School"),
+        ("Istruzione", "Scuola superiore", "Liceo Scientifico Galileo Galilei"),
+        ("Istruzione", "Scuola secondaria", "Istituto Comprensivo Dante Alighieri"),
+        ("Formación", "Escuela secundaria", "Escuela Secundaria Benito Juárez"),
+        ("Formación", "Colegio secundario", "Colegio Nacional de Buenos Aires"),
+        ("Formation", "École secondaire", "École secondaire Jean Moulin"),
+    ])
+    func levelBesideItsNamedSchool(heading: String, level: String, school: String) throws {
+        try expectRead(Study(heading: heading, lines: ["2008 – 2013", level, school], degree: level, school: school),
+                       isChecked: false)
+    }
+
+    // MARK: Guards: what reads right today stays so
+
+    @Test("A school named only by its kind or level, with no named school beside it, stays the school",
+          arguments: [
+        Study(heading: "Ausbildung", lines: ["2005 – 2013", "Gymnasium", "Abitur"], degree: "Abitur",
+              school: "Gymnasium"),
+        Study(heading: "Schulbildung", lines: ["2006 – 2012", "Realschule", "Mittlere Reife"], degree: "Mittlere Reife",
+              school: "Realschule"),
+        Study(heading: "Istruzione", lines: ["2010 – 2015", "Scuola superiore", "Diploma di maturità"],
+              degree: "Diploma di maturità", school: "Scuola superiore"),
+        Study(heading: "Education", lines: ["2010 – 2014", "High School"], degree: nil, school: "High School"),
+        Study(heading: "Ausbildung", lines: ["2005 – 2013", "Gymnasium, Leipzig"], degree: nil, school: "Gymnasium",
+              place: "Leipzig"),
+    ])
+    fileprivate func kindAlone(_ shape: Study) throws {
+        try expectRead(shape, isChecked: false)
+    }
+
+    @Test("A school's name that opens with a school's word keeps the school, though a subject or a title follows it",
+          arguments: [
+              Study(heading: "Education", lines: ["2014 – 2018", "Bachelor of Science", "School of Computer Science"],
+                    degree: "Bachelor of Science", school: "School of Computer Science"),
+              Study(heading: "Istruzione",
+                    lines: ["2012 – 2017", "Laurea magistrale in Ingegneria", "Facoltà di Ingegneria"],
+                    degree: "Laurea magistrale in Ingegneria", school: "Facoltà di Ingegneria"),
+              Study(heading: "Istruzione",
+                    lines: ["2008 – 2013", "Diploma di ragioniere", "Istituto Tecnico Commerciale Luigi Einaudi"],
+                    degree: "Diploma di ragioniere", school: "Istituto Tecnico Commerciale Luigi Einaudi"),
+              Study(heading: "Education",
+                    lines: ["Lakewood University School of Engineering", "Bachelor of Engineering", "2012 – 2016"],
+                    degree: "Bachelor of Engineering", school: "Lakewood University School of Engineering"),
+              Study(heading: "Ausbildung",
+                    lines: ["2012 – 2016", "Bachelor of Engineering", "Hochschule für Technik und Wirtschaft"],
+                    degree: "Bachelor of Engineering", school: "Hochschule für Technik und Wirtschaft"),
+              Study(heading: "Ausbildung",
+                    lines: ["2012 – 2016", "Diplom-Ingenieur Elektrotechnik", "Fachhochschule Erfurt"],
+                    degree: "Diplom-Ingenieur Elektrotechnik", school: "Fachhochschule Erfurt"),
+              Study(heading: "Formación",
+                    lines: ["2014 – 2019", "Grado en Ingeniería Informática", "Escuela Técnica Superior de Ingeniería"],
+                    degree: "Grado en Ingeniería Informática", school: "Escuela Técnica Superior de Ingeniería"),
+              Study(heading: "Ausbildung", lines: ["2005 – 2013", "Gymnasium Musterstadt (Abitur)"], degree: nil,
+                    school: "Gymnasium Musterstadt (Abitur)"),
+          ])
+    fileprivate func schoolWordOpensTheName(_ shape: Study) throws {
+        try expectRead(shape)
+    }
+
+    @Test("A study line that opens with its subject stays the degree, though it names its school too")
+    func subjectOpensTheLine() throws {
+        let line = "Ingegneria Informatica presso il Politecnico di Milano"
+        try expectRead(Study(heading: "Istruzione", lines: ["2012 – 2017", line], degree: line, school: nil))
+    }
+
+    @Test("A school-leaving title read right today stays so, in each language", arguments: [
+        Study(heading: "Istruzione",
+              lines: ["2010 – 2015", "Diploma di maturità scientifica", "Liceo Scientifico Galileo Galilei, Roma"],
+              degree: "Diploma di maturità scientifica", school: "Liceo Scientifico Galileo Galilei", place: "Roma"),
+        Study(heading: "Formation", lines: ["2012 – 2015", "Baccalauréat scientifique", "Lycée Victor Hugo, Lyon"],
+              degree: "Baccalauréat scientifique", school: "Lycée Victor Hugo", place: "Lyon"),
+        Study(heading: "Formación",
+              lines: ["2013 – 2015", "Bachillerato de Ciencias", "IES Miguel de Cervantes, Madrid"],
+              degree: "Bachillerato de Ciencias", school: "IES Miguel de Cervantes", place: "Madrid"),
+        Study(heading: "Formação", lines: ["2012 – 2015", "Ensino Secundário", "Escola Secundária de Camões, Lisboa"],
+              degree: "Ensino Secundário", school: "Escola Secundária de Camões", place: "Lisboa"),
+        Study(heading: "Schulbildung", lines: ["2006 – 2012", "Mittlere Reife", "Realschule am Park, Erfurt"],
+              degree: "Mittlere Reife", school: "Realschule am Park", place: "Erfurt"),
+    ])
+    fileprivate func titleReadToday(_ shape: Study) throws {
+        try expectRead(shape)
+    }
+
+    // MARK: Known issues of the class
+
+    /// Studies with no dates are parted only at a gap, a body line or a fourth line: a line that names a school or a
+    /// degree the study above already has joins it, so a second study is read inside the first.
+    @Test("Studies without dates that each name a school and a degree are read as two studies", arguments: [
+        ["Lakewood University", "Master of Science in Nursing", "Lakewood University",
+         "Bachelor of Science in Nursing"],
+        ["Bachelor of Arts", "University of Leipzig", "Master of Arts", "University of Bonn"],
+        ["Diploma di maturità scientifica", "Liceo Scientifico Galileo Galilei, Roma", "Diploma di Perito Informatico",
+         "ITIS Enrico Fermi, Bari"],
+    ])
+    func undatedStudies(lines: [String]) throws {
+        let found = try importText(cv("Education", lines))
+        let reading = found.cv.education.map { "\($0.degree?.value ?? "-") | \($0.school?.value ?? "-")" }
+        #expect(found.cv.education.count == 2, "\(reading)")
+        withKnownIssue("#299: a study without dates takes the school or the degree of the next one") {
+            #expect(found.cv.education.allSatisfy { $0.degree != nil && $0.school != nil && $0.details.isEmpty },
+                    "\(reading)")
+        }
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("Two degrees above one school without dates are read as two studies")
+    func twoDegreesAboveOneSchool() throws {
+        let found = try importText(cv("Education", ["Bachelor of Arts", "Master of Arts", "University of Leipzig"]))
+        let reading = found.cv.education.map { "\($0.degree?.value ?? "-") | \($0.school?.value ?? "-")" }
+        withKnownIssue("#299: a second degree without dates is a detail of the study above") {
+            #expect(found.cv.education.count == 2, "\(reading)")
+        }
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("A school with no title, beside a town no list knows, keeps the town as its place")
+    func schoolAndUnknownTown() throws {
+        let found = try importText(cv("Education", ["2016 – 2018", "Kingsway Sixth Form College, Wexby"]))
+        let study = try #require(found.cv.education.first)
+        #expect(study.school?.value == "Kingsway Sixth Form College")
+        withKnownIssue("#299: the town takes the empty degree by its order") {
+            #expect(study.degree == nil && study.location?.value == "Wexby",
+                    "\(String(describing: study.degree?.value))")
+        }
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("A school-leaving title whose subjects a comma lists keeps them in the degree")
+    func subjectsAfterACommaInTheTitle() throws {
+        let title = "A-Levels in Mathematics, Physics and Chemistry"
+        let found = try importText(cv("Education", ["2016 – 2018", title, "Kingsway Sixth Form College, Wexby"]))
+        let study = try #require(found.cv.education.first)
+        #expect(study.school?.value == "Kingsway Sixth Form College")
+        withKnownIssue("#299: a comma ends the title, and its last subjects read as the place") {
+            #expect(study.degree?.value == title && study.location?.value == "Wexby",
+                    "\(String(describing: study.degree?.value)) | \(String(describing: study.location?.value))")
+        }
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+}

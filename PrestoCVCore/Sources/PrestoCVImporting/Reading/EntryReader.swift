@@ -329,10 +329,24 @@ enum EntryReader {
     static func segments(of draft: Draft, kind: Kind) -> [Segment] {
         let lines = draft.head + (draft.anchor.map { [$0] } ?? []) + draft.tail
         let pieces = lines.flatMap { linePieces($0) }
-        return pieces.enumerated().flatMap { index, piece in
+        let segments = pieces.enumerated().flatMap { index, piece in
             let others = pieces.enumerated().filter { $0.offset != index }.map(\.element)
             return split(piece, kind: kind, readsWeakConnectors: !otherPartHoldsEmployer(piece, others: others, kind: kind))
         }
+        return kind == .education ? levelsBesideANamedSchool(segments) : segments
+    }
+
+    /// A school named only by its kind or level ("High School", "Oberschule") reads as the school only where no
+    /// other piece names one: beside "Lincoln High School" it is the level the person reached, so the degree, or a
+    /// detail when a qualification is named too.
+    private static func levelsBesideANamedSchool(_ segments: [Segment]) -> [Segment] {
+        let levels = segments.indices.filter { EntryVocabulary.namesOnlyAKindOfSchool(segments[$0].piece.text) }
+        let namesASchool = segments.indices.contains { segments[$0].part == .secondary && !levels.contains($0) }
+        guard namesASchool else { return segments }
+        let namesADegree = segments.contains { $0.part == .primary }
+        var result = segments
+        for index in levels { result[index].part = namesADegree ? .unknown : .primary }
+        return result
     }
 
     /// Whether something besides the weak connector can name the employer: another piece, or a part after a comma of the
@@ -490,9 +504,14 @@ enum EntryReader {
         case .education:
             let isSchool = EntryVocabulary.isSchool(text)
             let isDegree = EntryVocabulary.isDegree(text)
+            // A piece with a word of each names the degree when a degree word opens it ("Diploma di scuola
+            // superiore"), or when it names a qualification and no school word opens it ("High School Diploma"); a
+            // school word before a subject keeps the school ("School of Computer Science", "Facoltà di Ingegneria")
             if isSchool && isDegree {
                 let firstWord = piece.words.first.map(String.init) ?? ""
-                return Segment(piece: piece, part: EntryVocabulary.isDegree(firstWord) ? .primary : .secondary, isMarked: true)
+                let namesTheDegree = EntryVocabulary.isDegree(firstWord)
+                    || EntryVocabulary.namesADegree(text) && !EntryVocabulary.isSchool(firstWord)
+                return Segment(piece: piece, part: namesTheDegree ? .primary : .secondary, isMarked: true)
             }
             if isSchool { return Segment(piece: piece, part: .secondary, isMarked: true) }
             if isDegree { return Segment(piece: piece, part: .primary, isMarked: true) }
