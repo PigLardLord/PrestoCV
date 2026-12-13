@@ -266,17 +266,18 @@ struct ScanHeadingTests {
     /// A one-page rail CV of two short sections: beside each heading a row, and under it one line. Those two lines are the
     /// only ones that may vouch for a heading, as two lines wrapped from prose that starts with a heading's word are
     /// (`indentedProse`); but each heading starts where no other line of the page starts, and the two rows, of two
-    /// sections, have their text at one edge: two rows of one column (#690). A recognizer may read one row's text two
-    /// points off that edge, as most rows of a real scan's column are from their nearest row of another section.
+    /// sections, have their text at one edge and their headings, right-aligned, a letter apart: two rows of one column
+    /// (#690). A recognizer may read one row's text two points off that edge, as most rows of a real scan's column are
+    /// from their nearest row of another section.
     static let tinyRail = CV(language: "en", head: railCVs[0].head, sections: [
         Section(heading: "Experience", lines: ["Senior iOS Developer", "Example Ltd, Leeds, 03/2019 – 05/2024"]),
         Section(heading: "Education", lines: ["BSc Computer Science", "University of Example, 2012 – 2016"]),
     ])
 
-    @Test("A one-page rail CV of two short sections reads as with a text layer, its rail inside the page or rows apart",
-          arguments: zip([nil, 100, nil] as [Double?], [0.0, 0, 2]))
-    func tinyRailPage(railStart: Double?, shift: Double) async throws {
-        let drawn = Self.draw(Self.tinyRail, rail: true, railStart: railStart, shift: shift)
+    @Test("A one-page rail CV of two short sections reads as with a text layer, its rows' text at one edge or apart",
+          arguments: [0.0, 2])
+    func tinyRailPage(shift: Double) async throws {
+        let drawn = Self.draw(Self.tinyRail, rail: true, shift: shift)
         let text = try await importText(drawn.text)
         #expect(text.cv.experience.count == 1 && text.cv.education.count == 1 && text.unplaced.isEmpty, "\(reading(text))")
         let scan = try await importScan(drawn.scan)
@@ -284,12 +285,13 @@ struct ScanHeadingTests {
         #expect(reading(scan) == reading(text))
     }
 
-    /// The tiny rail with its headings at the page's margin, two points either side of where the head starts, as a
-    /// recognizer may read a line there: where prose that starts with a heading's word starts too (`indentedProse`), so
-    /// its rows stay whole.
-    @Test("A one-page rail CV whose headings start at the page's margin keeps each row whole, as text not imported",
-          arguments: [44.0, 48])
-    func tinyRailAtTheMargin(railStart: Double) async throws {
+    /// The tiny rail with its headings left-aligned: at the page's margin, two points either side of where the head
+    /// starts, as a recognizer may read a line there, where prose that starts with a heading's word starts too
+    /// (`indentedProse`); or inside the page, where two titles of a second column start at one margin too
+    /// (`columnPages`, two titles as long). Nothing in the boxes tells its rows from those lines: they stay whole.
+    @Test("A one-page rail CV whose headings are left-aligned keeps each row whole, as text not imported",
+          arguments: [44.0, 48, 100])
+    func tinyRailLeftAligned(railStart: Double) async throws {
         let scan = try await importScan(Self.draw(Self.tinyRail, rail: true, railStart: railStart).scan)
         #expect(Coverage.lostOnAScan(scan).isEmpty, "\(Coverage.describe(Coverage.lostOnAScan(scan)))")
         #expect(scan.cv.experience.isEmpty && scan.cv.education.isEmpty, "\(reading(scan))")
@@ -504,15 +506,18 @@ struct ScanHeadingTests {
 
     /// The prose wrapped at its second word at the top of the main column, with more lines at the column's margin or
     /// alone; the same title twice, a line under each at its second word; two titles of two sections, a line under each
-    /// and only one of them at the word after its title, or both. Each first word starts where no other line of the
-    /// main column does in all but the first; only one line, or one section, or one line at the edge, or the words
-    /// after two titles a letter apart, as no two rows of a column are.
+    /// and only one of them at the word after its title, or both, their first words a letter apart or as long, the
+    /// last as a recognizer may read a line at a margin, two points off it. Each first word starts where no other line
+    /// of the main column does in all but the first; only one line, or one section, or one line at the edge, or the
+    /// words after two titles a letter apart, or two titles that start at one margin, as no two rows of a right-aligned
+    /// column do.
     static let columnPages: [ColumnPage] = {
         let prose = indentedProse[0]
         let indent = Double("Experience".count) * 9.3 * 0.5 + ScanSketch.wordGap
         let job = ["Example Ltd, Leeds", "03/2019 – 05/2024", "Rewired the operating theatres of a hospital.",
                    "Sample Trust, York"]
         let consultant = Double("Education".count) * 9.3 * 0.5 + ScanSketch.wordGap
+        let eightLetters = Double("Projects".count) * 9.3 * 0.5 + ScanSketch.wordGap
         let wrapped: [(indent: Double, text: String)] = [(0, prose.0), (indent, prose.1), (indent, prose.2)]
         return [
             ColumnPage(label: "prose over more lines", lines: wrapped + job.map { (indent: 0, text: $0) },
@@ -530,6 +535,14 @@ struct ScanHeadingTests {
                 (0, "Experience Designer"), (indent, "Example Ltd, Leeds, 2019 – 2024"),
                 (0, "Education Consultant"), (consultant, "Sample Trust, York, 2015 – 2019"),
             ], sidebarFrom: 4, whole: ["Experience Designer", "Education Consultant"], count: 1),
+            ColumnPage(label: "two titles as long, both lines at the edge", lines: [
+                (0, "Projects Manager"), (eightLetters, "Example Ltd, Leeds, 2019 – 2024"),
+                (0, "Training Lead"), (eightLetters, "Sample Trust, York, 2015 – 2019"),
+            ], sidebarFrom: 4, whole: ["Projects Manager", "Training Lead"], count: 1),
+            ColumnPage(label: "two titles as long, read two points apart", lines: [
+                (0, "Projects Manager"), (eightLetters, "Example Ltd, Leeds, 2019 – 2024"),
+                (2, "Training Lead"), (eightLetters, "Sample Trust, York, 2015 – 2019"),
+            ], sidebarFrom: 4, whole: ["Projects Manager", "Training Lead"], count: 1),
         ]
     }()
 
@@ -745,7 +758,7 @@ struct ScanHeadingTests {
 
     // MARK: Rows of a column
 
-    @Test("Rows pair as the rule says: a row of another section has the word after its heading as near",
+    @Test("Rows pair as the rule says: a row of another section has its text as near and its heading apart",
           arguments: [UInt64(1), 2, 3, 4])
     func rowsPairAsTheRuleSays(seed: UInt64) throws {
         var state = seed
@@ -757,15 +770,21 @@ struct ScanHeadingTests {
         // Starts on whole points, so that rows lie exactly at the reach of one another too
         let rows = (0..<60).map {
             LayoutAnalyzer.RecognizedHeadings.Row(
-                line: $0, end: 1, section: sections[min(Int(next() * 3), 2)], textStart: (next() * 120).rounded()
+                line: $0, end: 1, section: sections[min(Int(next() * 3), 2)], headingStart: (next() * 8).rounded(),
+                textStart: (next() * 120).rounded()
             )
         }
         var work = AnalysisWork(budget: 100_000)
         let paired = try LayoutAnalyzer.RecognizedHeadings.paired(rows, within: 2, work: &work).map(\.line).sorted()
+        let reversed = try LayoutAnalyzer.RecognizedHeadings.paired(rows.reversed(), within: 2, work: &work).map(\.line)
         let expected = rows.filter { row in
-            rows.contains { $0.line != row.line && $0.section != row.section && abs($0.textStart - row.textStart) <= 2 }
+            rows.contains {
+                $0.line != row.line && $0.section != row.section && abs($0.textStart - row.textStart) <= 2
+                    && abs($0.headingStart - row.headingStart) > 2
+            }
         }
         #expect(paired == expected.map(\.line))
+        #expect(reversed.sorted() == paired)
         #expect(!expected.isEmpty && expected.count < rows.count)
     }
 

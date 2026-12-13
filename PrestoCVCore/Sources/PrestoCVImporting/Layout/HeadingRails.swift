@@ -130,7 +130,7 @@ extension LayoutAnalyzer {
                 // The candidate itself is in the window, so neither sweep passes it
                 while entering < byEnd.count, rows[byEnd[entering]].headingEnd <= row.headingEnd + sameEdge {
                     let next = rows[byEnd[entering]]
-                    tree.set(Starts(next), at: rank[byEnd[entering]])
+                    tree.set(Starts(next.headingStart, of: next.section), at: rank[byEnd[entering]])
                     entering += 1
                 }
                 while rows[byEnd[leaving]].headingEnd < row.headingEnd - sameEdge {
@@ -140,8 +140,7 @@ extension LayoutAnalyzer {
                 let first = firstIndex(in: textStarts) { $0 >= row.textStart - sameEdge }
                 let last = firstIndex(in: textStarts) { $0 > row.textStart + sameEdge }
                 let starts = tree.starts(from: first, to: last)
-                if starts.leftmost.least(apartFrom: row.section) < row.headingStart - sameEdge
-                    || -starts.rightmost.least(apartFrom: row.section) > row.headingStart + sameEdge {
+                if starts.holdOne(otherThan: row.section, apartFrom: row.headingStart, by: sameEdge) {
                     vouched.append(row)
                 }
             }
@@ -178,15 +177,24 @@ extension LayoutAnalyzer {
         }
 
         /// The leftmost and the rightmost heading starts of some rows, the rightmost kept as the least negated start.
-        private struct Starts {
-            var leftmost = Least()
-            var rightmost = Least()
+        /// The rows of a scan's column pair by them too (`RecognizedHeadings`).
+        struct Starts {
+            private var leftmost = Least()
+            private var rightmost = Least()
 
             init() {}
 
-            init(_ row: Row) {
-                leftmost = Least(row.headingStart, of: row.section)
-                rightmost = Least(-row.headingStart, of: row.section)
+            /// The start of one row's heading, and the row's section.
+            init(_ start: Double, of section: SectionKind) {
+                leftmost = Least(start, of: section)
+                rightmost = Least(-start, of: section)
+            }
+
+            /// Whether one of the rows, of a section other than `section`, starts its heading more than `distance` left
+            /// or right of `start`.
+            func holdOne(otherThan section: SectionKind, apartFrom start: Double, by distance: Double) -> Bool {
+                leftmost.least(apartFrom: section) < start - distance
+                    || -rightmost.least(apartFrom: section) > start + distance
             }
 
             func merged(with other: Starts) -> Starts {

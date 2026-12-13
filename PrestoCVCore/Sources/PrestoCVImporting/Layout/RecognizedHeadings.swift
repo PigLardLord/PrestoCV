@@ -13,19 +13,20 @@ extension LayoutAnalyzer {
     /// heading as a whole, when they are a heading of the vocabulary in a heading's shape, and when the word after them
     /// starts at that edge: at least three of the five nearest lines on its page that start right of the line's first
     /// word start within three quarters of the body size of the word. Two would be a line of prose that starts with a
-    /// heading's word, wrapped to two lines that start at its second word. So two vouch only for a row of a column, as
-    /// on a one-page CV with a line or two under each row (#690): its heading's first word starts where none of the
-    /// lines that may vouch on its page starts, as a heading right-aligned in its column does, while prose starts at
-    /// the margin of the lines around it; and another such row of the page, of another section, has the word after its
-    /// heading within a quarter of the body size of its own. A column's rows start their text at one edge, while lines
-    /// at one margin start their second words as far apart as their first words differ in length: a third of the body
-    /// size for a letter. A column of one row, or of headings at the page's margin, stays text not imported, and two
-    /// such lines whose first words are as long still read as two rows. The lines that vouch are lines a recognizer
-    /// read that start with no list marker and no heading of the vocabulary, so a line that starts with a heading's
-    /// word never vouches for another, nor stands where a row's heading starts. The longest heading that passes is
-    /// read; a line with none stays whole. On a page with fewer than three lines that may vouch, a short last page that
-    /// holds a row or two, the pages of its size vouch: the median start of their lines that start right of the line's
-    /// first word must lie as near the word.
+    /// heading's word, wrapped to two lines that start at its second word. So two vouch only for a row of a column
+    /// right-aligned, as on a one-page CV with a line or two under each row (#690): its heading's first word starts
+    /// where none of the lines that may vouch on its page starts, while prose starts at the margin of the lines around
+    /// it; and another such row of the page, of another section, has the word after its heading within a quarter of the
+    /// body size of its own while its heading starts more than that away, as `HeadingRails` asks of a text layer: the
+    /// headings end at one edge and start as far apart as they differ in width. Two lines at one margin that start
+    /// with two sections' words, two job titles over lines at their second words, start their headings together, and
+    /// their second words as far apart as their first words differ in length: they never pair. So a column of one row
+    /// or of headings left-aligned, and a column whose two headings are as wide, stay text not imported, as two lines
+    /// at one margin do. The lines that vouch are lines a recognizer read that start with no list marker and no heading
+    /// of the vocabulary, so a line that starts with a heading's word never vouches for another, nor stands where a
+    /// row's heading starts. The longest heading that passes is read; a line with none stays whole. On a page with
+    /// fewer than three lines that may vouch, a short last page that holds a row or two, the pages of its size vouch:
+    /// the median start of their lines that start right of the line's first word must lie as near the word.
     struct RecognizedHeadings {
         /// How many lines vouch, at most, and how many of them must start at the word after a heading: alone, or for a
         /// row that another row pairs with.
@@ -39,9 +40,10 @@ extension LayoutAnalyzer {
         /// real scans of the corpus, the rows beside a column are within half a body size of their lines, and every other
         /// line that starts with a heading's word is three and a half body sizes or more away.
         private static let reach = 0.75
-        /// How far apart, in body sizes, the words after the headings of two rows of a column may start: on the real
-        /// scans of the corpus, two rows of two sections of a page start them within a quarter of the body size in
-        /// three pairs of four.
+        /// One edge, in body sizes, as `sameEdge` is in `HeadingRails` on a text layer: the words after the headings of
+        /// two rows of a column start within it, their headings start further apart. On the real scans of the corpus,
+        /// 114 of the 118 rows of their columns have such a row of another section on their page (115 by the words
+        /// after the headings alone).
         private static let pairing = 0.25
         private static let maximumWords = SectionVocabulary.maximumWords
 
@@ -52,11 +54,13 @@ extension LayoutAnalyzer {
         }
 
         /// A line that starts with a heading in a column, with too few lines to vouch for it alone: its index on its
-        /// page, the index of the word after its heading, the heading's section, and where that word starts.
+        /// page, the index of the word after its heading, the heading's section, where the heading starts and where the
+        /// word after it starts.
         struct Row {
             let line: Int
             let end: Int
             let section: SectionKind
+            let headingStart: Double
             let textStart: Double
         }
 
@@ -117,7 +121,9 @@ extension LayoutAnalyzer {
                             isAtTheEdge = vouching >= Self.vouching
                             if !isAtTheEdge && row == nil && vouching >= Self.vouchingPaired
                                 && Self.startsAlone(first.x, among: pageStarts[page], within: reach) {
-                                row = Row(line: index, end: end, section: match.kind, textStart: start)
+                                row = Row(
+                                    line: index, end: end, section: match.kind, headingStart: first.x, textStart: start
+                                )
                             }
                         } else {
                             let starts = startsBySize[size] ?? []
@@ -181,23 +187,65 @@ extension LayoutAnalyzer {
         }
 
         /// The rows that another row of another section pairs with: the word after its heading starts within `reach` of
-        /// theirs. Sorted by that start, the nearest row of another section on each side is the one to look at.
+        /// theirs, and its heading starts more than `reach` from theirs, as two rows of a right-aligned column do
+        /// (`HeadingRails`). A sweep over the rows sorted by where their text starts keeps the rows whose text starts
+        /// within `reach` of the row's in a queue, with the leftmost and rightmost heading starts of their sections.
         static func paired(_ rows: [Row], within reach: Double, work: inout AnalysisWork) throws -> [Row] {
-            try work.count(AnalysisWork.sortSteps(rows.count) + 3 * rows.count)
+            // A sort; each row into the queue, moved in it and out of it once, and a look at the queue for each
+            try work.count(AnalysisWork.sortSteps(rows.count) + 4 * rows.count)
             let sorted = rows.sorted { $0.textStart < $1.textStart }
-            var before = [Int?](repeating: nil, count: sorted.count)
-            var after = [Int?](repeating: nil, count: sorted.count)
-            for index in sorted.indices.dropFirst() {
-                before[index] = sorted[index - 1].section != sorted[index].section ? index - 1 : before[index - 1]
-            }
-            for index in sorted.indices.dropLast().reversed() {
-                after[index] = sorted[index + 1].section != sorted[index].section ? index + 1 : after[index + 1]
-            }
-            return sorted.indices.filter { index in
-                [before[index], after[index]].contains { other in
-                    other.map { abs(sorted[$0].textStart - sorted[index].textStart) <= reach } == true
+            var window = StartQueue()
+            var entering = 0
+            var leaving = 0
+            var paired: [Row] = []
+            for row in sorted {
+                while entering < sorted.count, sorted[entering].textStart <= row.textStart + reach {
+                    window.push(HeadingRails.Starts(sorted[entering].headingStart, of: sorted[entering].section))
+                    entering += 1
                 }
-            }.map { sorted[$0] }
+                // The row itself is in the window, so the sweep never passes it
+                while sorted[leaving].textStart < row.textStart - reach {
+                    window.pop()
+                    leaving += 1
+                }
+                if window.starts.holdOne(otherThan: row.section, apartFrom: row.headingStart, by: reach) {
+                    paired.append(row)
+                }
+            }
+            return paired
+        }
+
+        /// The heading starts of the rows in a sweep's window, first in first out, with their leftmost and rightmost of
+        /// the sections other than any one: two stacks, the newer rows with the starts of them all, and the older rows
+        /// each with the starts from it to the newest of them, so that each row goes in, over and out once.
+        private struct StartQueue {
+            private var older: [HeadingRails.Starts] = []
+            private var newer: [HeadingRails.Starts] = []
+            private var newerStarts = HeadingRails.Starts()
+
+            /// The starts of every row in the queue.
+            var starts: HeadingRails.Starts {
+                (older.last ?? HeadingRails.Starts()).merged(with: newerStarts)
+            }
+
+            mutating func push(_ starts: HeadingRails.Starts) {
+                newer.append(starts)
+                newerStarts = newerStarts.merged(with: starts)
+            }
+
+            /// Takes the oldest row out.
+            mutating func pop() {
+                if older.isEmpty {
+                    var merged = HeadingRails.Starts()
+                    for starts in newer.reversed() {
+                        merged = starts.merged(with: merged)
+                        older.append(merged)
+                    }
+                    newer.removeAll(keepingCapacity: true)
+                    newerStarts = HeadingRails.Starts()
+                }
+                _ = older.popLast()
+            }
         }
 
         /// Whether the median start of the lines that may vouch on the pages of a size, those of the line's own page left
