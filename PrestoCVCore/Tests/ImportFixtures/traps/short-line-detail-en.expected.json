@@ -1,0 +1,12 @@
+{
+ "id": "traps/short-line-detail-en", "language": "en", "form": "trap",
+ "person": {"name": "Daniel Example", "title": "Warehouse Assistant", "email": "daniel.example@example.com", "phone": "+44 7700 900123",
+            "location": null, "links": [], "summary": null},
+ "experience": [
+  {"role": "Developer", "employer": "Acme Ltd", "location": null, "start": [2020, null], "end": [2025, null], "details": 1},
+  {"role": "Cleaner", "employer": "Verdi Ltd", "location": null, "start": [2015, null], "end": [2020, null], "details": 1},
+  {"role": "Tester", "employer": "Northgate Ltd", "location": null, "start": [2012, null], "end": [2015, null], "details": 1}
+ ],
+ "education": [],
+ "skills": ["Stock control", "Cleaning"], "languages": [], "certifications": [], "interests": []
+}

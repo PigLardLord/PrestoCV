@@ -393,6 +393,18 @@ enum EntryReader {
         case byEvidence(namesPrimary: Bool, namesSecondary: Bool, codeFollows: Bool)
     }
 
+    /// Which short part that no word marks an entry takes for its place, once its role and employer (degree and school)
+    /// are filled.
+    enum ShortPlace: Equatable {
+        /// The first short capitalised one, wherever it stands, as before #312. The reading by its line keeps every
+        /// check this one gives.
+        case byItsShape
+        /// The same on a line of the entry's head: the line of its dates or of a main part. A line of its own is the
+        /// place only when it is shaped as a place's name, and then it is checked, since a short detail can be written
+        /// so ("Promoted"); one that reads as text ("Built the tools") is a detail (#312).
+        case byItsLine
+    }
+
     /// The segments of an entry's lines without its dates and durations, each with the part it reads as by `lists`.
     static func segments(of draft: Draft, kind: Kind, by lists: EntryVocabulary.StudyWords) -> [Segment] {
         segments(of: draft, kind: kind, by: lists, places: .byTheLists)
@@ -707,8 +719,8 @@ enum EntryReader {
     }
 
     /// The parts of an entry's lines read by `lists`, with no other effect.
-    private static func reading(of draft: Draft, kind: Kind, order: Order,
-                                by lists: EntryVocabulary.StudyWords, places: PlaceCut) -> Reading {
+    private static func reading(of draft: Draft, kind: Kind, order: Order, by lists: EntryVocabulary.StudyWords,
+                                places: PlaceCut, shortPlace: ShortPlace) -> Reading {
         let segments = segments(of: draft, kind: kind, by: lists, places: places)
         var reading = Reading(inTheirOrder: segments)
         for segment in segments where segment.isMarked {
@@ -731,8 +743,10 @@ enum EntryReader {
                 if slot == .primary { reading.primary = filled } else { reading.secondary = filled }
                 reading.byOrder = true
             } else if segment.piece.words.count <= 4, reading.locations.isEmpty,
-                      segment.piece.text.first?.isUppercase == true {
-                reading.locations.append(segment)
+                      segment.piece.text.first?.isUppercase == true,
+                      let place = Self.place(segment, of: draft, beside: [reading.primary, reading.secondary],
+                                             by: shortPlace) {
+                reading.locations.append(place)
             } else {
                 reading.extra.append(segment)
             }
@@ -746,32 +760,93 @@ enum EntryReader {
         return reading
     }
 
+    /// A short part no word marks, after the main parts, as the place `rule` takes it: nil where it is a detail.
+    private static func place(_ segment: Segment, of draft: Draft, beside mainParts: [Segment?],
+                              by rule: ShortPlace) -> Segment? {
+        guard rule == .byItsLine, !standsInTheHead(segment, of: draft, beside: mainParts) else { return segment }
+        guard hasAPlaceNameShape(segment.piece.text) else { return nil }
+        var place = segment
+        place.isUnsure = true
+        return place
+    }
+
+    /// Whether a part stands on a line of the entry's head: the line of its dates, or a line that holds its role or its
+    /// employer (degree or school).
+    private static func standsInTheHead(_ segment: Segment, of draft: Draft, beside mainParts: [Segment?]) -> Bool {
+        let lines = draft.head + (draft.anchor.map { [$0] } ?? []) + draft.tail
+        return lines.contains { line in
+            line.block.span.contains(segment.piece.span)
+                && (line.block.index == draft.anchor?.block.index
+                    || mainParts.contains { $0.map { line.block.span.contains($0.piece.span) } == true })
+        }
+    }
+
+    /// Whether a short text has the shape of a place's name: no digit, and every word capitalised but the particles
+    /// that link the words of a name ("Newcastle upon Tyne", "Weil am Rhein", "Villanueva de los Infantes", "Reggio
+    /// nell'Emilia"). "Built the tools", "Magna cum laude" and "Covid-19 Response" read as text.
+    private static func hasAPlaceNameShape(_ text: String) -> Bool {
+        !text.contains(where: \.isNumber)
+            && text.words.allSatisfy { isCapitalised(String($0)) || placeParticles.contains($0.lowercased()) }
+    }
+
+    /// A word that starts with a capital, or a particle elided before one ("nell'Emilia", "d'Ascq").
+    private static func isCapitalised(_ word: String) -> Bool {
+        if word.first?.isUppercase == true { return true }
+        guard let apostrophe = word.firstIndex(where: { $0 == "'" || $0 == "\u{2019}" }) else { return false }
+        let particle = word[...apostrophe].lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        return placeParticles.contains(particle) && word[word.index(after: apostrophe)...].first?.isUppercase == true
+    }
+
+    /// Whether one of an entry's lines may be a heading the vocabulary does not know, left in its section (#454).
+    private static func holdsALineThatMayBeAHeading(_ draft: Draft, in section: Section) -> Bool {
+        (draft.head + [draft.anchor].compactMap { $0 } + draft.tail + draft.body)
+            .contains { section.doubtfulHeadings.contains($0.block.index) }
+    }
+
+    /// The lowercase words that link the words of a place's name, besides those of an organisation's.
+    private static let placeParticles = EntryVocabulary.linkingParticles.union([
+        "am", "an", "im", "ob", "vor", "upon", "on", "sur", "sous", "lès", "les", "los", "las", "al", "sul", "nell'",
+        "sull'",
+    ])
+
     private static func append(_ draft: Draft, kind: Kind, order: Order, section: Section, into findings: inout Findings) {
-        let reading = reading(of: draft, kind: kind, order: order, by: .withSchoolLeaverTitles,
-                              places: .byEvidence(namesPrimary: false, namesSecondary: false, codeFollows: false))
+        let byEvidence = PlaceCut.byEvidence(namesPrimary: false, namesSecondary: false, codeFollows: false)
+        // An entry with a line that may be a heading is read as before #312: which of its lines is the heading decides
+        // its other parts, and it is checked for that line anyway (#454)
+        let shortPlace: ShortPlace = holdsALineThatMayBeAHeading(draft, in: section) ? .byItsShape : .byItsLine
+        let reading = reading(of: draft, kind: kind, order: order, by: .withSchoolLeaverTitles, places: byEvidence,
+                              shortPlace: shortPlace)
         let (primary, secondary) = (reading.primary, reading.secondary)
-        // The values come from the place cut by evidence; every check the cut by the lists alone gives the same lines
-        // stays, on the place or on the entry: a doubt that reading raised is never hidden (#320)
+        // The values come from the place cut by evidence and the short place read by its line; every check the reading
+        // by the shape alone gives the same lines (#312), and the cut by the lists alone (#320), stays, on the place or
+        // on the entry: a doubt those readings raised is never hidden
+        let byItsShape = Self.reading(of: draft, kind: kind, order: order, by: .withSchoolLeaverTitles,
+                                      places: byEvidence, shortPlace: .byItsShape)
         let byTheLists = Self.reading(of: draft, kind: kind, order: order, by: .withSchoolLeaverTitles,
-                                      places: .byTheLists)
+                                      places: .byTheLists, shortPlace: .byItsShape)
         // A study keeps the check the reading before the school-leaving titles gives its lines: the new words never
         // hide a doubt that reading raised (#299). The order decides which empty part a piece fills, not whether one
         // is filled, so the section's order serves both readings.
         let isReadByOrderBefore = kind == .education
-            && Self.reading(of: draft, kind: kind, order: order, by: .beforeSchoolLeaverTitles, places: .byTheLists)
-                .isReadByOrder
+            && Self.reading(of: draft, kind: kind, order: order, by: .beforeSchoolLeaverTitles, places: .byTheLists,
+                            shortPlace: .byItsShape).isReadByOrder
         // An entry has one place: the first; any other place line stays visible
         var places = locationGroups(reading.locations, in: findings.document)
         let placeByTheLists = locationGroups(byTheLists.locations, in: findings.document).first
+        // A place the reading by the shape alone takes and this one drops is a part no word marks, which that reading
+        // never checks; where it takes no place, this one takes none either. So the place keeps the check the cut by
+        // the lists gives, as before, and the entry keeps the checks of both readings before #312.
+        let checkByItsShape = Self.check(of: byItsShape, draft: draft, kind: kind, section: section,
+                                         document: findings.document, isReadByOrderBefore: isReadByOrderBefore)
+            ?? Self.check(of: byTheLists, draft: draft, kind: kind, section: section, document: findings.document,
+                          isReadByOrderBefore: isReadByOrderBefore)
         if places.first?.check == nil, !places.isEmpty { places[0].check = placeByTheLists?.check }
         let location = places.first
         let period = draft.anchor?.period.map { periodValue($0.piece, $0.value) }
         let details = lines(of: reading.extra, in: findings.document) + draft.body.flatMap(\.cells).map { $0.quote() }
         let check = Self.check(of: reading, draft: draft, kind: kind, section: section, document: findings.document,
                                isReadByOrderBefore: isReadByOrderBefore)
-            ?? Self.check(of: byTheLists, draft: draft, kind: kind, section: section, document: findings.document,
-                          isReadByOrderBefore: isReadByOrderBefore)
-            ?? (location == nil ? placeByTheLists?.check : nil)
+            ?? checkByItsShape ?? (location == nil ? placeByTheLists?.check : nil)
         switch kind {
         case .experience:
             var entry = ImportedExperience()
@@ -808,8 +883,7 @@ enum EntryReader {
         let (locations, extra) = (reading.locations, reading.extra)
         // Lines that may be another entry's come first, then a line that may be a heading: either may also be why the parts
         // were read by their order
-        let takesADoubtfulHeading = (draft.head + [draft.anchor].compactMap { $0 } + draft.tail + draft.body)
-            .contains { section.doubtfulHeadings.contains($0.block.index) }
+        let takesADoubtfulHeading = holdsALineThatMayBeAHeading(draft, in: section)
             || (draft.inheritsADoubtfulHeading && secondary?.piece == draft.inheritedEmployer)
         // A study read by its words is still unsure where its own lines hold more than its parts: a second school, or a
         // second title a degree word opens, as when two studies without dates are read as one; a degree a comma may

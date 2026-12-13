@@ -732,6 +732,22 @@
   "source": "traps/seit-de.txt"
  },
  {
+  "id": "traps/short-line-detail-de",
+  "language": "de",
+  "form": "trap",
+  "kind": "text",
+  "expected": "traps/short-line-detail-de.expected.json",
+  "source": "traps/short-line-detail-de.txt"
+ },
+ {
+  "id": "traps/short-line-detail-en",
+  "language": "en",
+  "form": "trap",
+  "kind": "text",
+  "expected": "traps/short-line-detail-en.expected.json",
+  "source": "traps/short-line-detail-en.txt"
+ },
+ {
   "id": "traps/stack-technique-fr",
   "language": "fr",
   "form": "trap",
