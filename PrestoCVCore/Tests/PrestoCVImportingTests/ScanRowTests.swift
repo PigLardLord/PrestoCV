@@ -21,8 +21,21 @@ extension ScanSketch {
 struct ScanRowTests {
 
     private func texts(_ sketch: ScanSketch) throws -> [String] {
+        try texts(of: sketch.words)
+    }
+
+    private func texts(of words: [ExtractedWord]) throws -> [String] {
         var work = AnalysisWork(budget: ImportLimits.standard.maximumAnalysisSteps)
-        return try LayoutAnalyzer.analyze([sketch.page], limits: .standard, work: &work).lines.map(\.text)
+        let page = ExtractedPage(width: 595, height: 842, words: words)
+        return try LayoutAnalyzer.analyze([page], limits: .standard, work: &work).lines.map(\.text)
+    }
+
+    /// A line the recognizer read as one word, in the box it gave the line.
+    private func line(
+        _ text: String, x: Double, y: Double, width: Double, height: Double, number: Int
+    ) -> ExtractedWord {
+        ExtractedWord(text: text, frame: Rect(x: x, y: y, width: width, height: height), fontSize: height,
+                      isBold: false, confidence: 0.9, recognizedLine: number)
     }
 
     // MARK: Lines over each other stay apart
@@ -206,16 +219,87 @@ struct ScanRowTests {
     /// side by side, so they keep the order of the page, top down.
     @Test("Stacked lines whose boxes overlap in both directions keep their order, however far one reaches into the other")
     func stackedIndentedLines() throws {
-        func line(_ text: String, x: Double, y: Double, width: Double, number: Int) -> ExtractedWord {
-            ExtractedWord(text: text, frame: Rect(x: x, y: y, width: width, height: 20), fontSize: 9.3, isBold: false,
-                          confidence: 0.9, recognizedLine: number)
-        }
-        var work = AnalysisWork(budget: ImportLimits.standard.maximumAnalysisSteps)
-        let page = ExtractedPage(width: 595, height: 842, words: [
-            line("JavaScript", x: 60, y: 100, width: 100, number: 0), line("SQL", x: 54, y: 108, width: 21, number: 1),
+        let lines = try texts(of: [
+            line("JavaScript", x: 60, y: 100, width: 100, height: 20, number: 0),
+            line("SQL", x: 54, y: 108, width: 21, height: 20, number: 1),
         ])
-        let lines = try LayoutAnalyzer.analyze([page], limits: .standard, work: &work).lines.map(\.text)
         #expect(lines == ["JavaScript", "SQL"])
+    }
+
+    // MARK: Reading order
+
+    /// The recognizer grows a line's box around its text, so the box keeps the text's middle: a short heading, its box
+    /// ending 6 points into the taller text beside it, has the text's middle, and the text's box starts above it.
+    @Test("A short rail heading centred on the taller text beside it, its box reaching into it, is read first",
+          arguments: [("Skills", 28.0, "Swift, Python, SQL"), ("Hobby", 23.25, "Vela, scacchi")])
+    func shortRailHeading(heading: String, width: Double, text: String) throws {
+        let lines = try texts(of: [
+            line(heading, x: 156 - width, y: 200, width: width, height: 9.3, number: 0),
+            line(text, x: 150, y: 198.65, width: 100, height: 12, number: 1),
+        ])
+        #expect(lines == [heading, text])
+    }
+
+    /// The text's box more than twice as tall as its text starts above the heading's, and its middle lies 2.55 points
+    /// lower, past a quarter of the heading's height: two rows, the heading's the higher.
+    @Test("A heading beside a text whose taller box starts above it, the text's middle a little lower, is read first")
+    func headingAboveATallerTextBox() throws {
+        let lines = try texts(of: [
+            line("Berufserfahrung", x: 86.25, y: 200, width: 69.75, height: 9.3, number: 0),
+            line("Pflegehelfer Kiel 2012", x: 150, y: 196.5, width: 100, height: 21.4, number: 1),
+        ])
+        #expect(lines == ["Berufserfahrung", "Pflegehelfer Kiel 2012"])
+    }
+
+    /// Three one-word skills under each other, their boxes twice as tall as the text and overlapping half the next,
+    /// each indented differently: their middles stand a line apart, so they are three rows, top down.
+    @Test("A list of short lines one under another, their boxes overlapping, keeps its order whatever their indents")
+    func shortLinesUnderEachOther() throws {
+        let lines = try texts(of: [
+            line("C", x: 58, y: 100, width: 4.7, height: 19, number: 0),
+            line("Go", x: 54, y: 112.5, width: 9.3, height: 19, number: 1),
+            line("R", x: 56, y: 125, width: 4.7, height: 19, number: 2),
+        ])
+        #expect(lines == ["C", "Go", "R"])
+    }
+
+    /// The dates of a job, under its role and starting left of it, in a box that reaches 6 points up into the role's.
+    @Test("A date line under a role, its box reaching into the role's, stays under it")
+    func datesUnderTheRole() throws {
+        let lines = try texts(of: [
+            line("Pflegehelfer", x: 54.4, y: 333.4, width: 56, height: 12.3, number: 0),
+            line("Januar 2012 - Juli 2014", x: 50, y: 339.7, width: 104, height: 18, number: 1),
+        ])
+        #expect(lines == ["Pflegehelfer", "Januar 2012 - Juli 2014"])
+    }
+
+    /// Lines whose middles chain within the tolerance, each near the next but the first far from the last, are one row
+    /// however they arrive: compared two at a time, the first would go before the last by height and after it by x.
+    @Test("The reading order does not depend on the order the words arrive in")
+    func orderOfArrival() throws {
+        let words = [
+            line("Alpha", x: 70, y: 96, width: 200, height: 8, number: 0),
+            line("Beta", x: 60, y: 97.5, width: 200, height: 8, number: 1),
+            line("Gamma", x: 50, y: 99, width: 200, height: 8, number: 2),
+            line("Skills", x: 128, y: 300, width: 28, height: 9.3, number: 3),
+            line("Swift, Python, SQL", x: 150, y: 298.65, width: 100, height: 12, number: 4),
+        ]
+        var orders: Set<[String]> = []
+        for order in Self.permutations(of: Array(words.indices)) {
+            orders.insert(try texts(of: order.map { words[$0] }))
+        }
+        #expect(orders == [["Gamma", "Beta", "Alpha", "Skills", "Swift, Python, SQL"]])
+    }
+
+    private static func permutations(of values: [Int]) -> [[Int]] {
+        guard let first = values.first else { return [[]] }
+        return permutations(of: Array(values.dropFirst())).flatMap { rest in
+            (0...rest.count).map { place in
+                var order = rest
+                order.insert(first, at: place)
+                return order
+            }
+        }
     }
 
     // MARK: Through the import
@@ -223,7 +307,7 @@ struct ScanRowTests {
     /// A rail heading whose box reaches 6 points into the text beside it, more than half its own height of 9.3: the two
     /// are now two lines, and the section must still be read as the experience it heads.
     @Test("A rail heading whose box reaches more than half into its text line still heads its section",
-          arguments: [("tops aligned", 200.0), ("centres aligned", 198.65)])
+          arguments: [("tops aligned", 200.0), ("centres aligned", 198.65), ("bottoms aligned", 197.3)])
     func tallHeadingBoxStillHeadsItsSection(boxes: String, textTop: Double) async throws {
         var sketch = ScanSketch()
         sketch.put("Lena Hartmann", x: 54, top: 60, height: 20)

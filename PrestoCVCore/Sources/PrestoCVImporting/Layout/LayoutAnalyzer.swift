@@ -48,7 +48,10 @@ enum LayoutAnalyzer {
 
         try work.count(lineCount + cellCount)
         var ordered: [(column: Int, page: Int, line: PageLine)] = []
+        // The pages a text recognizer read
+        var scanned: Set<Int> = []
         for (pageIndex, lines) in pageLines.enumerated() {
+            if lines.contains(where: \.isRecognized) { scanned.insert(pageIndex) }
             for line in lines {
                 guard let split else {
                     ordered.append((0, pageIndex, line))
@@ -67,19 +70,36 @@ enum LayoutAnalyzer {
                 }
             }
         }
+        // A text recognizer grows the box of a line around its text, by up to the text's own height (#687): the box
+        // keeps the text's middle, not its top. So the lines of a page it read stand where their middles are, those of
+        // a text layer where their tops are, the tops of their fonts.
+        func depth(_ entry: (column: Int, page: Int, line: PageLine)) -> Double {
+            scanned.contains(entry.page) ? entry.line.frame.midY : entry.line.frame.y
+        }
         try work.count(3 * AnalysisWork.sortSteps(ordered.count))
-        ordered.sort { ($0.column, $0.page, $0.line.frame.y, $0.line.frame.x) < ($1.column, $1.page, $1.line.frame.y, $1.line.frame.x) }
-        // Lines the recognizer read side by side, each a line of its own, stand in a row left to right: the taller box
-        // of the text may start above the box of the heading beside it (#687)
+        ordered.sort {
+            ($0.column, $0.page, depth($0), $0.line.frame.x, $0.line.frame.y)
+                < ($1.column, $1.page, depth($1), $1.line.frame.x, $1.line.frame.y)
+        }
+        // Lines the recognizer read whose middles follow each other closely stand in one row, read left to right: the
+        // taller box of a text starts above the box of the heading beside it (#687). A row is a run of lines in the
+        // order above, never two lines compared alone: so it does not depend on the order the lines came in.
         try work.count(ordered.count)
-        for index in ordered.indices.dropFirst() {
-            var place = index
-            while place > 0, ordered[place].column == ordered[place - 1].column,
-                  ordered[place].page == ordered[place - 1].page,
-                  ordered[place].line.isInRow(before: ordered[place - 1].line) {
-                ordered.swapAt(place, place - 1)
-                place -= 1
+        var rowStart = ordered.startIndex
+        while rowStart < ordered.endIndex {
+            var rowEnd = rowStart + 1
+            while rowEnd < ordered.endIndex, ordered[rowEnd].column == ordered[rowEnd - 1].column,
+                  ordered[rowEnd].page == ordered[rowEnd - 1].page,
+                  ordered[rowEnd].line.isInRow(with: ordered[rowEnd - 1].line) {
+                rowEnd += 1
             }
+            if rowEnd - rowStart > 1 {
+                try work.count(AnalysisWork.sortSteps(rowEnd - rowStart))
+                ordered[rowStart..<rowEnd].sort {
+                    ($0.line.frame.x, $0.line.frame.y) < ($1.line.frame.x, $1.line.frame.y)
+                }
+            }
+            rowStart = rowEnd
         }
 
         // The right edge of each column, over all the pages: a line that reaches it may have been wrapped there
@@ -164,14 +184,11 @@ enum LayoutAnalyzer {
         var isBold: Bool { cells.allSatisfy(\.isBold) }
 
         /// Whether both lines were read by a text recognizer and stand in one row of the page, though each is a line of
-        /// its own: they share more than half the smaller height, and this one starts and ends left of `other`, its box
-        /// reaching into the other's by a point or two, at most the smaller height and a quarter of its own width. A line
-        /// over or under another, indented less, is in no row with it.
-        func isInRow(before other: PageLine) -> Bool {
-            let height = min(frame.height, other.frame.height)
-            return isRecognized && other.isRecognized && frame.x < other.frame.x && frame.maxX < other.frame.maxX
-                && frame.maxX - other.frame.x <= min(height, frame.width / 4)
-                && min(frame.maxY, other.frame.maxY) - max(frame.y, other.frame.y) > height / 2
+        /// its own: their middles lie within a quarter of the smaller height. A line under another lies a line's
+        /// height lower, however far its box reaches into the other's.
+        func isInRow(with other: PageLine) -> Bool {
+            isRecognized && other.isRecognized
+                && abs(frame.midY - other.frame.midY) <= min(frame.height, other.frame.height) / 4
         }
 
         /// A text recognizer read the line on a scan: it has no weight, and its size is unsure (#678).
