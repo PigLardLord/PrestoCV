@@ -36,7 +36,7 @@ struct ScanContractTests {
 
     /// Every scan that gives a CV must invent nothing: every value stands whole in the words the recognizer read, or, for
     /// a value the CV wraps onto a second line, in the words of two consecutive recognized lines (`ScanCorpus`, #686).
-    @Test("Every scan of an invented CV invents nothing: every value stands whole in the words the recognizer read")
+    @Test("Every scan that gives a CV invents nothing: each value stands whole in the recognized words or two lines")
     func scansInventNothing() async throws {
         let scans = try Corpus.scans().filter { $0.outcome == "cv" }
         #expect(scans.count == 18, "\(scans.map(\.id))")
