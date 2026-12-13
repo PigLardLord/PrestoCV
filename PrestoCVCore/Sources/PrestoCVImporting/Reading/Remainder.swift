@@ -66,8 +66,8 @@ enum Remainder {
         return !".!?:;".contains(last)
     }
 
-    /// Whether a page turns between two blocks of one column. The page analysis sets `followsGap` on the first line of
-    /// a column on each page without measuring a gap: none can be measured across a page.
+    /// Whether a page turns between two blocks of one column. The page analysis sets `followsGap`, without measuring a
+    /// gap, on every line whose column or page is not the line before's: no gap can be measured across a page.
     private static func turnsAPage(from above: SourceBlock, to heading: SourceBlock) -> Bool {
         guard let from = above.page, let to = heading.page else { return false }
         return from < to
