@@ -678,7 +678,7 @@ enum EntryReader {
     }
 
     /// Whether a comma may cut the degree short: a comma comes between it and the next part, and that part is not,
-    /// whole, the school, a date or a single place a list knows. "Physics and Chemistry" after "A-Levels in
+    /// whole, the school, a date or a single place a list knows by name. "Physics and Chemistry" after "A-Levels in
     /// Mathematics" goes to the details, or into the place a region or a country ends ("Physics and Chemistry, Ohio").
     /// The safe way to fail: a grade or honours that read right after the comma are checked too ("Abitur, Note 1,3").
     private static func isCutByAComma(_ degree: Segment, in segments: [Segment], document: SourceDocument) -> Bool {
@@ -688,7 +688,7 @@ enum EntryReader {
         let between = document.text(of: SourceSpan(degree.piece.span.upperBound, next.piece.span.lowerBound))
         // A number no part took between the two is the date or the duration the entry read
         guard between.contains(","), !between.contains(where: \.isNumber) else { return false }
-        let isOnePlace = !next.piece.text.contains(",") && Places.isPlaceOnly(next.piece.text)
+        let isOnePlace = !next.piece.text.contains(",") && Places.isPlaceNameOnly(next.piece.text)
         return next.part != .secondary && !isOnePlace
     }
 

@@ -303,8 +303,31 @@ struct SchoolLeaverStudyTests {
                                          "Kingsway Sixth Form College, London"]),
     ].map { CutTitle(heading: "Education", lines: $0.1, school: $0.0) }
 
+    /// A title a comma cuts before subjects that a mode of work or a postal code ends: the subjects with it are no
+    /// place's name ("Physics and Chemistry via Remote Learning"), and the study keeps its check.
+    fileprivate static let titlesCutBeforeAModeOfWork: [CutTitle] = [
+        ("Kingsway Sixth Form College", ["2016 – 2018",
+            "Kingsway Sixth Form College, A-Levels in Mathematics, Physics and Chemistry via Remote Learning"]),
+        ("Kingsway Sixth Form College", ["2016 – 2018",
+            "A-Levels in Mathematics, Physics and Chemistry via Remote Learning", "Kingsway Sixth Form College"]),
+        ("Kingsway Sixth Form College",
+         ["2016 – 2018", "Kingsway Sixth Form College, A-Levels in Mathematics, Physics and Chemistry Remote"]),
+        ("Kingsway Sixth Form College", ["2016 – 2018",
+            "Kingsway Sixth Form College, A-Levels in Mathematics, Physics and Chemistry in Hybrid Learning"]),
+        ("Kingsway Sixth Form College",
+         ["2016 – 2018", "Kingsway Sixth Form College, A-Levels in Mathematics, Physics and Chemistry Online"]),
+        ("Kingsway Sixth Form College", ["2016 – 2018",
+            "Kingsway Sixth Form College, A-Levels in Mathematics, Physics and Chemistry by Distance Learning"]),
+        ("Lycée Victor Hugo",
+         ["2014 – 2018", "Lycée Victor Hugo, Baccalauréat en Mathématiques, Physique et Chimie à distance"]),
+        ("Goethe-Gymnasium",
+         ["2012 – 2015", "Goethe-Gymnasium, Abitur mit Mathematik, Physik und Chemie im Homeoffice"]),
+        ("Kingsway Sixth Form College",
+         ["2016 – 2018", "Kingsway Sixth Form College, A-Levels in Mathematics, Physics and Chemistry 10115 Berlin"]),
+    ].map { CutTitle(heading: "Education", lines: $0.1, school: $0.0) }
+
     @Test("A study whose title a comma cuts stays flagged, whether the lists know its place or not",
-          arguments: titlesCutAtAComma + titlesCutInOtherForms + titlesCutBeforeAPlace)
+          arguments: titlesCutAtAComma + titlesCutInOtherForms + titlesCutBeforeAPlace + titlesCutBeforeAModeOfWork)
     fileprivate func titleCutAtAComma(_ shape: CutTitle) throws {
         let found = try importText(cv(shape.heading, shape.lines))
         let study = try #require(found.cv.education.first)
@@ -364,6 +387,11 @@ struct SchoolLeaverStudyTests {
                     degree: "A-Levels", school: "Kingsway Sixth Form College", place: "London"),
               Study(heading: "Education", lines: ["Kingsway Sixth Form College, A-Levels, 2016 – 2018"],
                     degree: "A-Levels", school: "Kingsway Sixth Form College"),
+              Study(heading: "Education", lines: ["2016 – 2018", "Kingsway Sixth Form College, A-Levels, London"],
+                    degree: "A-Levels", school: "Kingsway Sixth Form College", place: "London"),
+              Study(heading: "Education",
+                    lines: ["2016 – 2018", "Kingsway Sixth Form College, A-Levels, United Kingdom"],
+                    degree: "A-Levels", school: "Kingsway Sixth Form College", place: "United Kingdom"),
               Study(heading: "Ausbildung",
                     lines: ["2012 – 2015", "Allgemeine Hochschulreife, Sachsen", "Goethe-Gymnasium"],
                     degree: "Allgemeine Hochschulreife", school: "Goethe-Gymnasium", place: "Sachsen"),
@@ -381,7 +409,8 @@ struct SchoolLeaverStudyTests {
     }
 
     /// The safe way to fail: a comma after the degree may cut it, so what follows the comma must be, whole, the school,
-    /// a date or a single place a list knows, or the study is checked, though a grade or honours read right.
+    /// a date or a single place a list knows by name, or the study is checked, though a grade, honours, a state, a mode
+    /// of work or a postal code read right.
     @Test("A study read right keeps a check where its degree's comma is followed by no school, date or place",
           arguments: [
               Study(heading: "Istruzione",
@@ -395,6 +424,12 @@ struct SchoolLeaverStudyTests {
                     lines: ["2014 – 2018", "BSc in Physics, First Class Honours", "Lakewood University, London"],
                     degree: "BSc in Physics", school: "Lakewood University", place: "London",
                     details: ["First Class Honours"]),
+              Study(heading: "Education", lines: ["2016 – 2018", "Kingsway Sixth Form College, A-Levels, Ohio"],
+                    degree: "A-Levels", school: "Kingsway Sixth Form College", place: "Ohio"),
+              Study(heading: "Education", lines: ["2016 – 2018", "A-Levels, Remote", "Kingsway Sixth Form College"],
+                    degree: "A-Levels", school: "Kingsway Sixth Form College", place: "Remote"),
+              Study(heading: "Ausbildung", lines: ["2012 – 2015", "Abitur, 04109 Leipzig", "Goethe-Gymnasium"],
+                    degree: "Abitur", school: "Goethe-Gymnasium", place: "04109 Leipzig"),
           ])
     fileprivate func studyReadRightWithAPartAfterItsDegree(_ shape: Study) throws {
         try expectRead(shape, isChecked: true)
@@ -440,6 +475,18 @@ struct SchoolLeaverStudyTests {
         withKnownIssue("#299: the town takes the empty degree by its order") {
             #expect(study.degree == nil && study.location?.value == "Wexby",
                     "\(String(describing: study.degree?.value))")
+        }
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("A title a comma cuts before its subjects and its school stays flagged")
+    func titleCutBeforeItsSubjectsAndSchool() throws {
+        let found = try importText(cv("Education", ["2016 – 2018",
+            "A-Levels in Mathematics, Physics and Chemistry at Kingsway Sixth Form College"]))
+        let study = try #require(found.cv.education.first)
+        #expect(study.degree?.value == "A-Levels in Mathematics")
+        withKnownIssue("#763: the subjects with the school's name read as the school, which drops the check") {
+            #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.school?.value))")
         }
         #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
