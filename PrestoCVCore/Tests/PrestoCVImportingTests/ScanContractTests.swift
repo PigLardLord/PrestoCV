@@ -34,21 +34,12 @@ struct ScanContractTests {
         print(ContractTableTests.report(rows))
     }
 
-    /// The scans of the section headings (#678): the rail CVs, the short last page, the CVs whose headings the
-    /// recognizer's line heights would join to the line above, and a guard, the English CV in one column, which is read
-    /// whole either way. The strict check of `ScanCorpus` covers these rows only: on the two-column English scan, a link
-    /// wrapped onto a second line is read right but stands whole in no recognized line (#686).
-    static let headingScans: Set = [
-        "scans/en-james-rail", "scans/de-jonas-rail", "scans/fr-thomas-rail-camera", "scans/it-marco-rail-camera",
-        "scans/en-james-rail-tail", "scans/de-jonas-scanner", "scans/fr-camille-linkedin", "scans/en-james-scan",
-    ]
-
-    /// A heading split from the line beside it must invent nothing: every value of these scans stands whole in the words
-    /// the recognizer read, as a read scan's does (`ScanCorpus`).
-    @Test("The scans of the section headings invent nothing: every value stands whole in the words the recognizer read")
-    func headingScansInventNothing() async throws {
-        let scans = try Corpus.scans().filter { Self.headingScans.contains($0.id) }
-        #expect(Set(scans.map(\.id)) == Self.headingScans)
+    /// Every scan that gives a CV must invent nothing: every value stands whole in the words the recognizer read, or, for
+    /// a value the CV wraps onto a second line, in the words of two consecutive recognized lines (`ScanCorpus`, #686).
+    @Test("Every scan of an invented CV invents nothing: every value stands whole in the words the recognizer read")
+    func scansInventNothing() async throws {
+        let scans = try Corpus.scans().filter { $0.outcome == "cv" }
+        #expect(scans.count == 18, "\(scans.map(\.id))")
         for scan in scans {
             let result = try await Corpus.importResult(of: scan)
             let problems = ScanCorpus.problems(ofReading: result, recognized: try Corpus.pages(at: scan.layout))
@@ -102,9 +93,9 @@ struct ScanContractTests {
     @Test("No word of a read scan goes without a trace")
     func scansLoseNothing() async throws {
         let scans = try Corpus.scans().filter { $0.outcome == "cv" || $0.outcome == "read" }
-        // The eighteen scans that give a CV, the eight of the section headings, the two of the tall lines and the one
-        // of the missed heading among them, and the blurred one
-        let rows = Self.headingScans.union(Self.tallLineScans).union([Self.missedHeadingScan])
+        // The eighteen scans that give a CV, the two of the tall lines and the one of the missed heading among them, and
+        // the blurred one
+        let rows = Self.tallLineScans.union([Self.missedHeadingScan])
         #expect(scans.count == 19 && rows.isSubset(of: scans.map(\.id)), "\(scans.map(\.id))")
         for scan in scans {
             let result = try await Corpus.importResult(of: scan)
