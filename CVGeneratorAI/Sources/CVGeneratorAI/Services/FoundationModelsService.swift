@@ -180,19 +180,83 @@ public final class FoundationModelsService: CVGenerationService {
         }
     }
 
-    /// Translates any failure of a request. An answer that does not parse is the model's, which greedy sampling writes again the
-    /// same: it is `generationFailed`, which is not tried again (#354). Any other failure that is no generation error comes from below
-    /// the model, such as a system service that refuses to run (`SensitiveContentAnalysisML` in the simulator): the description is not
-    /// its cause, and its own text is never shown.
+    /// Translates any failure of a request. An answer that does not parse is the model's, which greedy sampling
+    /// writes again the same: it is `generationFailed`, which is not tried again (#354). Any other failure that is
+    /// no error of the model comes from below the model, such as a system service that refuses to run
+    /// (`SensitiveContentAnalysisML` in the simulator): the description is not its cause, and its own text is never
+    /// shown.
+    ///
+    /// The framework picks the type of its errors by the SDK the app is built with (#252): on iOS 27 and macOS 27,
+    /// an app built with their SDK gets `LanguageModelError`, `LanguageModelSession.Error` and
+    /// `SystemLanguageModel.Error`, and one built with an older SDK gets `LanguageModelSession.GenerationError`,
+    /// the only type iOS 26 and macOS 26 have. Both map to the same cases.
     nonisolated static func map(failure error: any Error) -> CVGenerationError {
         if isParsingFailure(error) { return .generationFailed }
+        if #available(iOS 27.0, macOS 27.0, visionOS 27.0, *), let mapped = mapSystem27(failure: error) {
+            return mapped
+        }
         guard let generationError = error as? LanguageModelSession.GenerationError else {
             return .serviceFailed
         }
         return map(generationError)
     }
 
-    /// Translates the framework's generation errors into the ones the app explains to the person
+    /// Translates an error of the framework of iOS 27 and macOS 27 as its iOS 26 twin (`map(_:)` of
+    /// `LanguageModelSession.GenerationError`) is: nil for any other error.
+    @available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
+    nonisolated static func mapSystem27(failure error: any Error) -> CVGenerationError? {
+        if let modelError = error as? LanguageModelError {
+            return map(modelError)
+        }
+        if let sessionError = error as? LanguageModelSession.Error {
+            switch sessionError {
+            case .concurrentRequests:
+                return .busy
+            case .transcriptMutationWhileResponding:
+                // The app never changes a transcript: a fault of its own code, not the description's
+                return .serviceFailed
+            @unknown default:
+                return .serviceFailed
+            }
+        }
+        if let systemError = error as? SystemLanguageModel.Error {
+            switch systemError {
+            case .assetsUnavailable:
+                return .unavailable(.modelNotReady)
+            @unknown default:
+                return .serviceFailed
+            }
+        }
+        return nil
+    }
+
+    /// Translates the model's errors of iOS 27 and macOS 27 into the ones the app explains to the person
+    @available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
+    nonisolated static func map(_ error: LanguageModelError) -> CVGenerationError {
+        switch error {
+        case .contextSizeExceeded:
+            // As `exceededContextWindowSize`: the app's own instructions and schema fill the window, and the same
+            // text would fill it again
+            return .generationFailed
+        case .timeout:
+            // As the app's own time limit (`DraftAttempt`): the same description would take as long again
+            return .generationFailed
+        case .guardrailViolation, .refusal:
+            return .contentNotAllowed
+        case .unsupportedLanguageOrLocale:
+            return .unsupportedLanguage
+        case .rateLimited:
+            return .busy
+        case .unsupportedGenerationGuide, .unsupportedCapability, .unsupportedTranscriptContent:
+            // A request the app's own code makes wrong, as an unsupported guide on iOS 26: never the description's
+            return .serviceFailed
+        @unknown default:
+            return .serviceFailed
+        }
+    }
+
+    /// Translates the framework's generation errors of iOS 26 and macOS 26, and of an app built with an older SDK,
+    /// into the ones the app explains to the person
     nonisolated static func map(_ error: LanguageModelSession.GenerationError) -> CVGenerationError {
         switch error {
         case .exceededContextWindowSize:
