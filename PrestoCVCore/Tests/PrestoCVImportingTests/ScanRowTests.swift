@@ -25,9 +25,13 @@ struct ScanRowTests {
     }
 
     private func texts(of words: [ExtractedWord]) throws -> [String] {
+        try texts(ofPages: [words])
+    }
+
+    private func texts(ofPages pages: [[ExtractedWord]]) throws -> [String] {
         var work = AnalysisWork(budget: ImportLimits.standard.maximumAnalysisSteps)
-        let page = ExtractedPage(width: 595, height: 842, words: words)
-        return try LayoutAnalyzer.analyze([page], limits: .standard, work: &work).lines.map(\.text)
+        let pages = pages.map { ExtractedPage(width: 595, height: 842, words: $0) }
+        return try LayoutAnalyzer.analyze(pages, limits: .standard, work: &work).lines.map(\.text)
     }
 
     /// A line the recognizer read as one word, in the box it gave the line.
@@ -237,24 +241,18 @@ struct ScanRowTests {
             line(heading, x: 156 - width, y: 200, width: width, height: 9.3, number: 0),
             line(text, x: 150, y: 198.65, width: 100, height: 12, number: 1),
         ])
-        #expect(Set(lines) == [heading, text], "both lines are read, as lines of their own")
-        withKnownIssue("#755: the text's box starts above the heading's, so the text is read first") {
-            #expect(lines == [heading, text])
-        }
+        #expect(lines == [heading, text])
     }
 
-    /// The text's box more than twice as tall as its text starts above the heading's, and its middle lies 2.55 points
-    /// lower, past a quarter of the heading's height: two rows, the heading's the higher.
+    /// The text's box, more than twice as tall as its text, starts above the heading's, and its middle lies 2.55 points
+    /// lower than the heading's: the heading stands in the text's row.
     @Test("A heading beside a text whose taller box starts above it, the text's middle a little lower, is read first")
     func headingAboveATallerTextBox() throws {
         let lines = try texts(of: [
             line("Berufserfahrung", x: 86.25, y: 200, width: 69.75, height: 9.3, number: 0),
             line("Pflegehelfer Kiel 2012", x: 150, y: 196.5, width: 100, height: 21.4, number: 1),
         ])
-        #expect(Set(lines) == ["Berufserfahrung", "Pflegehelfer Kiel 2012"], "both lines are read, as lines of their own")
-        withKnownIssue("#755: the text's box starts above the heading's, so the text is read first") {
-            #expect(lines == ["Berufserfahrung", "Pflegehelfer Kiel 2012"])
-        }
+        #expect(lines == ["Berufserfahrung", "Pflegehelfer Kiel 2012"])
     }
 
     /// The two stacked skills with a taller text box beside them, centred between them.
@@ -293,8 +291,8 @@ struct ScanRowTests {
         #expect(lines == ["Pflegehelfer", "Januar 2012 - Juli 2014"])
     }
 
-    /// Lines whose middles chain within the tolerance, each near the next but the first far from the last, are one row
-    /// however they arrive: compared two at a time, the first would go before the last by height and after it by x.
+    /// Three lines over each other, each starting further left, and a rail heading beside its taller text: the three
+    /// keep the order of their tops, and the heading goes before its text, however the recognizer returns the words.
     @Test("The reading order does not depend on the order the words arrive in")
     func orderOfArrival() throws {
         let words = [
@@ -308,10 +306,87 @@ struct ScanRowTests {
         for order in Self.permutations(of: Array(words.indices)) {
             orders.insert(try texts(of: order.map { words[$0] }))
         }
-        #expect(orders.count == 1, "the order of arrival changes nothing")
-        withKnownIssue("#755: lines are read by their top, not left to right in a row; the rail heading follows its text") {
-            #expect(orders == [["Gamma", "Beta", "Alpha", "Skills", "Swift, Python, SQL"]])
-        }
+        #expect(orders == [["Alpha", "Beta", "Gamma", "Skills", "Swift, Python, SQL"]], "one reading")
+    }
+
+    // MARK: A heading and the line beside it
+
+    /// The geometry of a short rail heading beside its taller text, with a word that is no heading in its place.
+    @Test("A line that is no heading, in a rail heading's place beside a taller text, keeps the order of their tops")
+    func noHeadingBesideATallerText() throws {
+        let lines = try texts(of: [
+            line("Nimbus", x: 128, y: 200, width: 28, height: 9.3, number: 0),
+            line("Swift, Python, SQL", x: 150, y: 198.65, width: 100, height: 12, number: 1),
+        ])
+        #expect(lines == ["Swift, Python, SQL", "Nimbus"])
+    }
+
+    /// A heading stands beside a line when its middle lies left of where the line starts: a point either side of the
+    /// text's start at 150, the box reaching 13 or 15 points into it; and a heading's word under a skill indented
+    /// further, reaching 22 of its 28 points under it.
+    @Test("A heading goes before the line beside it only when its middle lies left of where that line starts")
+    func headingMiddleLeftOfTheLine() throws {
+        let text = line("Swift, Python, SQL", x: 150, y: 198.65, width: 100, height: 12, number: 1)
+        let pointLeft = try texts(of: [line("Skills", x: 135, y: 200, width: 28, height: 9.3, number: 0), text])
+        #expect(pointLeft == ["Skills", "Swift, Python, SQL"])
+        let pointRight = try texts(of: [line("Skills", x: 137, y: 200, width: 28, height: 9.3, number: 0), text])
+        #expect(pointRight == ["Swift, Python, SQL", "Skills"])
+        let under = try texts(of: [
+            line("JavaScript", x: 60, y: 100, width: 100, height: 20, number: 0),
+            line("Skills", x: 54, y: 108, width: 28, height: 9.3, number: 1),
+        ])
+        #expect(under == ["JavaScript", "Skills"])
+    }
+
+    /// The heading 4.5 or 4.8 points lower than the text beside it, either side of half the heading's height of 9.3;
+    /// and a heading at the top of a text box 40 points high, its middle 5.35 points above the text's.
+    @Test("A heading goes before the line beside it only when its middle lies at most half the smaller height lower")
+    func headingLowerThanTheLine() throws {
+        let text = line("Swift, Python, SQL", x: 150, y: 198.65, width: 100, height: 12, number: 1)
+        let within = try texts(of: [line("Skills", x: 128, y: 204.5, width: 28, height: 9.3, number: 0), text])
+        #expect(within == ["Skills", "Swift, Python, SQL"])
+        let beyond = try texts(of: [line("Skills", x: 128, y: 204.8, width: 28, height: 9.3, number: 0), text])
+        #expect(beyond == ["Swift, Python, SQL", "Skills"])
+        let higher = try texts(of: [
+            line("Skills", x: 128, y: 200, width: 28, height: 9.3, number: 0),
+            line("Swift, Python, SQL", x: 150, y: 190, width: 100, height: 40, number: 1),
+        ])
+        #expect(higher == ["Skills", "Swift, Python, SQL"])
+    }
+
+    /// As Vision read a German CV photographed with a camera: each heading on a line of its own at the left margin,
+    /// above its section, its middle left of where the lines of the section before start and 28 points under the last.
+    @Test("A heading above its section stays under the last line of the section before, in the column beside it")
+    func headingsAboveTheirSections() throws {
+        let lines = try texts(of: [
+            line("09/2015-02/2019", x: 54.25, y: 306.91, width: 87.5, height: 10.52, number: 0),
+            line("Elektrikerin", x: 199.48, y: 306.81, width: 56.03, height: 10.71, number: 1),
+            line("Beispiel Elektro AG, Dresden", x: 197.75, y: 320.94, width: 127.75, height: 8.77, number: 2),
+            line("Wartung von Schaltanlagen", x: 204.75, y: 333.21, width: 201.25, height: 12.28, number: 3),
+            line("Ausbildung", x: 55.98, y: 361.15, width: 71.79, height: 12.53, number: 4),
+            line("09/2012-07/2015", x: 54.25, y: 389.33, width: 87.5, height: 10.52, number: 5),
+            line("Ausbildung zur Elektronikerin", x: 197.75, y: 389.33, width: 306.25, height: 10.52, number: 6),
+            line("Berufsschule Leipzig, Leipzig", x: 197.62, y: 401.51, width: 133.26, height: 13.19, number: 7),
+            line("Kenntnisse", x: 56, y: 427.92, width: 71.75, height: 12.28, number: 8),
+        ])
+        #expect(lines == [
+            "09/2015-02/2019\tElektrikerin", "Beispiel Elektro AG, Dresden", "Wartung von Schaltanlagen", "Ausbildung",
+            "09/2012-07/2015\tAusbildung zur Elektronikerin", "Berufsschule Leipzig, Leipzig", "Kenntnisse",
+        ])
+    }
+
+    /// The heading at the top of the second page, its box above the text beside it, follows the last line of the first
+    /// page, whose middle lies far below it.
+    @Test("A heading at the top of a page stays after the last line of the page before")
+    func headingAtTheTopOfAPage() throws {
+        let lines = try texts(ofPages: [
+            [line("Grundpflege und Dokumentation der Pflege.", x: 150, y: 700, width: 200, height: 12, number: 0)],
+            [
+                line("Ausbildung", x: 96.25, y: 80, width: 60, height: 12, number: 0),
+                line("Pflegeschule Beispiel, Kiel", x: 150, y: 81.35, width: 120, height: 9.3, number: 1),
+            ],
+        ])
+        #expect(lines == ["Grundpflege und Dokumentation der Pflege.", "Ausbildung", "Pflegeschule Beispiel, Kiel"])
     }
 
     private static func permutations(of values: [Int]) -> [[Int]] {
@@ -339,12 +414,7 @@ struct ScanRowTests {
         sketch.put("Berufserfahrung", x: 86.25, top: 200, height: 9.3)
         sketch.put("Pflegehelfer Kiel 2012", x: 150, top: textTop, height: 12)
         let lines = try texts(sketch).suffix(2)
-        #expect(Set(lines) == ["Berufserfahrung", "Pflegehelfer Kiel 2012"], "two lines of their own")
-        withKnownIssue("#755: the text's box starts above the heading's, so the text is read first") {
-            #expect(lines == ["Berufserfahrung", "Pflegehelfer Kiel 2012"], "two lines, the heading first")
-        } when: {
-            textTop != 200
-        }
+        #expect(lines == ["Berufserfahrung", "Pflegehelfer Kiel 2012"], "two lines, the heading first")
         let blank = [ExtractedPage(width: 595, height: 842, words: [])]
         let result = try await ImportCV(
             pdfReader: ScriptedPDFReader(layout: .pages(blank)),
@@ -353,11 +423,7 @@ struct ScanRowTests {
             tracer: NoTracer()
         ).importPDF(Data([1]))
         let roles = result.cv.experience.map { $0.role?.value }
-        withKnownIssue("#755: the job lands among the text not imported when the heading is read after it") {
-            #expect(roles == ["Pflegehelfer Kiel"], "\(boxes): \(result.cv.experience) \(result.unplaced)")
-        } when: {
-            textTop != 200
-        }
+        #expect(roles == ["Pflegehelfer Kiel"], "\(boxes): \(result.cv.experience) \(result.unplaced)")
     }
 
     // MARK: Bounds

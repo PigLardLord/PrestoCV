@@ -47,7 +47,7 @@ enum LayoutAnalyzer {
         let split = try columns(of: allCells, width: pages.first?.width ?? 595, work: &work)
 
         try work.count(lineCount + cellCount)
-        var ordered: [(column: Int, page: Int, line: PageLine)] = []
+        var ordered: [ReadLine] = []
         for (pageIndex, lines) in pageLines.enumerated() {
             for line in lines {
                 guard let split else {
@@ -69,6 +69,7 @@ enum LayoutAnalyzer {
         }
         try work.count(3 * AnalysisWork.sortSteps(ordered.count))
         ordered.sort { ($0.column, $0.page, $0.line.frame.y, $0.line.frame.x) < ($1.column, $1.page, $1.line.frame.y, $1.line.frame.x) }
+        ordered = try headingsBeforeTheirRows(ordered, work: &work)
 
         // The right edge of each column, over all the pages: a line that reaches it may have been wrapped there
         var rightEdges: [Int: Double] = [:]
@@ -76,7 +77,7 @@ enum LayoutAnalyzer {
             rightEdges[entry.column] = max(rightEdges[entry.column] ?? 0, entry.line.frame.maxX)
         }
         var raw: [RawLine] = []
-        var previous: (column: Int, page: Int, line: PageLine)?
+        var previous: ReadLine?
         for entry in ordered {
             let line = entry.line
             var followsGap = false
@@ -102,6 +103,53 @@ enum LayoutAnalyzer {
             previous = entry
         }
         return Analysis(lines: raw, leftOut: leftOut)
+    }
+
+    // MARK: Reading order
+
+    /// A line of a page in the reading order: the column it is read in, and its page.
+    private typealias ReadLine = (column: Int, page: Int, line: PageLine)
+
+    /// The lines in reading order, each section's heading before the line it stands beside (#755).
+    ///
+    /// Lines are read by their tops. A text recognizer grows a line's box around its text and keeps its middle, and the
+    /// heights it gives are uneven: beside a heading, the box of a taller text starts above the heading's, and by their
+    /// tops the heading would follow the first line of its section, which would fall into the section before. So a line
+    /// that is a heading of the vocabulary, in a heading's shape, goes before the line read just before it, in its
+    /// column and on its page, when the two stand in one row: the heading's middle lies left of where that line starts,
+    /// and at most half the smaller of their heights below that line's middle. A heading above its section lies lower
+    /// than the last line of the section before; a heading's word under a line indented further lies across its start.
+    /// Only those two lines change places: any other two keep the order of their tops, so lines one under the other in
+    /// a column keep theirs, and a line that is no heading stays where its top puts it.
+    ///
+    /// - Parameter ordered: The lines by column, page, top and left.
+    private static func headingsBeforeTheirRows(_ ordered: [ReadLine], work: inout AnalysisWork) throws -> [ReadLine] {
+        try work.count(ordered.count)
+        var read: [ReadLine] = []
+        read.reserveCapacity(ordered.count)
+        var index = 0
+        while index < ordered.count {
+            if index + 1 < ordered.count, try isHeading(ordered[index + 1], inTheRowOf: ordered[index], work: &work) {
+                read += [ordered[index + 1], ordered[index]]
+                index += 2
+            } else {
+                read.append(ordered[index])
+                index += 1
+            }
+        }
+        return read
+    }
+
+    /// Whether `heading` is a section's heading that stands in one row with `line`, left of it.
+    private static func isHeading(
+        _ heading: ReadLine, inTheRowOf line: ReadLine, work: inout AnalysisWork
+    ) throws -> Bool {
+        let box = heading.line.frame
+        let beside = line.line.frame
+        guard heading.column == line.column, heading.page == line.page, box.x + box.width / 2 < beside.x,
+              box.midY - beside.midY <= min(box.height, beside.height) / 2 else { return false }
+        try work.count(heading.line.cells.reduce(0) { $0 + $1.words.count })
+        return SectionVocabulary.kind(ofShapedHeading: heading.line.text) != nil
     }
 
     // MARK: Lines and cells
