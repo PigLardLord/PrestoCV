@@ -597,10 +597,10 @@ enum EntryReader {
             .contains { section.doubtfulHeadings.contains($0.block.index) }
             || (draft.inheritsADoubtfulHeading && secondary?.piece == draft.inheritedEmployer)
         // A study read by its words is still unsure where its own lines hold more than its parts: a second school, or a
-        // second title a degree word opens, as when two studies without dates are read as one; a degree a comma cut
-        // before words no list reads, the subjects after "A-Levels in Mathematics", whatever place the study names; or
-        // a place taken by its order beside a part of a line no list reads, which a comma cut off and the details took,
-        // as a country no list knows (#299). The person checks it, as when its parts were read by their order.
+        // second title a degree word opens, as when two studies without dates are read as one; a degree a comma may
+        // have cut, the subjects after "A-Levels in Mathematics" going to the details or the place; or a place taken by
+        // its order beside a part of a line no list reads, which a comma cut off and the details took, as a country no
+        // list knows (#299). The person checks it, as when its parts were read by their order.
         let holdsASecondStudy = extra.contains { segment in
             let firstWord = segment.piece.words.first.map(String.init) ?? ""
             return segment.part == .secondary || segment.part == .primary && EntryVocabulary.isDegree(firstWord)
@@ -677,17 +677,19 @@ enum EntryReader {
         }
     }
 
-    /// Whether a comma cuts the degree before a part of its line that no list reads or that reads as a degree again,
-    /// as "Physics and Chemistry" after "A-Levels in Mathematics", "Maths and Science" after "GCSEs in English": the
-    /// degree's own words then stand in the place or the details. A part with a number is a grade or a year ("voto
-    /// 100/100"), not the degree's.
+    /// Whether a comma may cut the degree short: a comma comes between it and the next part, and that part is not,
+    /// whole, the school, a date or a single place a list knows. "Physics and Chemistry" after "A-Levels in
+    /// Mathematics" goes to the details, or into the place a region or a country ends ("Physics and Chemistry, Ohio").
+    /// The safe way to fail: a grade or honours that read right after the comma are checked too ("Abitur, Note 1,3").
     private static func isCutByAComma(_ degree: Segment, in segments: [Segment], document: SourceDocument) -> Bool {
         guard let index = segments.firstIndex(where: { $0.piece.span == degree.piece.span }),
               segments.indices.contains(index + 1) else { return false }
         let next = segments[index + 1]
         let between = document.text(of: SourceSpan(degree.piece.span.upperBound, next.piece.span.lowerBound))
-        return (!next.isMarked || next.part == .primary) && between.filter { !$0.isWhitespace } == ","
-            && !next.piece.text.contains(where: \.isNumber)
+        // A number no part took between the two is the date or the duration the entry read
+        guard between.contains(","), !between.contains(where: \.isNumber) else { return false }
+        let isOnePlace = !next.piece.text.contains(",") && Places.isPlaceOnly(next.piece.text)
+        return next.part != .secondary && !isOnePlace
     }
 
     /// Whether a letter, a digit or a line break comes between two pieces.
