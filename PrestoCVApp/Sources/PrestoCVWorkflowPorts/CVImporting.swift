@@ -76,6 +76,8 @@ public enum ImportReviewReason: String, Sendable, Hashable, CaseIterable {
     case yearUnreadable
     /// A line may be the certification's description or a certification of its own.
     case descriptionOrEntryUnsure
+    /// No heading marks the job: it was read from the lines after the summary.
+    case experienceWithoutHeading
 }
 
 /// Why an import gave no CV.

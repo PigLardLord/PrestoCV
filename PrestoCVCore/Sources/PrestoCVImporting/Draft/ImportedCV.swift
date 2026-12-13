@@ -63,6 +63,9 @@ public enum CheckReason: String, Hashable, Sendable, CaseIterable {
     /// A line under a certification that only its words, not the layout, made the certification's description; or a line
     /// that reads as such a description and became a certification of its own (#283).
     case descriptionOrEntryUnsure
+    /// No heading marks the job: the CV has no section of jobs, and the job was read from the lines after the summary's
+    /// own sentences, where a heading the text lacks would stand (#688).
+    case experienceWithoutHeading
 }
 
 // MARK: - The imported CV
