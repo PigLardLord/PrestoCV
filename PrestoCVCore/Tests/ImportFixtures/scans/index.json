@@ -148,5 +148,13 @@
   "layout": "scans/fr-camille-paper.layout.json",
   "outcome": "cv",
   "expected": "fr-camille/linkedin.expected.json"
+ },
+ {
+  "id": "scans/it-marco-rail-paper",
+  "language": "it",
+  "pdf": "scans/it-marco-rail-paper.pdf",
+  "layout": "scans/it-marco-rail-paper.layout.json",
+  "outcome": "cv",
+  "expected": "it-marco/railpdf.expected.json"
  }
 ]
