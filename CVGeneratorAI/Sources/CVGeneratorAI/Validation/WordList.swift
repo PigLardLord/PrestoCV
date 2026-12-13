@@ -14,13 +14,17 @@ public protocol WordList: Sendable {
     func knows(_ word: String, inLanguage language: String) -> Bool?
 }
 
-/// The device's spelling dictionary: `UITextChecker` on iOS, `NSSpellChecker` on macOS. Both are main-actor classes, so a word is
-/// looked up on the main thread.
+/// The device's spelling dictionary: `UITextChecker` on iOS, `NSSpellChecker` on macOS. Both are main-actor classes, so
+/// only a lookup on the main thread reads it; the app checks its drafts there (`CVGeneratorUseCase`). Anywhere else a
+/// lookup answers at once that there is no dictionary, as on a device that lacks the language's. It never waits for the
+/// main thread: a thread of the shared pool that waited there was lost to all other work while the main thread was busy
+/// (#723).
 public struct DeviceWordList: WordList {
     public init() {}
 
     public func knows(_ word: String, inLanguage language: String) -> Bool? {
-        Self.onMainThread { Self.lookUp(word, inLanguage: language) }
+        guard Thread.isMainThread else { return nil }
+        return MainActor.assumeIsolated { Self.lookUp(word, inLanguage: language) }
     }
 
     @MainActor
@@ -43,12 +47,5 @@ public struct DeviceWordList: WordList {
     /// The device's dictionary of `language`: the one named by the code alone, or else the first of a region ("en_US").
     private static func dictionary(of language: String, among available: [String]) -> String? {
         available.first { $0 == language } ?? available.first { $0.hasPrefix(language + "_") || $0.hasPrefix(language + "-") }
-    }
-
-    private static func onMainThread<T: Sendable>(_ work: @MainActor () -> T) -> T {
-        if Thread.isMainThread {
-            return MainActor.assumeIsolated { work() }
-        }
-        return DispatchQueue.main.sync { MainActor.assumeIsolated { work() } }
     }
 }

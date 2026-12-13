@@ -7,7 +7,7 @@ import Foundation
 /// names for the person stays without a level (lead decision, #354); a language it never names goes.
 @Suite("Sanitizer: a level must be stated for its own skill or language")
 struct SanitizerLevelTests {
-    private let sanitizer = CVDataSanitizer()
+    private let sanitizer = CVDataSanitizer(wordList: TableWordList())
 
     private func languages(_ languages: [Language], from description: String) throws -> [Language] {
         try sanitizer.sanitize(CVData(languages: languages), against: description).languages

@@ -1843,7 +1843,8 @@ enum ReaderRules {
     /// the typical duties beside the stated ones count for nothing (O1, #354).
     static func shortDescribedJobs(in cv: CVData, for input: DraftingInput) -> [ReaderFinding] {
         let language = input.language
-        let sanitizer = CVDataSanitizer(languageOfText: { _ in language })
+        // The product's dictionary: read when the reader runs on the main actor, as the evaluation does.
+        let sanitizer = CVDataSanitizer(languageOfText: { _ in language }, wordList: DeviceWordList())
         let letters = { (text: String) in fold(text).filter(\.isLetter) }
         return cv.experience.indices.compactMap { index in
             let description = cv.experience[index].description ?? ""

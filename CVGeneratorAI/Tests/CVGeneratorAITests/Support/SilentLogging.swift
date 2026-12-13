@@ -6,7 +6,8 @@ extension CVGeneratorUseCase {
     /// A use case that logs and traces nothing, for the tests that are about neither, with every time limit on a test clock (#413).
     convenience init(
         service: CVGenerationService, claimChecker: ClaimChecking,
-        validator: CVValidator = DefaultCVValidator(), sanitizer: CVDataSanitizer = CVDataSanitizer(),
+        validator: CVValidator = DefaultCVValidator(),
+        sanitizer: CVDataSanitizer = CVDataSanitizer(wordList: DeviceWordList()),
         limits: DraftingLimits = .onTestClock()
     ) {
         self.init(

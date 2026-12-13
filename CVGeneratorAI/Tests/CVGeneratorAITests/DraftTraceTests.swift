@@ -24,7 +24,8 @@ struct DraftTraceTests {
     private var request: CVGenerationRequest { CVGenerationRequest(userPrompt: example.description) }
 
     private func generator(
-        _ service: any CVGenerationService, checker: FakeClaimChecker = FakeClaimChecker(), sanitizer: CVDataSanitizer = CVDataSanitizer(),
+        _ service: any CVGenerationService, checker: FakeClaimChecker = FakeClaimChecker(),
+        sanitizer: CVDataSanitizer = CVDataSanitizer(wordList: DeviceWordList()),
         logger: RecordingLogger = RecordingLogger(), tracer: any DiagnosticTracer
     ) -> CVGeneratorUseCase {
         CVGeneratorUseCase(
@@ -349,7 +350,9 @@ struct DraftTraceTests {
     @Test("Language data the device lacks is recorded, then the refusal of the language check")
     func missingLanguageData() async throws {
         let tracer = RecordingTracer()
-        let missing = CVDataSanitizer(lexicalClasses: ForcedLexicalTagger([.german: .noAssets]))
+        let missing = CVDataSanitizer(
+            lexicalClasses: ForcedLexicalTagger([.german: .noAssets]), wordList: DeviceWordList()
+        )
 
         await #expect(throws: CVGenerationError.languageDataUnavailable(languageCode: "de")) {
             try await generator(FakeCVGenerationService(), sanitizer: missing, tracer: tracer)
