@@ -728,6 +728,247 @@ struct TableHeaderTests {
         noLoss(result)
     }
 
+    // MARK: The next job's heading, read from the whole entry
+
+    @Test("A detail under a table row stays the row's when the next job's role is written under its dates", arguments: [
+        ("Experience", "| Period | Employer | Role |", "| 2020 – 2022 | Northgate Academy | Teaching Assistant |",
+         "Teaching Assistant", "Northgate Academy", "Supported pupils", "Harbor Systems Ltd", "Planner"),
+        ("Experience", "| Role | Employer | Period |", "| Teaching Assistant | Northgate Academy | 2020 – 2022 |",
+         "Teaching Assistant", "Northgate Academy", "Supported pupils", "Harbor Systems Ltd", "Planner"),
+        ("Berufserfahrung", "| Zeitraum | Unternehmen | Rolle |", "| 2020 – 2022 | Beispiel Werke | Mechatroniker |",
+         "Mechatroniker", "Beispiel Werke", "Betreuung der Maschinen", "Hafen Systeme GmbH", "Planer"),
+        ("Berufserfahrung", "| Rolle | Unternehmen | Zeitraum |", "| Mechatroniker | Beispiel Werke | 2020 – 2022 |",
+         "Mechatroniker", "Beispiel Werke", "Betreuung der Maschinen", "Hafen Systeme GmbH", "Planer"),
+        ("Esperienza", "| Periodo | Datore di lavoro | Ruolo |", "| 2020 – 2022 | Esempio Impianti | Tecnico |",
+         "Tecnico", "Esempio Impianti", "Seguito la manutenzione", "Porto Sistemi SRL", "Pianificatore"),
+        ("Esperienza", "| Ruolo | Datore di lavoro | Periodo |", "| Tecnico | Esempio Impianti | 2020 – 2022 |",
+         "Tecnico", "Esempio Impianti", "Seguito la manutenzione", "Porto Sistemi SRL", "Pianificatore"),
+    ])
+    func roleUnderTheNextJobsDates(_ heading: String, _ header: String, _ row: String, _ role: String,
+                                   _ employer: String, _ detail: String, _ nextEmployer: String,
+                                   _ nextRole: String) throws {
+        let result = try importText("""
+        \(heading)
+        \(header)
+        |---|---|---|
+        \(row)
+        \(detail)
+        \(nextEmployer)
+        2015 – 2017
+        \(nextRole)
+        """)
+        let jobs = result.cv.experience
+        #expect(jobs.map { $0.role?.value } == [role, nextRole])
+        #expect(jobs.map { $0.employer?.value } == [employer, nextEmployer])
+        #expect(jobs.map { $0.period?.value } == [years(2020, 2022), years(2015, 2017)])
+        #expect(jobs.map { $0.location?.value } == [nil, nil])
+        #expect(jobs.map { $0.details.map(\.value) } == [[detail], []])
+        #expect(result.unplaced.isEmpty)
+        noLoss(result)
+    }
+
+    @Test("A detail under a table row stays the row's when the next job's own lines name its role and its employer",
+          arguments: [
+              "Planner\n2015 – 2017\nHarbor Systems Ltd",
+              "2015 – 2017\nHarbor Systems Ltd\nPlanner",
+              "2015 – 2017\nPlanner\nHarbor Systems Ltd",
+              "Planner, 2015 – 2017\nHarbor Systems Ltd",
+              "2015 – 2017 Planner\nHarbor Systems Ltd",
+          ])
+    func nextJobWholeWithoutTheDetail(_ nextJob: String) throws {
+        let jobs = try teacherThen("Supported pupils\n" + nextJob)
+        #expect(jobs.map { $0.role?.value } == ["Teacher", "Planner"])
+        #expect(jobs.map { $0.employer?.value } == ["City School", "Harbor Systems Ltd"])
+        #expect(jobs.map { $0.period?.value } == [years(2018, 2020), years(2015, 2017)])
+        #expect(jobs.map { $0.location?.value } == [nil, nil])
+        #expect(jobs.map { $0.details.map(\.value) } == [["Supported pupils"], []])
+    }
+
+    @Test("A detail under a study's row stays the row's when the next study's degree is written under its dates")
+    func degreeUnderTheNextStudysDates() throws {
+        let result = try importText("""
+        Education
+        | Period | School | Degree |
+        |---|---|---|
+        | 2012 – 2015 | City University | BSc Physics |
+        Thesis on optics
+        Riverside College
+        2010 – 2012
+        A-Levels
+        """)
+        let studies = result.cv.education
+        #expect(studies.map { $0.degree?.value } == ["BSc Physics", "A-Levels"])
+        #expect(studies.map { $0.school?.value } == ["City University", "Riverside College"])
+        #expect(studies.map { $0.location?.value } == [nil, nil])
+        #expect(studies.map { $0.details.map(\.value) } == [["Thesis on optics"], []])
+        noLoss(result)
+    }
+
+    @Test("A detail under a table row stays the row's before a run of jobs whose roles are written under their dates")
+    func runOfJobsWithTheRoleBelow() throws {
+        let jobs = try teacherThen("""
+        Supported pupils
+        Harbor Systems Ltd
+        2015 – 2017
+        Planner
+        Acme Builders Ltd
+        2012 – 2015
+        Cook
+        """)
+        #expect(jobs.map { $0.employer?.value } == ["City School", "Harbor Systems Ltd", "Acme Builders Ltd"])
+        #expect(jobs.map { $0.period?.value } == [years(2018, 2020), years(2015, 2017), years(2012, 2015)])
+        #expect(jobs.first?.details.map(\.value) == ["Supported pupils"])
+    }
+
+    @Test("Lines that may head the next job stay with it when the lines under its dates name none of its parts",
+          arguments: [
+              ("Harbor Systems Ltd\nPlanner\n2015 – 2017\nDrew up plans", "Planner"),
+              ("Harbor Systems Ltd\nPlanner\n2015 – 2017\nSite Safety", "Planner"),
+              ("Harbor Systems Ltd\nPlanner\n2015 – 2017\n- Drew up plans", "Planner"),
+              ("Harbor Systems Ltd\nPlanner, 2015 – 2017\nDrew up plans", "Planner"),
+              ("Harbor Systems Ltd\n2015 – 2017 Planner\nLondon", "Planner"),
+          ])
+    func headingKeptWhenTheLinesBelowNameNoPart(_ nextJob: String, _ nextRole: String) throws {
+        let jobs = try teacherThen(nextJob)
+        #expect(jobs.map { $0.employer?.value } == ["City School", "Harbor Systems Ltd"])
+        #expect(jobs.map { $0.role?.value } == ["Teacher", nextRole])
+        #expect(jobs.first?.details.isEmpty == true)
+    }
+
+    @Test("A line under a table row that may name a part of a heading stays with the next job, as it always was",
+          arguments: [
+              ("Customer Care", "Customer Care", CheckReason?.some(.roleOrEmployerByOrder)),
+              ("London", "Planner", .roleOrEmployerByOrder),
+              ("Supported the head teacher", "Supported the head teacher", nil),
+          ])
+    func headingLikeLineStaysWithTheNextJob(_ line: String, _ nextRole: String, _ check: CheckReason?) throws {
+        let result = try importText("""
+        Experience
+        | Role | Employer | Period |
+        |---|---|---|
+        | Teacher | City School | 2018 – 2020 |
+        \(line)
+        Harbor Systems Ltd
+        2015 – 2017
+        Planner
+        """)
+        let jobs = result.cv.experience
+        #expect(jobs.map { $0.employer?.value } == ["City School", "Harbor Systems Ltd"])
+        #expect(jobs.map { $0.role?.value } == ["Teacher", nextRole])
+        #expect(jobs.first?.details.isEmpty == true)
+        #expect(jobs.last?.check == check)
+        noLoss(result)
+    }
+
+    @Test("A detail under a table row goes with the next job, flagged, when nothing under its dates names its role")
+    func detailKeptWhenTheNextJobHasNoRoleBelow() throws {
+        let result = try importText("""
+        Experience
+        | Role | Employer | Period |
+        |---|---|---|
+        | Teacher | City School | 2018 – 2020 |
+        Supported pupils
+        Harbor Systems Ltd
+        2015 – 2017
+        """)
+        let jobs = result.cv.experience
+        #expect(jobs.map { $0.employer?.value } == ["City School", "Harbor Systems Ltd"])
+        #expect(jobs.map { $0.role?.value } == ["Teacher", "Supported pupils"])
+        #expect(jobs.last?.check == .roleOrEmployerByOrder)
+        noLoss(result)
+    }
+
+    @Test("A detail under a table row stays the row's when the next job's dates also hold its place", arguments: [
+        "2015 – 2017 London", "2015 – 2017, London",
+    ])
+    func detailKeptWhenTheDatesHoldThePlace(_ dates: String) throws {
+        let jobs = try teacherThen("Supported pupils\nHarbor Systems Ltd\n" + dates)
+        #expect(jobs.map { $0.employer?.value } == ["City School", "Harbor Systems Ltd"])
+        #expect(jobs.map { $0.role?.value } == ["Teacher", nil])
+        #expect(jobs.map { $0.location?.value } == [nil, "London"])
+        #expect(jobs.map { $0.details.map(\.value) } == [["Supported pupils"], []])
+    }
+
+    @Test("A role no list knows, written over its employer and its dates, stays the next job's whatever follows them",
+          arguments: [
+              "", "organicé los turnos semanales", "organicé los turnos semanales\nSeguridad Laboral",
+              "- Seguridad Laboral", "Madrid", "Grupo Norte SL\nCocinero\n2012 – 2015",
+              "Cocinero, 2012 – 2015\nGrupo Norte SL", "\nSeguridad Laboral",
+          ])
+    func unlistedRoleStaysWithTheNextJob(_ tail: String) throws {
+        let result = try importText("""
+        Experiencia
+        | Puesto | Empleador | Fechas |
+        |---|---|---|
+        | Cocinera | Restaurante Sol | 2018 – 2020 |
+        Encargada de turno
+        Hotel Mar Azul
+        2015 – 2017
+        \(tail)
+        """)
+        let jobs = result.cv.experience
+        #expect(jobs.prefix(2).map { $0.role?.value } == ["Cocinera", "Encargada de turno"])
+        #expect(jobs.prefix(2).map { $0.employer?.value } == ["Restaurante Sol", "Hotel Mar Azul"])
+        #expect(jobs.first?.details.isEmpty == true)
+        #expect(jobs.dropFirst().first?.check == .roleOrEmployerByOrder)
+        noLoss(result)
+    }
+
+    @Test("A line under a row the header does not explain is read by its dates, not as that row's place")
+    func lineUnderAnUnexplainedRow() throws {
+        let result = try importText("""
+        Experience
+        | Alpha | Beta | Gamma |
+        |---|---|---|
+        | Teacher | City School | 2018 – 2020 |
+        Supported pupils
+        Harbor Systems Ltd
+        2015 – 2017
+        Planner
+        """)
+        let jobs = result.cv.experience
+        #expect(jobs.map { $0.employer?.value } == ["City School", "Harbor Systems Ltd"])
+        #expect(jobs.first?.location == nil)
+        #expect(jobs.map { $0.check != nil } == [true, true])
+        noLoss(result)
+    }
+
+    @Test("A job that the lines above its dates leave unsure stays flagged when a detail goes back to the table row")
+    func checksOfTheEarlierReadingKept() throws {
+        let jobs = try teacherThen("""
+        Supported pupils
+        Planner
+        2015 – 2017
+        Harbor Systems Ltd
+        Cook
+        2012 – 2015
+        Acme Builders Ltd
+        """)
+        #expect(jobs.map { $0.period?.value } == [years(2018, 2020), years(2015, 2017), years(2012, 2015)])
+        #expect(jobs.first?.details.map(\.value) == ["Supported pupils"])
+        #expect(jobs.map(\.check) == [nil, .entryBoundsUnsure, .entryBoundsUnsure])
+    }
+
+    @Test("A section whose detail goes back to its row is read both ways, and both readings count against the budget")
+    func bothReadingsAreCounted() throws {
+        func steps(_ line: String) throws -> Int {
+            let result = try importText("""
+            Experience
+            | Role | Employer | Period |
+            |---|---|---|
+            | Teacher | City School | 2018 – 2020 |
+            \(line)
+            Harbor Systems Ltd
+            2015 – 2017
+            Planner
+            """)
+            let leftOut = result.leftOut.filter { $0.span == nil }
+            return try CVReader.readSections(result.document, leftOut: leftOut, work: .standard).findings.work.steps
+        }
+        // "Customer Care" stays the next job's, as it always was: its section is read once
+        #expect(try steps("Supported pupils") > steps("Customer Care"))
+    }
+
     // MARK: Header words in each language
 
     @Test("The header words of each language", arguments: [
