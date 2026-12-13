@@ -87,14 +87,17 @@ struct ClaimCheckEvaluation {
         }
     }
 
-    /// The path of the product: the rules, then the check of what they keep, then the withdrawal.
+    /// The path of the product: the rules, then the check of what they keep, then the withdrawal. On the main actor,
+    /// where the product reads the device's dictionary.
+    @MainActor
     private static func judgeComposed(_ evaluationCase: EvaluationCase) async -> MeasuredDraft {
         let checker = RecordingClaimChecker()
         let start = ContinuousClock.now
         let grounded: CVData
         let checked: GeneratedDraft
         do {
-            grounded = try CVDataSanitizer().sanitize(evaluationCase.draft, against: evaluationCase.description)
+            let sanitizer = CVDataSanitizer(wordList: DeviceWordList())
+            grounded = try sanitizer.sanitize(evaluationCase.draft, against: evaluationCase.description)
             checked = try await ClaimWithdrawal.checking(grounded, in: evaluationCase.description, with: checker, within: .standard)
         } catch {
             return MeasuredDraft(evaluationCase, items: [], seconds: seconds(since: start), error: error, unchecked: false)

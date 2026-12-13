@@ -748,7 +748,9 @@ struct DraftingReaderTests {
     // MARK: Duties
 
     #if canImport(NaturalLanguage)
-    // The duty check reads the description's clauses with the device's language data, which only an Apple platform has.
+    // The duty check reads the description's clauses with the device's language data, which only an Apple platform has,
+    // and its dictionary, which only the main actor reads.
+    @MainActor
     @Test("A job whose description lost a duty its step pins is counted, also beside typical duties; a job that holds it beside typical duties is not (#354)")
     func stepVsFinalPinned() throws {
         let sound = try #require(DraftingInputs.jobs.first { $0.id == "jobs-en" })

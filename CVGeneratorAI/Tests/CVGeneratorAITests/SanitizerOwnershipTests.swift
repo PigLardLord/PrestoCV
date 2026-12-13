@@ -7,7 +7,8 @@ import Foundation
 @Suite("Sanitizer: every fact is the person's")
 struct SanitizerOwnershipTests {
     private func sanitized(_ draft: CVData, from description: String, in language: String = "en") throws -> CVData {
-        try CVDataSanitizer(languageOfText: { _ in language }).sanitize(draft, against: description)
+        let sanitizer = CVDataSanitizer(languageOfText: { _ in language }, wordList: TableWordList())
+        return try sanitizer.sanitize(draft, against: description)
     }
 
     // MARK: - Languages, skills, interests

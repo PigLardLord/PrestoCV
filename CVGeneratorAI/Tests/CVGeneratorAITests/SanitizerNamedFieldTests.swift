@@ -5,7 +5,7 @@ import Foundation
 /// What an AI draft may name (people, employers, schools, titles, places, skills): only what the description names, as written.
 @Suite("Sanitizer: a name must occur in the description as a phrase")
 struct SanitizerNamedFieldTests {
-    private let sanitizer = CVDataSanitizer()
+    private let sanitizer = CVDataSanitizer(wordList: TableWordList())
 
     private func sanitized(_ cvData: CVData, from description: String) throws -> CVData {
         try sanitizer.sanitize(cvData, against: description)
