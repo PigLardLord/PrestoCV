@@ -1,3 +1,6 @@
+import DiagnosticLogging
+import DiagnosticTrace
+import Foundation
 import Testing
 @testable import PrestoCVImporting
 
@@ -197,6 +200,32 @@ struct ScanRowTests {
         #expect(textLayerThenRecognized == ["Layer", "Read"])
         let recognizedThenTextLayer = try lines([word("Read", x: 50, line: 0), word("Layer", x: 200, line: nil)])
         #expect(recognizedThenTextLayer == ["Read", "Layer"])
+    }
+
+    // MARK: Through the import
+
+    /// A rail heading whose box reaches 6 points into the text beside it, more than half its own height of 9.3: the two
+    /// are now two lines, and the section must still be read as the experience it heads.
+    @Test("A rail heading whose box reaches more than half into its text line still heads its section",
+          arguments: [("tops aligned", 200.0), ("centres aligned", 198.65)])
+    func tallHeadingBoxStillHeadsItsSection(boxes: String, textTop: Double) async throws {
+        var sketch = ScanSketch()
+        sketch.put("Lena Hartmann", x: 54, top: 60, height: 20)
+        sketch.put("lena.hartmann@example.com", x: 54, top: 90, height: 10.5)
+        // 15 letters at 9.3 points are 69.75 wide: the box ends 6 points into the text that starts at 150
+        sketch.put("Berufserfahrung", x: 86.25, top: 200, height: 9.3)
+        sketch.put("Pflegehelfer Kiel 2012", x: 150, top: textTop, height: 12)
+        let lines = try texts(sketch).suffix(2)
+        #expect(lines == ["Berufserfahrung", "Pflegehelfer Kiel 2012"], "two lines, the heading first")
+        let blank = [ExtractedPage(width: 595, height: 842, words: [])]
+        let result = try await ImportCV(
+            pdfReader: ScriptedPDFReader(layout: .pages(blank)),
+            textRecognizer: ScriptedRecognizer(layout: .pages([sketch.page])),
+            limits: .standard, archiveLimits: .standard, logger: SilentLogger(), clock: ContinuousClock(),
+            tracer: NoTracer()
+        ).importPDF(Data([1]))
+        let roles = result.cv.experience.map { $0.role?.value }
+        #expect(roles == ["Pflegehelfer Kiel"], "\(boxes): \(result.cv.experience) \(result.unplaced)")
     }
 
     // MARK: Bounds

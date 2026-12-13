@@ -69,6 +69,18 @@ enum LayoutAnalyzer {
         }
         try work.count(3 * AnalysisWork.sortSteps(ordered.count))
         ordered.sort { ($0.column, $0.page, $0.line.frame.y, $0.line.frame.x) < ($1.column, $1.page, $1.line.frame.y, $1.line.frame.x) }
+        // Lines the recognizer read side by side, each a line of its own, stand in a row left to right: the taller box
+        // of the text may start above the box of the heading beside it (#687)
+        try work.count(ordered.count)
+        for index in ordered.indices.dropFirst() {
+            var place = index
+            while place > 0, ordered[place].column == ordered[place - 1].column,
+                  ordered[place].page == ordered[place - 1].page,
+                  ordered[place].line.isInRow(before: ordered[place - 1].line) {
+                ordered.swapAt(place, place - 1)
+                place -= 1
+            }
+        }
 
         // The right edge of each column, over all the pages: a line that reaches it may have been wrapped there
         var rightEdges: [Int: Double] = [:]
@@ -150,6 +162,17 @@ enum LayoutAnalyzer {
         var text: String { cells.map(\.text).joined(separator: "\t") }
         var fontSize: Double { cells.map(\.fontSize).max() ?? 0 }
         var isBold: Bool { cells.allSatisfy(\.isBold) }
+
+        /// Whether both lines were read by a text recognizer and stand in one row of the page, though each is a line of
+        /// its own: they share more than half the smaller height, and this one starts and ends left of `other`, reaching
+        /// into it by at most the smaller height. A line over or under another, across its words, is in no row with it.
+        func isInRow(before other: PageLine) -> Bool {
+            let height = min(frame.height, other.frame.height)
+            return isRecognized && other.isRecognized && frame.x < other.frame.x && frame.maxX < other.frame.maxX
+                && frame.maxX - other.frame.x <= height
+                && min(frame.maxY, other.frame.maxY) - max(frame.y, other.frame.y) > height / 2
+        }
+
         /// A text recognizer read the line on a scan: it has no weight, and its size is unsure (#678).
         var isRecognized: Bool { cells.contains { $0.words.contains(where: \.isRecognized) } }
 
