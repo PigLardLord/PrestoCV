@@ -717,9 +717,7 @@ struct ScanHeadingTests {
         #expect(found.cv.person.summary?.value == "Electrician with focus on", "\(reading(found))")
         #expect(found.cv.languages.map(\.name.value) == ["German"], "\(reading(found))")
         #expect(found.cv.skills.map(\.value) == ["Welding"], "\(reading(found))")
-        withKnownIssue("#754: a page break counts as a gap, so the word at the top of the next page is hidden") {
-            #expect(shows("Skills", in: found), "\(reading(found))")
-        }
+        #expect(shows("Skills", in: found), "\(reading(found))")
     }
 
     @Test("A title repeated by the first row at the top of a page, after a sentence cut off at the foot of the last, is shown (#754)")
@@ -729,9 +727,7 @@ struct ScanHeadingTests {
         ]))
         #expect(found.cv.person.summary?.value == "Electrician with focus on", "\(reading(found))")
         #expect(found.cv.skills.map(\.value) == ["Git", "Docker"], "\(reading(found))")
-        withKnownIssue("#754: a page break counts as a gap, so the word at the top of the next page is hidden") {
-            #expect(shows("Skills", in: found), "\(reading(found))")
-        }
+        #expect(shows("Skills", in: found), "\(reading(found))")
     }
 
     /// A label in a heading's words over some lines of a job ("Projects:"): as with a text layer, it opens a section of its

@@ -55,13 +55,22 @@ enum Remainder {
     }
 
     /// Whether the line above a heading may go on into it: it is in the same column, no blank line or gap comes before the
-    /// heading, it is no heading itself, and it does not end a sentence (`.`, `!`, `?`, `:`, `;`).
+    /// heading, it is no heading itself, and it does not end a sentence (`.`, `!`, `?`, `:`, `;`). The turn of a page
+    /// is no gap: the last line of a column on one page goes on at the top of that column on the next (#754).
     private static func textAbove(canRunOnInto heading: SourceBlock, headings: Set<Int>, in document: SourceDocument) -> Bool {
-        guard !heading.followsGap, heading.index > 0, document.blocks.indices.contains(heading.index - 1) else { return false }
+        guard heading.index > 0, document.blocks.indices.contains(heading.index - 1) else { return false }
         let above = document.blocks[heading.index - 1]
         guard above.column == heading.column, !headings.contains(above.index) else { return false }
+        guard !heading.followsGap || turnsAPage(from: above, to: heading) else { return false }
         guard let last = document.text(of: above.span).last(where: { !$0.isWhitespace }) else { return false }
         return !".!?:;".contains(last)
+    }
+
+    /// Whether a page turns between two blocks of one column. The page analysis sets `followsGap`, without measuring a
+    /// gap, on every line whose column or page is not the line before's: no gap can be measured across a page.
+    private static func turnsAPage(from above: SourceBlock, to heading: SourceBlock) -> Bool {
+        guard let from = above.page, let to = heading.page else { return false }
+        return from < to
     }
 
     /// The title of the document over nothing ("Lebenslauf", "Curriculum Vitae", a title split over two lines), which a
