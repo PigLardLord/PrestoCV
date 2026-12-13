@@ -323,6 +323,8 @@ enum EntryReader {
         /// The segment is what follows a connector, and this is the span of what comes before it: a line parted at "at"
         /// stays one line where its parts are details (#313).
         var followsConnectorOf: SourceSpan?
+        /// The segment is one of the parts a comma divides its line into: "Kingsway Sixth Form College, Leeds".
+        var isCommaPart = false
     }
 
     /// The segments of an entry's lines without its dates and durations, each with the part it reads as.
@@ -444,7 +446,11 @@ enum EntryReader {
             return parts[..<place.start].map { classify($0, kind: kind) }
                 + [Segment(piece: piece.sub(lower..<upper), part: .location, isMarked: true, isUnsure: place.isUnsure)]
         }
-        return parts.map { classify($0, kind: kind) }
+        return parts.map { part in
+            var segment = classify(part, kind: kind)
+            segment.isCommaPart = parts.count > 1
+            return segment
+        }
     }
 
     /// The text of an employer up to its first comma: what follows ("Leeds") is a place, not a part of the name.
@@ -589,11 +595,24 @@ enum EntryReader {
         let takesADoubtfulHeading = (draft.head + [draft.anchor].compactMap { $0 } + draft.tail + draft.body)
             .contains { section.doubtfulHeadings.contains($0.block.index) }
             || (draft.inheritsADoubtfulHeading && secondary?.piece == draft.inheritedEmployer)
+        // A study read by its words is still unsure where its own lines hold more than its parts: a second school, or a
+        // second title a degree word opens, as when two studies without dates are read as one; or a place taken by its
+        // order beside a part of a line no list reads, which a comma cut off and the details took, as the subjects
+        // after a comma in a title or a country no list knows (#299). The person checks it, as when its parts were read
+        // by their order.
+        let holdsASecondStudy = extra.contains { segment in
+            let firstWord = segment.piece.words.first.map(String.init) ?? ""
+            return segment.part == .secondary || segment.part == .primary && EntryVocabulary.isDegree(firstWord)
+        }
+        let leavesUnreadText = locations.contains { !$0.isMarked }
+            && extra.contains { !$0.isMarked && $0.isCommaPart }
+        let holdsMoreThanItsParts = kind == .education && (holdsASecondStudy || leavesUnreadText)
         // A job no heading marks is checked as a whole: that doubt comes first
         let check: CheckReason? = section.isUnderTheSummary ? .experienceWithoutHeading
             : draft.boundsUnsure ? .entryBoundsUnsure
             : takesADoubtfulHeading ? .headingUnsure
-            : (byOrder || secondary?.isGuessedSplit == true) && (primary != nil && secondary != nil) ? .roleOrEmployerByOrder : nil
+            : (byOrder || secondary?.isGuessedSplit == true || holdsMoreThanItsParts)
+                && (primary != nil && secondary != nil) ? .roleOrEmployerByOrder : nil
         switch kind {
         case .experience:
             var entry = ImportedExperience()

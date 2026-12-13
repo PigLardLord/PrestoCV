@@ -226,6 +226,87 @@ struct SchoolLeaverStudyTests {
         try expectRead(shape)
     }
 
+    // MARK: A study read by its words keeps the check where it is unsure
+
+    /// A title a comma cuts, in each layout of the class: its last subjects find no part, so the study is flagged for
+    /// the person, as it was when its title was read by its order.
+    fileprivate static let titlesCutAtAComma: [[String]] = {
+        let title = "A-Levels in Mathematics, Physics and Chemistry"
+        let school = "Kingsway Sixth Form College, Leeds"
+        let period = "2016 – 2018"
+        return [
+            [period, title, school], [period, school, title], [title, school, period], [school, title, period],
+            ["\(period)  \(title)", school], ["\(period)  \(school)", title], ["\(title), \(school), \(period)"],
+            ["\(period) | \(title) | \(school)"], ["\(school) – \(title) (\(period))"],
+        ]
+    }()
+
+    @Test("A study whose title a comma cuts stays flagged for the person to check", arguments: titlesCutAtAComma)
+    func titleCutAtAComma(lines: [String]) throws {
+        let found = try importText(cv("Education", lines))
+        let study = try #require(found.cv.education.first)
+        #expect(found.cv.education.count == 1)
+        #expect(study.school?.value == "Kingsway Sixth Form College")
+        #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.check))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("A study without dates that takes the next one's title or school stays flagged", arguments: [
+        ["Ensino Secundário", "Escola Secundária de Camões, Lisboa", "Ensino Médio completo",
+         "Colégio Estadual Dom Pedro II, Curitiba"],
+        ["Escola Secundária de Camões, Lisboa", "Ensino Secundário", "Colégio Estadual Dom Pedro II, Curitiba",
+         "Ensino Médio completo"],
+        ["Goethe-Gymnasium, Leipzig", "Allgemeine Hochschulreife", "Realschule am Park, Erfurt", "Mittlere Reife"],
+        ["High School Diploma", "Jefferson High School, Dallas, TX", "GCSEs", "Oakwood Academy, Bristol"],
+        ["Jefferson High School, Dallas, TX", "High School Diploma", "Oakwood Academy, Bristol", "GCSEs"],
+    ])
+    func undatedStudyHoldingTheNext(lines: [String]) throws {
+        let found = try importText(cv("Education", lines))
+        let study = try #require(found.cv.education.first)
+        #expect(!study.details.isEmpty, "\(study.details.map(\.value))")
+        #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.check))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("A study whose country no list knows stays flagged, its parts read by their words")
+    func countryNoListKnows() throws {
+        let line = "09/2013 - 05/2017, Oberschule, Zweites Gymnasium Maribor, Maribor, Slowenien"
+        let found = try importText(cv("Ausbildung", [line]))
+        let study = try #require(found.cv.education.first)
+        #expect(study.degree?.value == "Oberschule" && study.school?.value == "Zweites Gymnasium Maribor")
+        #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.check))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    @Test("A study read right is not flagged for a line of its own, a degree word inside a detail or an unknown town",
+          arguments: [
+              Study(heading: "Education",
+                    lines: ["2016 – 2018", "Diploma, Northgate School, Leeds", "Maths and science"],
+                    degree: "Diploma", school: "Northgate School", place: "Leeds", details: ["Maths and science"]),
+              Study(heading: "Education",
+                    lines: ["2013 – 2016", "Certificate, Verdi College, Leeds", "Evening classes"],
+                    degree: "Certificate", school: "Verdi College", place: "Leeds", details: ["Evening classes"]),
+              Study(heading: "Education",
+                    lines: ["2014 – 2018", "Bachelor of Science, Lakewood University, Wexby", "Graduated with honours"],
+                    degree: "Bachelor of Science", school: "Lakewood University", place: "Wexby",
+                    details: ["Graduated with honours"]),
+              Study(heading: "Education", lines: ["2014 – 2018", "Bachelor of Science", "Lakewood University, Wexby"],
+                    degree: "Bachelor of Science", school: "Lakewood University", place: "Wexby"),
+              Study(heading: "Ausbildung",
+                    lines: ["2015 – 2018", "Ausbildung Elektroniker", "Berufsschule Erfurt",
+                            "Praktische Ausbildung im Betrieb."],
+                    degree: "Ausbildung Elektroniker", school: "Berufsschule Erfurt",
+                    details: ["Praktische Ausbildung im Betrieb."]),
+              Study(heading: "Istruzione",
+                    lines: ["2008 – 2013", "Diploma di Perito Elettrotecnico, voto 100/100",
+                            "Istituto Tecnico Industriale Aldini Valeriani, Bologna"],
+                    degree: "Diploma di Perito Elettrotecnico", school: "Istituto Tecnico Industriale Aldini Valeriani",
+                    place: "Bologna", details: ["voto 100/100"]),
+          ])
+    fileprivate func studyReadRightIsNotFlagged(_ shape: Study) throws {
+        try expectRead(shape, isChecked: false)
+    }
+
     // MARK: Known issues of the class
 
     /// Studies with no dates are parted only at a gap, a body line or a fourth line: a line that names a school or a
