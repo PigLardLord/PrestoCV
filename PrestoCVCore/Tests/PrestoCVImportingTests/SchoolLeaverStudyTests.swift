@@ -121,8 +121,6 @@ struct SchoolLeaverStudyTests {
                     degree: "High School", school: "Lincoln High School", place: "Omaha, NE"),
               Study(heading: "Education", lines: ["2010 – 2013", "Junior High School", "Lincoln Junior High School"],
                     degree: "Junior High School", school: "Lincoln Junior High School"),
-              Study(heading: "Ausbildung", lines: ["Oberschule, Goethe-Gymnasium", "2018"], degree: "Oberschule",
-                    school: "Goethe-Gymnasium"),
               Study(heading: "Education",
                     lines: ["2010 – 2014", "High School", "Lincoln High School", "High School Diploma"],
                     degree: "High School Diploma", school: "Lincoln High School", details: ["High School"]),
@@ -383,18 +381,9 @@ struct SchoolLeaverStudyTests {
                             "Praktische Ausbildung im Betrieb."],
                     degree: "Ausbildung Elektroniker", school: "Berufsschule Erfurt",
                     details: ["Praktische Ausbildung im Betrieb."]),
-              Study(heading: "Education", lines: ["2016 – 2018", "A-Levels, London", "Kingsway Sixth Form College"],
-                    degree: "A-Levels", school: "Kingsway Sixth Form College", place: "London"),
-              Study(heading: "Education", lines: ["Kingsway Sixth Form College, A-Levels, 2016 – 2018"],
-                    degree: "A-Levels", school: "Kingsway Sixth Form College"),
-              Study(heading: "Education", lines: ["2016 – 2018", "Kingsway Sixth Form College, A-Levels, London"],
-                    degree: "A-Levels", school: "Kingsway Sixth Form College", place: "London"),
               Study(heading: "Education",
                     lines: ["2016 – 2018", "Kingsway Sixth Form College, A-Levels, United Kingdom"],
                     degree: "A-Levels", school: "Kingsway Sixth Form College", place: "United Kingdom"),
-              Study(heading: "Ausbildung",
-                    lines: ["2012 – 2015", "Allgemeine Hochschulreife, Sachsen", "Goethe-Gymnasium"],
-                    degree: "Allgemeine Hochschulreife", school: "Goethe-Gymnasium", place: "Sachsen"),
               Study(heading: "Education",
                     lines: ["2014 – 2018", "Bachelor of Science", "First Class Honours", "Lakewood University, London"],
                     degree: "Bachelor of Science", school: "Lakewood University", place: "London",
@@ -406,6 +395,52 @@ struct SchoolLeaverStudyTests {
           ])
     fileprivate func studyReadRightIsNotFlagged(_ shape: Study) throws {
         try expectRead(shape, isChecked: false)
+    }
+
+    /// A study the new words read right keeps the check the reading before them gave its lines, where a part was read
+    /// by its order: no check is lost against that reading, though the parts now stand right.
+    @Test("A study read right keeps the check the reading before the school-leaving titles gives its lines",
+          arguments: [
+              Study(heading: "Education", lines: ["2016 – 2018", "A-Levels, London", "Kingsway Sixth Form College"],
+                    degree: "A-Levels", school: "Kingsway Sixth Form College", place: "London"),
+              Study(heading: "Education", lines: ["Kingsway Sixth Form College, A-Levels, 2016 – 2018"],
+                    degree: "A-Levels", school: "Kingsway Sixth Form College"),
+              Study(heading: "Education", lines: ["2016 – 2018", "Kingsway Sixth Form College, A-Levels, London"],
+                    degree: "A-Levels", school: "Kingsway Sixth Form College", place: "London"),
+              Study(heading: "Ausbildung",
+                    lines: ["2012 – 2015", "Allgemeine Hochschulreife, Sachsen", "Goethe-Gymnasium"],
+                    degree: "Allgemeine Hochschulreife", school: "Goethe-Gymnasium", place: "Sachsen"),
+              Study(heading: "Ausbildung", lines: ["Oberschule, Goethe-Gymnasium", "2018"], degree: "Oberschule",
+                    school: "Goethe-Gymnasium"),
+              Study(heading: "Education", lines: ["2010 – 2014", "High School", "Lincoln High School, Wexby"],
+                    degree: "High School", school: "Lincoln High School", place: "Wexby"),
+              Study(heading: "Education", lines: ["2010 – 2014", "High School Diploma", "Jefferson High School, Wexby"],
+                    degree: "High School Diploma", school: "Jefferson High School", place: "Wexby"),
+          ])
+    fileprivate func studyKeepsTheEarlierCheck(_ shape: Study) throws {
+        try expectRead(shape, isChecked: true)
+    }
+
+    /// The new reading's own check stands too: the reading before the school-leaving titles marks each part by its
+    /// words ("Allgemeine Hochschulreife" as the school), while the new one leaves the school to the order.
+    @Test("A study whose school the new words leave to the order stays flagged")
+    func schoolLeftToTheOrderStaysFlagged() throws {
+        try expectRead(Study(heading: "Ausbildung",
+                             lines: ["2005 – 2013", "Abitur", "Allgemeine Hochschulreife", "Bertha von Suttner"],
+                             degree: "Abitur", school: "Bertha von Suttner", details: ["Allgemeine Hochschulreife"]),
+                       isChecked: true)
+    }
+
+    /// Where the reading before the school-leaving titles found the start of each study doubtful, the studies keep that
+    /// check, though the school's hyphenated name now parts their lines right.
+    @Test("A study keeps the doubtful start the reading before the school-leaving titles found")
+    func studyKeepsTheEarlierDoubtfulStart() throws {
+        let found = try importText(cv("Ausbildung", ["", "Schulischer Bildungsweg", "", "2000 – 2004", "",
+            "Grundschule am Waldrand", "", "2004 – 2012", "", "Albert-Einstein-Gymnasium, Musterstadt, Abitur"]))
+        let reading = found.cv.education.map { "\($0.degree?.value ?? "-") | \($0.school?.value ?? "-")" }
+        #expect(reading == ["- | Grundschule am Waldrand", "Abitur | Albert-Einstein-Gymnasium"])
+        #expect(found.cv.education.map(\.check) == [.entryBoundsUnsure, .entryBoundsUnsure], "\(reading)")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 
     /// The safe way to fail: a comma after the degree may cut it, so what follows the comma must be, whole, the school,
@@ -485,9 +520,7 @@ struct SchoolLeaverStudyTests {
             "A-Levels in Mathematics, Physics and Chemistry at Kingsway Sixth Form College"]))
         let study = try #require(found.cv.education.first)
         #expect(study.degree?.value == "A-Levels in Mathematics")
-        withKnownIssue("#763: the subjects with the school's name read as the school, which drops the check") {
-            #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.school?.value))")
-        }
+        #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.school?.value))")
         #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 

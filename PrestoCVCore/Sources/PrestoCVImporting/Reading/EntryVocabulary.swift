@@ -437,9 +437,26 @@ enum EntryVocabulary {
         institutionWords.contains(word) || institutionStems.contains(where: word.hasPrefix)
     }
 
+    /// The lists a study's parts are read by: with the school-leaving titles and the school names of #299, or as the
+    /// reader read them before. A study keeps every check the earlier reading gives it, so the new words never hide a
+    /// doubt that reading raised (`EntryReader`).
+    enum StudyWords: Sendable {
+        case withSchoolLeaverTitles
+        case beforeSchoolLeaverTitles
+    }
+
     /// Whether a piece reads as a school or a university.
     static func isSchool(_ text: String) -> Bool {
-        text.words.contains { isSchoolWord($0.folded) }
+        isSchool(text, by: .withSchoolLeaverTitles)
+    }
+
+    /// Whether a piece reads as a school or a university by the given lists. Before the school-leaving titles a word
+    /// was a school's only by the lists themselves, with no compound after a hyphen and no degree word left out.
+    static func isSchool(_ text: String, by lists: StudyWords) -> Bool {
+        switch lists {
+        case .withSchoolLeaverTitles: text.words.contains { isSchoolWord($0.folded) }
+        case .beforeSchoolLeaverTitles: text.words.contains { isListedSchoolWord($0.folded) }
+        }
     }
 
     /// Whether a folded word names a school: by the lists, or as the last part of a compound a hyphen joins
@@ -451,8 +468,12 @@ enum EntryVocabulary {
     /// Whether a folded word is a school's by the lists. A word the degree list names is a qualification, never a
     /// school, though a school's stem opens it ("Hochschulreife").
     private static func isWordOfASchool(_ word: String) -> Bool {
-        guard !degreeWords.contains(word) else { return false }
-        return schoolWords.contains(word) || schoolStems.contains(where: word.hasPrefix)
+        !degreeWords.contains(word) && !schoolLeaverTitles.contains(word) && isListedSchoolWord(word)
+    }
+
+    /// Whether a folded word is a school's by the lists alone.
+    private static func isListedSchoolWord(_ word: String) -> Bool {
+        schoolWords.contains(word) || schoolStems.contains(where: word.hasPrefix)
             || (word.hasSuffix("schule") && word.count > 6)
     }
 
@@ -474,8 +495,16 @@ enum EntryVocabulary {
 
     /// Whether a piece reads as a degree or a qualification.
     static func isDegree(_ text: String) -> Bool {
-        let words = text.words.map { $0.folded }
-        return words.contains { degreeWords.contains($0) || degreeStems.contains(where: $0.hasPrefix) }
+        isDegree(text, by: .withSchoolLeaverTitles)
+    }
+
+    /// Whether a piece reads as a degree or a qualification by the given lists: the school-leaving titles are degrees
+    /// only with them.
+    static func isDegree(_ text: String, by lists: StudyWords) -> Bool {
+        text.words.map { $0.folded }.contains { word in
+            degreeWords.contains(word) || degreeStems.contains(where: word.hasPrefix)
+                || lists == .withSchoolLeaverTitles && schoolLeaverTitles.contains(word)
+        }
     }
 
     /// Whether a piece names a certification by its word: "Certified Scrum Developer", "Certificazione ITIL Foundation",
@@ -644,15 +673,18 @@ enum EntryVocabulary {
         "doutorado", "abitur", "ausbildung", "licenciatura", "grado", "máster", "licence", "mestrado", "bsc", "msc", "mba",
         "beng", "meng", "llb", "llm", "matura", "maturità", "maturita", "baccalauréat", "bac", "bachillerato", "fp", "cfgs", "cfgm",
         "bts", "dut", "bep", "staatsexamen", "magister", "promotion", "fachabitur", "mittlere", "reife", "realschulabschluss",
-        "hauptschulabschluss", "hochschulreife", "fachhochschulreife", "gcse", "gcses", "a-level", "a-levels", "ged",
-        "brevet", "ensino",
-        "gesellenbrief", "meisterbrief", "qualifica", "attestato", "certificate", "certificado", "certificat",
+        "hauptschulabschluss", "gesellenbrief", "meisterbrief", "qualifica", "attestato", "certificate", "certificado", "certificat",
         "título", "titolo", "graduate", "degree", "specializzazione", "specialization", "postgraduate", "post-graduação", "pós-graduação",
         "posgrado", "técnico", "tecnico", "corso", "course", "curso", "cours", "lehrgang", "umschulung", "weiterbildung",
         "ingegneria", "informatica", "infermieristica", "economia", "giurisprudenza", "medicina", "engineering", "computer", "science",
         "informatik", "wirtschaftsinformatik", "pflege", "elektrotechnik", "betriebswirtschaft", "bwl", "ingeniería", "informática",
         "enfermería", "derecho", "ingénierie", "informatique", "soins", "infirmiers", "droit", "engenharia", "enfermagem", "direito",
         "gestão", "gestión", "gestion", "management", "studies", "studi", "studien", "estudios", "études", "estudos",
+    ].map(\.folded))
+
+    /// The school-leaving titles (#299), degrees with the lists of `StudyWords.withSchoolLeaverTitles`.
+    private static let schoolLeaverTitles: Set<String> = Set([
+        "hochschulreife", "fachhochschulreife", "gcse", "gcses", "a-level", "a-levels", "ged", "brevet", "ensino",
     ].map(\.folded))
 
     private static let degreeStems = ["laurea", "diplom", "bachelor", "master", "licenci", "ausbildung", "studium", "studiengang", "dottor", "doktor"].map(\.folded)
