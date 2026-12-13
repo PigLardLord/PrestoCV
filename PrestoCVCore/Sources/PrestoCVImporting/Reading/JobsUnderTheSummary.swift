@@ -7,7 +7,8 @@
 /// folded into the summary is lost to the person.
 ///
 /// The cases, in order; the first entry that passes them all ends the summary:
-/// 1. The CV has no section of jobs: where it has one, the dated lines of its summary are the summary's.
+/// 1. The CV has no section of jobs that holds a line: where it has one, the dated lines of its summary are the
+///    summary's. A heading of jobs over nothing holds no job, and its word is text not imported (#689).
 /// 2. The entry's dates are a range ("2019 – oggi", "since 2019", "– present"), stated where an entry states them, on a
 ///    line that is neither a bullet nor a sentence. A single date (an award, a course) is none.
 /// 3. The summary keeps a line of its own, a sentence or a bullet: the jobs start after the last one before the dates.
@@ -21,7 +22,7 @@ enum JobsUnderTheSummary {
     /// - Throws: `LimitReached` with its steps when looking at the summaries' lines would pass the budget of `work`, and
     ///   `CancellationError` once the task is cancelled.
     static func split(_ sections: [Section], in document: SourceDocument, work: inout AnalysisWork) throws -> [Section] {
-        guard !sections.contains(where: { $0.kind == .experience }) else { return sections }
+        guard !sections.contains(where: { $0.kind == .experience && !$0.blocks.isEmpty }) else { return sections }
         var split: [Section] = []
         for section in sections {
             guard section.kind == .summary else {

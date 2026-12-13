@@ -150,6 +150,19 @@ struct JobsUnderTheSummaryTests {
         #expect(!found.jobs.contains { $0.hasSuffix("experienceWithoutHeading") }, "\(found.jobs)")
     }
 
+    @Test("A heading of jobs over nothing holds no job: the job after the summary opens, to be checked")
+    func aHeadingOverNothingHoldsNoJob() throws {
+        let result = try importText(Self.cv([
+            "PROFILE", Self.sentence, "Ward Manager", "St Mary's Hospital, Leeds", "2019 – present",
+            "", "EXPERIENCE", "", "EDUCATION", "2009 – 2012: BSc Nursing, University of Leeds",
+        ]))
+        let jobs = result.cv.experience.map { [$0.role?.value, $0.employer?.value, $0.check?.rawValue] }
+        #expect(result.cv.person.summary?.value == Self.sentence)
+        #expect(jobs == [["Ward Manager", "St Mary's Hospital", "experienceWithoutHeading"]])
+        #expect(result.unplaced.map(\.text) == ["EXPERIENCE"], "the heading's word shows as text not imported (#689)")
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
     @Test("A single date is no job's: an award with its hospital and its year stays in the summary")
     func aSingleDateStaysInTheSummary() throws {
         let award = "Nurse of the Year, St Mary's Hospital, 2021"
