@@ -62,12 +62,21 @@ public enum ScanCorpus {
         }
     }
 
-    /// The words the recognizer read, in its order, a line that ends in a hyphen run into the next line with no space.
+    /// The words the recognizer read, in its order, a word that ends in a hyphen run into the next with no space when the
+    /// next line continues it: the word is longer than the hyphen, and the next line starts under it, no further left
+    /// than its line and no further right than its end, as a wrapped line does. "2019 -" and "2021", or "Sales-" and a
+    /// "Manager" that opens a line of another column, stay apart.
     private static func wordsWrappedAtHyphens(_ pages: [ExtractedPage]) -> String {
         pages.map { page in
-            zip(page.words, page.words.dropFirst()).reduce(page.words.first?.text ?? "") { text, pair in
+            let lineStarts = Dictionary(
+                page.words.compactMap { word in word.recognizedLine.map { ($0, word.frame.x) } }, uniquingKeysWith: min
+            )
+            return zip(page.words, page.words.dropFirst()).reduce(page.words.first?.text ?? "") { text, pair in
                 let (word, next) = pair
-                let wraps = word.recognizedLine != next.recognizedLine && word.text.hasSuffix("-")
+                let left = word.recognizedLine.flatMap { lineStarts[$0] } ?? word.frame.x
+                let wraps = word.recognizedLine != next.recognizedLine && word.text.count > 1 && word.text.hasSuffix("-")
+                    && next.frame.y > word.frame.y
+                    && (left - word.frame.height / 2...word.frame.maxX).contains(next.frame.x)
                 return text + (wraps ? "" : " ") + next.text
             }
         }.joined(separator: " ")

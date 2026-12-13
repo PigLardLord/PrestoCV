@@ -70,8 +70,8 @@ struct ScanContractTests {
             let problems = ScanCorpus.problems(ofReading: result, recognized: changed)
             return problems.filter { $0.hasPrefix("person.links[0]") }
         }
-        func word(_ word: ExtractedWord, text: String? = nil, line: Int? = nil) -> ExtractedWord {
-            ExtractedWord(text: text ?? word.text, frame: word.frame, fontSize: word.fontSize, isBold: word.isBold,
+        func word(_ word: ExtractedWord, text: String? = nil, line: Int? = nil, frame: Rect? = nil) -> ExtractedWord {
+            ExtractedWord(text: text ?? word.text, frame: frame ?? word.frame, fontSize: word.fontSize, isBold: word.isBold,
                           confidence: word.confidence, recognizedLine: line ?? word.recognizedLine)
         }
         let asRead = read { $0 }
@@ -85,9 +85,16 @@ struct ScanContractTests {
             default: candidate
             }
         }
+        // The rest read in another column, right of the first part and not under it, is no wrap of it
+        let elsewhere = read { candidate in
+            guard candidate.text == "laurent-example" else { return candidate }
+            let frame = candidate.frame
+            return word(candidate, frame: Rect(x: first.frame.maxX + 40, y: frame.y, width: frame.width, height: frame.height))
+        }
         #expect(asRead.isEmpty)
         #expect(oneLine.count == 1)
         #expect(hyphenBelow.count == 1)
+        #expect(elsewhere.count == 1, "a word that opens a line in another column does not continue the hyphenated one")
     }
 
     /// Nothing the person wrote goes without a trace on a scan (#678): every word the recognizer read is in a value, in the
