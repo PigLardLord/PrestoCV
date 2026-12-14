@@ -299,6 +299,124 @@ struct ListBeforeTheProfileTests {
         }
     }
 
+    // MARK: What a head made of the list's lines would take keeps a check
+
+    /// The headings of the skills, the jobs and the summary in one language, and a title in it.
+    struct Headings: Sendable, CustomTestStringConvertible {
+        let skills: String
+        let jobs: String
+        let summary: String
+        let title: String
+        var testDescription: String { skills }
+    }
+
+    static let headings = [
+        Headings(skills: "Skills", jobs: "Experience", summary: "Summary", title: "Senior Nurse"),
+        Headings(skills: "Kenntnisse", jobs: "Berufserfahrung", summary: "Profil", title: "Pflegefachkraft"),
+        Headings(skills: "Competenze", jobs: "Esperienza", summary: "Profilo", title: "Infermiere"),
+        Headings(skills: "Compétences", jobs: "Expérience", summary: "Profil", title: "Infirmier"),
+        Headings(skills: "Habilidades", jobs: "Experiencia", summary: "Perfil", title: "Enfermero"),
+        Headings(skills: "Competências", jobs: "Experiência", summary: "Resumo", title: "Enfermeiro"),
+    ]
+
+    /// The head, the list's heading and lines, then the jobs or a summary and the jobs; all but the head in capitals
+    /// when `capitals`.
+    private static func text(
+        head: String, list: [String], jobs: String, summary: String, next: Next, capitals: Bool
+    ) -> String {
+        let cased: (String) -> String = { capitals ? $0.uppercased() : $0 }
+        let profile = next == .summary ? "\(cased(summary))\nNurse with ten years on busy wards.\n" : ""
+        return head + list.map(cased).joined(separator: "\n") + "\n" + profile + cased(jobs)
+            + "\nAcme Clinic\nNurse\n2019 - 2021\n"
+    }
+
+    @Test("A second head with no contact after a list stays its items; its name, read as a place, keeps a check",
+          arguments: headings, [false, true])
+    func secondHeadWithoutAContact(headings: Headings, capitals: Bool) throws {
+        let items = ["Swift", "Kotlin", "Thomas Kiel", headings.title].map { capitals ? $0.uppercased() : $0 }
+        for next in Next.allCases {
+            let result = try imported(Self.text(
+                head: Self.head, list: [headings.skills, "Swift", "Kotlin", "Thomas Kiel", headings.title],
+                jobs: headings.jobs, summary: headings.summary, next: next, capitals: capitals
+            ))
+            let shape = "\(headings.skills) before the \(next)"
+            #expect(result.cv.skills.map(\.value) == items, "\(shape)")
+            // That head reads "Kiel" as a town: the skill keeps the place's check. Its title, which the head would
+            // leave as text not imported, gains a value and no check
+            #expect(result.cv.skills.map(\.check) == [nil, nil, .locationByPosition, nil], "\(shape)")
+            #expect(result.cv.person.name?.value == "Anna Weber", "\(shape)")
+            #expect(Coverage.lost(result).isEmpty, "\(shape): \(Coverage.describe(Coverage.lost(result)))")
+        }
+    }
+
+    /// A list after a head, and the check each item keeps: the check of the field that a head made of the list's
+    /// lines would take it for, none for an item that head would leave as text not imported.
+    struct TakenItems: Sendable, CustomTestStringConvertible {
+        let head: String
+        let headings: Headings
+        let items: [String]
+        let checks: [CheckReason?]
+        var testDescription: String { "\(items.joined(separator: ", ")) after \(head.split(separator: "\n"))" }
+    }
+
+    static let takenItems = [
+        // A known town in an item, after a head with its contact: the item would be the place
+        TakenItems(head: "Anna Weber\nanna.weber@example.com\n", headings: headings[0],
+                   items: ["Financial Reporting", "UK GAAP", "Payroll"], checks: [nil, .locationByPosition, nil]),
+        // After a name alone, the head would take the items for a second name and its title
+        TakenItems(head: "Anna Weber\n", headings: headings[0], items: ["Financial Reporting", "UK GAAP", "Payroll"],
+                   checks: [nil, .nameByPosition, .titleByPosition]),
+        TakenItems(head: "Lena Hartmann\n", headings: headings[1],
+                   items: ["Agiles Projektmanagement", "Interne Kommunikation", "Moderation von Workshops",
+                           "Strategische Planung", "Datenanalyse"],
+                   checks: [nil, nil, nil, .nameByPosition, .titleByPosition]),
+    ]
+
+    @Test("A skill a head of the list's lines would take for the name, title or place keeps that check, no other",
+          arguments: takenItems, [false, true])
+    func skillsTheHeadWouldTake(list: TakenItems, capitals: Bool) throws {
+        for next in Next.allCases {
+            let result = try imported(Self.text(
+                head: list.head, list: [list.headings.skills] + list.items, jobs: list.headings.jobs,
+                summary: list.headings.summary, next: next, capitals: capitals
+            ))
+            let shape = "\(list.items.count) skills before the \(next)"
+            #expect(result.cv.skills.map(\.value) == list.items.map { capitals ? $0.uppercased() : $0 }, "\(shape)")
+            #expect(result.cv.skills.map(\.check) == list.checks, "\(shape)")
+            #expect(result.cv.person.name?.value == list.head.split(separator: "\n").first.map(String.init), "\(shape)")
+        }
+    }
+
+    @Test("A certification or a language a head of the list's lines would take for the place keeps the check")
+    func certificationAndLanguageTheHeadWouldTake() throws {
+        let certifications = try imported(Self.head
+            + "Certifications\nAdvanced Life Support\nRed Cross Berlin\nExperience\nAcme Clinic\nNurse\n2019 - 2021\n")
+        #expect(certifications.cv.certifications.map(\.name.value) == ["Advanced Life Support", "Red Cross Berlin"])
+        #expect(certifications.cv.certifications.map(\.check) == [nil, .locationByPosition])
+        #expect(certifications.reviewList.contains(
+            ReviewItem(field: .certification(1), reason: .locationByPosition, text: "Red Cross Berlin")
+        ))
+        let languages = try imported(Self.head
+            + "Languages\nEnglish C2\nMexico Spanish\nExperience\nAcme Clinic\nNurse\n2019 - 2021\n")
+        #expect(languages.cv.languages.map(\.name.value) == ["English", "Spanish"])
+        #expect(languages.cv.languages.map(\.name.check) == [nil, .locationByPosition])
+    }
+
+    @Test("A sentence of a list that a head made of the list's lines would take for its summary keeps a check")
+    func sentenceTheHeadWouldTakeForItsSummary() throws {
+        let sentence = "A two-day course on agile teams, their roles and the ceremonies that run the sprints"
+        let result = try imported(Self.head + "Certifications\nCertified Scrum Master\nThomas Kiel\n\(sentence)\n"
+            + "Experience\nAcme Clinic\nNurse\n2019 - 2021\n")
+        let holding = result.cv.certifications.filter { certification in
+            [certification.name.value, certification.issuer?.value, certification.description?.value]
+                .contains { $0.map { sentence.contains($0) || $0.contains("two-day course") } ?? false }
+                && certification.name.value != "Thomas Kiel"
+        }
+        #expect(!holding.isEmpty && holding.allSatisfy { $0.check == .locationByPosition },
+                "\(result.cv.certifications)")
+        #expect(result.cv.certifications.first?.check == nil)
+    }
+
     // MARK: The work of a look at the head
 
     @Test("Each look at the head for a line of a list before the jobs counts a few steps for each block of the head")
@@ -318,6 +436,26 @@ struct ListBeforeTheProfileTests {
         let looked = try steps("Project Management", lists: 3) - steps("Project Management", lists: 1)
         let notLooked = try steps("project management", lists: 3) - steps("project management", lists: 1)
         #expect(looked - notLooked >= 2 * HeaderReader.HeadReadings.stepsToLook * 101)
+    }
+
+    @Test("A list that kept a line where a head could start has the document split once more, and that counts")
+    func theHeadOfTheKeptLinesCounts() throws {
+        func document(_ items: String) -> SourceDocument {
+            let text = Self.head + "Skills\n\(items)\nExperience\nNurse, Northgate Hospital\n2019 – 2021\n"
+            return DocumentBuilder.build(
+                lines: PlainTextReader.lines(of: text).map { RawLine(text: $0) }, format: .pastedText
+            ).0
+        }
+        func steps(_ items: String) throws -> Int {
+            try CVReader.readSections(document(items), leftOut: [], work: .standard).findings.work.steps
+        }
+        var split = AnalysisWork.standard
+        _ = try SectionSegmenter.sections(
+            of: document("Project Management\nData Analysis"), keepingListItems: false, work: &split
+        )
+        // The same lines in lower case are not in the shape of a name: no list keeps them, and nothing is split again
+        let extra = try steps("Project Management\nData Analysis") - steps("project management\ndata analysis")
+        #expect(extra >= split.steps, "\(extra) steps more, a split takes \(split.steps)")
     }
 
     // MARK: A PDF

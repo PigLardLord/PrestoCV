@@ -29,6 +29,11 @@ struct Section: Equatable {
     /// (#688): no heading marks them, and each is to be checked.
     var isUnderTheSummary = false
 
+    /// The indices of the lines in the shape of a name that the section, a list, kept as its items where the rule for
+    /// LinkedIn's sidebar alone would open a head (#777): a value of a list that such a head would take is to be
+    /// checked (`KeptHeadLines`).
+    var keptHeadLines: Set<Int> = []
+
     /// What the heading is in the text: its block, or, when a row of cells opens the section, its first cell.
     var headingSpan: SourceSpan? {
         guard let heading else { return nil }
@@ -55,6 +60,15 @@ enum SectionSegmenter {
     ///   at the lines of a summary for jobs without a heading, would pass the budget of `work`, and `CancellationError`
     ///   once the task is cancelled.
     static func sections(of document: SourceDocument, work: inout AnalysisWork) throws -> [Section] {
+        try sections(of: document, keepingListItems: true, work: &work)
+    }
+
+    /// The sections. A line in the shape of a name under a list, a few lines before the profile's heading, after a head
+    /// that holds the name, stays one of the list's items when `keepingListItems` (#777); otherwise it opens a head, as
+    /// the rule for LinkedIn's sidebar alone reads it: the head such kept lines would make (`KeptHeadLines`).
+    static func sections(
+        of document: SourceDocument, keepingListItems: Bool, work: inout AnalysisWork
+    ) throws -> [Section] {
         var sections: [Section] = [Section(kind: .header, heading: nil, blocks: [], languages: [])]
         var column = document.blocks.first?.column
         var readings = HeaderReader.HeadReadings()
@@ -70,21 +84,27 @@ enum SectionSegmenter {
             // its summary or experience. The name is told by its shape, whatever its words: the head weighs it (#301).
             // A heading of the first level, after a name of the head that its contacts follow, opens a section instead,
             // as in the head ("Anna Weber / ## Contact / person@example.com / # University Projects / ## Experience").
-            // Under a list after the person's name, the line is the list's (#777)
+            // Under a list after the person's name, the line is the list's (#777), and what the head it could start
+            // would take of the lists is to be checked.
             if sidebarKinds.contains(sections[sections.count - 1].kind), block.cells.count == 1, HeaderReader.hasNameShape(firstCell),
-               let profile = profileHeading(after: position, in: document),
-               try opensAHead(
-                at: position, before: profile, under: sections, in: document, readings: &readings, work: &work
-               ) {
-                if case .heading(1) = block.kind,
-                   try contactsAfterAName(
-                    in: sections.filter { headKinds.contains($0.kind) }, column: block.column, document: document, readings: &readings, work: &work
-                   ) {
-                    sections.append(Section(kind: .unknown, heading: block, blocks: [], languages: [], headingCouldBeTheName: true))
-                } else {
-                    sections.append(Section(kind: .header, heading: nil, blocks: [block], languages: []))
+               let profile = profileHeading(after: position, in: document) {
+                if try !keepingListItems || opensAHead(
+                    at: position, before: profile, under: sections, in: document, readings: &readings, work: &work
+                ) {
+                    if case .heading(1) = block.kind,
+                       try contactsAfterAName(
+                        in: sections.filter { headKinds.contains($0.kind) }, column: block.column, document: document,
+                        readings: &readings, work: &work
+                       ) {
+                        sections.append(Section(
+                            kind: .unknown, heading: block, blocks: [], languages: [], headingCouldBeTheName: true
+                        ))
+                    } else {
+                        sections.append(Section(kind: .header, heading: nil, blocks: [block], languages: []))
+                    }
+                    continue
                 }
-                continue
+                sections[sections.count - 1].keptHeadLines.insert(block.index)
             }
             if SectionVocabulary.isLanguageLabel(firstCell) {
                 // A Europass row such as "Madrelingua | Italiano" opens the languages and stays in them
