@@ -454,6 +454,14 @@ enum DateReader {
 
     // MARK: Months
 
+    /// Whether a word, in any case, is a word of a date: a month, or a word that opens, joins or ends a period
+    /// ("since", "depuis", "until", "today").
+    static func isWordOfADate(_ word: String) -> Bool {
+        let folded = word.folded
+        return months[folded] != nil || sinceWords.contains(folded) || fromWords.contains(folded)
+            || connectorWords.contains(folded) || currentWordSet.contains(folded)
+    }
+
     private static let months: [String: Int] = {
         let names: [(Int, [String])] = [
             (1, ["january", "jan", "gennaio", "gen", "januar", "jänner", "enero", "ene", "janvier", "janv", "janeiro"]),

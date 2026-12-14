@@ -964,7 +964,8 @@ enum EntryReader {
 
     /// Whether a comma may cut the degree short: a comma comes between it and the next part, and that part is not,
     /// whole, the school, a date or a single place a list knows by name. "Physics and Chemistry" after "A-Levels in
-    /// Mathematics" goes to the details, or into the place a region or a country ends ("Physics and Chemistry, Ohio").
+    /// Mathematics" goes to the details, into the place a region or a country ends ("Physics and Chemistry, Ohio"), or
+    /// into the school a connector joins ("Physics and Chemistry at Kingsway Sixth Form College").
     /// The safe way to fail: a grade or honours that read right after the comma are checked too ("Abitur, Note 1,3").
     private static func isCutByAComma(_ degree: Segment, in segments: [Segment], document: SourceDocument) -> Bool {
         guard let index = segments.firstIndex(where: { $0.piece.span == degree.piece.span }),
@@ -973,9 +974,34 @@ enum EntryReader {
         let between = document.text(of: SourceSpan(degree.piece.span.upperBound, next.piece.span.lowerBound))
         // A number no part took between the two is the date or the duration the entry read
         guard between.contains(","), !between.contains(where: \.isNumber) else { return false }
+        let isTheSchool = next.part == .secondary && namesTheSchoolWhole(next.piece)
         let isOnePlace = !next.piece.text.contains(",") && Places.isPlaceNameOnly(next.piece.text)
-        return next.part != .secondary && !isOnePlace
+        return !isTheSchool && !isOnePlace
     }
+
+    /// Whether a school's part names the school whole, in a shape that cannot hold subjects or a grade a comma cut off
+    /// the degree (#763): its first school word, with the words of its level before it ("High School"), opens it,
+    /// whatever follows ("Università di Bologna", "University of Texas at Austin"), or one or two words that may only
+    /// name a school stand before them, with no mark or digit between (`EntryVocabulary.mayNameASchool`: "Stanford
+    /// University", "Johns Hopkins University", "Lincoln High School"). No list of what may not stand there is ever
+    /// whole ("Physics from", "PHYSICS @", "Mathematik zu"), so any other shape keeps the study's check, the safe way:
+    /// a study read right may gain one ("Duke University", "London School of Economics", "Harvard Business School"),
+    /// and a cut one does not lose it for a word no list holds.
+    private static func namesTheSchoolWhole(_ school: Piece) -> Bool {
+        let text = school.text
+        let words = text.words
+        guard var first = words.firstIndex(where: { EntryVocabulary.isSchool(String($0)) }) else { return false }
+        while first > words.startIndex, EntryVocabulary.isLevelOfASchool(words[first - 1]) { first -= 1 }
+        let name = words[..<first]
+        return name.count <= wordsOfANameBeforeTheSchoolWord
+            && text[..<words[first].startIndex].allSatisfy { $0.isLetter || $0.isWhitespace }
+            && name.allSatisfy(EntryVocabulary.mayNameASchool)
+    }
+
+    /// The most words a school's name has before its school word in the shape that spares the study its check: "Johns
+    /// Hopkins University". Subjects that a connector joins to a named school take three or more ("Physics from
+    /// Lakewood University").
+    private static let wordsOfANameBeforeTheSchoolWord = 2
 
     /// Whether a letter, a digit or a line break comes between two pieces.
     private static func hasContentBetween(_ first: Piece, _ second: Piece, in document: SourceDocument) -> Bool {
