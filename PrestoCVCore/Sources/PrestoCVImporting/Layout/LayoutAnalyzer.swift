@@ -43,8 +43,7 @@ enum LayoutAnalyzer {
         try work.count(2 * lineCount)
         removeRepeated(&pageLines, pages: pages, leftOut: &leftOut)
 
-        let allCells = pageLines.flatMap { $0.flatMap(\.cells) }
-        let split = try columns(of: allCells, width: pages.first?.width ?? 595, work: &work)
+        let split = try columns(of: pageLines.flatMap { $0 }, width: pages.first?.width ?? 595, work: &work)
 
         try work.count(lineCount + cellCount)
         var ordered: [ReadLine] = []
@@ -80,11 +79,18 @@ enum LayoutAnalyzer {
         var previous: ReadLine?
         for entry in ordered {
             let line = entry.line
+            // A line on a scan has no size of its own words: a recognizer's heights are unsure (#678)
+            let ownWords = line.isRecognized ? nil : line.ownWords
             var followsGap = false
+            var ownTextFollowsGap = false
             if let previous, previous.column == entry.column, previous.page == entry.page {
                 followsGap = line.frame.y - previous.line.frame.maxY > max(4, 0.7 * line.fontSize)
+                if let ownWords {
+                    ownTextFollowsGap = ownWords.frame.y - previous.line.frame.maxY > max(4, 0.7 * ownWords.fontSize)
+                }
             } else if previous != nil {
                 followsGap = true
+                ownTextFollowsGap = true
             }
             var rawLine = RawLine(
                 text: line.cells.map(\.text).joined(separator: "\t"), page: line.page, frame: line.frame,
@@ -99,6 +105,12 @@ enum LayoutAnalyzer {
             rawLine.firstWordWidth = line.cells.first?.words.first?.frame.width
             rawLine.columnRight = rightEdges[entry.column]
             rawLine.cellLooks = line.cells.map(\.look)
+            if let ownWords {
+                rawLine.ownText = SourceBlock.OwnText(
+                    x: ownWords.frame.x, fontSize: ownWords.fontSize,
+                    isEmphasized: ownWords.isBold || ownWords.fontSize >= bodySize * 1.15, followsGap: ownTextFollowsGap
+                )
+            }
             raw.append(rawLine)
             previous = entry
         }
@@ -183,6 +195,17 @@ enum LayoutAnalyzer {
         var isBold: Bool { words.allSatisfy(\.isBold) }
     }
 
+    /// The words of a line that hold a letter: their box, their largest size, and whether all of them are bold.
+    struct OwnWords {
+        /// How much larger than them a word with no letter must be drawn to make the line's size: the difference in size two
+        /// headings drawn alike may show.
+        static let sizeTolerance = 0.25
+
+        let frame: Rect
+        let fontSize: Double
+        let isBold: Bool
+    }
+
     struct PageLine {
         let page: Int
         let cells: [Cell]
@@ -198,6 +221,20 @@ enum LayoutAnalyzer {
         var text: String { cells.map(\.text).joined(separator: "\t") }
         var fontSize: Double { cells.map(\.fontSize).max() ?? 0 }
         var isBold: Bool { cells.allSatisfy(\.isBold) }
+
+        /// The line's own words, the words that hold a letter, when a word that holds none, a date, a page number, an icon
+        /// font's glyph or a bullet, is drawn larger than all of them (#520): that word made the line's size and box, not
+        /// its text. Nil when the words with a letter hold the line's size, or when no word holds a letter.
+        var ownWords: OwnWords? {
+            let words = cells.flatMap(\.words).filter { $0.text.contains(where: \.isLetter) }
+            guard let first = words.first else { return nil }
+            let size = words.map(\.fontSize).max() ?? first.fontSize
+            guard fontSize > size + OwnWords.sizeTolerance else { return nil }
+            return OwnWords(
+                frame: words.dropFirst().reduce(first.frame) { $0.union($1.frame) }, fontSize: size, isBold: words.allSatisfy(\.isBold)
+            )
+        }
+
         /// A text recognizer read the line on a scan: it has no weight, and its size is unsure (#678).
         var isRecognized: Bool { cells.contains { $0.words.contains(where: \.isRecognized) } }
 
@@ -447,7 +484,8 @@ enum LayoutAnalyzer {
     ///
     /// Every cell's right edge is a candidate gutter. The cells' starts and ends are sorted once, and each candidate
     /// counts the cells on its left, on its right and across it with binary searches in them.
-    private static func columns(of cells: [Cell], width: Double, work: inout AnalysisWork) throws -> ColumnSplit? {
+    private static func columns(of lines: [PageLine], width: Double, work: inout AnalysisWork) throws -> ColumnSplit? {
+        let cells = lines.flatMap(\.cells)
         guard cells.count >= 6 else { return nil }
         try work.count(4 * AnalysisWork.sortSteps(cells.count))
         let ends = cells.map(\.frame.maxX).sorted()
@@ -478,6 +516,11 @@ enum LayoutAnalyzer {
         if !content.isEmpty, Double(labels) >= Double(content.count) * 0.5 {
             return ColumnSplit(gutter: gutter, isTable: true, main: .left)
         }
+        // A right column of dates beside the entries of a section that dates them is the date column of a table, as on
+        // a page with a line across it (#520): read as a sidebar, its years would leave their entries
+        if try isDateColumn(of: lines, gutter: gutter, work: &work) {
+            return ColumnSplit(gutter: gutter, isTable: true, main: .left)
+        }
         let largestLeft = left.map(\.fontSize).max() ?? 0
         let largestRight = right.map(\.fontSize).max() ?? 0
         let main: Side
@@ -487,6 +530,30 @@ enum LayoutAnalyzer {
             main = gutter > width / 2 ? .left : .right
         }
         return ColumnSplit(gutter: gutter, isTable: false, main: main)
+    }
+
+    /// The sections whose entries the import reads with their dates. A skill, a language or an interest takes none: a
+    /// date beside it would be read as one. A heading of alternatives ("Skills & Certifications") names none of them.
+    private static let datedSections: Set<SectionKind> = [.experience, .education, .certifications]
+
+    /// Whether the cells right of the gutter are the date column of a table (#520), by an allow rule: every line with a
+    /// cell there holds there only dates alone (`DateReader.isOneDateAlone`), beside a cell on the left, and is no
+    /// heading; it stands in the head, above every heading, or under a last heading that names a section whose entries
+    /// the import reads with their dates. Anything else keeps the sidebar's reading: a certification with its year, a
+    /// skill with its years, a role with its period, or years beside skills.
+    private static func isDateColumn(of lines: [PageLine], gutter: Double, work: inout AnalysisWork) throws -> Bool {
+        try work.count(lines.reduce(lines.count) { $0 + $1.cells.count })
+        var section: SectionKind?
+        for line in lines {
+            let headings = line.cells.compactMap { SectionVocabulary.kind(ofHeading: $0.text)?.kind }
+            section = headings.first ?? section
+            let right = line.cells.filter { $0.frame.x >= gutter }
+            guard !right.isEmpty else { continue }
+            let isInADatedPart = section.map(datedSections.contains) ?? true
+            guard headings.isEmpty, isInADatedPart, line.cells.contains(where: { $0.frame.maxX <= gutter }),
+                  right.allSatisfy({ DateReader.isOneDateAlone($0.text) }) else { return false }
+        }
+        return true
     }
 
     /// A date, or the label of a row: a personal detail, a Europass row, a language, a document's title, a bullet row.

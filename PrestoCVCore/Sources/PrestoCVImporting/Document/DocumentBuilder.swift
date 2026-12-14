@@ -30,6 +30,8 @@ struct RawLine: Equatable {
     /// tells neither. Unlike the line's box and largest size, they are the cell's own: a date beside it in a larger size
     /// changes neither, nor does a small marker in it.
     var cellLooks: [SourceBlock.CellLook?] = []
+    /// In a PDF: the line measured by its own words, where a larger word with no letter made its values (#520).
+    var ownText: SourceBlock.OwnText?
 
     init(text: String, page: Int? = nil, frame: Rect? = nil, column: Int? = nil,
          isEmphasized: Bool = false, followsGap: Bool = false, textStart: Double? = nil, fontSize: Double? = nil) {
@@ -95,6 +97,7 @@ enum DocumentBuilder {
         var lastCellBold: Bool
         var columnRight: Double?
         var firstCellLook: SourceBlock.CellLook?
+        var ownText: SourceBlock.OwnText?
     }
 
     static func build(lines: [RawLine], format: SourceFormat) -> (SourceDocument, [LeftOutText]) {
@@ -127,6 +130,7 @@ enum DocumentBuilder {
                 gap = true
                 continue
             }
+            let blankBefore = gap
             let followsGap = gap || raw.followsGap
             gap = false
             if let last = pending.indices.last, continues(pending[last], with: line, raw: raw, followsGap: followsGap) {
@@ -147,7 +151,13 @@ enum DocumentBuilder {
                 columnRight: raw.columnRight,
                 // Only when the PDF's cells are the line's cells one by one is the PDF's first cell the line's first: a
                 // cell left out as noise, an icon's glyph, shifts them
-                firstCellLook: raw.cellLooks.count == line.cells.count ? raw.cellLooks.first ?? nil : nil
+                firstCellLook: raw.cellLooks.count == line.cells.count ? raw.cellLooks.first ?? nil : nil,
+                ownText: raw.ownText.map { own in
+                    SourceBlock.OwnText(
+                        x: own.x, fontSize: own.fontSize, isEmphasized: line.isBold || own.isEmphasized,
+                        followsGap: blankBefore || own.followsGap
+                    )
+                }
             ))
         }
         return (layOut(pending, format: format), leftOut)
@@ -219,6 +229,8 @@ enum DocumentBuilder {
         if block.cells.count == 1, raw.cellLooks.count != 1 || raw.cellLooks[0]?.fontSize != block.firstCellLook?.fontSize {
             block.firstCellLook = nil
         }
+        // A block of two lines is measured by its rows, as before: its own words could start and end on either
+        block.ownText = nil
         // The block's frame ends where its last line ends, so a wrapped line is told from the line it wrapped
         if let frame = raw.frame, let old = block.frame {
             let united = old.union(frame)
@@ -309,7 +321,7 @@ enum DocumentBuilder {
                 index: index, span: SourceSpan(start, offset), cells: cells, kind: block.kind, isEmphasized: block.isEmphasized,
                 followsGap: block.followsGap, page: block.page, frame: block.frame, column: block.column, fontSize: block.fontSize,
                 isTableRow: block.isTableRow, isRecognized: block.isRecognized,
-                firstCellLook: block.firstCellLook
+                firstCellLook: block.firstCellLook, ownText: block.ownText
             ))
         }
         return SourceDocument(format: format, text: String(text), blocks: blocks)

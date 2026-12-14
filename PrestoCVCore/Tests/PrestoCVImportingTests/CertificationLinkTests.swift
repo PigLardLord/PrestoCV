@@ -514,12 +514,13 @@ struct CertificationLinkTests {
         }
 
         // A sentence under a title that reads as a description, split off only by its date, its gap or its marker, is
-        // in doubt: the person checks it. A list of sentences is no doubt.
+        // in doubt: the person checks it. In a list of sentences, only the first is: no certification stands above it,
+        // which it could describe or be (#520); the others are items of a list.
         for found in [dated, afterGap, bullet] {
             #expect(found.cv.certifications.map(\.check) == [nil, .descriptionOrEntryUnsure])
         }
         for found in [sentences, underASentence] {
-            #expect(found.cv.certifications.map(\.check) == [nil, nil])
+            #expect(found.cv.certifications.map(\.check) == [.descriptionOrEntryUnsure, nil])
         }
     }
 

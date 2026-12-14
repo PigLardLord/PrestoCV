@@ -39,15 +39,20 @@ struct HeadingLook {
         case wordOfAnEntry
     }
 
-    /// The known headings in capitals: alone on their line and in the vocabulary.
+    /// The known headings in capitals: in the vocabulary, and alone on their line, or, in a PDF, with only cells that hold
+    /// no letter beside them, drawn larger than the heading (#520): a date or a page number beside a heading is no word of it.
     private let known: [SourceBlock]
 
     /// - Throws: `LimitReached` past the budget of `work`; `CancellationError` once the task is cancelled.
     init(of document: SourceDocument, work: inout AnalysisWork) throws {
         try work.count(document.blocks.count)
         known = document.blocks.filter { block in
-            guard block.kind == .line, block.cells.count == 1 else { return false }
-            let text = document.text(of: block.span)
+            guard block.kind == .line, let first = block.cells.first else { return false }
+            if block.cells.count > 1 {
+                guard let size = block.fontSize, let own = block.ownFontSize, size > own,
+                      !block.cells.dropFirst().contains(where: { document.text(of: $0).contains(where: \.isLetter) }) else { return false }
+            }
+            let text = document.text(of: first)
             return Self.isCapitals(text) && text.words.count <= SectionVocabulary.maximumWords
                 && SectionVocabulary.kind(ofHeading: text) != nil
         }
@@ -65,10 +70,9 @@ struct HeadingLook {
         try work.count(section.blocks.count + known.count)
         // A line drawn as one the section already holds is a part of its entries: an employer, a sub-heading
         let drawnAsAnEntry = section.blocks.contains { other in
-            Self.isCapitals(document.text(of: other.span)) && Self.drawnAlike(other, block)
+            Self.isCapitals(document.text(of: other.span)) && Look(rowOf: other).isAlike(Look(rowOf: block))
         }
-        guard !drawnAsAnEntry,
-              known.count(where: { Self.drawnAlike($0, block) && $0.followsGap == block.followsGap }) >= 2 else {
+        guard !drawnAsAnEntry, known.count(where: { Self.vouches($0, for: block) }) >= 2 else {
             return .partOfTheSection
         }
         // A word of an entry: a role, its employer or a heading, which only the person can tell
@@ -162,17 +166,57 @@ struct HeadingLook {
         return text.words.count <= 6 && !text.hasSuffix(".") && !entrySeparators.contains { text.contains($0) }
     }
 
-    /// Drawn alike: the same emphasis and column and, in a PDF, the same size and left edge.
-    private static func drawnAlike(_ first: SourceBlock, _ second: SourceBlock) -> Bool {
-        guard first.isEmphasized == second.isEmphasized, first.column == second.column else { return false }
-        switch (first.frame, second.frame) {
-        case (nil, nil):
-            return true
-        case let (firstFrame?, secondFrame?):
-            guard let firstSize = first.fontSize, let secondSize = second.fontSize else { return false }
-            return abs(firstSize - secondSize) <= 0.25 && abs(firstFrame.x - secondFrame.x) <= 2
-        default:
-            return false
+    /// Whether a known heading vouches for `block`: the two are drawn alike, after the same kind of gap, measured by their
+    /// rows or by their own words (#520). An icon's glyph, a bullet or a date drawn larger beside a known heading makes its
+    /// row larger and wider, not the heading; by their own words, such headings still vouch for a line drawn as they are.
+    /// Measured by the rows, a known heading vouches as it did: the own words only find a heading the rows hid.
+    private static func vouches(_ heading: SourceBlock, for block: SourceBlock) -> Bool {
+        Look(rowOf: heading).isAlike(Look(rowOf: block), withTheGap: true)
+            || Look(ownTextOf: heading).isAlike(Look(ownTextOf: block), withTheGap: true)
+    }
+
+    /// How a line is drawn: its emphasis and column, in a PDF its size and left edge, and whether a wider gap than between
+    /// lines comes before it.
+    private struct Look {
+        let isEmphasized: Bool
+        let column: Int?
+        let x: Double?
+        let fontSize: Double?
+        let followsGap: Bool
+
+        /// As its row draws it, whatever stands in it.
+        init(rowOf block: SourceBlock) {
+            isEmphasized = block.isEmphasized
+            column = block.column
+            x = block.frame?.x
+            fontSize = block.fontSize
+            followsGap = block.followsGap
+        }
+
+        /// As the words of the line that hold a letter draw it (#520).
+        init(ownTextOf block: SourceBlock) {
+            isEmphasized = block.ownIsEmphasized
+            column = block.column
+            x = block.ownX
+            fontSize = block.ownFontSize
+            followsGap = block.ownFollowsGap
+        }
+
+        /// Drawn alike: the same emphasis and column and, in a PDF, the same size and left edge; with `withTheGap`, after
+        /// the same kind of gap.
+        func isAlike(_ other: Look, withTheGap: Bool = false) -> Bool {
+            guard isEmphasized == other.isEmphasized, column == other.column, !withTheGap || followsGap == other.followsGap else {
+                return false
+            }
+            switch (x, other.x) {
+            case (nil, nil):
+                return true
+            case let (firstX?, secondX?):
+                guard let firstSize = fontSize, let secondSize = other.fontSize else { return false }
+                return abs(firstSize - secondSize) <= 0.25 && abs(firstX - secondX) <= 2
+            default:
+                return false
+            }
         }
     }
 }

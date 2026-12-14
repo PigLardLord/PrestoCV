@@ -64,6 +64,21 @@ enum DateReader {
         return matches
     }
 
+    /// Whether a text is one date or period and nothing else (#520): the first match the reader finds covers it but
+    /// for white space and the marks written around a date, dashes, slashes, commas, dots and brackets: "(2019)",
+    /// "2019 –". A word that opens or ends a period ("seit", "heute") is part of the match; any other word or number is
+    /// not, and makes the text more than a date: "First Aid 2020", "Swift seit 2019", "Nurse 2020 – 2022", "2019 2021".
+    static func isOneDateAlone(_ text: some StringProtocol) -> Bool {
+        let string = String(text)
+        // A second date would stand outside the first one's match
+        guard let match = periods(in: string).first else { return false }
+        let isMark: (Character) -> Bool = { $0.isWhitespace || marksAroundADate.contains($0) }
+        return string[..<match.range.lowerBound].allSatisfy(isMark)
+            && string[match.range.upperBound...].allSatisfy(isMark)
+    }
+
+    private static let marksAroundADate: Set<Character> = ["-", "–", "—", "/", ",", ".", "(", ")"]
+
     // MARK: Tokens
 
     struct Token {
