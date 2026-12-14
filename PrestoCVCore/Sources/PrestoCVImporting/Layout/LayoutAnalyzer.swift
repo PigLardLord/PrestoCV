@@ -516,15 +516,9 @@ enum LayoutAnalyzer {
         if !content.isEmpty, Double(labels) >= Double(content.count) * 0.5 {
             return ColumnSplit(gutter: gutter, isTable: true, main: .left)
         }
-        // A right column of dates alone, each beside a line on the left that is no section's heading, is the date column of a
-        // table, as on a page with a line across it (#520): read as a sidebar, its years would leave their entries
-        try work.count(cells.count)
-        let rightRows = lines.filter { $0.cells.contains { $0.frame.x >= gutter } }
-        if rightRows.allSatisfy({ row in
-            let left = row.cells.filter { $0.frame.maxX <= gutter }
-            return !left.isEmpty && !left.contains { SectionVocabulary.kind(ofHeading: $0.text) != nil }
-                && row.cells.filter { $0.frame.x >= gutter }.allSatisfy { !DateReader.periods(in: $0.text).isEmpty }
-        }) {
+        // A right column of dates beside the entries of a section that dates them is the date column of a table, as on
+        // a page with a line across it (#520): read as a sidebar, its years would leave their entries
+        if try isDateColumn(of: lines, gutter: gutter, work: &work) {
             return ColumnSplit(gutter: gutter, isTable: true, main: .left)
         }
         let largestLeft = left.map(\.fontSize).max() ?? 0
@@ -536,6 +530,30 @@ enum LayoutAnalyzer {
             main = gutter > width / 2 ? .left : .right
         }
         return ColumnSplit(gutter: gutter, isTable: false, main: main)
+    }
+
+    /// The sections whose entries the import reads with their dates. A skill, a language or an interest takes none: a
+    /// date beside it would be read as one. A heading of alternatives ("Skills & Certifications") names none of them.
+    private static let datedSections: Set<SectionKind> = [.experience, .education, .certifications]
+
+    /// Whether the cells right of the gutter are the date column of a table (#520), by an allow rule: every line with a
+    /// cell there holds there only dates alone (`DateReader.isOneDateAlone`), beside a cell on the left, and is no
+    /// heading; it stands in the head, above every heading, or under a last heading that names a section whose entries
+    /// the import reads with their dates. Anything else keeps the sidebar's reading: a certification with its year, a
+    /// skill with its years, a role with its period, or years beside skills.
+    private static func isDateColumn(of lines: [PageLine], gutter: Double, work: inout AnalysisWork) throws -> Bool {
+        try work.count(lines.reduce(lines.count) { $0 + $1.cells.count })
+        var section: SectionKind?
+        for line in lines {
+            let headings = line.cells.compactMap { SectionVocabulary.kind(ofHeading: $0.text)?.kind }
+            section = headings.first ?? section
+            let right = line.cells.filter { $0.frame.x >= gutter }
+            guard !right.isEmpty else { continue }
+            let isInADatedPart = section.map(datedSections.contains) ?? true
+            guard headings.isEmpty, isInADatedPart, line.cells.contains(where: { $0.frame.maxX <= gutter }),
+                  right.allSatisfy({ DateReader.isOneDateAlone($0.text) }) else { return false }
+        }
+        return true
     }
 
     /// A date, or the label of a row: a personal detail, a Europass row, a language, a document's title, a bullet row.
