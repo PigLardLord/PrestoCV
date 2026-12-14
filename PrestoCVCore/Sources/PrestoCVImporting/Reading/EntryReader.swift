@@ -983,12 +983,22 @@ enum EntryReader {
     /// with a capital or a number, as a name's words do ("Kingsway Sixth Form College", "21st Century Academy"), and
     /// any word may follow it ("University of Texas at Austin"). Subjects or a grade a comma cut off the degree, which
     /// a connector joins to the name, are no part of it (#763): "Physics and Chemistry at Lakewood University",
-    /// "mention Bien au Lycée Victor Hugo".
+    /// "mention Bien au Lycée Victor Hugo". A capital is no sign of a name, as a CV may write its lines in capitals or
+    /// in Title Case: no word before the school word may join or introduce a study's part in any case, and no mark may
+    /// join two ("PHYSICS AND CHEMISTRY AT", "Mention Bien Au", "Physics/Chemistry", "Physics & Chemistry").
     private static func namesTheSchoolWhole(_ school: Piece) -> Bool {
-        let words = school.words
+        let text = school.text
+        let words = text.words
         guard let first = words.firstIndex(where: { EntryVocabulary.isSchool(String($0)) }) else { return false }
-        return words[..<first].allSatisfy { $0.first?.isUppercase == true || $0.first?.isNumber == true }
+        let isAName = words[..<first].allSatisfy { word in
+            (word.first?.isUppercase == true || word.first?.isNumber == true)
+                && !EntryVocabulary.joinsOrIntroducesAStudysPart(word)
+        }
+        return isAName && !text[..<words[first].startIndex].contains(where: joiningMarks.contains)
     }
+
+    /// The marks that join two subjects or a subject to a school: "Physics/Chemistry", "Physics & Chemistry".
+    private static let joiningMarks: Set<Character> = [",", "/", "+", "&"]
 
     /// Whether a letter, a digit or a line break comes between two pieces.
     private static func hasContentBetween(_ first: Piece, _ second: Piece, in document: SourceDocument) -> Bool {

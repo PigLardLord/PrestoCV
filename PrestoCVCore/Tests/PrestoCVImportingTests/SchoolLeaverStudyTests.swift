@@ -578,6 +578,99 @@ struct SchoolLeaverStudyTests {
         try expectRead(shape, isChecked: true)
     }
 
+    /// The same cut titles in capitals, in Title Case and in lower case: a CV often writes its lines so, and a capital
+    /// is no sign of a name. A connector, a word or a mark that joins subjects, a word that introduces subjects or a
+    /// grade, or a word in lower case, before the school's word keeps the check in any case (#763).
+    fileprivate static let titlesCutBeforeAJoinedSchoolInAnyCase: [ReadDegree] = cutBeforeAJoinedSchoolInAnyCase
+        .map { ReadDegree(heading: $0.0, lines: ["2014 – 2018", $0.1], degree: $0.2) }
+
+    private static let cutBeforeAJoinedSchoolInAnyCase: [(String, String, String)] = [
+        ("Education", "BSc in Mathematics, PHYSICS AND CHEMISTRY AT LAKEWOOD UNIVERSITY", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, Physics And Chemistry At Lakewood University", "BSc in Mathematics"),
+        ("Education", "bsc in mathematics, physics and chemistry at lakewood university", "bsc in mathematics"),
+        ("Ausbildung", "Abitur, MATHEMATIK UND PHYSIK AM GOETHE-GYMNASIUM", "Abitur"),
+        ("Ausbildung", "Abitur, Mathematik Und Physik Am Goethe-Gymnasium", "Abitur"),
+        ("Ausbildung", "abitur, mathematik und physik am goethe-gymnasium", "abitur"),
+        ("Istruzione", "Maturità scientifica, INDIRIZZO INFORMATICO PRESSO LICEO GALILEI", "Maturità scientifica"),
+        ("Istruzione", "Maturità scientifica, Indirizzo Informatico Presso Liceo Galilei", "Maturità scientifica"),
+        ("Istruzione", "maturità scientifica, indirizzo informatico presso liceo galilei", "maturità scientifica"),
+        ("Formation", "Baccalauréat S, MENTION BIEN AU LYCÉE VICTOR HUGO", "Baccalauréat S"),
+        ("Formation", "Baccalauréat S, Mention Bien Au Lycée Victor Hugo", "Baccalauréat S"),
+        ("Formation", "baccalauréat s, mention bien au lycée victor hugo", "baccalauréat s"),
+        ("Formación", "Bachillerato, CIENCIAS Y TECNOLOGÍA EN EL IES CERVANTES", "Bachillerato"),
+        ("Formación", "Bachillerato, Ciencias Y Tecnología En El IES Cervantes", "Bachillerato"),
+        ("Formación", "bachillerato, ciencias y tecnología en el ies cervantes", "bachillerato"),
+        ("Education", "BSc in Physics, HONOURS AT LAKEWOOD UNIVERSITY", "BSc in Physics"),
+        ("Education", "BSc in Mathematics, Grade A Lakewood University", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, Physics & Chemistry Lakewood University", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, PHYSICS/CHEMISTRY LAKEWOOD UNIVERSITY", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, Physics + Chemistry Lakewood University", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, PHYSICS,CHEMISTRY LAKEWOOD UNIVERSITY", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, GRADE 1 LAKEWOOD UNIVERSITY", "BSc in Mathematics"),
+        ("Ausbildung", "Bachelor in Informatik, MIT AUSZEICHNUNG AN DER UNIVERSITÄT LEIPZIG", "Bachelor in Informatik"),
+        ("Istruzione", "Laurea in Ingegneria, VOTO 110/110 PRESSO IL POLITECNICO DI MILANO", "Laurea in Ingegneria"),
+        ("Formation", "Licence, Mathématiques Chez Université Lumière", "Licence"),
+        ("Formación", "Grado, MATEMÁTICAS CON FÍSICA EN LA UNIVERSIDAD DE SEVILLA", "Grado"),
+        ("Formação", "Licenciatura em Matemática, FÍSICA E QUÍMICA NA UNIVERSIDADE DE COIMBRA",
+         "Licenciatura em Matemática"),
+        ("Formación", "Bachillerato, Asignaturas Matemáticas Física IES Cervantes", "Bachillerato"),
+        ("Education", "BSc in Mathematics, physics Lakewood University", "BSc in Mathematics"),
+    ]
+
+    @Test("A title a comma cuts before the school a connector joins stays flagged, whatever its case",
+          arguments: titlesCutBeforeAJoinedSchoolInAnyCase)
+    fileprivate func titleCutBeforeAJoinedSchoolInAnyCase(_ shape: ReadDegree) throws {
+        let found = try importText(cv(shape.heading, shape.lines))
+        let study = try #require(found.cv.education.first)
+        #expect(found.cv.education.count == 1)
+        #expect(study.degree?.value == shape.degree)
+        #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.school?.value))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    /// A school's name in capitals or Title Case after the title's comma, with a connector or a mark only after its
+    /// school word ("UNIVERSITY OF TEXAS AT AUSTIN", "School of Engineering & Applied Science"), is the school whole:
+    /// the study reads right and gains no check.
+    @Test("A study read right with only its school after the title's comma is not flagged, in capitals or Title Case",
+          arguments: [
+              Study(heading: "Education", lines: ["2014 – 2018", "BSC COMPUTER SCIENCE, UNIVERSITY OF TEXAS AT AUSTIN"],
+                    degree: "BSC COMPUTER SCIENCE", school: "UNIVERSITY OF TEXAS AT AUSTIN"),
+              Study(heading: "Education",
+                    lines: ["2014 – 2018", "Bachelor Of Science, School Of Engineering At Lakewood University"],
+                    degree: "Bachelor Of Science", school: "School Of Engineering At Lakewood University"),
+              Study(heading: "Education", lines: ["2014 – 2018", "HIGH SCHOOL DIPLOMA, ST. MARY'S HIGH SCHOOL, BOSTON"],
+                    degree: "HIGH SCHOOL DIPLOMA", school: "ST. MARY'S HIGH SCHOOL", place: "BOSTON"),
+              Study(heading: "Education", lines: ["2014 – 2018", "DIPLOMA, 21ST CENTURY ACADEMY, LEEDS"],
+                    degree: "DIPLOMA", school: "21ST CENTURY ACADEMY", place: "LEEDS"),
+              Study(heading: "Education",
+                    lines: ["2014 – 2018", "MBA, LONDON SCHOOL OF ECONOMICS AND POLITICAL SCIENCE"],
+                    degree: "MBA", school: "LONDON SCHOOL OF ECONOMICS AND POLITICAL SCIENCE"),
+              Study(heading: "Istruzione", lines: ["2014 – 2018", "LAUREA IN ECONOMIA, UNIVERSITÀ DI BOLOGNA"],
+                    degree: "LAUREA IN ECONOMIA", school: "UNIVERSITÀ DI BOLOGNA"),
+              Study(heading: "Istruzione",
+                    lines: ["2014 – 2018", "Laurea In Economia, Università Degli Studi Di Bologna"],
+                    degree: "Laurea In Economia", school: "Università Degli Studi Di Bologna"),
+              Study(heading: "Ausbildung", lines: ["2006 – 2012", "MITTLERE REIFE, REALSCHULE AM PARK, ERFURT"],
+                    degree: "MITTLERE REIFE", school: "REALSCHULE AM PARK", place: "ERFURT"),
+              Study(heading: "Ausbildung", lines: ["2014 – 2018", "Master Of Science, Technische Universität München"],
+                    degree: "Master Of Science", school: "Technische Universität München"),
+              Study(heading: "Formation", lines: ["2012 – 2015", "LICENCE EN DROIT, UNIVERSITÉ LUMIÈRE LYON 2"],
+                    degree: "LICENCE EN DROIT", school: "UNIVERSITÉ LUMIÈRE LYON 2"),
+              Study(heading: "Formación", lines: ["2013 – 2015", "BACHILLERATO, IES MIGUEL DE CERVANTES, MADRID"],
+                    degree: "BACHILLERATO", school: "IES MIGUEL DE CERVANTES", place: "MADRID"),
+              Study(heading: "Formação", lines: ["2014 – 2018", "LICENCIATURA EM DIREITO, UNIVERSIDADE DE COIMBRA"],
+                    degree: "LICENCIATURA EM DIREITO", school: "UNIVERSIDADE DE COIMBRA"),
+              Study(heading: "Education",
+                    lines: ["2014 – 2018", "MSC IN PHYSICS, SCHOOL OF ENGINEERING & APPLIED SCIENCE"],
+                    degree: "MSC IN PHYSICS", school: "SCHOOL OF ENGINEERING & APPLIED SCIENCE"),
+              Study(heading: "Ausbildung",
+                    lines: ["2014 – 2018", "Master Of Science, Technische Universität München / TUM"],
+                    degree: "Master Of Science", school: "Technische Universität München / TUM"),
+          ])
+    fileprivate func schoolAfterTheTitlesCommaInAnyCase(_ shape: Study) throws {
+        try expectRead(shape, isChecked: false)
+    }
+
     // MARK: Known issues of the class
 
     /// Studies with no dates are parted only at a gap, a body line or a fourth line: a line that names a school or a

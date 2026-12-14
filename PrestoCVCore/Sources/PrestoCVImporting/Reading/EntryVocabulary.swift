@@ -646,6 +646,28 @@ enum EntryVocabulary {
         "secundaria", "secundario", "secondaire",
     ].map(\.folded))
 
+    /// Whether a word, in any case, joins subjects to each other or to the school after them, or introduces subjects
+    /// or a grade: a part of a study that holds one before its school word is no school's name, whatever its capitals
+    /// ("PHYSICS AND CHEMISTRY AT", "Mention Bien Au", "indirizzo informatico presso", "Note 1,3 bei") (#763). The
+    /// grade and subject labels of the Europass count too ("voto", "Note", "grade", "materie").
+    static func joinsOrIntroducesAStudysPart(_ word: some StringProtocol) -> Bool {
+        if studyJoiningWords.contains(word.folded) { return true }
+        let label = entryLabel(String(word))
+        return label == .level || label == .subjects
+    }
+
+    /// The words that join subjects or a school to what comes before ("and", "presso", "en", "chez"; folded, so "a"
+    /// is also "à"), and those that introduce a track or an honour ("indirizzo", "Leistungskurse", "mention", "cum
+    /// laude"), in the six languages.
+    private static let studyJoiningWords: Set<String> = Set([
+        "and", "with", "plus", "at", "in", "und", "mit", "sowie", "an", "am", "im", "bei", "e", "ed", "con", "presso",
+        "a", "et", "avec", "au", "aux", "en", "chez", "y", "na", "no", "em",
+        "major", "minor", "option", "indirizzo", "opzione", "spécialité", "spécialités", "leistungskurs",
+        "leistungskurse", "leistungskursen", "schwerpunkt", "especialidad", "modalidad",
+        "honours", "honors", "hons", "distinction", "cum", "laude", "summa", "magna", "lode", "auszeichnung", "mention",
+        "matrícula", "sobresaliente", "gpa",
+    ].map(\.folded))
+
     /// Whether a piece reads as a degree or a qualification.
     static func isDegree(_ text: String) -> Bool {
         isDegree(text, by: .withSchoolLeaverTitles)
