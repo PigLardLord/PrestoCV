@@ -59,6 +59,159 @@ enum EntryVocabulary {
         "canalizador", "carpinteiro", "advogado", "advogada", "operador", "operadora",
     ].map(\.folded))
 
+    /// What the words of a line say of it as a job title (#539).
+    enum TitleEvidence: Sendable {
+        /// No word of a title, or a role word that may be a surname: "Rebecca Cook", "Anna Koch", "Paul Head" and
+        /// "Anna Hofmeister" are names.
+        case none
+        /// Words of a title that a person's name may hold as well: the stem or the ending of a compound role, which a
+        /// surname may start or end with ("Vertriebsleiter", but also "Gotthelfer", "Schneider-Kaufmann",
+        /// "Ingegneri"); a role word beside a word of rank that a name holds as well ("Junior Carpinteiro",
+        /// "Ana Sales Carpintero", "John Cook Senior", "Senior Nurse"); or the words of a title only beside a word
+        /// that is no word of a title, which may be a given name or a surname ("Anna Müller-Director").
+        case alsoOfAName
+        /// Every word is a word of a title, and some are no name's: a role word that is never a surname, alone or in a
+        /// hyphenated word ("Developer", "Responsabile", "Software-Entwickler"); a word of rank or of a field that no
+        /// name holds, beside a role word ("Registered Nurse", "Truck Driver"); a role joined to its field by a
+        /// connector in lower case ("Head of Sales", "Kauffrau für Büromanagement", "Chef de projet").
+        case ofATitleOnly
+    }
+
+    /// What the words of a line say of it as a job title (#539). Only a line whose every word is a word of a title,
+    /// with some that no name holds, turns from a name into a title. Any word these lists do not know may be a given
+    /// name or a surname ("Anna", "Müller" in "Anna Müller-Director"), and the other words of a title may be a
+    /// surname's ("Anna Schneider-Kaufmann"). A word missing from these lists leaves a line as the reader read it
+    /// without them, so the lists only grow.
+    static func titleEvidence(_ text: String) -> TitleEvidence {
+        let words = text.words
+        let folded = words.map { $0.folded }
+        let isTitleOnly = { (word: String) in
+            word.split(separator: "-").contains { titleOnlyWords.contains(String($0)) }
+        }
+        let ranksARole = { (qualifiers: Set<String>) in
+            folded.indices.contains { qualifier in
+                qualifiers.contains(folded[qualifier])
+                    && folded.indices.contains { $0 != qualifier && isRole(folded[$0]) }
+            }
+        }
+        let joinsARole = isRole(text) && words.indices.contains { index in
+            let isLower = { (word: Substring) in word.first?.isLowercase == true }
+            guard isLower(words[index]), headConnectors.contains(words[index].folded) else { return false }
+            // A name's particle leads to a capitalised surname ("de Luca"), a title's connector to its field
+            let next = words.dropFirst(index + 1).first
+            return !particlesOfNames.contains(words[index].folded)
+                || next.map { isLower($0) && !particlesOfNames.contains($0.folded) } == true
+        }
+        let noNameHolds = folded.contains(where: isTitleOnly) || ranksARole(qualifiersNoNameHolds) || joinsARole
+        if noNameHolds, folded.allSatisfy(isWordOfATitle) { return .ofATitleOnly }
+        let isCompoundRole = { (word: String) in
+            roleStems.contains(where: word.hasPrefix)
+                || titleSuffixes.contains { word.hasSuffix($0) && word.count > $0.count + 2 }
+        }
+        let mayBeOfAName = folded.contains(where: isCompoundRole) || ranksARole(titleQualifiers)
+        return noNameHolds || mayBeOfAName ? .alsoOfAName : .none
+    }
+
+    /// Whether a folded word is a word of a title: a role, a word of rank or of a field, or a connector ("of", "di",
+    /// "für", "de"). A hyphenated word is one only when each of its parts is one: "Full-Stack", not "Müller-Director".
+    private static func isWordOfATitle(_ word: String) -> Bool {
+        word.split(separator: "-").allSatisfy { part in
+            let part = String(part)
+            return roleWords.contains(part) || titleOnlyWords.contains(part) || titleQualifiers.contains(part)
+                || titleFields.contains(part) || headConnectors.contains(part)
+        }
+    }
+
+    /// The role words that are never a surname, each one also a word of ``roleWords``.
+    static let titleOnlyWords: Set<String> = Set([
+        "developer", "engineer", "manager", "consultant", "assistant", "designer", "analyst", "intern", "trainee",
+        "coordinator", "specialist", "technician", "electrician", "accountant", "architect", "administrator",
+        "receptionist", "cashier", "secretary", "programmer", "scientist", "researcher", "supervisor", "pharmacist",
+        "physician", "therapist", "paramedic", "caregiver", "apprentice", "freelancer", "ceo", "cto", "cfo", "coo",
+        "representative", "salesperson", "director", "lecturer", "professor", "translator", "interpreter",
+        "sviluppatore", "sviluppatrice", "ingegnere", "infermiere", "infermiera", "consulente", "assistente",
+        "progettista", "analista", "stagista", "tirocinante", "insegnante", "docente", "responsabile", "direttore",
+        "direttrice", "coordinatore", "coordinatrice", "specialista", "elettricista", "contabile", "impiegato",
+        "impiegata", "addetto", "addetta", "educatore", "educatrice", "farmacista", "fisioterapista", "programmatore",
+        "programmatrice", "magazziniere", "magazziniera", "ricercatore", "ricercatrice", "amministratore",
+        "amministratrice", "commesso", "commessa", "cameriere", "cameriera", "segretario", "segretaria", "ingegnera",
+        "entwickler", "entwicklerin", "ingenieur", "ingenieurin", "berater", "beraterin", "projektleiter",
+        "projektleiterin", "teamleiter", "teamleiterin", "abteilungsleiter", "abteilungsleiterin", "geschäftsführer",
+        "geschäftsführerin", "mitarbeiter", "mitarbeiterin", "sachbearbeiter", "sachbearbeiterin", "praktikant",
+        "praktikantin", "werkstudent", "werkstudentin", "auszubildender", "auszubildende", "azubi", "elektriker",
+        "elektrikerin", "elektroniker", "elektronikerin", "techniker", "technikerin", "krankenpfleger",
+        "krankenpflegerin", "pflegefachkraft", "pflegefachfrau", "pflegefachmann", "verkäufer", "verkäuferin",
+        "buchhalter", "buchhalterin", "assistent", "assistentin", "referent", "referentin", "spezialist",
+        "spezialistin", "analystin", "architektin", "designerin", "erzieher", "erzieherin", "berufskraftfahrer",
+        "softwareentwickler", "softwareentwicklerin",
+        "desarrollador", "desarrolladora", "ingeniero", "ingeniera", "enfermero", "enfermera", "consultor",
+        "consultora", "asistente", "diseñador", "diseñadora", "becario", "becaria", "coordinador", "coordinadora",
+        "especialista", "contable", "administrativo", "administrativa", "camarero", "camarera", "dependiente",
+        "dependienta", "secretaria", "gerente", "programador", "programadora", "vendedor", "vendedora", "auxiliar",
+        "directora", "jefe", "jefa", "responsable", "electricista", "secretario", "profesor", "profesora",
+        "développeur", "développeuse", "ingénieur", "ingénieure", "infirmier", "infirmière", "consultante",
+        "assistante", "concepteur", "conceptrice", "analyste", "stagiaire", "enseignant", "enseignante", "directeur",
+        "coordinateur", "spécialiste", "technicien", "technicienne", "électricien", "électricienne", "comptable",
+        "employé", "employée", "serveur", "serveuse", "vendeur", "vendeuse", "secrétaire", "gérant", "gérante",
+        "chargé", "chargée", "alternant", "alternante", "apprenti", "apprentie", "directrice",
+        "professeur", "professeure",
+        "desenvolvedor", "desenvolvedora", "engenheiro", "engenheira", "enfermeiro", "enfermeira", "estagiário",
+        "estagiária", "coordenador", "coordenadora", "eletricista", "contabilista", "responsável", "rececionista",
+        "recepcionista", "diretor", "diretora", "secretária", "secretário", "professora",
+    ].map(\.folded))
+
+    /// The endings of a compound role that are no surname's: a compound in "-meister" is a surname as often as a role
+    /// ("Hofmeister", "Baumeister").
+    private static let titleSuffixes = roleSuffixes.filter { !$0.hasPrefix("meister") }
+
+    /// The words that rank a role or name its field: "Senior Nurse", "Head Chef", "Site Supervisor".
+    private static let titleQualifiers: Set<String> = Set([
+        "senior", "junior", "lead", "chief", "principal", "head", "staff", "deputy", "associate", "assistant",
+        "executive", "registered", "web", "mobile", "software", "data", "cloud", "project", "product", "sales",
+        "digital", "site", "office", "account", "marketing", "customer", "truck", "sous",
+    ].map(\.folded))
+
+    /// The words of rank or of a field that no person's name holds. "Junior" is a given name ("Junior Carpinteiro"),
+    /// and "Senior", "Head", "Staff", "Sales", "Principal" and "Cloud" are surnames, the second of two in a name
+    /// ("Ana Sales Carpintero", "Anna Head Cook") or a name's last word ("John Cook Senior").
+    private static let qualifiersNoNameHolds = titleQualifiers.subtracting(
+        ["junior", "senior", "head", "staff", "sales", "principal", "cloud"]
+    )
+
+    /// The words that name the field of a role, or rank it, beside it in a title: "Full-Stack Developer", "Ingegnere
+    /// Edile", "Responsabile di Magazzino", "Teamleiter Vertrieb". Only words that are no given name or surname: "Art"
+    /// stays out, so "Art Director" keeps the reading of a name.
+    private static let titleFields: Set<String> = Set([
+        "it", "ux", "ui", "qa", "hr", "full", "stack", "front", "back", "end", "frontend", "backend", "devops",
+        "systems", "network", "security", "support", "service", "operations", "logistics", "warehouse", "construction",
+        "civil", "mechanical", "electrical", "finance", "financial", "communications", "community", "research",
+        "quality", "social", "media", "content", "graphic", "business", "technical", "administrative", "human",
+        "resources", "maintenance", "production", "engineering", "development", "design", "retail", "kitchen",
+        "health", "medical", "dental", "legal", "clinical", "care", "nursing", "teaching", "team", "store", "delivery",
+        "vertrieb", "einkauf", "verkauf", "buchhaltung", "logistik", "lager", "büromanagement", "bürokommunikation",
+        "kundenservice", "kundendienst", "technik", "informatik", "verwaltung", "pflege", "gesundheits",
+        "elektrotechnik", "anwendungsentwicklung", "systemintegration", "innendienst", "außendienst", "controlling",
+        "finanzen", "personalwesen", "technischer", "technische", "kaufmännischer", "kaufmännische", "leitender",
+        "leitende", "stellvertretender", "stellvertretende",
+        "comunicazione", "informatico", "informatica", "amministrativo", "amministrativa", "vendite", "vendita",
+        "magazzino", "edile", "civile", "commerciale", "contabilità", "risorse", "umane", "logistica", "produzione",
+        "qualità", "acquisti", "clienti", "servizio", "assistenza", "cucina", "sanitario", "sanitaria",
+        "professionale", "gestionale", "meccanica", "elettronico", "elettronica", "progetto", "progetti", "ufficio",
+        "reparto", "punto",
+        "commercial", "projet", "projets", "logiciel", "communication", "ventes", "vente", "clientèle", "comptabilité",
+        "logistique", "informatique", "réseau", "réseaux", "ressources", "humaines", "qualité", "achats",
+        "administratif", "direction", "magasin", "rayon", "cuisine", "accueil",
+        "ventas", "comercial", "proyectos", "proyecto", "sistemas", "recursos", "humanos", "almacén",
+        "cocina", "atención", "cliente", "clientes", "contabilidad", "calidad", "producción", "compras",
+        "mantenimiento", "enfermería", "obra", "superior", "administración", "tienda",
+        "equipo", "desarrollo",
+        "vendas", "projetos", "projeto", "armazém", "cozinha", "atendimento", "contabilidade", "qualidade", "produção",
+        "manutenção", "enfermagem", "loja", "equipe", "equipa", "desenvolvimento",
+    ].map(\.folded))
+
+    /// The words in lower case that a person's name holds: "de Luca", "van der Berg", "García y López".
+    private static let particlesOfNames = nameParticles.union(["e", "y"])
+
     private static let roleStems = ["projektleit", "softwareentwick", "pflegefach", "ingegner", "infermier", "sviluppat", "desarroll", "développ", "desenvolv"].map(\.folded)
     /// German compounds end with their role: "Altenpfleger", "Pflegehelferin", "Rettungssanitäter".
     private static let roleSuffixes = [

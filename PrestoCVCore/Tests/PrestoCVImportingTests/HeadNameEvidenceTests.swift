@@ -216,6 +216,12 @@ struct HeadNameEvidenceTests {
             #expect(result.cv.person.title?.value == "Anna Weber", "\(before)")
             #expect(result.cv.person.title?.check == .titleByPosition, "\(before)")
         }
+        // A first line with the words of a title is the title above the name (#539), and both are still checked
+        let titled = try importing(text: "Registered Nurse\nperson@example.com\nAnna Weber\nNurse")
+        #expect(titled.cv.person.name?.value == "Anna Weber")
+        #expect(titled.cv.person.name?.check == .nameByPosition)
+        #expect(titled.cv.person.title?.value == "Registered Nurse")
+        #expect(titled.cv.person.title?.check == .titleByPosition)
         // In the largest type too, on the line of a place and the contacts
         let drawn = try await importing([
             DrawnLine("Greater Wexby | person@example.com", y: 40), DrawnLine("Anna Weber", y: 64, size: 18, bold: true), DrawnLine("Nurse", y: 88),
