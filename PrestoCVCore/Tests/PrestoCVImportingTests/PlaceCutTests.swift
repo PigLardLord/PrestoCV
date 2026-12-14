@@ -51,6 +51,46 @@ struct PlaceCutTests {
         #expect(entry.location?.check == .locationByPosition, "Medford may be the school, so the place is checked")
     }
 
+    @Test("A place that opens with a part no list knows is checked where the entry names its employer but no role",
+          arguments: ["Stockist, Ohio, USA", "Medford, Ohio"])
+    func placeThatMayHoldTheRole(line: String) throws {
+        let result = try imported("Larkin Ltd\n\(line)")
+        let entry = try #require(result.cv.experience.first, "\(line)")
+        #expect(entry.role == nil, "\(line): no part of the place becomes the role")
+        #expect(entry.employer?.value == "Larkin Ltd", "\(line)")
+        #expect(entry.location?.value == line, "\(line): the place is kept whole")
+        #expect(entry.location?.check == .locationByPosition, "\(line): the place may hold the role")
+    }
+
+    @Test("A place that opens with a part no list knows is checked where the study names its school but no degree")
+    func placeThatMayHoldTheDegree() throws {
+        let result = try imported("Kent State University\nMedford, NY", heading: "Education", period: "2015 – 2019")
+        let entry = try #require(result.cv.education.first)
+        #expect(entry.degree == nil)
+        #expect(entry.school?.value == "Kent State University")
+        #expect(entry.location?.value == "Medford, NY")
+        #expect(entry.location?.check == .locationByPosition, "Medford may be the degree, so the place is checked")
+    }
+
+    @Test("A place that opens with a city the lists know is not checked under an employer with no role")
+    func knownPlaceUnderAnEmployer() throws {
+        let entry = try #require(try imported("Larkin Ltd\nAkron, Ohio").cv.experience.first)
+        #expect(entry.role == nil)
+        #expect(entry.location?.value == "Akron, Ohio")
+        #expect(entry.location?.check == nil, "the lists know Akron, which is no role")
+    }
+
+    @Test("A place cut at the town before a code keeps the check the cut by the lists gives its line", arguments: [
+        "Store clerk\nLarkin Ltd\nAstoria, Queens, USA (NY)",
+        "Store clerk\nLarkin Ltd, Astoria, Medford, USA (NY)",
+    ])
+    func placeKeepsTheCheckOfTheLists(lines: String) throws {
+        let entry = try #require(try imported(lines).cv.experience.first)
+        try #require(entry.role?.value == "Store clerk" && entry.employer?.value == "Larkin Ltd", "\(lines)")
+        #expect(entry.location?.check == .locationByPosition,
+                "\(lines): the lists read the parts before USA as an unsure place, and that doubt stays")
+    }
+
     @Test("A place that opens with a city, a region, a country or an area the lists know is not checked", arguments: [
         "Akron, Ohio", "Ohio, USA", "Provincia di Siena, Italia",
     ])
