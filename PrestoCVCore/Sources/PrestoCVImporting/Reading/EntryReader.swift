@@ -843,8 +843,10 @@ enum EntryReader {
         let isReadByOrderBefore = kind == .education
             && Self.reading(of: draft, kind: kind, order: order, by: .beforeSchoolLeaverTitles, places: .byTheLists,
                             shortPlace: .byItsShape).isReadByOrder
-        // An entry has one place: the first; any other place line stays visible
-        var places = locationGroups(reading.locations, in: findings.document)
+        // An entry has one place: the first; any other place line stays visible. A region after its town joins it
+        // (#771).
+        let (locations, extra) = placeWithItsRegion(of: reading, in: findings.document)
+        var places = locationGroups(locations, in: findings.document)
         let placeByTheLists = locationGroups(byTheLists.locations, in: findings.document).first
         // A place the reading by the shape alone takes and this one drops is a part no word marks, which that reading
         // never checks; where it takes no place, this one takes none either. So the place keeps the check the cut by
@@ -856,7 +858,7 @@ enum EntryReader {
         if places.first?.check == nil, !places.isEmpty { places[0].check = placeByTheLists?.check }
         let location = places.first
         let period = draft.anchor?.period.map { periodValue($0.piece, $0.value) }
-        let details = lines(of: reading.extra, in: findings.document) + draft.body.flatMap(\.cells).map { $0.quote() }
+        let details = lines(of: extra, in: findings.document) + draft.body.flatMap(\.cells).map { $0.quote() }
         let check = Self.check(of: reading, draft: draft, kind: kind, section: section, document: findings.document,
                                isReadByOrderBefore: isReadByOrderBefore)
             ?? checkByItsShape ?? (location == nil ? placeByTheLists?.check : nil)
@@ -937,19 +939,56 @@ enum EntryReader {
         for value in values { findings.unplace(value, in: section) }
     }
 
+    /// The places and the details of an entry as `reading` takes them, with the parts after its place's town that make
+    /// one place with it (#771). After a connector each part after the employer is read alone, so in "Nurse at Harbor
+    /// Clinic, Akron, Ohio, USA" the region the lists know only as a region went to the details and the country made a
+    /// second place. The run of parts that follows the town, each after a comma alone, joins it where it is a region or
+    /// a country the lists name, then at most a sovereign country, and the place reader reads the town and it as one
+    /// place, as it reads a line that ends so; that reader refuses a part that names a role or an organisation. A
+    /// region's code joins only with evidence that it names the town's region (`Places.isRegion`): "OR" in "London,
+    /// OR" may be an operating room. Any other run stays where it is: "Ohio, Kentucky and Indiana" or "Texas, Ohio" may
+    /// start the details. The place grows by exactly the run or nothing changes, and the entry keeps `reading`'s
+    /// checks.
+    private static func placeWithItsRegion(of reading: Reading,
+                                           in document: SourceDocument) -> (locations: [Segment], extra: [Segment]) {
+        let unchanged = (reading.locations, reading.extra)
+        guard let place = locationRuns(reading.locations, in: document).first, let town = place.last else {
+            return unchanged
+        }
+        var after: [Segment] = []
+        var end = town.piece
+        for segment in (reading.extra + reading.locations).sorted(by: { $0.piece.span < $1.piece.span })
+        where segment.piece.span.lowerBound >= end.span.upperBound {
+            guard isACommaAlone(between: end, and: segment.piece, in: document) else { break }
+            after.append(segment)
+            end = segment.piece
+        }
+        guard (1...2).contains(after.count),
+              Places.isRegion(after[0].piece.text, of: town.piece.text, before: after.dropFirst().first?.piece.text),
+              after.count == 1 || Places.isSovereignCountry(after[1].piece.text),
+              placeStart(in: (place + after).flatMap { $0.piece.split(by: [", "]) }, by: .withSchoolLeaverTitles)?
+                  .start == 0 else { return unchanged }
+        let joined = after.filter { $0.part != .location }.map { segment in
+            var location = segment
+            location.part = .location
+            return location
+        }
+        let locations = reading.locations + joined
+        let grown = SourceSpan(place[0].piece.span.lowerBound, end.span.upperBound)
+        guard locationGroups(locations, in: document).first?.spans == [grown] else { return unchanged }
+        return (locations, reading.extra.filter { segment in !joined.contains { $0.piece.span == segment.piece.span } })
+    }
+
+    /// Whether only a comma, with spaces about it, parts two pieces of a line.
+    private static func isACommaAlone(between first: Piece, and second: Piece, in document: SourceDocument) -> Bool {
+        document.text(of: SourceSpan(first.span.upperBound, second.span.lowerBound)).filter { $0 != " " } == ","
+    }
+
     /// The places of an entry, in order: one quote for each run of location segments that only a separator parts, so
     /// "Leeds, United Kingdom" is one place and the same two on two lines are two. A place with an unsure part is to be
     /// checked.
     private static func locationGroups(_ segments: [Segment], in document: SourceDocument) -> [Sourced<String>] {
-        var groups: [[Segment]] = []
-        for segment in segments.sorted(by: { $0.piece.span < $1.piece.span }) {
-            if let last = groups.last?.last, !hasContentBetween(last.piece, segment.piece, in: document) {
-                groups[groups.count - 1].append(segment)
-            } else {
-                groups.append([segment])
-            }
-        }
-        return groups.map { group in
+        locationRuns(segments, in: document).map { group in
             let check: CheckReason? = group.contains(where: \.isUnsure) ? .locationByPosition : nil
             var span = SourceSpan(group[0].piece.span.lowerBound, group[group.count - 1].piece.span.upperBound)
             // A place in brackets after a city keeps the bracket that closes it: "Hamburg (fully remote)" (#320)
@@ -960,6 +999,19 @@ enum EntryReader {
             }
             return Sourced(value: document.text(of: span), spans: [span], check: check)
         }
+    }
+
+    /// The runs of location segments that only a separator parts, in the order of the text.
+    private static func locationRuns(_ segments: [Segment], in document: SourceDocument) -> [[Segment]] {
+        var runs: [[Segment]] = []
+        for segment in segments.sorted(by: { $0.piece.span < $1.piece.span }) {
+            if let last = runs.last?.last, !hasContentBetween(last.piece, segment.piece, in: document) {
+                runs[runs.count - 1].append(segment)
+            } else {
+                runs.append([segment])
+            }
+        }
+        return runs
     }
 
     /// Whether a comma may cut the degree short: a comma comes between it and the next part, and that part is not,
