@@ -74,6 +74,16 @@ enum Places {
 
     private static let countryNames: Set<String> = Set((countries + nations).map { $0.words.map { $0.folded }.joined(separator: " ") })
 
+    /// Whether a piece names a sovereign country, not a nation of the United Kingdom: "United Kingdom", "Deutschland",
+    /// "Brasil". After a region it names the region's country; a nation after a region names a second region, as
+    /// "Scotland" does in "London, England, Scotland".
+    static func isSovereignCountry(_ text: String) -> Bool {
+        sovereignCountryNames.contains(text.words.map { $0.folded }.joined(separator: " "))
+    }
+
+    private static let sovereignCountryNames: Set<String> =
+        Set(countries.map { $0.words.map { $0.folded }.joined(separator: " ") })
+
     /// Whether a piece is a place named in the shape of a name, then a country or a region with no comma: "Potsdam Germany",
     /// "Hessen Deutschland", "Umbria Italia". The part before is one to three capitalised words that no list needs to know.
     /// A US state ends no such place ("Denzel Washington"), and a code ("MD") is no region here.
