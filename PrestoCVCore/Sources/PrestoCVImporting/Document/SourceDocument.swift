@@ -101,6 +101,10 @@ public struct SourceBlock: Hashable, Sendable {
     /// it, an icon before it or a small marker in it does not change. Nil when the PDF's cells are not the block's cells
     /// one by one, when the cell tells neither, or when the cell runs on a line in another size.
     public let firstCellLook: CellLook?
+    /// From a PDF, the line measured by its own words, the words that hold a letter (#520), where a word that holds none, a
+    /// date, a page number, an icon font's glyph or a bullet, is drawn larger than all of them. Nil anywhere else: the
+    /// line's own words then make its box, its size and the gap before it, and its values are theirs.
+    var ownText: OwnText?
 
     /// Where the main text of a cell of a PDF starts, and its size: the size that holds most of the cell's letters and
     /// digits.
@@ -108,4 +112,20 @@ public struct SourceBlock: Hashable, Sendable {
         public let x: Double
         public let fontSize: Double
     }
+
+    /// A PDF line by the words that hold a letter: where they start, their largest size, whether they are bold or larger
+    /// than the body text, and whether a wider gap than between lines comes before them, from the line before.
+    struct OwnText: Hashable, Sendable {
+        let x: Double
+        let fontSize: Double
+        let isEmphasized: Bool
+        let followsGap: Bool
+    }
+
+    /// Where the line's own words start, their size, their emphasis and the gap before them (#520): the line's values,
+    /// unless a larger word with no letter made them.
+    var ownX: Double? { ownText?.x ?? frame?.x }
+    var ownFontSize: Double? { ownText?.fontSize ?? fontSize }
+    var ownIsEmphasized: Bool { ownText?.isEmphasized ?? isEmphasized }
+    var ownFollowsGap: Bool { ownText?.followsGap ?? followsGap }
 }

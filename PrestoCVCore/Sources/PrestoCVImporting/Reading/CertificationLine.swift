@@ -75,7 +75,9 @@ struct CertificationLine {
     /// 1. A line that holds only web addresses, with at most the labels of a link around them ("Credential URL:",
     ///    "Verifica online", in the six languages), is that certification's link. With none above, it is text not
     ///    imported. A bare noun, "Certificate https://…", is no label: the line is a certification of its own.
-    /// 2. With no certification above, any other line is a certification of its own.
+    /// 2. With no certification above, any other line is a certification of its own. One that reads as a sentence and names
+    ///    no issuer, the person checks (#520): it may be the description of a certification the reader did not see above
+    ///    it, or no certification at all.
     /// 3. A plain line (not bold, with no gap before it and no web address) with none of the separators the reader cuts
     ///    a line at, that names no organisation or school and that the layout places under the title (in the same column,
     ///    indented from the name or in a smaller size than the name, whatever stands beside the name), is that
@@ -91,7 +93,7 @@ struct CertificationLine {
     ///    case of its later part reads as one text, and a sentence with no issuer, split off only by an address, a date, a
     ///    gap, a marker or a part in capitals.
     func role(after open: OpenCertification?) -> Role {
-        guard let open else { return isLinkOnly ? .unplaced : .entry(check: nil) }
+        guard let open else { return isLinkOnly ? .unplaced : .entry(check: readsAsSentence && !namesAnIssuer ? .descriptionOrEntryUnsure : nil) }
         if isLinkOnly { return .link(open) }
         if isPlacedUnder(open) && isUncut { return .description(open, check: nil) }
         if isSentence(under: open) { return .description(open, check: isLaidOutUnder(open) && isUncut ? nil : .descriptionOrEntryUnsure) }

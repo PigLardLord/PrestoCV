@@ -477,7 +477,21 @@ enum HeaderReader {
     /// Weber / Nurse / # University Projects"). Such a line stays one that could be the name, so the name is to be checked
     /// unless a mark of its own makes it sure: a title under it still keeps an unmarked name flagged (#328). A line made only of known places above it, or a piece after a contact,
     /// takes no evidence away.
+    ///
+    /// The largest type is that of the lines' own words (#520): a date, an icon's glyph or a page number drawn larger
+    /// beside a line makes its row the largest, not the line. Measured by the rows, the head may tell another name, or
+    /// leave the name to be checked: the name is sure only when both measures choose it and both say it is sure.
     private static func headName(of candidates: [Candidate], closedAt closing: Int?, in document: SourceDocument) -> HeadName? {
+        guard let byOwnText = headName(of: candidates, closedAt: closing, in: document, measuredBy: \.ownFontSize) else { return nil }
+        let byRow = headName(of: candidates, closedAt: closing, in: document, measuredBy: \.fontSize)
+        let isSure = byOwnText.isSure && byRow?.isSure == true && byRow?.reading.index == byOwnText.reading.index
+        return HeadName(reading: byOwnText.reading, isSure: isSure, rivals: byOwnText.rivals)
+    }
+
+    /// The name of the head, with the largest type measured by `size`.
+    private static func headName(
+        of candidates: [Candidate], closedAt closing: Int?, in document: SourceDocument, measuredBy size: (SourceBlock) -> Double?
+    ) -> HeadName? {
         let window = candidates.indices.prefix(6).filter { candidates[$0].isFirstInBlock }
         let readings = window.compactMap { nameReading(at: $0, in: candidates) }
         let indices = Set(readings.map(\.index))
@@ -504,7 +518,7 @@ enum HeaderReader {
         let first = candidates.indices.first { !candidates[$0].followsContact }
         func isMarked(_ index: Int) -> Bool {
             !gainsNoEvidence(index)
-                && (candidates[index].block.kind == .heading(level: 1) || isLargestText(candidates[index].block, in: document))
+                && (candidates[index].block.kind == .heading(level: 1) || isLargestText(candidates[index].block, in: document, measuredBy: size))
         }
         func evidence(_ reading: NameReading) -> Int {
             let mark = isMarked(reading.index) ? 4 : 0
@@ -843,11 +857,11 @@ enum HeaderReader {
         return Sourced(value: pieces.map(\.text).joined(separator: ", "), spans: pieces.map(\.span), check: isSure ? nil : .locationByPosition)
     }
 
-    /// The block drawn in the largest type of its page: the name of most PDFs.
-    private static func isLargestText(_ block: SourceBlock, in document: SourceDocument) -> Bool {
-        guard let size = block.fontSize else { return false }
-        let sizes = document.blocks.filter { $0.page == block.page }.compactMap(\.fontSize)
-        return size >= (sizes.max() ?? 0) - 0.1
+    /// The block drawn in the largest type of its page, each block's type measured by `size`: the name of most PDFs.
+    private static func isLargestText(_ block: SourceBlock, in document: SourceDocument, measuredBy size: (SourceBlock) -> Double?) -> Bool {
+        guard let own = size(block) else { return false }
+        let sizes = document.blocks.filter { $0.page == block.page }.compactMap(size)
+        return own >= (sizes.max() ?? 0) - 0.1
     }
 }
 
