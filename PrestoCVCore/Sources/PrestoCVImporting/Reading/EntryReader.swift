@@ -520,8 +520,10 @@ enum EntryReader {
                     let isCode = inside.text.count == 2 && inside.text.allSatisfy(\.isUppercase)
                     cut = .byEvidence(namesPrimary: namesPrimary, namesSecondary: namesSecondary, codeFollows: isCode)
                 }
+                // "Harbor Clinic (London, OR)": a code the place does not vouch for leaves it to be checked (#781)
+                let isUnsure = !namesTheRegionsOfItsTowns(inside.split(by: [", "])[...])
                 return split(before, kind: kind, by: lists, readsWeakConnectors: readsWeakConnectors, places: cut)
-                    + [Segment(piece: inside, part: .location, isMarked: true)]
+                    + [Segment(piece: inside, part: .location, isMarked: true, isUnsure: isUnsure)]
             }
         }
         if kind == .experience {
@@ -616,7 +618,8 @@ enum EntryReader {
     /// city: a known city, or a part before an area by its form or before a region that is no country. Before a country a
     /// part no list knows may be the city or the employer ("Curitiba, Paraná, Brasil"), so the run of short capitalised
     /// parts back to an organisation, a role, a school or a degree is the place, unsure, and no part of it moves to the
-    /// employer (ADR 0027, #301).
+    /// employer (ADR 0027, #301). A region's code with no evidence that it names the town's region leaves the place
+    /// unsure too: "London, OR" may name an operating room (#781).
     private static func placeStart(in parts: [Piece],
                                    by lists: EntryVocabulary.StudyWords) -> (start: Int, isUnsure: Bool)? {
         guard parts.count >= 2, let last = parts.last, Places.isCountryOrRegion(last.text) else { return nil }
@@ -628,10 +631,24 @@ enum EntryReader {
             start -= 1
         }
         guard parts[start...].allSatisfy({ hasPlaceShape($0, by: lists) }) else { return nil }
-        guard start > 0, !isCityByTheLists(parts[start], before: parts[start + 1]) else { return (start, false) }
         let cut = start
-        while start > 0, hasPlaceShape(parts[start - 1], by: lists) { start -= 1 }
-        return (start, start < cut)
+        if start > 0, !isCityByTheLists(parts[start], before: parts[start + 1]) {
+            while start > 0, hasPlaceShape(parts[start - 1], by: lists) { start -= 1 }
+        }
+        return (start, start < cut || !namesTheRegionsOfItsTowns(parts[cut...]))
+    }
+
+    /// Whether each country or region after a place's town, its first part, names the town's region, as a place after a
+    /// connector needs (`Places.isRegion`, #771): a region named in full or a country does, a code only before its own
+    /// country or after a town the lists know in its region ("Akron, OH", "Akron, Summit County, OH"). "OR" in "London,
+    /// OR" may name an operating room, and nothing tells which, so the place stays as it is read and the person checks
+    /// it (#781).
+    private static func namesTheRegionsOfItsTowns(_ parts: ArraySlice<Piece>) -> Bool {
+        parts.indices.dropFirst().allSatisfy { index in
+            let next = parts.indices.contains(index + 1) ? parts[index + 1].text : nil
+            return !Places.isCountryOrRegion(parts[index].text)
+                || Places.isRegion(parts[index].text, of: parts[parts.startIndex].text, before: next)
+        }
     }
 
     /// A part that can be a part of a place: up to three words, capitalised, that name no organisation, role, school or
