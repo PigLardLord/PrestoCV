@@ -92,7 +92,7 @@ struct PlaceCutTests {
     }
 
     @Test("A place that opens with a city, a region, a country or an area the lists know is not checked", arguments: [
-        "Akron, Ohio", "Ohio, USA", "Provincia di Siena, Italia",
+        "Akron, Ohio", "Ohio, USA", "Veneto, Italia",
     ])
     func placeTheListsName(line: String) throws {
         let entry = try #require(try imported("Analyst\n\(line)").cv.experience.first)

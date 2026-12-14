@@ -379,8 +379,9 @@ enum EntryReader {
         var followsConnectorOf: SourceSpan?
         /// The segment is one of the parts a comma divides its line into: "Kingsway Sixth Form College, Leeds".
         var isCommaPart = false
-        /// A place that opens with a part no list knows: that part may be the employer or the school ("Larkin Hardware,
-        /// Ohio, USA"), so the place is checked when the entry names no other.
+        /// A place that opens with a part the lists do not name by its names alone (`isNamedByTheLists`): that part may
+        /// be the employer or the school ("Larkin Hardware, Ohio, USA", "Roma Capitale"), so the place is checked when
+        /// the entry names no other.
         var mayHoldAMainPart = false
     }
 
@@ -598,9 +599,15 @@ enum EntryReader {
             }
         }
         guard let place = placeStart(in: parts, by: lists) else { return nil }
-        let first = parts[place.start].text
-        let isNamedByTheLists = Places.isPlaceOnly(first) || Places.isCountryOrRegion(first) || Places.isArea(first)
-        return (place.start, place.isUnsure, !isNamedByTheLists)
+        return (place.start, place.isUnsure, !isNamedByTheLists(parts[place.start].text))
+    }
+
+    /// Whether the lists name a part of a place by its names alone: known cities and areas, a country or a region, or
+    /// a postal code or a mode of work beside them. Anything else may be an employer's or a school's name: a part no
+    /// list knows ("Larkin Hardware"), a known name beside other words ("Roma Capitale", "Sciences Po Paris"), or an
+    /// area by its form, which is also how an administration is named ("Provincia di Siena", "Regione Veneto") (#296).
+    private static func isNamedByTheLists(_ text: String) -> Bool {
+        Places.isPlaceOnly(text) || Places.isCountryOrRegion(text)
     }
 
     /// Where the place starts in the parts of a line that ends with a country or a region: the city before it, and the
@@ -669,7 +676,13 @@ enum EntryReader {
             if isSchool { return Segment(piece: piece, part: .secondary, isMarked: true) }
             if isDegree { return Segment(piece: piece, part: .primary, isMarked: true) }
         }
-        if isPlace { return Segment(piece: piece, part: .location, isMarked: true) }
+        if isPlace {
+            // A known place's name beside words no list knows may be an employer's or a school's: "Roma Capitale",
+            // "ASL Napoli 1", "Sciences Po Paris" (#296). The entry checks it where it names no other.
+            var place = Segment(piece: piece, part: .location, isMarked: true)
+            place.mayHoldAMainPart = !isNamedByTheLists(text)
+            return place
+        }
         if Places.isAddress(text) { return Segment(piece: piece, part: .address, isMarked: true) }
         return Segment(piece: piece, part: .unknown, isMarked: false)
     }
@@ -751,7 +764,7 @@ enum EntryReader {
                 reading.extra.append(segment)
             }
         }
-        // A place whose first part no list knows may hold the part the entry leaves empty
+        // A place with words no list knows may hold the part the entry leaves empty
         if reading.primary == nil || reading.secondary == nil {
             for index in reading.locations.indices where reading.locations[index].mayHoldAMainPart {
                 reading.locations[index].isUnsure = true
