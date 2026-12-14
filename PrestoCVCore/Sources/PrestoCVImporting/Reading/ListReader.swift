@@ -1,11 +1,13 @@
-/// Reads the sections that are lists: skills and interests. A group's label is left out as structure; prose and a
-/// level in words stay visible as text not imported, never turned into a value of their own.
+/// Reads the sections that are lists: skills and interests. A group's label is left out as structure; prose, a level
+/// in words and a date alone stay visible as text not imported, never turned into a value of their own.
 enum ListReader {
 
     static func readSkills(_ section: Section, into findings: inout Findings) {
         for item in items(of: section, into: &findings) {
             if SkillLevelWords.isLevel(item.text) || item.text.allSatisfy({ Piece.isIcon($0) || $0 == " " }) {
                 if !item.text.allSatisfy({ Piece.isIcon($0) || $0 == " " }) { findings.unplace(item, in: section) }
+            } else if isOneDateAlone(item) {
+                findings.unplace(item, in: section)
             } else if item.words.count <= maxSkillWords {
                 findings.cv.skills.append(item.quote())
             } else {
@@ -16,12 +18,19 @@ enum ListReader {
 
     static func readInterests(_ section: Section, into findings: inout Findings) {
         for item in items(of: section, into: &findings) {
-            if item.words.count <= 12 {
+            if item.words.count <= 12 && !isOneDateAlone(item) {
                 findings.cv.interests.append(item.quote())
             } else {
                 findings.unplace(item, in: section)
             }
         }
+    }
+
+    /// An item that is one date and nothing else, a table's year beside its skill or interest ("Project Management |
+    /// 2019", a line under it, a cell on its left): no value of the list, and never joined to the value beside it
+    /// (#775). An item holding words or numbers besides the date is read as before ("Python 3", "Office 2019").
+    private static func isOneDateAlone(_ item: Piece) -> Bool {
+        DateReader.isOneDateAlone(item.text)
     }
 
     /// The items of a list section: its cells split at commas, semicolons and bullets, without a group's label.
@@ -50,6 +59,11 @@ enum ListReader {
                     let label = cell.sub(cell.text.startIndex..<colon).trimmed()
                     let rest = cell.sub(cell.text.index(after: colon)..<cell.text.endIndex).trimmed()
                     if !label.isEmpty, label.words.count <= 4, !rest.isEmpty {
+                        // A name and its date ("Projektleitung: seit 2019") is no group: the whole cell stays visible
+                        if isOneDateAlone(rest) {
+                            findings.unplace(cell, in: section)
+                            continue
+                        }
                         findings.leaveOut(label, .categoryLabel)
                         content = rest
                     }
