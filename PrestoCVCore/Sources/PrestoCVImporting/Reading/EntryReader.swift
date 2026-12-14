@@ -944,9 +944,11 @@ enum EntryReader {
     /// Clinic, Akron, Ohio, USA" the region the lists know only as a region went to the details and the country made a
     /// second place. The run of parts that follows the town, each after a comma alone, joins it where it is a region or
     /// a country the lists name, then at most a sovereign country, and the place reader reads the town and it as one
-    /// place, as it reads a line that ends so; that reader refuses a part that names a role or an organisation. Any
-    /// other run stays where it is: "Ohio, Kentucky and Indiana" or "Texas, Ohio" may start the details. The place
-    /// grows by exactly the run or nothing changes, and the entry keeps `reading`'s checks.
+    /// place, as it reads a line that ends so; that reader refuses a part that names a role or an organisation. A
+    /// region's code joins only with evidence that it names the town's region (`Places.isRegion`): "OR" in "London,
+    /// OR" may be an operating room. Any other run stays where it is: "Ohio, Kentucky and Indiana" or "Texas, Ohio" may
+    /// start the details. The place grows by exactly the run or nothing changes, and the entry keeps `reading`'s
+    /// checks.
     private static func placeWithItsRegion(of reading: Reading,
                                            in document: SourceDocument) -> (locations: [Segment], extra: [Segment]) {
         let unchanged = (reading.locations, reading.extra)
@@ -961,7 +963,8 @@ enum EntryReader {
             after.append(segment)
             end = segment.piece
         }
-        guard (1...2).contains(after.count), Places.isCountryOrRegion(after[0].piece.text),
+        guard (1...2).contains(after.count),
+              Places.isRegion(after[0].piece.text, of: town.piece.text, before: after.dropFirst().first?.piece.text),
               after.count == 1 || Places.isSovereignCountry(after[1].piece.text),
               placeStart(in: (place + after).flatMap { $0.piece.split(by: [", "]) }, by: .withSchoolLeaverTitles)?
                   .start == 0 else { return unchanged }

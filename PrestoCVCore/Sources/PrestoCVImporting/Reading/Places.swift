@@ -84,6 +84,36 @@ enum Places {
     private static let sovereignCountryNames: Set<String> =
         Set(countries.map { $0.words.map { $0.folded }.joined(separator: " ") })
 
+    /// Whether a region after a town is that town's region, as in "Akron, Ohio" or "Akron, OH, USA"; `country` is the
+    /// part after the region, if there is one. A region named in full is (#771). A code, a part of one to three
+    /// letters, may stand for anything else, as "OR" for an operating room in "London, OR" or "PA" for the public
+    /// administration in "Milano, PA": it is the region only before its own country, or after a town the lists know
+    /// in that region, as Akron is in Ohio.
+    static func isRegion(_ region: String, of town: String, before country: String?) -> Bool {
+        guard isCountryOrRegion(region) else { return false }
+        let words = region.words
+        guard words.count == 1, let code = words.first.map(String.init), code.count <= 3 else { return true }
+        let name = { (text: String) in text.words.map { $0.folded }.joined(separator: " ") }
+        guard let country else { return codeOfTown[name(town)] == code }
+        return codeCountries.contains { $0.codes.contains(code) && $0.names.contains(name(country)) }
+    }
+
+    /// The countries whose regions the lists know by code: the codes, and the names of the country.
+    private static let codeCountries: [(codes: Set<String>, names: Set<String>)] = [
+        (stateCodes, ["united states", "usa", "stati uniti"]),
+        (provinceCodes, ["canada", "kanada", "canadá"]),
+        (brazilianStateCodes, ["brazil", "brasile", "brasilien", "brasil", "brésil"]),
+    ].map { codes, names in (codes, Set(names.map(\.folded))) }
+
+    /// The towns of the lists whose region has a code, with that code: "Akron, OH" names Ohio.
+    private static let codeOfTown: [String: String] = Dictionary(uniqueKeysWithValues: [
+        ("new york", "NY"), ("boston", "MA"), ("chicago", "IL"), ("philadelphia", "PA"), ("pittsburgh", "PA"),
+        ("minneapolis", "MN"), ("atlanta", "GA"), ("miami", "FL"), ("akron", "OH"), ("seattle", "WA"),
+        ("las vegas", "NV"), ("san francisco", "CA"), ("los angeles", "CA"), ("san diego", "CA"), ("san jose", "CA"),
+        ("toronto", "ON"), ("ottawa", "ON"), ("montreal", "QC"), ("vancouver", "BC"), ("calgary", "AB"),
+        ("são paulo", "SP"), ("rio de janeiro", "RJ"),
+    ].map { ($0.folded, $1) })
+
     /// Whether a piece is a place named in the shape of a name, then a country or a region with no comma: "Potsdam Germany",
     /// "Hessen Deutschland", "Umbria Italia". The part before is one to three capitalised words that no list needs to know.
     /// A US state ends no such place ("Denzel Washington"), and a code ("MD") is no region here.
@@ -118,13 +148,19 @@ enum Places {
 
     /// The codes of the states of the United States, the provinces of Canada and a few states of Brazil, as in "Boston, MA".
     /// A code is read only in capitals: "ma" and "or" are words.
-    private static let regionCodes: Set<String> = [
+    private static let regionCodes: Set<String> = stateCodes.union(provinceCodes).union(brazilianStateCodes)
+
+    private static let stateCodes: Set<String> = [
         "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA",
         "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN",
         "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "DC",
-        "ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB", "NL", "PE", "NT", "NU", "YT",
-        "SP", "RJ", "MG", "RS", "PR", "DF", "GO",
     ]
+
+    private static let provinceCodes: Set<String> = [
+        "ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB", "NL", "PE", "NT", "NU", "YT",
+    ]
+
+    private static let brazilianStateCodes: Set<String> = ["SP", "RJ", "MG", "RS", "PR", "DF", "GO"]
 
     private static let stateNames = [
         "alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware", "florida", "georgia", "hawaii",

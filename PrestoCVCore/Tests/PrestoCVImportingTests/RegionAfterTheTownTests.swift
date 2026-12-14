@@ -6,7 +6,8 @@ import Testing
 /// a region the lists know only as a region ("Ohio", "Hessen", "Québec") went to the details and its country to the
 /// text not imported, while the town stayed the place. The region, or the region and its country, joins the town where
 /// the place reader reads them as one place and they end their line; anything else stays where it was, details that
-/// start with a region included.
+/// start with a region included. A region's code joins only with evidence that it is one: its country after it, or a
+/// town the lists know in its region; "London, OR" may name an operating room.
 @Suite("A region or a country after the town of a job's place")
 struct RegionAfterTheTownTests {
 
@@ -48,6 +49,8 @@ struct RegionAfterTheTownTests {
              employer: "Harbor Clinic", place: "Akron, Ohio"),
         Line(text: "Registered Nurse at Harbor Clinic, Medford, Ohio", role: "Registered Nurse",
              employer: "Harbor Clinic", place: "Medford, Ohio"),
+        Line(text: "Registered Nurse at Harbor Clinic, Medford, New Jersey", role: "Registered Nurse",
+             employer: "Harbor Clinic", place: "Medford, New Jersey"),
         Line(text: "Registered Nurse at Harbor Clinic, Akron, OH", role: "Registered Nurse", employer: "Harbor Clinic",
              place: "Akron, OH"),
         Line(text: "Pflegefachkraft bei Klinikum Nordstern, Kassel, Hessen", role: "Pflegefachkraft",
@@ -58,8 +61,12 @@ struct RegionAfterTheTownTests {
              employer: "Clinique Belvédère", place: "Montréal, Québec"),
         Line(text: "Enfermera en Clínica Alameda, Calgary, Alberta", role: "Enfermera", employer: "Clínica Alameda",
              place: "Calgary, Alberta"),
-        Line(text: "Enfermeiro em Clínica Alvorada, Campinas, SP", role: "Enfermeiro", employer: "Clínica Alvorada",
-             place: "Campinas, SP"),
+        Line(text: "Enfermeiro em Clínica Alvorada, São Paulo, SP", role: "Enfermeiro", employer: "Clínica Alvorada",
+             place: "São Paulo, SP"),
+        Line(text: "Infirmière chez Clinique Belvédère, Montréal, QC", role: "Infirmière",
+             employer: "Clinique Belvédère", place: "Montréal, QC"),
+        Line(text: "Registered Nurse at Harbor Clinic, Boston, MA", role: "Registered Nurse", employer: "Harbor Clinic",
+             place: "Boston, MA"),
     ]
 
     static let regionsAndCountries: [Line] = [
@@ -77,6 +84,10 @@ struct RegionAfterTheTownTests {
              employer: "Clínica Alameda", place: "Calgary, Alberta, Canadá"),
         Line(text: "Enfermeiro em Clínica Alvorada, São Paulo, SP, Brasil", role: "Enfermeiro",
              employer: "Clínica Alvorada", place: "São Paulo, SP, Brasil"),
+        Line(text: "Registered Nurse at Harbor Clinic, Akron, OH, USA", role: "Registered Nurse",
+             employer: "Harbor Clinic", place: "Akron, OH, USA"),
+        Line(text: "Infirmière chez Clinique Belvédère, Montréal, QC, Canada", role: "Infirmière",
+             employer: "Clinique Belvédère", place: "Montréal, QC, Canada"),
     ]
 
     private func expectOnePlace(_ result: ImportResult, _ line: Line,
@@ -153,6 +164,54 @@ struct RegionAfterTheTownTests {
         var unplaced: [String] = []
 
         var testDescription: String { lines }
+
+        /// The lines with their parts in capitals and their connector as written ("NURSE at CLINIC, LONDON, OR").
+        var inCapitals: Kept {
+            let words = lines.split(separator: " ", omittingEmptySubsequences: false).map { word in
+                RegionAfterTheTownTests.connectors.contains(String(word)) ? String(word) : word.uppercased()
+            }
+            return Kept(lines: words.joined(separator: " "), employer: employer.uppercased(), place: place.uppercased(),
+                        details: details.map { $0.uppercased() }, unplaced: unplaced.map { $0.uppercased() })
+        }
+    }
+
+    /// The connectors of the six languages.
+    static let connectors = ["at", "bei", "presso", "chez", "en", "em"]
+
+    /// A code after the town that stands for something else: an operating room, an intensive care unit, an IT
+    /// department, the public administration ("PA"). Each after the connector of each language, as written and in
+    /// capitals.
+    static let codesOfSomethingElse: [Kept] = [
+        ("Registered Nurse", "Harbor Clinic", "London", "OR"), ("Nurse", "Clinic", "Berlin", "ICU"),
+        ("Engineer", "Acme", "Paris", "IT"), ("Analyst", "Bank", "Milano", "PA"),
+    ].flatMap { role, employer, town, code in
+        connectors.flatMap { connector in
+            let kept = Kept(lines: "\(role) \(connector) \(employer), \(town), \(code)", employer: employer,
+                            place: town, details: [code])
+            return [kept, kept.inCapitals]
+        }
+    }
+
+    /// A code that has no evidence of its region: no country after it, or another country than its own, and a town
+    /// the lists do not know in its region.
+    static let codesWithoutEvidence: [Kept] = [
+        Kept(lines: "Enfermeiro em Clínica Alvorada, Campinas, SP", employer: "Clínica Alvorada", place: "Campinas",
+             details: ["SP"]),
+        Kept(lines: "Registered Nurse at Harbor Clinic, Paris, TX", employer: "Harbor Clinic", place: "Paris",
+             details: ["TX"]),
+        Kept(lines: "Registered Nurse at Harbor Clinic, London, OR, UK", employer: "Harbor Clinic", place: "London",
+             details: ["OR"], unplaced: ["UK"]),
+        Kept(lines: "Registered Nurse at Harbor Clinic, Akron, OH, Canada", employer: "Harbor Clinic", place: "Akron",
+             details: ["OH"], unplaced: ["Canada"]),
+    ]
+
+    @Test("A code after the town stays a detail without its country or a town the lists know in its region",
+          arguments: codesOfSomethingElse + codesWithoutEvidence + codesWithoutEvidence.map(\.inCapitals))
+    func codeWithoutEvidence(kept: Kept) throws {
+        try expectKept(kept)
+        let entry = try imported("\(kept.lines)\n2018 – 2021").cv.experience.first
+        #expect(entry?.check == nil, "\(kept.lines): as before")
+        #expect(entry?.location?.check == nil, "\(kept.lines): as before")
     }
 
     @Test("A region that starts the details, or that the line goes on after, stays in the details", arguments: [
