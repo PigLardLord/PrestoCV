@@ -1052,19 +1052,25 @@ enum EntryReader {
     /// the degree (#763): its first school word, with the words of its level before it ("High School"), opens it,
     /// whatever follows ("Università di Bologna", "University of Texas at Austin"), or one or two words that may only
     /// name a school stand before them, with no mark or digit between (`EntryVocabulary.mayNameASchool`: "Stanford
-    /// University", "Johns Hopkins University", "Lincoln High School"). No list of what may not stand there is ever
-    /// whole ("Physics from", "PHYSICS @", "Mathematik zu"), so any other shape keeps the study's check, the safe way:
-    /// a study read right may gain one ("Duke University", "London School of Economics", "Harvard Business School"),
-    /// and a cut one does not lose it for a word no list holds.
+    /// University", "Johns Hopkins University", "Lincoln High School"). A subject of study is one only as the school's
+    /// own field, right before an English or German school word ("Theatre Academy", "Juilliard Drama School"): past a
+    /// word of the name, or before a school word of the languages that write the field after it, it was cut off the
+    /// degree ("Physics Lakewood University", "Fisica Università di Bologna", #773). No list of what may not stand
+    /// there is ever whole ("Physics from", "PHYSICS @", "Mathematik zu"), so any other shape keeps the study's check,
+    /// the safe way: a study read right may gain one ("Duke University", "London School of Economics", "Harvard
+    /// Business School"), and a cut one does not lose it for a word no list holds.
     private static func namesTheSchoolWhole(_ school: Piece) -> Bool {
         let text = school.text
         let words = text.words
         guard var first = words.firstIndex(where: { EntryVocabulary.isSchool(String($0)) }) else { return false }
+        let schoolWord = words[first]
         while first > words.startIndex, EntryVocabulary.isLevelOfASchool(words[first - 1]) { first -= 1 }
         let name = words[..<first]
+        let field = EntryVocabulary.followsItsField(schoolWord)
+            ? name.reversed().prefix(while: EntryVocabulary.mayNameTheFieldOfASchool).count : 0
         return name.count <= wordsOfANameBeforeTheSchoolWord
             && text[..<words[first].startIndex].allSatisfy { $0.isLetter || $0.isWhitespace }
-            && name.allSatisfy(EntryVocabulary.mayNameASchool)
+            && name.dropLast(field).allSatisfy(EntryVocabulary.mayNameASchool)
     }
 
     /// The most words a school's name has before its school word in the shape that spares the study its check: "Johns
