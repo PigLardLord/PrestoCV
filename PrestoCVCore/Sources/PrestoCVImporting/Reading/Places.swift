@@ -85,14 +85,17 @@ enum Places {
         Set(countries.map { $0.words.map { $0.folded }.joined(separator: " ") })
 
     /// Whether a region after a town is that town's region, as in "Akron, Ohio" or "Akron, OH, USA"; `country` is the
-    /// part after the region, if there is one. A region named in full is (#771). A code, a part of one to three
-    /// letters, may stand for anything else, as "OR" for an operating room in "London, OR" or "PA" for the public
-    /// administration in "Milano, PA": it is the region only before its own country, or after a town the lists know
-    /// in that region, as Akron is in Ohio.
+    /// part after the region, if there is one. A region named in full, or a country, is (#771). A code, a part of one
+    /// to three letters that names no country, may stand for anything else, as "OR" for an operating room in "London,
+    /// OR" or "PA" for the public administration in "Milano, PA": it is the region only before its own country, or
+    /// after a town the lists know in that region, as Akron is in Ohio. A place after a connector and a place a comma
+    /// parts from the employer judge a code so alike (#781).
     static func isRegion(_ region: String, of town: String, before country: String?) -> Bool {
         guard isCountryOrRegion(region) else { return false }
         let words = region.words
-        guard words.count == 1, let code = words.first.map(String.init), code.count <= 3 else { return true }
+        guard words.count == 1, let code = words.first.map(String.init), code.count <= 3, !isCountry(code) else {
+            return true
+        }
         let name = { (text: String) in text.words.map { $0.folded }.joined(separator: " ") }
         guard let country else { return codeOfTown[name(town)] == code }
         return codeCountries.contains { $0.codes.contains(code) && $0.names.contains(name(country)) }
