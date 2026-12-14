@@ -157,6 +157,100 @@ struct ListReaderTests {
         #expect(found.unplaced.isEmpty)
     }
 
+    // MARK: Names written with I (#540)
+
+    @Test("A two-item list opening with I and a known word splits, in each language and casing", arguments: [
+        ("Skills", "I Ching practice, traditional Chinese tea ceremony.",
+         ["I Ching practice", "traditional Chinese tea ceremony."]),
+        ("Skills", "I Ching practice, traditional Chinese tea ceremony",
+         ["I Ching practice", "traditional Chinese tea ceremony"]),
+        ("Skills", "I Ching Practice, Traditional Chinese Tea Ceremony.",
+         ["I Ching Practice", "Traditional Chinese Tea Ceremony."]),
+        ("SKILLS", "I CHING PRACTICE, TRADITIONAL CHINESE TEA CEREMONY.",
+         ["I CHING PRACTICE", "TRADITIONAL CHINESE TEA CEREMONY."]),
+        ("Skills", "I Corinthians study, traditional church choir singing.",
+         ["I Corinthians study", "traditional church choir singing."]),
+        ("Skills", "I Ching readings, Taoist philosophy and Zen meditation practice.",
+         ["I Ching readings", "Taoist philosophy and Zen meditation practice."]),
+        ("Kenntnisse", "I Ging und Taoismus, traditionelle chinesische Teezeremonie.",
+         ["I Ging und Taoismus", "traditionelle chinesische Teezeremonie."]),
+        ("Competenze", "I King e meditazione, calligrafia cinese tradizionale.",
+         ["I King e meditazione", "calligrafia cinese tradizionale."]),
+        ("Habilidades", "I Reyes y Cr\u{f3}nicas, hebreo del Antiguo Testamento.",
+         ["I Reyes y Cr\u{f3}nicas", "hebreo del Antiguo Testamento."]),
+        ("Comp\u{e9}tences", "I Thessaloniciens et Galates, \u{e9}tude biblique en groupe.",
+         ["I Thessaloniciens et Galates", "\u{e9}tude biblique en groupe."]),
+        ("Compet\u{ea}ncias", "I Cor\u{ed}ntios e Romanos, canto no coro da igreja.",
+         ["I Cor\u{ed}ntios e Romanos", "canto no coro da igreja."]),
+    ])
+    func nameWrittenWithI(heading: String, line: String, expected: [String]) {
+        let found = read("\(heading)\n\(line)")
+        #expect(found.cv.skills.map(\.value) == expected)
+        #expect(found.unplaced.isEmpty)
+    }
+
+    @Test("Each known word after I is a name: I Ching and the numbered books not named after a person", arguments: [
+        "Ching", "Ging", "King",
+        "Kings", "K\u{f6}nige", "Reyes", "Rois", "Reis",
+        "Chronicles", "Chronik", "Cronache", "Cr\u{f3}nicas", "Chroniques", "Cr\u{f4}nicas",
+        "Corinthians", "Korinther", "Corinzi", "Corintios", "Corinthiens", "Cor\u{ed}ntios",
+        "Thessalonians", "Thessalonicher", "Tessalonicesi", "Tesalonicenses", "Thessaloniciens", "Tessalonicenses",
+    ])
+    func eachNameWrittenWithI(name: String) {
+        let found = read("Skills\nI \(name) study group, traditional church choir singing.")
+        #expect(found.cv.skills.map(\.value) == ["I \(name) study group", "traditional church choir singing."])
+        #expect(found.unplaced.isEmpty)
+    }
+
+    @Test("Interests that open with a name written with I split like skills")
+    func nameWrittenWithIInInterests() {
+        let found = read("Interests\nI Ching readings, Taoist philosophy and meditation.")
+        #expect(found.cv.interests.map(\.value) == ["I Ching readings", "Taoist philosophy and meditation."])
+        #expect(found.unplaced.isEmpty)
+    }
+
+    @Test("A sentence that opens with I and a capitalised word no list knows stays whole, in each casing", arguments: [
+        "I Google suppliers, compare quotes and negotiate contracts.",
+        "I GOOGLE SUPPLIERS, COMPARE QUOTES AND NEGOTIATE CONTRACTS.",
+        "I Excel at budgeting, forecasting and monthly reporting.",
+        "I Lead teams of nurses, coaching the new staff.",
+        "I Chronicled the whole project, wrote the weekly reports.",
+        "I Reissued the product catalogue, updated all prices.",
+        "I Coach the Kings youth team, training new players.",
+        "We Kings fans, travel to every away game together.",
+        "I Kingsley Obi, hereby declare that the details above are true.",
+    ])
+    func sentenceAfterIStaysWhole(line: String) {
+        let found = read("Skills\n\(line)")
+        #expect(found.cv.skills.isEmpty)
+        #expect(found.unplaced.map(\.text) == [line])
+    }
+
+    @Test("A known word after I before a clause longer than a skill stays whole: a declaration by one so named")
+    func declarationByAPersonNamedLikeABook() {
+        let line = "I Ching Lee, hereby declare that the details above are true."
+        let found = read("Skills\n\(line)")
+        #expect(found.cv.skills.isEmpty)
+        #expect(found.unplaced.map(\.text) == [line])
+    }
+
+    @Test("A book named after a person stays whole: a declaration opens the same way (I John Smith, ...)", arguments: [
+        "I John Bible study, traditional church choir singing.",
+        "I Peter reading group, Sunday school teaching.",
+    ])
+    func bookNamedAfterAPersonStaysWhole(line: String) {
+        let found = read("Skills\n\(line)")
+        #expect(found.cv.skills.isEmpty)
+        #expect(found.unplaced.map(\.text) == [line])
+    }
+
+    @Test("A list of three or more items opening with I and an unknown capitalised word stays a list")
+    func threeItemsAfterIAreAList() {
+        let found = read("Skills\nI Robot fan club, science fiction, fantasy novels.")
+        #expect(found.cv.skills.map(\.value) == ["I Robot fan club", "science fiction", "fantasy novels."])
+        #expect(found.unplaced.isEmpty)
+    }
+
     @Test("A plain list that ends with a full stop is still a list, with each separator", arguments: [
         "Excel, Word, PowerPoint, Outlook, Teams, SharePoint, Access.",
         "Excel; Word; PowerPoint; Outlook; Teams; SharePoint; Access.",

@@ -1198,9 +1198,10 @@ extension EntryVocabulary {
     /// Whether a text starts with a subject pronoun of the six languages ("I led", "Ich leitete", "Io gestivo"): the
     /// positive sign of a sentence, which no noun phrase of a skills list has. The pronoun must be written as one
     /// ("I", "Ich", never "EU", the Portuguese "eu" in capitals). A capitalised next word is a name ("I Corinthians
-    /// study") only when `capitalisedNextIsAName` says the line is a list of three or more items; in a line of two
-    /// clauses it is a brand used as a verb ("I Google suppliers, compare quotes"). Trade-off: a two-item list that
-    /// starts with a numeral ("I Corinthians study, choir singing.") stays whole as text not imported.
+    /// study") only when `capitalisedNextIsAName` says so: in a list of three or more items, or for a known name
+    /// (`opensWithANameWrittenWithI`); in a line of two clauses it is a brand used as a verb ("I Google suppliers,
+    /// compare quotes"). Trade-off: a two-item list that starts with a book named after a person ("I John study, choir
+    /// singing.") stays whole as text not imported, as a declaration starts the same way ("I John Smith, ...").
     static func startsWithSubject(_ text: String, capitalisedNextIsAName: Bool) -> Bool {
         let words = text.words
         guard let first = words.first, subjectPronouns.contains(first.folded) || first.lowercased() == "n\u{f3}s"
@@ -1209,6 +1210,27 @@ extension EntryVocabulary {
         let nextStartsWithACapital = words.dropFirst().first?.first?.isUppercase ?? false
         return isWrittenAsAWord && !(nextStartsWithACapital && capitalisedNextIsAName)
     }
+
+    /// Whether a text opens with a name written as the pronoun "I" and a known word: the book of changes ("I Ching",
+    /// "I Ging", "I King") and the first of the numbered books of the Bible that are named after no person ("I Kings",
+    /// "I Corinthians", in the six languages). The capital alone cannot tell "I Ching practice" from
+    /// "I Google suppliers" (#540). A book named after a person ("I John", "I Peter") is left out: "I John Smith, ..."
+    /// opens a declaration.
+    static func opensWithANameWrittenWithI(_ text: String) -> Bool {
+        let words = text.words
+        guard words.first?.folded == "i", let next = words.dropFirst().first else { return false }
+        return namesWrittenWithI.contains(next.folded)
+    }
+
+    /// The words after "I" in such a name, folded ("Könige" is "konige"; "cronicas" and "corintios" are both the
+    /// Spanish and the Portuguese spelling).
+    private static let namesWrittenWithI: Set<String> = [
+        "ching", "ging", "king",
+        "kings", "konige", "reyes", "rois", "reis",
+        "chronicles", "chronik", "cronache", "cronicas", "chroniques",
+        "corinthians", "korinther", "corinzi", "corintios", "corinthiens",
+        "thessalonians", "thessalonicher", "tessalonicesi", "tesalonicenses", "thessaloniciens", "tessalonicenses",
+    ]
 
     /// The subjects of the six languages, with the contracted ones of English and French ("I've", "J'ai"); the
     /// Portuguese "n\u{f3}s" is matched with its accent in `startsWithSubject`, as its folded form is a preposition.

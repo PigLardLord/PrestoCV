@@ -91,10 +91,18 @@ enum ListReader {
     /// A sentence ends with a full stop (not the dots of a list cut short), is longer than any skill and has an item of
     /// three words or more that starts with a subject ("I led teams"): cut at its commas it would give wrong values.
     /// Length alone proves nothing, and a preposition inside a phrase ("gestione dei progetti") is a noun phrase, so a
-    /// list of those stays a list.
+    /// list of those stays a list. A capitalised word after "I" is a name in a list of three items or more, and in a
+    /// list of skill-sized items when "I" and that word make a known name ("I Ching practice, tea ceremony."; #540).
     private static func isSentence(_ content: Piece, parts: [Piece]) -> Bool {
-        content.text.hasSuffix(".") && !content.text.hasSuffix("..") && content.words.count > maxSkillWords
-            && parts.contains { $0.words.count >= 3 && EntryVocabulary.startsWithSubject($0.text, capitalisedNextIsAName: parts.count >= 3) }
+        guard content.text.hasSuffix("."), !content.text.hasSuffix(".."), content.words.count > maxSkillWords else {
+            return false
+        }
+        let isAListOfSkills = parts.allSatisfy { $0.words.count <= maxSkillWords }
+        return parts.contains { part in
+            guard part.words.count >= 3 else { return false }
+            let isAName = parts.count >= 3 || (isAListOfSkills && EntryVocabulary.opensWithANameWrittenWithI(part.text))
+            return EntryVocabulary.startsWithSubject(part.text, capitalisedNextIsAName: isAName)
+        }
     }
 
     private static func hasOtherSeparator(_ content: Piece) -> Bool {
