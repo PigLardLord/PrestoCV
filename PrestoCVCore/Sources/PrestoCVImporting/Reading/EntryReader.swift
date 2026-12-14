@@ -1052,7 +1052,8 @@ enum EntryReader {
     /// the degree (#763): its first school word, with the words of its level before it ("High School"), opens it,
     /// whatever follows ("Università di Bologna", "University of Texas at Austin"), or one or two words that may only
     /// name a school stand before them, with no mark or digit between (`EntryVocabulary.mayNameASchool`: "Stanford
-    /// University", "Johns Hopkins University", "Lincoln High School"). No list of what may not stand there is ever
+    /// University", "Johns Hopkins University", "Lincoln High School"); a subject of study is no such word, though it
+    /// runs straight into the name ("Physics Lakewood University", #773). No list of what may not stand there is ever
     /// whole ("Physics from", "PHYSICS @", "Mathematik zu"), so any other shape keeps the study's check, the safe way:
     /// a study read right may gain one ("Duke University", "London School of Economics", "Harvard Business School"),
     /// and a cut one does not lose it for a word no list holds.

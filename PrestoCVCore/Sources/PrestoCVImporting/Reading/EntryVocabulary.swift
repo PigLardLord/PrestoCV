@@ -654,31 +654,75 @@ enum EntryVocabulary {
     /// Whether a word before a school's word may be a word of the school's name and of nothing else: it opens with a
     /// capital, has five letters or more, and no list of the reader holds it, in any case ("Stanford", "Freie"). A
     /// subject or a grade a comma cut off the degree, or the word that joins it to the school, is a word a list holds
-    /// ("Inglese", "presso", "Honours", "Leipzig", "depuis") or may be a short one no list holds ("via") (#763).
+    /// ("Inglese", "Physics", "presso", "Honours", "Leipzig", "depuis") or may be a short one no list holds ("via")
+    /// (#763, #773).
     static func mayNameASchool(_ word: Substring) -> Bool {
         word.first?.isUppercase == true && word.count >= 5 && !isKnownWord(String(word))
     }
 
     /// Whether a list of the reader holds a word, in any case: a role or a word of a title, a field, a degree, a level,
-    /// a grade or a label, a connector, a determiner or a particle, an organisation's word, a place, a word of a date
-    /// or the name of a language.
+    /// a grade or a label, a connector, a determiner or a particle, an organisation's word, a subject of study, a
+    /// place, a word of a date or the name of a language.
     private static func isKnownWord(_ word: String) -> Bool {
         knownWords.contains(word.folded) || Places.isKnownPlace(word) || DateReader.isWordOfADate(word)
             || LanguageVocabulary.isName(word)
     }
 
-    /// The words of the lists of the entries, of the labels of the formato europeo and the Europass, and the common
-    /// words of the six languages, folded.
+    /// The words of the lists of the entries, the subjects of study, the labels of the formato europeo and the
+    /// Europass, and the common words of the six languages, folded.
     private static let knownWords: Set<String> = {
         let lists: [Set<String>] = [
             roleWords, titleOnlyWords, titleQualifiers, titleFields, roleModifiers, headConnectors, employerConnectors,
             connectors, determiners, nameParticles, linkingParticles, studyJoiningWords, levelWords, ordinals,
             countUnits, countedNouns, sentenceOpeners, subjectPronouns, organisationWords, institutionWords,
             certificationWords, degreeWords, degreeNames, schoolLeaverTitles, legalForms, documentTitles,
-            Set(entryLabels.keys), Set(personalLabels.keys),
+            subjectsOfStudy, Set(entryLabels.keys), Set(personalLabels.keys),
         ] + SectionVocabulary.commonWords.values
         return Set(lists.joined().map(\.folded))
     }()
+
+    /// The subjects a school or a university teaches, in the six languages: a subject a comma cut off the degree may
+    /// run straight into the school's name, with no word between ("BSc in Mathematics, Physics Lakewood University"),
+    /// and only a list tells it from a word of the name (#773). A word under five letters never names a school by
+    /// `mayNameASchool`, so none is listed; a subject the list lacks still passes for a word of a name, as before.
+    private static let subjectsOfStudy: Set<String> = Set([
+        "mathematics", "maths", "physics", "chemistry", "biology", "biochemistry", "biotechnology", "microbiology",
+        "neuroscience", "genetics", "ecology", "zoology", "botany", "geology", "geography", "astronomy", "astrophysics",
+        "history", "philosophy", "psychology", "sociology", "anthropology", "archaeology", "archeology", "theology",
+        "economics", "politics", "statistics", "literature", "linguistics", "languages", "humanities", "science",
+        "sciences", "computing", "informatics", "electronics", "mechatronics", "architecture", "medicine", "pharmacy",
+        "dentistry", "veterinary", "nursing", "accounting", "finance", "management", "marketing", "commerce",
+        "journalism", "tourism", "music", "drama", "theatre", "theater", "religion", "ethics", "pedagogy",
+        "agriculture", "agronomy", "nutrition", "physiotherapy", "mathematik", "mathe", "physik", "chemie", "biologie",
+        "biochemie", "biotechnologie", "mikrobiologie", "neurowissenschaften", "genetik", "ökologie", "zoologie",
+        "botanik", "geologie", "geographie", "geografie", "erdkunde", "astronomie", "astrophysik", "geschichte",
+        "philosophie", "psychologie", "soziologie", "anthropologie", "archäologie", "theologie", "wirtschaft",
+        "wirtschaftswissenschaften", "volkswirtschaft", "volkswirtschaftslehre", "betriebswirtschaft",
+        "betriebswirtschaftslehre", "politik", "politikwissenschaft", "sozialkunde", "gemeinschaftskunde", "statistik",
+        "literatur", "linguistik", "sprachwissenschaft", "germanistik", "anglistik", "romanistik",
+        "naturwissenschaften", "geisteswissenschaften", "informatik", "elektronik", "mechatronik", "architektur",
+        "medizin", "zahnmedizin", "tiermedizin", "pharmazie", "rechtswissenschaft", "rechtswissenschaften",
+        "rechnungswesen", "maschinenbau", "bauingenieurwesen", "ingenieurwesen", "journalismus", "tourismus", "musik",
+        "kunst", "religionslehre", "ethik", "pädagogik", "erziehungswissenschaft", "agrarwissenschaft",
+        "ernährungswissenschaft", "sport", "sportwissenschaft", "matematica", "fisica", "chimica", "biologia",
+        "biochimica", "biotecnologie", "microbiologia", "neuroscienze", "genetica", "ecologia", "zoologia", "botanica",
+        "geologia", "geografia", "astronomia", "astrofisica", "storia", "filosofia", "psicologia", "sociologia",
+        "antropologia", "archeologia", "teologia", "economia", "politica", "statistica", "letteratura", "lettere",
+        "linguistica", "lingue", "scienze", "informatica", "elettronica", "meccatronica", "architettura", "ingegneria",
+        "medicina", "odontoiatria", "veterinaria", "farmacia", "infermieristica", "giurisprudenza", "diritto",
+        "ragioneria", "finanza", "giornalismo", "turismo", "musica", "teatro", "religione", "etica", "pedagogia",
+        "agraria", "nutrizione", "fisioterapia", "mathématiques", "physique", "chimie", "biochimie", "microbiologie",
+        "neurosciences", "génétique", "écologie", "botanique", "astrophysique", "histoire", "sociologie", "archéologie",
+        "économie", "politique", "statistique", "statistiques", "littérature", "lettres", "linguistique", "langues",
+        "informatique", "électronique", "mécatronique", "ingénierie", "médecine", "pharmacie", "odontologie", "droit",
+        "comptabilité", "gestion", "journalisme", "tourisme", "musique", "éthique", "pédagogie", "agronomie",
+        "kinésithérapie", "matemáticas", "química", "bioquímica", "biotecnología", "neurociencias", "historia",
+        "arqueología", "estadística", "literatura", "letras", "lenguas", "idiomas", "ciencias", "humanidades",
+        "electrónica", "mecatrónica", "arquitectura", "ingeniería", "odontología", "enfermería", "derecho",
+        "contabilidad", "finanzas", "administración", "periodismo", "agronomía", "nutrición", "estatística", "línguas",
+        "eletrónica", "arquitetura", "engenharia", "enfermagem", "direito", "contabilidade", "finanças", "gestão",
+        "jornalismo", "religião", "nutrição",
+    ].map(\.folded))
 
     /// The words that join subjects or a school to what comes before ("and", "presso", "en", "chez"; folded, so "a"
     /// is also "à"), and those that introduce a track or an honour ("indirizzo", "Leistungskurse", "mention", "cum

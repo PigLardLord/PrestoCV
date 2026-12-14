@@ -755,6 +755,78 @@ struct SchoolLeaverStudyTests {
         #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 
+    // MARK: A subject that runs into the school's name
+
+    /// A title a comma cuts before a subject that runs straight into the school's name, with no word or mark between
+    /// ("BSc in Mathematics, Physics Lakewood University"), in each language, in Title Case, capitals and lower case:
+    /// the subject is no word of the school's name, so the school's part is not, whole, a school, and the study keeps
+    /// its check (#773). The values stay as they are read: the title cut, the subject in the school.
+    fileprivate static let titlesCutBeforeASubjectInTheSchool: [ReadDegree] = cutBeforeASubjectInTheSchool
+        .map { ReadDegree(heading: $0.0, lines: ["2014 – 2018", $0.1], degree: $0.2) }
+
+    private static let cutBeforeASubjectInTheSchool: [(String, String, String)] = [
+        ("Education", "BSc in Mathematics, Physics Lakewood University", "BSc in Mathematics"),
+        ("Education", "BSC IN MATHEMATICS, PHYSICS LAKEWOOD UNIVERSITY", "BSC IN MATHEMATICS"),
+        ("Education", "BSc In Mathematics, Physics Lakewood University", "BSc In Mathematics"),
+        ("Education", "bsc in mathematics, physics lakewood university", "bsc in mathematics"),
+        ("Education", "BSc in Mathematics, Physics University of Lakewood", "BSc in Mathematics"),
+        ("Ausbildung", "Bachelor in Mathematik, Physik Freie Universität Berlin", "Bachelor in Mathematik"),
+        ("Ausbildung", "BACHELOR IN MATHEMATIK, PHYSIK UNIVERSITÄT LEIPZIG", "BACHELOR IN MATHEMATIK"),
+        ("Istruzione", "Laurea in Matematica, Fisica Università di Bologna", "Laurea in Matematica"),
+        ("Istruzione", "LAUREA IN STORIA, FILOSOFIA POLITECNICO DI MILANO", "LAUREA IN STORIA"),
+        ("Formation", "Licence en Mathématiques, Physique Université Lumière", "Licence en Mathématiques"),
+        ("Formation", "Master En Histoire, Philosophie Sorbonne Université", "Master En Histoire"),
+        ("Formación", "Grado en Matemáticas, Física Universidad de Sevilla", "Grado en Matemáticas"),
+        ("Formación", "GRADO EN MATEMÁTICAS, QUÍMICA UNIVERSIDAD COMPLUTENSE", "GRADO EN MATEMÁTICAS"),
+        ("Formação", "Licenciatura em Matemática, Física Universidade de Coimbra", "Licenciatura em Matemática"),
+        ("Formação", "Mestrado Em História, Filosofia Universidade Católica", "Mestrado Em História"),
+    ]
+
+    @Test("A title a comma cuts before a subject that runs into the school's name stays flagged, whatever its case",
+          arguments: titlesCutBeforeASubjectInTheSchool)
+    fileprivate func titleCutBeforeASubjectInTheSchool(_ shape: ReadDegree) throws {
+        let found = try importText(cv(shape.heading, shape.lines))
+        let study = try #require(found.cv.education.first)
+        #expect(found.cv.education.count == 1)
+        #expect(study.degree?.value == shape.degree)
+        #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.school?.value))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    /// A study read right whose title names its field ("BSc in Physics") and whose school's name has a word of a name
+    /// before its school word ("Stanford University", "Freie Universität Berlin", "Sorbonne Université") or opens with
+    /// it: the name is no subject, and the study gains no check, in any case.
+    @Test("A study read right whose title names its field, then its named school after the comma, is not flagged",
+          arguments: [
+              Study(heading: "Education", lines: ["2014 – 2018", "BSc in Computer Science, Stanford University"],
+                    degree: "BSc in Computer Science", school: "Stanford University"),
+              Study(heading: "Education", lines: ["2014 – 2018", "BSC IN COMPUTER SCIENCE, STANFORD UNIVERSITY"],
+                    degree: "BSC IN COMPUTER SCIENCE", school: "STANFORD UNIVERSITY"),
+              Study(heading: "Education", lines: ["2014 – 2018", "BSc in Physics, Stanford University"],
+                    degree: "BSc in Physics", school: "Stanford University"),
+              Study(heading: "Ausbildung", lines: ["2014 – 2018", "Master in Physik, Freie Universität Berlin"],
+                    degree: "Master in Physik", school: "Freie Universität Berlin"),
+              Study(heading: "Istruzione", lines: ["2014 – 2018", "Laurea in Fisica, Politecnico di Milano"],
+                    degree: "Laurea in Fisica", school: "Politecnico di Milano"),
+              Study(heading: "Formation", lines: ["2014 – 2018", "Master en Physique, Sorbonne Université"],
+                    degree: "Master en Physique", school: "Sorbonne Université"),
+              Study(heading: "Formación", lines: ["2014 – 2018", "Grado en Física, Universidad Complutense"],
+                    degree: "Grado en Física", school: "Universidad Complutense"),
+              Study(heading: "Formação", lines: ["2014 – 2018", "Mestrado em Física, Universidade Católica"],
+                    degree: "Mestrado em Física", school: "Universidade Católica"),
+          ])
+    fileprivate func fieldInTheTitleThenANamedSchool(_ shape: Study) throws {
+        try expectRead(shape, isChecked: false)
+    }
+
+    /// A school-leaving title before a school whose name has three words before its school word reads as before, and
+    /// keeps the check it had: the title alone is read by its order, and three words may be subjects (#763).
+    @Test("A school-leaving title before a school with three words before its school word keeps its reading and check")
+    func schoolLeavingTitleBeforeALongSchoolName() throws {
+        try expectRead(Study(heading: "Education", lines: ["2014 – 2018", "A-Levels, Kingsway Sixth Form College"],
+                             degree: "A-Levels", school: "Kingsway Sixth Form College"), isChecked: true)
+    }
+
     // MARK: Known issues of the class
 
     /// Studies with no dates are parted only at a gap, a body line or a fourth line: a line that names a school or a
