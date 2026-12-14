@@ -231,6 +231,29 @@ struct TitleAboveTheNameTests {
         #expect(result.cv.person.title?.check == .titleByPosition)
     }
 
+    /// A name made only of words that a title holds too ("Junior" a given name, "Director" a surname) is read as the
+    /// title, and the line under it as the name. Nothing is lost and both stay to be checked; main reads the first line
+    /// as the name.
+    @Test("A name made only of title words is not lost when it is read as the title", arguments: [
+        "Junior Director", "Junior Sales-Director", "JUNIOR DIRECTOR", "Director Junior",
+    ])
+    func nameOfTitleWordsOnly(head: String) throws {
+        let text = "\(head)\nCommunity Outreach\nperson@example.com\n\n" + HeadLines.Language.english.body
+        let result = try importing(text)
+        let person = result.cv.person
+        let read = [person.name, person.title].compactMap { $0 }
+        #expect(read.contains { $0.value == head }, "\(head) is in the name or the title")
+        #expect(read.contains { $0.value == "Community Outreach" }, "Community Outreach is in the name or the title")
+        #expect(person.name?.check == .nameByPosition)
+        #expect(person.title?.check == .titleByPosition)
+        #expect(result.unplaced.isEmpty, "\(result.unplaced.map(\.text))")
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+        withKnownIssue("#769: a name made only of job-title words can be swapped with the line under it") {
+            #expect(person.name?.value == head)
+            #expect(person.title?.value == "Community Outreach")
+        }
+    }
+
     @Test("A title over a name with more on one of the lines keeps its reading, and nothing is lost", arguments: [
         ("Web Developer, MBA\nAnna Weber", "Web Developer"), ("Web Developer\nAnna Weber, RN", "Web Developer"),
         ("Web Developer\nAnna Weber · Open to work", "Web Developer"),
