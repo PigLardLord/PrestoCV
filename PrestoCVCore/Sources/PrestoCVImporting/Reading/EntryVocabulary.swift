@@ -1215,12 +1215,21 @@ extension EntryVocabulary {
     /// "I Ging", "I King") and the first of the numbered books of the Bible that are named after no person ("I Kings",
     /// "I Corinthians", in the six languages). The capital alone cannot tell "I Ching practice" from
     /// "I Google suppliers" (#540). A book named after a person ("I John", "I Peter") is left out: "I John Smith, ..."
-    /// opens a declaration.
+    /// opens a declaration. The known words are given names too ("I Ching Lee, declare ..."), so the rest of the text
+    /// may hold a capital only after a joining word ("I Kings and Chronicles"): any other capital may start a surname
+    /// ("Lee", "de la Fuente"), and in Title Case or capitals no capital tells, so the text keeps main's reading.
     static func opensWithANameWrittenWithI(_ text: String) -> Bool {
         let words = text.words
-        guard words.first?.folded == "i", let next = words.dropFirst().first else { return false }
-        return namesWrittenWithI.contains(next.folded)
+        guard words.first?.folded == "i", let name = words.dropFirst().first, namesWrittenWithI.contains(name.folded)
+        else { return false }
+        // Each word after the name, with the word before it; a joining word in capitals is itself such a capital
+        return zip(words.dropFirst(), words.dropFirst(2)).allSatisfy { before, word in
+            word.first?.isUppercase != true || joinersOfNames.contains(String(before))
+        }
     }
+
+    /// The words that join two names in a list, in the six languages ("Kings and Chronicles", "Corinzi e Romani").
+    private static let joinersOfNames: Set<String> = ["and", "und", "e", "y", "et"]
 
     /// The words after "I" in such a name, folded ("Könige" is "konige"; "cronicas" and "corintios" are both the
     /// Spanish and the Portuguese spelling).

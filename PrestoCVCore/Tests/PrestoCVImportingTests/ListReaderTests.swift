@@ -159,17 +159,17 @@ struct ListReaderTests {
 
     // MARK: Names written with I (#540)
 
-    @Test("A two-item list opening with I and a known word splits, in each language and casing", arguments: [
+    @Test("A two-item list opening with I and a known word splits, in each language", arguments: [
         ("Skills", "I Ching practice, traditional Chinese tea ceremony.",
          ["I Ching practice", "traditional Chinese tea ceremony."]),
         ("Skills", "I Ching practice, traditional Chinese tea ceremony",
          ["I Ching practice", "traditional Chinese tea ceremony"]),
-        ("Skills", "I Ching Practice, Traditional Chinese Tea Ceremony.",
-         ["I Ching Practice", "Traditional Chinese Tea Ceremony."]),
-        ("SKILLS", "I CHING PRACTICE, TRADITIONAL CHINESE TEA CEREMONY.",
-         ["I CHING PRACTICE", "TRADITIONAL CHINESE TEA CEREMONY."]),
         ("Skills", "I Corinthians study, traditional church choir singing.",
          ["I Corinthians study", "traditional church choir singing."]),
+        ("Skills", "I Kings and Chronicles, Old Testament Hebrew.",
+         ["I Kings and Chronicles", "Old Testament Hebrew."]),
+        ("Skills", "I Corinthians 13 study, traditional church choir singing.",
+         ["I Corinthians 13 study", "traditional church choir singing."]),
         ("Skills", "I Ching readings, Taoist philosophy and Zen meditation practice.",
          ["I Ching readings", "Taoist philosophy and Zen meditation practice."]),
         ("Kenntnisse", "I Ging und Taoismus, traditionelle chinesische Teezeremonie.",
@@ -226,9 +226,49 @@ struct ListReaderTests {
         #expect(found.unplaced.map(\.text) == [line])
     }
 
-    @Test("A known word after I before a clause longer than a skill stays whole: a declaration by one so named")
-    func declarationByAPersonNamedLikeABook() {
-        let line = "I Ching Lee, hereby declare that the details above are true."
+    @Test("In Title Case or capitals a capital after the known word is no evidence: the line stays whole", arguments: [
+        "I Ching Practice, Traditional Chinese Tea Ceremony.",
+        "I CHING PRACTICE, TRADITIONAL CHINESE TEA CEREMONY.",
+        "I Kings And Chronicles, Old Testament Hebrew.",
+    ])
+    func nameInCapitalsStaysWhole(line: String) {
+        let found = read("Skills\n\(line)")
+        #expect(found.cv.skills.isEmpty)
+        #expect(found.unplaced.map(\.text) == [line])
+    }
+
+    @Test("A known word after I with an item longer than a skill stays whole, as on main")
+    func nameBeforeALongItemStaysWhole() {
+        let line = "I Ching practice, traditional Chinese tea ceremony and Japanese calligraphy lessons."
+        let found = read("Skills\n\(line)")
+        #expect(found.cv.skills.isEmpty)
+        #expect(found.unplaced.map(\.text) == [line])
+    }
+
+    @Test("A short declaration by a person named like a book stays whole: under Skills, and as one interest")
+    func shortDeclarationByAPersonNamedLikeABook() {
+        let line = "I Ching Lee, declare this information is accurate."
+        let skills = read("Skills\n\(line)")
+        #expect(skills.cv.skills.isEmpty)
+        #expect(skills.unplaced.map(\.text) == [line])
+        let interests = read("Interests\n\(line)")
+        #expect(interests.cv.interests.map(\.value) == [line])
+        #expect(interests.unplaced.isEmpty)
+    }
+
+    @Test("A declaration by one whose given name is a known word stays whole, in each language and casing", arguments: [
+        "I Ching Lee, hereby declare that the details above are true.",
+        "I KING OBI, HEREBY DECLARE THE ABOVE IS TRUE.",
+        "I Reyes De La Fuente, Confirm All Details Above Are Correct.",
+        "I Ching Wang Li, am a registered nurse in Taipei.",
+        "I Ching van Dijk, certify that this is true.",
+        "I Ging M\u{fc}ller, best\u{e4}tige die Richtigkeit aller Angaben.",
+        "I King Rossi, dichiaro che le informazioni sono vere.",
+        "I Reyes de la Fuente, declaro que la informaci\u{f3}n es veraz.",
+        "I Rois Martin, d\u{e9}clare que ces informations sont exactes.",
+        "I Reis da Silva, declaro que as informa\u{e7}\u{f5}es s\u{e3}o verdadeiras.",
+    ])
+    func declarationByAPersonNamedLikeABook(line: String) {
         let found = read("Skills\n\(line)")
         #expect(found.cv.skills.isEmpty)
         #expect(found.unplaced.map(\.text) == [line])
