@@ -35,12 +35,15 @@ public enum ReadingRule: String, Hashable, Sendable {
 /// Why a value of an import should be checked by the person.
 public enum CheckReason: String, Hashable, Sendable, CaseIterable {
     /// The name was taken from its place at the top, with no label or mark that says it is the name, or a heading that
-    /// closed the head could have been it.
+    /// closed the head could have been it. Also an item a list kept where a second head could start, which that head
+    /// would take for its name (#777).
     case nameByPosition
-    /// The professional title was taken from its place under the name.
+    /// The professional title was taken from its place under the name; or an item a list kept where a second head could
+    /// start, which that head would take for its title (#777).
     case titleByPosition
     /// The place was taken from its place among the contacts, with no label; or an entry's place was kept whole, as no
-    /// rule told where it starts.
+    /// rule told where it starts; or an item a list kept where a second head could start, which that head would take
+    /// for its place or another of its details (#777).
     case locationByPosition
     /// The summary was taken from prose at the top, under no heading.
     case summaryWithoutHeading

@@ -29,6 +29,11 @@ struct Section: Equatable {
     /// (#688): no heading marks them, and each is to be checked.
     var isUnderTheSummary = false
 
+    /// The indices of the lines in the shape of a name that the section, a list, kept as its items where the rule for
+    /// LinkedIn's sidebar alone would open a head (#777): a value of a list that such a head would take is to be
+    /// checked (`KeptHeadLines`).
+    var keptHeadLines: Set<Int> = []
+
     /// What the heading is in the text: its block, or, when a row of cells opens the section, its first cell.
     var headingSpan: SourceSpan? {
         guard let heading else { return nil }
@@ -55,6 +60,15 @@ enum SectionSegmenter {
     ///   at the lines of a summary for jobs without a heading, would pass the budget of `work`, and `CancellationError`
     ///   once the task is cancelled.
     static func sections(of document: SourceDocument, work: inout AnalysisWork) throws -> [Section] {
+        try sections(of: document, keepingListItems: true, work: &work)
+    }
+
+    /// The sections. A line in the shape of a name under a list, a few lines before the profile's heading, after a head
+    /// that holds the name, stays one of the list's items when `keepingListItems` (#777); otherwise it opens a head, as
+    /// the rule for LinkedIn's sidebar alone reads it: the head such kept lines would make (`KeptHeadLines`).
+    static func sections(
+        of document: SourceDocument, keepingListItems: Bool, work: inout AnalysisWork
+    ) throws -> [Section] {
         var sections: [Section] = [Section(kind: .header, heading: nil, blocks: [], languages: [])]
         var column = document.blocks.first?.column
         var readings = HeaderReader.HeadReadings()
@@ -69,18 +83,28 @@ enum SectionSegmenter {
             // LinkedIn's PDF copied as text gives its sidebar first: the profile starts at the name, a few lines before
             // its summary or experience. The name is told by its shape, whatever its words: the head weighs it (#301).
             // A heading of the first level, after a name of the head that its contacts follow, opens a section instead,
-            // as in the head ("Anna Weber / ## Contact / person@example.com / # University Projects / ## Experience")
+            // as in the head ("Anna Weber / ## Contact / person@example.com / # University Projects / ## Experience").
+            // Under a list after the person's name, the line is the list's (#777), and what the head it could start
+            // would take of the lists is to be checked.
             if sidebarKinds.contains(sections[sections.count - 1].kind), block.cells.count == 1, HeaderReader.hasNameShape(firstCell),
-               startsProfile(after: position, in: document) {
-                if case .heading(1) = block.kind,
-                   try contactsAfterAName(
-                    in: sections.filter { headKinds.contains($0.kind) }, column: block.column, document: document, readings: &readings, work: &work
-                   ) {
-                    sections.append(Section(kind: .unknown, heading: block, blocks: [], languages: [], headingCouldBeTheName: true))
-                } else {
-                    sections.append(Section(kind: .header, heading: nil, blocks: [block], languages: []))
+               let profile = profileHeading(after: position, in: document) {
+                if try !keepingListItems || opensAHead(
+                    at: position, before: profile, under: sections, in: document, readings: &readings, work: &work
+                ) {
+                    if case .heading(1) = block.kind,
+                       try contactsAfterAName(
+                        in: sections.filter { headKinds.contains($0.kind) }, column: block.column, document: document,
+                        readings: &readings, work: &work
+                       ) {
+                        sections.append(Section(
+                            kind: .unknown, heading: block, blocks: [], languages: [], headingCouldBeTheName: true
+                        ))
+                    } else {
+                        sections.append(Section(kind: .header, heading: nil, blocks: [block], languages: []))
+                    }
+                    continue
                 }
-                continue
+                sections[sections.count - 1].keptHeadLines.insert(block.index)
             }
             if SectionVocabulary.isLanguageLabel(firstCell) {
                 // A Europass row such as "Madrelingua | Italiano" opens the languages and stays in them
@@ -173,12 +197,38 @@ enum SectionSegmenter {
         return head.flatMap(\.blocks).filter { $0.column == column }
     }
 
-    /// Whether a summary or an experience heading follows within four blocks.
-    private static func startsProfile(after position: Int, in document: SourceDocument) -> Bool {
-        document.blocks.dropFirst(position + 1).prefix(4).contains { block in
+    /// The position of a summary or an experience heading within the four blocks after `position`, if one follows.
+    private static func profileHeading(after position: Int, in document: SourceDocument) -> Int? {
+        document.blocks.indices.dropFirst(position + 1).prefix(4).first { index in
+            let block = document.blocks[index]
             guard block.cells.count == 1, let kind = SectionVocabulary.kind(ofHeading: document.text(of: block.span))?.kind else { return false }
             return kind == .summary || kind == .experience
         }
+    }
+
+    /// The lists of short items, one a line, where a line in the shape of a name is an item like the others.
+    private static let listKinds: Set<SectionKind> = [.skills, .languages, .certifications]
+
+    /// Whether the line at `position`, in the shape of a name under a section of the sidebar and a few lines before the
+    /// profile's heading at `profile`, opens a head of its own (#777). Under the contacts it does, and under a list
+    /// while the head holds no name: LinkedIn's text gives its sidebar first and the person's name after it. Under a
+    /// list after a head that holds the person's name, the line is one of the list's ("Anna Weber /
+    /// person@example.com / Skills / Project Management / Data Analysis / Experience"), unless a line from it to the
+    /// profile's heading holds a contact or a labelled personal detail: the head of a second person, which opens a head
+    /// as before. A line the text marks as a heading keeps that reading (#301). The blocks of the head and the lines up
+    /// to the heading are read once (`readings`), and each look counts a few steps for each of them (R8).
+    private static func opensAHead(
+        at position: Int, before profile: Int, under sections: [Section], in document: SourceDocument,
+        readings: inout HeaderReader.HeadReadings, work: inout AnalysisWork
+    ) throws -> Bool {
+        guard let list = sections.last, listKinds.contains(list.kind) else { return true }
+        if case .heading = document.blocks[position].kind { return true }
+        let head = sections.filter { headKinds.contains($0.kind) }.flatMap(\.blocks)
+        let ahead = Array(document.blocks[position..<profile])
+        try work.count((head.count + ahead.count) * HeaderReader.HeadReadings.stepsToLook)
+        try readings.read(head + ahead, in: document, work: &work)
+        guard HeaderReader.holdsAName(head, in: document, readings: &readings) else { return true }
+        return HeaderReader.holdsAPersonalDetail(ahead, in: document, readings: &readings)
     }
 
     /// The section a block opens, if it is a heading: a heading of the vocabulary, alone in its block; or one the

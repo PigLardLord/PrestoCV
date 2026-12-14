@@ -359,6 +359,31 @@ enum HeaderReader {
         return nil
     }
 
+    /// Whether a block of the head, given as its blocks, gives a name: a line whose first piece has the shape of a name
+    /// and comes before its contacts, or a name given by its label (#777).
+    static func holdsAName(_ blocks: [SourceBlock], in document: SourceDocument, readings: inout HeadReadings) -> Bool {
+        blocks.contains { block in
+            switch readings.line(of: block, in: document) {
+            case .label(.name), .label(.firstName), .label(.lastName): true
+            case .label: false
+            case .line(let startsAName, _): startsAName
+            }
+        }
+    }
+
+    /// Whether one of the blocks holds a detail only a head gives: a contact on a line (an e-mail address, a phone
+    /// number, a web address) or any personal detail by its label ("Email: ...", "Date of birth: ...") (#777).
+    static func holdsAPersonalDetail(
+        _ blocks: [SourceBlock], in document: SourceDocument, readings: inout HeadReadings
+    ) -> Bool {
+        blocks.contains { block in
+            switch readings.line(of: block, in: document) {
+            case .label: true
+            case .line(_, let hasContacts): hasContacts
+            }
+        }
+    }
+
     /// What the check of the head reads in a block, which depends on the block alone.
     enum HeadLine {
         /// A labelled detail: "Name: …", or a row whose first cell is a label.

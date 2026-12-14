@@ -27,11 +27,11 @@ enum CVReader {
         findings.leftOut = leftOut
         NoiseReader.read(into: &findings)
         let sections = try SectionSegmenter.sections(of: document, work: &findings.work)
+        // A list that kept a line where a second head could start (#777): what that head would take of the lists is to
+        // be checked
+        let keptHead = try KeptHeadLines.fields(of: sections, findings: &findings)
 
-        HeaderReader.read(
-            sections.filter { $0.kind == .header || $0.kind == .personal }, headingsThatCouldBeTheName: sections.filter(\.headingCouldBeTheName),
-            hasSummarySection: sections.contains { $0.kind == .summary }, into: &findings
-        )
+        readHead(of: sections, into: &findings)
         for section in sections {
             try Task.checkCancellation()
             switch section.kind {
@@ -60,7 +60,16 @@ enum CVReader {
                 }
             }
         }
+        try KeptHeadLines.check(keptHead, in: &findings)
         return (findings, sections)
+    }
+
+    /// The head of the CV, read from the sections that hold it.
+    static func readHead(of sections: [Section], into findings: inout Findings) {
+        HeaderReader.read(
+            sections.filter { $0.kind == .header || $0.kind == .personal }, headingsThatCouldBeTheName: sections.filter(\.headingCouldBeTheName),
+            hasSummarySection: sections.contains { $0.kind == .summary }, into: &findings
+        )
     }
 
     /// The rules that read a section, as the trace of a test build names them (ADR 0032): both readers for a heading that
