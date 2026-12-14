@@ -122,10 +122,16 @@ enum HeaderReader {
                 let whole = wholeTitle(from: next, in: candidates, document: findings.document)
                 findings.cv.person.title = title(whole, with: reading.split?.credentials ?? [], couldBeTheName: chosen.couldBeTheName(next))
                 taken.formUnion(whole.indices)
-                // A title above the name (#539): the two lines change places, and each one is to be checked
+                // A title above the name (#539): the two lines change places, and each one is to be checked. A name
+                // made only of words of a title stays the name over a line that is no name, checked alike (#769)
                 if let name = nameUnder(title: reading, titledBy: whole, in: candidates) {
-                    findings.cv.person.name = name.quote(check: .nameByPosition)
-                    findings.cv.person.title = reading.name.quote(check: .titleByPosition)
+                    if staysTheName(reading.name.text, over: name.text) {
+                        findings.cv.person.name = reading.name.quote(check: .nameByPosition)
+                        findings.cv.person.title = title(whole, with: [], couldBeTheName: true)
+                    } else {
+                        findings.cv.person.name = name.quote(check: .nameByPosition)
+                        findings.cv.person.title = reading.name.quote(check: .titleByPosition)
+                    }
                 }
             } else if let tail = reading.split?.tail {
                 findings.unplace(tail, in: candidate.section)
@@ -651,6 +657,15 @@ enum HeaderReader {
         let isSomethingElse = EntryVocabulary.titleEvidence(text) != .none || EntryVocabulary.isOrganisation(text)
             || EntryVocabulary.isSchool(text)
         return isSomethingElse ? nil : below.name
+    }
+
+    /// Whether a line read as the name, whose words make it a title, stays the name over the line read as its title,
+    /// which would take its place (#769). The words of a title make a person's name only with a given name among them
+    /// ("Junior Director", "Director Junior", "Júnior Gerente"), and a line that opens with a word of a field is no
+    /// person's ("Community Outreach", "Recursos Humanos"). Any other pair changes places: "Junior Developer" over
+    /// "Anna Weber", "Web Developer" over "Community Outreach".
+    private static func staysTheName(_ above: String, over below: String) -> Bool {
+        EntryVocabulary.holdsAGivenName(above) && EntryVocabulary.opensWithAField(below)
     }
 
     /// The line right above the one at `index` when it reads as a title above a name: every word of it is a word of

@@ -24,7 +24,7 @@ struct HeadLines: Sendable, CustomTestStringConvertible {
     }
 
     enum Language: Sendable {
-        case english, german, italian, french, spanish
+        case english, german, italian, french, spanish, portuguese
 
         var body: String {
             switch self {
@@ -33,6 +33,7 @@ struct HeadLines: Sendable, CustomTestStringConvertible {
             case .italian: "Esperienza\nCommessa\nNegozio Verdi\n2019 – 2023"
             case .french: "Expérience\nVendeuse\nMaison Leroy\n2019 – 2023"
             case .spanish: "Experiencia\nDependienta\nTienda Norte\n2019 – 2023"
+            case .portuguese: "Experiência\nVendedora\nLoja Norte\n2019 – 2023"
             }
         }
     }
@@ -80,6 +81,18 @@ struct TitleAboveTheNameTests {
         HeadLines.titleAbove("Développeur Full Stack", "Jean-Luc Dubois", .french),
         HeadLines.titleAbove("Desarrolladora Web", "María José García López", .spanish),
         HeadLines.titleAbove("Ingeniero de Software", "Carlos Herrero", .spanish),
+        // "Junior" is a given name too, and the line under it may be a name: the two lines change places (#769)
+        HeadLines.titleAbove("Junior Developer", "Anna Weber", .english),
+        HeadLines.titleAbove("Junior Director", "Anna Weber", .english),
+        HeadLines.titleAbove("JUNIOR DIRECTOR", "ANNA WEBER", .english),
+        HeadLines.titleAbove("Junior Berater", "Lena Fischer", .german),
+        HeadLines.titleAbove("Sviluppatore Junior", "Maria Rossi", .italian),
+        HeadLines.titleAbove("Développeur Junior", "Claire Martin", .french),
+        HeadLines.titleAbove("Desarrollador Junior", "Lucía Pérez", .spanish),
+        HeadLines.titleAbove("Desenvolvedor Júnior", "Ana Costa", .portuguese),
+        // A surname may be a word of a field: only a line that opens with one is no name
+        HeadLines.titleAbove("Junior Developer", "Michael Kitchen", .english),
+        HeadLines.titleAbove("Desenvolvedor Júnior", "Ana Stack", .portuguese),
     ], tails)
     func titleInTheShapeOfANameAbove(head: HeadLines, tail: String) throws {
         let result = try importing(head.text(under: tail))
@@ -231,27 +244,79 @@ struct TitleAboveTheNameTests {
         #expect(result.cv.person.title?.check == .titleByPosition)
     }
 
-    /// A name made only of words that a title holds too ("Junior" a given name, "Director" a surname) is read as the
-    /// title, and the line under it as the name. Nothing is lost and both stay to be checked; main reads the first line
-    /// as the name.
-    @Test("A name made only of title words is not lost when it is read as the title", arguments: [
-        "Junior Director", "Junior Sales-Director", "JUNIOR DIRECTOR", "Director Junior",
-    ])
-    func nameOfTitleWordsOnly(head: String) throws {
-        let text = "\(head)\nCommunity Outreach\nperson@example.com\n\n" + HeadLines.Language.english.body
-        let result = try importing(text)
+    /// A name made only of words that a title holds too ("Junior" a given name, "Director" a surname) over a line
+    /// that holds a word of a field ("Community", "Kundendienst", "Recursos"), which no name holds: the first line
+    /// stays the name and the second the title (#769). Both stay to be checked, as when the two changed places.
+    @Test("A name made only of title words over a line that is no name stays the name, both checked", arguments: [
+        HeadLines.nameAbove("Junior Director", "Community Outreach", .english),
+        HeadLines.nameAbove("Junior Sales-Director", "Community Outreach", .english),
+        HeadLines.nameAbove("JUNIOR DIRECTOR", "Community Outreach", .english),
+        HeadLines.nameAbove("JUNIOR DIRECTOR", "COMMUNITY OUTREACH", .english),
+        HeadLines.nameAbove("Director Junior", "Community Outreach", .english),
+        HeadLines.nameAbove("Junior Director", "Front-End Platform", .english),
+        HeadLines.nameAbove("DIRECTOR JUNIOR", "COMMUNITY OUTREACH", .english),
+        HeadLines.nameAbove("Junior Berater", "Technischer Kundendienst", .german),
+        HeadLines.nameAbove("Berater Junior", "Vertrieb Innendienst", .german),
+        HeadLines.nameAbove("Junior Responsabile", "Ufficio Acquisti", .italian),
+        HeadLines.nameAbove("Direttore Junior", "Risorse Umane", .italian),
+        HeadLines.nameAbove("Junior Gérant", "Ressources Humaines", .french),
+        HeadLines.nameAbove("JUNIOR DIRECTEUR", "SERVICE ACHATS", .french),
+        HeadLines.nameAbove("Júnior Gerente", "Recursos Humanos", .spanish),
+        HeadLines.nameAbove("Gerente Junior", "Community Outreach", .spanish),
+        HeadLines.nameAbove("Júnior Diretor", "Recursos Humanos", .portuguese),
+        HeadLines.nameAbove("Diretor Júnior", "Equipe Vendas", .portuguese),
+    ], tails)
+    func nameOfTitleWordsOnly(head: HeadLines, tail: String) throws {
+        let result = try importing(head.text(under: tail))
         let person = result.cv.person
-        let read = [person.name, person.title].compactMap { $0 }
-        #expect(read.contains { $0.value == head }, "\(head) is in the name or the title")
-        #expect(read.contains { $0.value == "Community Outreach" }, "Community Outreach is in the name or the title")
+        #expect(person.name?.value == head.name)
         #expect(person.name?.check == .nameByPosition)
+        #expect(person.title?.value == head.title)
         #expect(person.title?.check == .titleByPosition)
         #expect(result.unplaced.isEmpty, "\(result.unplaced.map(\.text))")
         #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
-        withKnownIssue("#769: a name made only of job-title words can be swapped with the line under it") {
-            #expect(person.name?.value == head)
-            #expect(person.title?.value == "Community Outreach")
-        }
+    }
+
+    /// Only a given name among the words of a title can make them a person's name: a title without one changes
+    /// places with the line under it, whatever that line (#539, #769).
+    @Test("A title with no given name over a line that is no name is the title, both checked", arguments: [
+        HeadLines.titleAbove("Web Developer", "Community Outreach", .english),
+        HeadLines.titleAbove("Senior Director", "Community Outreach", .english),
+        HeadLines.titleAbove("SENIOR SOFTWARE ENGINEER", "COMMUNITY OUTREACH", .english),
+        HeadLines.titleAbove("Senior Softwareentwickler", "Technischer Kundendienst", .german),
+        HeadLines.titleAbove("Responsabile Comunicazione", "Ufficio Acquisti", .italian),
+        HeadLines.titleAbove("Directeur Commercial", "Ressources Humaines", .french),
+        HeadLines.titleAbove("Desarrolladora Web", "Recursos Humanos", .spanish),
+        HeadLines.titleAbove("Gerente Sênior", "Equipe Vendas", .portuguese),
+    ], tails)
+    func titleWithNoGivenNameOverALineNoName(head: HeadLines, tail: String) throws {
+        let result = try importing(head.text(under: tail))
+        let person = result.cv.person
+        #expect(person.title?.value == head.title)
+        #expect(person.title?.check == .titleByPosition)
+        #expect(person.name?.check == .nameByPosition)
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    /// A name made only of words of a title, drawn larger or as large as the line under it (#769).
+    @Test("In a PDF, a name made only of title words over a line that is no name stays the name", arguments: [
+        ("Junior Director", 18.0, "Community Outreach", 10.0), ("JUNIOR DIRECTOR", 10.0, "COMMUNITY OUTREACH", 10.0),
+        ("Júnior Diretor", 18.0, "Recursos Humanos", 10.0),
+    ])
+    func nameOfTitleWordsInAPDF(name: String, nameSize: Double, below: String, belowSize: Double) async throws {
+        var sketch = PageSketch()
+        sketch.put(name, x: 50, y: 40, size: nameSize)
+        sketch.put(below, x: 50, y: 66, size: belowSize)
+        sketch.put("person@example.com", x: 50, y: 92)
+        sketch.put("EXPERIENCE", x: 50, y: 146, size: 12, bold: true)
+        sketch.put("2019 - 2021 Nurse, Northgate Hospital", x: 50, y: 166)
+        let result = try await ImportCV(pdfReader: ScriptedPDFReader(layout: .pages([sketch.page])), limits: .standard)
+            .importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == name)
+        #expect(result.cv.person.name?.check == .nameByPosition)
+        #expect(result.cv.person.title?.value == below)
+        #expect(result.cv.person.title?.check == .titleByPosition)
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
     }
 
     @Test("A title over a name with more on one of the lines keeps its reading, and nothing is lost", arguments: [

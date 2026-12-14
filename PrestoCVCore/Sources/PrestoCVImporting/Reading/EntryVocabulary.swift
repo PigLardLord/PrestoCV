@@ -171,16 +171,33 @@ enum EntryVocabulary {
         "digital", "site", "office", "account", "marketing", "customer", "truck", "sous",
     ].map(\.folded))
 
-    /// The words of rank or of a field that no person's name holds. "Junior" is a given name ("Junior Carpinteiro"),
-    /// and "Senior", "Head", "Staff", "Sales", "Principal" and "Cloud" are surnames, the second of two in a name
-    /// ("Ana Sales Carpintero", "Anna Head Cook") or a name's last word ("John Cook Senior").
-    private static let qualifiersNoNameHolds = titleQualifiers.subtracting(
-        ["junior", "senior", "head", "staff", "sales", "principal", "cloud"]
-    )
+    /// The words of rank that are a given name as well: "Junior Carpinteiro", "Júnior Gerente".
+    private static let givenNamesOfRank: Set<String> = ["junior"]
+
+    /// The words of rank that are surnames as well, the second of two in a name ("Ana Sales Carpintero", "Anna Head
+    /// Cook") or a name's last word ("John Cook Senior").
+    private static let surnamesOfRank: Set<String> = ["senior", "head", "staff", "sales", "principal", "cloud"]
+
+    /// The words of rank or of a field that no person's name holds.
+    private static let qualifiersNoNameHolds = titleQualifiers.subtracting(givenNamesOfRank).subtracting(surnamesOfRank)
+
+    /// Whether a line holds a word of rank that is a given name as well, in any place: a line of words of a title may
+    /// then be a person's name ("Junior Director", "Director Junior", "Júnior Gerente", #769).
+    static func holdsAGivenName(_ text: String) -> Bool {
+        text.words.contains { givenNamesOfRank.contains($0.folded) }
+    }
+
+    /// Whether a line opens with a word of a field, where a name has its given name: no given name is one, so the line
+    /// is no person's name ("Community Outreach", "Recursos Humanos", "Front-End Platform", #769). Only the first word
+    /// counts: a few words of a field are surnames as well ("Michael Kitchen", "John Stack").
+    static func opensWithAField(_ text: String) -> Bool {
+        guard let first = text.words.first else { return false }
+        return first.folded.split(separator: "-").contains { titleFields.contains(String($0)) }
+    }
 
     /// The words that name the field of a role, or rank it, beside it in a title: "Full-Stack Developer", "Ingegnere
-    /// Edile", "Responsabile di Magazzino", "Teamleiter Vertrieb". Only words that are no given name or surname: "Art"
-    /// stays out, so "Art Director" keeps the reading of a name.
+    /// Edile", "Responsabile di Magazzino", "Teamleiter Vertrieb". Only words that are no given name and, but for a few
+    /// ("Kitchen", "Stack"), no surname: "Art" stays out, so "Art Director" keeps the reading of a name.
     private static let titleFields: Set<String> = Set([
         "it", "ux", "ui", "qa", "hr", "full", "stack", "front", "back", "end", "frontend", "backend", "devops",
         "systems", "network", "security", "support", "service", "operations", "logistics", "warehouse", "construction",
