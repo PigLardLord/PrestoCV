@@ -122,6 +122,11 @@ enum HeaderReader {
                 let whole = wholeTitle(from: next, in: candidates, document: findings.document)
                 findings.cv.person.title = title(whole, with: reading.split?.credentials ?? [], couldBeTheName: chosen.couldBeTheName(next))
                 taken.formUnion(whole.indices)
+                // A title above the name (#539): the two lines change places, and each one is to be checked
+                if let name = nameUnder(title: reading, titledBy: whole, in: candidates) {
+                    findings.cv.person.name = name.quote(check: .nameByPosition)
+                    findings.cv.person.title = reading.name.quote(check: .titleByPosition)
+                }
             } else if let tail = reading.split?.tail {
                 findings.unplace(tail, in: candidate.section)
             }
@@ -146,6 +151,12 @@ enum HeaderReader {
                 )
                 taken.formUnion(prose)
             }
+        }
+        // A name with no title under it takes the title right above it, which no other field took (#539)
+        if let head, findings.cv.person.title == nil, let above = titleLine(above: head.reading.index, in: candidates),
+           !taken.contains(above) {
+            findings.cv.person.title = candidates[above].piece.quote(check: .titleByPosition)
+            taken.insert(above)
         }
         for (index, candidate) in candidates.enumerated() where !taken.contains(index) {
             findings.unplace(candidate.piece, in: candidate.section)
@@ -581,6 +592,33 @@ enum HeaderReader {
         let next = index + 1
         guard next < candidates.count, candidates[next].section == candidates[index].section, looksLikeTitle(candidates[next]) else { return nil }
         return next
+    }
+
+    // MARK: A title above the name (#539)
+
+    /// The name under a line read as the name that is its title: the line has the words of a title, and the title read
+    /// under it is one whole line in the shape of a name that no list reads as a title, an organisation or a school
+    /// ("Web Developer / Anna Weber"). Only the words tell the two orders apart, and a role word that may be a surname
+    /// is no evidence ("Rebecca Cook / Community Outreach"): the line stays the name unless its words make it a title.
+    private static func nameUnder(
+        title reading: NameReading, titledBy whole: WholeTitle, in candidates: [Candidate]
+    ) -> Piece? {
+        guard reading.split == nil, EntryVocabulary.hasTitleEvidence(reading.name.text), whole.indices.count == 1,
+              let below = nameReading(at: whole.indices[0], in: candidates), below.split == nil else { return nil }
+        let text = below.name.text
+        let isSomethingElse = EntryVocabulary.hasTitleEvidence(text) || EntryVocabulary.isOrganisation(text)
+            || EntryVocabulary.isSchool(text)
+        return isSomethingElse ? nil : below.name
+    }
+
+    /// The line right above the one at `index` when it reads as a title above a name: it has the words of a title, or
+    /// it names a role and has no shape of a name ("Elettricista", "UX/UI Designer", "Head of Sales").
+    private static func titleLine(above index: Int, in candidates: [Candidate]) -> Int? {
+        let above = index - 1
+        guard above >= 0, looksLikeTitle(candidates[above]) else { return nil }
+        let piece = candidates[above].piece
+        let namesARole = EntryVocabulary.isRole(piece.text) && nameShaped(piece) == nil
+        return EntryVocabulary.hasTitleEvidence(piece.text) || namesARole ? above : nil
     }
 
     /// What the word lists say against a line as a name: a word of a known place, a role, an organisation or a school each

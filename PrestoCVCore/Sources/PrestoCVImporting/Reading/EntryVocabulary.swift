@@ -59,6 +59,75 @@ enum EntryVocabulary {
         "canalizador", "carpinteiro", "advogado", "advogada", "operador", "operadora",
     ].map(\.folded))
 
+    /// Whether a line holds evidence that it is a job title and no person's name (#539): a role word that is never
+    /// a surname ("Developer", "Responsabile", "Directeur"), the stem or the ending of a compound role
+    /// ("Softwareentwickler"), or a role word with another word that ranks or places it ("Senior Nurse", "Head Chef").
+    /// A role word that may be a surname is no evidence alone: "Rebecca Cook", "Anna Koch", "Rebecca Nurse", "Anna
+    /// Hofmeister" and "Paul Head" are names. A word missing from these lists leaves a line as the reader read it
+    /// without them, so the lists only grow.
+    static func hasTitleEvidence(_ text: String) -> Bool {
+        let words = text.words.map { $0.folded }
+        let isTitleWord = { (word: String) in
+            titleOnlyWords.contains(word) || roleStems.contains(where: word.hasPrefix)
+        }
+        let isCompoundRole = { (word: String) in
+            titleSuffixes.contains { word.hasSuffix($0) && word.count > $0.count + 2 }
+        }
+        if words.contains(where: isTitleWord) || words.contains(where: isCompoundRole) { return true }
+        return words.indices.contains { qualifier in
+            titleQualifiers.contains(words[qualifier])
+                && words.indices.contains { $0 != qualifier && isRole(words[$0]) }
+        }
+    }
+
+    /// The role words that are never a surname, each one also a word of ``roleWords``.
+    static let titleOnlyWords: Set<String> = Set([
+        "developer", "engineer", "manager", "consultant", "assistant", "designer", "analyst", "intern", "trainee",
+        "coordinator", "specialist", "technician", "electrician", "accountant", "architect", "administrator",
+        "receptionist", "cashier", "secretary", "programmer", "scientist", "researcher", "supervisor", "pharmacist",
+        "physician", "therapist", "paramedic", "caregiver", "apprentice", "freelancer", "ceo", "cto", "cfo", "coo",
+        "representative", "salesperson", "director", "lecturer", "professor", "translator", "interpreter",
+        "sviluppatore", "sviluppatrice", "ingegnere", "infermiere", "infermiera", "consulente", "assistente",
+        "progettista", "analista", "stagista", "tirocinante", "insegnante", "docente", "responsabile", "direttore",
+        "direttrice", "coordinatore", "coordinatrice", "specialista", "elettricista", "contabile", "impiegato",
+        "impiegata", "addetto", "addetta", "educatore", "educatrice", "farmacista", "fisioterapista", "programmatore",
+        "programmatrice", "magazziniere", "magazziniera", "ricercatore", "ricercatrice", "amministratore",
+        "amministratrice", "commesso", "commessa", "cameriere", "cameriera", "segretario", "segretaria",
+        "entwickler", "entwicklerin", "ingenieur", "ingenieurin", "berater", "beraterin", "projektleiter",
+        "projektleiterin", "teamleiter", "teamleiterin", "abteilungsleiter", "abteilungsleiterin", "geschäftsführer",
+        "geschäftsführerin", "mitarbeiter", "mitarbeiterin", "sachbearbeiter", "sachbearbeiterin", "praktikant",
+        "praktikantin", "werkstudent", "werkstudentin", "auszubildender", "auszubildende", "azubi", "elektriker",
+        "elektrikerin", "elektroniker", "elektronikerin", "techniker", "technikerin", "krankenpfleger",
+        "krankenpflegerin", "pflegefachkraft", "pflegefachfrau", "pflegefachmann", "verkäufer", "verkäuferin",
+        "buchhalter", "buchhalterin", "assistent", "assistentin", "referent", "referentin", "spezialist",
+        "spezialistin", "analystin", "architektin", "designerin", "erzieher", "erzieherin", "berufskraftfahrer",
+        "desarrollador", "desarrolladora", "ingeniero", "ingeniera", "enfermero", "enfermera", "consultor",
+        "consultora", "asistente", "diseñador", "diseñadora", "becario", "becaria", "coordinador", "coordinadora",
+        "especialista", "contable", "administrativo", "administrativa", "camarero", "camarera", "dependiente",
+        "dependienta", "secretaria", "gerente", "programador", "programadora", "vendedor", "vendedora", "auxiliar",
+        "directora", "jefe", "jefa", "responsable",
+        "développeur", "développeuse", "ingénieur", "ingénieure", "infirmier", "infirmière", "consultante",
+        "assistante", "concepteur", "conceptrice", "analyste", "stagiaire", "enseignant", "enseignante", "directeur",
+        "coordinateur", "spécialiste", "technicien", "technicienne", "électricien", "électricienne", "comptable",
+        "employé", "employée", "serveur", "serveuse", "vendeur", "vendeuse", "secrétaire", "gérant", "gérante",
+        "chargé", "chargée", "alternant", "alternante", "apprenti", "apprentie",
+        "desenvolvedor", "desenvolvedora", "engenheiro", "engenheira", "enfermeiro", "enfermeira", "estagiário",
+        "estagiária", "coordenador", "coordenadora", "eletricista", "contabilista", "responsável", "rececionista",
+        "recepcionista", "diretor", "diretora", "secretária",
+    ].map(\.folded))
+
+    /// The endings of a compound role that are no surname's: a compound in "-meister" is a surname as often as a role
+    /// ("Hofmeister", "Baumeister").
+    private static let titleSuffixes = roleSuffixes.filter { !$0.hasPrefix("meister") }
+
+    /// The words that rank a role or name its field, and no given name is: "Senior Nurse", "Head Chef",
+    /// "Site Supervisor".
+    private static let titleQualifiers: Set<String> = Set([
+        "senior", "junior", "lead", "chief", "principal", "head", "staff", "deputy", "associate", "assistant",
+        "executive", "registered", "web", "mobile", "software", "data", "cloud", "project", "product", "sales",
+        "digital", "site", "office", "account", "marketing", "customer", "truck", "sous",
+    ].map(\.folded))
+
     private static let roleStems = ["projektleit", "softwareentwick", "pflegefach", "ingegner", "infermier", "sviluppat", "desarroll", "développ", "desenvolv"].map(\.folded)
     /// German compounds end with their role: "Altenpfleger", "Pflegehelferin", "Rettungssanitäter".
     private static let roleSuffixes = [

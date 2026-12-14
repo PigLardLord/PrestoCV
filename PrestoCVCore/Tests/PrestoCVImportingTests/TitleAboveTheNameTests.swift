@@ -1,0 +1,278 @@
+import Foundation
+import Testing
+@testable import PrestoCVImporting
+
+/// A head of two lines, one above the other, and what each of them is.
+struct HeadLines: Sendable, CustomTestStringConvertible {
+    let above: String
+    let below: String
+    let name: String
+    let title: String
+    /// The first words of the CV under its head, in the CV's language.
+    let body: String
+
+    var testDescription: String { "\(above) / \(below)" }
+
+    /// The title above the name.
+    static func titleAbove(_ title: String, _ name: String, _ language: Language) -> HeadLines {
+        HeadLines(above: title, below: name, name: name, title: title, body: language.body)
+    }
+
+    /// The name above its title.
+    static func nameAbove(_ name: String, _ title: String, _ language: Language) -> HeadLines {
+        HeadLines(above: name, below: title, name: name, title: title, body: language.body)
+    }
+
+    enum Language: Sendable {
+        case english, german, italian, french, spanish
+
+        var body: String {
+            switch self {
+            case .english: "Experience\nSales Assistant\nNorthwind Traders\n2019 – 2023"
+            case .german: "Berufserfahrung\nVerkäuferin\nNordwind Handel\n2019 – 2023"
+            case .italian: "Esperienza\nCommessa\nNegozio Verdi\n2019 – 2023"
+            case .french: "Expérience\nVendeuse\nMaison Leroy\n2019 – 2023"
+            case .spanish: "Experiencia\nDependienta\nTienda Norte\n2019 – 2023"
+            }
+        }
+    }
+
+    /// The head over the lines under it and the CV's body.
+    func text(under tail: String) -> String {
+        "\(above)\n\(below)\(tail)\n\n\(body)"
+    }
+}
+
+/// A job title written above the person's name (#539): the title is the title and the name is the name, in every
+/// language the import reads, with or without contacts under the name. Nothing tells the order apart but the words, so
+/// both stay to be checked, and nothing of the head is lost. The other shapes of a head keep the reading they had.
+@Suite("A job title above the name")
+struct TitleAboveTheNameTests {
+
+    private func importing(_ text: String) throws -> ImportResult {
+        try ImportCV(pdfReader: ScriptedPDFReader(), limits: .standard).importText(text)
+    }
+
+    /// What may come under the two lines: nothing, an e-mail, a labelled e-mail, an e-mail and a phone on one line, a
+    /// known town and an e-mail.
+    private static let tails = [
+        "", "\nperson@example.com", "\nEmail: person@example.com", "\nperson@example.com | +44 20 7946 0000",
+        "\nBerlin\nperson@example.com",
+    ]
+
+    // MARK: The title above the name
+
+    /// Both lines have the shape of a name; only the words of the first one make it the title.
+    @Test("A title above the name is the title and the name the name, both to be checked", arguments: [
+        HeadLines.titleAbove("Web Developer", "Anna Weber", .english),
+        HeadLines.titleAbove("Senior Software Engineer", "Rebecca Cook", .english),
+        HeadLines.titleAbove("WEB DEVELOPER", "ANNA WEBER", .english),
+        HeadLines.titleAbove("Data Analyst", "Lena van der Berg", .english),
+        HeadLines.titleAbove("Teamleiter Vertrieb", "Lena Fischer", .german),
+        HeadLines.titleAbove("Senior Softwareentwickler", "Anna Koch", .german),
+        HeadLines.titleAbove("Technischer Vertriebsleiter", "Lena Fischer", .german),
+        HeadLines.titleAbove("Responsabile Comunicazione", "Maria Rossi", .italian),
+        HeadLines.titleAbove("RESPONSABILE COMUNICAZIONE", "MARIA ROSSI", .italian),
+        HeadLines.titleAbove("Sviluppatore Web", "Marco De Luca", .italian),
+        HeadLines.titleAbove("Ingegnera Civile", "Giulia Romano", .italian),
+        HeadLines.titleAbove("Directeur Commercial", "Claire Martin", .french),
+        HeadLines.titleAbove("Développeur Full Stack", "Jean-Luc Dubois", .french),
+        HeadLines.titleAbove("Desarrolladora Web", "María José García López", .spanish),
+        HeadLines.titleAbove("Ingeniero de Software", "Carlos Herrero", .spanish),
+    ], tails)
+    func titleInTheShapeOfANameAbove(head: HeadLines, tail: String) throws {
+        let result = try importing(head.text(under: tail))
+        let person = result.cv.person
+        #expect(person.name?.value == head.name)
+        #expect(person.name?.check == .nameByPosition)
+        #expect(person.title?.value == head.title)
+        #expect(person.title?.check == .titleByPosition)
+        #expect(person.email?.value.value == (tail.contains("@") ? "person@example.com" : nil))
+        #expect(result.unplaced.isEmpty, "\(result.unplaced.map(\.text))")
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    /// A title in one word, with a slash or with a word in lower case has no shape of a name.
+    @Test("A title with no shape of a name above a name with no title under it is the title, checked", arguments: [
+        HeadLines.titleAbove("Electrician", "Anna Weber", .english),
+        HeadLines.titleAbove("UX/UI Designer", "Anna Weber", .english),
+        HeadLines.titleAbove("Head of Sales", "Rebecca Cook", .english),
+        HeadLines.titleAbove("Krankenpfleger", "Lena Fischer", .german),
+        HeadLines.titleAbove("Kauffrau für Büromanagement", "Lena van der Berg", .german),
+        HeadLines.titleAbove("Elettricista", "Mario Rossi", .italian),
+        HeadLines.titleAbove("Ingegnere informatico", "Maria Rossi", .italian),
+        HeadLines.titleAbove("Chargée de communication", "Claire Martin", .french),
+        HeadLines.titleAbove("Electricista", "María José García López", .spanish),
+    ], tails)
+    func titleWithNoShapeOfANameAbove(head: HeadLines, tail: String) throws {
+        let result = try importing(head.text(under: tail))
+        let person = result.cv.person
+        #expect(person.name?.value == head.name)
+        #expect(person.name?.check == .nameByPosition)
+        #expect(person.title?.value == head.title)
+        #expect(person.title?.check == .titleByPosition)
+        #expect(result.unplaced.isEmpty, "\(result.unplaced.map(\.text))")
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    @Test("A title above the name under the document's title is the title, and the name the name")
+    func titleAboveUnderTheDocumentTitle() throws {
+        for (text, name, title) in [
+            ("CURRICULUM VITAE\nWeb Developer\nAnna Weber\nperson@example.com", "Anna Weber", "Web Developer"),
+            ("Lebenslauf\nTeamleiter Vertrieb\nLena Fischer\nperson@example.de", "Lena Fischer", "Teamleiter Vertrieb"),
+            ("Curriculum Vitae\nElettricista\nMario Rossi\nperson@example.it", "Mario Rossi", "Elettricista"),
+        ] {
+            let person = try importing(text).cv.person
+            #expect(person.name?.value == name, "\(text)")
+            #expect(person.title?.value == title, "\(text)")
+            #expect(person.title?.check == .titleByPosition, "\(text)")
+        }
+    }
+
+    // MARK: The shapes that keep their reading
+
+    @Test("The name above its title stays the name, whatever the title's words", arguments: [
+        HeadLines.nameAbove("Anna Weber", "Web Developer", .english),
+        HeadLines.nameAbove("ANNA WEBER", "WEB DEVELOPER", .english),
+        HeadLines.nameAbove("Rebecca Cook", "Senior Nurse", .english),
+        HeadLines.nameAbove("Lena Fischer", "Teamleiter Vertrieb", .german),
+        HeadLines.nameAbove("Maria Rossi", "Responsabile Comunicazione", .italian),
+        HeadLines.nameAbove("Claire Martin", "Directeur Commercial", .french),
+        HeadLines.nameAbove("María José García López", "Desarrolladora Web", .spanish),
+    ], tails)
+    func nameAboveItsTitle(head: HeadLines, tail: String) throws {
+        let result = try importing(head.text(under: tail))
+        #expect(result.cv.person.name?.value == head.name)
+        #expect(result.cv.person.title?.value == head.title)
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    @Test("A name with a word of a trade or of a rank, above a line no list knows, stays the name", arguments: [
+        HeadLines.nameAbove("Rebecca Cook", "Community Outreach", .english),
+        HeadLines.nameAbove("Anna Planner", "Community Outreach", .english),
+        HeadLines.nameAbove("Rebecca Nurse", "Community Outreach", .english),
+        HeadLines.nameAbove("Mark Mason", "Site Supervisor", .english),
+        HeadLines.nameAbove("Paul Head", "Full Stack", .english),
+        HeadLines.nameAbove("Anna Senior", "Team Payments", .english),
+        HeadLines.nameAbove("Line Cook", "Community Outreach", .english),
+        HeadLines.nameAbove("Anna Koch", "Community Outreach", .german),
+        HeadLines.nameAbove("Anna Hofmeister", "Community Outreach", .german),
+        HeadLines.nameAbove("Thomas Kaufmann", "Community Outreach", .german),
+        HeadLines.nameAbove("Lena Pfleger", "Community Outreach", .german),
+        HeadLines.nameAbove("Anna Leiter", "Community Outreach", .german),
+    ], tails)
+    func nameWithAWordOfATrade(head: HeadLines, tail: String) throws {
+        let result = try importing(head.text(under: tail))
+        #expect(result.cv.person.name?.value == head.name)
+        #expect(result.cv.person.name?.check == .nameByPosition)
+        #expect(result.cv.person.title?.value == head.title)
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    @Test("Two names, or a name over a title in a word of a trade, keep the first line as the name", arguments: [
+        HeadLines.nameAbove("Rebecca Cook", "Anna Weber", .english),
+        HeadLines.nameAbove("Line Cook", "Rebecca Cook", .english),
+        HeadLines.nameAbove("Web Developer", "Senior Nurse", .english),
+        HeadLines.nameAbove("Web Developer", "Nordlicht Media GmbH", .english),
+        HeadLines.nameAbove("Web Developer", "Riverside Community College", .english),
+    ], tails)
+    func noNameUnderATitle(head: HeadLines, tail: String) throws {
+        let result = try importing(head.text(under: tail))
+        #expect(result.cv.person.name?.value == head.above)
+        #expect(result.cv.person.name?.check == .nameByPosition)
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    @Test("A title no list knows above the name is read as before, and neither line without a check", arguments: [
+        HeadLines.titleAbove("Grace Hopper Fellow", "Anna Weber", .english),
+        HeadLines.titleAbove("Full Stack", "Anna Weber", .english),
+    ], tails)
+    func titleNoListKnows(head: HeadLines, tail: String) throws {
+        let result = try importing(head.text(under: tail))
+        #expect(result.cv.person.name?.value == head.above)
+        #expect(result.cv.person.name?.check == .nameByPosition)
+        #expect(result.cv.person.title?.value == head.below)
+        #expect(result.cv.person.title?.check == .titleByPosition)
+    }
+
+    @Test("A title over a name with more on one of the lines keeps its reading, and nothing is lost", arguments: [
+        ("Web Developer, MBA\nAnna Weber", "Web Developer"), ("Web Developer\nAnna Weber, RN", "Web Developer"),
+        ("Web Developer\nAnna Weber · Open to work", "Web Developer"),
+    ])
+    func moreOnTheLine(head: String, name: String) throws {
+        let result = try importing(head + "\nperson@example.com\n\n" + HeadLines.Language.english.body)
+        #expect(result.cv.person.name?.value == name)
+        #expect(result.cv.person.name?.check == .nameByPosition)
+        #expect(result.cv.person.title?.check == .titleByPosition)
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    @Test("A line above the name that names no role, or holds dates, is no title and stays visible", arguments: [
+        ("Mason", ["Mason"]), ("Open to relocation", ["Open to relocation"]),
+        ("Web Developer 2019 – 2023", ["Web Developer 2019", "2023"]),
+        ("Web Developer since 2019", ["Web Developer since 2019"]),
+    ])
+    func noTitleAbove(line: String, shown: [String]) throws {
+        let result = try importing(line + "\nAnna Weber\nperson@example.com\n\n" + HeadLines.Language.english.body)
+        #expect(result.cv.person.name?.value == "Anna Weber")
+        #expect(result.cv.person.title == nil)
+        #expect(result.unplaced.map(\.text) == shown)
+    }
+
+    @Test("A name with a title under it keeps that title; the role above it stays visible")
+    func titleUnderTheName() throws {
+        let head = "Electrician\nAnna Weber\nSolar Installer\nperson@example.com"
+        let result = try importing(head + "\n\n" + HeadLines.Language.english.body)
+        #expect(result.cv.person.name?.value == "Anna Weber")
+        #expect(result.cv.person.title?.value == "Solar Installer")
+        #expect(result.unplaced.map(\.text) == ["Electrician"])
+    }
+
+    /// A name above a larger name is no title: it stays visible as text not imported.
+    @Test("In a PDF, a title above the name is the title, whichever of the two is drawn larger", arguments: [
+        ("Senior Software Engineer", 10.0, "Anna Weber", 18.0, "Senior Software Engineer" as String?),
+        ("SENIOR SOFTWARE ENGINEER", 18.0, "Anna Weber", 10.0, "SENIOR SOFTWARE ENGINEER"),
+        ("Rebecca Cook", 10.0, "Anna Weber", 18.0, nil),
+    ])
+    func titleAboveInAPDF(
+        above: String, aboveSize: Double, name: String, nameSize: Double, title: String?
+    ) async throws {
+        var sketch = PageSketch()
+        sketch.put(above, x: 50, y: 40, size: aboveSize)
+        sketch.put(name, x: 50, y: 66, size: nameSize)
+        sketch.put("person@example.com", x: 50, y: 92)
+        sketch.put("EXPERIENCE", x: 50, y: 146, size: 12, bold: true)
+        sketch.put("2019 - 2021 Nurse, Northgate Hospital", x: 50, y: 166)
+        let result = try await ImportCV(pdfReader: ScriptedPDFReader(layout: .pages([sketch.page])), limits: .standard)
+            .importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == name)
+        #expect(result.cv.person.title?.value == title)
+        #expect(result.cv.person.title.map { $0.check == .titleByPosition } ?? true)
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    @Test("A sentence above the name that names a role is the summary it was, not the title")
+    func sentenceAboveTheName() throws {
+        let sentence = "Experienced web developer building accessible online shops for small family businesses "
+            + "across Europe"
+        let result = try importing(sentence + "\nAnna Weber\nperson@example.com\n\n" + HeadLines.Language.english.body)
+        #expect(result.cv.person.name?.value == "Anna Weber")
+        #expect(result.cv.person.summary?.value == sentence)
+        #expect(result.cv.person.title == nil)
+    }
+
+    @Test("Every word that alone makes a line a title is a role word as well")
+    func titleWordsAreRoles() {
+        let notRoles = EntryVocabulary.titleOnlyWords.filter { !EntryVocabulary.isRole($0) }
+        #expect(notRoles.isEmpty, "\(notRoles.sorted())")
+    }
+
+    @Test("A name alone, with its contacts, is the name with no title")
+    func nameAlone() throws {
+        for tail in Self.tails {
+            let person = try importing("Anna Weber" + tail + "\n\n" + HeadLines.Language.english.body).cv.person
+            #expect(person.name?.value == "Anna Weber", "\(tail)")
+            #expect(person.title == nil, "\(tail)")
+        }
+    }
+}
