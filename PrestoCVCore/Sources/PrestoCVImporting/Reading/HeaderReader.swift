@@ -596,11 +596,12 @@ enum HeaderReader {
 
     // MARK: A title above the name (#539)
 
-    /// The name under a line read as the name that is its title: the line has words of a title that no name holds,
-    /// and the title read under it is one whole line in the shape of a name with no word of a title, of an
-    /// organisation or of a school ("Web Developer / Anna Weber"). Only the words tell the two orders apart, and a
-    /// word of a title that a surname may hold is no evidence ("Rebecca Cook", "Anna Schneider-Kaufmann" over
-    /// "Community Outreach"): the line stays the name unless its words make it a title.
+    /// The name under a line read as the name that is its title: every word of the line is a word of a title, some
+    /// of them no name's, and the title read under it is one whole line in the shape of a name with no word of a
+    /// title, of an organisation or of a school ("Web Developer / Anna Weber"). Only the words tell the two orders
+    /// apart, and a word of a title that a name may hold, or beside a word no list knows, is no evidence
+    /// ("Rebecca Cook", "Anna Schneider-Kaufmann", "Anna Müller-Director" over "Community Outreach"): the line stays
+    /// the name unless its words make it a title.
     private static func nameUnder(
         title reading: NameReading, titledBy whole: WholeTitle, in candidates: [Candidate]
     ) -> Piece? {
@@ -613,9 +614,10 @@ enum HeaderReader {
         return isSomethingElse ? nil : below.name
     }
 
-    /// The line right above the one at `index` when it reads as a title above a name: it has words of a title that no
-    /// name holds ("Elettricista", "UX/UI Designer", "Head of Sales"). A surname alone on its line above the given
-    /// names may be a role word or end in one ("KOCH", "SCHNEIDER-KAUFMANN"): it stays visible as text not imported.
+    /// The line right above the one at `index` when it reads as a title above a name: every word of it is a word of
+    /// a title, some of them no name's ("Elettricista", "UX/UI Designer", "Head of Sales"). A surname alone on its line
+    /// above the given names may be a role word, end in one or hold one ("KOCH", "SCHNEIDER-KAUFMANN",
+    /// "MÜLLER-DIRECTOR"): it stays visible as text not imported.
     private static func titleLine(above index: Int, in candidates: [Candidate]) -> Int? {
         let above = index - 1
         guard above >= 0, looksLikeTitle(candidates[above]) else { return nil }

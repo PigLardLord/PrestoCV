@@ -66,19 +66,22 @@ enum EntryVocabulary {
         case none
         /// Words of a title that a person's name may hold as well: the stem or the ending of a compound role, which a
         /// surname may start or end with ("Vertriebsleiter", but also "Gotthelfer", "Schneider-Kaufmann",
-        /// "Ingegneri"), or a role word beside a word of rank that a name holds as well ("Junior Carpinteiro",
-        /// "Ana Sales Carpintero", "John Cook Senior", "Senior Nurse").
+        /// "Ingegneri"); a role word beside a word of rank that a name holds as well ("Junior Carpinteiro",
+        /// "Ana Sales Carpintero", "John Cook Senior", "Senior Nurse"); or the words of a title only beside a word
+        /// that is no word of a title, which may be a given name or a surname ("Anna Müller-Director").
         case alsoOfAName
-        /// Words that no person's name holds: a role word that is never a surname, alone or in a hyphenated word
-        /// ("Developer", "Responsabile", "Software-Entwickler"); a word of rank or of a field that no name holds,
-        /// beside a role word ("Registered Nurse", "Truck Driver"); a role joined to its field by a connector in lower
-        /// case ("Head of Sales", "Kauffrau für Büromanagement", "Chef de projet").
+        /// Every word is a word of a title, and some are no name's: a role word that is never a surname, alone or in a
+        /// hyphenated word ("Developer", "Responsabile", "Software-Entwickler"); a word of rank or of a field that no
+        /// name holds, beside a role word ("Registered Nurse", "Truck Driver"); a role joined to its field by a
+        /// connector in lower case ("Head of Sales", "Kauffrau für Büromanagement", "Chef de projet").
         case ofATitleOnly
     }
 
-    /// What the words of a line say of it as a job title (#539). Only words that no name holds turn a line read as a
-    /// name into a title: the other words of a title may be a surname's ("Anna Schneider-Kaufmann"). A word missing
-    /// from these lists leaves a line as the reader read it without them, so the lists only grow.
+    /// What the words of a line say of it as a job title (#539). Only a line whose every word is a word of a title,
+    /// with some that no name holds, turns from a name into a title. Any word these lists do not know may be a given
+    /// name or a surname ("Anna", "Müller" in "Anna Müller-Director"), and the other words of a title may be a
+    /// surname's ("Anna Schneider-Kaufmann"). A word missing from these lists leaves a line as the reader read it
+    /// without them, so the lists only grow.
     static func titleEvidence(_ text: String) -> TitleEvidence {
         let words = text.words
         let folded = words.map { $0.folded }
@@ -99,14 +102,24 @@ enum EntryVocabulary {
             return !particlesOfNames.contains(words[index].folded)
                 || next.map { isLower($0) && !particlesOfNames.contains($0.folded) } == true
         }
-        if folded.contains(where: isTitleOnly) || ranksARole(qualifiersNoNameHolds) || joinsARole {
-            return .ofATitleOnly
-        }
+        let noNameHolds = folded.contains(where: isTitleOnly) || ranksARole(qualifiersNoNameHolds) || joinsARole
+        if noNameHolds, folded.allSatisfy(isWordOfATitle) { return .ofATitleOnly }
         let isCompoundRole = { (word: String) in
             roleStems.contains(where: word.hasPrefix)
                 || titleSuffixes.contains { word.hasSuffix($0) && word.count > $0.count + 2 }
         }
-        return folded.contains(where: isCompoundRole) || ranksARole(titleQualifiers) ? .alsoOfAName : .none
+        let mayBeOfAName = folded.contains(where: isCompoundRole) || ranksARole(titleQualifiers)
+        return noNameHolds || mayBeOfAName ? .alsoOfAName : .none
+    }
+
+    /// Whether a folded word is a word of a title: a role, a word of rank or of a field, or a connector ("of", "di",
+    /// "für", "de"). A hyphenated word is one only when each of its parts is one: "Full-Stack", not "Müller-Director".
+    private static func isWordOfATitle(_ word: String) -> Bool {
+        word.split(separator: "-").allSatisfy { part in
+            let part = String(part)
+            return roleWords.contains(part) || titleOnlyWords.contains(part) || titleQualifiers.contains(part)
+                || titleFields.contains(part) || headConnectors.contains(part)
+        }
     }
 
     /// The role words that are never a surname, each one also a word of ``roleWords``.
@@ -164,6 +177,37 @@ enum EntryVocabulary {
     private static let qualifiersNoNameHolds = titleQualifiers.subtracting(
         ["junior", "senior", "head", "staff", "sales", "principal", "cloud"]
     )
+
+    /// The words that name the field of a role, or rank it, beside it in a title: "Full-Stack Developer", "Ingegnere
+    /// Edile", "Responsabile di Magazzino", "Teamleiter Vertrieb". Only words that are no given name or surname: "Art"
+    /// stays out, so "Art Director" keeps the reading of a name.
+    private static let titleFields: Set<String> = Set([
+        "it", "ux", "ui", "qa", "hr", "full", "stack", "front", "back", "end", "frontend", "backend", "devops",
+        "systems", "network", "security", "support", "service", "operations", "logistics", "warehouse", "construction",
+        "civil", "mechanical", "electrical", "finance", "financial", "communications", "community", "research",
+        "quality", "social", "media", "content", "graphic", "business", "technical", "administrative", "human",
+        "resources", "maintenance", "production", "engineering", "development", "design", "retail", "kitchen",
+        "health", "medical", "dental", "legal", "clinical", "care", "nursing", "teaching", "team", "store", "delivery",
+        "vertrieb", "einkauf", "verkauf", "buchhaltung", "logistik", "lager", "büromanagement", "bürokommunikation",
+        "kundenservice", "kundendienst", "technik", "informatik", "verwaltung", "pflege", "gesundheits",
+        "elektrotechnik", "anwendungsentwicklung", "systemintegration", "innendienst", "außendienst", "controlling",
+        "finanzen", "personalwesen", "technischer", "technische", "kaufmännischer", "kaufmännische", "leitender",
+        "leitende", "stellvertretender", "stellvertretende",
+        "comunicazione", "informatico", "informatica", "amministrativo", "amministrativa", "vendite", "vendita",
+        "magazzino", "edile", "civile", "commerciale", "contabilità", "risorse", "umane", "logistica", "produzione",
+        "qualità", "acquisti", "clienti", "servizio", "assistenza", "cucina", "sanitario", "sanitaria",
+        "professionale", "gestionale", "meccanica", "elettronico", "elettronica", "progetto", "progetti", "ufficio",
+        "reparto", "punto",
+        "commercial", "projet", "projets", "logiciel", "communication", "ventes", "vente", "clientèle", "comptabilité",
+        "logistique", "informatique", "réseau", "réseaux", "ressources", "humaines", "qualité", "achats",
+        "administratif", "direction", "magasin", "rayon", "cuisine", "accueil",
+        "ventas", "comercial", "proyectos", "proyecto", "sistemas", "recursos", "humanos", "almacén",
+        "cocina", "atención", "cliente", "clientes", "contabilidad", "calidad", "producción", "compras",
+        "mantenimiento", "enfermería", "obra", "superior", "administración", "tienda",
+        "equipo", "desarrollo",
+        "vendas", "projetos", "projeto", "armazém", "cozinha", "atendimento", "contabilidade", "qualidade", "produção",
+        "manutenção", "enfermagem", "loja", "equipe", "equipa", "desenvolvimento",
+    ].map(\.folded))
 
     /// The words in lower case that a person's name holds: "de Luca", "van der Berg", "García y López".
     private static let particlesOfNames = nameParticles.union(["e", "y"])

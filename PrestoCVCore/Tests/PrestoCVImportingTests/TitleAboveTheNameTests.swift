@@ -74,6 +74,8 @@ struct TitleAboveTheNameTests {
         HeadLines.titleAbove("RESPONSABILE COMUNICAZIONE", "MARIA ROSSI", .italian),
         HeadLines.titleAbove("Sviluppatore Web", "Marco De Luca", .italian),
         HeadLines.titleAbove("Ingegnera Civile", "Giulia Romano", .italian),
+        HeadLines.titleAbove("Ingegnere Edile", "Giulia Romano", .italian),
+        HeadLines.titleAbove("Project Manager", "Anna Weber", .english),
         HeadLines.titleAbove("Directeur Commercial", "Claire Martin", .french),
         HeadLines.titleAbove("Développeur Full Stack", "Jean-Luc Dubois", .french),
         HeadLines.titleAbove("Desarrolladora Web", "María José García López", .spanish),
@@ -98,8 +100,11 @@ struct TitleAboveTheNameTests {
         HeadLines.titleAbove("Head of Sales", "Rebecca Cook", .english),
         HeadLines.titleAbove("Krankenpfleger", "Lena Fischer", .german),
         HeadLines.titleAbove("Kauffrau für Büromanagement", "Lena van der Berg", .german),
+        HeadLines.titleAbove("Full-Stack Developer", "Anna Weber", .english),
+        HeadLines.titleAbove("Softwareentwickler", "Lena Fischer", .german),
         HeadLines.titleAbove("Elettricista", "Mario Rossi", .italian),
         HeadLines.titleAbove("Ingegnere informatico", "Maria Rossi", .italian),
+        HeadLines.titleAbove("Responsabile di Magazzino", "Mario Rossi", .italian),
         HeadLines.titleAbove("Chargée de communication", "Claire Martin", .french),
         HeadLines.titleAbove("Electricista", "María José García López", .spanish),
     ], tails)
@@ -173,6 +178,19 @@ struct TitleAboveTheNameTests {
         HeadLines.nameAbove("John Cook Senior", "Community Outreach", .english),
         HeadLines.nameAbove("Junior Carpinteiro", "Community Outreach", .spanish),
         HeadLines.nameAbove("Ana Sales Carpintero", "Community Outreach", .spanish),
+        // A role word that no list takes for a name, as the surname or a part of it: the given name or the other part
+        // is no word of a title, so the line stays the name
+        HeadLines.nameAbove("Anna Müller-Director", "Community Outreach", .english),
+        HeadLines.nameAbove("ANNA MÜLLER-DIRECTOR", "COMMUNITY OUTREACH", .english),
+        HeadLines.nameAbove("Müller-Director Anna", "Community Outreach", .english),
+        HeadLines.nameAbove("MÜLLER-DIRECTOR Anna", "Community Outreach", .english),
+        HeadLines.nameAbove("Anna Director-Müller", "Community Outreach", .english),
+        HeadLines.nameAbove("Anna Director", "Community Outreach", .english),
+        HeadLines.nameAbove("Director Anna", "Community Outreach", .english),
+        HeadLines.nameAbove("Lena Schulz-Ingenieur", "Community Outreach", .german),
+        HeadLines.nameAbove("Maria Rossi-Responsabile", "Community Outreach", .italian),
+        HeadLines.nameAbove("Claire Martin-Directeur", "Community Outreach", .french),
+        HeadLines.nameAbove("Lucía García-Gerente", "Community Outreach", .spanish),
     ], tails)
     func nameWithAWordOfATrade(head: HeadLines, tail: String) throws {
         let result = try importing(head.text(under: tail))
@@ -202,6 +220,8 @@ struct TitleAboveTheNameTests {
         HeadLines.titleAbove("Full Stack", "Anna Weber", .english),
         HeadLines.titleAbove("Technischer Vertriebsleiter", "Lena Fischer", .german),
         HeadLines.titleAbove("Junior Nurse", "Anna Weber", .english),
+        // "Art" is a given name, and "Director" a surname
+        HeadLines.titleAbove("Art Director", "Anna Weber", .english),
     ], tails)
     func titleNoListKnows(head: HeadLines, tail: String) throws {
         let result = try importing(head.text(under: tail))
@@ -240,12 +260,24 @@ struct TitleAboveTheNameTests {
     /// names.
     @Test("A surname alone above the given names is no title and stays visible", arguments: [
         ("SCHNEIDER-KAUFMANN", "Anna Maria"), ("GOTTHELFER", "Anna Maria"), ("KOCH", "Anna Maria"),
-        ("INGEGNERI", "Marco Antonio"),
+        ("INGEGNERI", "Marco Antonio"), ("MÜLLER-DIRECTOR", "Anna Maria"), ("Müller-Director", "Anna Maria"),
+        ("SCHULZ-INGENIEUR", "Lena Maria"),
     ], tails)
     func surnameAboveTheGivenNames(lines: (String, String), tail: String) throws {
         let (surname, givenNames) = lines
         let result = try importing("\(surname)\n\(givenNames)\(tail)\n\n" + HeadLines.Language.german.body)
         #expect(result.cv.person.name?.value == givenNames)
+        #expect(result.cv.person.title == nil)
+        #expect(result.unplaced.map(\.text) == [surname])
+    }
+
+    /// One part of the surname is a role word, the other is no word of a title.
+    @Test("A hyphenated surname alone above a line no list knows is no title and stays visible", arguments: [
+        ("Müller-Director", "Community Outreach"), ("MÜLLER-DIRECTOR", "COMMUNITY OUTREACH"),
+    ], tails)
+    func hyphenatedSurnameAboveALineNoListKnows(lines: (String, String), tail: String) throws {
+        let (surname, below) = lines
+        let result = try importing("\(surname)\n\(below)\(tail)\n\n" + HeadLines.Language.english.body)
         #expect(result.cv.person.title == nil)
         #expect(result.unplaced.map(\.text) == [surname])
     }
@@ -303,6 +335,13 @@ struct TitleAboveTheNameTests {
         ("Senior Nurse", .alsoOfAName), ("Anna Head Cook", .alsoOfAName), ("Anna Staff Cook", .alsoOfAName),
         ("Ana Principal Carpintero", .alsoOfAName), ("Anna Cloud Cook", .alsoOfAName),
         ("Tecnico Software", .ofATitleOnly),
+        ("Senior Software Engineer", .ofATitleOnly), ("Project Manager", .ofATitleOnly),
+        ("Elettricista", .ofATitleOnly), ("Ingegnere Edile", .ofATitleOnly), ("Full-Stack Developer", .ofATitleOnly),
+        ("UX/UI Designer", .ofATitleOnly), ("Responsabile di Magazzino", .ofATitleOnly),
+        ("Softwareentwickler", .ofATitleOnly),
+        ("Anna Müller-Director", .alsoOfAName), ("ANNA MÜLLER-DIRECTOR", .alsoOfAName),
+        ("Müller-Director Anna", .alsoOfAName), ("Müller-Director", .alsoOfAName), ("Anna Director", .alsoOfAName),
+        ("Director Anna", .alsoOfAName), ("Senior Director", .ofATitleOnly),
         ("Anna von Koch", .none), ("Ana de la Koch", .none), ("Ana García y Carpintero", .none),
         ("Ana Silva e Carpinteiro", .none),
         ("Rebecca Cook", .none), ("Anna Hofmeister", .none), ("Paul Head", .none),
@@ -310,6 +349,21 @@ struct TitleAboveTheNameTests {
     ])
     func evidence(line: String, evidence: EntryVocabulary.TitleEvidence) {
         #expect(EntryVocabulary.titleEvidence(line) == evidence)
+    }
+
+    /// "Director" is a surname too, and any role word may be one or a part of one: beside a given name or another part
+    /// that no list knows, it is a word of a title that a name may hold as well.
+    @Test("A role word beside a word no list knows makes no line a title, in any order, case or compound")
+    func roleWordBesideAWordNoListKnows() {
+        for word in EntryVocabulary.titleOnlyWords.sorted() {
+            let role = word.prefix(1).uppercased() + word.dropFirst()
+            for line in [
+                "Anna \(role)", "\(role) Anna", "Anna Müller-\(role)", "Müller-\(role) Anna",
+                "ANNA MÜLLER-\(role.uppercased())", "Anna \(role)-Müller", "Müller-\(role)",
+            ] {
+                #expect(EntryVocabulary.titleEvidence(line) == .alsoOfAName, "\(line)")
+            }
+        }
     }
 
     @Test("Every word that alone makes a line a title is a role word as well")
