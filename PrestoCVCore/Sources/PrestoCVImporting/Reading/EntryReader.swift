@@ -964,7 +964,8 @@ enum EntryReader {
 
     /// Whether a comma may cut the degree short: a comma comes between it and the next part, and that part is not,
     /// whole, the school, a date or a single place a list knows by name. "Physics and Chemistry" after "A-Levels in
-    /// Mathematics" goes to the details, or into the place a region or a country ends ("Physics and Chemistry, Ohio").
+    /// Mathematics" goes to the details, into the place a region or a country ends ("Physics and Chemistry, Ohio"), or
+    /// into the school a connector joins ("Physics and Chemistry at Kingsway Sixth Form College").
     /// The safe way to fail: a grade or honours that read right after the comma are checked too ("Abitur, Note 1,3").
     private static func isCutByAComma(_ degree: Segment, in segments: [Segment], document: SourceDocument) -> Bool {
         guard let index = segments.firstIndex(where: { $0.piece.span == degree.piece.span }),
@@ -973,8 +974,20 @@ enum EntryReader {
         let between = document.text(of: SourceSpan(degree.piece.span.upperBound, next.piece.span.lowerBound))
         // A number no part took between the two is the date or the duration the entry read
         guard between.contains(","), !between.contains(where: \.isNumber) else { return false }
+        let isTheSchool = next.part == .secondary && namesTheSchoolWhole(next.piece)
         let isOnePlace = !next.piece.text.contains(",") && Places.isPlaceNameOnly(next.piece.text)
-        return next.part != .secondary && !isOnePlace
+        return !isTheSchool && !isOnePlace
+    }
+
+    /// Whether a school's part holds its name and nothing before it: every word before its first school word opens
+    /// with a capital or a number, as a name's words do ("Kingsway Sixth Form College", "21st Century Academy"), and
+    /// any word may follow it ("University of Texas at Austin"). Subjects or a grade a comma cut off the degree, which
+    /// a connector joins to the name, are no part of it (#763): "Physics and Chemistry at Lakewood University",
+    /// "mention Bien au Lycée Victor Hugo".
+    private static func namesTheSchoolWhole(_ school: Piece) -> Bool {
+        let words = school.words
+        guard let first = words.firstIndex(where: { EntryVocabulary.isSchool(String($0)) }) else { return false }
+        return words[..<first].allSatisfy { $0.first?.isUppercase == true || $0.first?.isNumber == true }
     }
 
     /// Whether a letter, a digit or a line break comes between two pieces.
