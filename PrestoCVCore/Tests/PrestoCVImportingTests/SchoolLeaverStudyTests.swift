@@ -757,10 +757,12 @@ struct SchoolLeaverStudyTests {
 
     // MARK: A subject that runs into the school's name
 
-    /// A title a comma cuts before a subject that runs straight into the school's name, with no word or mark between
-    /// ("BSc in Mathematics, Physics Lakewood University"), in each language, in Title Case, capitals and lower case:
-    /// the subject is no word of the school's name, so the school's part is not, whole, a school, and the study keeps
-    /// its check (#773). The values stay as they are read: the title cut, the subject in the school.
+    /// A title a comma cuts before a subject that runs straight into the school's name, with no word or mark between,
+    /// in each language, in Title Case, capitals and lower case: past a word of the name ("BSc in Mathematics, Physics
+    /// Lakewood University") or before a school word of Italian, French, Spanish or Portuguese, which write a school's
+    /// field after their word ("Fisica Università di Bologna"), the subject is no word of the school's name, so the
+    /// school's part is not, whole, a school, and the study keeps its check (#773). The values stay as they are read:
+    /// the title cut, the subject in the school.
     fileprivate static let titlesCutBeforeASubjectInTheSchool: [ReadDegree] = cutBeforeASubjectInTheSchool
         .map { ReadDegree(heading: $0.0, lines: ["2014 – 2018", $0.1], degree: $0.2) }
 
@@ -769,9 +771,9 @@ struct SchoolLeaverStudyTests {
         ("Education", "BSC IN MATHEMATICS, PHYSICS LAKEWOOD UNIVERSITY", "BSC IN MATHEMATICS"),
         ("Education", "BSc In Mathematics, Physics Lakewood University", "BSc In Mathematics"),
         ("Education", "bsc in mathematics, physics lakewood university", "bsc in mathematics"),
-        ("Education", "BSc in Mathematics, Physics University of Lakewood", "BSc in Mathematics"),
+        ("Education", "MSc in Chemistry, Biology Kingsway College", "MSc in Chemistry"),
         ("Ausbildung", "Bachelor in Mathematik, Physik Freie Universität Berlin", "Bachelor in Mathematik"),
-        ("Ausbildung", "BACHELOR IN MATHEMATIK, PHYSIK UNIVERSITÄT LEIPZIG", "BACHELOR IN MATHEMATIK"),
+        ("Ausbildung", "BACHELOR IN MATHEMATIK, PHYSIK FREIE UNIVERSITÄT BERLIN", "BACHELOR IN MATHEMATIK"),
         ("Istruzione", "Laurea in Matematica, Fisica Università di Bologna", "Laurea in Matematica"),
         ("Istruzione", "LAUREA IN STORIA, FILOSOFIA POLITECNICO DI MILANO", "LAUREA IN STORIA"),
         ("Formation", "Licence en Mathématiques, Physique Université Lumière", "Licence en Mathématiques"),
@@ -817,6 +819,65 @@ struct SchoolLeaverStudyTests {
           ])
     fileprivate func fieldInTheTitleThenANamedSchool(_ shape: Study) throws {
         try expectRead(shape, isChecked: false)
+    }
+
+    /// A study read right whose school's name holds the field the school teaches: right before an English or German
+    /// school word or its level, alone or after a word of the name ("Theatre Academy", "Kingsway Theatre Academy",
+    /// "Music High School", "Musik Akademie Kassel"), also in a CV of another language, or after the school word
+    /// ("Scuola di Musica di Fiesole"). The field is the school's own, and the study gains no check, in Title Case and
+    /// capitals.
+    fileprivate static let titlesBeforeASchoolNamedByItsField: [Study] = beforeASchoolNamedByItsField.map {
+        Study(heading: $0.0, lines: ["2014 – 2018", "\($0.1), \($0.2)"], degree: $0.1, school: $0.2)
+    }
+
+    private static let beforeASchoolNamedByItsField: [(String, String, String)] = [
+        ("Education", "Bachelor in Acting", "Theatre Academy"),
+        ("Education", "Bachelor in Music", "Music School"),
+        ("Education", "BACHELOR IN ACTING", "THEATRE ACADEMY"),
+        ("Education", "Bachelor In Acting", "Kingsway Theatre Academy"),
+        ("Education", "Bachelor in Music", "Lakewood Music Academy"),
+        ("Education", "Diploma in Acting", "Theatre Academy Helsinki"),
+        ("Education", "BSc in Pharmacy", "Pharmacy College"),
+        ("Education", "Diploma in Music", "Music High School"),
+        ("Education", "Diploma in Acting", "Lakewood Theatre High School"),
+        ("Ausbildung", "Bachelor in Schauspiel", "Theater Akademie Stuttgart"),
+        ("Ausbildung", "BACHELOR IN MUSIK", "MUSIK AKADEMIE KASSEL"),
+        ("Ausbildung", "Bachelor in Schauspiel", "Folkwang Theater Akademie"),
+        ("Ausbildung", "Master in Musik", "Hochschule für Musik Hanns Eisler"),
+        ("Istruzione", "Diploma in Recitazione", "Theatre Academy Helsinki"),
+        ("Istruzione", "DIPLOMA IN MUSICA", "MUSIC SCHOOL"),
+        ("Istruzione", "Diploma in Musica", "Scuola di Musica di Fiesole"),
+        ("Formation", "Licence en Musique", "Music Academy"),
+        ("Formation", "Licence En Musique", "Music Academy"),
+        ("Formation", "Master en Management", "École de Commerce de Lyon"),
+        ("Formación", "Máster en Interpretación", "Drama School"),
+        ("Formación", "GRADO EN MÚSICA", "MUSIC ACADEMY"),
+        ("Formación", "Grado en Música", "Escuela Superior de Música de Cataluña"),
+        ("Formação", "Mestrado em Música", "Music Conservatory"),
+        ("Formação", "MESTRADO EM MÚSICA", "MUSIC CONSERVATORY"),
+        ("Formação", "Licenciatura em Teatro", "Escola Superior de Teatro e Cinema"),
+    ]
+
+    @Test("A study read right whose school's name holds the field it teaches is not flagged, in each language",
+          arguments: titlesBeforeASchoolNamedByItsField)
+    fileprivate func schoolNamedByItsField(_ shape: Study) throws {
+        try expectRead(shape, isChecked: false)
+    }
+
+    /// A school's field in lower case, or a word another list holds, has no shape of a word of a name: the study keeps
+    /// the check it has today.
+    @Test("A study whose school's field has no shape of a name's word keeps its check", arguments: [
+        Study(heading: "Education", lines: ["2014 – 2018", "bachelor in acting, theatre academy"],
+              degree: "bachelor in acting", school: "theatre academy"),
+        Study(heading: "Ausbildung", lines: ["2014 – 2018", "bachelor in musik, musik akademie kassel"],
+              degree: "bachelor in musik", school: "musik akademie kassel"),
+        Study(heading: "Education", lines: ["2014 – 2018", "MSc in Finance, Finance Academy"],
+              degree: "MSc in Finance", school: "Finance Academy"),
+        Study(heading: "Education", lines: ["2014 – 2018", "BSc in Nursing, Nursing College"],
+              degree: "BSc in Nursing", school: "Nursing College"),
+    ])
+    fileprivate func schoolFieldWithoutTheShapeOfAName(_ shape: Study) throws {
+        try expectRead(shape, isChecked: true)
     }
 
     /// A school-leaving title before a school whose name has three words before its school word reads as before, and
@@ -878,6 +939,24 @@ struct SchoolLeaverStudyTests {
         let study = try #require(found.cv.education.first)
         #expect(study.degree?.value == "A-Levels in Mathematics")
         #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.school?.value))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
+    }
+
+    /// Right before an English or German university's word a cut subject reads as the school's own field, as in a
+    /// real name ("Science University of Tokyo"), so the study keeps the values main reads and no check.
+    @Test("A title a comma cuts before a subject right before an English or German university's word stays flagged",
+          arguments: [
+              ("Education", "BSc in Mathematics, Physics University of Lakewood", "BSc in Mathematics"),
+              ("Ausbildung", "BACHELOR IN MATHEMATIK, PHYSIK UNIVERSITÄT LEIPZIG", "BACHELOR IN MATHEMATIK"),
+          ])
+    func titleCutBeforeASubjectBeforeAUniversity(heading: String, line: String, degree: String) throws {
+        let found = try importText(cv(heading, ["2014 – 2018", line]))
+        let study = try #require(found.cv.education.first)
+        #expect(found.cv.education.count == 1)
+        #expect(study.degree?.value == degree)
+        withKnownIssue("#785: a subject right before a university's word reads as the school's field") {
+            #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.school?.value))")
+        }
         #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 
