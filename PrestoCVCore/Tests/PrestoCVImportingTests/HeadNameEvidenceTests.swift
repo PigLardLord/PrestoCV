@@ -209,7 +209,7 @@ struct HeadNameEvidenceTests {
 
     @Test("The price of a line after a title or a place in the shape of a name and the contacts: it gains no evidence, and the first line is the name, to be checked, the later one its title")
     func nameAfterAPlaceAndTheContacts() async throws {
-        for before in ["Greater Wexby", "Full Stack"] {
+        for before in ["Greater Wexby", "Senior Nurse"] {
             let result = try importing(text: "\(before)\nperson@example.com\nAnna Weber\nNurse")
             #expect(result.cv.person.name?.value == before, "\(before)")
             #expect(result.cv.person.name?.check == .nameByPosition, "\(before)")
@@ -217,10 +217,10 @@ struct HeadNameEvidenceTests {
             #expect(result.cv.person.title?.check == .titleByPosition, "\(before)")
         }
         // A first line with the words of a title is the title above the name (#539), and both are still checked
-        let titled = try importing(text: "Senior Nurse\nperson@example.com\nAnna Weber\nNurse")
+        let titled = try importing(text: "Registered Nurse\nperson@example.com\nAnna Weber\nNurse")
         #expect(titled.cv.person.name?.value == "Anna Weber")
         #expect(titled.cv.person.name?.check == .nameByPosition)
-        #expect(titled.cv.person.title?.value == "Senior Nurse")
+        #expect(titled.cv.person.title?.value == "Registered Nurse")
         #expect(titled.cv.person.title?.check == .titleByPosition)
         // In the largest type too, on the line of a place and the contacts
         let drawn = try await importing([

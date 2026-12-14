@@ -59,25 +59,54 @@ enum EntryVocabulary {
         "canalizador", "carpinteiro", "advogado", "advogada", "operador", "operadora",
     ].map(\.folded))
 
-    /// Whether a line holds evidence that it is a job title and no person's name (#539): a role word that is never
-    /// a surname ("Developer", "Responsabile", "Directeur"), the stem or the ending of a compound role
-    /// ("Softwareentwickler"), or a role word with another word that ranks or places it ("Senior Nurse", "Head Chef").
-    /// A role word that may be a surname is no evidence alone: "Rebecca Cook", "Anna Koch", "Rebecca Nurse", "Anna
-    /// Hofmeister" and "Paul Head" are names. A word missing from these lists leaves a line as the reader read it
-    /// without them, so the lists only grow.
-    static func hasTitleEvidence(_ text: String) -> Bool {
-        let words = text.words.map { $0.folded }
-        let isTitleWord = { (word: String) in
-            titleOnlyWords.contains(word) || roleStems.contains(where: word.hasPrefix)
+    /// What the words of a line say of it as a job title (#539).
+    enum TitleEvidence: Sendable {
+        /// No word of a title, or a role word that may be a surname: "Rebecca Cook", "Anna Koch", "Paul Head" and
+        /// "Anna Hofmeister" are names.
+        case none
+        /// Words of a title that a person's name may hold as well: the stem or the ending of a compound role, which a
+        /// surname may start or end with ("Vertriebsleiter", but also "Gotthelfer", "Schneider-Kaufmann",
+        /// "Ingegneri"), or a role word beside a word of rank that a name holds as well ("Junior Carpinteiro",
+        /// "Ana Sales Carpintero", "John Cook Senior", "Senior Nurse").
+        case alsoOfAName
+        /// Words that no person's name holds: a role word that is never a surname, alone or in a hyphenated word
+        /// ("Developer", "Responsabile", "Software-Entwickler"); a word of rank or of a field that no name holds,
+        /// beside a role word ("Registered Nurse", "Truck Driver"); a role joined to its field by a connector in lower
+        /// case ("Head of Sales", "Kauffrau für Büromanagement", "Chef de projet").
+        case ofATitleOnly
+    }
+
+    /// What the words of a line say of it as a job title (#539). Only words that no name holds turn a line read as a
+    /// name into a title: the other words of a title may be a surname's ("Anna Schneider-Kaufmann"). A word missing
+    /// from these lists leaves a line as the reader read it without them, so the lists only grow.
+    static func titleEvidence(_ text: String) -> TitleEvidence {
+        let words = text.words
+        let folded = words.map { $0.folded }
+        let isTitleOnly = { (word: String) in
+            word.split(separator: "-").contains { titleOnlyWords.contains(String($0)) }
+        }
+        let ranksARole = { (qualifiers: Set<String>) in
+            folded.indices.contains { qualifier in
+                qualifiers.contains(folded[qualifier])
+                    && folded.indices.contains { $0 != qualifier && isRole(folded[$0]) }
+            }
+        }
+        let joinsARole = isRole(text) && words.indices.contains { index in
+            let isLower = { (word: Substring) in word.first?.isLowercase == true }
+            guard isLower(words[index]), headConnectors.contains(words[index].folded) else { return false }
+            // A name's particle leads to a capitalised surname ("de Luca"), a title's connector to its field
+            let next = words.dropFirst(index + 1).first
+            return !particlesOfNames.contains(words[index].folded)
+                || next.map { isLower($0) && !particlesOfNames.contains($0.folded) } == true
+        }
+        if folded.contains(where: isTitleOnly) || ranksARole(qualifiersNoNameHolds) || joinsARole {
+            return .ofATitleOnly
         }
         let isCompoundRole = { (word: String) in
-            titleSuffixes.contains { word.hasSuffix($0) && word.count > $0.count + 2 }
+            roleStems.contains(where: word.hasPrefix)
+                || titleSuffixes.contains { word.hasSuffix($0) && word.count > $0.count + 2 }
         }
-        if words.contains(where: isTitleWord) || words.contains(where: isCompoundRole) { return true }
-        return words.indices.contains { qualifier in
-            titleQualifiers.contains(words[qualifier])
-                && words.indices.contains { $0 != qualifier && isRole(words[$0]) }
-        }
+        return folded.contains(where: isCompoundRole) || ranksARole(titleQualifiers) ? .alsoOfAName : .none
     }
 
     /// The role words that are never a surname, each one also a word of ``roleWords``.
@@ -92,7 +121,7 @@ enum EntryVocabulary {
         "direttrice", "coordinatore", "coordinatrice", "specialista", "elettricista", "contabile", "impiegato",
         "impiegata", "addetto", "addetta", "educatore", "educatrice", "farmacista", "fisioterapista", "programmatore",
         "programmatrice", "magazziniere", "magazziniera", "ricercatore", "ricercatrice", "amministratore",
-        "amministratrice", "commesso", "commessa", "cameriere", "cameriera", "segretario", "segretaria",
+        "amministratrice", "commesso", "commessa", "cameriere", "cameriera", "segretario", "segretaria", "ingegnera",
         "entwickler", "entwicklerin", "ingenieur", "ingenieurin", "berater", "beraterin", "projektleiter",
         "projektleiterin", "teamleiter", "teamleiterin", "abteilungsleiter", "abteilungsleiterin", "geschäftsführer",
         "geschäftsführerin", "mitarbeiter", "mitarbeiterin", "sachbearbeiter", "sachbearbeiterin", "praktikant",
@@ -101,32 +130,43 @@ enum EntryVocabulary {
         "krankenpflegerin", "pflegefachkraft", "pflegefachfrau", "pflegefachmann", "verkäufer", "verkäuferin",
         "buchhalter", "buchhalterin", "assistent", "assistentin", "referent", "referentin", "spezialist",
         "spezialistin", "analystin", "architektin", "designerin", "erzieher", "erzieherin", "berufskraftfahrer",
+        "softwareentwickler", "softwareentwicklerin",
         "desarrollador", "desarrolladora", "ingeniero", "ingeniera", "enfermero", "enfermera", "consultor",
         "consultora", "asistente", "diseñador", "diseñadora", "becario", "becaria", "coordinador", "coordinadora",
         "especialista", "contable", "administrativo", "administrativa", "camarero", "camarera", "dependiente",
         "dependienta", "secretaria", "gerente", "programador", "programadora", "vendedor", "vendedora", "auxiliar",
-        "directora", "jefe", "jefa", "responsable",
+        "directora", "jefe", "jefa", "responsable", "electricista", "secretario", "profesor", "profesora",
         "développeur", "développeuse", "ingénieur", "ingénieure", "infirmier", "infirmière", "consultante",
         "assistante", "concepteur", "conceptrice", "analyste", "stagiaire", "enseignant", "enseignante", "directeur",
         "coordinateur", "spécialiste", "technicien", "technicienne", "électricien", "électricienne", "comptable",
         "employé", "employée", "serveur", "serveuse", "vendeur", "vendeuse", "secrétaire", "gérant", "gérante",
-        "chargé", "chargée", "alternant", "alternante", "apprenti", "apprentie",
+        "chargé", "chargée", "alternant", "alternante", "apprenti", "apprentie", "directrice",
+        "professeur", "professeure",
         "desenvolvedor", "desenvolvedora", "engenheiro", "engenheira", "enfermeiro", "enfermeira", "estagiário",
         "estagiária", "coordenador", "coordenadora", "eletricista", "contabilista", "responsável", "rececionista",
-        "recepcionista", "diretor", "diretora", "secretária",
+        "recepcionista", "diretor", "diretora", "secretária", "secretário", "professora",
     ].map(\.folded))
 
     /// The endings of a compound role that are no surname's: a compound in "-meister" is a surname as often as a role
     /// ("Hofmeister", "Baumeister").
     private static let titleSuffixes = roleSuffixes.filter { !$0.hasPrefix("meister") }
 
-    /// The words that rank a role or name its field, and no given name is: "Senior Nurse", "Head Chef",
-    /// "Site Supervisor".
+    /// The words that rank a role or name its field: "Senior Nurse", "Head Chef", "Site Supervisor".
     private static let titleQualifiers: Set<String> = Set([
         "senior", "junior", "lead", "chief", "principal", "head", "staff", "deputy", "associate", "assistant",
         "executive", "registered", "web", "mobile", "software", "data", "cloud", "project", "product", "sales",
         "digital", "site", "office", "account", "marketing", "customer", "truck", "sous",
     ].map(\.folded))
+
+    /// The words of rank or of a field that no person's name holds. "Junior" is a given name ("Junior Carpinteiro"),
+    /// and "Senior", "Head", "Staff", "Sales", "Principal" and "Cloud" are surnames, the second of two in a name
+    /// ("Ana Sales Carpintero", "Anna Head Cook") or a name's last word ("John Cook Senior").
+    private static let qualifiersNoNameHolds = titleQualifiers.subtracting(
+        ["junior", "senior", "head", "staff", "sales", "principal", "cloud"]
+    )
+
+    /// The words in lower case that a person's name holds: "de Luca", "van der Berg", "García y López".
+    private static let particlesOfNames = nameParticles.union(["e", "y"])
 
     private static let roleStems = ["projektleit", "softwareentwick", "pflegefach", "ingegner", "infermier", "sviluppat", "desarroll", "développ", "desenvolv"].map(\.folded)
     /// German compounds end with their role: "Altenpfleger", "Pflegehelferin", "Rettungssanitäter".

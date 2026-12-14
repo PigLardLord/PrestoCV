@@ -70,7 +70,6 @@ struct TitleAboveTheNameTests {
         HeadLines.titleAbove("Data Analyst", "Lena van der Berg", .english),
         HeadLines.titleAbove("Teamleiter Vertrieb", "Lena Fischer", .german),
         HeadLines.titleAbove("Senior Softwareentwickler", "Anna Koch", .german),
-        HeadLines.titleAbove("Technischer Vertriebsleiter", "Lena Fischer", .german),
         HeadLines.titleAbove("Responsabile Comunicazione", "Maria Rossi", .italian),
         HeadLines.titleAbove("RESPONSABILE COMUNICAZIONE", "MARIA ROSSI", .italian),
         HeadLines.titleAbove("Sviluppatore Web", "Marco De Luca", .italian),
@@ -160,6 +159,20 @@ struct TitleAboveTheNameTests {
         HeadLines.nameAbove("Thomas Kaufmann", "Community Outreach", .german),
         HeadLines.nameAbove("Lena Pfleger", "Community Outreach", .german),
         HeadLines.nameAbove("Anna Leiter", "Community Outreach", .german),
+        // A surname that ends in a compound role or starts with its stem, alone or beside a word of rank, in any case
+        // and order: no evidence of a title, whatever the line under it
+        HeadLines.nameAbove("Anna Schneider-Kaufmann", "Community Outreach", .german),
+        HeadLines.nameAbove("ANNA SCHNEIDER-KAUFMANN", "COMMUNITY OUTREACH", .german),
+        HeadLines.nameAbove("Anna Gotthelfer", "Community Outreach", .german),
+        HeadLines.nameAbove("GOTTHELFER Anna", "Community Outreach", .german),
+        HeadLines.nameAbove("Anna von Gotthelfer", "Community Outreach", .german),
+        HeadLines.nameAbove("Thomas Meier-Leiter", "Customer Success", .german),
+        HeadLines.nameAbove("Anna Müller-Fahrer", "Bad Liebenstein", .german),
+        HeadLines.nameAbove("Marco Ingegneri", "Community Outreach", .italian),
+        HeadLines.nameAbove("Ingegneri Marco", "Community Outreach", .italian),
+        HeadLines.nameAbove("John Cook Senior", "Community Outreach", .english),
+        HeadLines.nameAbove("Junior Carpinteiro", "Community Outreach", .spanish),
+        HeadLines.nameAbove("Ana Sales Carpintero", "Community Outreach", .spanish),
     ], tails)
     func nameWithAWordOfATrade(head: HeadLines, tail: String) throws {
         let result = try importing(head.text(under: tail))
@@ -183,9 +196,12 @@ struct TitleAboveTheNameTests {
         #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
     }
 
-    @Test("A title no list knows above the name is read as before, and neither line without a check", arguments: [
+    /// A compound role ends as a surname may ("Vertriebsleiter", "Gotthelfer"), and "Junior" may be a given name.
+    @Test("A title no list knows, or one a name could be, above the name is read as before, both checked", arguments: [
         HeadLines.titleAbove("Grace Hopper Fellow", "Anna Weber", .english),
         HeadLines.titleAbove("Full Stack", "Anna Weber", .english),
+        HeadLines.titleAbove("Technischer Vertriebsleiter", "Lena Fischer", .german),
+        HeadLines.titleAbove("Junior Nurse", "Anna Weber", .english),
     ], tails)
     func titleNoListKnows(head: HeadLines, tail: String) throws {
         let result = try importing(head.text(under: tail))
@@ -209,6 +225,7 @@ struct TitleAboveTheNameTests {
 
     @Test("A line above the name that names no role, or holds dates, is no title and stays visible", arguments: [
         ("Mason", ["Mason"]), ("Open to relocation", ["Open to relocation"]),
+        ("Available for relocation", ["Available for relocation"]),
         ("Web Developer 2019 – 2023", ["Web Developer 2019", "2023"]),
         ("Web Developer since 2019", ["Web Developer since 2019"]),
     ])
@@ -217,6 +234,20 @@ struct TitleAboveTheNameTests {
         #expect(result.cv.person.name?.value == "Anna Weber")
         #expect(result.cv.person.title == nil)
         #expect(result.unplaced.map(\.text) == shown)
+    }
+
+    /// A surname on a line of its own may end in a compound role or be a role word: it is no title above the given
+    /// names.
+    @Test("A surname alone above the given names is no title and stays visible", arguments: [
+        ("SCHNEIDER-KAUFMANN", "Anna Maria"), ("GOTTHELFER", "Anna Maria"), ("KOCH", "Anna Maria"),
+        ("INGEGNERI", "Marco Antonio"),
+    ], tails)
+    func surnameAboveTheGivenNames(lines: (String, String), tail: String) throws {
+        let (surname, givenNames) = lines
+        let result = try importing("\(surname)\n\(givenNames)\(tail)\n\n" + HeadLines.Language.german.body)
+        #expect(result.cv.person.name?.value == givenNames)
+        #expect(result.cv.person.title == nil)
+        #expect(result.unplaced.map(\.text) == [surname])
     }
 
     @Test("A name with a title under it keeps that title; the role above it stays visible")
@@ -259,6 +290,26 @@ struct TitleAboveTheNameTests {
         #expect(result.cv.person.name?.value == "Anna Weber")
         #expect(result.cv.person.summary?.value == sentence)
         #expect(result.cv.person.title == nil)
+    }
+
+    @Test("What the words of a line say of it as a title", arguments: [
+        ("Web Developer", EntryVocabulary.TitleEvidence.ofATitleOnly), ("Software-Entwickler", .ofATitleOnly),
+        ("IT-Projektleiterin", .ofATitleOnly), ("Ingegnera Civile", .ofATitleOnly), ("Registered Nurse", .ofATitleOnly),
+        ("Truck Driver", .ofATitleOnly), ("Head of Sales", .ofATitleOnly),
+        ("Kauffrau für Büromanagement", .ofATitleOnly), ("Chef de projet", .ofATitleOnly),
+        ("Technischer Vertriebsleiter", .alsoOfAName), ("Anna Schneider-Kaufmann", .alsoOfAName),
+        ("GOTTHELFER Anna", .alsoOfAName), ("Marco Ingegneri", .alsoOfAName), ("John Cook Senior", .alsoOfAName),
+        ("Junior Carpinteiro", .alsoOfAName), ("Ana Sales Carpintero", .alsoOfAName), ("Head Of Sales", .alsoOfAName),
+        ("Senior Nurse", .alsoOfAName), ("Anna Head Cook", .alsoOfAName), ("Anna Staff Cook", .alsoOfAName),
+        ("Ana Principal Carpintero", .alsoOfAName), ("Anna Cloud Cook", .alsoOfAName),
+        ("Tecnico Software", .ofATitleOnly),
+        ("Anna von Koch", .none), ("Ana de la Koch", .none), ("Ana García y Carpintero", .none),
+        ("Ana Silva e Carpinteiro", .none),
+        ("Rebecca Cook", .none), ("Anna Hofmeister", .none), ("Paul Head", .none),
+        ("Community Outreach", .none), ("KOCH", .none), ("Anna Koch geb. Meier", .none),
+    ])
+    func evidence(line: String, evidence: EntryVocabulary.TitleEvidence) {
+        #expect(EntryVocabulary.titleEvidence(line) == evidence)
     }
 
     @Test("Every word that alone makes a line a title is a role word as well")

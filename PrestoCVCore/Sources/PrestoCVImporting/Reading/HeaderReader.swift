@@ -596,29 +596,30 @@ enum HeaderReader {
 
     // MARK: A title above the name (#539)
 
-    /// The name under a line read as the name that is its title: the line has the words of a title, and the title read
-    /// under it is one whole line in the shape of a name that no list reads as a title, an organisation or a school
-    /// ("Web Developer / Anna Weber"). Only the words tell the two orders apart, and a role word that may be a surname
-    /// is no evidence ("Rebecca Cook / Community Outreach"): the line stays the name unless its words make it a title.
+    /// The name under a line read as the name that is its title: the line has words of a title that no name holds,
+    /// and the title read under it is one whole line in the shape of a name with no word of a title, of an
+    /// organisation or of a school ("Web Developer / Anna Weber"). Only the words tell the two orders apart, and a
+    /// word of a title that a surname may hold is no evidence ("Rebecca Cook", "Anna Schneider-Kaufmann" over
+    /// "Community Outreach"): the line stays the name unless its words make it a title.
     private static func nameUnder(
         title reading: NameReading, titledBy whole: WholeTitle, in candidates: [Candidate]
     ) -> Piece? {
-        guard reading.split == nil, EntryVocabulary.hasTitleEvidence(reading.name.text), whole.indices.count == 1,
-              let below = nameReading(at: whole.indices[0], in: candidates), below.split == nil else { return nil }
+        guard reading.split == nil, EntryVocabulary.titleEvidence(reading.name.text) == .ofATitleOnly,
+              whole.indices.count == 1, let below = nameReading(at: whole.indices[0], in: candidates),
+              below.split == nil else { return nil }
         let text = below.name.text
-        let isSomethingElse = EntryVocabulary.hasTitleEvidence(text) || EntryVocabulary.isOrganisation(text)
+        let isSomethingElse = EntryVocabulary.titleEvidence(text) != .none || EntryVocabulary.isOrganisation(text)
             || EntryVocabulary.isSchool(text)
         return isSomethingElse ? nil : below.name
     }
 
-    /// The line right above the one at `index` when it reads as a title above a name: it has the words of a title, or
-    /// it names a role and has no shape of a name ("Elettricista", "UX/UI Designer", "Head of Sales").
+    /// The line right above the one at `index` when it reads as a title above a name: it has words of a title that no
+    /// name holds ("Elettricista", "UX/UI Designer", "Head of Sales"). A surname alone on its line above the given
+    /// names may be a role word or end in one ("KOCH", "SCHNEIDER-KAUFMANN"): it stays visible as text not imported.
     private static func titleLine(above index: Int, in candidates: [Candidate]) -> Int? {
         let above = index - 1
         guard above >= 0, looksLikeTitle(candidates[above]) else { return nil }
-        let piece = candidates[above].piece
-        let namesARole = EntryVocabulary.isRole(piece.text) && nameShaped(piece) == nil
-        return EntryVocabulary.hasTitleEvidence(piece.text) || namesARole ? above : nil
+        return EntryVocabulary.titleEvidence(candidates[above].piece.text) == .ofATitleOnly ? above : nil
     }
 
     /// What the word lists say against a line as a name: a word of a known place, a role, an organisation or a school each
