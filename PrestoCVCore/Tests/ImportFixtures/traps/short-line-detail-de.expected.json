@@ -1,0 +1,12 @@
+{
+ "id": "traps/short-line-detail-de", "language": "de", "form": "trap",
+ "person": {"name": "Jonas Beispiel", "title": "Lagerhelfer", "email": "jonas.beispiel@example.com", "phone": "+49 151 23456789",
+            "location": null, "links": [], "summary": null},
+ "experience": [
+  {"role": "Entwickler", "employer": "Acme GmbH", "location": null, "start": [2020, null], "end": [2025, null], "details": 1},
+  {"role": "Reinigungskraft", "employer": "Verdi GmbH", "location": null, "start": [2015, null], "end": [2020, null], "details": 1},
+  {"role": "Tester", "employer": "Nordtor GmbH", "location": null, "start": [2012, null], "end": [2015, null], "details": 1}
+ ],
+ "education": [],
+ "skills": ["Lagerverwaltung", "Reinigung"], "languages": [], "certifications": [], "interests": []
+}
