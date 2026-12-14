@@ -979,26 +979,29 @@ enum EntryReader {
         return !isTheSchool && !isOnePlace
     }
 
-    /// Whether a school's part holds its name and nothing before it: every word before its first school word opens
-    /// with a capital or a number, as a name's words do ("Kingsway Sixth Form College", "21st Century Academy"), and
-    /// any word may follow it ("University of Texas at Austin"). Subjects or a grade a comma cut off the degree, which
-    /// a connector joins to the name, are no part of it (#763): "Physics and Chemistry at Lakewood University",
-    /// "mention Bien au Lycée Victor Hugo". A capital is no sign of a name, as a CV may write its lines in capitals or
-    /// in Title Case: no word before the school word may join or introduce a study's part in any case, and no mark may
-    /// join two ("PHYSICS AND CHEMISTRY AT", "Mention Bien Au", "Physics/Chemistry", "Physics & Chemistry").
+    /// Whether a school's part names the school whole, in a shape that cannot hold subjects or a grade a comma cut off
+    /// the degree (#763): its first school word, with the words of its level before it ("High School"), opens it,
+    /// whatever follows ("Università di Bologna", "University of Texas at Austin"), or one or two words that may only
+    /// name a school stand before them, with no mark or digit between (`EntryVocabulary.mayNameASchool`: "Stanford
+    /// University", "Johns Hopkins University", "Lincoln High School"). No list of what may not stand there is ever
+    /// whole ("Physics from", "PHYSICS @", "Mathematik zu"), so any other shape keeps the study's check, the safe way:
+    /// a study read right may gain one ("Duke University", "London School of Economics", "Harvard Business School"),
+    /// and a cut one does not lose it for a word no list holds.
     private static func namesTheSchoolWhole(_ school: Piece) -> Bool {
         let text = school.text
         let words = text.words
-        guard let first = words.firstIndex(where: { EntryVocabulary.isSchool(String($0)) }) else { return false }
-        let isAName = words[..<first].allSatisfy { word in
-            (word.first?.isUppercase == true || word.first?.isNumber == true)
-                && !EntryVocabulary.joinsOrIntroducesAStudysPart(word)
-        }
-        return isAName && !text[..<words[first].startIndex].contains(where: joiningMarks.contains)
+        guard var first = words.firstIndex(where: { EntryVocabulary.isSchool(String($0)) }) else { return false }
+        while first > words.startIndex, EntryVocabulary.isLevelOfASchool(words[first - 1]) { first -= 1 }
+        let name = words[..<first]
+        return name.count <= wordsOfANameBeforeTheSchoolWord
+            && text[..<words[first].startIndex].allSatisfy { $0.isLetter || $0.isWhitespace }
+            && name.allSatisfy(EntryVocabulary.mayNameASchool)
     }
 
-    /// The marks that join two subjects or a subject to a school: "Physics/Chemistry", "Physics & Chemistry".
-    private static let joiningMarks: Set<Character> = [",", "/", "+", "&"]
+    /// The most words a school's name has before its school word in the shape that spares the study its check: "Johns
+    /// Hopkins University". Subjects that a connector joins to a named school take three or more ("Physics from
+    /// Lakewood University").
+    private static let wordsOfANameBeforeTheSchoolWord = 2
 
     /// Whether a letter, a digit or a line break comes between two pieces.
     private static func hasContentBetween(_ first: Piece, _ second: Piece, in document: SourceDocument) -> Bool {

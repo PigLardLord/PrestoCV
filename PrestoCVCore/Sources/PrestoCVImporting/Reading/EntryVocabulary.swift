@@ -640,21 +640,45 @@ enum EntryVocabulary {
         return words.allSatisfy { levelWords.contains($0) || isWordOfASchool($0) }
     }
 
+    /// Whether a word, in any case, tells the level of a school: "High" in "Lincoln High School".
+    static func isLevelOfASchool(_ word: some StringProtocol) -> Bool {
+        levelWords.contains(word.folded)
+    }
+
     /// The words that tell the level of a school: "High School", "Scuola superiore".
     private static let levelWords: Set<String> = Set([
         "high", "secondary", "middle", "primary", "elementary", "junior", "senior", "superiore", "secondaria",
         "secundaria", "secundario", "secondaire",
     ].map(\.folded))
 
-    /// Whether a word, in any case, joins subjects to each other or to the school after them, or introduces subjects
-    /// or a grade: a part of a study that holds one before its school word is no school's name, whatever its capitals
-    /// ("PHYSICS AND CHEMISTRY AT", "Mention Bien Au", "indirizzo informatico presso", "Note 1,3 bei") (#763). The
-    /// grade and subject labels of the Europass count too ("voto", "Note", "grade", "materie").
-    static func joinsOrIntroducesAStudysPart(_ word: some StringProtocol) -> Bool {
-        if studyJoiningWords.contains(word.folded) { return true }
-        let label = entryLabel(String(word))
-        return label == .level || label == .subjects
+    /// Whether a word before a school's word may be a word of the school's name and of nothing else: it opens with a
+    /// capital, has five letters or more, and no list of the reader holds it, in any case ("Stanford", "Freie"). A
+    /// subject or a grade a comma cut off the degree, or the word that joins it to the school, is a word a list holds
+    /// ("Inglese", "presso", "Honours", "Leipzig", "depuis") or may be a short one no list holds ("via") (#763).
+    static func mayNameASchool(_ word: Substring) -> Bool {
+        word.first?.isUppercase == true && word.count >= 5 && !isKnownWord(String(word))
     }
+
+    /// Whether a list of the reader holds a word, in any case: a role or a word of a title, a field, a degree, a level,
+    /// a grade or a label, a connector, a determiner or a particle, an organisation's word, a place, a word of a date
+    /// or the name of a language.
+    private static func isKnownWord(_ word: String) -> Bool {
+        knownWords.contains(word.folded) || Places.isKnownPlace(word) || DateReader.isWordOfADate(word)
+            || LanguageVocabulary.isName(word)
+    }
+
+    /// The words of the lists of the entries, of the labels of the formato europeo and the Europass, and the common
+    /// words of the six languages, folded.
+    private static let knownWords: Set<String> = {
+        let lists: [Set<String>] = [
+            roleWords, titleOnlyWords, titleQualifiers, titleFields, roleModifiers, headConnectors, employerConnectors,
+            connectors, determiners, nameParticles, linkingParticles, studyJoiningWords, levelWords, ordinals,
+            countUnits, countedNouns, sentenceOpeners, subjectPronouns, organisationWords, institutionWords,
+            certificationWords, degreeWords, degreeNames, schoolLeaverTitles, legalForms, documentTitles,
+            Set(entryLabels.keys), Set(personalLabels.keys),
+        ] + SectionVocabulary.commonWords.values
+        return Set(lists.joined().map(\.folded))
+    }()
 
     /// The words that join subjects or a school to what comes before ("and", "presso", "en", "chez"; folded, so "a"
     /// is also "à"), and those that introduce a track or an honour ("indirizzo", "Leistungskurse", "mention", "cum

@@ -531,9 +531,10 @@ struct SchoolLeaverStudyTests {
         #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 
-    /// What follows the title's comma is, whole, the school: its name has only capitalised words, or words that open
-    /// with a number, before the school's word, and anything after it ("University of Texas at Austin", "Università
-    /// degli Studi di Bologna"). The study reads right and is not flagged.
+    /// What follows the title's comma is, whole, the school, in a shape that holds no subject cut off the title: its
+    /// school word first, anything after it ("University of Texas at Austin", "Università degli Studi di Bologna"), or
+    /// one or two words of a name before it and the words of its level ("Lakewood University", "Freie Universität
+    /// Berlin", "Jefferson High School"). The study reads right and is not flagged.
     @Test("A study read right with only its school after the title's comma is not flagged",
           arguments: [
               Study(heading: "Education", lines: ["2014 – 2018", "BSc in Physics, Lakewood University, London"],
@@ -543,10 +544,16 @@ struct SchoolLeaverStudyTests {
               Study(heading: "Education",
                     lines: ["2014 – 2018", "Bachelor of Science, School of Engineering at Lakewood University"],
                     degree: "Bachelor of Science", school: "School of Engineering at Lakewood University"),
-              Study(heading: "Education", lines: ["2014 – 2018", "High School Diploma, St. Mary's High School, Boston"],
-                    degree: "High School Diploma", school: "St. Mary's High School", place: "Boston"),
-              Study(heading: "Education", lines: ["2014 – 2018", "Diploma, 21st Century Academy, Leeds"],
-                    degree: "Diploma", school: "21st Century Academy", place: "Leeds"),
+              Study(heading: "Education", lines: ["2014 – 2018", "BSc Computer Science, Stanford University"],
+                    degree: "BSc Computer Science", school: "Stanford University"),
+              Study(heading: "Education", lines: ["2014 – 2018", "MSc in Physics, Imperial College London"],
+                    degree: "MSc in Physics", school: "Imperial College London"),
+              Study(heading: "Ausbildung", lines: ["2014 – 2018", "Bachelor in Informatik, Freie Universität Berlin"],
+                    degree: "Bachelor in Informatik", school: "Freie Universität Berlin"),
+              Study(heading: "Education", lines: ["2014 – 2018", "MSc in Public Health, Johns Hopkins University"],
+                    degree: "MSc in Public Health", school: "Johns Hopkins University"),
+              Study(heading: "Education", lines: ["2014 – 2018", "High School Diploma, Jefferson High School"],
+                    degree: "High School Diploma", school: "Jefferson High School"),
               Study(heading: "Istruzione",
                     lines: ["2014 – 2018", "Laurea in Economia, Università degli Studi di Bologna"],
                     degree: "Laurea in Economia", school: "Università degli Studi di Bologna"),
@@ -557,6 +564,8 @@ struct SchoolLeaverStudyTests {
                     degree: "Mittlere Reife", school: "Realschule am Park", place: "Erfurt"),
               Study(heading: "Formation", lines: ["2012 – 2015", "Licence en Droit, Université Lumière Lyon 2"],
                     degree: "Licence en Droit", school: "Université Lumière Lyon 2"),
+              Study(heading: "Formation", lines: ["2012 – 2015", "Master, Sorbonne Université"],
+                    degree: "Master", school: "Sorbonne Université"),
               Study(heading: "Formación", lines: ["2013 – 2015", "Bachillerato, IES Miguel de Cervantes, Madrid"],
                     degree: "Bachillerato", school: "IES Miguel de Cervantes", place: "Madrid"),
           ])
@@ -629,8 +638,8 @@ struct SchoolLeaverStudyTests {
     }
 
     /// A school's name in capitals or Title Case after the title's comma, with a connector or a mark only after its
-    /// school word ("UNIVERSITY OF TEXAS AT AUSTIN", "School of Engineering & Applied Science"), is the school whole:
-    /// the study reads right and gains no check.
+    /// school word ("UNIVERSITY OF TEXAS AT AUSTIN", "School of Engineering & Applied Science"), or a single word of a
+    /// name before it ("STANFORD UNIVERSITY"), is the school whole: the study reads right and gains no check.
     @Test("A study read right with only its school after the title's comma is not flagged, in capitals or Title Case",
           arguments: [
               Study(heading: "Education", lines: ["2014 – 2018", "BSC COMPUTER SCIENCE, UNIVERSITY OF TEXAS AT AUSTIN"],
@@ -638,13 +647,8 @@ struct SchoolLeaverStudyTests {
               Study(heading: "Education",
                     lines: ["2014 – 2018", "Bachelor Of Science, School Of Engineering At Lakewood University"],
                     degree: "Bachelor Of Science", school: "School Of Engineering At Lakewood University"),
-              Study(heading: "Education", lines: ["2014 – 2018", "HIGH SCHOOL DIPLOMA, ST. MARY'S HIGH SCHOOL, BOSTON"],
-                    degree: "HIGH SCHOOL DIPLOMA", school: "ST. MARY'S HIGH SCHOOL", place: "BOSTON"),
-              Study(heading: "Education", lines: ["2014 – 2018", "DIPLOMA, 21ST CENTURY ACADEMY, LEEDS"],
-                    degree: "DIPLOMA", school: "21ST CENTURY ACADEMY", place: "LEEDS"),
-              Study(heading: "Education",
-                    lines: ["2014 – 2018", "MBA, LONDON SCHOOL OF ECONOMICS AND POLITICAL SCIENCE"],
-                    degree: "MBA", school: "LONDON SCHOOL OF ECONOMICS AND POLITICAL SCIENCE"),
+              Study(heading: "Education", lines: ["2014 – 2018", "BSC COMPUTER SCIENCE, STANFORD UNIVERSITY"],
+                    degree: "BSC COMPUTER SCIENCE", school: "STANFORD UNIVERSITY"),
               Study(heading: "Istruzione", lines: ["2014 – 2018", "LAUREA IN ECONOMIA, UNIVERSITÀ DI BOLOGNA"],
                     degree: "LAUREA IN ECONOMIA", school: "UNIVERSITÀ DI BOLOGNA"),
               Study(heading: "Istruzione",
@@ -669,6 +673,86 @@ struct SchoolLeaverStudyTests {
           ])
     fileprivate func schoolAfterTheTitlesCommaInAnyCase(_ shape: Study) throws {
         try expectRead(shape, isChecked: false)
+    }
+
+    /// The safe way to fail: a school's name whose words before its school word are not one or two words of a name
+    /// alone, each with a capital, five letters or more and known to no list, keeps the study's check though it reads
+    /// right. A place ("London"), a field ("Business"), a short word ("Duke"), a mark, a digit or a word in lower case
+    /// may as well be a subject or a connector a comma cut off the title (#763).
+    @Test("A study read right whose school's name has before its school word more than a name's words keeps a check",
+          arguments: [
+              Study(heading: "Education", lines: ["2014 – 2018", "High School Diploma, St. Mary's High School, Boston"],
+                    degree: "High School Diploma", school: "St. Mary's High School", place: "Boston"),
+              Study(heading: "Education", lines: ["2014 – 2018", "Diploma, 21st Century Academy, Leeds"],
+                    degree: "Diploma", school: "21st Century Academy", place: "Leeds"),
+              Study(heading: "Education",
+                    lines: ["2014 – 2018", "MBA, LONDON SCHOOL OF ECONOMICS AND POLITICAL SCIENCE"],
+                    degree: "MBA", school: "LONDON SCHOOL OF ECONOMICS AND POLITICAL SCIENCE"),
+              Study(heading: "Education", lines: ["2014 – 2018", "MBA, Harvard Business School"],
+                    degree: "MBA", school: "Harvard Business School"),
+              Study(heading: "Education", lines: ["2014 – 2018", "PhD in Chemistry, Duke University"],
+                    degree: "PhD in Chemistry", school: "Duke University"),
+              Study(heading: "Education", lines: ["2014 – 2018", "bsc in physics, lakewood university"],
+                    degree: "bsc in physics", school: "lakewood university"),
+          ])
+    fileprivate func schoolWithMoreThanANameBeforeItsWord(_ shape: Study) throws {
+        try expectRead(shape, isChecked: true)
+    }
+
+    /// A title a comma cuts before subjects that any word or mark joins to the school, a word no list holds as much as
+    /// one it holds ("from", "von der", "da", "de la", "del", "zu", "@", "bei", "an der", "of", "through", "via"), in
+    /// capitals, Title Case or lower case: the school's part is not, whole, a school's name, and the study keeps its
+    /// check (#763). So are a third word before the school word, a place, a language or a word of a date there.
+    fileprivate static let titlesCutBeforeASchoolJoinedByAnyWord: [ReadDegree] = cutBeforeASchoolJoinedByAnyWord
+        .map { ReadDegree(heading: $0.0, lines: ["2014 – 2018", $0.1], degree: $0.2) }
+
+    private static let cutBeforeASchoolJoinedByAnyWord: [(String, String, String)] = [
+        ("Education", "BSc in Mathematics, PHYSICS FROM LAKEWOOD UNIVERSITY", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, Physics From Lakewood University", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, physics from Lakewood University", "BSc in Mathematics"),
+        ("Ausbildung", "Bachelor in Informatik, MATHEMATIK VON DER UNIVERSITÄT LEIPZIG", "Bachelor in Informatik"),
+        ("Ausbildung", "Bachelor in Informatik, Mathematik Von Der Universität Leipzig", "Bachelor in Informatik"),
+        ("Ausbildung", "Bachelor in Informatik, Mathematik von der Universität Leipzig", "Bachelor in Informatik"),
+        ("Istruzione", "Laurea in Matematica, FISICA DA UNIVERSITÀ DI BOLOGNA", "Laurea in Matematica"),
+        ("Istruzione", "Laurea in Matematica, Fisica Da Università Di Bologna", "Laurea in Matematica"),
+        ("Istruzione", "Laurea in Matematica, fisica da Università di Bologna", "Laurea in Matematica"),
+        ("Formation", "Licence en Mathématiques, PHYSIQUE DE LA FACULTÉ DES SCIENCES", "Licence en Mathématiques"),
+        ("Formation", "Licence en Mathématiques, Physique De La Faculté Des Sciences", "Licence en Mathématiques"),
+        ("Formación", "Grado en Matemáticas, FÍSICA DE LA UNIVERSIDAD DE SEVILLA", "Grado en Matemáticas"),
+        ("Formación", "Grado en Matemáticas, física de la Universidad de Sevilla", "Grado en Matemáticas"),
+        ("Formación", "Grado en Matemáticas, Física Del Instituto Cervantes", "Grado en Matemáticas"),
+        ("Formación", "Grado en Matemáticas, física del Instituto Cervantes", "Grado en Matemáticas"),
+        ("Ausbildung", "Bachelor in Informatik, MATHEMATIK ZU UNIVERSITÄT LEIPZIG", "Bachelor in Informatik"),
+        ("Ausbildung", "Bachelor in Informatik, Mathematik Zu Universität Leipzig", "Bachelor in Informatik"),
+        ("Ausbildung", "Abitur, physik zu Goethe-Gymnasium", "Abitur"),
+        ("Education", "BSc in Mathematics, PHYSICS @ LAKEWOOD UNIVERSITY", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, Physics @ Lakewood University", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, physics @ lakewood university", "BSc in Mathematics"),
+        ("Ausbildung", "Abitur, PHYSIK BEI GOETHE-GYMNASIUM", "Abitur"),
+        ("Ausbildung", "Abitur, Physik Bei Goethe-Gymnasium", "Abitur"),
+        ("Ausbildung", "Bachelor in Informatik, MATHEMATIK AN DER UNIVERSITÄT LEIPZIG", "Bachelor in Informatik"),
+        ("Ausbildung", "Bachelor in Informatik, Mathematik An Der Universität Leipzig", "Bachelor in Informatik"),
+        ("Education", "BSc in Mathematics, PHYSICS OF LAKEWOOD UNIVERSITY", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, Physics Of Lakewood University", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, physics of Lakewood University", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, Physics through University of Lakewood", "BSc in Mathematics"),
+        ("Education", "BSc in Mathematics, Physics Via University of Lakewood", "BSc in Mathematics"),
+        ("Istruzione", "Laurea in Matematica, Fisica Presso Università di Bologna", "Laurea in Matematica"),
+        ("Education", "BSc in Mathematics, Physics Chemistry Lakewood University", "BSc in Mathematics"),
+        ("Ausbildung", "Abitur, Physik Leipzig Gymnasium", "Abitur"),
+        ("Istruzione", "Laurea in Lingue, Inglese Università di Bologna", "Laurea in Lingue"),
+        ("Formation", "Licence en Mathématiques, Physique Depuis Université Lumière", "Licence en Mathématiques"),
+    ]
+
+    @Test("A title a comma cuts before the school any word or mark joins stays flagged, whatever its case",
+          arguments: titlesCutBeforeASchoolJoinedByAnyWord)
+    fileprivate func titleCutBeforeASchoolJoinedByAnyWord(_ shape: ReadDegree) throws {
+        let found = try importText(cv(shape.heading, shape.lines))
+        let study = try #require(found.cv.education.first)
+        #expect(found.cv.education.count == 1)
+        #expect(study.degree?.value == shape.degree)
+        #expect(study.check == .roleOrEmployerByOrder, "\(String(describing: study.school?.value))")
+        #expect(Coverage.lost(found).isEmpty, "\(Coverage.describe(Coverage.lost(found)))")
     }
 
     // MARK: Known issues of the class
