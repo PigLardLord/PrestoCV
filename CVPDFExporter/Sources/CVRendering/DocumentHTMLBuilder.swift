@@ -50,12 +50,15 @@ public struct DocumentHTMLBuilder: Sendable {
     /// - The text keeps the design's sizes. On an iPhone, WebKit's text autosizing enlarges the text of a page wider than
     ///   the screen (a 24px title to 30px), and with it on, the iOS print path left titles alone at a page's foot that
     ///   it keeps with their sections once it is off (#467).
-    /// - An entry of five descriptions or fewer is kept whole, as its design says. A later entry (not the first of its
-    ///   section) of six descriptions or more breaks between two lines instead of moving whole, which left up to most of
-    ///   a page empty: its head, kept whole, holds a reserve for the rest of the head and two lines, and its third
-    ///   description from the end holds a reserve for the last two lines, so two lines of the entry sit on each side of
-    ///   the break (`splitStyle`). A design cannot change that. The first entry of a section keeps the rules above, and
-    ///   the tail reserve.
+    /// - Every entry is a block, whatever `display` its design gives it: printed across pages, a flex or grid entry is
+    ///   cut through its lines, and its text lost (#638).
+    /// - A later entry (not the first of its section) of five descriptions or fewer is kept whole, whatever its design
+    ///   says (#638): a design need not keep it whole itself, and split, one of its lines could sit alone on a page.
+    ///   A later entry of six descriptions or more breaks between two lines instead of moving whole, which left up to
+    ///   most of a page empty: its head, kept whole, holds a reserve for the rest of the head and two lines, and its
+    ///   third description from the end holds a reserve for the last two lines, so two lines of the entry sit on each
+    ///   side of the break (`splitStyle`). A design cannot change that. The first entry of a section keeps the rules
+    ///   above, and the tail reserve.
     /// - A two-line entry head (#644) is kept whole: its title and dates never sit on another page than its
     ///   organisation and place. A stacked head has no such rule, so the designs that keep it print as before.
     static func baseStyle(for head: EntryHead) -> String {
@@ -69,7 +72,7 @@ public struct DocumentHTMLBuilder: Sendable {
         + ".cv-section-title{break-after:auto!important}.cv-section-title~*,.cv-section-title~* *{break-before:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"
-        + splitStyle + headStyle(head)
+        + entryStyle + splitStyle + headStyle(head)
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
         + (1...maxDepth(head)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
@@ -82,6 +85,11 @@ public struct DocumentHTMLBuilder: Sendable {
         case .twoLines: ".cv-entry-head{break-inside:avoid!important}"
         }
     }
+
+    /// The rules for every entry (see `baseStyle`): a block, and kept whole after its section's first entry (#638). The
+    /// split rules of a long later entry are more specific, and come after them.
+    static let entryStyle = ".cv-entry{display:block!important}"
+        + ".cv-section-start~.cv-entry{break-inside:avoid!important}"
 
     /// An entry of this many descriptions or more may break between two of them (#467).
     static let longEntryDescriptions = 6

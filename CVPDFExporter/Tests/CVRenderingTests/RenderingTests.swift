@@ -336,7 +336,7 @@ struct BuilderTests {
         #expect(Set(reset.split(separator: ",").map(String.init)) == Set(chains))
     }
 
-    @Test("the base style splits a long later entry between two lines, two on each side, and leaves the designs' rule for short entries (#467)")
+    @Test("the base style splits a long later entry between two lines, two on each side (#467)")
     func baseStyleSplitsLongEntries() throws {
         let html = DocumentHTMLBuilder().build(fixture, stylesheet: try stylesheet(), palette: palette, headings: try headingsCatalog.headings(for: "it"))
         let base = try #require(html.firstMatch(of: #/<style>([^<]*)</style>/#)?.1)
@@ -354,11 +354,27 @@ struct BuilderTests {
         let split = later + "{break-inside:auto!important}" + reserve(later + ">:first-child", 170)
             + reserve("\(long)>\(d):nth-last-child(3)", 60)
         #expect(base.contains(split))
-        // Entries of five lines or fewer keep the design's rule: nothing in the base style names a bare entry.
-        #expect(!base.contains(".cv-entry{"))
         // The reset of the last elements still wins over the split rules.
         let reset = try #require(base.range(of: "body,.cv{margin-bottom:0!important}"))
         #expect(try #require(base.range(of: split)).upperBound <= reset.lowerBound)
+    }
+
+    @Test("the base style makes every entry a block and keeps a later one whole, whatever the design says (#638)",
+          arguments: [cleanCSS, ".cv-entry{display:grid;grid-template-columns:1fr 1fr;column-gap:3pt}",
+                      ".cv-entry{display:flex;flex-direction:column;column-gap:3pt;break-inside:auto}"])
+    func baseStyleKeepsShortEntriesWhole(css: String) throws {
+        let html = DocumentHTMLBuilder().build(fixture, stylesheet: try stylesheet(css), palette: palette,
+                                               headings: try headingsCatalog.headings(for: "it"))
+        let base = try #require(html.firstMatch(of: #/<style>([^<]*)</style>/#)?.1)
+        // Printed across pages, a flex or grid entry is cut through its lines: every entry is a block.
+        let block = try #require(base.range(of: ".cv-entry{display:block!important}"))
+        // An entry after its section's first is kept whole, whether the design keeps it whole, lets it break or says
+        // nothing. The split rule of a long later entry is more specific, and comes after it.
+        let whole = try #require(base.range(of: ".cv-section-start~.cv-entry{break-inside:avoid!important}"))
+        let split = try #require(base.range(of: ".cv-section-start~.cv-entry:has("))
+        #expect(block.upperBound <= split.lowerBound && whole.upperBound <= split.lowerBound)
+        // The first entry keeps the rules of its section's start: nothing in the base style keeps it whole.
+        #expect(!base.contains(".cv-section-start>.cv-entry{"))
     }
 
     /// The `~` rules of the split style rely on this: in a section of blocks, the first entry is inside `div.cv-section-start`
