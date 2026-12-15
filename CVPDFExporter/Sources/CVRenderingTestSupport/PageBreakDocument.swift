@@ -45,20 +45,24 @@ public enum PageBreakDocument {
 
     /// An imported design that sets the most the markup contract lets a section title set below its last line: the
     /// bottom padding and the bottom margin at `MarkupContract.titleBottomSpacing`, and a bottom border at
-    /// `MarkupContract.borderWidth`, in em or, on a small title, in pt. Like the bundled designs, it keeps an entry whole with
-    /// `break-inside: avoid`, which the base style overrides for a long later entry.
+    /// `MarkupContract.borderWidth`, in em or, on a small title, in pt. Unlike the bundled designs, none keeps an entry
+    /// whole itself, as an imported design need not (#638): `em` says nothing about page breaks, `pt` lets an entry
+    /// break, `grid` lays an entry out as a grid of two columns and `flex` as a flex column, with titles in em. The
+    /// base style keeps a later entry whole unless it is long, and prints every entry as a block.
     public enum LimitDesign: String, Sendable, CaseIterable {
-        case em, pt
+        case em, pt, grid, flex
 
         public var css: String {
             let spacing = MarkupContract.titleBottomSpacing, border = MarkupContract.borderWidth
-            let title = switch self {
-            case .em: ".cv-section-title{padding-bottom:\(spacing.em)em;margin-bottom:\(spacing.em)em;"
+            let em = ".cv-section-title{padding-bottom:\(spacing.em)em;margin-bottom:\(spacing.em)em;"
                 + "border-bottom:\(border.em)em solid var(--color-primary)}"
-            case .pt: ".cv-section-title{font-size:7pt;padding-bottom:\(spacing.pt)pt;margin-bottom:\(spacing.pt)pt;"
-                + "border-bottom:\(border.pt)pt solid var(--color-primary)}"
+            return switch self {
+            case .em: em
+            case .pt: ".cv-entry{break-inside:auto}.cv-section-title{font-size:7pt;padding-bottom:\(spacing.pt)pt;"
+                + "margin-bottom:\(spacing.pt)pt;border-bottom:\(border.pt)pt solid var(--color-primary)}"
+            case .grid: ".cv-entry{display:grid;grid-template-columns:1fr 1fr;column-gap:3pt}" + em
+            case .flex: ".cv-entry{display:flex;flex-direction:column;column-gap:3pt}" + em
             }
-            return ".cv-entry{break-inside:avoid}" + title
         }
     }
 

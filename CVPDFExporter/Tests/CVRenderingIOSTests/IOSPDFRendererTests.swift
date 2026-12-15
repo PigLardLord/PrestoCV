@@ -202,7 +202,7 @@ extension IOSPDFRendererTests {
     }
 
     @MainActor
-    @Suite("#467 · page breaks of the bundled designs and of an imported design at the contract's limits")
+    @Suite("#467 · page breaks of the bundled designs and of imported designs at the contract's limits")
     struct PageBreakChecks {
         @Test("no section's start at a page's foot or moved whole off a half-empty page, no blank page, no cut line and no lost text, wherever the page breaks",
               arguments: ["compact", "minimal", "modern", "professional"], PageBreakDocument.Body.allCases)
@@ -210,7 +210,9 @@ extension IOSPDFRendererTests {
             try await IOSPDFRendererTests.checks().pageBreaks(design: design, body: body)
         }
 
-        @Test("a title with the most spacing below it the contract allows is never alone at a page's foot",
+        /// A title with the most spacing below it the contract allows is never alone at a page's foot, and an entry the
+        /// design does not keep whole, or lays out as a grid or a flex column, breaks only between two lines (#638).
+        @Test("an imported design at the contract's limits keeps its pages as a bundled one does (#467, #638)",
               arguments: PageBreakDocument.LimitDesign.allCases, PageBreakDocument.Body.allCases)
         func imported(design: PageBreakDocument.LimitDesign, body: PageBreakDocument.Body) async throws {
             try await IOSPDFRendererTests.checks().pageBreaks(imported: design, body: body)
