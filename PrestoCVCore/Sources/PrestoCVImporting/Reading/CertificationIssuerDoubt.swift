@@ -8,10 +8,11 @@
 /// words stay the issuer.
 enum CertificationIssuerDoubt {
 
-    /// Whether the words after the name are to be checked as its issuer.
-    static func isInDoubt(_ words: Piece) -> Bool {
+    /// Whether the words after the name are to be checked as its issuer; `inCapitals` when the line has no letter in
+    /// lower case, where capitals tell nothing.
+    static func isInDoubt(_ words: Piece, inCapitals: Bool) -> Bool {
         let text = words.text
-        guard !namesAKnownBody(text) else { return false }
+        guard !namesAKnownBody(text, inCapitals: inCapitals) else { return false }
         return !namesAKindOfBody(text) || readsAsNoIssuer(text)
     }
 
@@ -58,16 +59,20 @@ enum CertificationIssuerDoubt {
 
     /// Whether the words hold the name of a known body, written with its capitals and at least one capital, with at
     /// most `mostOtherWords` other words. Words in lower case name no body: "sans expiration" is no SANS, "oracle
-    /// basics" no Oracle, and "red cross" is checked like any issuer no list names. Words all in capitals carry every
-    /// body's capitals, so there nothing tells "SANS EXPIRATION" from "TÜV RHEINLAND": both read as bodies.
-    private static func namesAKnownBody(_ text: String) -> Bool {
+    /// basics" no Oracle, and "red cross" is checked like any issuer no list names. On a line all in capitals the
+    /// capitals tell nothing, so there the words name a body only when they are its name alone or with a place:
+    /// "SANS", "RED CROSS LONDON", not "SANS EXPIRATION" or "ORACLE OF SAFETY", and "DEUTSCHES ROTES KREUZ" is checked
+    /// too: a needless check, never a wrong value. (Words with a legal form are an organisation, read before.)
+    private static func namesAKnownBody(_ text: String, inCapitals: Bool) -> Bool {
         let words = text.words
         return knownBodies.contains { body in
             guard words.count >= body.count, words.count - body.count <= mostOtherWords else { return false }
             return (0...(words.count - body.count)).contains { start in
                 let written = words[start..<(start + body.count)]
-                return zip(written, body).allSatisfy { carries($0, as: $1) }
-                    && written.contains { $0.contains(where: \.isUppercase) }
+                guard zip(written, body).allSatisfy({ carries($0, as: $1) }),
+                      written.contains(where: { $0.contains(where: \.isUppercase) }) else { return false }
+                let others = words[..<start] + words[(start + body.count)...]
+                return !inCapitals || others.isEmpty || Places.isPlaceOnly(others.joined(separator: " "))
             }
         }
     }

@@ -274,8 +274,9 @@ enum CertificationReader {
         certification.issuer = issuer?.quote()
         findings.cv.certifications.append(certification)
         for part in rest where part != issuer { findings.unplace(part, in: section) }
-        guard organisation == nil, let issuer, CertificationIssuerDoubt.isInDoubt(issuer) else { return nil }
-        return .issuerUnsure
+        guard organisation == nil, let issuer else { return nil }
+        let inCapitals = !([name] + rest).contains { $0.text.contains(where: \.isLowercase) }
+        return CertificationIssuerDoubt.isInDoubt(issuer, inCapitals: inCapitals) ? .issuerUnsure : nil
     }
 
     /// The brackets of a cell, each with the places of its first and its last letter, read in one pass over the cell: a cell

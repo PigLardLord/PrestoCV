@@ -119,13 +119,20 @@ struct CertificationIssuerWordsTests {
     private static let bodies = [
         "Red Cross", "Deutsches Rotes Kreuz", "Croce Rossa Italiana", "Croix-Rouge française", "Cruz Roja Española",
         "Cruz Vermelha Portuguesa", "Microsoft", "Scrum Alliance", "Coursera", "edX", "TÜV Rheinland", "City & Guilds",
-        "IHK München und Oberbayern", "Bildungszentrum Nord", "Centro de Formação Alvorada", "Regione Emilia-Romagna",
+        "IHK München", "Bildungszentrum Nord", "Centro de Formação Alvorada", "Regione Emilia-Romagna",
         "Junta de Alameda", "Board of Certification for Emergency Nursing", "Apave", "Inail", "DEKRA", "SANS", "CIMA",
         "TUV Rheinland", "Pole emploi",
     ]
 
+    /// On a line all in capitals: the bodies above that are a body's name alone or with a place, and the kinds.
+    private static let bodiesInCapitals = [
+        "Red Cross", "Microsoft", "Scrum Alliance", "Coursera", "edX", "City & Guilds", "IHK München", "Apave", "Inail",
+        "DEKRA", "SANS", "CIMA", "Pole emploi", "Board of Certification for Emergency Nursing", "Bildungszentrum Nord",
+        "Centro de Formação Alvorada", "Regione Emilia-Romagna", "Junta de Alameda",
+    ]
+
     @Test("A body that certifies people stays the issuer with its year, unchecked",
-          arguments: bodies, ["as", "upper", "title"])
+          arguments: bodies, ["as", "title"])
     func body(issuer: String, casing: String) {
         for separator in Self.separators {
             let name = Self.cased("Food Safety", casing)
@@ -136,6 +143,12 @@ struct CertificationIssuerWordsTests {
             #expect(found.cv.certifications.map { $0.year?.value } == [2021], "\(separator)")
             #expect(found.cv.certifications.map(\.check) == [nil], "\(name)\(separator)\(named)")
         }
+    }
+
+    @Test("On a line all in capitals a body alone or with a place stays the issuer with its year, unchecked",
+          arguments: bodiesInCapitals)
+    func bodyInCapitals(issuer: String) {
+        body(issuer: issuer, casing: "upper")
     }
 
     @Test("A body's name in lower case names no body: the words stay the issuer, checked", arguments: [
@@ -179,6 +192,32 @@ struct CertificationIssuerWordsTests {
         #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(words)")
     }
 
+    @Test("\"sans expiration\" written all in capitals is still no SANS: the words stay the issuer, checked", arguments: [
+        "CERTIFICATIONS\nPREMIERS SECOURS – SANS EXPIRATION", "Certifications\nPREMIERS SECOURS – SANS EXPIRATION",
+    ])
+    func sansExpirationInCapitals(text: String) throws {
+        let result = try imported(text)
+        let certifications = result.cv.certifications
+        #expect(certifications.map(\.name.value) == ["PREMIERS SECOURS"])
+        #expect(certifications.map { $0.issuer?.value } == ["SANS EXPIRATION"])
+        #expect(checked(result).map(\.reason) == [.issuerUnsure])
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    /// On a line all in capitals the capitals tell nothing: a body's name counts there only alone or with a place.
+    @Test("On a line all in capitals a known body is the issuer unchecked only alone or with a place", arguments: [
+        ("SANS", nil), ("RED CROSS", nil), ("ROTES KREUZ", nil), ("RED CROSS LONDON", nil), ("TÜV AUSTRIA", nil),
+        ("TUV", nil), ("CITY & GUILDS", nil), ("POLE EMPLOI", nil),
+        ("SANS EXPIRATION", CheckReason.issuerUnsure), ("ORACLE OF SAFETY", .issuerUnsure),
+        ("CAMBRIDGE LEVEL", .issuerUnsure), ("NIVEAU PMI", .issuerUnsure), ("IHK MÜNCHEN UND OBERBAYERN", .issuerUnsure),
+    ])
+    func bodyOnALineInCapitals(words: String, check: CheckReason?) {
+        let found = read(["FIRST AID – \(words)"])
+        #expect(found.cv.certifications.map(\.name.value) == ["FIRST AID"])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == [words])
+        #expect(found.cv.certifications.map(\.check) == [check], "\(words)")
+    }
+
     @Test("SANS written as SANS writes it is the issuer, unchecked, alone or with its own words", arguments: [
         "SANS", "SANS EMEA", "SANS Institute",
     ])
@@ -206,7 +245,7 @@ struct CertificationIssuerWordsTests {
     ])
     func sentence(words: String, inDoubt: Bool) {
         let piece = Piece(text: words, span: SourceSpan(0, words.unicodeScalars.count))
-        #expect(CertificationIssuerDoubt.isInDoubt(piece) == inDoubt)
+        #expect(CertificationIssuerDoubt.isInDoubt(piece, inCapitals: false) == inDoubt)
     }
 
     @Test("A body's name with more than three other words is other text run into the issuer: the person checks it",
