@@ -91,13 +91,14 @@ struct CertificationLine {
     ///    Basics, Example Academy.", whatever it ends with. One that may as well be the description above, the person
     ///    checks: a line the layout places under the title that the reader cuts, "Swift Basics, remote", which only the
     ///    case of its later part reads as one text, and a sentence with no issuer, split off only by an address, a date, a
-    ///    gap, a marker or a part in capitals.
+    ///    gap, a marker or a part in capitals; and a short name with one date right under a certification with no
+    ///    issuer and no year, which may as well be that certification's issuer and year (#789).
     func role(after open: OpenCertification?) -> Role {
         guard let open else { return isLinkOnly ? .unplaced : .entry(check: readsAsSentence && !namesAnIssuer ? .descriptionOrEntryUnsure : nil) }
         if isLinkOnly { return .link(open) }
         if isPlacedUnder(open) && isUncut { return .description(open, check: nil) }
         if isSentence(under: open) { return .description(open, check: isLaidOutUnder(open) && isUncut ? nil : .descriptionOrEntryUnsure) }
-        return .entry(check: isInDoubt(under: open) ? .descriptionOrEntryUnsure : nil)
+        return .entry(check: isInDoubt(under: open) || mayNameTheIssuer(of: open) ? .descriptionOrEntryUnsure : nil)
     }
 
     // MARK: Facts about the line
@@ -152,6 +153,22 @@ struct CertificationLine {
     private func isInDoubt(under open: OpenCertification) -> Bool {
         isPlacedUnder(open) || (!open.titleIsSentence && readsAsSentence && !namesAnIssuer)
     }
+
+    /// Whether the line may as well hold the issuer and the year of the certification right above it, which has
+    /// neither (#789): a name of at most six words, then one date that is no period, "Northgate Training Centre, 2023",
+    /// "Coursera 2023". Neither its words nor its shape tell such an issuer from a course with its year: "Food
+    /// Hygiene, 2021", "CS50 Lakewood University, 2023" and "Buchhaltung GmbH, 2023" are courses, and joining one to
+    /// the certification above would lose a certification. The line stays an entry, and the person checks it (the
+    /// join needs more evidence, #794).
+    private func mayNameTheIssuer(of open: OpenCertification) -> Bool {
+        open.isRightAbove && !open.statesIssuerOrYear && addresses.isEmpty
+            && split.parts.count == 1 && split.statesOneDate && opensWithItsName
+            && split.parts[0].words.count <= CertificationIssuerLead.mostWords
+    }
+
+    /// Whether the line opens with its first part, not with a date: an issuer's line names the issuer first, "Northgate
+    /// Ltd, 2023"; "01/2024 First Aid Refresher" is a course of a list that gives the dates first.
+    private var opensWithItsName: Bool { block.cells.first?.lowerBound == split.parts.first?.span.lowerBound }
 
     /// Whether the layout places the line under a certification with an issuer or a year, as its detail: a plain line
     /// that reads as one text and names no organisation or school.

@@ -29,6 +29,9 @@ enum CertificationReader {
             dateCount == 0 || (dateCount == 1 && !hasPeriod && !hasDateAmongWords && parts.count <= 1)
         }
 
+        /// Whether the line holds one date and it is no period, wherever it stands: "2023", "03/2023", "(2023)".
+        var statesOneDate: Bool { dateCount == 1 && !hasPeriod }
+
         init(_ cells: [Piece]) {
             for cell in cells { read(cell) }
         }
