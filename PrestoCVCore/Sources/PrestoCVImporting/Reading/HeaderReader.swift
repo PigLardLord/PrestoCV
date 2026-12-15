@@ -110,17 +110,22 @@ enum HeaderReader {
 
         var taken = Set<Int>()
         var head: HeadName?
-        if findings.cv.person.name == nil, let chosen = headName(of: candidates, closedAt: closing, in: findings.document) {
+        if findings.cv.person.name == nil,
+           let chosen = headName(of: candidates, closedAt: closing, in: findings.document, beside: contactBlocks) {
             head = chosen
             let reading = chosen.reading
             let candidate = candidates[reading.index]
             findings.cv.person.name = reading.name.quote(check: chosen.isSure && cut.isEmpty ? nil : .nameByPosition)
             taken.insert(reading.index)
             // The title follows the name, in the same line or the next, as written up to a place of that line (#455), and
-            // the credentials of the name go with it; a line that could have been the name is to be checked as the title
-            if let next = titleLine(under: reading.index, in: candidates) {
+            // the credentials of the name go with it; a line that could have been the name or the place is to be
+            // checked as the title
+            if let next = titleLine(under: reading.index, in: candidates, beside: contactBlocks) {
                 let whole = wholeTitle(from: next, in: candidates, document: findings.document)
-                findings.cv.person.title = title(whole, with: reading.split?.credentials ?? [], couldBeTheName: chosen.couldBeTheName(next))
+                findings.cv.person.title = title(
+                    whole, with: reading.split?.credentials ?? [], couldBeTheName: chosen.couldBeTheName(next),
+                    couldBeThePlace: couldBeThePlace(next, in: candidates, beside: contactBlocks)
+                )
                 taken.formUnion(whole.indices)
                 // A title above the name (#539): the two lines change places, and each one is to be checked
                 if let name = nameUnder(title: reading, titledBy: whole, in: candidates) {
@@ -506,16 +511,40 @@ enum HeaderReader {
     /// The largest type is that of the lines' own words (#520): a date, an icon's glyph or a page number drawn larger
     /// beside a line makes its row the largest, not the line. Measured by the rows, the head may tell another name, or
     /// leave the name to be checked: the name is sure only when both measures choose it and both say it is sure.
-    private static func headName(of candidates: [Candidate], closedAt closing: Int?, in document: SourceDocument) -> HeadName? {
-        guard let byOwnText = headName(of: candidates, closedAt: closing, in: document, measuredBy: \.ownFontSize) else { return nil }
-        let byRow = headName(of: candidates, closedAt: closing, in: document, measuredBy: \.fontSize)
+    ///
+    /// A line that only its place next to the contacts, `beside`, makes the head's place is no title under a line that
+    /// has its title already (#791, `titleLine(under:in:beside:)`): it takes that line's evidence of a name away, and
+    /// only that. So the name is sure only where the reading that does not see the contacts chooses it too and is sure
+    /// of it.
+    private static func headName(
+        of candidates: [Candidate], closedAt closing: Int?, in document: SourceDocument, beside contactBlocks: Set<Int>
+    ) -> HeadName? {
+        guard let found = measuredName(of: candidates, closedAt: closing, in: document, beside: contactBlocks) else {
+            return nil
+        }
+        guard found.isSure, !contactBlocks.isEmpty else { return found }
+        let unseen = measuredName(of: candidates, closedAt: closing, in: document, beside: [])
+        let isSure = unseen?.isSure == true && unseen?.reading.index == found.reading.index
+        return HeadName(reading: found.reading, isSure: isSure, rivals: found.rivals)
+    }
+
+    /// The name of the head, measured by the lines' own words and by their rows.
+    private static func measuredName(
+        of candidates: [Candidate], closedAt closing: Int?, in document: SourceDocument, beside contactBlocks: Set<Int>
+    ) -> HeadName? {
+        let measured = { (size: (SourceBlock) -> Double?) in
+            headName(of: candidates, closedAt: closing, in: document, measuredBy: size, beside: contactBlocks)
+        }
+        guard let byOwnText = measured(\.ownFontSize) else { return nil }
+        let byRow = measured(\.fontSize)
         let isSure = byOwnText.isSure && byRow?.isSure == true && byRow?.reading.index == byOwnText.reading.index
         return HeadName(reading: byOwnText.reading, isSure: isSure, rivals: byOwnText.rivals)
     }
 
     /// The name of the head, with the largest type measured by `size`.
     private static func headName(
-        of candidates: [Candidate], closedAt closing: Int?, in document: SourceDocument, measuredBy size: (SourceBlock) -> Double?
+        of candidates: [Candidate], closedAt closing: Int?, in document: SourceDocument,
+        measuredBy size: (SourceBlock) -> Double?, beside contactBlocks: Set<Int>
     ) -> HeadName? {
         let window = candidates.indices.prefix(6).filter { candidates[$0].isFirstInBlock }
         let readings = window.compactMap { nameReading(at: $0, in: candidates) }
@@ -527,18 +556,21 @@ enum HeaderReader {
             }
         }
         let titled = indices.filter {
-            !candidates[$0].followsContact && !gainsNoEvidence($0) && hasTitle(under: $0, in: candidates, readings: indices)
+            !candidates[$0].followsContact && !gainsNoEvidence($0)
+                && hasTitle(under: $0, in: candidates, readings: indices, beside: contactBlocks)
         }
         // Ranking and certainty apart (#328): a title under a line after the closing block gains that line no evidence of the
         // name, but it still tells that the line could have been it, so it keeps an unmarked name to be checked.
         // Only a line that nothing says is something else is such a rival: not a place, an organisation, a school, a role or
         // a heading ("Berlin Germany / Open to relocation").
         let personLike = Dictionary(uniqueKeysWithValues: readings.map { reading in
-            (reading.index, !isNotAPerson(reading.name.text, titledAsARole: hasRoleUnder(reading.index, in: candidates)))
+            let titledAsARole = hasRoleUnder(reading.index, in: candidates, beside: contactBlocks)
+            return (reading.index, !isNotAPerson(reading.name.text, titledAsARole: titledAsARole))
         })
         let titledAfterTheClosing = indices.filter { index in
             guard let closing, candidates[index].block.index > closing, personLike[index] == true else { return false }
-            return !candidates[index].followsContact && hasTitle(under: index, in: candidates, readings: indices)
+            return !candidates[index].followsContact
+                && hasTitle(under: index, in: candidates, readings: indices, beside: contactBlocks)
         }
         let first = candidates.indices.first { !candidates[$0].followsContact }
         func isMarked(_ index: Int) -> Bool {
@@ -554,7 +586,8 @@ enum HeaderReader {
         let best = readings.max { (evidence($0), -$0.doubt, -$0.index) < (evidence($1), -$1.doubt, -$1.index) }
         guard let best else { return nil }
         let rivals = indices.filter { $0 != best.index && !candidates[$0].followsContact }
-        let hasOwnTitle = titleLine(under: best.index, in: candidates).map { !indices.contains($0) } ?? false
+        let ownTitle = titleLine(under: best.index, in: candidates, beside: contactBlocks)
+        let hasOwnTitle = ownTitle.map { !indices.contains($0) } ?? false
         let isOnlyMarked = isMarked(best.index) && !rivals.contains(where: isMarked)
         let isPlainlyFirst = best.index == first && (hasOwnTitle || rivals.isEmpty)
         let hasTitledRival = !titled.subtracting([best.index]).isEmpty
@@ -579,8 +612,8 @@ enum HeaderReader {
 
     /// Whether the line under the one at `index` is a title: a recognised role, or a line that is not a sentence. A title
     /// outside every list ("Dental hygienist") is still no sentence, and that is evidence outside the ambiguous words.
-    private static func hasRoleUnder(_ index: Int, in candidates: [Candidate]) -> Bool {
-        titleLine(under: index, in: candidates).map {
+    private static func hasRoleUnder(_ index: Int, in candidates: [Candidate], beside contactBlocks: Set<Int>) -> Bool {
+        titleLine(under: index, in: candidates, beside: contactBlocks).map {
             EntryVocabulary.isRole(candidates[$0].piece.text) || !readsAsASentence(candidates[$0].piece.text)
         } ?? false
     }
@@ -620,17 +653,37 @@ enum HeaderReader {
 
     /// Whether the line under the one at `index` is its title: it reads as a title and not as another name, or it names a
     /// role and has no title under it in turn ("Greater London / Rebecca Cook / Nurse": the cook is the name, not a title).
-    private static func hasTitle(under index: Int, in candidates: [Candidate], readings: Set<Int>) -> Bool {
-        guard let next = titleLine(under: index, in: candidates) else { return false }
+    private static func hasTitle(
+        under index: Int, in candidates: [Candidate], readings: Set<Int>, beside contactBlocks: Set<Int>
+    ) -> Bool {
+        guard let next = titleLine(under: index, in: candidates, beside: contactBlocks) else { return false }
         guard readings.contains(next) else { return true }
-        return EntryVocabulary.isRole(candidates[next].piece.text) && titleLine(under: next, in: candidates) == nil
+        return EntryVocabulary.isRole(candidates[next].piece.text)
+            && titleLine(under: next, in: candidates, beside: contactBlocks) == nil
     }
 
-    /// The line under the one at `index`, in the same section, when it reads as a title.
-    private static func titleLine(under index: Int, in candidates: [Candidate]) -> Int? {
+    /// The line under the one at `index`, in the same section, when it reads as a title. A line that only its place
+    /// next to the contacts, `beside`, makes a place ("Wexby" over "person@example.com") is the head's place and no
+    /// title under a title of a title's words under a line in the shape of a name ("Anna Weber / Registered Nurse /
+    /// Wexby", "Anna Weber / Head Cook / Wexby", #791). Anywhere else a town no list knows has the shape of a title no
+    /// list knows: under the name it stays the title, to be checked (`couldBeThePlace`), whether the name has a title
+    /// above it ("Electrician / Anna Weber / Solar Installer") or not ("Anna Weber / Florist").
+    private static func titleLine(under index: Int, in candidates: [Candidate], beside places: Set<Int>) -> Int? {
         let next = index + 1
-        guard next < candidates.count, candidates[next].section == candidates[index].section, looksLikeTitle(candidates[next]) else { return nil }
-        return next
+        guard next < candidates.count, candidates[next].section == candidates[index].section else { return nil }
+        guard looksLikeTitle(candidates[next]) else { return nil }
+        guard looksLikePlace(candidates[next], beside: places) else { return next }
+        return isTitleUnderAName(index, in: candidates) ? nil : next
+    }
+
+    /// Whether the line at `index` is a title under the name: its words tell a title, even words a name may hold
+    /// ("Head Cook"), and the line right above it, in the same section, has the shape of a name. The words only take
+    /// the evidence of a name from the line, which stays where it was read.
+    private static func isTitleUnderAName(_ index: Int, in candidates: [Candidate]) -> Bool {
+        let above = index - 1
+        guard above >= 0, candidates[above].section == candidates[index].section else { return false }
+        return EntryVocabulary.titleEvidence(candidates[index].piece.text) != .none
+            && nameShaped(candidates[above].piece) != nil
     }
 
     // MARK: A title above the name (#539)
@@ -680,14 +733,19 @@ enum HeaderReader {
         return [split.name] + values.dropFirst()
     }
 
-    /// The title with the credentials of the name after it: "Nurse, RN". A title that names a role and also has the form
-    /// of a place ("Driver Creek, Oregon"), or that could have been the name, is to be checked. So is a title joined from
-    /// several parts of its line: nothing tells a second part of the title ("Platform Lead") from a detail of the head
-    /// ("Open to work"), so the person checks the whole of it, and no part is lost either way. The title quotes its runs
-    /// and the credentials, joined by ", ", so that it is the text of its spans as the import's last check reads them.
-    private static func title(_ whole: WholeTitle, with credentials: [Piece], couldBeTheName: Bool) -> Sourced<String> {
+    /// The title with the credentials of the name after it: "Nurse, RN". A title that names a role and also has the
+    /// form of a place ("Driver Creek, Oregon"), or that could have been the name or the head's place, is to be
+    /// checked. So is a title joined from several parts of its line: nothing tells a second part of the title
+    /// ("Platform Lead") from a detail of the head ("Open to work"), so the person checks the whole of it, and no part
+    /// is lost either way. The title quotes its runs and the credentials, joined by ", ", so that it is the text of its
+    /// spans as the import's last check reads them.
+    private static func title(
+        _ whole: WholeTitle, with credentials: [Piece], couldBeTheName: Bool, couldBeThePlace: Bool
+    ) -> Sourced<String> {
         let isJoined = whole.parts.count > 1
-        let check: CheckReason? = isJoined || whole.parts.contains { hasPlaceForm($0.text) } || couldBeTheName ? .titleByPosition : nil
+        let isInDoubt = couldBeTheName || couldBeThePlace
+        let hasPlaceForm = whole.parts.contains { hasPlaceForm($0.text) }
+        let check: CheckReason? = isJoined || hasPlaceForm || isInDoubt ? .titleByPosition : nil
         let quoted = whole.runs + credentials
         return Sourced(value: quoted.map(\.text).joined(separator: ", "), spans: quoted.map(\.span), check: check)
     }
@@ -839,10 +897,35 @@ enum HeaderReader {
     private static func isLoneCity(_ candidate: Candidate, beside contactBlocks: Set<Int>) -> Bool {
         let index = candidate.block.index
         guard candidate.isFirstInBlock, contactBlocks.contains(index - 1) || contactBlocks.contains(index + 1) else { return false }
-        let text = candidate.piece.text
-        let words = candidate.piece.words
+        return hasTownShape(candidate.piece)
+    }
+
+    /// The shape of a town's name: one to three capitalised words of letters, "Bielefeld", "Little Wexby".
+    private static func hasTownShape(_ piece: Piece) -> Bool {
+        let text = piece.text
+        let words = piece.words
         guard (1...3).contains(words.count), text.allSatisfy({ $0.isLetter || " -'’.".contains($0) }) else { return false }
         return words.allSatisfy { $0.first?.isUppercase == true || cityParticles.contains($0.folded) }
+    }
+
+    /// Whether the title line at `index` could be the head's place as well, which no word tells (#791): a line that
+    /// only its place next to the contacts, `beside`, makes a place ("Koesfeld" over "person@example.com"), or a line
+    /// in the shape of a town with no role or organisation in it over a line of its own, no list's place or address,
+    /// that is a role or such a place ("Wexby" over "Barista", over "Florist"). A town and a title no list knows
+    /// ("Florist") have the same shape, so the person checks the title.
+    private static func couldBeThePlace(_ index: Int, in candidates: [Candidate], beside places: Set<Int>) -> Bool {
+        let line = candidates[index]
+        if looksLikePlace(line, beside: places) { return true }
+        let text = line.piece.text
+        guard hasTownShape(line.piece), !EntryVocabulary.isRole(text), !EntryVocabulary.isOrganisation(text) else {
+            return false
+        }
+        let below = index + 1
+        guard below < candidates.count, candidates[below].isFirstInBlock,
+              candidates[below].section == line.section else { return false }
+        let under = candidates[below].piece.text
+        guard !Places.isKnownPlace(under), !Places.isAddress(under) else { return false }
+        return EntryVocabulary.isRole(under) || looksLikePlace(candidates[below], beside: places)
     }
 
     private static let cityParticles: Set<String> = ["am", "an", "im", "upon", "sur", "en", "de", "del", "di", "da", "do", "la", "le", "les", "aux", "on"]
