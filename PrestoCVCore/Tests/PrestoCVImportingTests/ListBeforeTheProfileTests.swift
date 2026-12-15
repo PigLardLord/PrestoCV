@@ -412,7 +412,8 @@ struct ListBeforeTheProfileTests {
                 .contains { $0.map { sentence.contains($0) || $0.contains("two-day course") } ?? false }
                 && certification.name.value != "Thomas Kiel"
         }
-        #expect(!holding.isEmpty && holding.allSatisfy { $0.check == .locationByPosition },
+        // Cut at its comma, the sentence's second part is an issuer no list names: that check comes first (#790)
+        #expect(!holding.isEmpty && holding.allSatisfy { [.locationByPosition, .issuerUnsure].contains($0.check) },
                 "\(result.cv.certifications)")
         #expect(result.cv.certifications.first?.check == nil)
     }

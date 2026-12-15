@@ -188,12 +188,15 @@ struct CertificationIssuerCheckTests {
         "Northgate Training Centre",
     ]
 
-    @Test("A line that is not one name, then one date, stays as it reads, unchecked", arguments: otherLines)
+    @Test("A line that is not one name, then one date, stays as it reads, unchecked as a description",
+          arguments: otherLines)
     func otherShapes(line: String) {
         let found = read([Self.course, line])
         #expect(found.cv.certifications.count == 2, "\(line)")
         #expect(found.cv.certifications.first?.issuer == nil, "\(line)")
-        #expect(found.cv.certifications.allSatisfy { $0.check == nil }, "\(line)")
+        // "Lakewood" after a name names no organisation: the person checks it as the issuer (#790)
+        let issuerToCheck = line == "Northgate Ltd, Lakewood, 2023"
+        #expect(found.cv.certifications.map(\.check) == [nil, issuerToCheck ? .issuerUnsure : nil], "\(line)")
     }
 
     @Test("A line under the course's description is not taken for the course's issuer, and stays unchecked")
