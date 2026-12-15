@@ -29,8 +29,8 @@ enum CVReader {
         findings.leftOut = leftOut
         NoiseReader.read(into: &findings)
         var sections = try SectionSegmenter.sections(of: document, work: &findings.work)
-        // A pasted list line wrapped after a connector goes on in the next (#788): the document with those lines joined
-        // is read again from its noise, and both readings count against the budget (R8)
+        // A pasted list line wrapped after a preposition goes on in the next (#788): the document with those lines
+        // joined is read again from its noise, and both readings count against the budget (R8)
         if let joined = WrappedListLines.joined(document, sections: sections, noise: findings.consumedBlocks) {
             var again = Findings(document: joined, work: findings.work)
             again.leftOut = leftOut

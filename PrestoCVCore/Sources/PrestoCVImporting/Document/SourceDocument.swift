@@ -108,6 +108,9 @@ public struct SourceBlock: Hashable, Sendable {
     /// The lines of the source the block holds: more than one when the builder took the lines after it in, as the rest
     /// of a broken word, of an open bracket or of a wrapped line (#788).
     var lines = 1
+    /// The characters of the longest line of the source the block holds, its marker included: the longest of a pasted
+    /// text is the width its lines wrap at (#788).
+    var longestLine = 0
 
     /// Where the main text of a cell of a PDF starts, and its size: the size that holds most of the cell's letters and
     /// digits.

@@ -100,6 +100,8 @@ enum DocumentBuilder {
         var lines = 1
         var firstCellLook: SourceBlock.CellLook?
         var ownText: SourceBlock.OwnText?
+        /// The characters of the longest line the block holds, its marker included.
+        var longestLine = 0
     }
 
     static func build(lines: [RawLine], format: SourceFormat) -> (SourceDocument, [LeftOutText]) {
@@ -159,7 +161,8 @@ enum DocumentBuilder {
                         x: own.x, fontSize: own.fontSize, isEmphasized: line.isBold || own.isEmphasized,
                         followsGap: blankBefore || own.followsGap
                     )
-                }
+                },
+                longestLine: raw.text.trimmingSpaces().count
             ))
         }
         return (layOut(pending, format: format), leftOut)
@@ -227,6 +230,7 @@ enum DocumentBuilder {
         block.cells[block.cells.count - 1] = joined
         block.lineEnd = line.lineEnd
         block.lines += 1
+        block.longestLine = max(block.longestLine, raw.text.trimmingSpaces().count)
         // With one cell, the line joins the block's first cell: its main text keeps its size only when the line is one
         // cell in that size too; otherwise the cell holds its text in two sizes, and tells neither
         if block.cells.count == 1, raw.cellLooks.count != 1 || raw.cellLooks[0]?.fontSize != block.firstCellLook?.fontSize {
@@ -324,7 +328,8 @@ enum DocumentBuilder {
                 index: index, span: SourceSpan(start, offset), cells: cells, kind: block.kind, isEmphasized: block.isEmphasized,
                 followsGap: block.followsGap, page: block.page, frame: block.frame, column: block.column, fontSize: block.fontSize,
                 isTableRow: block.isTableRow, isRecognized: block.isRecognized,
-                firstCellLook: block.firstCellLook, ownText: block.ownText, lines: block.lines
+                firstCellLook: block.firstCellLook, ownText: block.ownText, lines: block.lines,
+                longestLine: block.longestLine
             ))
         }
         return SourceDocument(format: format, text: String(text), blocks: blocks)
