@@ -172,7 +172,7 @@ struct CertificationIssuerCheckTests {
     }
 
     @Test("Under a course with an issuer or a year, a name and a year stay a certification of its own, unchecked",
-          arguments: ["First Aid at Work - Brenner GmbH", "First Aid at Work, 2022"])
+          arguments: ["First Aid at Work - Red Cross", "First Aid at Work, 2022"])
     func courseWithIssuerOrYear(title: String) {
         let found = read([title, "Northgate Training Centre, 2023"])
         #expect(found.cv.certifications.map(\.name.value) == ["First Aid at Work", "Northgate Training Centre"])

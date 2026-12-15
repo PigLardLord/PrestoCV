@@ -7,8 +7,9 @@ import PrestoCVDomain
 /// vocabulary knows (#790): "First Aid at Work – valid until 2027", "Forklift operator, counterbalance trucks",
 /// "Safety course – high risk". Such words may be the issuer, "Food Safety – Red Cross", or tell the certification's
 /// validity, level or scope, and nothing tells which: they stay the issuer, as before, and the person checks the
-/// certification. An organisation or a school the vocabulary knows stays the issuer, unchecked. Every value here is
-/// invented.
+/// certification, unless they name a body that certifies people (by its name, or by its kind with words that read as a
+/// name). An organisation or a school the vocabulary knows stays the issuer, unchecked. Every value here is invented
+/// but the names of well-known bodies.
 @Suite("Words after a certification's name that name no organisation")
 struct CertificationIssuerWordsTests {
 
@@ -89,16 +90,16 @@ struct CertificationIssuerWordsTests {
         }
     }
 
-    /// Issuers no list names, in the six languages: bodies, training centres, online schools and people.
-    private static let namedIssuers = [
-        "Red Cross", "Deutsches Rotes Kreuz", "Croce Rossa Italiana", "Croix-Rouge française", "Cruz Roja Española",
-        "Cruz Vermelha Portuguesa", "Northgate Training Centre", "Bildungszentrum Nord", "Centro de Formação Alvorada",
-        "Coursera", "edX", "Dr. James Carter", "Dott. Marco Bellini", "Claire Dubois",
+    /// Issuers no list names, in the six languages: training centres, firms with no legal form, and people.
+    private static let unknownIssuers = [
+        "Northgate Training Centre", "Brightwell Safety", "Lindenau Sicherheitstechnik", "Sicurezza Aurora",
+        "Prévention Belvédère", "Seguridad Alameda", "Alvorada Segurança", "Dr. James Carter", "Dott. Marco Bellini",
+        "Claire Dubois",
     ]
 
     @Test("An issuer no list names stays the issuer with its year, and the person checks it",
-          arguments: namedIssuers, ["as", "upper", "title"])
-    func namedIssuer(issuer: String, casing: String) {
+          arguments: unknownIssuers, ["as", "upper", "title"])
+    func unknownIssuer(issuer: String, casing: String) {
         for separator in Self.separators {
             let name = Self.cased("Food Safety", casing)
             let named = Self.cased(issuer, casing)
@@ -109,6 +110,72 @@ struct CertificationIssuerWordsTests {
             #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(name)\(separator)\(named)")
             #expect(found.unplaced.isEmpty, "\(found.unplaced.map(\.text))")
         }
+    }
+
+    // MARK: Bodies that certify people: the issuer, unchecked
+
+    /// Bodies that certify people, known by their name or by their kind, in the six languages, with a country, a place
+    /// or a branch of up to three words.
+    private static let bodies = [
+        "Red Cross", "Deutsches Rotes Kreuz", "Croce Rossa Italiana", "Croix-Rouge française", "Cruz Roja Española",
+        "Cruz Vermelha Portuguesa", "Microsoft", "Scrum Alliance", "Coursera", "edX", "TÜV Rheinland", "City & Guilds",
+        "IHK München und Oberbayern", "Bildungszentrum Nord", "Centro de Formação Alvorada", "Regione Emilia-Romagna",
+        "Junta de Alameda", "Board of Certification for Emergency Nursing",
+    ]
+
+    @Test("A body that certifies people stays the issuer with its year, unchecked",
+          arguments: bodies, ["as", "upper", "title"])
+    func body(issuer: String, casing: String) {
+        for separator in Self.separators {
+            let name = Self.cased("Food Safety", casing)
+            let named = Self.cased(issuer, casing)
+            let found = read(["\(name)\(separator)\(named) (2021)"])
+            #expect(found.cv.certifications.map(\.name.value) == [name], "\(separator)")
+            #expect(found.cv.certifications.map { $0.issuer?.value } == [named], "\(separator)")
+            #expect(found.cv.certifications.map { $0.year?.value } == [2021], "\(separator)")
+            #expect(found.cv.certifications.map(\.check) == [nil], "\(name)\(separator)\(named)")
+        }
+    }
+
+    @Test("A body known by its name stays unchecked even typed in lower case", arguments: [
+        "red cross", "coursera", "deutsches rotes kreuz", "scrum alliance",
+    ])
+    func bodyInLowerCase(issuer: String) {
+        let found = read(["Food Safety – \(issuer)"])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == [issuer])
+        #expect(found.cv.certifications.map(\.check) == [nil])
+    }
+
+    @Test("Words that read as no issuer's are checked even beside a kind of body", arguments: [
+        "formazione generale", "Bildungszentrum Kurs 3",
+    ])
+    func kindWithWordsOfNoIssuer(words: String) {
+        let found = read(["Corso sicurezza – \(words)"])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == [words])
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(words)")
+    }
+
+    /// A pasted sentence after a name is marked first as a possible description; in a layout that cuts it into a cell
+    /// of its own beside the name (a two-column paste), only the doubt about the issuer marks it.
+    @Test("A sentence beside a kind of body reads as no issuer's, and a name does not", arguments: [
+        ("Formazione dei nuovi colleghi.", true), ("Formazione Aurora.", false), ("Formazione Aurora", false),
+    ])
+    func sentence(words: String, inDoubt: Bool) {
+        let piece = Piece(text: words, span: SourceSpan(0, words.unicodeScalars.count))
+        #expect(CertificationIssuerDoubt.isInDoubt(piece) == inDoubt)
+    }
+
+    @Test("A body's name with more than three other words is other text run into the issuer: the person checks it",
+          arguments: [
+              ("Deutsches Rotes Kreuz Kreisverband Nord", nil),
+              ("Deutsches Rotes Kreuz Hygieneschulung nach IfSG", CheckReason.issuerUnsure),
+              ("Centro de Formação Alvorada", nil),
+              ("Regione Emilia-Romagna Installazione impianti fotovoltaici", CheckReason.issuerUnsure),
+          ])
+    func bodyAmongOtherWords(words: String, check: CheckReason?) {
+        let found = read(["Erste Hilfe – \(words)"])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == [words])
+        #expect(found.cv.certifications.map(\.check) == [check], "\(words)")
     }
 
     @Test("Dates after the dash stay as the reader reads them, and the person checks the certification", arguments: [
@@ -148,13 +215,13 @@ struct CertificationIssuerWordsTests {
         sketch.put("Lena Marsh", x: 46, y: 50, size: 20, bold: true)
         sketch.put("Certifications", x: 46, y: 130, size: 11, bold: true)
         sketch.put("Forklift operator, counterbalance trucks", x: 46, y: 150, size: 9.5)
-        sketch.put("Food Safety – Red Cross, 2022", x: 46, y: 164, size: 9.5)
-        sketch.put("Food Hygiene – Riverside College, 2021", x: 46, y: 178, size: 9.5)
+        sketch.put("Food Safety – Dr. James Carter, 2022", x: 46, y: 164, size: 9.5)
+        sketch.put("Food Hygiene – Red Cross, 2021", x: 46, y: 178, size: 9.5)
         let reader = ScriptedPDFReader(layout: .pages([sketch.page]))
         let result = try await ImportCV(pdfReader: reader, limits: .standard).importPDF(Data([1]))
         #expect(result.cv.certifications.map(\.name.value) == ["Forklift operator", "Food Safety", "Food Hygiene"])
         #expect(result.cv.certifications.map { $0.issuer?.value }
-            == ["counterbalance trucks", "Red Cross", "Riverside College"])
+            == ["counterbalance trucks", "Dr. James Carter", "Red Cross"])
         #expect(result.cv.certifications.map(\.check) == [.issuerUnsure, .issuerUnsure, nil])
     }
 
