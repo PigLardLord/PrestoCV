@@ -105,6 +105,9 @@ public struct SourceBlock: Hashable, Sendable {
     /// date, a page number, an icon font's glyph or a bullet, is drawn larger than all of them. Nil anywhere else: the
     /// line's own words then make its box, its size and the gap before it, and its values are theirs.
     var ownText: OwnText?
+    /// The lines of the source the block holds: more than one when the builder took the lines after it in, as the rest
+    /// of a broken word, of an open bracket or of a wrapped line (#788).
+    var lines = 1
 
     /// Where the main text of a cell of a PDF starts, and its size: the size that holds most of the cell's letters and
     /// digits.

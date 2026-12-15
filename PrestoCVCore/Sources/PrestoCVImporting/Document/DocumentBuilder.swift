@@ -96,6 +96,8 @@ enum DocumentBuilder {
         var lastCellX: Double?
         var lastCellBold: Bool
         var columnRight: Double?
+        /// The lines the block holds: one more for each line joined to it.
+        var lines = 1
         var firstCellLook: SourceBlock.CellLook?
         var ownText: SourceBlock.OwnText?
     }
@@ -224,6 +226,7 @@ enum DocumentBuilder {
         }
         block.cells[block.cells.count - 1] = joined
         block.lineEnd = line.lineEnd
+        block.lines += 1
         // With one cell, the line joins the block's first cell: its main text keeps its size only when the line is one
         // cell in that size too; otherwise the cell holds its text in two sizes, and tells neither
         if block.cells.count == 1, raw.cellLooks.count != 1 || raw.cellLooks[0]?.fontSize != block.firstCellLook?.fontSize {
@@ -321,7 +324,7 @@ enum DocumentBuilder {
                 index: index, span: SourceSpan(start, offset), cells: cells, kind: block.kind, isEmphasized: block.isEmphasized,
                 followsGap: block.followsGap, page: block.page, frame: block.frame, column: block.column, fontSize: block.fontSize,
                 isTableRow: block.isTableRow, isRecognized: block.isRecognized,
-                firstCellLook: block.firstCellLook, ownText: block.ownText
+                firstCellLook: block.firstCellLook, ownText: block.ownText, lines: block.lines
             ))
         }
         return SourceDocument(format: format, text: String(text), blocks: blocks)
