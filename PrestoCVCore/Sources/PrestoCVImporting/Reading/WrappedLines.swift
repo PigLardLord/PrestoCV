@@ -1,5 +1,5 @@
-/// Pasted text keeps a PDF's wraps as line breaks, and where no joining word or marker shows that a line goes on,
-/// the line stays split (#788). The values a wrap may have cut are then to be checked: a certification on a line that
+/// Pasted text keeps a PDF's wraps as line breaks, and where no joining word shows that a line goes on, the line
+/// stays split (#788). The values a wrap may have cut are then to be checked: a certification on a line that
 /// may go on in the next, or that may be the end of the one above (one course or two), and a job or a school whose head
 /// line, holding parts between separators, may go on in another of its head lines (the employer and the place cut
 /// where the line wrapped). Skills and interests have no check a person sees (#779): the joins are all they get.

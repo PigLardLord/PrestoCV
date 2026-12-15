@@ -3,9 +3,9 @@ import Testing
 
 /// Text copied from a one-column PDF keeps the PDF's line breaks (#788). A wrapped line that starts with a capital goes
 /// on with the line above only when that line ends with a word that cannot end an item ("and", "für", "e", "y", "et",
-/// "com", ...), or when it is the only line without a marker among a list's marked items. Where nothing tells, the
-/// split stays and the values a wrap may have cut are to be checked. A list with one item on each line, and a PDF
-/// opened in the app, read as before. Every value here is invented (the corpus README).
+/// "com", ...). Where nothing tells, the split stays and the values a wrap may have cut are to be checked. A list with
+/// one item on each line, a line without a marker among marked items, and a PDF opened in the app, read as before.
+/// Every value here is invented (the corpus README).
 @Suite("Lines wrapped by a PDF in pasted text")
 struct WrappedPasteTests {
 
@@ -81,20 +81,9 @@ struct WrappedPasteTests {
         #expect(found.cv.interests.map(\.value) == ["Hiking With Friends", "Chess"])
     }
 
-    @Test("Among marked items, the one line without a marker goes on with the item above, with no joining word")
-    func lineWithoutMarker() throws {
-        let found = try imported("""
-        Skills
-        - Wheel alignment on Heavy
-        Goods Vehicles
-        - Brake repair
-
-        Interests
-        - Hill walking in the
-        Lake District
-        - Chess
-        """)
-        #expect(found.cv.skills.map(\.value) == ["Wheel alignment on Heavy Goods Vehicles", "Brake repair"])
+    @Test("A marked item wrapped after a joining word is one, and the next marked item stays apart")
+    func markedItem() throws {
+        let found = try imported("Interests\n- Hill walking in the\nLake District\n- Chess")
         #expect(found.cv.interests.map(\.value) == ["Hill walking in the Lake District", "Chess"])
     }
 
@@ -170,6 +159,33 @@ struct WrappedPasteTests {
         """)
         #expect(found.cv.experience.map(\.check) == [nil])
         #expect(found.reviewList.isEmpty)
+    }
+
+    @Test(
+        "A line without a marker between marked items is an item or a label of its own, even where the text shows the PDF's width",
+        arguments: [
+            ("Skills\n- Welding\nAutoCAD\n- Excel", ["Welding", "AutoCAD", "Excel"]),
+            ("Interessen\n- Schach\nFachlich\n- Wandern in den Alpen", ["Schach", "Fachlich", "Wandern in den Alpen"]),
+            (
+                """
+                Profil
+                Mechaniker mit dem Blick für die
+                saubere Arbeit und ruhige Führung in
+                der Werkstatt.
+
+                Kenntnisse
+                - Komplette Motorrevisionen
+                Microsoft Excel
+                - Diagnose und Reparatur
+                """,
+                ["Komplette Motorrevisionen", "Microsoft Excel", "Diagnose und Reparatur"]
+            ),
+        ]
+    )
+    func lineWithoutMarker(text: String, items: [String]) throws {
+        let found = try imported(text)
+        #expect(found.cv.skills.map(\.value) + found.cv.interests.map(\.value) == items,
+                "a complete item, as long as the column or not, looks like a wrap: only a joining word tells")
     }
 
     @Test("Among marked items, a sentence, and any line after an item with a period, is no wrap")
