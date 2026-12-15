@@ -2,9 +2,10 @@
 /// vocabulary knows (#790). Such words may be the issuer, "Food Safety – Red Cross", or words of the certification, its
 /// validity, level or scope, "First Aid at Work – valid until 2027", and no list of such words is ever whole. A check
 /// on every such part fell mostly on issuers that read right (Microsoft, Scrum Alliance, a TÜV), and a review list that
-/// is mostly wrong is ignored. So words that are a known body's name (alone, or with a place) leave no doubt; a kind of
-/// such body (a Bildungszentrum, a Regione, a Junta) leaves none unless its words read as no issuer's; any other part
-/// is in doubt. A body missing from the lists costs a needless check, never a wrong value: the words stay the issuer.
+/// is mostly wrong is ignored. So words that are a known body's name (alone, or with a place the lists name) leave no
+/// doubt; a kind of such body (a Bildungszentrum, a Regione, a Junta) leaves none unless its words read as no
+/// issuer's; any other part is in doubt. A body missing from the lists costs a needless check, never a wrong value:
+/// the words stay the issuer.
 enum CertificationIssuerDoubt {
 
     /// Whether the words after the name are to be checked as its issuer.
@@ -57,9 +58,10 @@ enum CertificationIssuerDoubt {
     ].map(\.folded))
 
     /// Whether the words are a known body's name, in any casing: the name alone ("SANS", "red cross"), or with a known
-    /// place ("Red Cross London", "IHK München"). Any other word is in doubt: "sans expiration", "Tableau de bord" and
-    /// "ORACLE OF SAFETY" are words of the certification as well as they may be a body. (Words with a legal form are an
-    /// organisation, read before.)
+    /// place, every other word part of a place the lists name ("Red Cross London", "IHK München"). Any other word is
+    /// in doubt: "sans expiration", "Tableau de bord" and "ORACLE OF SAFETY" are words of the certification as well as
+    /// they may be a body; so is a mode of work or a postal code, which stands beside any words ("oracle basics
+    /// remote", #796). (Words with a legal form are an organisation, read before.)
     private static func isAKnownBody(_ text: String) -> Bool {
         let words = text.words.map(\.folded)
         return knownBodies.contains { body in
@@ -67,7 +69,7 @@ enum CertificationIssuerDoubt {
             return (0...(words.count - body.count)).contains { start in
                 guard words[start..<(start + body.count)].elementsEqual(body) else { return false }
                 let others = words[..<start] + words[(start + body.count)...]
-                return others.isEmpty || Places.isPlaceOnly(others.joined(separator: " "))
+                return others.isEmpty || Places.isPlaceNameOnly(others.joined(separator: " "))
             }
         }
     }

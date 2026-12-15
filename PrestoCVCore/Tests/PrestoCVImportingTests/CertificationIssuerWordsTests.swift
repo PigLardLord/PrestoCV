@@ -122,7 +122,8 @@ struct CertificationIssuerWordsTests {
         "Cruz Vermelha Portuguesa", "Microsoft", "Scrum Alliance", "Coursera", "edX", "telc", "TÜV Rheinland",
         "TUV Rheinland", "City & Guilds", "City and Guilds", "IHK München", "Red Cross London", "London Red Cross",
         "Board of Certification for Emergency Nursing", "Apave", "Inail", "DEKRA", "SANS", "SANS London", "CIMA",
-        "Pole emploi", "Cisco Networking Academy", "Cambridge English",
+        "Pole emploi", "Cisco Networking Academy", "Cambridge English", "Croce Rossa Milano", "Croix-Rouge Paris",
+        "Cruz Roja Madrid España", "Cruz Vermelha Lisboa", "DRK Berlin", "Red Cross London United Kingdom",
     ]
 
     @Test("A known body's name, alone or with a place, stays the issuer with its year, unchecked, in any casing",
@@ -181,6 +182,53 @@ struct CertificationIssuerWordsTests {
     @Test("A body's name with other words stays the issuer, and the person checks it, in any casing",
           arguments: namesWithOtherWords, ["as", "sentence", "title", "upper"])
     func bodyWithOtherWords(tail: (name: String, words: String), casing: String) {
+        let name = casing == "upper" ? tail.name.uppercased() : tail.name
+        let words = Self.cased(tail.words, casing)
+        let found = read(["\(name) – \(words)"])
+        #expect(found.cv.certifications.map(\.name.value) == [name])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == [words])
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(name) – \(words)")
+    }
+
+    // MARK: A body's name with a mode of work or a postal code: checked
+
+    @Test("#796: a body's name with other words and a mode of work puts the issuer in the review list, in any casing",
+          arguments: ["oracle basics remote", "Oracle Basics Remote", "ORACLE BASICS REMOTE"])
+    func bodyWithWordsAndAModeOfWork(words: String) throws {
+        let result = try imported("Lena Marsh\nlena@example.org\n\nCertifications\nCloud Fundamentals – \(words)\n")
+        #expect(result.cv.certifications.map(\.name.value) == ["Cloud Fundamentals"])
+        #expect(result.cv.certifications.map { $0.issuer?.value } == [words])
+        #expect(checked(result).map(\.reason) == [.issuerUnsure], "\(words)")
+        #expect(checked(result).map(\.text) == ["Cloud Fundamentals — \(words)"])
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    @Test("#796: a body's own name, alone or with the town it is in, imports with no check", arguments: [
+        ("First Aid – Red Cross London", "First Aid", "Red Cross London"),
+        ("Azure Fundamentals – Microsoft", "Azure Fundamentals", "Microsoft"),
+    ])
+    func bodyAloneOrWithItsTown(line: String, name: String, issuer: String) throws {
+        let result = try imported("Lena Marsh\nlena@example.org\n\nCertifications\n\(line)\n")
+        #expect(result.cv.certifications.map(\.name.value) == [name])
+        #expect(result.cv.certifications.map { $0.issuer?.value } == [issuer])
+        #expect(checked(result).isEmpty, "\(checked(result).map(\.text))")
+    }
+
+    /// A body's name with other words and a mode of work or a postal code, in the six languages: a mode of work or a
+    /// postal code stands beside any words, so neither tells that the other words are a place (#796).
+    private static let namesWithAModeOrACode: [(name: String, words: String)] = [
+        ("Cloud Fundamentals", "remote oracle basics"), ("First Aid", "red cross course hybrid"),
+        ("Project Management", "pmi hours 10115"), ("Erste Hilfe", "drk kurs homeoffice"),
+        ("Erste Hilfe am Arbeitsplatz", "ihk grundkurs 80331"), ("Corso sicurezza", "inail base da remoto"),
+        ("Primo soccorso", "croce rossa corso 20121"), ("Bureautique", "afpa bases télétravail"),
+        ("Premiers secours", "croix-rouge recyclage 75001"), ("Primeros auxilios", "cruz roja curso híbrido"),
+        ("Prevención de riesgos", "fundae básico 28001"), ("Primeiros socorros", "cruz vermelha curso remoto"),
+        ("Informática básica", "iefp curso 1000-001"),
+    ]
+
+    @Test("#796: a body's name with other words and a mode of work or a postal code is checked, in any casing",
+          arguments: namesWithAModeOrACode, ["as", "sentence", "title", "upper"])
+    func bodyWithWordsAndAModeOrACode(tail: (name: String, words: String), casing: String) {
         let name = casing == "upper" ? tail.name.uppercased() : tail.name
         let words = Self.cased(tail.words, casing)
         let found = read(["\(name) – \(words)"])
