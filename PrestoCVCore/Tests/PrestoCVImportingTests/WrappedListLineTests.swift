@@ -279,8 +279,11 @@ struct WrappedListLineTests {
         Wrap("Compétences", .skills, "Suivi des chantiers &", "Coordination"),
         Wrap("Competenze", .skills, "Analisi dei guasti ed", "Interventi rapidi"),
         Wrap("Competenze", .skills, "Analisi dei guasti e", "Interventi rapidi"),
+        Wrap("Competenze", .skills, "Gestione del magazzino &", "Logistica"),
         Wrap("Habilidades", .skills, "Investigación en química y", "Desarrollo"),
+        Wrap("Certificaciones", .certifications, "Curso de prevención &", "Seguridad laboral"),
         Wrap("Competências", .skills, "Pesquisa em química e", "Desenvolvimento"),
+        Wrap("Certificações", .certifications, "Curso de prevenção &", "Segurança no trabalho"),
     ])
     func conjunction(wrap: Wrap) throws {
         let values = wrap.kind.values(of: try imported(list(wrap, casing: .asWritten, marker: "")))
