@@ -7,8 +7,8 @@ import PrestoCVDomain
 /// vocabulary knows (#790): "First Aid at Work – valid until 2027", "Forklift operator, counterbalance trucks",
 /// "Safety course – high risk". Such words may be the issuer, "Food Safety – Red Cross", or tell the certification's
 /// validity, level or scope, and nothing tells which: they stay the issuer, as before, and the person checks the
-/// certification, unless they name a body that certifies people (by its name, or by its kind with words that read as a
-/// name). An organisation or a school the vocabulary knows stays the issuer, unchecked. Every value here is invented
+/// certification, unless they name a body that certifies people (by its name written with its own capitals, or by its
+/// kind with words that read as a name). An organisation or a school the vocabulary knows stays the issuer, unchecked. Every value here is invented
 /// but the names of well-known bodies.
 @Suite("Words after a certification's name that name no organisation")
 struct CertificationIssuerWordsTests {
@@ -120,7 +120,8 @@ struct CertificationIssuerWordsTests {
         "Red Cross", "Deutsches Rotes Kreuz", "Croce Rossa Italiana", "Croix-Rouge française", "Cruz Roja Española",
         "Cruz Vermelha Portuguesa", "Microsoft", "Scrum Alliance", "Coursera", "edX", "TÜV Rheinland", "City & Guilds",
         "IHK München und Oberbayern", "Bildungszentrum Nord", "Centro de Formação Alvorada", "Regione Emilia-Romagna",
-        "Junta de Alameda", "Board of Certification for Emergency Nursing",
+        "Junta de Alameda", "Board of Certification for Emergency Nursing", "Apave", "Inail", "DEKRA", "SANS", "CIMA",
+        "TUV Rheinland", "Pole emploi",
     ]
 
     @Test("A body that certifies people stays the issuer with its year, unchecked",
@@ -137,13 +138,56 @@ struct CertificationIssuerWordsTests {
         }
     }
 
-    @Test("A body known by its name stays unchecked even typed in lower case", arguments: [
-        "red cross", "coursera", "deutsches rotes kreuz", "scrum alliance",
+    @Test("A body's name in lower case names no body: the words stay the issuer, checked", arguments: [
+        "red cross", "coursera", "deutsches rotes kreuz", "scrum alliance", "edx", "telc", "tüv rheinland",
     ])
     func bodyInLowerCase(issuer: String) {
         let found = read(["Food Safety – \(issuer)"])
         #expect(found.cv.certifications.map { $0.issuer?.value } == [issuer])
-        #expect(found.cv.certifications.map(\.check) == [nil])
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(issuer)")
+    }
+
+    // MARK: A body's name as an ordinary word: checked
+
+    @Test("\"sans\" in French validity words is no SANS: the words stay the issuer, and the person checks them")
+    func sansExpiration() throws {
+        let result = try imported("Certifications\nPremiers secours – sans expiration")
+        let certifications = result.cv.certifications
+        #expect(certifications.map(\.name.value) == ["Premiers secours"])
+        #expect(certifications.map { $0.issuer?.value } == ["sans expiration"])
+        #expect(certifications.map { $0.year?.value } == [nil])
+        #expect(checked(result).map(\.reason) == [.issuerUnsure])
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    /// A body's words without the body's capitals, in validity, level, scope and description words: in lower case, or
+    /// in sentence case where the body writes an acronym ("Sans", "Pmi") or more than one capital ("Red cross").
+    private static let wordsWithoutCapitals: [(name: String, words: String)] = [
+        ("Premiers secours", "Sans expiration"), ("Cloud Fundamentals", "oracle basics"),
+        ("Safety course", "cambridge level"), ("Project Management", "pmi hours"), ("Project Management", "Pmi hours"),
+        ("Bureautique", "tableau de bord"), ("First Aid at Work", "Red cross renewal due"),
+        ("Erste Hilfe am Arbeitsplatz", "Ihk ohne Ablauf"), ("Informatica di base", "base sap"),
+        ("Primeros auxilios", "meta anual"), ("Informática básica", "curso básico google"),
+    ]
+
+    @Test("A body's words without the body's capitals stay the issuer, and the person checks them",
+          arguments: wordsWithoutCapitals)
+    func bodyWordsWithoutItsCapitals(name: String, words: String) {
+        let found = read(["\(name) – \(words)"])
+        #expect(found.cv.certifications.map(\.name.value) == [name])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == [words])
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(words)")
+    }
+
+    @Test("SANS written as SANS writes it is the issuer, unchecked, alone or with its own words", arguments: [
+        "SANS", "SANS EMEA", "SANS Institute",
+    ])
+    func sansIssuer(issuer: String) {
+        let found = read(["GIAC Security Essentials – \(issuer), 2022"])
+        #expect(found.cv.certifications.map(\.name.value) == ["GIAC Security Essentials"])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == [issuer])
+        #expect(found.cv.certifications.map { $0.year?.value } == [2022])
+        #expect(found.cv.certifications.map(\.check) == [nil], "\(issuer)")
     }
 
     @Test("Words that read as no issuer's are checked even beside a kind of body", arguments: [
