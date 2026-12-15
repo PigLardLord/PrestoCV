@@ -2,7 +2,8 @@
 /// stays visible as text not imported, and the final gate checks every value against its spans.
 enum CVReader {
 
-    /// What reading a document gave: the result, and the sections the document was split into, which the log counts.
+    /// What reading a document gave: the result, whose document is the one read, and the sections it was split into,
+    /// which the log counts.
     struct Reading {
         var result: ImportResult
         var sections: [Section]
@@ -13,7 +14,8 @@ enum CVReader {
     static func read(_ document: SourceDocument, leftOut: [LeftOutText], work: AnalysisWork) throws -> Reading {
         let (findings, sections) = try readSections(document, leftOut: leftOut, work: work)
         let result = ImportResult(
-            document: document, cv: findings.cv, language: SectionSegmenter.language(of: sections, in: document),
+            document: findings.document, cv: findings.cv,
+            language: SectionSegmenter.language(of: sections, in: findings.document),
             unplaced: findings.unplaced.sorted { $0.span < $1.span }, leftOut: findings.leftOut
         )
         return Reading(result: Remainder.swept(ImportGrounding.enforced(result), sections: sections), sections: sections)
@@ -26,7 +28,16 @@ enum CVReader {
         var findings = Findings(document: document, work: work)
         findings.leftOut = leftOut
         NoiseReader.read(into: &findings)
-        let sections = try SectionSegmenter.sections(of: document, work: &findings.work)
+        var sections = try SectionSegmenter.sections(of: document, work: &findings.work)
+        // A pasted list line wrapped after a connector goes on in the next (#788): the document with those lines joined
+        // is read again from its noise, and both readings count against the budget (R8)
+        if let joined = WrappedListLines.joined(document, sections: sections, noise: findings.consumedBlocks) {
+            var again = Findings(document: joined, work: findings.work)
+            again.leftOut = leftOut
+            NoiseReader.read(into: &again)
+            sections = try SectionSegmenter.sections(of: joined, work: &again.work)
+            findings = again
+        }
         // A list that kept a line where a second head could start (#777): what that head would take of the lists is to
         // be checked
         let keptHead = try KeptHeadLines.fields(of: sections, findings: &findings)
