@@ -61,6 +61,7 @@ enum CVReader {
             }
         }
         try KeptHeadLines.check(keptHead, in: &findings)
+        try WrappedLines.check(in: &findings)
         return (findings, sections)
     }
 

@@ -105,6 +105,9 @@ public struct SourceBlock: Hashable, Sendable {
     /// date, a page number, an icon font's glyph or a bullet, is drawn larger than all of them. Nil anywhere else: the
     /// line's own words then make its box, its size and the gap before it, and its values are theirs.
     var ownText: OwnText?
+    /// Pasted text: the line may go on in the next one, cut by a PDF's wrap (#788). It is about as long as the lines the
+    /// text shows wrapped, and the next line's first word would not have fit after it.
+    var mayGoOn = false
 
     /// Where the main text of a cell of a PDF starts, and its size: the size that holds most of the cell's letters and
     /// digits.

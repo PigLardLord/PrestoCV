@@ -98,6 +98,9 @@ enum DocumentBuilder {
         var columnRight: Double?
         var firstCellLook: SourceBlock.CellLook?
         var ownText: SourceBlock.OwnText?
+        /// The lines the block holds, in order: a block of pasted text can still take the line after it (#788), and the
+        /// lines that went on in another show how wide the PDF's column was.
+        var lines: [(line: NormalizedLine, raw: RawLine)] = []
     }
 
     static func build(lines: [RawLine], format: SourceFormat) -> (SourceDocument, [LeftOutText]) {
@@ -133,8 +136,10 @@ enum DocumentBuilder {
             let blankBefore = gap
             let followsGap = gap || raw.followsGap
             gap = false
-            if let last = pending.indices.last, continues(pending[last], with: line, raw: raw, followsGap: followsGap) {
+            if let last = pending.indices.last,
+               continues(pending[last], with: line, raw: raw, followsGap: followsGap, pasted: format == .pastedText) {
                 join(&pending[last], with: line, raw: raw)
+                pending[last].lines.append((line, raw))
                 continue
             }
             let kind: SourceBlock.Kind
@@ -157,18 +162,23 @@ enum DocumentBuilder {
                         x: own.x, fontSize: own.fontSize, isEmphasized: line.isBold || own.isEmphasized,
                         followsGap: blankBefore || own.followsGap
                     )
-                }
+                },
+                lines: [(line, raw)]
             ))
         }
-        return (layOut(pending, format: format), leftOut)
+        guard format == .pastedText else { return (layOut(pending, format: format, wraps: []), leftOut) }
+        let joined = withUnmarkedLinesJoined(pending)
+        return (layOut(joined, format: format, wraps: possibleWraps(joined)), leftOut)
     }
 
     // MARK: Continuation lines
 
     /// A line goes on from the block before when nothing separates them and it is not a block of its own: a word broken
-    /// by a hyphen, a wrapped line that goes on in lower case after a list item or prose, or, in a PDF, a line
-    /// indented under a list item's text.
-    private static func continues(_ block: Pending, with line: NormalizedLine, raw: RawLine, followsGap: Bool) -> Bool {
+    /// by a hyphen, a wrapped line that goes on in lower case after a list item or prose, in a PDF a line indented under
+    /// a list item's text, and in pasted text a line after one that ends with a joining word (#788).
+    private static func continues(
+        _ block: Pending, with line: NormalizedLine, raw: RawLine, followsGap: Bool, pasted: Bool
+    ) -> Bool {
         // A scan has no look to tell a heading from the text above it: a line a recognizer read that is a section's
         // heading in a heading's shape starts a block of its own (#678)
         if raw.isRecognized, line.cells.count == 1, SectionVocabulary.kind(ofShapedHeading: line.cells[0]) != nil { return false }
@@ -203,7 +213,102 @@ enum DocumentBuilder {
            abs(frame.x - textStart) < 3, !line.isBold {
             return true
         }
+        if pasted { return goesOnAfterJoiningWord(block, previous: previous, next: next) }
         return false
+    }
+
+    /// Pasted text, where a PDF's wraps stay as line breaks: a line that ends with a word that cannot end an item goes on
+    /// in the next, which starts with a capital or a digit (#788). Not into a heading, a line that opens with a date (an
+    /// entry's head), or, after a line that is no list item, the end of a sentence: the entries' reader reads a
+    /// description without markers line by line, and a join there moves where an entry ends. For the same reason a line
+    /// in lower case goes on only by the rules above.
+    private static func goesOnAfterJoiningWord(_ block: Pending, previous: String, next: String) -> Bool {
+        guard !next.startsInLowerCase, SectionVocabulary.kind(ofHeading: next) == nil else { return false }
+        if block.kind == .line, next.hasSuffix("."), !next.hasSuffix("..") { return false }
+        if DateReader.periods(in: next).contains(where: { $0.range.lowerBound == next.startIndex }) { return false }
+        return JoiningWords.endLeavesOpen(previous)
+    }
+
+    /// Pasted text: in a list whose items start with a marker, right after a heading or a gap, a line without one between
+    /// two items goes on with the item above (#788). Not a line that reads as a line of its own: emphasised, a heading,
+    /// a period, a label before a colon or a group of skills, parts between bars, or a sentence. Not after an item that
+    /// holds a period either: such items are the heads of jobs or schools, and the lines between them their details. A
+    /// list that follows a job's head, where a line between items may be a role, is left as it is.
+    private static func withUnmarkedLinesJoined(_ pending: [Pending]) -> [Pending] {
+        func isHeading(_ block: Pending) -> Bool {
+            if case .heading = block.kind { return true }
+            return block.cells.count == 1 && SectionVocabulary.kind(ofHeading: block.cells[0]) != nil
+        }
+        func goesOn(_ block: Pending) -> Bool {
+            guard block.kind == .line, block.cells.count == 1, !block.isEmphasized else { return false }
+            let text = block.cells[0]
+            return DateReader.periods(in: text).isEmpty && SectionVocabulary.kind(ofHeading: text) == nil
+                && !text.hasSuffix(":") && !text.contains(" | ") && !SkillGroups.isLabel(text)
+                && !(text.hasSuffix(".") && !text.hasSuffix(".."))
+        }
+        func holdsAPeriod(_ block: Pending) -> Bool {
+            block.cells.contains { !DateReader.periods(in: $0).isEmpty }
+        }
+        var tails = Set<Int>()
+        var index = 0
+        while index < pending.count {
+            guard pending[index].kind == .listItem else {
+                index += 1
+                continue
+            }
+            let opens = index == 0 || pending[index].followsGap || isHeading(pending[index - 1])
+            var end = index
+            while end + 1 < pending.count, !pending[end + 1].followsGap {
+                if pending[end + 1].kind == .listItem {
+                    end += 1
+                } else if end + 2 < pending.count, pending[end + 1].kind == .line, pending[end + 2].kind == .listItem,
+                          !pending[end + 2].followsGap {
+                    if opens, !holdsAPeriod(pending[end]), goesOn(pending[end + 1]) { tails.insert(end + 1) }
+                    end += 2
+                } else {
+                    break
+                }
+            }
+            index = end + 1
+        }
+        guard !tails.isEmpty else { return pending }
+        var joined: [Pending] = []
+        for (index, block) in pending.enumerated() {
+            guard tails.contains(index), var item = joined.popLast() else {
+                joined.append(block)
+                continue
+            }
+            for (line, raw) in block.lines {
+                join(&item, with: line, raw: raw)
+                item.lines.append((line, raw))
+            }
+            joined.append(item)
+        }
+        return joined
+    }
+
+    /// Pasted text: the blocks whose last line may go on in the next one, as a PDF's wrap (#788). The lines that went on
+    /// show the column's width: the longest of them. A line of one cell, as long as that within a tenth, after which
+    /// the next line's first word would not have fit, may go on in that line, unless a separator ends the one or opens
+    /// the other, or the other is a heading. Without a line that went on, nothing shows a column, and nothing is marked.
+    private static func possibleWraps(_ pending: [Pending]) -> Set<Int> {
+        func length(_ raw: RawLine) -> Int { raw.text.trimmingSpaces().count }
+        let width = pending.flatMap { $0.lines.dropLast().map { length($0.raw) } }.max() ?? 0
+        guard width > 0 else { return [] }
+        let separators: Set<Character> = [",", ";", "|", "–", "—", "-", ":", "·", "/", "•"]
+        var wraps = Set<Int>()
+        for index in pending.indices.dropLast() {
+            let block = pending[index], next = pending[index + 1]
+            guard !next.followsGap, next.kind == .line, block.kind == .line || block.kind == .listItem,
+                  block.cells.count == 1, next.cells.count == 1, let last = block.lines.last,
+                  let end = block.cells[0].last, let start = next.cells[0].first,
+                  !separators.contains(end), !separators.contains(start),
+                  SectionVocabulary.kind(ofHeading: next.cells[0]) == nil else { continue }
+            let lineLength = length(last.raw)
+            let firstWord = next.cells[0].split(separator: " ").first?.count ?? 0
+            if 10 * lineLength <= 11 * width, lineLength + 1 + firstWord > width { wraps.insert(index) }
+        }
+        return wraps
     }
 
     private static func join(_ block: inout Pending, with line: NormalizedLine, raw: RawLine) {
@@ -296,7 +401,7 @@ enum DocumentBuilder {
 
     // MARK: Layout
 
-    private static func layOut(_ pending: [Pending], format: SourceFormat) -> SourceDocument {
+    private static func layOut(_ pending: [Pending], format: SourceFormat, wraps: Set<Int>) -> SourceDocument {
         var text = String.UnicodeScalarView()
         var offset = 0
         var blocks: [SourceBlock] = []
@@ -317,12 +422,14 @@ enum DocumentBuilder {
                 cells.append(SourceSpan(offset, offset + scalars.count))
                 offset += scalars.count
             }
-            blocks.append(SourceBlock(
+            var made = SourceBlock(
                 index: index, span: SourceSpan(start, offset), cells: cells, kind: block.kind, isEmphasized: block.isEmphasized,
                 followsGap: block.followsGap, page: block.page, frame: block.frame, column: block.column, fontSize: block.fontSize,
                 isTableRow: block.isTableRow, isRecognized: block.isRecognized,
                 firstCellLook: block.firstCellLook, ownText: block.ownText
-            ))
+            )
+            made.mayGoOn = wraps.contains(index)
+            blocks.append(made)
         }
         return SourceDocument(format: format, text: String(text), blocks: blocks)
     }

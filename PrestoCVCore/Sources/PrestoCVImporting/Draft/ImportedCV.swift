@@ -43,7 +43,8 @@ public enum CheckReason: String, Hashable, Sendable, CaseIterable {
     case titleByPosition
     /// The place was taken from its place among the contacts, with no label; or an entry's place was kept whole, as no
     /// rule told where it starts; or an item a list kept where a second head could start, which that head would take
-    /// for its place or another of its details (#777).
+    /// for its place or another of its details (#777); or, in pasted text, an entry whose head line may go on in
+    /// another, cut by a PDF's wrap, so that the employer or the school and the place may be cut too (#788).
     case locationByPosition
     /// The summary was taken from prose at the top, under no heading.
     case summaryWithoutHeading
@@ -65,7 +66,8 @@ public enum CheckReason: String, Hashable, Sendable, CaseIterable {
     case levelsDiffer
     /// A line under a certification that only its words, not the layout, made the certification's description; or a line
     /// that reads as such a description and became a certification of its own (#283), with a certification above it or
-    /// none (#520).
+    /// none (#520); or, in pasted text, a certification on a line that a PDF's wrap may have cut from the line beside
+    /// it, one certification or two (#788).
     case descriptionOrEntryUnsure
     /// No heading marks the job: the CV has no section of jobs, and the job was read from the lines after the summary's
     /// own sentences, where a heading the text lacks would stand (#688).
