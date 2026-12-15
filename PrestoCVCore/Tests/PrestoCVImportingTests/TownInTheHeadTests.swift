@@ -80,18 +80,23 @@ struct TownInTheHeadTests {
         TownHead("Anna Weber", "Web Developer", "Reading"),
         TownHead("ANNA WEBER", "REGISTERED NURSE", "WEXBY"),
         TownHead("Mary Jane Holt", "Senior Software Engineer", "Ashcombe"),
-        TownHead("Anna Weber", "Head Cook", "Wexby"),
-        TownHead("Jonas Becker", "Staatlich Geprüfter Techniker", "Koesfeld", in: .german),
+        TownHead("Rebecca Baker", "Registered Nurse", "Wexby"),
+        TownHead("Tom Cook Senior", "Registered Nurse", "Wexby"),
         TownHead("Lena Fischer", "Teamleiter Vertrieb", "Koesfeld", in: .german),
+        TownHead("Jonas Schneider-Kaufmann", "Teamleiter Vertrieb", "Koesfeld", in: .german),
         TownHead("Jonas Becker", "Teamleiter Vertrieb", "Essen", in: .german),
         TownHead("Maria Rossi", "Responsabile Vendite", "Valdorno", in: .italian),
         TownHead("Luca Bianchi", "Addetta Vendite", "Como", in: .italian),
+        TownHead("Marco Ferrari", "Responsabile Vendite", "Valdorno", in: .italian),
         TownHead("Claire Martin", "Directeur Commercial", "Montbrise", in: .french),
         TownHead("Julien Moreau", "Directeur Commercial", "Tours", in: .french),
+        TownHead("Claire Boulanger", "Directeur Commercial", "Montbrise", in: .french),
         TownHead("Lucía Pérez", "Auxiliar Administrativo", "Valdeloma", in: .spanish),
         TownHead("Carlos Ruiz", "Desarrolladora Web", "León", in: .spanish),
+        TownHead("Ana Sales Carpintero", "Auxiliar Administrativo", "Valdeloma", in: .spanish),
         TownHead("João Silva", "Assistente Administrativa", "Alvorinha", in: .portuguese),
         TownHead("Ana Costa", "Engenheiro Civil", "Guarda", in: .portuguese),
+        TownHead("João Ferreira", "Assistente Administrativa", "Alvorinha", in: .portuguese),
     ], contacts)
     func townUnderATitle(head: TownHead, contacts: [String]) throws {
         let result = try importing(head.text(contacts: contacts))
@@ -119,6 +124,10 @@ struct TownInTheHeadTests {
         TownHead("Directeur Commercial", "Claire Martin", "Montbrise", "person@example.fr", in: .french),
         TownHead("Auxiliar Administrativo", "Lucía Pérez", "Valdeloma", "person@example.es", in: .spanish),
         TownHead("Assistente Administrativa", "João Silva", "Alvorinha", "person@example.pt", in: .portuguese),
+        TownHead("Web Developer", "Tom Carpenter", "Wexby", "person@example.com"),
+        TownHead("Teamleiter Vertrieb", "Lena Müller", "Koesfeld", "person@example.de", in: .german),
+        TownHead("Directeur Commercial", "Claire Boulanger", "Montbrise", "person@example.fr", in: .french),
+        TownHead("Auxiliar Administrativo", "Lucía Herrero", "Valdeloma", "person@example.es", in: .spanish),
     ])
     func townUnderANameUnderItsTitle(head: TownHead) throws {
         let result = try importing(head.text)
@@ -129,6 +138,72 @@ struct TownInTheHeadTests {
         #expect(person.location == nil)
         #expect(result.unplaced.map(\.text) == [head.lines[0]])
         #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    /// A name may hold the words of a job title ("Anna Head Cook", "Ana Sales Carpintero", "Schneider-Kaufmann"): under
+    /// a job title, or under a town in the shape of a name, it is no job title under a name, and the line under it
+    /// stays the job title, to be checked, as the reading before read it.
+    @Test("A name that holds words of a job title, under a job title or a town, stays the name", arguments: [
+        TownHead("Registered Nurse", "Anna Head Cook", "Florist", "person@example.com"),
+        TownHead("Senior Nurse", "Anna Head Cook", "Wexby", "person@example.com"),
+        TownHead("Registered Nurse", "Tom Cook Senior", "Ashcombe", "person@example.com", "+44 7700 900123"),
+        TownHead("Little Wexby", "Tom Cook Senior", "Welder", "person@example.com | +44 7700 900123"),
+        TownHead("Teamleiter Vertrieb", "Jonas Schneider-Kaufmann", "Koesfeld", "person@example.de", in: .german),
+        TownHead("Bad Koesfeld", "Eva Bergleiter", "Floristin", "+49 30 1234567", "person@example.de", in: .german),
+        TownHead("Responsabile Vendite", "Sara Ingegneri", "Valdorno", "person@example.it", in: .italian),
+        TownHead("San Valdorno", "Sara Ingegneri", "Fiorista", "person@example.it", in: .italian),
+        TownHead("Auxiliar Administrativo", "Ana Sales Carpintero", "Valdeloma", "person@example.es", in: .spanish),
+        TownHead(
+            "Assistente Administrativa", "João Junior Carpinteiro", "Vilarelho", "person@example.pt", in: .portuguese
+        ),
+    ])
+    func nameWithTitleWordsUnderATitleOrATown(head: TownHead) throws {
+        let result = try importing(head.text)
+        let person = result.cv.person
+        #expect(person.name?.value == head.lines[1])
+        #expect(person.name?.check == .nameByPosition)
+        #expect(person.title?.value == head.lines[2])
+        #expect(person.title?.check == .titleByPosition)
+        #expect(person.location == nil)
+        #expect(result.unplaced.map(\.text) == [head.lines[0]])
+    }
+
+    /// A job title whose words a name may hold ("Head Cook", "Staatlich Geprüfter Techniker") has the shape of such a
+    /// name ("Little Wexby / Tom Cook Senior / Welder"): no rule tells the two heads apart, so the town under it is no
+    /// place, and every line stays shown, the name and the job title to be checked.
+    @Test("A town under a job title whose words a name may hold is no place, and the name and the title are checked",
+          arguments: [
+        TownHead("Anna Weber", "Head Cook", "Wexby", "person@example.com"),
+        TownHead("Jonas Becker", "Staatlich Geprüfter Techniker", "Koesfeld", "person@example.de", in: .german),
+    ])
+    func townUnderATitleANameMayHold(head: TownHead) throws {
+        let result = try importing(head.text)
+        let person = result.cv.person
+        #expect(person.name?.check == .nameByPosition)
+        #expect(person.title?.check == .titleByPosition)
+        #expect(person.location == nil)
+        let shown = [person.name?.value, person.title?.value].compactMap(\.self) + result.unplaced.map(\.text)
+        #expect(Set(shown) == Set(head.lines.prefix(3)), "\(shown)")
+    }
+
+    /// The town is the place only under a job title right under the name, in its section. With no line in the shape of
+    /// a name right above the job title ("Weber, Anna"), or with a heading between them, the reading stays as before:
+    /// the town is the job title, to be checked, and every line stays shown.
+    @Test("With no name right above the job title in its section, the town under it stays the job title, to be checked",
+          arguments: [
+        TownHead("Weber, Anna", "Registered Nurse", "Wexby", "person@example.com"),
+        TownHead("Anna Weber", "Personal details", "Registered Nurse", "Koesfeld", "person@example.com"),
+    ])
+    func townUnderATitleWithNoNameRightAbove(head: TownHead) throws {
+        let result = try importing(head.text)
+        let person = result.cv.person
+        let town = head.lines[head.lines.count - 2]
+        #expect(person.title?.value == town)
+        #expect(person.title?.check == .titleByPosition)
+        #expect(person.location == nil)
+        #expect(person.name?.check == .nameByPosition)
+        let shown = [person.name?.value, person.title?.value].compactMap(\.self) + result.unplaced.map(\.text)
+        #expect(Set(head.lines.dropLast()).isSubset(of: shown), "\(shown)")
     }
 
     @Test("A town after the contacts, under a job title of title words, is the place", arguments: [
@@ -283,6 +358,23 @@ struct TownInTheHeadTests {
         #expect(person.title?.check == titleCheck)
         #expect(person.location?.value == head.lines[2])
         #expect(person.location?.check == placeCheck)
+    }
+
+    /// A town after a heading under the job title belongs to the heading's section: it tells nothing of the job title
+    /// over the heading, which stays as it was read, with no check.
+    @Test("A job title over a heading takes no check from a town in the heading's section", arguments: [
+        TownHead("Anna Weber", "Florist", "Personal details", "Wexby", "person@example.com"),
+        TownHead("Lena Fischer", "Floristin", "Kontakt", "person@example.de", "Koesfeld", in: .german),
+    ])
+    func titleOverAHeadingWithATownUnderIt(head: TownHead) throws {
+        let result = try importing(head.text)
+        let person = result.cv.person
+        let town = head.lines.last { !$0.contains("@") }
+        #expect(person.name?.value == head.lines[0])
+        #expect(person.title?.value == head.lines[1])
+        #expect(person.title?.check == nil)
+        #expect(person.location?.value == town)
+        #expect(person.location?.check == .locationByPosition)
     }
 
     /// A job title above a name next to the contacts: the name is no town, though it has the shape of one.

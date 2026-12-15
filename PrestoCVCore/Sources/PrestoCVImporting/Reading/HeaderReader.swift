@@ -664,10 +664,10 @@ enum HeaderReader {
 
     /// The line under the one at `index`, in the same section, when it reads as a title. A line that only its place
     /// next to the contacts, `beside`, makes a place ("Wexby" over "person@example.com") is the head's place and no
-    /// title under a title of a title's words under a line in the shape of a name ("Anna Weber / Registered Nurse /
-    /// Wexby", "Anna Weber / Head Cook / Wexby", #791). Anywhere else a town no list knows has the shape of a title no
-    /// list knows: under the name it stays the title, to be checked (`couldBeThePlace`), whether the name has a title
-    /// above it ("Electrician / Anna Weber / Solar Installer") or not ("Anna Weber / Florist").
+    /// title under a title of words no name holds under a line in the shape of a name ("Anna Weber / Registered
+    /// Nurse / Wexby", #791). Anywhere else a town no list knows has the shape of a title no list knows: under the
+    /// name it stays the title, to be checked (`couldBeThePlace`), whether the name has a title above it
+    /// ("Electrician / Anna Weber / Solar Installer") or not ("Anna Weber / Florist").
     private static func titleLine(under index: Int, in candidates: [Candidate], beside places: Set<Int>) -> Int? {
         let next = index + 1
         guard next < candidates.count, candidates[next].section == candidates[index].section else { return nil }
@@ -676,13 +676,15 @@ enum HeaderReader {
         return isTitleUnderAName(index, in: candidates) ? nil : next
     }
 
-    /// Whether the line at `index` is a title under the name: its words tell a title, even words a name may hold
-    /// ("Head Cook"), and the line right above it, in the same section, has the shape of a name. The words only take
-    /// the evidence of a name from the line, which stays where it was read.
+    /// Whether the line at `index` is a title under the name: its words make it a title, words no name holds among
+    /// them ("Registered Nurse"), and the line right above it, in the same section, has the shape of a name. Words a
+    /// name may hold as well are no evidence: "Anna Head Cook" under "Registered Nurse" or under a town in the shape
+    /// of a name ("Little Wexby / Tom Cook Senior / Welder") is the name, and "Anna Weber / Head Cook / Wexby" has
+    /// the same shape. The words only take the evidence of a name from the line, which stays where it was read.
     private static func isTitleUnderAName(_ index: Int, in candidates: [Candidate]) -> Bool {
         let above = index - 1
         guard above >= 0, candidates[above].section == candidates[index].section else { return false }
-        return EntryVocabulary.titleEvidence(candidates[index].piece.text) != .none
+        return EntryVocabulary.titleEvidence(candidates[index].piece.text) == .ofATitleOnly
             && nameShaped(candidates[above].piece) != nil
     }
 
@@ -910,16 +912,14 @@ enum HeaderReader {
 
     /// Whether the title line at `index` could be the head's place as well, which no word tells (#791): a line that
     /// only its place next to the contacts, `beside`, makes a place ("Koesfeld" over "person@example.com"), or a line
-    /// in the shape of a town with no role or organisation in it over a line of its own, no list's place or address,
-    /// that is a role or such a place ("Wexby" over "Barista", over "Florist"). A town and a title no list knows
-    /// ("Florist") have the same shape, so the person checks the title.
+    /// in the shape of a town that is no role over a line of its own, no list's place or address, that is a role or
+    /// such a place ("Wexby" over "Barista", over "Florist"). A town and a title no list knows ("Florist") have the
+    /// same shape, so the person checks the title; an organisation read as the title is checked as well.
     private static func couldBeThePlace(_ index: Int, in candidates: [Candidate], beside places: Set<Int>) -> Bool {
         let line = candidates[index]
         if looksLikePlace(line, beside: places) { return true }
         let text = line.piece.text
-        guard hasTownShape(line.piece), !EntryVocabulary.isRole(text), !EntryVocabulary.isOrganisation(text) else {
-            return false
-        }
+        guard hasTownShape(line.piece), !EntryVocabulary.isRole(text) else { return false }
         let below = index + 1
         guard below < candidates.count, candidates[below].isFirstInBlock,
               candidates[below].section == line.section else { return false }
