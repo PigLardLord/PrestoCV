@@ -131,10 +131,6 @@ enum CertificationReader {
     ///    other text never becomes the year of the certification above;
     ///    A certification whose line had a second part after a comma ("First Aid, Level 2") took that lone part as its
     ///    issuer, so it has one, and a lead line below it stays an entry of its own: the safe, visible split;
-    ///    a line with no lead, right under a certification with no issuer and no year, that holds only an
-    ///    organisation's name, first, and one year as a part of its own, "Northgate Training Centre, 2023", is that
-    ///    certification's issuer and year when the name has a shape no course's name has (`CertificationIssuerName`,
-    ///    #789);
     /// 4. a line that is the link or the description of the certification above, by the rules of `CertificationLine`
     ///    (split rather than merge), goes on with it, and a description that only its words placed there marks that
     ///    certification to check; a line of web addresses with no certification above is text not imported;
@@ -156,9 +152,7 @@ enum CertificationReader {
         guard !cells.isEmpty else { return nil }
         let line = CertificationLine(block: block, cells: cells)
         if line.addresses.isEmpty, let dates = datesAlone(line.split), dateLine(block, dates, &walk, section, &findings) { return nil }
-        if var open, open.isRightAbove, line.addresses.isEmpty,
-           completeCertification(at: open.index, with: line.split, section, &findings)
-            || line.opensWithItsName && completeWithIssuerName(at: open.index, with: line.split, &findings) {
+        if var open, open.isRightAbove, line.addresses.isEmpty, completeCertification(at: open.index, with: line.split, section, &findings) {
             open.statesIssuerOrYear = true
             open.isRightAbove = false
             return open
@@ -211,21 +205,6 @@ enum CertificationReader {
         findings.cv.certifications[index] = certification
         if let lead = CertificationIssuerLead.lead(of: first) { findings.leaveOut(lead, .categoryLabel) }
         for part in line.parts.dropFirst() { findings.unplace(part, in: section) }
-        return true
-    }
-
-    /// Branch 3, with no lead: the line holds only an organisation's name and one year, as a part of its own (the
-    /// line's one date, its year unambiguous, leaves one part), and the certification above has no issuer and no year.
-    /// False, and nothing changed, when it is not.
-    private static func completeWithIssuerName(at index: Int, with line: Line, _ findings: inout Findings) -> Bool {
-        var certification = findings.cv.certifications[index]
-        guard certification.issuer == nil, certification.year == nil, let year = line.year, line.hasUnambiguousYear,
-              let name = line.parts.first, CertificationIssuerName.isOrganisation(name) else {
-            return false
-        }
-        certification.issuer = name.quote()
-        certification.year = year
-        findings.cv.certifications[index] = certification
         return true
     }
 
