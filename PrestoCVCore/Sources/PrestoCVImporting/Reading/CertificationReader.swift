@@ -130,14 +130,17 @@ enum CertificationReader {
     ///    2021, expires 2024", "..., 2021–2024" or "Issued by Red Cross expires 2024" is an entry of its own: a date of
     ///    other text never becomes the year of the certification above;
     ///    A certification whose line had a second part after a comma ("First Aid, Level 2") took that lone part as its
-    ///    issuer, so it has one, and a lead line below it stays an entry of its own: the safe, visible split;
+    ///    issuer, so it has one, and a lead line below it stays an entry of its own: the safe split, visible as that
+    ///    certification is checked (#790);
     /// 4. a line that is the link or the description of the certification above, by the rules of `CertificationLine`
     ///    (split rather than merge), goes on with it, and a description that only its words placed there marks that
     ///    certification to check; a line of web addresses with no certification above is text not imported;
     /// 5. a block with no part is text not imported;
     /// 6. anything else is a certification of its own: the first part is the name, the issuer is the part that reads as an
     ///    organisation, or the only part left, the first web address is the link, a label of a link is left out, and the
-    ///    rest is text not imported. One that may as well be the description of the certification above is marked to check.
+    ///    rest is text not imported. An only part left that names no organisation may as well be words of the name (its
+    ///    validity, level or scope), so the certification is marked to check (#790); so is one that may as well be the
+    ///    description of the certification above.
     ///
     /// Before these branches, a line of dates alone (and no web address: the address is read by the branches) is the year of a certification (#461): it waits for the certification
     /// below it, or dates the one above it when that one has no year; the certification it dates below it takes its year.
@@ -240,10 +243,10 @@ enum CertificationReader {
             findings.unplace(line.block, in: section)
             return nil
         }
-        add(name, split, waiting: waiting, section, &findings)
+        let issuerCheck = add(name, split, waiting: waiting, section, &findings)
         let index = findings.cv.certifications.count - 1
         findings.cv.certifications[index].link = line.addresses.first?.link.address
-        findings.cv.certifications[index].check = check
+        findings.cv.certifications[index].check = check ?? issuerCheck
         for label in line.labels + labels { findings.leaveOut(label, .categoryLabel) }
         for address in line.addresses.dropFirst() { findings.unplace(address.piece, in: section) }
         let certification = findings.cv.certifications[index]
@@ -252,18 +255,25 @@ enum CertificationReader {
                                  startsWithTheName: line.block.cells.first?.lowerBound == name.span.lowerBound)
     }
 
-    /// Branch 6: a certification of its own, its name, issuer and year.
+    /// Branch 6: a certification of its own, its name, issuer and year; and the reason to check it when its issuer is in
+    /// doubt. The only part after the name that names no organisation or school the vocabulary knows is the issuer, and
+    /// may as well be words of the name: "First Aid at Work – valid until 2027", "Forklift operator, counterbalance
+    /// trucks" beside "Food Safety – Red Cross". Nothing tells which: no list of the words of a validity, a level or the
+    /// kind of a licence is ever whole, and an issuer may be any name, in any case. So the words stay where they are,
+    /// and the person checks them (#790).
     private static func add(
         _ name: Piece, _ line: Line, waiting: Waiting?, _ section: Section, _ findings: inout Findings
-    ) {
+    ) -> CheckReason? {
         var certification = ImportedCertification(name: name.quote())
         certification.year = line.year ?? waiting?.year
         certification.heading = findings.heading(of: section)
         let rest = line.parts.dropFirst()
-        let issuer = rest.first { EntryVocabulary.isOrganisation($0.text) || EntryVocabulary.isSchool($0.text) } ?? (rest.count == 1 ? rest.first : nil)
+        let organisation = rest.first { EntryVocabulary.isOrganisation($0.text) || EntryVocabulary.isSchool($0.text) }
+        let issuer = organisation ?? (rest.count == 1 ? rest.first : nil)
         certification.issuer = issuer?.quote()
         findings.cv.certifications.append(certification)
         for part in rest where part != issuer { findings.unplace(part, in: section) }
+        return organisation == nil && issuer != nil ? .issuerUnsure : nil
     }
 
     /// The brackets of a cell, each with the places of its first and its last letter, read in one pass over the cell: a cell

@@ -97,6 +97,7 @@ extension ReviewReason {
         case .locationNotKept: self = .locationNotKept
         case .yearUnreadable: self = .yearUnreadable
         case .descriptionOrEntryUnsure: self = .descriptionOrEntryUnsure
+        case .issuerUnsure: self = .issuerUnsure
         case .experienceWithoutHeading: self = .experienceWithoutHeading
         }
     }

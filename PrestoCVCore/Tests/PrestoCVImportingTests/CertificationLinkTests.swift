@@ -479,7 +479,8 @@ struct CertificationLinkTests {
         """)
         #expect(found.cv.certifications.map(\.name.value) == ["BLSD", "Corso di primo soccorso", "Patente nautica"])
         #expect(found.cv.certifications.allSatisfy { $0.description == nil })
-        #expect(found.cv.certifications.allSatisfy { $0.check == nil })
+        // "Croce Rossa Italiana" is no organisation the vocabulary knows: the person checks it as the issuer (#790)
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure, nil, nil])
         #expect(found.unplaced.isEmpty)
     }
 

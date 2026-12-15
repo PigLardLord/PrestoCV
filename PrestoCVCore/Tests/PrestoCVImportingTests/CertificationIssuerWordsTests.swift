@@ -1,0 +1,201 @@
+import Foundation
+import Testing
+import PrestoCVDomain
+@testable import PrestoCVImporting
+
+/// A certification's line that goes on after a dash or a comma with words that name no organisation or school the
+/// vocabulary knows (#790): "First Aid at Work – valid until 2027", "Forklift operator, counterbalance trucks",
+/// "Safety course – high risk". Such words may be the issuer, "Food Safety – Red Cross", or tell the certification's
+/// validity, level or scope, and nothing tells which: they stay the issuer, as before, and the person checks the
+/// certification. An organisation or a school the vocabulary knows stays the issuer, unchecked. Every value here is
+/// invented.
+@Suite("Words after a certification's name that name no organisation")
+struct CertificationIssuerWordsTests {
+
+    private func read(_ lines: [String]) -> Findings {
+        let (document, sections) = pasted((["Certifications"] + lines).joined(separator: "\n"))
+        var findings = Findings(document: document)
+        for section in sections where section.kind == .certifications {
+            CertificationReader.read(section, into: &findings)
+        }
+        return findings
+    }
+
+    private func imported(_ text: String) throws -> ImportResult {
+        try ImportCV(pdfReader: ScriptedPDFReader(), limits: .standard).importText(text)
+    }
+
+    /// The certifications the review list asks the person to check.
+    private func checked(_ result: ImportResult) -> [ReviewItem] {
+        result.reviewList.filter { item in
+            if case .certification = item.field { return true }
+            return false
+        }
+    }
+
+    private static let separators = [" – ", " - ", ", ", " | "]
+
+    private static func cased(_ text: String, _ casing: String) -> String {
+        switch casing {
+        case "upper": text.uppercased()
+        case "title": text.split(separator: " ", omittingEmptySubsequences: false)
+            .map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+        default: text
+        }
+    }
+
+    // MARK: The issue's example
+
+    @Test("The issue's example: the words after the dash or the comma stay the issuer, and all three are checked")
+    func issueExample() throws {
+        let text = "Lena Marsh\nlena@example.org\n\nCertifications\nFirst Aid at Work – valid until 2027\n"
+            + "Forklift operator, counterbalance trucks\nSafety course – high risk\n"
+        let result = try imported(text)
+        let certifications = result.cv.certifications
+        #expect(certifications.map(\.name.value) == ["First Aid at Work", "Forklift operator", "Safety course"])
+        #expect(certifications.map { $0.issuer?.value } == ["valid until", "counterbalance trucks", "high risk"])
+        #expect(certifications.map { $0.year?.value } == [2027, nil, nil])
+        #expect(checked(result).map(\.reason) == [.issuerUnsure, .issuerUnsure, .issuerUnsure])
+        #expect(checked(result).map(\.text) == [
+            "First Aid at Work — valid until", "Forklift operator — counterbalance trucks", "Safety course — high risk",
+        ])
+        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
+    }
+
+    // MARK: Words that name no organisation: the issuer, checked
+
+    /// Validity, level, scope, machine-type, place and language-level words after the name, in the six languages.
+    private static let tails: [(name: String, words: String)] = [
+        ("First Aid at Work", "valid until"), ("Forklift licence", "counterbalance and reach trucks"),
+        ("Food Hygiene", "Level 2"), ("IELTS Academic", "C1"), ("Fire Safety", "refresher"),
+        ("Erste Hilfe am Arbeitsplatz", "gültig bis"), ("Staplerschein", "nur innerbetrieblich"),
+        ("Corso sicurezza sul lavoro", "rischio alto"), ("Patentino carrellista", "carrelli frontali"),
+        ("Sauveteur secouriste du travail", "recyclage"), ("CACES R489", "chariots frontaux"),
+        ("Primeros auxilios", "nivel básico"), ("Prevención de riesgos laborales", "Madrid"),
+        ("Primeiros socorros", "expira em"), ("Operador de empilhadora", "empilhadores frontais"),
+    ]
+
+    @Test("Words after the name that name no organisation stay the issuer, and the person checks it",
+          arguments: tails, ["as", "upper", "title"])
+    func tailIsTheIssuerChecked(tail: (name: String, words: String), casing: String) {
+        for separator in Self.separators {
+            let name = Self.cased(tail.name, casing)
+            let words = Self.cased(tail.words, casing)
+            let found = read(["\(name)\(separator)\(words)"])
+            #expect(found.cv.certifications.map(\.name.value) == [name], "\(separator)")
+            #expect(found.cv.certifications.map { $0.issuer?.value } == [words], "\(separator)")
+            #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(name)\(separator)\(words)")
+            #expect(found.unplaced.isEmpty, "\(found.unplaced.map(\.text))")
+        }
+    }
+
+    /// Issuers no list names, in the six languages: bodies, training centres, online schools and people.
+    private static let namedIssuers = [
+        "Red Cross", "Deutsches Rotes Kreuz", "Croce Rossa Italiana", "Croix-Rouge française", "Cruz Roja Española",
+        "Cruz Vermelha Portuguesa", "Northgate Training Centre", "Bildungszentrum Nord", "Centro de Formação Alvorada",
+        "Coursera", "edX", "Dr. James Carter", "Dott. Marco Bellini", "Claire Dubois",
+    ]
+
+    @Test("An issuer no list names stays the issuer with its year, and the person checks it",
+          arguments: namedIssuers, ["as", "upper", "title"])
+    func namedIssuer(issuer: String, casing: String) {
+        for separator in Self.separators {
+            let name = Self.cased("Food Safety", casing)
+            let named = Self.cased(issuer, casing)
+            let found = read(["\(name)\(separator)\(named) (2021)"])
+            #expect(found.cv.certifications.map(\.name.value) == [name], "\(separator)")
+            #expect(found.cv.certifications.map { $0.issuer?.value } == [named], "\(separator)")
+            #expect(found.cv.certifications.map { $0.year?.value } == [2021], "\(separator)")
+            #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(name)\(separator)\(named)")
+            #expect(found.unplaced.isEmpty, "\(found.unplaced.map(\.text))")
+        }
+    }
+
+    @Test("Dates after the dash stay as the reader reads them, and the person checks the certification", arguments: [
+        ("First Aid at Work – valid until 03/2027", "valid until", 2027),
+        ("First Aid at Work, 2021 – valid until 2024", "valid until", 2024),
+        ("Suporte básico de vida (BLS) - expira em Setembro de 2030", "expira em", 2030),
+        ("Erste Hilfe – gültig bis März 2026", "gültig bis", 2026),
+        ("Safety course – high risk, 2021", "high risk", 2021),
+    ])
+    func datesAfterTheDash(line: String, issuer: String, year: Int) {
+        let found = read([line])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == [issuer])
+        #expect(found.cv.certifications.map { $0.year?.value } == [year])
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure])
+    }
+
+    @Test("Words in a cell of their own after the name are checked as its issuer")
+    func cell() {
+        let found = read(["Forklift operator\tcounterbalance trucks"])
+        #expect(found.cv.certifications.map(\.name.value) == ["Forklift operator"])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == ["counterbalance trucks"])
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure])
+    }
+
+    @Test("Words beside a link stay the issuer, the link is read, and the person checks the certification")
+    func besideALink() {
+        let found = read(["Swift Basics – online course https://example.org/swift-basics"])
+        #expect(found.cv.certifications.map(\.name.value) == ["Swift Basics"])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == ["online course"])
+        #expect(found.cv.certifications.map { $0.link?.value.value } == ["https://example.org/swift-basics"])
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure])
+    }
+
+    @Test("In a PDF the words stay the issuer as in text, and the person checks them")
+    func pdf() async throws {
+        var sketch = PageSketch()
+        sketch.put("Lena Marsh", x: 46, y: 50, size: 20, bold: true)
+        sketch.put("Certifications", x: 46, y: 130, size: 11, bold: true)
+        sketch.put("Forklift operator, counterbalance trucks", x: 46, y: 150, size: 9.5)
+        sketch.put("Food Safety – Red Cross, 2022", x: 46, y: 164, size: 9.5)
+        sketch.put("Food Hygiene – Riverside College, 2021", x: 46, y: 178, size: 9.5)
+        let reader = ScriptedPDFReader(layout: .pages([sketch.page]))
+        let result = try await ImportCV(pdfReader: reader, limits: .standard).importPDF(Data([1]))
+        #expect(result.cv.certifications.map(\.name.value) == ["Forklift operator", "Food Safety", "Food Hygiene"])
+        #expect(result.cv.certifications.map { $0.issuer?.value }
+            == ["counterbalance trucks", "Red Cross", "Riverside College"])
+        #expect(result.cv.certifications.map(\.check) == [.issuerUnsure, .issuerUnsure, nil])
+    }
+
+    // MARK: Guards: what stays as it was
+
+    /// Organisations and schools the vocabulary knows, in the six languages.
+    private static let organisations = [
+        "Brenner GmbH", "Riverside College", "Universität Lindenau", "Formazione Rossi S.r.l.",
+        "Université de Belvédère", "Universidad de Alameda", "Alvorada Formação Lda.", "E-Learning Academy",
+        "Hochschule für Gesundheit",
+    ]
+
+    @Test("An organisation or a school after the name stays the issuer, unchecked",
+          arguments: organisations, ["as", "upper", "title"])
+    func organisation(issuer: String, casing: String) {
+        for separator in Self.separators {
+            let name = Self.cased("Food Safety", casing)
+            let named = Self.cased(issuer, casing)
+            let found = read(["\(name)\(separator)\(named), 2021"])
+            #expect(found.cv.certifications.map(\.name.value) == [name], "\(separator)")
+            #expect(found.cv.certifications.map { $0.issuer?.value } == [named], "\(separator)")
+            #expect(found.cv.certifications.map { $0.year?.value } == [2021], "\(separator)")
+            #expect(found.cv.certifications.map(\.check) == [nil], "\(name)\(separator)\(named)")
+        }
+    }
+
+    @Test("A line with no words after the name has nothing to check", arguments: [
+        "First Aid at Work", "First Aid at Work, 2021", "First Aid at Work (03/2021)", "2021 First Aid at Work",
+    ])
+    func nameAlone(line: String) {
+        let found = read([line])
+        #expect(found.cv.certifications.map(\.name.value) == ["First Aid at Work"])
+        #expect(found.cv.certifications.map(\.check) == [nil])
+    }
+
+    @Test("With two parts after the name, the organisation is the issuer and the rest is text not imported")
+    func twoParts() {
+        let found = read(["First Aid at Work, high risk, Brenner GmbH", "Safety course – high risk – online"])
+        #expect(found.cv.certifications.map(\.name.value) == ["First Aid at Work", "Safety course"])
+        #expect(found.cv.certifications.map { $0.issuer?.value } == ["Brenner GmbH", nil])
+        #expect(found.cv.certifications.map(\.check) == [nil, nil])
+        #expect(found.unplaced.map(\.text) == ["high risk", "high risk", "online"])
+    }
+}
