@@ -139,9 +139,9 @@ enum CertificationReader {
     /// 6. anything else is a certification of its own: the first part is the name, the issuer is the part that reads as an
     ///    organisation, or the only part left, the first web address is the link, a label of a link is left out, and the
     ///    rest is text not imported. An only part left that names no organisation may as well be words of the name (its
-    ///    validity, level or scope), so the certification is marked to check unless that part names a body that
-    ///    certifies people, by `CertificationIssuerDoubt` (#790); so is one that may as well be the description of the
-    ///    certification above.
+    ///    validity, level or scope), so the certification is marked to check unless that part is the name of a body
+    ///    that certifies people, by `CertificationIssuerDoubt` (#790); so is one that may as well be the description of
+    ///    the certification above.
     ///
     /// Before these branches, a line of dates alone (and no web address: the address is read by the branches) is the year of a certification (#461): it waits for the certification
     /// below it, or dates the one above it when that one has no year; the certification it dates below it takes its year.
@@ -261,7 +261,7 @@ enum CertificationReader {
     /// may as well be words of the name: "First Aid at Work – valid until 2027", "Forklift operator, counterbalance
     /// trucks" beside "Food Safety – Red Cross". Nothing tells which: no list of the words of a validity, a level or the
     /// kind of a licence is ever whole, and an issuer may be any name, in any case. So the words stay where they are,
-    /// and the person checks them unless they name a body that certifies people (#790).
+    /// and the person checks them unless they are the name of a body that certifies people (#790).
     private static func add(
         _ name: Piece, _ line: Line, waiting: Waiting?, _ section: Section, _ findings: inout Findings
     ) -> CheckReason? {
@@ -274,9 +274,8 @@ enum CertificationReader {
         certification.issuer = issuer?.quote()
         findings.cv.certifications.append(certification)
         for part in rest where part != issuer { findings.unplace(part, in: section) }
-        guard organisation == nil, let issuer else { return nil }
-        let inCapitals = !([name] + rest).contains { $0.text.contains(where: \.isLowercase) }
-        return CertificationIssuerDoubt.isInDoubt(issuer, inCapitals: inCapitals) ? .issuerUnsure : nil
+        guard organisation == nil, let issuer, CertificationIssuerDoubt.isInDoubt(issuer) else { return nil }
+        return .issuerUnsure
     }
 
     /// The brackets of a cell, each with the places of its first and its last letter, read in one pass over the cell: a cell

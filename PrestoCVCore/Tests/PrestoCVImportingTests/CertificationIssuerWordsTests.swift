@@ -7,9 +7,9 @@ import PrestoCVDomain
 /// vocabulary knows (#790): "First Aid at Work – valid until 2027", "Forklift operator, counterbalance trucks",
 /// "Safety course – high risk". Such words may be the issuer, "Food Safety – Red Cross", or tell the certification's
 /// validity, level or scope, and nothing tells which: they stay the issuer, as before, and the person checks the
-/// certification, unless they name a body that certifies people (by its name written with its own capitals, or by its
-/// kind with words that read as a name). An organisation or a school the vocabulary knows stays the issuer, unchecked. Every value here is invented
-/// but the names of well-known bodies.
+/// certification, unless they are the name of a body that certifies people (alone or with a place, in any casing), or a
+/// kind of such body with words that read as a name. An organisation or a school the vocabulary knows stays the issuer,
+/// unchecked. Every value here is invented but the names of well-known bodies.
 @Suite("Words after a certification's name that name no organisation")
 struct CertificationIssuerWordsTests {
 
@@ -39,6 +39,8 @@ struct CertificationIssuerWordsTests {
     private static func cased(_ text: String, _ casing: String) -> String {
         switch casing {
         case "upper": text.uppercased()
+        case "lower": text.lowercased()
+        case "sentence": text.prefix(1).uppercased() + text.dropFirst()
         case "title": text.split(separator: " ", omittingEmptySubsequences: false)
             .map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
         default: text
@@ -112,27 +114,19 @@ struct CertificationIssuerWordsTests {
         }
     }
 
-    // MARK: Bodies that certify people: the issuer, unchecked
+    // MARK: A body that certifies people: the issuer, unchecked
 
-    /// Bodies that certify people, known by their name or by their kind, in the six languages, with a country, a place
-    /// or a branch of up to three words.
+    /// Bodies known by their name, or by a longer name some are known by, alone or with a known place.
     private static let bodies = [
         "Red Cross", "Deutsches Rotes Kreuz", "Croce Rossa Italiana", "Croix-Rouge française", "Cruz Roja Española",
-        "Cruz Vermelha Portuguesa", "Microsoft", "Scrum Alliance", "Coursera", "edX", "TÜV Rheinland", "City & Guilds",
-        "IHK München", "Bildungszentrum Nord", "Centro de Formação Alvorada", "Regione Emilia-Romagna",
-        "Junta de Alameda", "Board of Certification for Emergency Nursing", "Apave", "Inail", "DEKRA", "SANS", "CIMA",
-        "TUV Rheinland", "Pole emploi",
+        "Cruz Vermelha Portuguesa", "Microsoft", "Scrum Alliance", "Coursera", "edX", "telc", "TÜV Rheinland",
+        "TUV Rheinland", "City & Guilds", "City and Guilds", "IHK München", "Red Cross London", "London Red Cross",
+        "Board of Certification for Emergency Nursing", "Apave", "Inail", "DEKRA", "SANS", "SANS London", "CIMA",
+        "Pole emploi", "Cisco Networking Academy", "Cambridge English",
     ]
 
-    /// On a line all in capitals: the bodies above that are a body's name alone or with a place, and the kinds.
-    private static let bodiesInCapitals = [
-        "Red Cross", "Microsoft", "Scrum Alliance", "Coursera", "edX", "City & Guilds", "IHK München", "Apave", "Inail",
-        "DEKRA", "SANS", "CIMA", "Pole emploi", "Board of Certification for Emergency Nursing", "Bildungszentrum Nord",
-        "Centro de Formação Alvorada", "Regione Emilia-Romagna", "Junta de Alameda",
-    ]
-
-    @Test("A body that certifies people stays the issuer with its year, unchecked",
-          arguments: bodies, ["as", "title"])
+    @Test("A known body's name, alone or with a place, stays the issuer with its year, unchecked, in any casing",
+          arguments: bodies, ["as", "lower", "upper", "title"])
     func body(issuer: String, casing: String) {
         for separator in Self.separators {
             let name = Self.cased("Food Safety", casing)
@@ -145,88 +139,54 @@ struct CertificationIssuerWordsTests {
         }
     }
 
-    @Test("On a line all in capitals a body alone or with a place stays the issuer with its year, unchecked",
-          arguments: bodiesInCapitals)
-    func bodyInCapitals(issuer: String) {
-        body(issuer: issuer, casing: "upper")
+    /// Kinds of body with a place or a branch: words that read as a name.
+    private static let kinds = [
+        "Bildungszentrum Nord", "Centro de Formação Alvorada", "Regione Emilia-Romagna", "Junta de Alameda",
+    ]
+
+    @Test("A kind of body whose words read as a name stays the issuer with its year, unchecked",
+          arguments: kinds, ["as", "upper", "title"])
+    func kind(issuer: String, casing: String) {
+        body(issuer: issuer, casing: casing)
     }
 
-    @Test("A body's name in lower case names no body: the words stay the issuer, checked", arguments: [
-        "red cross", "coursera", "deutsches rotes kreuz", "scrum alliance", "edx", "telc", "tüv rheinland",
+    // MARK: A body's name with other words: checked
+
+    @Test("Review of #790: a body's name with other words stays the issuer, and the person checks it", arguments: [
+        ("Certifications\nPremiers secours – sans expiration", "Premiers secours", "sans expiration"),
+        ("Certifications\nPremiers secours – SANS EXPIRATION", "Premiers secours", "SANS EXPIRATION"),
+        ("CERTIFICATIONS\nPREMIERS SECOURS – SANS EXPIRATION", "PREMIERS SECOURS", "SANS EXPIRATION"),
+        ("Certifications\nBureautique – Tableau de bord", "Bureautique", "Tableau de bord"),
+        ("Certifications\nBureautique – Tableau De Bord", "Bureautique", "Tableau De Bord"),
     ])
-    func bodyInLowerCase(issuer: String) {
-        let found = read(["Food Safety – \(issuer)"])
-        #expect(found.cv.certifications.map { $0.issuer?.value } == [issuer])
-        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(issuer)")
-    }
-
-    // MARK: A body's name as an ordinary word: checked
-
-    @Test("\"sans\" in French validity words is no SANS: the words stay the issuer, and the person checks them")
-    func sansExpiration() throws {
-        let result = try imported("Certifications\nPremiers secours – sans expiration")
+    func reviewInputs(text: String, name: String, words: String) throws {
+        let result = try imported(text)
         let certifications = result.cv.certifications
-        #expect(certifications.map(\.name.value) == ["Premiers secours"])
-        #expect(certifications.map { $0.issuer?.value } == ["sans expiration"])
+        #expect(certifications.map(\.name.value) == [name])
+        #expect(certifications.map { $0.issuer?.value } == [words])
         #expect(certifications.map { $0.year?.value } == [nil])
-        #expect(checked(result).map(\.reason) == [.issuerUnsure])
+        #expect(checked(result).map(\.reason) == [.issuerUnsure], "\(text)")
         #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
     }
 
-    /// A body's words without the body's capitals, in validity, level, scope and description words: in lower case, or
-    /// in sentence case where the body writes an acronym ("Sans", "Pmi") or more than one capital ("Red cross").
-    private static let wordsWithoutCapitals: [(name: String, words: String)] = [
-        ("Premiers secours", "Sans expiration"), ("Cloud Fundamentals", "oracle basics"),
-        ("Safety course", "cambridge level"), ("Project Management", "pmi hours"), ("Project Management", "Pmi hours"),
-        ("Bureautique", "tableau de bord"), ("First Aid at Work", "Red cross renewal due"),
-        ("Erste Hilfe am Arbeitsplatz", "Ihk ohne Ablauf"), ("Informatica di base", "base sap"),
-        ("Primeros auxilios", "meta anual"), ("Informática básica", "curso básico google"),
+    /// A body's name among validity, level, scope and description words, or with words that are no place.
+    private static let namesWithOtherWords: [(name: String, words: String)] = [
+        ("Premiers secours", "sans expiration"), ("Cloud Fundamentals", "oracle basics"), ("First Aid", "oracle of safety"),
+        ("Safety course", "cambridge level"), ("Project Management", "pmi hours"), ("Bureautique", "tableau de bord"),
+        ("First Aid at Work", "red cross renewal due"), ("Erste Hilfe am Arbeitsplatz", "ihk ohne ablauf"),
+        ("Informatica di base", "base sap"), ("Primeros auxilios", "meta anual"),
+        ("Informática básica", "curso básico google"), ("Erste Hilfe", "deutsches rotes kreuz kreisverband nord"),
     ]
 
-    @Test("A body's words without the body's capitals stay the issuer, and the person checks them",
-          arguments: wordsWithoutCapitals)
-    func bodyWordsWithoutItsCapitals(name: String, words: String) {
+    @Test("A body's name with other words stays the issuer, and the person checks it, in any casing",
+          arguments: namesWithOtherWords, ["as", "sentence", "title", "upper"])
+    func bodyWithOtherWords(tail: (name: String, words: String), casing: String) {
+        let name = casing == "upper" ? tail.name.uppercased() : tail.name
+        let words = Self.cased(tail.words, casing)
         let found = read(["\(name) – \(words)"])
         #expect(found.cv.certifications.map(\.name.value) == [name])
         #expect(found.cv.certifications.map { $0.issuer?.value } == [words])
-        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(words)")
-    }
-
-    @Test("\"sans expiration\" written all in capitals is still no SANS: the words stay the issuer, checked", arguments: [
-        "CERTIFICATIONS\nPREMIERS SECOURS – SANS EXPIRATION", "Certifications\nPREMIERS SECOURS – SANS EXPIRATION",
-    ])
-    func sansExpirationInCapitals(text: String) throws {
-        let result = try imported(text)
-        let certifications = result.cv.certifications
-        #expect(certifications.map(\.name.value) == ["PREMIERS SECOURS"])
-        #expect(certifications.map { $0.issuer?.value } == ["SANS EXPIRATION"])
-        #expect(checked(result).map(\.reason) == [.issuerUnsure])
-        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
-    }
-
-    /// On a line all in capitals the capitals tell nothing: a body's name counts there only alone or with a place.
-    @Test("On a line all in capitals a known body is the issuer unchecked only alone or with a place", arguments: [
-        ("SANS", nil), ("RED CROSS", nil), ("ROTES KREUZ", nil), ("RED CROSS LONDON", nil), ("TÜV AUSTRIA", nil),
-        ("TUV", nil), ("CITY & GUILDS", nil), ("POLE EMPLOI", nil),
-        ("SANS EXPIRATION", CheckReason.issuerUnsure), ("ORACLE OF SAFETY", .issuerUnsure),
-        ("CAMBRIDGE LEVEL", .issuerUnsure), ("NIVEAU PMI", .issuerUnsure), ("IHK MÜNCHEN UND OBERBAYERN", .issuerUnsure),
-    ])
-    func bodyOnALineInCapitals(words: String, check: CheckReason?) {
-        let found = read(["FIRST AID – \(words)"])
-        #expect(found.cv.certifications.map(\.name.value) == ["FIRST AID"])
-        #expect(found.cv.certifications.map { $0.issuer?.value } == [words])
-        #expect(found.cv.certifications.map(\.check) == [check], "\(words)")
-    }
-
-    @Test("SANS written as SANS writes it is the issuer, unchecked, alone or with its own words", arguments: [
-        "SANS", "SANS EMEA", "SANS Institute",
-    ])
-    func sansIssuer(issuer: String) {
-        let found = read(["GIAC Security Essentials – \(issuer), 2022"])
-        #expect(found.cv.certifications.map(\.name.value) == ["GIAC Security Essentials"])
-        #expect(found.cv.certifications.map { $0.issuer?.value } == [issuer])
-        #expect(found.cv.certifications.map { $0.year?.value } == [2022])
-        #expect(found.cv.certifications.map(\.check) == [nil], "\(issuer)")
+        #expect(found.cv.certifications.map(\.check) == [.issuerUnsure], "\(name) – \(words)")
     }
 
     @Test("Words that read as no issuer's are checked even beside a kind of body", arguments: [
@@ -245,13 +205,13 @@ struct CertificationIssuerWordsTests {
     ])
     func sentence(words: String, inDoubt: Bool) {
         let piece = Piece(text: words, span: SourceSpan(0, words.unicodeScalars.count))
-        #expect(CertificationIssuerDoubt.isInDoubt(piece, inCapitals: false) == inDoubt)
+        #expect(CertificationIssuerDoubt.isInDoubt(piece) == inDoubt)
     }
 
-    @Test("A body's name with more than three other words is other text run into the issuer: the person checks it",
+    @Test("A kind of body with more than three other words, or a body with words, is other text: the person checks it",
           arguments: [
-              ("Deutsches Rotes Kreuz Kreisverband Nord", nil),
-              ("Deutsches Rotes Kreuz Hygieneschulung nach IfSG", CheckReason.issuerUnsure),
+              ("Deutsches Rotes Kreuz Kreisverband Nord", CheckReason.issuerUnsure),
+              ("Deutsches Rotes Kreuz Hygieneschulung nach IfSG", .issuerUnsure),
               ("Centro de Formação Alvorada", nil),
               ("Regione Emilia-Romagna Installazione impianti fotovoltaici", CheckReason.issuerUnsure),
           ])
