@@ -20,6 +20,7 @@ public enum ReviewItemMapping {
         case .levelNotCEFR: .levelNotCEFR
         case .levelsDiffer: .levelsDiffer
         case .descriptionOrEntryUnsure: .descriptionOrEntryUnsure
+        case .issuerUnsure: .issuerUnsure
         case .experienceWithoutHeading: .experienceWithoutHeading
         }
     }

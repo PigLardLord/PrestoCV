@@ -67,6 +67,9 @@ public enum CheckReason: String, Hashable, Sendable, CaseIterable {
     /// that reads as such a description and became a certification of its own (#283), with a certification above it or
     /// none (#520).
     case descriptionOrEntryUnsure
+    /// The words after a certification's name, after a dash or a comma, name no organisation or school the vocabulary
+    /// knows: they may be its issuer or words of its name, and nothing told which (#790).
+    case issuerUnsure
     /// No heading marks the job: the CV has no section of jobs, and the job was read from the lines after the summary's
     /// own sentences, where a heading the text lacks would stand (#688).
     case experienceWithoutHeading

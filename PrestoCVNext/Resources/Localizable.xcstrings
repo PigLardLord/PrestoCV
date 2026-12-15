@@ -11800,6 +11800,47 @@
         }
       }
     },
+    "import.review.reason.issuer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The words after the name may be its issuer or a part of its name: check them."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wörter nach dem Namen sind vielleicht der Aussteller oder ein Teil des Namens: Prüfen Sie sie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las palabras después del nombre pueden ser el emisor o una parte del nombre: revísalas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mots après le nom sont peut-être l’organisme émetteur ou une partie du nom : vérifiez-les."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le parole dopo il nome potrebbero essere l’ente emittente o una parte del nome: controllale."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As palavras depois do nome podem ser o emissor ou uma parte do nome: verifique-as."
+          }
+        }
+      }
+    },
     "import.review.reason.levelMissing" : {
       "extractionState" : "manual",
       "localizations" : {
