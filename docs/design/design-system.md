@@ -191,6 +191,7 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 | `add` | `plus` | `PrestoCVNext/Features/Editor/RowsSection.swift` |
 | `advice` | `exclamationmark.circle` | `PrestoCVNext/Features/Export/MissingFieldsView.swift` |
 | `alert` | `exclamationmark.triangle` | `PrestoCVNext/Features/Editor/EditorView.swift` |
+| `archive` | `doc.zipper` | `PrestoCVNext/Features/Import/ImportView.swift` |
 | `close` | `xmark` | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `confirm` | `checkmark` | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `copied` | `checkmark` | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |

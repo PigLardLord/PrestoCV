@@ -113,7 +113,7 @@ struct ImportView: View {
                 focused = false
                 showingLinkedInGuide = true
             } label: {
-                Label("import.linkedin.button", systemImage: "doc.zipper")
+                Label("import.linkedin.button", symbol: .archive)
             }
             .accessibilityHint(Text("import.linkedin.button.hint"))
             .accessibilityIdentifier("import.linkedin.button")

@@ -45,6 +45,8 @@ enum Symbol: CaseIterable, Sendable {
     case document
     /// A file to choose, such as a PDF
     case file
+    /// A data archive to choose, such as LinkedIn's ZIP of a profile
+    case archive
     /// The page of a design that has no picture
     case samplePage
     /// Scans a printed CV with the camera
@@ -87,6 +89,7 @@ enum Symbol: CaseIterable, Sendable {
         case .missingDocument: "doc.questionmark"
         case .document: "doc.text"
         case .file: "doc"
+        case .archive: "doc.zipper"
         case .samplePage: "doc"
         case .scan: "doc.viewfinder"
         case .example: "doc.text.image"
