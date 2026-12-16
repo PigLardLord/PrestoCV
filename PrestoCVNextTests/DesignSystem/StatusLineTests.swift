@@ -38,39 +38,71 @@ struct StatusLineTests {
         try expectTheWords(of: .done, in: style)
     }
 
-    /// In the CV list the words stay grey. That list is the sidebar of a split view, so it takes the sidebar style,
-    /// and a list of that style draws the title of a label in the colour of the text unless the title carries its own
-    /// style; a plain list keeps the style set on the label. The line's darkest pixel in light mode, and its brightest
-    /// in dark mode, are those of the same label written as the CV list wrote it before the status line: grey words
-    /// and a grey mark in small print. Words in the colour of the text reach black or white.
-    @Test(
-        "A status line in a sidebar list draws its words grey, as the CV list drew them",
-        arguments: [UIUserInterfaceStyle.light, .dark]
-    )
-    func wordsStayGreyInASidebarList(style: UIUserInterfaceStyle) throws {
-        let line = try Pixels(
-            of: List { StatusLine("list.row.incomplete", tone: .done) }.listStyle(.sidebar),
-            in: style
-        )
-        let grey = try Pixels(
-            of: List {
-                Label {
-                    WholeWordsText("list.row.incomplete")
-                        .foregroundStyle(.secondary)
-                } icon: {
-                    Image(symbol: Tone.done.symbol)
-                        .foregroundStyle(.secondary)
-                }
-                .font(.note)
-            }
-            .listStyle(.sidebar),
-            in: style
-        )
-        let extreme = style == .dark ? (line.brightest, grey.brightest) : (line.darkest, grey.darkest)
-        let message = "In a sidebar list in \(style.name) a status line's extreme pixel is \(extreme.0), "
-            + "grey words give \(extreme.1)."
+    /// Where a status line stands: in the CV list, which is the sidebar of a split view, or on a page, as the lines
+    /// of the export do.
+    enum Place: CaseIterable, CustomStringConvertible {
+        case sidebarList
+        case page
 
-        #expect(abs(extreme.0 - extreme.1) < 0.1, Comment(rawValue: message))
+        var description: String { self == .sidebarList ? "a sidebar list" : "a page" }
+    }
+
+    /// The words are the grey the CV list drew, wherever the line stands. A list of the sidebar style draws the title
+    /// of a label in the colour of the text unless the title carries its own style, and a grey set on the label from
+    /// outside moves the title's own grey by a shade there; on a page neither happens. The line's words draw as
+    /// much ink as the same words in grey, as the CV list wrote them before the status line, beside the line's own
+    /// mark in the same place: each count takes away the ink of the place and the mark, drawn with the words hidden.
+    /// Words in the colour of the text draw about twice the ink, words one grey fainter half or less, and the shade a
+    /// grey set outside gives 10 to 25 per cent less or more. (The darkest pixel cannot tell: on a page it is the
+    /// mark's.)
+    @Test(
+        "A status line draws its words grey, in the CV list as on a page, as the CV list drew them",
+        arguments: [UIUserInterfaceStyle.light, .dark], Place.allCases
+    )
+    func wordsStayGrey(style: UIUserInterfaceStyle, place: Place) throws {
+        let line = try Pixels(of: placed(StatusLine("list.row.incomplete", tone: .done), in: place), in: style)
+        let grey = try Pixels(of: placed(greyWords, in: place), in: style)
+        let mark = try Pixels(of: placed(markAlone, in: place), in: style)
+        let words = (line: line.ink - mark.ink, grey: grey.ink - mark.ink)
+        let message = "In \(place) in \(style.name) a status line's words draw \(words.line) of ink, grey words "
+            + "\(words.grey)."
+
+        #expect(abs(words.line / words.grey - 1) < 0.05, Comment(rawValue: message))
+    }
+
+    /// The words of a status line in grey and small print, after its mark of tone `done`.
+    private var greyWords: some View {
+        Label {
+            WholeWordsText("list.row.incomplete")
+                .foregroundStyle(.secondary)
+        } icon: {
+            Image(symbol: Tone.done.symbol)
+                .foregroundStyle(Tone.done.mark)
+        }
+        .font(.note)
+    }
+
+    /// The mark of tone `done` alone, where the words would be drawn.
+    private var markAlone: some View {
+        Label {
+            WholeWordsText("list.row.incomplete")
+                .hidden()
+        } icon: {
+            Image(symbol: Tone.done.symbol)
+                .foregroundStyle(Tone.done.mark)
+        }
+        .font(.note)
+    }
+
+    /// The view where a status line stands: alone in a list of the sidebar style, or on a page that scrolls.
+    @ViewBuilder
+    private func placed(_ view: some View, in place: Place) -> some View {
+        switch place {
+        case .sidebarList:
+            List { view }.listStyle(.sidebar)
+        case .page:
+            ScrollView { view }
+        }
     }
 
     /// The words are drawn: a status line with more words (`export.share.failed`) draws more pixels than one of the

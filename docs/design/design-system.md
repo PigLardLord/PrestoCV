@@ -550,7 +550,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `FieldNoteInFormTests` | a note under a field keeps the height its lines need |
 | `SymbolTests` | the system has a symbol for every role |
 | `GlyphTests` | a glyph has its size at the default text size and grows with the text |
-| `StatusLineTests` | a status line shows its mark in colour and its words |
+| `StatusLineTests` | a status line shows its mark in colour and its words, in the grey the CV list drew, in a sidebar list as on a page |
 | `ToneTests` | no two tones show the same symbol, beyond the pairs an issue will part |
 
 One part of the rule has no check yet, and review holds it: a row or a button built in a screen.
