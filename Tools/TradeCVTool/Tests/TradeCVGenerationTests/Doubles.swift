@@ -47,25 +47,33 @@ enum Fixture {
             ledgerPath: "ledger.jsonl", outputFolder: "out", now: now, replace: replace)
     }
 
-    /// One band of the summary: one sentence with two wordings.
+    /// One band of the summary: one sentence with three wordings.
     static func band(_ band: String, id: String) -> String {
         """
         {"band": "\(band)", "sentences": [{"id": "\(id)", "forms": [{"neutral": "Posa piastrelle da {anni} anni."},
-          {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "model", "source": "model"}]}
+          {"neutral": "Lavora come piastrellista da {anni} anni."},
+          {"neutral": "Da {anni} anni riveste pavimenti e pareti."}],
+          "requires": [], "origin": "model", "source": "model"}]}
         """
     }
 
     /// A tiler's CV as the model would write it: it passes with one warning (`roles.r2` has gendered wordings only).
-    /// `role` replaces the first role's wording; without `skills`, the key the form needs is left out.
+    /// `role` replaces the second wording of the first role; without `skills`, the key the form needs is left out.
     static func cv(role: String = #"{"neutral": "Posa di pavimenti in gres"}"#, skills: Bool = true) -> String {
-        let skillsEntry = skills ? #""skills": [{"id": "k1", "forms": [{"neutral": "Taglio preciso delle piastrelle"}], "#
+        let skillsEntry = skills ? #""skills": [{"id": "k1", "forms": ["#
+            + #"{"neutral": "Taglio preciso delle piastrelle"}, {"neutral": "Rifinitura dei bordi con la mola"}, "#
+            + #"{"neutral": "Sagomatura delle lastre su misura"}], "#
             + #""requires": [], "origin": "model", "source": "model"}],"# : ""
         return """
             {"schemaVersion": 1, "trade": "piastrellista", "market": "it-IT", "language": "it",
              "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []},
              "summary": [\(band("junior", id: "s1")), \(band("experienced", id: "s2")), \(band("senior", id: "s3"))],
-             "roles": [{"id": "r1", "forms": [\(role)], "requires": [], "origin": "model", "source": "model"},
-               {"id": "r2", "forms": [{"masculine": "Posatore attento", "feminine": "Posatrice attenta"}], "requires": [],
+             "roles": [{"id": "r1", "forms": [{"neutral": "Pavimentazione con lastre di gres"}, \(role),
+                 {"neutral": "Messa in opera di pavimenti in gres"}],
+                 "requires": [], "origin": "model", "source": "model"},
+               {"id": "r2", "forms": [{"masculine": "Posatore esperto", "feminine": "Posatrice esperta"},
+                 {"masculine": "Posatore attento", "feminine": "Posatrice attenta"},
+                 {"masculine": "Piastrellista scrupoloso", "feminine": "Piastrellista scrupolosa"}], "requires": [],
                 "origin": "model", "source": "model"}],
              \(skillsEntry)
              "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],

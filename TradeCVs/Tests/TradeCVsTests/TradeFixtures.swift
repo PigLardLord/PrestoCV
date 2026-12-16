@@ -13,7 +13,8 @@ enum TradeFixtures {
     // MARK: Italian
 
     /// The bell polisher in Italian. Lines `r1`-`r4` and `k1`-`k4` are typical, with five wordings each; the `rc-`
-    /// lines need an answer; the `rg-` lines have gendered wordings.
+    /// lines need an answer; the `rg-` lines have gendered wordings. Every line has three wordings or more, as the
+    /// check asks; where a test pins the text printed for `persona-1`, that wording is the one its seed picks.
     static let italian = TradeCV(
         trade: "lucidatore di campane", market: .italy, language: "it",
         vocabulary: Vocabulary(
@@ -23,7 +24,8 @@ enum TradeFixtures {
             SummaryBand(band: .junior, sentences: [
                 line("s-j1", neutral(
                     "Lucida campane da {anni} anni sotto la guida di un esperto.",
-                    "Da {anni} anni impara il mestiere in bottega.")),
+                    "Da {anni} anni impara il mestiere in bottega.",
+                    "Apprende da {anni} anni la cura del metallo antico.")),
             ]),
             SummaryBand(band: .experienced, sentences: [
                 line("s-e1", neutral(
@@ -40,7 +42,8 @@ enum TradeFixtures {
             SummaryBand(band: .senior, sentences: [
                 line("s-s1", neutral(
                     "Da {anni} anni segue il restauro di campane storiche.",
-                    "Lucida e restaura campane da {anni} anni.")),
+                    "Lucida e restaura campane da {anni} anni.",
+                    "Restaura da {anni} anni bronzi di pregio.")),
             ]),
         ],
         roles: [
@@ -60,20 +63,40 @@ enum TradeFixtures {
                 "Protezione finale con cere adatte al bronzo", "Stesura di cere protettive sulle superfici",
                 "Applicazione di una cera protettiva a fine lavoro", "Protezione delle superfici con cere naturali",
                 "Trattamento conservativo a lavoro finito")),
-            line("rc-squadra", neutral("Guida di una piccola squadra di lucidatori"),
+            line("rc-squadra", neutral(
+                "Coordinamento di pochi colleghi", "Guida di una piccola squadra di lucidatori",
+                "Organizzazione dei compiti di un piccolo gruppo"),
                  requires: [Requirement(.role, "caposquadra", negated: false)]),
-            line("rc-quota", neutral("Interventi sui campanili con imbracatura"),
+            line("rc-quota", neutral(
+                "Lavori in quota sui campanili", "Interventi sui campanili con imbracatura",
+                "Accesso alla cella campanaria in sicurezza"),
                  requires: [Requirement(.flag, "lavoroInQuota", negated: false)]),
-            line("rc-bottega", neutral("Lavoro in bottega su pezzi smontati"),
+            line("rc-bottega", neutral(
+                "Pulitura al banco di pezzi smontati", "Attività al banco su parti staccate",
+                "Lavoro in bottega su pezzi smontati"),
                  requires: [Requirement(.had, "fonderia", negated: true)]),
-            line("rc-materiale", neutral("Esperienza specifica sul {materiale}")),
-            line("rg-attento", [.gendered(
-                masculine: "Lucidatore attento alle patine antiche", feminine: "Lucidatrice attenta alle patine antiche")]),
+            line("rc-materiale", neutral(
+                "Pratica abituale sul {materiale}", "Familiarità con il {materiale}",
+                "Esperienza specifica sul {materiale}")),
+            line("rg-attento", [
+                .gendered(
+                    masculine: "Lucidatore esperto di patine antiche",
+                    feminine: "Lucidatrice esperta di patine antiche"),
+                .gendered(
+                    masculine: "Lucidatore scrupoloso con le patine",
+                    feminine: "Lucidatrice scrupolosa con le patine"),
+                .gendered(
+                    masculine: "Lucidatore attento alle patine antiche",
+                    feminine: "Lucidatrice attenta alle patine antiche"),
+            ]),
             line("rg-misto", [
                 .neutral("Rispetto delle patine originali"),
                 .gendered(
                     masculine: "Restauratore rispettoso delle patine originali",
                     feminine: "Restauratrice rispettosa delle patine originali"),
+                .gendered(
+                    masculine: "Restauratore che conserva le patine d'origine",
+                    feminine: "Restauratrice che conserva le patine d'origine"),
             ]),
         ],
         skills: [
@@ -99,27 +122,42 @@ enum TradeFixtures {
 
     // MARK: French
 
-    /// The bell polisher in French: one line with gendered wordings only, one with a neutral wording beside them.
+    /// The bell polisher in French: one line with gendered wordings only, one with a neutral wording beside them. Every
+    /// line has three wordings.
     static let french = TradeCV(
         trade: "polisseur de cloches", market: .france, language: "fr",
         vocabulary: Vocabulary(slots: ["annees"], flags: [], roles: [], employerTypes: []),
         summary: [
             SummaryBand(band: .junior, sentences: [
                 line("s-j1", neutral(
-                    "Polit des cloches depuis {annees} ans.", "Depuis {annees} ans, entretient des cloches anciennes.")),
+                    "Polit des cloches depuis {annees} ans.", "Depuis {annees} ans, entretient des cloches anciennes.",
+                    "Travaille sur des cloches depuis {annees} ans.")),
             ]),
         ],
         roles: [
-            line("rg-attentif", [.gendered(
-                masculine: "Polisseur attentif aux patines anciennes", feminine: "Polisseuse attentive aux patines anciennes")]),
+            line("rg-attentif", [
+                .gendered(
+                    masculine: "Polisseur soigneux des patines anciennes",
+                    feminine: "Polisseuse soigneuse des patines anciennes"),
+                .gendered(
+                    masculine: "Polisseur respectueux des patines", feminine: "Polisseuse respectueuse des patines"),
+                .gendered(
+                    masculine: "Polisseur attentif aux patines anciennes",
+                    feminine: "Polisseuse attentive aux patines anciennes"),
+            ]),
             line("rg-soin", [
                 .neutral("Soin des patines d'origine"),
                 .gendered(
                     masculine: "Restaurateur soucieux des patines d'origine",
                     feminine: "Restauratrice soucieuse des patines d'origine"),
+                .gendered(
+                    masculine: "Restaurateur attaché aux patines d'origine",
+                    feminine: "Restauratrice attachée aux patines d'origine"),
             ]),
         ],
-        skills: [line("k1", neutral("Choix des brosses et des chiffons"))],
+        skills: [line("k1", neutral(
+            "Choix des brosses et des chiffons", "Sélection des brosses adaptées",
+            "Préparation des chiffons et des brosses"))],
         norms: [],
         provenance: provenance)
 
