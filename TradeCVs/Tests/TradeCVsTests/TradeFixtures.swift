@@ -148,12 +148,15 @@ enum TradeFixtures {
 
     // MARK: Answers
 
+    /// The trade of `italian`, the trade the answers are of unless a test says otherwise.
+    static let italianTrade = "lucidatore di campane"
+
     static func answers(
-        gender: Gender? = nil, band: Band? = nil, slots: [String: String] = [:], flags: Set<String> = [],
+        trade: String = TradeFixtures.italianTrade, gender: Gender? = nil, band: Band? = nil, slots: [String: String] = [:], flags: Set<String> = [],
         roles: Set<String> = [], employerTypes: Set<String> = [], goals: [String] = [], qualities: [String] = []
     ) -> TradeAnswers {
         TradeAnswers(
-            gender: gender, band: band, slots: slots, flags: flags, roles: roles, employerTypes: employerTypes,
+            trade: trade, gender: gender, band: band, slots: slots, flags: flags, roles: roles, employerTypes: employerTypes,
             goals: goals, qualities: qualities)
     }
 }

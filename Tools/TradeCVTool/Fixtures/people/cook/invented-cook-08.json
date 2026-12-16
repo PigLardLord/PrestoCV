@@ -10,5 +10,6 @@
   "slots": {
     "name": "Invented Person 08 (cook)",
     "years": "6"
-  }
+  },
+  "trade": "cook"
 }

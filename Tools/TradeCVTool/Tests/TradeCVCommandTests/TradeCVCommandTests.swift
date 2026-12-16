@@ -34,7 +34,7 @@ enum ToolFiles {
         {"market": "de-DE", "list": "liste-probe", "date": "2026-12-01", "entries": [{"id": "N-2", "title": "Fliesenlegen", "url": "https://example.org/N-2"}]}
         """.utf8)
     static let answers = Data("""
-        {"gender": "feminine", "band": "junior", "slots": {"anni": "3"}, "goals": ["Lavorare in grandi cantieri"],
+        {"trade": "piastrellista", "gender": "feminine", "band": "junior", "slots": {"anni": "3"}, "goals": ["Lavorare in grandi cantieri"],
          "qualities": ["Precisione"]}
         """.utf8)
 
