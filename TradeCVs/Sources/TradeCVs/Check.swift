@@ -24,20 +24,24 @@ public struct NormList: Sendable, Equatable {
         self.url = url
     }
 
-    /// Reads a list as JSON. An unknown key or a missing field fails, with the path of the field.
+    /// Reads a list as JSON. An unknown key or a missing field fails, with the path of the field. So does a date that is not
+    /// a real day written `yyyy-mm-dd`, an entry whose address is not `https` or whose title is empty, and an id that repeats.
     public static func decoded(from json: Data) throws(FormError) -> NormList {
         try strictlyDecoded(NormList.self, from: json)
     }
 }
 
-/// One norm of a list: its id and its official title.
+/// One norm of a list: its id, its official title and the official page that shows it.
 public struct NormEntry: Sendable, Equatable {
     public let id: String
     public let title: String
+    /// The official page of the norm, an `https` address.
+    public let url: String
 
-    public init(id: String, title: String) {
+    public init(id: String, title: String, url: String) {
         self.id = id
         self.title = title
+        self.url = url
     }
 }
 
@@ -48,23 +52,68 @@ extension NormList: Decodable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: Keys.self)
+        let date = try container.decode(String.self, forKey: .date)
+        let entries = try container.decode([NormEntry].self, forKey: .entries)
         self.init(
             market: try container.decode(Market.self, forKey: .market),
             list: try container.decode(String.self, forKey: .list),
-            date: try container.decode(String.self, forKey: .date),
-            entries: try container.decode([NormEntry].self, forKey: .entries),
+            date: date,
+            entries: entries,
             url: try container.decodeIfPresent(String.self, forKey: .url))
+        guard Self.isDay(date) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .date, in: container, debugDescription: "the date must be a day written yyyy-mm-dd")
+        }
+        var firstSeen: [String: Int] = [:]
+        for (index, entry) in entries.enumerated() {
+            if let first = firstSeen[entry.id] {
+                throw DecodingError.dataCorrupted(DecodingError.Context(
+                    codingPath: container.codingPath + [Keys.entries, IndexKey(index), NormEntry.Keys.id],
+                    debugDescription: "the id repeats the id of entries[\(first)]"))
+            }
+            firstSeen[entry.id] = index
+        }
     }
+
+    /// Whether `written` is a real day of the calendar, written as four digits, two digits and two digits with hyphens.
+    private static func isDay(_ written: String) -> Bool {
+        let parts = written.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts.map(\.count) == [4, 2, 2], parts.allSatisfy({ $0.allSatisfy(\.isASCII) && $0.allSatisfy(\.isNumber) }),
+            let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]), (1...12).contains(month)
+        else { return false }
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+        let lengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        return (1...lengths[month - 1]).contains(day)
+    }
+}
+
+/// An index of an array in a coding path.
+private struct IndexKey: CodingKey {
+    let intValue: Int?
+    var stringValue: String { "\(intValue ?? 0)" }
+
+    init(_ index: Int) { intValue = index }
+    init?(intValue: Int) { self.intValue = intValue }
+    init?(stringValue: String) { return nil }
 }
 
 extension NormEntry: Decodable {
     enum Keys: String, CodingKey, CaseIterable {
-        case id, title
+        case id, title, url
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: Keys.self)
-        self.init(id: try container.decode(String.self, forKey: .id), title: try container.decode(String.self, forKey: .title))
+        let title = try container.decode(String.self, forKey: .title)
+        let url = try container.decode(String.self, forKey: .url)
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .title, in: container, debugDescription: "the title is empty")
+        }
+        guard url.hasPrefix("https://"), url.count > "https://".count else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .url, in: container, debugDescription: "the address must start with https://")
+        }
+        self.init(id: try container.decode(String.self, forKey: .id), title: title, url: url)
     }
 }
 

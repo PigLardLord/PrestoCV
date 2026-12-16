@@ -37,7 +37,7 @@ enum Fixture {
         occupations: [Occupation(source: "ESCO", uri: "http://data.europa.eu/esco/occupation/x1")],
         material: #"{"market":"it-IT","trade":"piastrellista"}"#)
     static let list = NormList(
-        market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Posa di piastrelle")])
+        market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Posa di piastrelle", url: "https://example.org/N-1")])
 
     static func job(
         capUSD: Double = 5, inputs: GenerationInputs = inputs, inputsFile: Data = inputsFile, replace: Bool = false

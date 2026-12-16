@@ -14,7 +14,7 @@ struct PageCommandTests {
         "people/maintenance-technician/inv-b.json": Data(#"{"band": "junior", "slots": {"years": "2"}}"#.utf8),
         "norms/it.json": Data("""
             {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "url": "https://example.org/elenco",
-             "entries": [{"id": "N-1", "title": "Manutenzione di impianti"}]}
+             "entries": [{"id": "N-1", "title": "Manutenzione di impianti", "url": "https://example.org/N-1"}]}
             """.utf8),
         "verdicts/one.json": Data("""
             [{"cv": "maintenance-technician", "market": "it-IT", "person": "inv-a", "line": "r1", "wording": 2, "verdict": "wrong", "reason": "not Italian practice"},
