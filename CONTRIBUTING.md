@@ -68,7 +68,7 @@ EOF
 
 ### Checks before each push
 
-The checks in `.githooks/pre-push.d` run before each push made with `git push`. Today there is one, the push scan: [gitleaks](https://github.com/gitleaks/gitleaks), which knows the token shapes of many more providers than the commit scan does ([ADR 0042](docs/architecture/adr/0042-scan-each-push-with-gitleaks.md)). It reads every commit the push would send, so a commit made without the commit hook (a rebase, a cherry-pick, a merge) is checked too, before it leaves the machine. A push that would send a secret is refused; the message names the file, the line and the kind of secret, never the value. To have git run the checks, once per clone, from the repository root:
+The checks in `.githooks/pre-push.d` run before each push made with `git push`. Today there is one, the push scan: [gitleaks](https://github.com/gitleaks/gitleaks), which knows the token shapes of many more providers than the commit scan does ([ADR 0042](docs/architecture/adr/0042-scan-each-push-with-gitleaks.md)). It reads every commit the push would send, with its message and the message of each annotated tag, so a commit made without the commit hook (a rebase, a cherry-pick, a merge) is checked too, before it leaves the machine. A push that would send a secret is refused; the message names the file, the line and the kind of secret, never the value. To have git run the checks, once per clone, from the repository root:
 
 ```bash
 hook="$(git rev-parse --git-path hooks)/pre-push"
@@ -88,7 +88,7 @@ EOF
 - **gitleaks is missing, or is not version 8.30.1:** the push is refused, never let through, and the message says so. Install the pinned version, which `Tools/Gitleaks/install.sh` downloads and checks against the SHA-256 in `Tools/Gitleaks/pins`: `Tools/Gitleaks/install.sh "$HOME/.local/bin"`, with that folder on the `PATH`. Or set `PRESTOCV_GITLEAKS` to the program.
 - **An existing pre-push hook** is left alone, and the shell says that it cannot overwrite it: add the loop to that hook instead.
 - **Without the hook,** or to scan what a branch already holds, run `Tools/Gitleaks/scan.sh --history` from the repository root: it scans every commit with the rules the push uses. The Linux check of each pull request runs the same scan over the whole history.
-- **Messages are not scanned:** gitleaks reads the changes of files only, so a secret written in a commit message or a tag message is not found. Keep secrets out of messages; scanning messages is a later step.
+- **Messages are scanned too:** the message of each commit the push sends and of each annotated tag in it (every commit and tag with `--history`) goes through the same rules. The refusal names `commit-<hash>` or `tag-<hash>` and the kind of secret, never the value. A secret that was already pushed in a message is revoked first, as in [ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md).
 - **A finding is not hidden in the repository:** a `.gitleaksignore` file is refused, and a `gitleaks:allow` comment does not count. A secret that was pushed is revoked first, as in [ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md).
 - **Linked worktrees** share the hook of their clone, and each runs the checks of its own branch.
 

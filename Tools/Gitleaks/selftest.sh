@@ -194,6 +194,93 @@ secret_line > "$cnf/shared.txt" && git -C "$cnf" add shared.txt && git -C "$cnf"
 run_scan "$cnf" "" --history
 check "--history finds a secret that only the resolution of a conflict holds" rc=1 "out~shared.txt:1 aws-access-token $(head_of "$cnf")" nosecret
 
+# --- Messages: a secret in a commit message or an annotated tag's message is read too
+msg="$tmp/msg"
+new_repo "$msg"
+git init -q --bare "$tmp/msg-remote.git" && git -C "$msg" remote add origin "$tmp/msg-remote.git"
+commit_file "$msg" readme.txt "hello" "clean"
+g0="$(head_of "$msg")"
+git -C "$msg" push -q origin main
+commit_file "$msg" notes.txt "more words" "a clean message"
+g1="$(head_of "$msg")"
+commit_file "$msg" more.txt "other words" "adds words, token $SECRET in the message"
+g2="$(head_of "$msg")"
+run_scan "$msg" "$(push_line "$g1" "$g0")" --push origin
+check "a push whose messages are clean goes through" rc=0 out=
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "a push whose commit message holds a secret is refused" rc=1
+check "  and names the commit and the kind of secret" "out~$g2" "out~aws-access-token"
+check "  and never shows the value" nosecret
+run_scan "$msg" "refs/heads/main $g2 refs/heads/main $ZERO" --push origin
+check "a new branch whose commit message holds a secret is refused" rc=1 "out~$g2" "out~aws-access-token" nosecret
+run_scan "$msg" "" --history
+check "--history finds a secret in a commit message" rc=1 "out~$g2" "out~aws-access-token" nosecret
+# A multi-line message: the secret is on a later line.
+git -C "$msg" commit -q --allow-empty -m "subject" -m "body line one" -m "key: $SECRET"
+g3="$(head_of "$msg")"
+run_scan "$msg" "$(push_line "$g3" "$g2")" --push origin
+check "a secret in the body of a message is found" rc=1 "out~$g3" nosecret
+# Only the commits of the push count: the secret message is already behind the remote ref.
+git -C "$msg" update-ref refs/remotes/origin/main "$g3"
+git -C "$msg" commit -q --allow-empty -m "clean after"
+g4="$(head_of "$msg")"
+run_scan "$msg" "$(push_line "$g4" "$g3")" --push origin
+check "a message already on the remote is not scanned again" rc=0 out=
+git -C "$msg" tag light "$g4"
+run_scan "$msg" "refs/tags/light $g4 refs/tags/light $ZERO" --push origin
+check "a lightweight tag has no message and goes through" rc=0 out=
+
+tg="$tmp/tg"
+new_repo "$tg"
+git init -q --bare "$tmp/tg-remote.git" && git -C "$tg" remote add origin "$tmp/tg-remote.git"
+commit_file "$tg" readme.txt "hello" "clean"
+git -C "$tg" push -q origin main
+git -C "$tg" tag -a v1 -m "a clean release note"
+t1="$(git -C "$tg" rev-parse v1)"
+run_scan "$tg" "refs/tags/v1 $t1 refs/tags/v1 $ZERO" --push origin
+check "an annotated tag with a clean message goes through" rc=0 out=
+git -C "$tg" tag -a v2 -m "release" -m "key $SECRET"
+t2="$(git -C "$tg" rev-parse v2)"
+run_scan "$tg" "refs/tags/v2 $t2 refs/tags/v2 $ZERO" --push origin
+check "an annotated tag whose message holds a secret is refused" rc=1 "out~$t2" "out~aws-access-token" nosecret
+run_scan "$tg" "refs/tags/v2 $ZERO refs/tags/v2 $t2" --push origin
+check "deleting a tag sends nothing" rc=0 out=
+run_scan "$tg" "" --history
+check "--history finds a secret in a tag message" rc=1 "out~$t2" "out~aws-access-token" nosecret
+
+# A message that cannot be written whole (a full disk) must stop the scan, not pass it unread. A sed on the PATH that fails on the
+# scan's header cut, after writing nothing, stands in for the full disk; every other sed call goes to the real one.
+REAL_SED="$(command -v sed)"
+mkdir "$tmp/failing-sed"
+cat > "$tmp/failing-sed/sed" <<FAILING
+#!/usr/bin/env bash
+[ "\$1" = '1,/^\$/d' ] && exit 4
+exec "$REAL_SED" "\$@"
+FAILING
+chmod +x "$tmp/failing-sed/sed"
+ENVV=("PATH=$tmp/failing-sed:$PATH")
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "a commit message that cannot be written stops the scan" rc=2 nosecret
+run_scan "$tg" "refs/tags/v2 $t2 refs/tags/v2 $ZERO" --push origin
+check "a tag message that cannot be written stops the scan" rc=2 nosecret
+ENVV=()
+
+# The messages are scanned from another folder: a gitleaks named by a relative path, or found through a relative PATH entry, and
+# a relative temporary folder must still be found there. run_scan runs in $msg, so ../relative-bin is $tmp/relative-bin.
+mkdir "$tmp/relative-bin" "$msg/relative-tmp" && ln -s "$REAL" "$tmp/relative-bin/gitleaks"
+ENVV=("PRESTOCV_GITLEAKS=../relative-bin/gitleaks")
+run_scan "$msg" "$(push_line "$g1" "$g0")" --push origin
+check "a gitleaks named by a relative path scans the messages: a clean push goes through" rc=0 out=
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "  and a secret in a message is refused" rc=1 "out~$g2" nosecret
+ENVV=(-u PRESTOCV_GITLEAKS "PATH=../relative-bin:$PATH")
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "a gitleaks found through a relative PATH entry scans the messages" rc=1 "out~$g2" nosecret
+ENVV=("TMPDIR=relative-tmp")
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "a relative temporary folder still scans the messages" rc=1 "out~$g2" nosecret
+ENVV=()
+
 # --- Local git settings must not change what the scan sees: it sets its own git log options
 # A repository whose root commit holds the secret, and a clean commit after it.
 set_up="$tmp/settings"
