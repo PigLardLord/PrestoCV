@@ -18,7 +18,7 @@ public struct Retry: Sendable, Equatable {
 /// The prompt of a generation: the rules of the form, the material of one trade and market, and a refused reply sent
 /// back. A change of the rules is a new `version`, which every CV written with them records.
 public enum Prompt {
-    public static let version = "trade-cv-1"
+    public static let version = "trade-cv-2"
 
     /// The rules: the form of schema version 1 and what the check refuses.
     public static let system = """
@@ -41,8 +41,10 @@ public enum Prompt {
 
         A line is {"id", "forms", "requires", "origin", "source"}:
         - "id": short and unique in the CV, such as "s1", "r1", "k1".
-        - "forms": the wordings of the line. A wording is {"neutral": text}, or {"masculine": text, "feminine": \
-        text} when the language has no neutral way to say it. Write a neutral wording wherever the language allows.
+        - "forms": exactly three wordings of the line: three different ways to say the same sentence, duty or skill, \
+        none adding anything the others do not say. A wording is {"neutral": text}, or {"masculine": text, \
+        "feminine": text} when the language has no neutral way to say it; such a pair counts as one wording. Write a \
+        neutral wording wherever the language allows.
         - "requires": what the person must have stated for the line to be printed, each "flag:x", "role:x" or \
         "had:x" with x from the vocabulary's flags, roles or employerTypes; a leading "!" negates it. Empty for a \
         line every person of the trade can print.
@@ -54,8 +56,10 @@ public enum Prompt {
         Where a fact of the person belongs, write {slot} with a slot of the vocabulary, such as {anni}; use no \
         other slot.
         - Outside German, a capital letter starts a sentence and nowhere else.
-        - Each summary sentence has two or more wordings that say the same thing in different words.
-        - No two lines printed together repeat each other: lines of the same section share few words.
+        - Every summary sentence, role line and skill line has exactly three wordings that say the same thing in \
+        different words.
+        - No two lines printed together repeat each other: a wording of one line shares few words with any wording \
+        of another line. The three wordings of one line may share words.
         - The CV of a trade must not read the same as another: vary the wordings, keep them plain and short.
         """
 
