@@ -2,13 +2,16 @@ import Foundation
 import Testing
 import TradeCVCommand
 
-/// The files a run may read, by path: a small Italian tiler, its norm list and a person's answers.
+/// The files a run may read, by path: a small Italian tiler, its norm list and a person's answers. Each line of the
+/// tiler has three wordings; the one a test pins for `persona-1` is the one its seed picks.
 enum ToolFiles {
-    /// One band of the summary: one sentence with two wordings.
+    /// One band of the summary: one sentence with three wordings.
     static func band(_ band: String, id: String) -> String {
         """
         {"band": "\(band)", "sentences": [{"id": "\(id)", "forms": [{"neutral": "Posa piastrelle da {anni} anni."},
-          {"neutral": "Lavora come piastrellista da {anni} anni."}], "requires": [], "origin": "model", "source": "model"}]}
+          {"neutral": "Lavora come piastrellista da {anni} anni."},
+          {"neutral": "Da {anni} anni riveste pavimenti e pareti."}],
+          "requires": [], "origin": "model", "source": "model"}]}
         """
     }
 
@@ -17,11 +20,16 @@ enum ToolFiles {
             {"schemaVersion": 1, "trade": "piastrellista", "market": "it-IT", "language": "it",
              "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []},
              "summary": [\(band("junior", id: "s1")), \(band("experienced", id: "s2")), \(band("senior", id: "s3"))],
-             "roles": [{"id": "r1", "forms": [\(role)], "requires": [], "origin": "model", "source": "model"\(extra)},
-               {"id": "r2", "forms": [{"masculine": "Posatore attento", "feminine": "Posatrice attenta"}], "requires": [],
+             "roles": [{"id": "r1", "forms": [{"neutral": "Pavimentazione con lastre di gres"}, \(role),
+                 {"neutral": "Messa in opera di pavimenti in gres"}], "requires": [], "origin": "model",
+                 "source": "model"\(extra)},
+               {"id": "r2", "forms": [{"masculine": "Posatore esperto", "feminine": "Posatrice esperta"},
+                 {"masculine": "Posatore attento", "feminine": "Posatrice attenta"},
+                 {"masculine": "Piastrellista scrupoloso", "feminine": "Piastrellista scrupolosa"}], "requires": [],
                 "origin": "model", "source": "model"}],
-             "skills": [{"id": "k1", "forms": [{"neutral": "Taglio preciso delle piastrelle"}], "requires": [], "origin": "model",
-               "source": "model"}],
+             "skills": [{"id": "k1", "forms": [{"neutral": "Taglio preciso delle piastrelle"},
+               {"neutral": "Rifinitura dei bordi con la mola"}, {"neutral": "Sagomatura delle lastre su misura"}],
+               "requires": [], "origin": "model", "source": "model"}],
              "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
             """.utf8)
@@ -34,7 +42,7 @@ enum ToolFiles {
         {"market": "de-DE", "list": "liste-probe", "date": "2026-12-01", "entries": [{"id": "N-2", "title": "Fliesenlegen", "url": "https://example.org/N-2"}]}
         """.utf8)
     static let answers = Data("""
-        {"gender": "feminine", "band": "junior", "slots": {"anni": "3"}, "goals": ["Lavorare in grandi cantieri"],
+        {"trade": "piastrellista", "gender": "feminine", "band": "junior", "slots": {"anni": "3"}, "goals": ["Lavorare in grandi cantieri"],
          "qualities": ["Precisione"]}
         """.utf8)
 

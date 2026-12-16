@@ -487,13 +487,13 @@ matches it. Every other form joins that list, as one line, by name.
 
 | I need … | Use … | Until the planned piece exists |
 |---|---|---|
-| a row that does something when it is tapped: copy, share, clear, buy, open a sheet, pick a file | `ActionRow`, with words or with words and a symbol role | |
+| a row that does something when it is tapped: copy, share, clear, buy, open a sheet, pick a file | `ActionRow`, with words or with words and a symbol role | planned: the height of the rows of the import (#700). In a form, `ActionRow` is 22 points taller than a button of the system with one line of words. Until then the rows that choose a PDF, scan, or open the LinkedIn guide, and the guide's row that chooses the ZIP, stay as they are, listed as pending |
 | the same row, and it removes something | `ActionRow` with the role that removes | planned: the form of `ActionRow` for a row that removes an entry (#698) and for a row that adds one (#696). Until then those two rows stay as they are, listed as pending |
 | a row that opens a page of the app | `PageRow` for a row of the person's own text; `PageLinkRow` for a fixed row with words | planned: the row with two lines of the licences page (#702). Until then it stays as it is, listed as pending |
 | a row that leaves the app | `LinkRow` | |
 | a row that shows a name and its value | `NamedValueRow`; when the row also acts, `ActionRow` with `NameAndValue` as its label | |
 | a row that picks one thing among several | `TickRow` | |
-| a switch | `SwitchRow` | |
+| a switch | `SwitchRow` | planned: the height of the switch of the import support sheet (#700). In a form, `SwitchRow` is 22 points taller than a switch of the system. Until then it stays as it is, listed as pending |
 | a menu that carries its chosen value | `ValueMenu` with a case of `ValueMenuForm` | planned: the menu of the headings language (#699) |
 | a row that opens and closes what is under it | | planned: with the support page (#701). Until then it stays as it is, listed as pending |
 | a list row with a tile in front and something at its far side | | planned: `ListRow` (#694), with its form with a leading piece: a tile, or a thumbnail of a page. #702 uses that form for the rows of the licences. Until then such a row stays as it is, listed as pending |
@@ -756,7 +756,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `FieldNoteInFormTests` | a note under a field keeps the height its lines need |
 | `SymbolTests` | the system has a symbol for every role |
 | `GlyphTests` | a glyph has its size at the default text size and grows with the text |
-| `StatusLineTests` | a status line shows its mark in colour and its words |
+| `StatusLineTests` | a status line shows its mark in colour and its words, in the grey the CV list drew, in a sidebar list as on a page |
 | `ToneTests` | no two tones show the same symbol, beyond the pairs an issue will part |
 | `TappableRowTests` | the rows that take a tap and set their own height, the value menu in each form and the button laid over content are at least a tap target tall at every text size; with `ActionButtonTests`, which measures `ActionButton`, it measures every piece that takes a tap and sets its own height, except the pieces listed under "Pieces whose height no Mac test measures"; the system's list sizes a `PageLinkRow` |
 | `SideBySideTests` | pieces stand side by side at the default text size, and one under the other at an accessibility size |
@@ -1072,10 +1072,11 @@ After the work on rows and buttons these are in `PrestoCVNext/Features/CVList/CV
 `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift`, `PrestoCVNext/Features/FirstRun/StartChoicesView.swift`,
 `PrestoCVNext/Features/Settings/LicencesView.swift`, `PrestoCVNext/Features/Settings/DiagnosticsView.swift`,
 `PrestoCVNext/Features/Settings/SupportView.swift`, `PrestoCVNext/Features/Shell/LegacyImportReportView.swift`,
-`PrestoCVNext/Features/Editor/RowsSection.swift`, `PrestoCVNext/Features/Editor/EntryPage.swift` and the look picker
+`PrestoCVNext/Features/Editor/RowsSection.swift`, `PrestoCVNext/Features/Editor/EntryPage.swift`, the look picker
 (`PrestoCVNext/Features/Export/LookItemButton.swift`, `PrestoCVNext/Features/Export/LookLine.swift`,
-`PrestoCVNext/Features/Export/HeadingsLanguageLine.swift`). The pending list is the list to read: each entry names the
-ticket that moves its row.
+`PrestoCVNext/Features/Export/HeadingsLanguageLine.swift`) and the import (`PrestoCVNext/Features/Import/ImportView.swift`,
+`PrestoCVNext/Features/Import/LinkedInGuide.swift`, `PrestoCVNext/Features/Import/ImportSupportSheet.swift`). The
+pending list is the list to read: each entry names the ticket that moves its row.
 
 ### Restyle every row and every button
 
@@ -1114,7 +1115,12 @@ that moves it:
   (it keeps a plain button style of its own), `PrestoCVNext/Features/Export/HeadingsLanguageLine.swift` (its menu),
   and the preview of `PrestoCVNext/Features/Export/ExportSheetView.swift`;
 - the row that opens and closes on the support page: `PrestoCVNext/Features/Settings/SupportView.swift`;
-- the text box of the import: `PrestoCVNext/Features/Import/ImportView.swift`.
+- the text box of the import: `PrestoCVNext/Features/Import/ImportView.swift`;
+- the rows of the import that choose a PDF, scan, or open the LinkedIn guide
+  (`PrestoCVNext/Features/Import/ImportView.swift`), the guide's row that chooses the ZIP
+  (`PrestoCVNext/Features/Import/LinkedInGuide.swift`) and the switch of the import support sheet
+  (`PrestoCVNext/Features/Import/ImportSupportSheet.swift`): each is a form row of the system's height, and
+  `ActionRow` or `SwitchRow` would make it 22 points taller. #700 decides their height.
 
 What it never reaches is what the system draws: the buttons of alerts, menus, swipe actions and bars. Two sheets write
 their own bar, because its buttons depend on the state of the sheet:

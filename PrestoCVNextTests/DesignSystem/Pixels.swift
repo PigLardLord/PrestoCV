@@ -26,6 +26,9 @@ struct Pixels {
     /// The step counts the strokes of the letters and of the mark, and leaves out the faintest pixels at their edges,
     /// which depend on where a stroke falls on the pixel grid more than on what is drawn.
     let drawn: Int
+    /// How much ink is drawn: the sum, over the pixels, of how far each one's lightness is from the ground's. The same
+    /// shapes in a fainter grey give less, in the colour of the text more.
+    let ink: Double
 
     init(of view: some View, in style: UIUserInterfaceStyle) throws {
         let size = CGSize(width: 390, height: 300)
@@ -60,7 +63,9 @@ struct Pixels {
         var high = 0.0
         var low = 1.0
         var count = 0
+        var sum = 0.0
         let ground = (Double(data[0]) / 255, Double(data[1]) / 255, Double(data[2]) / 255)
+        let groundLight = (ground.0 + ground.1 + ground.2) / 3
         for index in stride(from: 0, to: data.count, by: 4) {
             let red = Double(data[index]) / 255
             let green = Double(data[index + 1]) / 255
@@ -69,6 +74,7 @@ struct Pixels {
             let light = (red + green + blue) / 3
             high = max(high, light)
             low = min(low, light)
+            sum += abs(light - groundLight)
             if max(abs(red - ground.0), abs(green - ground.1), abs(blue - ground.2)) > 0.1 {
                 count += 1
             }
@@ -83,6 +89,7 @@ struct Pixels {
         brightest = high
         darkest = low
         drawn = count
+        ink = sum
         background = (Double(data[0]) + Double(data[1]) + Double(data[2])) / 765
     }
 }
