@@ -94,7 +94,7 @@ public struct Vocabulary: Sendable, Equatable {
     }
 }
 
-/// The summary of one band of seniority. Each sentence needs two or more wordings.
+/// The summary of one band of seniority. Each sentence needs three or more wordings, as every line does.
 public struct SummaryBand: Sendable, Equatable {
     public let band: Band
     public let sentences: [Line]
@@ -110,7 +110,8 @@ public struct SummaryBand: Sendable, Equatable {
 /// A line of the CV: its wordings, what an answer must state for it to be printed, and where it comes from.
 public struct Line: Sendable, Equatable {
     public let id: String
-    /// The wordings of the line. The filler prints one of them, picked from the seed and the line's id.
+    /// The wordings of the line, three or more for the check. The filler prints one of them, picked from the seed and
+    /// the line's id.
     public let forms: [Forms]
     /// Every requirement must be met by the answers, or the line is left out.
     public let requires: [Requirement]
