@@ -300,4 +300,59 @@ struct FillingTests {
         #expect(both?.wording == 1, "the feminine wording at place 1 is the one picked for this seed")
         #expect(both?.text == "Restauratrice rispettosa delle patine originali")
     }
+
+    // MARK: A person of another trade
+
+    /// A cook's answers: a flag, a role and an employer type the bell polisher's form does not declare.
+    static let cooksAnswers = TradeFixtures.answers(
+        gender: .feminine, band: .senior, slots: ["anni": "25"], flags: ["haccp"], roles: ["sous-chef"],
+        employerTypes: ["ristorante"], goals: ["Aprire un locale"], qualities: ["Rapidita"])
+
+    @Test("A person who answered what the trade's form does not declare gets no line of the trade, whatever their band")
+    func anotherTradeGetsNoLine() {
+        for band in Band.allCases {
+            let answers = TradeAnswers(
+                gender: .feminine, band: band, slots: Self.cooksAnswers.slots, flags: Self.cooksAnswers.flags,
+                roles: Self.cooksAnswers.roles, employerTypes: Self.cooksAnswers.employerTypes,
+                goals: Self.cooksAnswers.goals, qualities: Self.cooksAnswers.qualities)
+            let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-12")
+
+            #expect((filled.summary + filled.roles + filled.skills).isEmpty, "\(band): no line of the CV's trade")
+            #expect(filled.norms.isEmpty, "\(band): the trade's norms are not the person's")
+        }
+    }
+
+    @Test("A person of another trade keeps their own goals and qualities")
+    func anotherTradeKeepsItsOwnWords() {
+        let filled = fill(TradeFixtures.italian, answers: Self.cooksAnswers, seed: "persona-12")
+
+        #expect(filled.goals == ["Aprire un locale"] && filled.qualities == ["Rapidita"])
+    }
+
+    @Test("One answer outside the form is enough, in a slot, a flag, a role or an employer type", arguments: [
+        TradeFixtures.answers(band: .senior, slots: ["anni": "25", "piatto": "risotto"]),
+        TradeFixtures.answers(band: .senior, slots: ["anni": "25"], flags: ["haccp"]),
+        TradeFixtures.answers(band: .senior, slots: ["anni": "25"], roles: ["sous-chef"]),
+        TradeFixtures.answers(band: .senior, slots: ["anni": "25"], employerTypes: ["ristorante"]),
+    ])
+    func oneAnswerOutsideTheForm(answers: TradeAnswers) {
+        let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-12")
+
+        #expect((filled.summary + filled.roles + filled.skills).isEmpty)
+    }
+
+    @Test("A person whose answers are all inside the form, or who gave none, is filled as before")
+    func sameTradeIsUnchanged() {
+        let inside = TradeFixtures.answers(
+            band: .senior, slots: ["anni": "25", "materiale": "bronzo"], flags: ["lavoroInQuota"], roles: ["caposquadra"],
+            employerTypes: ["fonderia"])
+        let none = TradeFixtures.answers(band: .senior)
+
+        let filled = fill(TradeFixtures.italian, answers: inside, seed: "persona-1")
+        #expect(printed("rc-materiale", in: filled) == "Esperienza specifica sul bronzo")
+        #expect(printed("rc-squadra", in: filled) == "Guida di una piccola squadra di lucidatori")
+        #expect(!filled.summary.isEmpty && !filled.skills.isEmpty && !filled.norms.isEmpty)
+        let bare = fill(TradeFixtures.italian, answers: none, seed: "persona-1")
+        #expect(!bare.roles.isEmpty, "no answer names another trade, so the CV is the trade's")
+    }
 }

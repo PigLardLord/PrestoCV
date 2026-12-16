@@ -73,9 +73,10 @@ struct PageHTML {
         var html = "<section class=\"cv\" lang=\"\(esc(cv.language))\">\n"
         html += "<h2>\(esc(cv.trade)) <span class=\"who\">\(esc(block.person.id))</span></h2>\n"
         html += "<p class=\"answers\" lang=\"en\">\(esc(describe(block.person.answers)))</p>\n"
-        let outside = undeclared(block.person.answers, in: cv.vocabulary)
+        let outside = block.person.answers.outside(cv.vocabulary)
         if !outside.isEmpty {
-            html += "<p class=\"warning\" lang=\"en\">Answers outside this trade's form: \(esc(outside.joined(separator: ", "))).</p>\n"
+            html += "<p class=\"warning\" lang=\"en\">Answers outside this trade's form: \(esc(outside.joined(separator: ", "))). "
+                + "Their trade differs from this CV's: only their own answers are shown, no line of this CV.</p>\n"
         }
         for part in block.sections where !part.lines.isEmpty {
             html += "<h3 lang=\"en\">\(esc(part.title))</h3>\n<ol>\n"
@@ -131,12 +132,12 @@ struct PageHTML {
         guard !refs.isEmpty else { return "" }
         var html = "<h3 lang=\"en\">Norms</h3>\n<ul class=\"norms\">\n"
         for ref in refs {
-            let list = norms.first { $0.list == ref.list && $0.market == market }
+            let entry = norms.first { $0.list == ref.list && $0.market == market }?.entries.first { $0.id == ref.id }
             html += "<li>\(esc(ref.title)) <span lang=\"en\">(\(esc(ref.id)) in \(esc(ref.list))"
-            if let address = list?.url, Escaping.link(address) != nil {
-                html += ", " + anchor(address, text: "official list")
+            if let address = entry?.url, Escaping.link(address) != nil {
+                html += ", " + anchor(address, text: "official page")
             } else {
-                html += ", no address for the official list"
+                html += ", no address for the norm"
             }
             html += ")</span></li>\n"
         }
@@ -163,15 +164,6 @@ struct PageHTML {
             parts.append("\(label): " + set.sorted().joined(separator: ", "))
         }
         return "Answers. " + parts.joined(separator: "; ")
-    }
-
-    /// What the person answered that the trade's form does not declare: the sign of a person of another trade.
-    private func undeclared(_ answers: TradeAnswers, in vocabulary: Vocabulary) -> [String] {
-        let slots = answers.slots.keys.filter { !vocabulary.slots.contains($0) }.map { "slot " + $0 }
-        let flags = answers.flags.filter { !vocabulary.flags.contains($0) }.map { "flag " + $0 }
-        let roles = answers.roles.filter { !vocabulary.roles.contains($0) }.map { "role " + $0 }
-        let employers = answers.employerTypes.filter { !vocabulary.employerTypes.contains($0) }.map { "employer " + $0 }
-        return (slots + flags + roles + employers).sorted()
     }
 
     // MARK: - The marks

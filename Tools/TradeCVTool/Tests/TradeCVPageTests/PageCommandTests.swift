@@ -13,7 +13,7 @@ struct PageCommandTests {
         "people/maintenance-technician/inv-a.json": Data(#"{"band": "experienced", "slots": {"years": "6"}}"#.utf8),
         "people/maintenance-technician/inv-b.json": Data(#"{"band": "junior", "slots": {"years": "2"}}"#.utf8),
         "norms/it.json": Data("""
-            {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "url": "https://example.org/elenco",
+            {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01",
              "entries": [{"id": "N-1", "title": "Manutenzione di impianti", "url": "https://example.org/N-1"}]}
             """.utf8),
         "verdicts/one.json": Data("""
@@ -44,7 +44,7 @@ struct PageCommandTests {
         #expect(page.contains("<h2>maintenance-technician <span class=\"who\">inv-a</span></h2>"))
         #expect(page.contains("<h2>maintenance-technician <span class=\"who\">inv-b</span></h2>"))
         #expect(!page.contains(">cook <"), "a CV of another market is not on the page")
-        #expect(page.contains("href=\"https://example.org/elenco\""))
+        #expect(page.contains("href=\"https://example.org/N-1\""))
     }
 
     @Test("A people folder that matches no CV and a CV with no people are reported on stderr, and the run goes on")

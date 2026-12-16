@@ -37,6 +37,18 @@ public struct TradeAnswers: Sendable, Equatable {
         self.qualities = qualities
     }
 
+    /// What the person answered that the trade's form does not declare: a slot, a flag, a role or an employer type
+    /// that is none of the vocabulary's, each named by its kind and sorted. Answers do not record a trade, so this is
+    /// the sign of a person of another trade; a person who answered nothing outside the form, or nothing at all, has
+    /// none and is taken to be of the trade.
+    public func outside(_ vocabulary: Vocabulary) -> [String] {
+        let slots = self.slots.keys.filter { !vocabulary.slots.contains($0) }.map { "slot " + $0 }
+        let flags = self.flags.filter { !vocabulary.flags.contains($0) }.map { "flag " + $0 }
+        let roles = self.roles.filter { !vocabulary.roles.contains($0) }.map { "role " + $0 }
+        let employers = employerTypes.filter { !vocabulary.employerTypes.contains($0) }.map { "employer " + $0 }
+        return (slots + flags + roles + employers).sorted()
+    }
+
     /// Reads answers as JSON: every key may be left out, an unknown key fails.
     public static func decoded(from json: Data) throws(FormError) -> TradeAnswers {
         try strictlyDecoded(TradeAnswers.self, from: json)

@@ -10,7 +10,7 @@ func occurrences(of needle: String, in text: String) -> Int {
 
 @Suite("The page that shows the filled CVs")
 struct PageTests {
-    static let norms = [PageFixtures.list(url: "https://example.org/elenco")]
+    static let norms = [PageFixtures.list()]
 
     func render(
         people: [Person], verdicts: [Verdict]? = nil, cv: TradeCV? = nil, norms: [NormList] = PageTests.norms
@@ -18,7 +18,7 @@ struct PageTests {
         TradeCVPage.page(market: .italy, cvs: [try cv ?? PageFixtures.cv()], people: people, norms: norms, verdicts: verdicts)
     }
 
-    @Test("Each person's filled lines are shown with their origin, and a norm with the link to its official list")
+    @Test("Each person's filled lines are shown with their origin, and a norm with the link to its official page")
     func showsLinesOriginAndNorm() throws {
         let page = try render(people: [PageFixtures.person("inv-a", slots: ["years": "6", "employer": "Invented Works 01"], flags: ["plc"])])
 
@@ -27,7 +27,7 @@ struct PageTests {
         #expect(page.contains("From the person's answer."), "a line that needs an answer says so")
         #expect(page.contains("Typical of the trade, from ESCO: <a href=\"https://example.org/esco/1\""), "a typical line says where it comes from")
         #expect(page.contains("Typical of the trade, from ROME: I1603."), "a code that is no address is text")
-        #expect(page.contains("Manutenzione di impianti <span lang=\"en\">(N-1 in elenco-prova, <a href=\"https://example.org/elenco\" rel=\"noopener noreferrer\" referrerpolicy=\"no-referrer\">official list</a>)"))
+        #expect(page.contains("Manutenzione di impianti <span lang=\"en\">(N-1 in elenco-prova, <a href=\"https://example.org/N-1\" rel=\"noopener noreferrer\" referrerpolicy=\"no-referrer\">official page</a>)"))
         #expect(page.contains("<section class=\"cv\" lang=\"it\">"), "each CV has the language of its wordings")
     }
 
@@ -69,14 +69,34 @@ struct PageTests {
         #expect(!(try render(people: [PageFixtures.person("inv-a")])).contains("Not placed"))
     }
 
-    @Test("A norm with no address says so, and an address that is no web address is never a link")
-    func noLinkWithoutAddress() throws {
-        let without = try render(people: [PageFixtures.person("inv-a")], norms: [PageFixtures.list(url: nil)])
-        let script = try render(people: [PageFixtures.person("inv-a")], norms: [PageFixtures.list(url: "javascript:alert(1)")])
+    @Test("Each norm links to the official page of its own entry, and the page never says an address is missing")
+    func normLinksToItsEntry() throws {
+        let page = try render(people: [PageFixtures.person("inv-a")], norms: Self.norms)
 
-        #expect(without.contains("no address for the official list"))
-        #expect(script.contains("no address for the official list"))
+        #expect(page.contains("(N-1 in elenco-prova, <a href=\"https://example.org/N-1\" rel=\"noopener noreferrer\" referrerpolicy=\"no-referrer\">official page</a>)"))
+        #expect(!page.contains("no address for the official list"))
+    }
+
+    @Test("A norm whose address is no web address is shown without a link, and says so")
+    func noLinkWithoutWebAddress() throws {
+        let script = try render(people: [PageFixtures.person("inv-a")], norms: [PageFixtures.list(entryURL: "javascript:alert(1)")])
+
+        #expect(script.contains("no address for the norm"))
         #expect(!script.contains("javascript:"))
+    }
+
+    @Test("A person of another trade is shown with their own answers and a note, and no line of the CV's trade")
+    func anotherTradeIsNotFilled() throws {
+        let page = try render(people: [PageFixtures.person("inv-c", flags: ["haccp"])])
+
+        #expect(page.contains("Answers outside this trade's form: flag haccp."))
+        #expect(page.contains("Their trade differs from this CV's: only their own answers are shown, no line of this CV."))
+        #expect(page.contains("Answers. gender: not given"), "their own answers are on the page")
+        #expect(!page.contains("Da 6 anni tiene in funzione gli impianti.") && !page.contains("Controllo periodico delle macchine"))
+        #expect(!page.contains("Manutenzione di impianti <span"), "the norms of the CV's trade are not theirs")
+        let labels = TradeCVPage.initialLabels(
+            market: .italy, cvs: [try PageFixtures.cv()], people: [PageFixtures.person("inv-c", flags: ["haccp"])], norms: Self.norms, verdicts: nil)
+        #expect(labels.isEmpty, "no line, so nothing to mark")
     }
 
     @Test("Two people of one trade read different wordings, and a person with no gender gets no gendered line")
@@ -232,12 +252,10 @@ struct PageTests {
         #expect(!page.contains("<h2>cook <span"))
     }
 
-    @Test("A person whose answers are not the trade's is marked, and each line has a radio group, a field and a note")
-    func wrongTrade() throws {
-        let wrong = PageFixtures.person("inv-x", flags: ["haccp"])
-        let page = try render(people: [wrong])
+    @Test("Each line has a radio group, a field and a note, and the page loads nothing from the network")
+    func marksAndNoNetwork() throws {
+        let page = try render(people: [PageFixtures.person("inv-x")])
 
-        #expect(page.contains("Answers outside this trade's form: flag haccp."))
         #expect(page.contains("<legend>Mark this line</legend>") && page.contains("<input type=\"radio\" name=\"mark-0\" value=\"good\">"))
         #expect(page.contains("<input type=\"radio\" name=\"mark-0\" value=\"bad\">"))
         #expect(page.contains("<textarea rows=\"2\" name=\"correction-0\">") && page.contains("<input type=\"text\" name=\"note-0\">"))

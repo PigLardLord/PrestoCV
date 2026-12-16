@@ -45,10 +45,10 @@ enum PageFixtures {
         try TradeCV.decoded(from: cvJSON(trade: trade, roleText: roleText, source: source))
     }
 
-    static func list(url: String?) -> NormList {
+    static func list(entryURL: String = "https://example.org/N-1") -> NormList {
         NormList(
-            market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti", url: "https://example.org/N-1")],
-            url: url)
+            market: .italy, list: "elenco-prova", date: "2026-12-01",
+            entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti", url: entryURL)])
     }
 
     static func person(

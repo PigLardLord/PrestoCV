@@ -53,7 +53,17 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// A line is printed only when the answers meet every condition it requires and answer every slot of the wording
 /// picked, and a blank answer (empty, or only spaces and line breaks) answers nothing; goals and qualities are only the person's own. The seed (one per person) picks among a line's wordings, so
 /// two people with the same answers read different CVs.
+///
+/// A person who answered what the trade's form does not declare (`TradeAnswers.outside`) is of another trade: they get
+/// no line of this CV, no summary and none of its norms, only their own goals and qualities, never a CV of the wrong
+/// trade. The CV has no wording that is the trade's own and still true of someone else, so the plain summary is
+/// none rather than words the person did not say.
 public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String) -> FilledCV {
+    guard answers.outside(cv.vocabulary).isEmpty else {
+        return FilledCV(
+            trade: cv.trade, market: cv.market, summary: [], roles: [], skills: [], norms: [], goals: answers.goals,
+            qualities: answers.qualities)
+    }
     let filler = Filler(answers: answers, seed: seed)
     let sentences = SummaryBands.sentences(of: answers.band, in: cv.summary)
     return FilledCV(

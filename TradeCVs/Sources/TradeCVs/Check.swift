@@ -9,19 +9,12 @@ public struct NormList: Sendable, Equatable {
     /// The day the list was read from its official source.
     public let date: String
     public let entries: [NormEntry]
-    /// The address of the official list, for a reader to open it. Nothing checks it: the page that shows the CVs links it.
-    public let url: String?
 
     public init(market: Market, list: String, date: String, entries: [NormEntry]) {
-        self.init(market: market, list: list, date: date, entries: entries, url: nil)
-    }
-
-    public init(market: Market, list: String, date: String, entries: [NormEntry], url: String?) {
         self.market = market
         self.list = list
         self.date = date
         self.entries = entries
-        self.url = url
     }
 
     /// Reads a list as JSON. An unknown key or a missing field fails, with the path of the field. So does a date that is not
@@ -47,7 +40,7 @@ public struct NormEntry: Sendable, Equatable {
 
 extension NormList: Decodable {
     enum Keys: String, CodingKey, CaseIterable {
-        case market, list, date, entries, url
+        case market, list, date, entries
     }
 
     public init(from decoder: any Decoder) throws {
@@ -58,8 +51,7 @@ extension NormList: Decodable {
             market: try container.decode(Market.self, forKey: .market),
             list: try container.decode(String.self, forKey: .list),
             date: date,
-            entries: entries,
-            url: try container.decodeIfPresent(String.self, forKey: .url))
+            entries: entries)
         guard Self.isDay(date) else {
             throw DecodingError.dataCorruptedError(
                 forKey: .date, in: container, debugDescription: "the date must be a day written yyyy-mm-dd")
