@@ -16,6 +16,8 @@
       "reason": "The sample of a font scheme is drawn in the scheme's own face, which is content of the CV." },
     { "file": "PrestoCVNext/Features/Import/ImportingOverlay.swift", "family": "tapTarget", "hits": 1, "kind": "behaviour", "adr": "0044",
       "reason": "The layer over the import while it reads takes every touch, so that nothing under it can be tapped. A behaviour; it draws nothing." },
+    { "file": "PrestoCVNext/Platform/ArchiveFileImporter.swift", "family": "systemControl", "hits": 3, "kind": "standIn", "adr": "0044",
+      "reason": "The stand-in of the system's picker of files for LinkedIn's data archive, which only a Debug build compiles and only the UI tests show." },
     { "file": "PrestoCVNext/Platform/DocumentCamera.swift", "family": "systemControl", "hits": 3, "kind": "standIn", "adr": "0044",
       "reason": "The stand-in of the system's document camera, which only a Debug build compiles and only the UI tests show. Its buttons end the scan as the test asks; no person sees them." },
     { "file": "PrestoCVNext/Platform/GroupedBackground.swift", "family": "colour", "hits": 2, "kind": "shim", "adr": "0044",

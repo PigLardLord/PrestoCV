@@ -105,11 +105,9 @@ struct ImportView: View {
                 .accessibilityHint(Text("import.scan.button.hint"))
                 .accessibilityIdentifier("import.scan.button")
             }
-            Button {
+            ActionRow("import.linkedin.button", symbol: .archive) {
                 focused = false
                 showingLinkedInGuide = true
-            } label: {
-                Label("import.linkedin.button", symbol: .archive)
             }
             .accessibilityHint(Text("import.linkedin.button.hint"))
             .accessibilityIdentifier("import.linkedin.button")

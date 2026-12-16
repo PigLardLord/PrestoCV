@@ -72,18 +72,16 @@ struct LinkedInGuideSheet: View {
                         .accessibilityIdentifier("import.linkedin.footer")
                 }
                 Section {
-                    Button("import.linkedin.choose", action: choose)
+                    ActionRow("import.linkedin.choose", action: choose)
                         .accessibilityIdentifier("import.linkedin.choose")
                 }
             }
             .accessibilityIdentifier("import.linkedin.steps")
-            .navigationTitle(Text("import.linkedin.title"))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("import.cancel") { dismiss() }
-                        .accessibilityIdentifier("import.linkedin.cancel")
-                }
+            .sheetTitleBar(
+                Text("import.linkedin.title"), button: .cancel, words: "import.cancel",
+                actionIdentifier: "import.linkedin.cancel"
+            ) {
+                dismiss()
             }
         }
         .presentationSizing(.form)
