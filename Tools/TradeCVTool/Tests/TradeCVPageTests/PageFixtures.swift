@@ -47,7 +47,7 @@ enum PageFixtures {
 
     static func list(url: String?) -> NormList {
         NormList(
-            market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti")],
+            market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti", url: "https://example.org/N-1")],
             url: url)
     }
 

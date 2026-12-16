@@ -28,10 +28,10 @@ enum ToolFiles {
     }
 
     static let list = Data("""
-        {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": [{"id": "N-1", "title": "Posa di piastrelle"}]}
+        {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1"}]}
         """.utf8)
     static let germanList = Data("""
-        {"market": "de-DE", "list": "liste-probe", "date": "2026-12-01", "entries": [{"id": "N-2", "title": "Fliesenlegen"}]}
+        {"market": "de-DE", "list": "liste-probe", "date": "2026-12-01", "entries": [{"id": "N-2", "title": "Fliesenlegen", "url": "https://example.org/N-2"}]}
         """.utf8)
     static let answers = Data("""
         {"gender": "feminine", "band": "junior", "slots": {"anni": "3"}, "goals": ["Lavorare in grandi cantieri"],
@@ -47,7 +47,7 @@ enum ToolFiles {
         "german.json": germanList,
         "list-with-year.json": Data("""
             {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01",
-             "entries": [{"id": "N-1", "title": "Posa di piastrelle", "year": 2020}]}
+             "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1", "year": 2020}]}
             """.utf8),
         "answers.json": answers,
         "nickname.json": Data(#"{"nickname": "Ninni"}"#.utf8),

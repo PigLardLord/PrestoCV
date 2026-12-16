@@ -6,7 +6,7 @@ import TradeCVs
 enum CheckSample {
     static let list = NormList(
         market: .italy, list: "elenco-prova", date: "2026-12-01",
-        entries: [NormEntry(id: "N-1", title: "Posa di piastrelle")])
+        entries: [NormEntry(id: "N-1", title: "Posa di piastrelle", url: "https://example.org/N-1")])
 
     static let summary = [
         SummaryBand(band: .junior, sentences: [
@@ -121,7 +121,7 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                 norms: [NormRef(list: "elenco-prova", id: "N-2", title: "Fliesenlegen")]),
             lists: [CheckSample.list, NormList(
                 market: .germany, list: "elenco-prova", date: "2026-12-01",
-                entries: [NormEntry(id: "N-2", title: "Fliesenlegen")])],
+                entries: [NormEntry(id: "N-2", title: "Fliesenlegen", url: "https://example.org/N-2")])],
             kinds: [.normNotOnList]),
         // Gendered wordings
         CheckRow(
@@ -186,7 +186,7 @@ struct CheckTests {
     func theFixturesPass() {
         let italian = faults(of: TradeFixtures.italian, norms: [NormList(
             market: .italy, list: "elenco-prova", date: "2026-12-01",
-            entries: [NormEntry(id: "N-1", title: "Lucidatura di manufatti in bronzo")])])
+            entries: [NormEntry(id: "N-1", title: "Lucidatura di manufatti in bronzo", url: "https://example.org/N-1")])])
         let french = faults(of: TradeFixtures.french, norms: [])
 
         #expect(italian.map { "\($0.place) \($0.kind)" } == ["roles.rg-attento onlyGendered"], "\(italian)")
@@ -198,7 +198,7 @@ struct CheckTests {
     func refusesAList() {
         let json = Data("""
             {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01",
-             "entries": [{"id": "N-1", "title": "Posa di piastrelle", "year": 2020}]}
+             "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1", "year": 2020}]}
             """.utf8)
 
         let error = #expect(throws: FormError.self) { try NormList.decoded(from: json) }
