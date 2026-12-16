@@ -75,8 +75,11 @@ struct PageHTML {
         html += "<p class=\"answers\" lang=\"en\">\(esc(describe(block.person.answers)))</p>\n"
         let outside = block.person.answers.outside(cv.vocabulary)
         if !outside.isEmpty {
-            html += "<p class=\"warning\" lang=\"en\">Answers outside this trade's form: \(esc(outside.joined(separator: ", "))). "
-                + "Their trade differs from this CV's: only their own answers are shown, no line of this CV.</p>\n"
+            html += "<p class=\"warning\" lang=\"en\">Answers outside this trade's form: \(esc(outside.joined(separator: ", "))).</p>\n"
+        }
+        if let picked = block.filled.anotherTrade {
+            html += "<p class=\"warning\" lang=\"en\">Their trade (\(esc(picked))) differs from this CV's (\(esc(cv.trade))): "
+                + "only their own answers are shown, no line of this CV.</p>\n"
         }
         for part in block.sections where !part.lines.isEmpty {
             html += "<h3 lang=\"en\">\(esc(part.title))</h3>\n<ol>\n"

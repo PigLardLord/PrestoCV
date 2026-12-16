@@ -12,5 +12,6 @@
   "slots": {
     "name": "Invented Person 12 (maintenance-technician)",
     "years": "25"
-  }
+  },
+  "trade": "cook"
 }

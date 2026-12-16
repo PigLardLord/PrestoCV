@@ -10,8 +10,8 @@ struct PageCommandTests {
         "cvs/maintenance.json": PageFixtures.cvJSON(),
         "cvs/other-market.json": Data(String(decoding: PageFixtures.cvJSON(trade: "cook"), as: UTF8.self)
             .replacingOccurrences(of: "it-IT", with: "de-DE").replacingOccurrences(of: "\"it\"", with: "\"de\"").utf8),
-        "people/maintenance-technician/inv-a.json": Data(#"{"band": "experienced", "slots": {"years": "6"}}"#.utf8),
-        "people/maintenance-technician/inv-b.json": Data(#"{"band": "junior", "slots": {"years": "2"}}"#.utf8),
+        "people/maintenance-technician/inv-a.json": Data(#"{"trade": "maintenance-technician", "band": "experienced", "slots": {"years": "6"}}"#.utf8),
+        "people/maintenance-technician/inv-b.json": Data(#"{"trade": "maintenance-technician", "band": "junior", "slots": {"years": "2"}}"#.utf8),
         "norms/it.json": Data("""
             {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01",
              "entries": [{"id": "N-1", "title": "Manutenzione di impianti", "url": "https://example.org/N-1"}]}
@@ -50,7 +50,7 @@ struct PageCommandTests {
     @Test("A people folder that matches no CV and a CV with no people are reported on stderr, and the run goes on")
     func unplacedOnStandardError() throws {
         var files = Self.files
-        files["people/maintenence-technician/inv-z.json"] = Data(#"{"band": "junior"}"#.utf8)
+        files["people/maintenence-technician/inv-z.json"] = Data(#"{"trade": "maintenance-technician", "band": "junior"}"#.utf8)
         files["people/maintenance-technician/inv-a.json"] = nil
         files["people/maintenance-technician/inv-b.json"] = nil
 

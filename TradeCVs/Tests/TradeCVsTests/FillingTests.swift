@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import TradeCVs
 
@@ -55,37 +56,37 @@ struct SmallRow: Sendable, CustomTestStringConvertible {
 
     static let rows: [SmallRow] = [
         SmallRow(
-            name: "a negated role prints its line when the person never held it", answers: TradeFixtures.answers(),
+            name: "a negated role prints its line when the person never held it", answers: TradeFixtures.answers(trade: "prova"),
             line: "n-role", printed: "Lavoro da operaio"),
         SmallRow(
             name: "a negated role leaves its line out when the person held it",
-            answers: TradeFixtures.answers(roles: ["caposquadra"]), line: "n-role", printed: nil),
+            answers: TradeFixtures.answers(trade: "prova", roles: ["caposquadra"]), line: "n-role", printed: nil),
         SmallRow(
-            name: "a negated flag prints its line when the person did not set it", answers: TradeFixtures.answers(),
+            name: "a negated flag prints its line when the person did not set it", answers: TradeFixtures.answers(trade: "prova"),
             line: "n-flag", printed: "Lavoro a terra"),
         SmallRow(
             name: "a negated flag leaves its line out when the person set it",
-            answers: TradeFixtures.answers(flags: ["lavoroInQuota"]), line: "n-flag", printed: nil),
+            answers: TradeFixtures.answers(trade: "prova", flags: ["lavoroInQuota"]), line: "n-flag", printed: nil),
         SmallRow(
             name: "a slot inside a feminine wording takes the answer",
-            answers: TradeFixtures.answers(gender: .feminine, slots: ["anni": "4"]), line: "g-slot",
+            answers: TradeFixtures.answers(trade: "prova", gender: .feminine, slots: ["anni": "4"]), line: "g-slot",
             printed: "Lucidatrice da 4 anni"),
         SmallRow(
             name: "a slot inside a masculine wording takes the answer",
-            answers: TradeFixtures.answers(gender: .masculine, slots: ["anni": "4"]), line: "g-slot",
+            answers: TradeFixtures.answers(trade: "prova", gender: .masculine, slots: ["anni": "4"]), line: "g-slot",
             printed: "Lucidatore da 4 anni"),
         SmallRow(
             name: "a slot inside a gendered wording with no answer leaves the line out",
-            answers: TradeFixtures.answers(gender: .feminine), line: "g-slot", printed: nil),
+            answers: TradeFixtures.answers(trade: "prova", gender: .feminine), line: "g-slot", printed: nil),
         SmallRow(
-            name: "an empty answer is no answer", answers: TradeFixtures.answers(gender: .feminine, slots: ["anni": ""]),
+            name: "an empty answer is no answer", answers: TradeFixtures.answers(trade: "prova", gender: .feminine, slots: ["anni": ""]),
             line: "g-slot", printed: nil),
         SmallRow(
             name: "an answer of spaces and line breaks is no answer",
-            answers: TradeFixtures.answers(gender: .masculine, slots: ["anni": " \n  "]), line: "g-slot", printed: nil),
+            answers: TradeFixtures.answers(trade: "prova", gender: .masculine, slots: ["anni": " \n  "]), line: "g-slot", printed: nil),
         SmallRow(
             name: "a blank answer leaves out a summary sentence whose every wording needs it",
-            answers: TradeFixtures.answers(band: .junior, slots: ["anni": "  "]), line: "s1", printed: nil),
+            answers: TradeFixtures.answers(trade: "prova", band: .junior, slots: ["anni": "  "]), line: "s1", printed: nil),
     ]
 }
 
@@ -152,7 +153,7 @@ struct FillingTests {
             skills: [], norms: [], provenance: TradeFixtures.provenance)
 
         let texts = (1...12).map { index in
-            fill(cv, answers: TradeFixtures.answers(slots: ["materiale": " "]), seed: "persona-\(index)").roles.first?.text
+            fill(cv, answers: TradeFixtures.answers(trade: "prova", slots: ["materiale": " "]), seed: "persona-\(index)").roles.first?.text
         }
 
         #expect(texts.allSatisfy { $0 == "Lavoro in bottega" }, "a blank slot leaves its wording out for every seed: \(texts)")
@@ -166,7 +167,7 @@ struct FillingTests {
             vocabulary: Vocabulary(slots: ["anni"], flags: [], roles: [], employerTypes: []), summary: [band, band],
             roles: [], skills: [], norms: [], provenance: TradeFixtures.provenance)
 
-        let filled = fill(cv, answers: TradeFixtures.answers(band: .junior, slots: ["anni": "3"]), seed: "persona-1")
+        let filled = fill(cv, answers: TradeFixtures.answers(trade: "prova", band: .junior, slots: ["anni": "3"]), seed: "persona-1")
 
         #expect(filled.summary.isEmpty, "two entries for one band: neither is the person's")
     }
@@ -179,7 +180,7 @@ struct FillingTests {
                 vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: []), summary: [],
                 roles: [TradeFixtures.line(id, (1...8).map { Forms.neutral("Forma \($0)") })], skills: [], norms: [],
                 provenance: TradeFixtures.provenance)
-            return fill(cv, answers: TradeFixtures.answers(), seed: seed).roles.first?.text
+            return fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: seed).roles.first?.text
         }
 
         let differing = (1...8).filter { index in
@@ -192,7 +193,7 @@ struct FillingTests {
     @Test("The wording follows the gender the person chose; with none, only a neutral wording is printed",
           arguments: GenderRow.rows)
     func gender(row: GenderRow) {
-        let filled = fill(row.cv, answers: TradeFixtures.answers(gender: row.gender), seed: "persona-1")
+        let filled = fill(row.cv, answers: TradeFixtures.answers(trade: row.cv.trade, gender: row.gender), seed: "persona-1")
 
         #expect(printed(row.line, in: filled) == row.printed, "a gendered wording is printed only for that gender")
     }
@@ -248,7 +249,7 @@ struct FillingTests {
                 FilledLine(id: "k4", wording: 0, text: "Lucidatura a specchio dei bordi"),
             ],
             norms: [NormRef(list: "elenco-prova", id: "N-1", title: "Lucidatura di manufatti in bronzo")],
-            goals: [], qualities: []), "the CV pinned for this seed: any other hash picks other wordings")
+            goals: [], qualities: [], anotherTrade: nil), "the CV pinned for this seed: any other hash picks other wordings")
     }
 
     @Test("Six people with the same answers: every two of them share under half of their lines")
@@ -281,8 +282,8 @@ struct FillingTests {
             vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: []), summary: [], roles: lines,
             skills: [], norms: [], provenance: TradeFixtures.provenance)
 
-        let first = fill(cv, answers: TradeFixtures.answers(), seed: "persona-1")
-        let second = fill(cv, answers: TradeFixtures.answers(), seed: "persona-5")
+        let first = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-1")
+        let second = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-5")
 
         #expect(first.roles.count == 8 && first.roles != second.roles, "ids that differ in one bit still read differently")
     }
@@ -303,56 +304,91 @@ struct FillingTests {
 
     // MARK: A person of another trade
 
-    /// A cook's answers: a flag, a role and an employer type the bell polisher's form does not declare.
-    static let cooksAnswers = TradeFixtures.answers(
-        gender: .feminine, band: .senior, slots: ["anni": "25"], flags: ["haccp"], roles: ["sous-chef"],
-        employerTypes: ["ristorante"], goals: ["Aprire un locale"], qualities: ["Rapidita"])
+    /// A cook's answers, which also overlap the bell polisher's form: the same years, material, flag, role and
+    /// employer type as a polisher would give.
+    static func cook(_ answers: TradeAnswers) -> TradeAnswers {
+        TradeFixtures.answers(
+            trade: "cuoco", gender: answers.gender, band: answers.band, slots: answers.slots, flags: answers.flags,
+            roles: answers.roles, employerTypes: answers.employerTypes, goals: ["Aprire un locale"],
+            qualities: ["Rapidita"])
+    }
 
-    @Test("A person who answered what the trade's form does not declare gets no line of the trade, whatever their band")
-    func anotherTradeGetsNoLine() {
+    static let overlapping = TradeFixtures.answers(
+        gender: .feminine, band: .senior, slots: ["anni": "25", "materiale": "bronzo"], flags: ["lavoroInQuota"],
+        roles: ["caposquadra"], employerTypes: ["fonderia"])
+
+    @Test("A person of the trade with an answer outside the form keeps every line they qualify for")
+    func sameTradeWithAnswersOutsideTheForm() {
+        let inside = Self.overlapping
+        let withGaps = TradeFixtures.answers(
+            gender: .feminine, band: .senior, slots: ["anni": "25", "materiale": "bronzo", "piatto": "risotto", "vuoto": " "],
+            flags: ["lavoroInQuota", "haccp"], roles: ["caposquadra", "sous-chef"],
+            employerTypes: ["fonderia", "ristorante"])
+
+        let plain = fill(TradeFixtures.italian, answers: inside, seed: "persona-1")
+        let filled = fill(TradeFixtures.italian, answers: withGaps, seed: "persona-1")
+
+        #expect(!withGaps.outside(TradeFixtures.italian.vocabulary).isEmpty, "the gap is still reported")
+        #expect(!filled.summary.isEmpty && !filled.roles.isEmpty && !filled.skills.isEmpty && !filled.norms.isEmpty)
+        #expect(filled == plain, "what is outside the form changes nothing that is printed")
+        #expect(filled.anotherTrade == nil)
+    }
+
+    @Test("A person of the trade who answered nothing is filled as the trade's, and says nothing of another trade")
+    func sameTradeWithNoAnswers() {
+        let filled = fill(TradeFixtures.italian, answers: TradeFixtures.answers(band: .senior), seed: "persona-1")
+
+        #expect(!filled.roles.isEmpty && !filled.norms.isEmpty)
+        #expect(filled.anotherTrade == nil)
+    }
+
+    @Test("A person of another trade with empty answers gets no line, summary or norm")
+    func anotherTradeWithEmptyAnswers() {
+        let filled = fill(
+            TradeFixtures.italian, answers: Self.cook(TradeFixtures.answers(band: .senior)), seed: "persona-12")
+
+        #expect((filled.summary + filled.roles + filled.skills).isEmpty && filled.norms.isEmpty)
+        #expect(filled.anotherTrade == "cuoco")
+        #expect(filled.goals == ["Aprire un locale"] && filled.qualities == ["Rapidita"], "their own words stay")
+    }
+
+    @Test("A person of another trade whose answers all overlap the form gets no line, summary or norm either")
+    func anotherTradeWithOverlappingAnswers() {
         for band in Band.allCases {
-            let answers = TradeAnswers(
-                gender: .feminine, band: band, slots: Self.cooksAnswers.slots, flags: Self.cooksAnswers.flags,
-                roles: Self.cooksAnswers.roles, employerTypes: Self.cooksAnswers.employerTypes,
-                goals: Self.cooksAnswers.goals, qualities: Self.cooksAnswers.qualities)
+            let answers = Self.cook(TradeFixtures.answers(
+                gender: .feminine, band: band, slots: Self.overlapping.slots, flags: Self.overlapping.flags,
+                roles: Self.overlapping.roles, employerTypes: Self.overlapping.employerTypes))
+
             let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-12")
 
+            #expect(answers.outside(TradeFixtures.italian.vocabulary).isEmpty, "nothing is outside the form")
             #expect((filled.summary + filled.roles + filled.skills).isEmpty, "\(band): no line of the CV's trade")
             #expect(filled.norms.isEmpty, "\(band): the trade's norms are not the person's")
+            #expect(filled.anotherTrade == "cuoco")
         }
     }
 
-    @Test("A person of another trade keeps their own goals and qualities")
-    func anotherTradeKeepsItsOwnWords() {
-        let filled = fill(TradeFixtures.italian, answers: Self.cooksAnswers, seed: "persona-12")
+    @Test("The trade is compared as spelled: a different spelling is another trade")
+    func tradeIsComparedAsSpelled() {
+        let answers = TradeFixtures.answers(trade: "Lucidatore di campane", band: .senior, slots: ["anni": "25"])
 
-        #expect(filled.goals == ["Aprire un locale"] && filled.qualities == ["Rapidita"])
+        let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-1")
+
+        #expect(filled.roles.isEmpty && filled.anotherTrade == "Lucidatore di campane")
     }
 
-    @Test("One answer outside the form is enough, in a slot, a flag, a role or an employer type", arguments: [
-        TradeFixtures.answers(band: .senior, slots: ["anni": "25", "piatto": "risotto"]),
-        TradeFixtures.answers(band: .senior, slots: ["anni": "25"], flags: ["haccp"]),
-        TradeFixtures.answers(band: .senior, slots: ["anni": "25"], roles: ["sous-chef"]),
-        TradeFixtures.answers(band: .senior, slots: ["anni": "25"], employerTypes: ["ristorante"]),
-    ])
-    func oneAnswerOutsideTheForm(answers: TradeAnswers) {
-        let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-12")
+    @Test("Answers with no trade are refused, with the path of the field")
+    func answersNeedATrade() {
+        let error = #expect(throws: FormError.self) { try TradeAnswers.decoded(from: Data(#"{"band": "senior"}"#.utf8)) }
 
-        #expect((filled.summary + filled.roles + filled.skills).isEmpty)
+        #expect(error?.path == "trade")
+        #expect(error?.reason == "the field is missing")
     }
 
-    @Test("A person whose answers are all inside the form, or who gave none, is filled as before")
-    func sameTradeIsUnchanged() {
-        let inside = TradeFixtures.answers(
-            band: .senior, slots: ["anni": "25", "materiale": "bronzo"], flags: ["lavoroInQuota"], roles: ["caposquadra"],
-            employerTypes: ["fonderia"])
-        let none = TradeFixtures.answers(band: .senior)
+    @Test("Answers that name their trade are read with it")
+    func answersCarryTheirTrade() throws {
+        let answers = try TradeAnswers.decoded(from: Data(#"{"trade": "cuoco"}"#.utf8))
 
-        let filled = fill(TradeFixtures.italian, answers: inside, seed: "persona-1")
-        #expect(printed("rc-materiale", in: filled) == "Esperienza specifica sul bronzo")
-        #expect(printed("rc-squadra", in: filled) == "Guida di una piccola squadra di lucidatori")
-        #expect(!filled.summary.isEmpty && !filled.skills.isEmpty && !filled.norms.isEmpty)
-        let bare = fill(TradeFixtures.italian, answers: none, seed: "persona-1")
-        #expect(!bare.roles.isEmpty, "no answer names another trade, so the CV is the trade's")
+        #expect(answers.trade == "cuoco")
     }
 }

@@ -53,11 +53,11 @@ enum PageFixtures {
 
     static func person(
         _ id: String, gender: Gender? = nil, band: Band? = .experienced, slots: [String: String] = ["years": "6"],
-        flags: Set<String> = [], trade: String = PageFixtures.trade
+        flags: Set<String> = [], trade: String = PageFixtures.trade, picked: String? = nil
     ) -> Person {
         Person(
             id: id, trade: trade,
             answers: TradeAnswers(
-                gender: gender, band: band, slots: slots, flags: flags, roles: [], employerTypes: [], goals: [], qualities: []))
+                trade: picked ?? trade, gender: gender, band: band, slots: slots, flags: flags, roles: [], employerTypes: [], goals: [], qualities: []))
     }
 }
