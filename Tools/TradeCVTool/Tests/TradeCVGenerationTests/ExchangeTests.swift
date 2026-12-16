@@ -118,6 +118,23 @@ struct PromptTests {
         #expect(Prompt.system.contains("{slot}"))
     }
 
+    @Test("the rules ask for exactly three wordings of every summary sentence, role and skill, a gendered pair as one")
+    func threeWordings() {
+        #expect(Prompt.system.contains(
+            "Every summary sentence, role line and skill line has exactly three wordings that say the same thing in "
+                + "different words"))
+        #expect(Prompt.system.contains("such a pair counts as one wording"))
+        #expect(!Prompt.system.contains("two or more wordings"), "the rule of two wordings is gone")
+    }
+
+    @Test("a change of the rules is a new version: the rules are pinned with the version that names them")
+    func versionNamesTheRules() {
+        #expect(Prompt.version == "trade-cv-2")
+        #expect(
+            SHA256.hex(Data(Prompt.system.utf8)) == "9f778b9f24dc8e75648f55e7fd56a43338a7b03c7962d94ca797af64087650ea",
+            "the rules changed: give them a new version, then pin their digest here")
+    }
+
     @Test("a retry sends the refused reply back with each fault on its own line")
     func retry() throws {
         let retry = Retry(previousReply: "{\"trade\": 1}", faults: ["trade: not a string", "roles.r1 statesAFact: a number"])

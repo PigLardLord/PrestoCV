@@ -149,7 +149,9 @@ struct PageTests {
 
         #expect(page.contains("Second model: doubtful. the plants are not the person&#39;s"))
         #expect(page.contains("Second model: wrong. no such work in Italy"))
-        #expect(!page.contains("Lettura di schemi elettrici") && !page.contains("Interpretazione degli schemi"), "a line that fits is not shown")
+        #expect(
+            !page.contains("Lettura di schemi elettrici") && !page.contains("Interpretazione degli schemi")
+                && !page.contains("Comprensione dei disegni tecnici"), "a line that fits is not shown")
         #expect(!page.contains("<h3 lang=\"en\">Norms</h3>"), "only the doubted lines are shown")
         #expect(labels.map(\.line) == ["r1", "r1"] && labels.map(\.person) == ["inv-a", "inv-b"])
     }
@@ -250,7 +252,7 @@ struct PageTests {
         #expect(labels.count == 8, "5 lines for the man with the PLC flag, 3 for the person with no gender and no flag")
         #expect(labels.allSatisfy { $0.mark == nil && $0.correction.isEmpty && $0.note.isEmpty })
         #expect(labels.first == LabelEntry(
-            cv: PageFixtures.trade, person: "inv-a", line: "s-e", wording: 1, mark: nil, correction: "", note: ""))
+            cv: PageFixtures.trade, person: "inv-a", line: "s-e", wording: 2, mark: nil, correction: "", note: ""))
 
         let start = try #require(page.range(of: "id=\"initial-labels\">"))
         let end = try #require(page.range(of: "</script>", range: start.upperBound..<page.endIndex))
