@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 157 | 1931 | 22 / 59 (6 captions) | 588 |
 | pt-BR | 28 | 29 | 95 | 153 | 1852 | 21 / 58 (6 captions) | 564 |
 
-Notes for App Review: 3973 characters (4000).
+Notes for App Review: 3975 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
