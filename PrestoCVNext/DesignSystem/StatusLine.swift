@@ -14,7 +14,10 @@ struct StatusLine: View {
 
     var body: some View {
         Label {
+            // The words carry their grey themselves: a list of the sidebar style, as the CV list is, draws a label's
+            // title in the colour of the text over a style set on the label from outside (`StatusLineTests`).
             WholeWordsText(words)
+                .foregroundStyle(.secondary)
         } icon: {
             Image(symbol: tone.symbol)
                 .foregroundStyle(tone.mark)
