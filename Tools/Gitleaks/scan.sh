@@ -54,13 +54,19 @@ scan_range() {
     --report-format template --report-template "$TOOL_DIR/report.tmpl" --report-path - \
     --config "$TOOL_DIR/gitleaks.toml" --exit-code 99 --log-opts="--no-color --root --diff-merges=separate --text --no-textconv $range" "$root" > "$work/report" 2> "$work/log"
   rc=$?
+  judge "$rc" "$range" "the commits to scan"
+}
+
+# Turns the exit status of one gitleaks run, its log and its report into scan_status and the messages.
+judge() {
+  local rc="$1" what="$2" where="$3"
   # gitleaks exits 0 when git fails: its error lines tell.
   if grep -q ' ERR ' "$work/log"; then
-    echo "gitleaks scan: gitleaks reported an error for '$range':" >&2
+    echo "gitleaks scan: gitleaks reported an error for '$what':" >&2
     grep ' ERR ' "$work/log" | sed 's/^/  /' >&2
     scan_status=2
   elif [ "$rc" -eq 99 ]; then
-    echo "gitleaks scan: a secret is in the commits to scan; the value is not shown:" >&2
+    echo "gitleaks scan: a secret is in $where; the value is not shown:" >&2
     grep -v '^$' "$work/report" | sed 's/^/  /' >&2
     scan_status=1
   elif [ "$rc" -eq 0 ]; then
@@ -71,12 +77,57 @@ scan_range() {
   fi
 }
 
+# Messages (commits and annotated tags) are not in any diff: they are written to one file each, named commit-<hash> or
+# tag-<hash>, and gitleaks reads that folder. Git is told what to print: `git cat-file` gives the raw object, so no local
+# setting (colour, i18n.logOutputEncoding, log.* ) changes it, and the header up to the first empty line is cut off, so only the
+# message is read. A git command that fails stops the scan with exit 2.
+messages="$work/messages"
+mkdir "$messages"
+
+# add_commit_messages <rev-list range>: the message of each commit of the range.
+add_commit_messages() {
+  local range="$1" sha
+  # $range is several words on purpose.
+  # shellcheck disable=SC2086
+  git rev-list $range > "$work/commits" 2> "$work/git-err" || fail "git rev-list $range failed: $(cat "$work/git-err")"
+  while read -r sha; do
+    [ -n "$sha" ] || continue
+    git cat-file commit "$sha" 2> "$work/git-err" | sed '1,/^$/d' > "$messages/commit-$sha"
+    [ "${PIPESTATUS[0]}" -eq 0 ] || fail "git cat-file commit $sha failed: $(cat "$work/git-err")"
+  done < "$work/commits"
+}
+
+# add_tag_messages <object>: the message of the annotated tag, and of the tags it points to; nothing for any other object.
+add_tag_messages() {
+  local sha="$1" type
+  while true; do
+    type="$(git cat-file -t "$sha" 2> /dev/null)" || return 0
+    [ "$type" = tag ] || return 0
+    git cat-file tag "$sha" 2> "$work/git-err" > "$work/tag-object" || fail "git cat-file tag $sha failed: $(cat "$work/git-err")"
+    sed '1,/^$/d' "$work/tag-object" > "$messages/tag-$sha"
+    sha="$(sed -n '1s/^object //p' "$work/tag-object")"
+    [[ "$sha" =~ $HEX40 || "$sha" =~ $HEX64 ]] || fail "a tag object names no object"
+  done
+}
+
+scan_messages() {
+  local rc
+  (cd "$messages" && "$bin" dir --no-banner --no-color -l warn --redact=100 -i "$work/no-ignore-file" --ignore-gitleaks-allow \
+    --report-format template --report-template "$TOOL_DIR/report.tmpl" --report-path - \
+    --config "$TOOL_DIR/gitleaks.toml" --exit-code 99 .) > "$work/report" 2> "$work/log"
+  rc=$?
+  judge "$rc" "the messages" "the messages of the commits or tags to scan"
+}
+
 ranges=()
+tag_objects=()
 if [ "$mode" = --history ]; then
   # A shallow clone holds only the latest commits: a scan of it would pass without reading the rest.
   [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" != true ] ||
     fail "a shallow clone cannot be scanned whole: fetch the full history with git fetch --unshallow"
   ranges=("HEAD")
+  git for-each-ref --format='%(objectname)' refs/tags > "$work/tag-refs" || fail "git for-each-ref failed"
+  while read -r tag_sha; do [ -z "$tag_sha" ] || tag_objects+=("$tag_sha"); done < "$work/tag-refs"
 else
   [[ "$remote" =~ $REMOTE_NAME ]] || fail "the remote name '$remote' is not a plain name"
   # Read and check every line before scanning: a bad line stops the push whatever the others hold. The `|| [ -n ... ]` reads
@@ -91,6 +142,7 @@ else
     [[ "$local_sha" =~ $ZEROS ]] && continue
     # A tree or a blob can be pushed as a tag: the range below would be empty and the push would pass unread. An annotated tag
     # is peeled to its commit.
+    tag_objects+=("$local_sha")
     git cat-file -e "$local_sha^{commit}" 2> /dev/null || fail "'$local_sha' is not a commit: push a branch or a tag of a commit"
     if ! git cat-file -e "$remote_sha^{commit}" 2> /dev/null; then
       # A new branch (an all-zero hash is no object) or a remote commit this clone does not have: everything not already on the remote.
@@ -112,4 +164,14 @@ for range in ${ranges[@]+"${ranges[@]}"}; do
     status=1
   fi
 done
+
+# The messages of the same commits, and of the annotated tags of the push (or of the whole history).
+for range in ${ranges[@]+"${ranges[@]}"}; do add_commit_messages "$range"; done
+for tag_object in ${tag_objects[@]+"${tag_objects[@]}"}; do add_tag_messages "$tag_object"; done
+scan_messages
+if [ "$scan_status" -eq 2 ]; then
+  status=2
+elif [ "$scan_status" -eq 1 ] && [ "$status" -eq 0 ]; then
+  status=1
+fi
 exit "$status"
