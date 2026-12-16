@@ -265,6 +265,22 @@ run_scan "$tg" "refs/tags/v2 $t2 refs/tags/v2 $ZERO" --push origin
 check "a tag message that cannot be written stops the scan" rc=2 nosecret
 ENVV=()
 
+# The messages are scanned from another folder: a gitleaks named by a relative path, or found through a relative PATH entry, and
+# a relative temporary folder must still be found there. run_scan runs in $msg, so ../relative-bin is $tmp/relative-bin.
+mkdir "$tmp/relative-bin" "$msg/relative-tmp" && ln -s "$REAL" "$tmp/relative-bin/gitleaks"
+ENVV=("PRESTOCV_GITLEAKS=../relative-bin/gitleaks")
+run_scan "$msg" "$(push_line "$g1" "$g0")" --push origin
+check "a gitleaks named by a relative path scans the messages: a clean push goes through" rc=0 out=
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "  and a secret in a message is refused" rc=1 "out~$g2" nosecret
+ENVV=(-u PRESTOCV_GITLEAKS "PATH=../relative-bin:$PATH")
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "a gitleaks found through a relative PATH entry scans the messages" rc=1 "out~$g2" nosecret
+ENVV=("TMPDIR=relative-tmp")
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "a relative temporary folder still scans the messages" rc=1 "out~$g2" nosecret
+ENVV=()
+
 # --- Local git settings must not change what the scan sees: it sets its own git log options
 # A repository whose root commit holds the secret, and a clean commit after it.
 set_up="$tmp/settings"

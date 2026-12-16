@@ -30,7 +30,13 @@ pinned="$(awk '$1 == "version" { print $2 }' "$TOOL_DIR/pins")"
 [ -n "$pinned" ] || fail "no version in $TOOL_DIR/pins"
 bin="${PRESTOCV_GITLEAKS:-gitleaks}"
 how="install gitleaks $pinned with 'Tools/Gitleaks/install.sh <folder>' and put that folder on the PATH, or set PRESTOCV_GITLEAKS to the program"
-command -v "$bin" > /dev/null 2>&1 || fail "gitleaks is not installed: $how"
+bin="$(command -v "$bin" 2> /dev/null)" || fail "gitleaks is not installed: $how"
+# The messages are scanned from another folder: a relative path (or one found through a relative PATH entry) is made absolute.
+case "$bin" in
+  /*) ;;
+  */*) bin="$PWD/$bin" ;;
+  *) fail "'$bin' is not a program: $how" ;;
+esac
 found="$("$bin" version 2> /dev/null | head -n 1)"
 found="${found#v}"
 [ "$found" = "$pinned" ] || fail "gitleaks $pinned is required and '$bin' is version '$found': $how"
@@ -41,6 +47,8 @@ root="$(git rev-parse --show-toplevel 2> /dev/null)" || fail "not inside a git r
 
 work="$(mktemp -d)" || fail "cannot create a temporary folder"
 trap 'rm -rf "$work"' EXIT
+# A relative TMPDIR gives a relative folder: the messages are scanned from inside it, so it is made absolute.
+work="$(cd "$work" && pwd -P)" || fail "cannot enter the temporary folder"
 mkdir "$work/no-ignore-file"
 
 # Runs gitleaks over one `git log` range. The scan sets its own `git log` options, so that no local setting changes what it sees:
