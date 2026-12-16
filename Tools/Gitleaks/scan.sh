@@ -82,18 +82,21 @@ judge() {
 # setting (colour, i18n.logOutputEncoding, log.* ) changes it, and the header up to the first empty line is cut off, so only the
 # message is read. A git command that fails stops the scan with exit 2.
 messages="$work/messages"
-mkdir "$messages"
+mkdir "$messages" || fail "cannot create a folder for the messages"
 
 # add_commit_messages <rev-list range>: the message of each commit of the range.
 add_commit_messages() {
-  local range="$1" sha
+  local range="$1" sha statuses
   # $range is several words on purpose.
   # shellcheck disable=SC2086
   git rev-list $range > "$work/commits" 2> "$work/git-err" || fail "git rev-list $range failed: $(cat "$work/git-err")"
   while read -r sha; do
     [ -n "$sha" ] || continue
     git cat-file commit "$sha" 2> "$work/git-err" | sed '1,/^$/d' > "$messages/commit-$sha"
-    [ "${PIPESTATUS[0]}" -eq 0 ] || fail "git cat-file commit $sha failed: $(cat "$work/git-err")"
+    statuses=("${PIPESTATUS[@]}")
+    [ "${statuses[0]}" -eq 0 ] || fail "git cat-file commit $sha failed: $(cat "$work/git-err")"
+    # A message written in part (a full disk) would be scanned in part: the scan cannot run.
+    [ "${statuses[1]}" -eq 0 ] || fail "cannot write the message of commit $sha"
   done < "$work/commits"
 }
 
@@ -101,10 +104,10 @@ add_commit_messages() {
 add_tag_messages() {
   local sha="$1" type
   while true; do
-    type="$(git cat-file -t "$sha" 2> /dev/null)" || return 0
+    type="$(git cat-file -t "$sha" 2> "$work/git-err")" || fail "git cat-file -t $sha failed: $(cat "$work/git-err")"
     [ "$type" = tag ] || return 0
     git cat-file tag "$sha" 2> "$work/git-err" > "$work/tag-object" || fail "git cat-file tag $sha failed: $(cat "$work/git-err")"
-    sed '1,/^$/d' "$work/tag-object" > "$messages/tag-$sha"
+    sed '1,/^$/d' "$work/tag-object" > "$messages/tag-$sha" || fail "cannot write the message of tag $sha"
     sha="$(sed -n '1s/^object //p' "$work/tag-object")"
     [[ "$sha" =~ $HEX40 || "$sha" =~ $HEX64 ]] || fail "a tag object names no object"
   done

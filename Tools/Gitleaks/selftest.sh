@@ -248,6 +248,23 @@ check "deleting a tag sends nothing" rc=0 out=
 run_scan "$tg" "" --history
 check "--history finds a secret in a tag message" rc=1 "out~$t2" "out~aws-access-token" nosecret
 
+# A message that cannot be written whole (a full disk) must stop the scan, not pass it unread. A sed on the PATH that fails on the
+# scan's header cut, after writing nothing, stands in for the full disk; every other sed call goes to the real one.
+REAL_SED="$(command -v sed)"
+mkdir "$tmp/failing-sed"
+cat > "$tmp/failing-sed/sed" <<FAILING
+#!/usr/bin/env bash
+[ "\$1" = '1,/^\$/d' ] && exit 4
+exec "$REAL_SED" "\$@"
+FAILING
+chmod +x "$tmp/failing-sed/sed"
+ENVV=("PATH=$tmp/failing-sed:$PATH")
+run_scan "$msg" "$(push_line "$g2" "$g0")" --push origin
+check "a commit message that cannot be written stops the scan" rc=2 nosecret
+run_scan "$tg" "refs/tags/v2 $t2 refs/tags/v2 $ZERO" --push origin
+check "a tag message that cannot be written stops the scan" rc=2 nosecret
+ENVV=()
+
 # --- Local git settings must not change what the scan sees: it sets its own git log options
 # A repository whose root commit holds the secret, and a clean commit after it.
 set_up="$tmp/settings"
