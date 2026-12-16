@@ -88,26 +88,33 @@ struct ImportView: View {
         }
     }
 
-    /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once
+    /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once. The
+    /// rows stay buttons of the system until #700 rebuilds the page: an `ActionRow` in a form row is 22 points taller.
     private var pdfSection: some View {
         Section {
-            ActionRow("import.pdf.button", symbol: .file) {
+            Button {
                 focused = false
                 choosingPDF = true
+            } label: {
+                Label("import.pdf.button", symbol: .file)
             }
             .accessibilityHint(Text("import.pdf.button.hint"))
             .accessibilityIdentifier("import.pdf.button")
             if importer.canScan {
-                ActionRow("import.scan.button", symbol: .scan) {
+                Button {
                     focused = false
                     importer.scan()
+                } label: {
+                    Label("import.scan.button", symbol: .scan)
                 }
                 .accessibilityHint(Text("import.scan.button.hint"))
                 .accessibilityIdentifier("import.scan.button")
             }
-            ActionRow("import.linkedin.button", symbol: .archive) {
+            Button {
                 focused = false
                 showingLinkedInGuide = true
+            } label: {
+                Label("import.linkedin.button", symbol: .archive)
             }
             .accessibilityHint(Text("import.linkedin.button.hint"))
             .accessibilityIdentifier("import.linkedin.button")
