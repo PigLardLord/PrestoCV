@@ -15,5 +15,6 @@
     "employer": "Invented Works 01",
     "name": "Invented Person 01 (maintenance-technician)",
     "years": "1"
-  }
+  },
+  "trade": "maintenance-technician"
 }

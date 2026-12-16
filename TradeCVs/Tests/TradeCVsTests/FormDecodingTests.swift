@@ -190,8 +190,8 @@ struct FormDecodingTests {
         let key = #expect(throws: FormError.self) { try TradeCV.decoded(from: unknownKey) }
         let id = #expect(throws: FormError.self) { try TradeCV.decoded(from: twiceId) }
         let value = #expect(throws: FormError.self) { try TradeCV.decoded(from: origin) }
-        let gender = #expect(throws: FormError.self) { try TradeAnswers.decoded(from: Data(#"{"gender": "\#(long)"}"#.utf8)) }
-        let slot = #expect(throws: FormError.self) { try TradeAnswers.decoded(from: Data(#"{"slots": {"\#(long)": 1}}"#.utf8)) }
+        let gender = #expect(throws: FormError.self) { try TradeAnswers.decoded(from: Data(#"{"trade": "t", "gender": "\#(long)"}"#.utf8)) }
+        let slot = #expect(throws: FormError.self) { try TradeAnswers.decoded(from: Data(#"{"trade": "t", "slots": {"\#(long)": 1}}"#.utf8)) }
 
         #expect(key?.path == "roles[0]." + cut)
         #expect(key?.reason == "the form has no key " + cut)

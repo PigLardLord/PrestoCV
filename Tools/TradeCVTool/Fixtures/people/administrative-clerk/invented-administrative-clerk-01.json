@@ -15,5 +15,6 @@
     "employer": "Invented Works 01",
     "name": "Invented Person 01 (administrative-clerk)",
     "years": "1"
-  }
+  },
+  "trade": "administrative-clerk"
 }

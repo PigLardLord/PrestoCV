@@ -10,5 +10,6 @@
   "slots": {
     "name": "Invented Person 04 (maintenance-technician)",
     "years": "1"
-  }
+  },
+  "trade": "maintenance-technician"
 }
