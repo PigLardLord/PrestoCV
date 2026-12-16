@@ -2,7 +2,8 @@ import Foundation
 import TradeCVPage
 import TradeCVs
 
-/// A small Italian trade, its norm list and some invented people, for the tests of the page.
+/// A small Italian trade, its norm list and some invented people, for the tests of the page. Each line has three
+/// wordings; where a test pins a text for `inv-a`, that wording is the one its seed picks.
 enum PageFixtures {
     static let trade = "maintenance-technician"
 
@@ -13,21 +14,34 @@ enum PageFixtures {
              "vocabulary": {"slots": ["years", "employer"], "flags": ["plc"], "roles": ["team-lead"], "employerTypes": ["factory"]},
              "summary": [
                {"band": "junior", "sentences": [{"id": "s-j", "forms": [{"neutral": "Lavora nella manutenzione da {years} anni."},
-                 {"neutral": "Da {years} anni cura la manutenzione."}], "requires": [], "origin": "written", "source": "pilot"}]},
+                 {"neutral": "Da {years} anni cura la manutenzione."},
+                 {"neutral": "Si occupa di manutenzione da {years} anni."}],
+                 "requires": [], "origin": "written", "source": "pilot"}]},
                {"band": "experienced", "sentences": [{"id": "s-e", "forms": [{"neutral": "Segue la manutenzione da {years} anni."},
+                 {"neutral": "Tiene in ordine le macchine da {years} anni."},
                  {"neutral": "Da {years} anni tiene in funzione gli impianti."}], "requires": [], "origin": "written", "source": "pilot"}]},
                {"band": "senior", "sentences": [{"id": "s-s", "forms": [{"neutral": "Cura gli impianti da {years} anni."},
-                 {"neutral": "Da {years} anni garantisce la continuità degli impianti."}], "requires": [], "origin": "written", "source": "pilot"}]}],
+                 {"neutral": "Da {years} anni garantisce la continuità degli impianti."},
+                 {"neutral": "Da {years} anni ha la responsabilità della manutenzione."}], "requires": [],
+                 "origin": "written", "source": "pilot"}]}],
              "roles": [
                {"id": "r1", "forms": [{"neutral": "\(roleText)"}, {"neutral": "Manutenzione ordinaria degli impianti"},
                  {"neutral": "Verifica dei quadri di comando"}], "requires": [], "origin": "ESCO", "source": "\(source)"},
-               {"id": "r2", "forms": [{"masculine": "Tecnico attento ai guasti", "feminine": "Tecnica attenta ai guasti"}],
+               {"id": "r2", "forms": [{"masculine": "Tecnico esperto nella ricerca dei guasti",
+                 "feminine": "Tecnica esperta nella ricerca dei guasti"},
+                 {"masculine": "Tecnico pronto sui guasti", "feminine": "Tecnica pronta sui guasti"},
+                 {"masculine": "Tecnico attento ai guasti", "feminine": "Tecnica attenta ai guasti"}],
                  "requires": [], "origin": "written", "source": "pilot"},
-               {"id": "r3", "forms": [{"neutral": "Programmazione di controllori logici"}], "requires": ["flag:plc"],
-                 "origin": "O*NET", "source": "https://example.org/onet/2"},
-               {"id": "r4", "forms": [{"neutral": "Lavoro presso {employer}"}], "requires": [], "origin": "written", "source": "pilot"}],
+               {"id": "r3", "forms": [{"neutral": "Messa a punto di controllori programmabili"},
+                 {"neutral": "Configurazione di logiche di controllo"},
+                 {"neutral": "Programmazione di controllori logici"}],
+                 "requires": ["flag:plc"], "origin": "O*NET", "source": "https://example.org/onet/2"},
+               {"id": "r4", "forms": [{"neutral": "Impiego presso {employer}"},
+                 {"neutral": "Attività svolta per {employer}"}, {"neutral": "Lavoro presso {employer}"}],
+                 "requires": [], "origin": "written", "source": "pilot"}],
              "skills": [
-               {"id": "k1", "forms": [{"neutral": "Lettura di schemi elettrici"}, {"neutral": "Interpretazione degli schemi"}],
+               {"id": "k1", "forms": [{"neutral": "Lettura di schemi elettrici"},
+                 {"neutral": "Interpretazione degli schemi"}, {"neutral": "Comprensione dei disegni tecnici"}],
                  "requires": [], "origin": "ROME", "source": "I1603"}],
              "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Manutenzione di impianti"}],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
@@ -45,19 +59,19 @@ enum PageFixtures {
         try TradeCV.decoded(from: cvJSON(trade: trade, roleText: roleText, source: source))
     }
 
-    static func list(url: String?) -> NormList {
+    static func list(entryURL: String = "https://example.org/N-1") -> NormList {
         NormList(
-            market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti", url: "https://example.org/N-1")],
-            url: url)
+            market: .italy, list: "elenco-prova", date: "2026-12-01",
+            entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti", url: entryURL)])
     }
 
     static func person(
         _ id: String, gender: Gender? = nil, band: Band? = .experienced, slots: [String: String] = ["years": "6"],
-        flags: Set<String> = [], trade: String = PageFixtures.trade
+        flags: Set<String> = [], trade: String = PageFixtures.trade, picked: String? = nil
     ) -> Person {
         Person(
             id: id, trade: trade,
             answers: TradeAnswers(
-                gender: gender, band: band, slots: slots, flags: flags, roles: [], employerTypes: [], goals: [], qualities: []))
+                trade: picked ?? trade, gender: gender, band: band, slots: slots, flags: flags, roles: [], employerTypes: [], goals: [], qualities: []))
     }
 }

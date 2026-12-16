@@ -13,13 +13,17 @@ struct StatusLine: View {
     }
 
     var body: some View {
+        // The words and the mark carry their colours themselves, and the label sets only the size: a list of the
+        // sidebar style, as the CV list is, draws a label's title in the colour of the text over a style set on the
+        // label from outside, and a grey set there moves the words' own grey by a shade (`StatusLineTests`).
         Label {
             WholeWordsText(words)
+                .foregroundStyle(.secondary)
         } icon: {
             Image(symbol: tone.symbol)
                 .foregroundStyle(tone.mark)
         }
-        .footerTextStyle()
+        .font(.note)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

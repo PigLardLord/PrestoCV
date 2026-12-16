@@ -7,5 +7,6 @@
   "slots": {
     "name": "Invented Person 10 (administrative-clerk)",
     "years": "22"
-  }
+  },
+  "trade": "administrative-clerk"
 }

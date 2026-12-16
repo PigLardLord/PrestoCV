@@ -9,19 +9,12 @@ public struct NormList: Sendable, Equatable {
     /// The day the list was read from its official source.
     public let date: String
     public let entries: [NormEntry]
-    /// The address of the official list, for a reader to open it. Nothing checks it: the page that shows the CVs links it.
-    public let url: String?
 
     public init(market: Market, list: String, date: String, entries: [NormEntry]) {
-        self.init(market: market, list: list, date: date, entries: entries, url: nil)
-    }
-
-    public init(market: Market, list: String, date: String, entries: [NormEntry], url: String?) {
         self.market = market
         self.list = list
         self.date = date
         self.entries = entries
-        self.url = url
     }
 
     /// Reads a list as JSON. An unknown key or a missing field fails, with the path of the field. So does a date that is not
@@ -47,7 +40,7 @@ public struct NormEntry: Sendable, Equatable {
 
 extension NormList: Decodable {
     enum Keys: String, CodingKey, CaseIterable {
-        case market, list, date, entries, url
+        case market, list, date, entries
     }
 
     public init(from decoder: any Decoder) throws {
@@ -58,8 +51,7 @@ extension NormList: Decodable {
             market: try container.decode(Market.self, forKey: .market),
             list: try container.decode(String.self, forKey: .list),
             date: date,
-            entries: entries,
-            url: try container.decodeIfPresent(String.self, forKey: .url))
+            entries: entries)
         guard Self.isDay(date) else {
             throw DecodingError.dataCorruptedError(
                 forKey: .date, in: container, debugDescription: "the date must be a day written yyyy-mm-dd")
@@ -132,7 +124,7 @@ public struct Fault: Sendable, Equatable {
         case onlyGendered
         /// A condition or a slot the vocabulary does not declare, or a brace left open.
         case undeclaredToken
-        /// A summary sentence with fewer than two wordings.
+        /// A summary sentence, a role or a skill with fewer than three different wordings.
         case tooFewWordings
     }
 
@@ -198,12 +190,17 @@ struct LineCheck {
         [tooFewWordings(placed), undeclaredToken(placed), onlyGendered(placed), statedFact(placed)].compactMap { $0 }
     }
 
+    /// The fewest different wordings of a line: the seed of each person picks one, so that two people of a trade
+    /// read different lines (#507). A masculine and feminine pair is one wording.
+    static let fewestWordings = 3
+
     private func tooFewWordings(_ placed: PlacedLine) -> Fault? {
         let distinct = Set(placed.line.forms.map(\.texts)).count
-        guard placed.band != nil, distinct < 2 else { return nil }
+        guard distinct < Self.fewestWordings else { return nil }
         return Fault(
             kind: .tooFewWordings, place: placed.place,
-            reason: "a summary sentence needs at least two different wordings, it has \(distinct)")
+            reason: "the line needs three different wordings (a masculine and feminine pair is one), "
+                + "it has \(distinct)")
     }
 
     private func undeclaredToken(_ placed: PlacedLine) -> Fault? {

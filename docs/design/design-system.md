@@ -679,7 +679,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `FieldNoteInFormTests` | a note under a field keeps the height its lines need |
 | `SymbolTests` | the system has a symbol for every role |
 | `GlyphTests` | a glyph has its size at the default text size and grows with the text |
-| `StatusLineTests` | a status line shows its mark in colour and its words |
+| `StatusLineTests` | a status line shows its mark in colour and its words, in the grey the CV list drew, in a sidebar list as on a page |
 | `ToneTests` | no two tones show the same symbol, beyond the pairs an issue will part |
 | `TappableRowTests` | the rows that take a tap and set their own height, the value menu in each form and the button laid over content are at least a tap target tall at every text size; with `ActionButtonTests`, which measures `ActionButton`, it measures every piece that takes a tap and sets its own height, except the pieces listed under "Pieces whose height no Mac test measures"; the system's list sizes a `PageLinkRow` |
 | `SideBySideTests` | pieces stand side by side at the default text size, and one under the other at an accessibility size |
