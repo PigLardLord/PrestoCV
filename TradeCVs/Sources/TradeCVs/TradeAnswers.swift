@@ -64,8 +64,12 @@ extension TradeAnswers: Decodable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        let trade = try container.decode(String.self, forKey: .trade)
+        guard !trade.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .trade, in: container, debugDescription: "the trade is blank")
+        }
         self.init(
-            trade: try container.decode(String.self, forKey: .trade),
+            trade: trade,
             gender: try container.decodeIfPresent(Gender.self, forKey: .gender),
             band: try container.decodeIfPresent(Band.self, forKey: .band),
             slots: try container.decodeIfPresent([String: String].self, forKey: .slots) ?? [:],

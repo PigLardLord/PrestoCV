@@ -385,6 +385,16 @@ struct FillingTests {
         #expect(error?.reason == "the field is missing")
     }
 
+    @Test("A blank trade names no trade and is refused, with the path of the field", arguments: ["", " ", "\n\t "])
+    func answersNeedANonBlankTrade(trade: String) throws {
+        let json = try JSONSerialization.data(withJSONObject: ["trade": trade])
+
+        let error = #expect(throws: FormError.self) { try TradeAnswers.decoded(from: json) }
+
+        #expect(error?.path == "trade")
+        #expect(error?.reason == "the trade is blank")
+    }
+
     @Test("Answers that name their trade are read with it")
     func answersCarryTheirTrade() throws {
         let answers = try TradeAnswers.decoded(from: Data(#"{"trade": "cuoco"}"#.utf8))
