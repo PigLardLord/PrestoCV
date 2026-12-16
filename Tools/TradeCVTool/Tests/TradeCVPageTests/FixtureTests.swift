@@ -104,13 +104,24 @@ struct FixtureTests {
         }
     }
 
-    @Test("Each trade has one person who answered another trade's form")
+    @Test("Each trade has one person who picked another trade and answered its form, and everyone else picked the folder's")
     func wrongTradePerson() throws {
-        for trade in ["administrative-clerk", "cook", "maintenance-technician"] {
-            let path = PeopleFiles.folder.appendingPathComponent("\(trade)/invented-\(trade)-12.json")
-            let person = try TradeAnswers.decoded(from: Data(contentsOf: path))
-            let own = try TradeAnswers.decoded(from: Data(contentsOf: PeopleFiles.folder.appendingPathComponent("\(trade)/invented-\(trade)-01.json")))
+        let trades = ["administrative-clerk", "cook", "maintenance-technician"]
+        func answers(_ path: String) throws -> TradeAnswers {
+            try TradeAnswers.decoded(from: Data(contentsOf: PeopleFiles.folder.appendingPathComponent(path)))
+        }
+        for trade in trades {
+            for number in 1...11 {
+                let own = try answers("\(trade)/invented-\(trade)-\(String(format: "%02d", number)).json")
+                #expect(own.trade == trade, "\(trade) \(number) picked the trade of the folder")
+            }
+            let person = try answers("\(trade)/invented-\(trade)-12.json")
+            let own = try answers("\(trade)/invented-\(trade)-01.json")
+            #expect(trades.contains(person.trade) && person.trade != trade, "\(trade): twelve picked another of the pilot's trades")
             #expect(person.flags.isDisjoint(with: own.flags) && !person.flags.isEmpty, "\(trade): twelve states other flags than the trade's own")
+            let theirs = try answers("\(person.trade)/invented-\(person.trade)-01.json")
+            #expect(person.flags.isSubset(of: theirs.flags),
+                    "\(trade): twelve answers the form of the trade they picked")
         }
     }
 }

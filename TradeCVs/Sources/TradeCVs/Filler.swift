@@ -10,11 +10,14 @@ public struct FilledCV: Sendable, Equatable, Encodable {
     public let norms: [NormRef]
     public let goals: [String]
     public let qualities: [String]
+    /// Why the CV has no line: the trade the person picked when it is not this CV's trade, else nil.
+    public let anotherTrade: String?
 
     public init(
         trade: String, market: Market, summary: [FilledLine], roles: [FilledLine], skills: [FilledLine],
-        norms: [NormRef], goals: [String], qualities: [String]
+        norms: [NormRef], goals: [String], qualities: [String], anotherTrade: String?
     ) {
+        self.anotherTrade = anotherTrade
         self.trade = trade
         self.market = market
         self.summary = summary
@@ -53,12 +56,23 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// A line is printed only when the answers meet every condition it requires and answer every slot of the wording
 /// picked, and a blank answer (empty, or only spaces and line breaks) answers nothing; goals and qualities are only the person's own. The seed (one per person) picks among a line's wordings, so
 /// two people with the same answers read different CVs.
+///
+/// A person who picked another trade than the CV's (`answers.trade != cv.trade`) is never given a CV of the wrong
+/// trade: they get no line of this CV, no summary and none of its norms, only their own goals and qualities, and the
+/// result names the trade they picked (`anotherTrade`). The CV has no wording that is the trade's own and still true
+/// of someone else, so the plain summary is none rather than words the person did not say. A person of the CV's trade
+/// is filled whatever they answered: an answer outside the form (`TradeAnswers.outside`) only goes unused.
 public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String) -> FilledCV {
+    guard answers.trade == cv.trade else {
+        return FilledCV(
+            trade: cv.trade, market: cv.market, summary: [], roles: [], skills: [], norms: [], goals: answers.goals,
+            qualities: answers.qualities, anotherTrade: answers.trade)
+    }
     let filler = Filler(answers: answers, seed: seed)
     let sentences = SummaryBands.sentences(of: answers.band, in: cv.summary)
     return FilledCV(
         trade: cv.trade, market: cv.market, summary: filler.lines(sentences), roles: filler.lines(cv.roles),
-        skills: filler.lines(cv.skills), norms: cv.norms, goals: answers.goals, qualities: answers.qualities)
+        skills: filler.lines(cv.skills), norms: cv.norms, goals: answers.goals, qualities: answers.qualities, anotherTrade: nil)
 }
 
 /// The summary of a person's band. A CV read from a form has exactly one entry for each band; one built in memory may
