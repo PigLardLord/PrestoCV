@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 157 | 1931 | 22 / 59 (6 captions) | 588 |
 | pt-BR | 28 | 29 | 95 | 153 | 1852 | 21 / 58 (6 captions) | 564 |
 
-Notes for App Review: 3973 characters (4000).
+Notes for App Review: 3975 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -113,7 +113,7 @@ AFTER AN UPDATE FROM 1.0.x
 - A fresh install has no 1.0.x CVs, so this sheet cannot appear there; every other feature works on a fresh install.
 
 TIPS
-- In "My CVs" (the first screen), tap the gear button "Settings" at the top left, then "Support PrestoCV". The screen shows "Contacting the App Store…" and then "Small tip", "Medium tip" and "Large tip" with their prices; tapping one opens the App Store sheet to confirm. They are consumable In-App Purchases submitted with this version, available in every territory, with no restriction by storefront, device or account. A tip unlocks nothing, and the app works the same with or without one.
+- In "My CVs" (the first screen), tap the gear button "Settings" at the top left, then "Support PrestoCV". The screen shows "Contacting the App Store…" and then "Small tip", "Medium tip" and "Large tip" with their prices; tapping one opens the App Store sheet to confirm. They are consumable In-App Purchases, approved with version 1.1 and available in every territory, with no restriction by storefront, device or account. A tip unlocks nothing, and the app works the same with or without one.
 - If the App Store cannot be reached, that screen says so and offers "Try again".
 
 NETWORK AND DATA
