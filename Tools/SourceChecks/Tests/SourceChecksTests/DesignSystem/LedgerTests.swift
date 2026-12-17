@@ -450,13 +450,20 @@ struct Ledger {
         for heading in Self.headings + ["Ledger"] {
             for table in MarkdownTable.tables(under: heading, in: document) {
                 let names = table.map { row in Self.names(in: row.first ?? "").first ?? row.first ?? "" }
-                for (above, under) in zip(names, names.dropFirst()) where above.lowercased() > under.lowercased() {
-                    problems.append("The rows under \"\(heading)\" are not in order: `\(under)` must stand before `\(above)`. The rows "
-                                    + "of a table are sorted by name, compared in lower case, character by character.")
-                }
+                problems += Self.order(of: names, under: heading)
             }
         }
         return problems
+    }
+
+    /// The names of the rows of one table, in their order, are sorted: compared in lower case, character by character.
+    /// One problem for each row that stands before a name it must follow. `ContrastPairsTests` holds the table of pairs
+    /// with it too.
+    static func order(of names: [String], under heading: String) -> [String] {
+        zip(names, names.dropFirst()).filter { $0.lowercased() > $1.lowercased() }.map { above, under in
+            "The rows under \"\(heading)\" are not in order: `\(under)` must stand before `\(above)`. The rows "
+                + "of a table are sorted by name, compared in lower case, character by character."
+        }
     }
 
     /// The bullets of "Colour sets with no reader yet" name the colour sets that the pending list gives no reader, and no

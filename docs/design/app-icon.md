@@ -41,15 +41,10 @@ The app's accent colour (`AccentColor` in `PrestoCV/Assets.xcassets`) uses the M
 | Label of a primary button (`OnAccentColor` on `AccentColor`) | 4.55:1 | 9.66:1 | 4.55:1 | 10.46:1 |
 | Label of a pressed primary button (`OnAccentColor` on `AccentPressedColor`) | 6.52:1 | 11.32:1 | 6.52:1 | 12.26:1 |
 | Symbol of a swipe action (white on `SwipeActionColor`) | 4.55:1 | 4.55:1 | 4.55:1 | 4.55:1 |
-| Title of the paste button (white on `PasteButtonFill`) | 5.20:1 | 11.35:1 | 5.20:1 | 11.35:1 |
-| Label of a filled control (white on `FilledControlFill`) | 4.55:1 | 4.55:1 | 4.55:1 | 4.55:1 |
-| Accent text on a screen (`systemBackground`) | 4.55:1 | 11.82:1 | 4.55:1 | 12.79:1 |
-| Accent text on a card (`tertiarySystemBackground`) | 4.55:1 | 7.84:1 | 4.55:1 | 7.35:1 |
-| Accent text on a row of a list or form (`secondarySystemGroupedBackground`) | 4.55:1 | 9.57:1 | 4.55:1 | 9.44:1 |
 | Title of a pressed secondary button on a screen (`AccentPressedColor` on `systemBackground`) | 6.52:1 | 13.85:1 | 6.52:1 | 15.00:1 |
 | Title of a pressed add button on a form row (`AccentPressedColor` on `secondarySystemGroupedBackground`) | 6.52:1 | 11.22:1 | 6.52:1 | 11.07:1 |
 
-`Tools/SourceChecks/Tests/SourceChecksTests/DesignSystem/AccentColorTests.swift` checks that no colour of the new app's sources (`PrestoCVNext/`) is hard-coded to blue or purple. The contrast pairs in the tables above were checked from the resolved colours by a test of the legacy app, deleted with it (#406); they are not re-checked until the new app has a test of its own for them. `ButtonPressTests` keeps the scanner for `Button`, `NavigationLink`, `Menu` and `Link` drawn in the accent without a style of the design system, with small sources that show what it rejects and what it passes; it reads no app source now.
+`Tools/SourceChecks/Tests/SourceChecksTests/DesignSystem/AccentColorTests.swift` checks that no colour of the new app's sources (`PrestoCVNext/`) is hard-coded to blue or purple. The table above keeps the pairs of the old app's colour sets for the day #704 gives those sets a reader; the pairs the app shows today are in [the design system](design-system.md#contrast), where `ContrastPairsTests` computes them. `ButtonPressTests` keeps the scanner for `Button`, `NavigationLink`, `Menu` and `Link` drawn in the accent without a style of the design system, with small sources that show what it rejects and what it passes; it reads no app source now.
 
 Text in the accent stays off the grey grouped background (`systemGroupedBackground`), where the light Mint falls below 4.5:1: on a list or a form it goes in the rows. The exception is the system's own glass, such as the buttons of a navigation bar, which the system draws over that background; there the contrast in light mode, a little under 4.5:1, is the system's.
 

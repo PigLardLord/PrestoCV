@@ -29,35 +29,65 @@ struct FilledControlColourTests {
          try! NSRegularExpression(pattern: #"\.buttonStyle\(\.borderedProminent\)\s*\.tint\(\.filledControl\)"#)),
     ]
 
-    /// One colour of an asset: its red, green and blue from 0 to 1, with the appearances it is for.
+    /// One colour of an asset: its red, green and blue from 0 to 1, with the appearances it is for, and its alpha and
+    /// its colour space as the catalog writes them. The checks compute a colour in `srgb` with the alpha 1.
     struct Variant: Equatable {
         let red: Double
         let green: Double
         let blue: Double
         let appearances: [String]
+        var alpha = 1.0
+        var colourSpace = "srgb"
+    }
+
+    /// A colour set whose `Contents.json` is not in the form the checks read, with the reason.
+    struct UnreadableColourSet: Error, CustomStringConvertible {
+        let description: String
     }
 
     /// The colours of a colour set, each with its appearances (none: the default one).
     static func variants(ofAsset name: String) throws -> [Variant] {
-        let data = Data(try Repository.text("\(catalog)\(name).colorset/Contents.json").utf8)
-        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let colors = try #require(json["colors"] as? [[String: Any]])
+        try variants(inContents: Repository.text("\(catalog)\(name).colorset/Contents.json"))
+    }
+
+    /// The colours of the `Contents.json` of a colour set. A file with no list `colors`, a value with no `color` and
+    /// `components`, and a component that is missing or in another form throw `UnreadableColourSet`, which says why,
+    /// and record no issue of their own: a gray value (`white`) has no `red`.
+    static func variants(inContents text: String) throws -> [Variant] {
+        guard let json = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+              let colors = json["colors"] as? [[String: Any]] else {
+            throw UnreadableColourSet(description: "the file has no list `colors`")
+        }
         return try colors.map { entry in
-            let color = try #require(entry["color"] as? [String: Any])
-            let components = try #require(color["components"] as? [String: Any])
+            guard let color = entry["color"] as? [String: Any],
+                  let components = color["components"] as? [String: Any] else {
+                throw UnreadableColourSet(description: "a value has no `color` with `components`")
+            }
             let appearances = (entry["appearances"] as? [[String: String]] ?? []).compactMap { $0["value"] }
             return Variant(
                 red: try component("red", in: components), green: try component("green", in: components),
-                blue: try component("blue", in: components), appearances: appearances
+                blue: try component("blue", in: components), appearances: appearances,
+                alpha: try component("alpha", in: components), colourSpace: color["color-space"] as? String ?? "none"
             )
         }
     }
 
-    /// A component as the catalog writes it: "0x85" or a decimal from 0 to 1.
+    /// A component as the catalog writes it: "0x85", or a decimal from 0 to 1 with a point, such as "0.522". The
+    /// catalog writes an 8-bit decimal ("133") with no point: it is refused rather than read as 133.
     private static func component(_ name: String, in components: [String: Any]) throws -> Double {
-        let text = try #require(components[name] as? String)
-        if text.hasPrefix("0x") { return Double(try #require(Int(text.dropFirst(2), radix: 16))) / 255 }
-        return try #require(Double(text))
+        guard let text = components[name] as? String else {
+            throw UnreadableColourSet(description: "a value has no component `\(name)`")
+        }
+        let digits = text.dropFirst(2)
+        if text.hasPrefix("0x"), digits.count == 2, digits.allSatisfy(\.isHexDigit),
+           let value = Int(digits, radix: 16) {
+            return Double(value) / 255
+        }
+        if !text.hasPrefix("0x"), text.contains("."), let value = Double(text), (0...1).contains(value) {
+            return value
+        }
+        throw UnreadableColourSet(description: "the component `\(name)` is `\(text)`, neither `0xNN` nor a decimal "
+                                  + "from 0 to 1")
     }
 
     /// The relative luminance of WCAG 2.2.
@@ -66,9 +96,18 @@ struct FilledControlColourTests {
         return 0.2126 * linear(colour.red) + 0.7152 * linear(colour.green) + 0.0722 * linear(colour.blue)
     }
 
+    /// The contrast of two colours as WCAG 2.2 gives it, the lighter over the darker: `(Lmax + 0.05) / (Lmin + 0.05)`.
+    static func contrast(_ a: Variant, _ b: Variant) -> Double {
+        let (first, second) = (luminance(a), luminance(b))
+        return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+    }
+
+    /// White, as the system draws the label of a filled control.
+    static let white = Variant(red: 1, green: 1, blue: 1, appearances: [])
+
     /// The contrast of white on `fill`.
     static func contrastOfWhite(on fill: Variant) -> Double {
-        1.05 / (luminance(fill) + 0.05)
+        contrast(white, fill)
     }
 
     /// The name of the colour asset a control of `path` fills with: the one `Color.filledControl` names when the file asks for
@@ -138,6 +177,53 @@ struct FilledControlColourTests {
         #expect(abs(Self.contrastOfWhite(on: white) - 1) < 0.01)
         #expect(abs(Self.contrastOfWhite(on: accent) - 1.78) < 0.01)
         #expect(abs(Self.contrastOfWhite(on: deep) - 4.55) < 0.01)
+    }
+
+    /// A `Contents.json` of a colour set with one value, whose `color` holds `color`: its colour space and components.
+    static func contents(_ color: String) -> String {
+        "{\n  \"colors\" : [\n    {\n      \"color\" : { \(color) },\n      \"idiom\" : \"universal\"\n    }\n  ],\n"
+            + "  \"info\" : { \"author\" : \"xcode\", \"version\" : 1 }\n}\n"
+    }
+
+    @Test("A colour set is read with its alpha and its colour space, from 0xNN or from a decimal")
+    func setsAreRead() throws {
+        let hex = try Self.variants(inContents: Self.contents(#""color-space" : "srgb", "components" : "#
+            + #"{ "alpha" : "1.000", "blue" : "0x75", "green" : "0x85", "red" : "0x00" }"#))
+        let p3 = try Self.variants(inContents: Self.contents(#""color-space" : "display-p3", "components" : "#
+            + #"{ "alpha" : "0.500", "blue" : "0.250", "green" : "1.000", "red" : "0.000" }"#))
+        let none = try Self.variants(inContents: Self.contents(
+            #""components" : { "alpha" : "1.000", "blue" : "0x75", "green" : "0x85", "red" : "0x00" }"#))
+
+        #expect(hex == [Variant(red: 0, green: 133.0 / 255, blue: 117.0 / 255, appearances: [])])
+        #expect(p3 == [Variant(red: 0, green: 1, blue: 0.25, appearances: [], alpha: 0.5, colourSpace: "display-p3")])
+        #expect(none.map(\.colourSpace) == ["none"], "a value with no colour space is in none, not in srgb")
+    }
+
+    static let unreadable: [(String, String)] = [
+        (#"{ "alpha" : "1.000", "white" : "0.500" }"#, "a value has no component `red`"),
+        (#"{ "blue" : "0x75", "green" : "0x85", "red" : "0x00" }"#, "a value has no component `alpha`"),
+        (#"{ "alpha" : "1.000", "blue" : "117", "green" : "0x85", "red" : "0x00" }"#,
+         "the component `blue` is `117`, neither `0xNN` nor a decimal from 0 to 1"),
+        (#"{ "alpha" : "1", "blue" : "0x75", "green" : "0x85", "red" : "0x00" }"#,
+         "the component `alpha` is `1`, neither `0xNN` nor a decimal from 0 to 1"),
+        (#"{ "alpha" : "1.000", "blue" : "1.500", "green" : "0x85", "red" : "0x00" }"#,
+         "the component `blue` is `1.500`, neither `0xNN` nor a decimal from 0 to 1"),
+        (#"{ "alpha" : "1.000", "blue" : "0x7", "green" : "0x85", "red" : "0x00" }"#,
+         "the component `blue` is `0x7`, neither `0xNN` nor a decimal from 0 to 1"),
+        (#"{ "alpha" : "1.000", "blue" : "0x075", "green" : "0x85", "red" : "0x00" }"#,
+         "the component `blue` is `0x075`, neither `0xNN` nor a decimal from 0 to 1"),
+        (#"{ "alpha" : "1.000", "blue" : "0x-1", "green" : "0x85", "red" : "0x00" }"#,
+         "the component `blue` is `0x-1`, neither `0xNN` nor a decimal from 0 to 1"),
+        (#"{ "alpha" : "1.000", "blue" : "0x0.5", "green" : "0x85", "red" : "0x00" }"#,
+         "the component `blue` is `0x0.5`, neither `0xNN` nor a decimal from 0 to 1"),
+    ]
+
+    @Test("A value in another form fails with the reason, and records no issue of its own", arguments: unreadable)
+    func unreadableSets(components: String, reason: String) {
+        let text = Self.contents(#""color-space" : "srgb", "components" : "# + components)
+        let error = #expect(throws: UnreadableColourSet.self) { try Self.variants(inContents: text) }
+
+        #expect(error?.description == reason)
     }
 
     @Test("each filled control takes the fill of Color.filledControl, as the code gives it")

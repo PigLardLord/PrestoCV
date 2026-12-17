@@ -23,6 +23,8 @@ test reads them:
 - The last cell of a row is the first user: the path of one file of the app that uses the name. The test checks that
   the file uses it.
 - A dash (`—`) fills a cell that has no value.
+- The table of pairs of "Contrast" is read as well (`ContrastPairsTests`), in a form of its own: eight cells in each
+  row, the name of the pair alone in backticks in the first cell, and the rows sorted by name as above.
 
 ## The idea
 
@@ -162,10 +164,9 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | `statusProblem` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/FieldNote.swift` |
 
 A hex cell is the value the app shows in that appearance. A colour set with one value shows it in every appearance, so
-its row holds that value four times: the set has one value on purpose, and the comment of its role in
-`PrestoCVNext/DesignSystem/FilledControl.swift` gives the reason. A dash
-stands where a set with a light and a dark value has none for more contrast, and in the row of a colour that the
-system chooses.
+its row holds that value four times: the set has one value on purpose, and `oneValue` of
+`docs/design/contrast-pairs.json` gives the reason. A dash stands where a set with a light and a dark value has none
+for more contrast, and in the row of a colour that the system chooses.
 
 What each role marks:
 
@@ -236,6 +237,66 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 
 Two roles may show the same symbol today and part later. `export` and `share` are apart: the editor's button opens the
 export sheet, the sheet's button hands the file to the system.
+
+## Contrast
+
+A pair is a colour and the ground it is drawn on, where the app chooses at least one of the two. Text needs a contrast
+of 4.5:1 with its ground. A symbol or large text needs 3:1. `ContrastPairsTests` computes each pair from the colour
+sets, in each appearance both of its colours have, and compares the cells of this table with what it computes. The
+pairs are listed in `docs/design/contrast-pairs.json`.
+
+| Pair | Where | Floor | Light | Dark | Light with more contrast | Dark with more contrast | State |
+|---|---|---|---|---|---|---|---|
+| `accentTextOnKeyboardBar` | The Done of the keyboard bar in the editor. | 4.5 | 4.28 | 8.33 | — | — | pending, #748 |
+| `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet, the links of the settings and the rows of the tip jar. | 4.5 | 4.55 | 7.84 | — | — | passes |
+| `accentTextOnRow` | Text in the tint on a row, such as the row that adds an entry in the editor, "Change" on the export sheet, and the tick of the chosen item in the look picker at the largest text sizes. | 4.5 | 4.55 | 9.57 | — | — | passes |
+| `borderedLabelOnGround` | The label of a standard `ActionButton` on the ground of a form, as in a notice of the editor. | 4.5 | 3.40 | 8.49 | — | — | pending, #730 |
+| `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 3.76 | 8.49 | — | — | pending, #730 |
+| `cautionMark` | The mark of a CV in the list whose import left details out. | 3 | 2.31 | 7.62 | — | — | pending, #702 |
+| `chosenBadgeOnPage` | The circle that marks the chosen design on its sample page. | 3 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
+| `chosenTileRing` | The ring of the chosen tile in the look picker. | 3 | 4.18 | 2.16 | — | — | pending, #748 |
+| `doneOnAccent` | The Done of a sheet's bar, which the system fills with the tint. | 4.5 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
+| `filledLabel` | The label of a preferred `ActionButton` and of the main button of a bar. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
+| `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 | — | — | passes |
+| `problemMark` | The mark of a note under a field and of a share that failed. | 3 | 3.57 | 4.96 | — | — | passes |
+| `removalBorderedLabel` | The label of a destructive `ActionButton`, as in the notice of a conflict in the editor. | 4.5 | 2.66 | 4.40 | — | — | pending, #730 |
+| `removalRowWords` | The red words of a row that removes: the row that removes an entry, and the row that clears the record on the support page. | 4.5 | 3.57 | 4.96 | — | — | pending, #730 |
+| `removalSwipeSymbol` | The symbol of a swipe action that removes. | 3 | 3.57 | 3.43 | — | — | passes |
+| `whiteOnAccent` | The symbol of a swipe action in the accent, and the tick of a chosen tile in the look picker. | 3 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #704 |
+
+A pending pair is known to fail; its issue fixes it, and the check fails the day the pair passes while it is still
+listed.
+
+How to read the cells:
+
+- A ratio has two decimals. `4.55` means 4.55:1.
+- A dash stands where the pair is not computed. A colour of the system with a light and a dark value is measured in
+  those appearances only.
+- The cells of a pair are the appearances that both of its colours have, and a colour with one value has all four.
+  White on `FilledControlFill` has four cells: the system's white and the colour set both have one value (`oneValue`
+  of the data file gives the set's reason). A pair with a colour of the system that has a light and a dark value has
+  those two cells.
+
+The values of the system's colours are not read from the system. They were measured on pictures of the screens, and
+`docs/design/contrast-pairs.json` holds them. A new release of the system may draw another red, another orange or
+another fill. Then the values are measured again, and the check says which pair moved under its floor.
+
+The table has limits:
+
+- It lists the pairs the app shows today. A ticket that puts a colour on a new ground adds the pair. Text in the
+  accent straight on the grey ground of a form would reach 4.08:1 in light, under the floor for text.
+- Two grounds have no pair yet. A bordered button inside a row of a list or on a sheet has another fill in dark,
+  `#39393D`: on it the accent label reaches 6.47:1 and the red label 3.35:1. The button that removes the old copies in
+  the report of the old app's data has a fill of its own, `#FCFCFC` in light and `#141514` in dark: on it the red
+  label reaches 3.48:1 and 5.33:1. #730 adds the grounds it needs.
+- The red words of a row that removes are text, so their floor is 4.5:1, while the red mark of a problem on the same
+  row is a symbol with the floor 3:1. The two pairs have the same colours and different floors.
+- A colour put on a ground that has no pair: the check asks one pair for each role, not one for each ground, so
+  `statusProblem` put on a card passes.
+- The system draws some text in its own colours, and the table does not hold it, because the app chooses neither
+  colour: the semantic styles (`.secondary`, `.tertiary`) and the title of a swipe action. On pictures of the screens,
+  a footer in `.secondary` on white reaches 3.44:1 in light (5.94:1 in dark), and the title of a swipe action, the
+  system's grey under the circle, 3.29:1 on the light ground of a list (6.36:1 in dark).
 
 ## Tokens
 
@@ -452,6 +513,15 @@ matches it. Every other form joins that list, as one line, by name.
 | the title and the footer of a section | the system's `Section` with words; `footerTextStyle()` for a footer outside a form | planned: `SectionHeader` (#694) |
 | a card, a chip | | planned: `card()` (#702), `Chip` (#697) |
 
+### A new screen
+
+A new screen, and a new part of a screen, is written with the roles and the components from its first pull request,
+in the look the maintainer approved. That look is the visual pass (#693): each of its tickets names the mock-ups of its
+screens. A screen is never written first in the look of before, to be moved later. A screen that no approved mock-up
+shows gets its design approved in its issue before its code. When it needs a piece that the ledger gives to another
+ticket, it waits for that ticket, or takes the piece over: its pull request builds the piece in the folder, and the
+row of the ledger names its issue as the owner.
+
 ### When no component fits
 
 A screen that needs a row, a button or another piece that takes a tap, and finds none in the table, adds it to
@@ -522,14 +592,20 @@ Fixed words come in as a key or a string resource, and the component builds the 
   view.
 - A planned piece of the ledger that a screen builds under another name, and a member of another type that has the
   name of a modifier or of a case of the folder (the first-user check reads it as a user).
+- A colour put on a ground that has no pair in `docs/design/contrast-pairs.json`: `ContrastPairsTests` asks one
+  pair for each role, not one for each ground, so `statusProblem` put on a card passes.
+- A role that takes a colour of the system: `ContrastPairsTests` matches the pair to the role by the name the pair
+  gives, and nothing shows that the pair's colour is the one the role draws.
+- A key written twice inside one entry of `docs/design/look-exceptions.json` or `docs/design/look-pending.json`: the
+  checks read those files with `JSONDecoder`, which keeps one of the two values and says nothing.
 - A new permanent entry: is its reason a behaviour, and could a component give it instead?
 
 ## Ledger
 
 The ledger lists the shared pieces that the planned tickets need and that the folder does not hold yet. Each piece has
 one owner: the ticket that builds it, in its first pull request, with a screen of that ticket as its first user.
-Another ticket that needs the piece waits for it. A planned name is the name the piece will have: the pull request
-that builds the piece uses it, or changes the row.
+Another ticket that needs the piece waits for it, or takes it over and becomes its owner (see "A new screen"). A
+planned name is the name the piece will have: the pull request that builds the piece uses it, or changes the row.
 
 When a piece is built, its pull request turns the row to `landed` with its file, or removes the row, and adds the row
 of the piece to the table of its kind. A piece built in a screen under a planned name fails `LedgerTests`.
@@ -635,6 +711,7 @@ The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/Desig
 | `FirstUserTests` | every role, token, case, modifier and component of the folder has a user in the app. A test, a document, a preview and a Debug-only line are not users |
 | `AssetSymbolClashTests` | no role takes the name the build generates for a colour set; every colour set has a role that reads it, or a pending entry |
 | `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, a token row the value in the code, and a symbol row the system symbol of its case; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader; the lines of the chapter on components name pieces of the folder, and every file of the folder that holds a control has a line in the table that names a view the file declares (the table of "Use a component, never build one in a screen"); every piece of the folder that sets a height of its own is named in `TappableRowTests` or `ActionButtonTests`, or listed under "Pieces whose height no Mac test measures" with the reason. Review holds the other cells |
+| `ContrastPairsTests` | every pair listed in `docs/design/contrast-pairs.json` reaches its floor in each appearance it is computed in (see "Contrast"), or is listed as pending with its issue; every colour role is in a pair; the ratios of the document are the computed ones |
 | `SymbolNamesTests` | `Symbols.swift` holds symbol names only, one for each role |
 | `ControlLabelsTests` | the reader of labels finds the label of every kind of control, and only the label |
 | `ContributorSentenceTests` | the rule for contributors, a sentence that the message of the family `systemControl` gives, has the same words in every file that holds it, and each file of the check's list holds as many copies as the list gives it |
@@ -745,6 +822,18 @@ A failure says what to do. The table gives the start of each message.
 | `<file>`: a copy of the rule for contributors differs from the message of the family systemControl | A copy of the rule for contributors has other words than the message of the check. | Write the words of the message, or change the message and every copy in the same pull request. |
 | `<file>` holds `<n>` copy or copies of the rule for contributors, and `ContributorSentenceTests.knownCopies` gives it `<m>` | A copy of the rule for contributors went from the file, or one more stands there. | Put back the copy that went, or change the number in the list in the same pull request. |
 | `ButtonPressTests.designSystemStyles` names `<style>`, which no file of PrestoCVNext/DesignSystem declares as a button style | The list of styles that keep a pressed control opaque names a style that no file of the folder declares as a `ButtonStyle` or a `PrimitiveButtonStyle`. | Remove it from the list, or declare the style in PrestoCVNext/DesignSystem. |
+| `<pair>`: `<foreground>` on `<background>` reaches `<ratio>`:1 in `<appearance>`; the floor is `<floor>`:1 | A pair is under its floor. | Change the colour set. If the pair fails on a screen of today that a ticket will change, list it under `pending` with that issue. |
+| `<pair>` now reaches its floor in every appearance: remove it from `pending` | A pending pair passes. | Move the pair from `pending` to `pairs` in `docs/design/contrast-pairs.json`, and turn its State cell to "passes". |
+| The colour role `<role>` is in no pair of docs/design/contrast-pairs.json | A colour role has no pair. | Add the pair of the role and its ground, with a row in the table of "Contrast". |
+| The colour set `<set>` has no dark value and no reason in `oneValue` | A colour set has one value. | Give the set a dark value, or name it in `oneValue` with the reason. |
+| docs/design/design-system.md says `<a>`:1 for `<pair>` in `<appearance>`; the colours give `<b>`:1 | A cell of the table of "Contrast" is old. | Correct the cell. |
+| docs/design/contrast-pairs.json:`<line>`: … | The data file is not in its one form, or names a colour, a role or a colour set that does not exist, or keeps a colour of the system or a reason that nothing needs. | Correct the line; the message says what the file takes there. |
+| The colour set `<set>` cannot be placed in the four appearances | The check computes a colour set whose values are in `srgb` with the alpha 1, with one value for any appearance and at most one each for dark, more contrast, and dark with more contrast. This set has another form. | Give the set that form. |
+| The colour set `<set>` cannot be read | The `Contents.json` of a colour set that a pair or a role names cannot be read, or a value has no red, green, blue or alpha written `0xNN` or as a decimal from 0 to 1 with a point (a gray value has no red). | Correct the file of the set. |
+| docs/design/design-system.md needs one heading `## Contrast` with the table of pairs under it | The part "Contrast" is missing, stands twice, or has no table. | Keep one heading `## Contrast`, with the table of pairs under it. |
+| docs/design/design-system.md:`<line>`: the table of pairs under `## Contrast` does not take this line | A line of the table is not a row of eight cells with the name of a pair alone in backticks, its header or its separator is not the one of the table, a line right under the last row is no row (a list item, a heading of a lower level, a fence), or a second table stands in the part. | Write the row in the form of the others, or move the line out of the part. |
+| `<pair>` has `<n>` rows in the table of "Contrast" and `<m>` pairs in docs/design/contrast-pairs.json | A pair has no row or two, or a row names no pair. | Give each pair one row. |
+| docs/design/design-system.md says `<a>` for the floor of `<pair>`, or for the state of `<pair>` | The Floor or the State cell of a row differs from the data file. | Correct the cell. |
 
 ## Exceptions
 
@@ -811,11 +900,11 @@ To add an exception, see "How to add a role or a component".
 2. Look first. If a role with the same meaning exists, use it. Two meanings may share a value (`confirm`, `copied` and
    `selected` are three roles over one checkmark). One meaning never has two names.
 3. Name a role for what it marks, never for how it looks: `statusCaution`, not a hue word; `lead`, not a size.
-4. A colour of our own is a colour set with a light and a dark value, or with one value on purpose, with
-   its reason in the comment of its role, and a role in
-   `PrestoCVNext/DesignSystem/Colours.swift` that reads it through `Color(ColorResource(name:bundle:))`. The role's
-   name differs from the name the build generates for the set (`AssetSymbolClashTests`). Its row holds the hex values
-   of the set.
+4. A colour of our own is a colour set with a light and a dark value, or with one value on purpose, with its reason
+   in `oneValue` of `docs/design/contrast-pairs.json`, a role in `PrestoCVNext/DesignSystem/Colours.swift` that reads
+   it through `Color(ColorResource(name:bundle:))`, and a pair in that file with its row in the part "Contrast". The
+   role's name differs from the name the build generates for the set (`AssetSymbolClashTests`). Its row holds the hex
+   values of the set.
 5. A font role is built on a system text style, so that it follows the person's text size (`typeFollowsTheTextSize` of
    `LookValuesTests`).
 6. When the last user leaves, the role leaves in the same pull request, with its row.
@@ -890,11 +979,13 @@ with a look at the screens it touches, in light and in dark, on an iPhone and on
 |---|---|
 | the accent, in its four appearances | `PrestoCV/Assets.xcassets/AccentColor.colorset/Contents.json` |
 | the deep fill under the system's white labels | `PrestoCV/Assets.xcassets/FilledControlFill.colorset/Contents.json` |
-| the hex cells of the colour table | `docs/design/design-system.md`; the table of `docs/design/app-icon.md` |
+| the hex cells of the colour table, and the ratios | `docs/design/design-system.md`; the table of `docs/design/app-icon.md` |
 
-What proves it: `FilledControlColourTests` (white reads on the fill), `LedgerTests` (the hex cells of this document
-equal the colour sets), `AccentOnActionsTests` (unchanged: the accent still marks only what acts). No Swift file
-changes. The new colour shows on every screen that has a control in the tint.
+What proves it: `FilledControlColourTests` (white reads on the fill), `ContrastPairsTests` (every pair of
+`docs/design/contrast-pairs.json` with the accent, in each appearance both of its colours have; a pending pair that now
+passes must leave the list), `LedgerTests` (the hex cells of this document equal the colour sets),
+`AccentOnActionsTests` (unchanged: the accent still marks only what acts). No Swift file changes. The new colour shows
+on every screen that has a control in the tint.
 
 ### Another corner and spacing rhythm
 
@@ -938,12 +1029,14 @@ screen.
 | one case, with its symbol and its colour | `PrestoCVNext/DesignSystem/Tone.swift` |
 | the symbol, if no role fits: one case and one name | `PrestoCVNext/DesignSystem/Symbols.swift` |
 | the colour, if no role fits: one role, and a colour set when the colour is ours | `PrestoCVNext/DesignSystem/Colours.swift`, `PrestoCV/Assets.xcassets` |
+| the pair of the mark on its ground | `docs/design/contrast-pairs.json` |
 | the rows | `docs/design/design-system.md` |
 | the first user: the screen that shows the new notice | one file under `PrestoCVNext/Features` |
 
 What proves it: `aToneNeverDiffersByColourAlone` of `LookValuesTests` (the new tone has its own symbol),
-`FirstUserTests` (the case and its roles have a user), `SymbolTests` on the Mac (the symbol exists), `ToneTests`
-on the Mac (no two tones show the same symbol) and `StatusLineTests`. No other screen changes.
+`FirstUserTests` (the case and its roles have a user), `ContrastPairsTests` (the mark reaches 3:1), `SymbolTests` on
+the Mac (the symbol exists), `ToneTests` on the Mac (no two tones show the same symbol) and `StatusLineTests`. No
+other screen changes.
 
 ### Give every row a symbol tile in front
 
@@ -956,6 +1049,7 @@ and the folder draws it: a row shows a tile only when its screen names a tile co
 | each row that gets a tile: its symbol role, if it has none, and its tile colour | the screen's file: one line for each row |
 | a symbol that has no role yet | one case in `PrestoCVNext/DesignSystem/Symbols.swift`, and its row in the table of symbols |
 | the colours of a tile and its sizes | `TileColour` and `TileSize` in the folder; a colour set for each colour of our own |
+| the pair of the white symbol on each tile colour | `docs/design/contrast-pairs.json` |
 | the rows of the new pieces | `docs/design/design-system.md` |
 
 Three row components get no tile: `PageRow` shows the person's own text, `NamedValueRow` shows a fact and takes no
@@ -969,6 +1063,7 @@ What proves it: `git diff --stat` shows one line for each row in the screens, an
 `SymbolTests` (a new symbol exists in the system). The
 families `systemControl` and `label` of `LookValuesTests` (no screen can build a tile of its own: a control in a page,
 an image, a shape or a frame in a label fails). `FirstUserTests` (the form and the tile have users).
+`ContrastPairsTests` (the symbol reaches 3:1 on every tile colour).
 `TappableRowTests` (a row with a tile that sets its own height is still a tap target at every text size; the system's
 list sizes a `PageLinkRow`).
 
@@ -1078,7 +1173,7 @@ A component owns the accessibility of its pattern, so that a screen cannot forge
 | The person's text size | Every type role is built on a system text style (`typeFollowsTheTextSize`). A screen sets no limit on lines or on the text size (the family `clamp`). A text never breaks inside a word (`WholeWordsText`). |
 | The largest text sizes | A component owns its layout there: `PageRow`, `LabeledField`, `NoticeButtons`, `SideBySide`, `NameAndValue`, `sheetDetents()`. A screen does not read the text size or switch a layout by it (the family `textSize`). The components carry unit tests at the largest size. |
 | VoiceOver | A component says what VoiceOver reads: `ScreenTitle` is a heading, `LoadingView` is one element, `LabeledField` reads its label and its note with the field. The words stay with the screen. |
-| Contrast | White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
+| Contrast | Every pair listed in `docs/design/contrast-pairs.json` reaches its floor in each appearance it is computed in (see "Contrast"), or is listed as pending with its issue; every colour role is in a pair; the ratios of the document are the computed ones (`ContrastPairsTests`). White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
 | Reduce Motion | `motion(_:value:)` shows a change at once when the person asked for less motion. A screen writes no animation of its own (the family `motion`). |
 | Colour is never the only sign | A mark is a symbol with words: `FieldNote`, `StatusLine`. No two tones differ by colour alone, beyond the pairs the pending list counts: `aToneNeverDiffersByColourAlone` reads the text, `ToneTests` asks the code. |
 | The smallest tap target | `TapTarget.minimumHeight`. `ActionButtonTests` measures the buttons with a bezel at every text size. See also under this table. |
