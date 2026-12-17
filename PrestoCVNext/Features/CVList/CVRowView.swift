@@ -47,16 +47,16 @@ struct CVRowView: View {
     private var content: some View {
         VStack(alignment: .leading) {
             Text(verbatim: row.label)
-                .font(.body)
+                .font(.bodyText)
             if !row.subtitle.isEmpty {
                 Text(verbatim: row.subtitle)
-                    .font(.subheadline)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
             }
             if let lastSaved = row.lastSaved {
                 let saved = sinceSaved(lastSaved)
                 Text("list.row.saved \(saved)")
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(.secondary)
             }
             if incomplete {
@@ -65,9 +65,9 @@ struct CVRowView: View {
                         .foregroundStyle(.secondary)
                 } icon: {
                     Image(systemName: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.statusCaution)
                 }
-                .font(.footnote)
+                .font(.note)
             }
         }
     }
@@ -94,7 +94,7 @@ struct CVRowView: View {
         switch action {
         case .delete:
             Button { deleting = true } label: { Label("list.action.delete", systemImage: "trash") }
-                .tint(.red)
+                .tint(.destructiveFill)
         case .duplicate, .rename:
             button(action)
                 .tint(.accentColor)

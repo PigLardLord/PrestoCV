@@ -55,15 +55,15 @@ struct ImportReviewSheet: View {
     /// Where the value is, the person's text, and why to check it: one element for VoiceOver, read in that order. The
     /// words say what each line is, so no colour tells it.
     private func entryRow(_ entry: ReviewEntry) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.small / 2) {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
             WholeWordsText(entry.field.label)
-                .font(.footnote.weight(.semibold))
+                .font(.noteStrong)
                 .foregroundStyle(.secondary)
             WholeWordsText(verbatim: entry.text)
-                .font(.body)
+                .font(.bodyText)
                 .foregroundStyle(.primary)
             WholeWordsText(entry.reason.words)
-                .font(.footnote)
+                .font(.note)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,7 +74,7 @@ struct ImportReviewSheet: View {
         Section {
             // The person may select a part and copy it with the system's menu, hence "Copy all" below
             Text(verbatim: review.notImported)
-                .font(.body)
+                .font(.bodyText)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("import.review.notImported")

@@ -13,7 +13,7 @@ struct KeptNoticeView: View {
         InlineNotice(actions: actions) {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Text(verbatim: notice.label)
-                    .font(.headline)
+                    .font(.lead)
                 WholeWordsText(notice.status.keptWords)
             }
         }

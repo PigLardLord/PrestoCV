@@ -17,13 +17,14 @@ struct FilledControlColourTests {
     private static let definition = "PrestoCVNext/DesignSystem/FilledControl.swift"
 
     /// The files of the controls that fill, with the code that gives each its fill: the editor bar's Done, which is the Edit
-    /// button in its Done state (the tint takes `Color.filledControl` under `isEditing`), Share (the tint comes straight
-    /// after the prominent style), and the preferred way on of a notice or a screen (`ActionButton`, likewise).
+    /// button in its Done state (the tint takes `Color.filledControl` under `isEditing`), the main bar button of a screen
+    /// such as Share (`prominentBarButton()`: the tint comes straight after the prominent style), and the preferred way on
+    /// of a notice or a screen (`ActionButton`, likewise).
     private static let controls: [(path: String, tint: NSRegularExpression)] = [
         ("PrestoCVNext/Platform/EditRowsButton.swift",
          try! NSRegularExpression(pattern: #"\.tint\([^\n]*isEditing[^\n]*Color\.filledControl"#)),
-        ("PrestoCVNext/Features/Export/ExportSheetView.swift",
-         try! NSRegularExpression(pattern: #"\.buttonStyle\(\.glassProminent\)\s*\.tint\(\.filledControl\)"#)),
+        ("PrestoCVNext/DesignSystem/Surfaces.swift",
+         try! NSRegularExpression(pattern: #"\bbuttonStyle\(\.glassProminent\)\s*\.tint\(\.filledControl\)"#)),
         ("PrestoCVNext/DesignSystem/ActionButton.swift",
          try! NSRegularExpression(pattern: #"\.buttonStyle\(\.borderedProminent\)\s*\.tint\(\.filledControl\)"#)),
     ]
@@ -87,6 +88,11 @@ struct FilledControlColourTests {
         return tint.firstMatch(in: code, range: NSRange(code.startIndex..., in: code)) != nil
     }
 
+    /// Whether the code of `source`, comments and the text of strings left out, holds `call` (`.prominentBarButton()`).
+    static func calls(_ call: String, in source: String) -> Bool {
+        SwiftCode(source).skeleton.joined(separator: "\n").contains(call)
+    }
+
     // MARK: - Tests
 
     @Test("the fill of a control is found in its code: a tint in a comment, or on another view, is not the fill")
@@ -94,12 +100,31 @@ struct FilledControlColourTests {
         let share = Self.controls[1].tint
         let done = Self.controls[0].tint
 
-        #expect(Self.hasTint(share, in: "Button {}\n    .buttonStyle(.glassProminent)\n    .tint(.filledControl)\n    .disabled(x)"))
-        #expect(!Self.hasTint(share, in: "Button {}\n    .buttonStyle(.glassProminent)\n    // .tint(.filledControl)"))
-        #expect(!Self.hasTint(share, in: "Button {}\n    .tint(.filledControl)\n    .buttonStyle(.glassProminent)"))
+        #expect(Self.hasTint(share, in: "func prominentBarButton() -> some View {\n    buttonStyle(.glassProminent)\n        .tint(.filledControl)\n}"))
+        #expect(!Self.hasTint(share, in: "func prominentBarButton() -> some View {\n    buttonStyle(.glassProminent)\n    // .tint(.filledControl)\n}"))
+        #expect(!Self.hasTint(share, in: "func prominentBarButton() -> some View {\n    tint(.filledControl)\n        .buttonStyle(.glassProminent)\n}"))
         #expect(Self.hasTint(done, in: "EditButton()\n    .tint(editMode?.wrappedValue.isEditing == true ? Color.filledControl : nil)"))
         #expect(!Self.hasTint(done, in: "EditButton()\n    // .tint(editMode?.wrappedValue.isEditing == true ? Color.filledControl : nil)"))
         #expect(!Self.hasTint(done, in: "EditButton()\n    .tint(Color.filledControl)"))
+    }
+
+    @Test("The bar buttons of Export and Import take the shared look, so the check of the fill covers them")
+    func theBarButtonsUseTheSharedLook() throws {
+        for file in ["PrestoCVNext/Features/Export/ExportSheetView.swift", "PrestoCVNext/Features/Import/ImportView.swift"] {
+            let source = try Repository.text(file)
+            #expect(Self.calls(".prominentBarButton()", in: source),
+                    "`\(file)` no longer fills its main bar button through prominentBarButton(), so the check of white on the fill does not cover it.")
+        }
+    }
+
+    @Test("A call of the shared look is read in the code: one in a comment or in a string is no call")
+    func sharedLookIsReadInTheCode() {
+        let call = ".prominentBarButton()"
+
+        #expect(Self.calls(call, in: "Button(\"Share\") {}\n    .prominentBarButton()"))
+        #expect(!Self.calls(call, in: "Button(\"Share\") {}\n    // .prominentBarButton()\n    .buttonStyle(.plain)"))
+        #expect(!Self.calls(call, in: "Button(\"Share\") {}\n    /* .prominentBarButton() */"))
+        #expect(!Self.calls(call, in: "let note = \".prominentBarButton()\""))
     }
 
     @Test("the contrast of white is the one WCAG gives: 21:1 on black, 1:1 on white, 1.8:1 on the dark-mode accent")

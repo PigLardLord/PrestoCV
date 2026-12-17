@@ -14,12 +14,30 @@ enum TargetBranch {
         case list([String])
     }
 
-    /// A checkout without the ref (a shallow one) compares with an empty list, as the architecture baseline does.
+    /// A checkout without the ref (a shallow one) compares with an empty list, as the architecture baseline does. The
+    /// look's pending list does not: see `lookPending(ref:in:)`.
     static func pendingLocales(ref: String, file: String, in root: URL = Repository.root) throws -> Baseline {
         guard git(["rev-parse", "--verify", "--quiet", "\(ref)^{commit}"], in: root) != nil else { return .list([]) }
         guard let data = git(["show", "\(ref):\(file)"], in: root) else { return .notCompared }
         let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         return .list(object?["pendingLocales"] as? [String] ?? [])
+    }
+
+    /// What the target branch holds of the look's pending exceptions (`docs/design/look-pending.json`).
+    enum LookPendingBaseline: Equatable {
+        /// The ref is not in the checkout: the comparison cannot run, and the check says what to fetch.
+        case refMissing
+        /// The target branch has no such file: the pull request that creates it compares nothing.
+        case noFile
+        case file(LookPendingFile)
+    }
+
+    /// The look's pending list on the target branch. Unlike the store listing, a ref that the checkout lacks is told
+    /// apart, so that the check fails instead of passing in silence.
+    static func lookPending(ref: String, in root: URL = Repository.root) throws -> LookPendingBaseline {
+        guard git(["rev-parse", "--verify", "--quiet", "\(ref)^{commit}"], in: root) != nil else { return .refMissing }
+        guard let data = git(["show", "\(ref):\(LookPendingFile.path)"], in: root) else { return .noFile }
+        return .file(try JSONDecoder().decode(LookPendingFile.self, from: data))
     }
 
     /// The output of git, or nil when it fails. The variables that bind git to a repository are removed, as in `Repository`.

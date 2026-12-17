@@ -20,12 +20,7 @@ struct PasteImportButton: View {
             let strings = items.compactMap(\.string), pdfs = items.compactMap(\.pdf)
             Task { @MainActor in onPaste(strings, pdfs) }
         }
-        .labelStyle(.titleAndIcon)
-        // The system's paste button takes no button style: its tint is its fill, under white words
-        .tint(.pasteButton)
-        .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
-        .controlSize(.extraLarge)
-        .frame(minHeight: TapTarget.minimumHeight)
+        .pasteButtonDress()
         .accessibilityIdentifier("import.paste")
     }
 }

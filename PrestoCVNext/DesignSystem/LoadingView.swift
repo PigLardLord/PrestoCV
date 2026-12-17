@@ -15,7 +15,7 @@ struct LoadingView: View {
             ProgressView()
                 .controlSize(.large)
             WholeWordsText(label)
-                .font(.headline)
+                .font(.lead)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }

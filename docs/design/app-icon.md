@@ -20,25 +20,18 @@ The colours are Apple's system colours (Human Interface Guidelines, Color): Mint
 
 ## The accent colour in the app
 
-The app's accent colour (`AccentColor` in `PrestoCV/Assets.xcassets`) uses the Mint values that pass contrast for text: `#008575` in light mode and `#00DAC3` in dark mode. With Increase Contrast it takes the system's own Mint for that setting: `#54DFCB` in dark mode, while light mode keeps `#008575`. The design system draws with the same asset (`DesignTokens.Colors.accent`), so the app's own buttons, rows and cards and the system's controls show one Mint.
+The app's accent colour (`AccentColor` in `PrestoCV/Assets.xcassets`) uses the Mint values that pass contrast for text: `#008575` in light mode and `#00DAC3` in dark mode. With Increase Contrast it takes the system's own Mint for that setting: `#54DFCB` in dark mode, while light mode keeps `#008575`. It is the build's global accent, so the system's controls and the app's own `.tint` show one Mint. The roles of the app's own colours are listed in [the design system](design-system.md).
 
 | Colour | Light | Dark | Light, Increase Contrast | Dark, Increase Contrast |
 |---|---|---|---|---|
-| `AccentColor` (`DesignTokens.Colors.accent`) | `#008575` | `#00DAC3` | `#008575` | `#54DFCB` |
-| `OnAccentColor` (`DesignTokens.Colors.onAccent`) | `#FFFFFF` | `#00201C` | `#FFFFFF` | `#00201C` |
-| `SwipeActionColor` (`DesignTokens.Colors.swipeActionTint`) | `#008575` | `#008575` | `#008575` | `#008575` |
-| `AccentPressedColor` (`DesignTokens.Colors.accentPressed`) | `#006A5E` | `#59E7D8` | `#006A5E` | `#90EADD` |
+| `AccentColor` (the global accent, `.tint`) | `#008575` | `#00DAC3` | `#008575` | `#54DFCB` |
+| `OnAccentColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#FFFFFF` | `#00201C` | `#FFFFFF` | `#00201C` |
+| `SwipeActionColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#008575` | `#008575` | `#008575` | `#008575` |
+| `AccentPressedColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#006A5E` | `#59E7D8` | `#006A5E` | `#90EADD` |
 | `PasteButtonFill` (`Color.pasteButton`) | `#6C6C74` | `#3A3A3C` | `#6C6C74` | `#3A3A3C` |
 | `FilledControlFill` (`Color.filledControl`) | `#008575` | `#008575` | `#008575` | `#008575` |
 
-- **Labels on the accent.** White on the bright Mint of dark mode reaches only 1.8:1. A label on a fill of the accent, such as the title of a primary button, uses `OnAccentColor`: white in light mode and the near-black `#00201C`, from Mint's hue, in dark mode. A disabled primary button has a grey fill, and its title takes the disabled colour instead.
-- **Pressed buttons.** A press never fades a button: fading lets the screen through, and the light Mint at 80% on white reaches only 3.3:1. The design system has a style for each kind of button, and none of them fades:
-  - `PrimaryButtonStyle`, a fill of the accent: pressed, the fill becomes `AccentPressedColor`, a darker Mint in light mode and a lighter one in dark mode, under the same label.
-  - `AccentTextButtonStyle`, text in the accent, as in a secondary button or a form's add button: pressed, the text becomes `AccentPressedColor` and shrinks a little. The label sets no colour of its own, which would hide the pressed one.
-  - `CardButtonStyle`, a card: pressed, the card shrinks a little and keeps its colours.
-
-  Every button, navigation link, menu or link drawn in the accent, or in the system's tint, uses one of these styles, unless the system draws it: the controls of a navigation or keyboard bar, of an alert or a confirmation dialog, of a swipe action, and the items of a menu or a context menu.
-- **Swipe actions.** The system draws a swipe action's symbol in white whatever its fill, so swipe actions are filled with `SwipeActionColor`, the deep Mint, in both modes.
+- **Colour sets that wait for a reader.** `OnAccentColor`, `AccentPressedColor` and `SwipeActionColor` were read by the old app. Which colour sets no code of the app reads is listed in [the design system](design-system.md#colour-sets-with-no-reader-yet). #704 decides the ink on the accent and the fill of a swipe action, and gives those sets a role or deletes them. Until then a swipe action that is not a removal is filled with the accent, under the system's white symbol: in dark mode that pair reaches about 1.8:1.
 - **Filled controls of the app built from `PrestoCVNext/`.** The system draws the label of a filled button white whatever its fill, so a filled control fills with `FilledControlFill`, the deep Mint, in both modes: the bar's Done, Share and Import, and the way to take of a notice or a screen (`ActionButton`). A way that drops what the person made is never filled: it is bordered, in the system's red. Its label is the system's red (`ButtonRole.destructive`, never a colour of the app): about 3.3:1 on the grey of a grouped screen in light mode, which the system raises with Increase Contrast, and `NoticeEmphasisUITests` checks that it reads red.
 - **The paste button.** The system's paste button draws its words in white on its tint and takes no button style. On the import it is a secondary action beside Import, filled in the bar, so it is filled with `PasteButtonFill`, a quiet grey, instead of the accent; `PasteFillColourTests` checks that white on it reaches 4.5:1.
 - **No other blue.** No colour of the app is hard-coded to the system blue, purple or indigo.

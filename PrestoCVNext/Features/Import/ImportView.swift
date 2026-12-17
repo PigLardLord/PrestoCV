@@ -136,8 +136,7 @@ struct ImportView: View {
         } label: {
             Text("import.button")
         }
-        .buttonStyle(.glassProminent)
-        .tint(.filledControl)
+        .prominentBarButton()
         .disabled(!importer.canImportText)
         .accessibilityHint(Text("import.button.hint"))
         .accessibilityIdentifier("import.button")
@@ -154,16 +153,12 @@ struct ImportView: View {
             .accessibilityIdentifier("import.text")
     }
 
-    /// Where the system's editor puts the first letter (its text container's inset and line padding), so that the
-    /// placeholder does not move when the person starts typing
-    private static let firstLetter = EdgeInsets(top: 8, leading: 5, bottom: 0, trailing: 5)
-
     @ViewBuilder
     private var placeholder: some View {
         if importer.text.isEmpty {
             Text("import.text.placeholder")
                 .foregroundStyle(.tertiary)
-                .padding(Self.firstLetter)
+                .padding(TextEditorInsets.firstLetter)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
         }

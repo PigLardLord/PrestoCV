@@ -55,7 +55,7 @@ struct SupportView: View {
             Section {
                 DisclosureGroup(isExpanded: $showsFile) {
                     Text(english(support.file))
-                        .font(.footnote.monospaced())
+                        .font(.code)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("support.file")
                 } label: {

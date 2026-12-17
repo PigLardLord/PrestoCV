@@ -171,3 +171,233 @@ struct SwiftCode {
         return String(String.UnicodeScalarView(result)).split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
     }
 }
+
+// MARK: - Reading code: calls, brackets, declarations
+
+/// The readers that several checks share. Each takes the skeleton of a source (`SwiftCode.skeleton`, joined with line
+/// breaks), so a bracket or a brace in a comment or in the text of a string is never counted.
+extension SwiftCode {
+    /// The text from `start`, just after an opening parenthesis, to its matching closing one (or to the end of the text,
+    /// when none matches).
+    static func arguments(of text: String, from start: String.Index) -> String {
+        var depth = 1
+        var index = start
+        while index < text.endIndex {
+            switch text[index] {
+            case "(": depth += 1
+            case ")": depth -= 1
+            default: break
+            }
+            if depth == 0 { return String(text[start..<index]) }
+            index = text.index(after: index)
+        }
+        return String(text[start...])
+    }
+
+    /// The lines of the skeleton, counted from 0, that are not inside `#if DEBUG … #endif`. A line whose trimmed text is
+    /// `#if DEBUG` opens a block, `#else` (or `#elseif`) ends its Debug part, the matching `#endif` closes it; other `#if`
+    /// lines only add depth. The lines of the conditions themselves are not counted either.
+    var linesOutsideDebug: Set<Int> {
+        enum Block { case debug, other, afterDebug }
+        var blocks: [Block] = []
+        var outside: Set<Int> = []
+        for (number, line) in skeleton.enumerated() {
+            let text = line.trimmingCharacters(in: .whitespaces)
+            if text.hasPrefix("#if") {
+                blocks.append(text == "#if DEBUG" ? .debug : .other)
+            } else if text.hasPrefix("#else"), blocks.last == .debug {
+                blocks[blocks.count - 1] = .afterDebug
+            } else if text.hasPrefix("#endif"), !blocks.isEmpty {
+                blocks.removeLast()
+            } else if !blocks.contains(.debug) {
+                outside.insert(number)
+            }
+        }
+        return outside
+    }
+
+    /// The bracket, the brace or the square bracket that closes the one at `open`, in a skeleton; nil when the character at
+    /// `open` opens none, or when none closes it.
+    static func matching(_ open: String.Index, in text: String) -> String.Index? {
+        guard open < text.endIndex else { return nil }
+        let pairs: [Character: Character] = ["(": ")", "{": "}", "[": "]"]
+        let opening = text[open]
+        guard let closing = pairs[opening] else { return nil }
+        var depth = 0
+        var index = open
+        while index < text.endIndex {
+            if text[index] == opening { depth += 1 }
+            if text[index] == closing { depth -= 1 }
+            if depth == 0 { return index }
+            index = text.index(after: index)
+        }
+        return nil
+    }
+
+    /// The parameters of a declaration that starts with `init(` or `func <name>(` (a generic clause may stand before the
+    /// bracket), split at the commas of depth zero: brackets, braces and angle brackets count, and the arrow of a function
+    /// type is no bracket. The label is nil for `_`; the type stops before a default value. An attribute before the names
+    /// (`@ViewBuilder content: …`) is left out. `init(_ symbol: Symbol, size: Glyph.Size = .state)` gives
+    /// `(nil, symbol, Symbol)` and `(size, size, Glyph.Size)`.
+    static func parameters(of declaration: String) -> [(label: String?, name: String, type: String)] {
+        guard let open = parameterBracket(in: declaration) else { return [] }
+        let list = arguments(of: declaration, from: declaration.index(after: open))
+        return split(list).compactMap { parameter in
+            guard let colon = parameter.firstIndex(of: ":") else { return nil }
+            let names = parameter[..<colon].split(whereSeparator: \.isWhitespace).map(String.init).filter { !$0.hasPrefix("@") }
+            guard let first = names.first else { return nil }
+            let rest = parameter[parameter.index(after: colon)...]
+            let type = (defaultValue(in: rest).map { rest[..<$0] } ?? rest).trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = names.count > 1 ? names[1] : first
+            return (label: first == "_" ? nil : first, name: name, type: type)
+        }
+    }
+
+    /// The bracket that opens the parameter list: the first `(` that is not inside the generic clause.
+    private static func parameterBracket(in declaration: String) -> String.Index? {
+        var angles = 0
+        var index = declaration.startIndex
+        while index < declaration.endIndex {
+            switch declaration[index] {
+            case "<": angles += 1
+            case ">": angles -= 1
+            case "(" where angles == 0: return index
+            default: break
+            }
+            index = declaration.index(after: index)
+        }
+        return nil
+    }
+
+    /// The parts of a list, split at its commas of depth zero: brackets, braces and angle brackets count, and the arrow of
+    /// a function type is no bracket.
+    static func split(_ list: String) -> [Substring] {
+        var parts: [Substring] = []
+        var depth = 0
+        var start = list.startIndex
+        var previous: Character = " "
+        var index = list.startIndex
+        while index < list.endIndex {
+            let character = list[index]
+            switch character {
+            case "(", "[", "{", "<": depth += 1
+            case ")", "]", "}": depth -= 1
+            case ">" where previous != "-": depth -= 1
+            case "," where depth == 0:
+                parts.append(list[start..<index])
+                start = list.index(after: index)
+            default: break
+            }
+            previous = character
+            index = list.index(after: index)
+        }
+        if !list[start...].allSatisfy(\.isWhitespace) { parts.append(list[start...]) }
+        return parts
+    }
+
+    /// Where the default value of a parameter starts: its first `=` of depth zero.
+    private static func defaultValue(in parameter: Substring) -> Substring.Index? {
+        var depth = 0
+        var index = parameter.startIndex
+        while index < parameter.endIndex {
+            switch parameter[index] {
+            case "(", "[", "{": depth += 1
+            case ")", "]", "}": depth -= 1
+            case "=" where depth == 0: return index
+            default: break
+            }
+            index = parameter.index(after: index)
+        }
+        return nil
+    }
+
+    /// The blocks of `#Preview { … }`, and of a type that conforms to `PreviewProvider`, in a skeleton: from the start of
+    /// the declaration to its closing brace.
+    static func previewBlocks(in skeleton: String) -> [Range<String.Index>] {
+        let preview = try! NSRegularExpression(
+            pattern: #"#Preview\b[^{\n]*\{|\b(?:struct|enum|class)\s+\w+\s*:[^{\n]*\bPreviewProvider\b[^{\n]*\{"#)
+        return preview.matches(in: skeleton, range: NSRange(skeleton.startIndex..., in: skeleton)).compactMap { match in
+            guard let found = Range(match.range, in: skeleton) else { return nil }
+            let brace = skeleton.index(before: found.upperBound)
+            guard let close = matching(brace, in: skeleton) else { return nil }
+            return found.lowerBound..<skeleton.index(after: close)
+        }
+    }
+}
+
+// MARK: - Tables of a Markdown document
+
+/// The tables of a Markdown document, as the checks that compare a document with the code read them.
+enum MarkdownTable {
+    /// The tables under `heading` (the text of a heading of level 2 to 4, without its marks), up to the next heading of
+    /// any of those levels. A table is a run of lines that start with `|`; each is given as its rows of cells, the header
+    /// row and the line under it left out. A `\|` inside a cell does not split it. Fenced code is not read.
+    static func tables(under heading: String, in document: String) -> [[[String]]] {
+        var tables: [[[String]]] = []
+        var current: [[String]] = []
+        var linesOfCurrent = 0
+        var inPart = false
+        var inFence = false
+        func close() {
+            if current.count > 1 { tables.append(Array(current.dropFirst())) }
+            current = []
+            linesOfCurrent = 0
+        }
+        for line in document.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+            if line.hasPrefix("```") { inFence.toggle() }
+            if inFence || line.hasPrefix("```") {
+                close()
+                continue
+            }
+            if let title = headingText(line) {
+                close()
+                inPart = title == heading
+                continue
+            }
+            guard inPart, line.hasPrefix("|") else {
+                close()
+                continue
+            }
+            let row = cells(of: String(line))
+            linesOfCurrent += 1
+            if linesOfCurrent == 2 && row.allSatisfy(isSeparatorCell) { continue }
+            current.append(row)
+        }
+        close()
+        return tables
+    }
+
+    /// Whether a cell of the line under the header row is one of its separators (`---`, `:---`, `---:`, `:---:`). Only that
+    /// line is read as the separator: a row of the table whose cells are dashes or empty is a row.
+    private static func isSeparatorCell(_ cell: String) -> Bool {
+        cell.contains("-") && cell.allSatisfy { $0 == "-" || $0 == ":" }
+    }
+
+    /// The text of a heading of level 2 to 4, or nil when the line is no such heading.
+    private static func headingText(_ line: Substring) -> String? {
+        let marks = line.prefix { $0 == "#" }.count
+        guard (2...4).contains(marks), line.dropFirst(marks).first == " " else { return nil }
+        return line.dropFirst(marks).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// The cells of a table line: split at every `|` that no backslash escapes, the outer bars left out.
+    static func cells(of line: String) -> [String] {
+        var text = line.trimmingCharacters(in: .whitespaces)
+        if text.hasPrefix("|") { text.removeFirst() }
+        if text.hasSuffix("|") && !text.hasSuffix("\\|") { text.removeLast() }
+        var cells: [String] = []
+        var cell = ""
+        var previous: Character = " "
+        for character in text {
+            if character == "|" && previous != "\\" {
+                cells.append(cell)
+                cell = ""
+            } else {
+                cell.append(character)
+            }
+            previous = character
+        }
+        cells.append(cell)
+        return cells.map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "\\|", with: "|") }
+    }
+}

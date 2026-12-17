@@ -10,7 +10,7 @@ struct ScreenTitle: View {
 
     var body: some View {
         WholeWordsText(key)
-            .font(.title2.bold())
+            .font(.screenTitle)
             .multilineTextAlignment(.center)
             .accessibilityAddTraits(.isHeader)
     }

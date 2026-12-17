@@ -36,7 +36,7 @@ struct ActionButton<Label: View>: View {
 
     var body: some View {
         styled(Button(role: emphasis.role, action: action) { label })
-            .buttonBorderShape(.roundedRectangle(radius: CornerRadius.control))
+            .buttonBorderShape(.action)
             .controlSize(.large)
     }
 

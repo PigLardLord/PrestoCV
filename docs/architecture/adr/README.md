@@ -42,5 +42,6 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0041](0041-keep-secrets-out-of-the-repository.md) | Keep secrets out of the repository | Accepted |
 | [0042](0042-scan-each-push-with-gitleaks.md) | Scan each push with gitleaks | Proposed |
 | [0043](0043-keep-a-bounded-record-of-the-log-for-support.md) | Keep a bounded record of the log for support | Proposed |
+| [0044](0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md) | Keep the look in one folder of named roles and shared components | Accepted |
 
 New ADRs copy [template.md](template.md).

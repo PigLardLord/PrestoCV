@@ -1,0 +1,20 @@
+{
+  "permanent": [
+    { "file": "PrestoCVNext/DesignSystem/ReadableMargins.swift", "family": "number", "hits": 2, "kind": "fact", "adr": "0044",
+      "reason": "The arithmetic that centres a column: the margin on both sides, and half of the room that is left. No look value is chosen." },
+    { "file": "PrestoCVNext/Features/Editor/EditorNotices.swift", "family": "textSize", "hits": 2, "kind": "behaviour", "adr": "0044",
+      "reason": "The screen reads the text size and hands the fact to the presentation layer (EditorChrome), which decides how high the notices may be. No layout is switched here." },
+    { "file": "PrestoCVNext/Features/Editor/EditorView.swift", "family": "motion", "hits": 2, "kind": "systemAnimation", "adr": "0044",
+      "reason": "The system's default animation of a scroll to a row. The screen chooses no curve and no duration." },
+    { "file": "PrestoCVNext/Features/Editor/MonthOrder.swift", "family": "number", "hits": 1, "kind": "fact", "adr": "0044",
+      "reason": "A fact of date patterns, not a look value: every second part of a pattern is quoted text." },
+    { "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "colour", "hits": 1, "kind": "sample", "adr": "0044",
+      "reason": "The sample of a palette is drawn in the palette's own colours, which are content of the CV." },
+    { "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044",
+      "reason": "The sample of a font scheme is drawn in the scheme's own face, which is content of the CV." },
+    { "file": "PrestoCVNext/Platform/GroupedBackground.swift", "family": "colour", "hits": 2, "kind": "shim", "adr": "0044",
+      "reason": "The shim that maps the ground of a grouped form to the system's colour on each platform (R11)." },
+    { "file": "PrestoCVNext/Platform/TextEditorInsets.swift", "family": "number", "hits": 1, "kind": "fact", "adr": "0044",
+      "reason": "A fact of the system's text editor: where it puts its first letter." }
+  ]
+}

@@ -60,7 +60,7 @@ struct TipJarView: View {
                     Label {
                         VStack(alignment: .leading, spacing: Spacing.small) {
                             WholeWordsText("settings.tips.thanks.title")
-                                .font(.headline)
+                                .font(.lead)
                             WholeWordsText("settings.tips.thanks.body")
                         }
                     } icon: {
@@ -143,7 +143,7 @@ private struct TipRowView: View {
                     ProgressView()
                 } else {
                     Text(verbatim: row.price)
-                        .monospacedDigit()
+                        .figure()
                         .foregroundStyle(.secondary)
                 }
             }

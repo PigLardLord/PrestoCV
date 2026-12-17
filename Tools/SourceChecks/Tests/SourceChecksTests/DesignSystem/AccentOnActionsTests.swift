@@ -43,29 +43,12 @@ struct AccentOnActionsTests {
         let whole = NSRange(text.startIndex..., in: text)
         return colourCall.matches(in: text, range: whole).compactMap { call in
             guard let open = Range(call.range, in: text)?.upperBound else { return nil }
-            let arguments = arguments(of: text, from: open)
+            let arguments = SwiftCode.arguments(of: text, from: open)
             guard accent.firstMatch(in: arguments, range: NSRange(arguments.startIndex..., in: arguments)) != nil else {
                 return nil
             }
             return text[..<open].filter { $0 == "\n" }.count + 1
         }
-    }
-
-    /// The text from `start`, just after an opening parenthesis, to its matching closing one (or to the end of the text,
-    /// when none matches).
-    private static func arguments(of text: String, from start: String.Index) -> String {
-        var depth = 1
-        var index = start
-        while index < text.endIndex {
-            switch text[index] {
-            case "(": depth += 1
-            case ")": depth -= 1
-            default: break
-            }
-            if depth == 0 { return String(text[start..<index]) }
-            index = text.index(after: index)
-        }
-        return String(text[start...])
     }
 
     private static func swiftFiles() throws -> [String] {

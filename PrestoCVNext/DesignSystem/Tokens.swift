@@ -1,11 +1,15 @@
 import SwiftUI
 
-// The values every screen takes its measures from. Colours are SwiftUI styles (`.tint`, `.secondary`, `.background`) at
-// the call site, never a UIKit or AppKit colour, so that this folder builds for both platforms. A token lands here with
-// its first user.
+// The measures every screen and component takes its sizes from. A screen writes no number of its own: it names a token
+// of this file. The other kinds of look value have their own file in this folder: the type roles (`Typography.swift`),
+// the colour roles (`Colours.swift`, `FilledControl.swift`), motion (`Motion.swift`) and surfaces (`Surfaces.swift`).
+// A colour is a role or a SwiftUI style (`.tint`, `.secondary`, `.background`), never a UIKit or AppKit colour, so that
+// this folder builds for both platforms. A token lands here with its first user, and leaves with its last one.
 
 /// The gaps between elements
 enum Spacing {
+    /// Two lines that read as one block, such as a title and the line under it
+    static let tight: CGFloat = 4
     static let small: CGFloat = 8
     static let medium: CGFloat = 16
     static let large: CGFloat = 24
@@ -14,8 +18,21 @@ enum Spacing {
 /// The rounding of controls
 enum CornerRadius {
     static let control: CGFloat = 12
+    /// A box that holds content and is not a control, such as the preview of the PDF
+    static let box: CGFloat = 12
     /// The corner of a small page, such as a design's sample in the look picker
     static let page: CGFloat = 4
+}
+
+extension ButtonBorderShape {
+    /// The shape of a large button of the app and of the system's paste button beside it
+    static let action = ButtonBorderShape.roundedRectangle(radius: CornerRadius.control)
+}
+
+/// How much of a view shows when it is not at full strength
+enum Opacity {
+    /// Content that is being made again, under the sign that it is
+    static let replaced: Double = 0.4
 }
 
 /// The size of the symbol that opens a screen
@@ -61,6 +78,12 @@ enum ImportBoxHeight {
     static let maximumShare: CGFloat = 0.6
 }
 
+/// The room the preview of the PDF takes in the export sheet
+enum PreviewHeight {
+    /// The share of the sheet's height
+    static let share: CGFloat = 0.6
+}
+
 /// The shape of a page of the PDF, its width over its height (A4)
 enum PageShape {
     static let a4: CGFloat = 210.0 / 297.0
@@ -87,6 +110,8 @@ enum LookTile {
 /// The round sample of a colour in the look picker, as wide as a tap target
 enum Swatch {
     static let diameter: CGFloat = 44
+    /// The corner of the ring around a chosen colour, which is round as its sample
+    static let ringRadius: CGFloat = diameter / 2 + SelectionRing.outset
 }
 
 /// The width of a sample beside its name in a row of the look picker, at the accessibility text sizes
@@ -98,4 +123,6 @@ enum LookThumbnail {
 enum SelectionRing {
     static let width: CGFloat = 2
     static let gap: CGFloat = 3
+    /// How far the ring's outer edge stands from the sample
+    static let outset: CGFloat = gap + width
 }

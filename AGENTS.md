@@ -7,3 +7,4 @@ An agent working on PrestoCV follows the same rules as a person. This file says 
 - **The decisions:** the ADRs in [docs/architecture/adr/](docs/architecture/adr/README.md). An ADR binds once it is Accepted and merged; a Proposed one guides new code.
 - **Where things are:** the table in the [README](README.md#where-things-are).
 - **Reviews:** [docs/maintainers/reviews.md](docs/maintainers/reviews.md).
+- **The look:** UI work starts from `docs/design/design-system.md`: a screen uses the roles and components of `PrestoCVNext/DesignSystem`, and a look value written in a screen fails `Tools/check-linux.sh`. The document says which parts review still holds.

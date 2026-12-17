@@ -44,12 +44,12 @@ struct ExampleButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: Spacing.small / 2) {
+            VStack(alignment: .leading, spacing: Spacing.tight) {
                 Text(verbatim: title)
-                    .font(.headline)
+                    .font(.lead)
                     .foregroundStyle(Color.primary)
                 Text(verbatim: summary)
-                    .font(.subheadline)
+                    .font(.detail)
                     .foregroundStyle(Color.secondary)
                     .lineLimit(2)
             }

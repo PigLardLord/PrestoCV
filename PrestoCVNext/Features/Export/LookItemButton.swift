@@ -37,7 +37,7 @@ struct LookItemButton: View {
                 VStack(spacing: Spacing.small) {
                     ringed
                     WholeWordsText(LookName.of(item))
-                        .font(.footnote)
+                        .font(.note)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight)
@@ -49,7 +49,7 @@ struct LookItemButton: View {
     /// The sample, with room for the ring around it, and the ring and the tick when the item is chosen
     private var ringed: some View {
         LookSample(item: item)
-            .padding(SelectionRing.gap + SelectionRing.width)
+            .padding(SelectionRing.outset)
             .overlay {
                 if item.isSelected {
                     RoundedRectangle(cornerRadius: ringRadius)
@@ -65,10 +65,8 @@ struct LookItemButton: View {
             }
     }
 
-    /// A colour's ring is round, as its sample; the others follow the corners of a control
+    /// A colour's ring is round, as its sample; the others follow the corners of a box
     private var ringRadius: CGFloat {
-        item.part == .palette
-            ? Swatch.diameter / 2 + SelectionRing.gap + SelectionRing.width
-            : CornerRadius.control
+        item.part == .palette ? Swatch.ringRadius : CornerRadius.box
     }
 }

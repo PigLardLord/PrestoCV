@@ -83,7 +83,7 @@ struct HeadingsLanguageLine: View {
     /// The word Change, a tap target high and at least as wide
     private var changeLabel: some View {
         Text("export.headings.change")
-            .font(.footnote)
+            .font(.note)
             .frame(minWidth: TapTarget.minimumHeight, minHeight: TapTarget.minimumHeight)
             .contentShape(Rectangle())
     }

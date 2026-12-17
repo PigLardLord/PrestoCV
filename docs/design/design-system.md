@@ -1,0 +1,740 @@
+# The design system
+
+This document is the catalogue of the app's look. It lists every role, every token and every shared component of
+`PrestoCVNext/DesignSystem`, each with a file of the app that uses it. A test (`LedgerTests`) holds these parts of
+its tables to the code: every name of the folder has one row, in order; the first user of a row uses its name; a
+colour row gives the values of its colour set, and a token row the value in the code. A part that is wrong fails
+`Tools/check-linux.sh`. Review holds the other cells, such as what a piece is for. There is no gallery screen: this
+document is the catalogue. The decision behind it is
+[ADR 0044](../architecture/adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md).
+
+How the tables of roles, of tokens, of motion and surfaces, of components and of the ledger are written, because a
+test reads them:
+
+- One name in each row, in backticks, in the first cell. No other text in backticks stands in a first cell.
+- The rows of a table are sorted by name: the names of the first cells, compared in lower case, character by
+  character, are in order. A pull request adds a line and seldom edits one.
+- A name is written in full: `Spacing.small`, `ButtonEmphasis.preferred`. A type has a row of its own, and so has
+  each of its cases and tokens. The tables of type roles and of colour roles name the role alone, because each of
+  those tables is about one type.
+- A function is written with its argument labels: `motion(_:value:)`. A function with several forms has one row.
+- The last cell of a row is the first user: the path of one file of the app that uses the name. The test checks that
+  the file uses it.
+- A dash (`—`) fills a cell that has no value.
+
+## The idea
+
+A screen says what a thing is. The folder `PrestoCVNext/DesignSystem` says how it looks. A screen may write the
+system's own styles, roles and components. It may not write a font, a hue, a symbol name, a look number, an animation,
+a surface or a control style, and it does not read the text size or switch a layout by it.
+`Tools/check-linux.sh` fails a pull request that does.
+
+One part of this rule has no check yet: the names of symbols. A reviewer holds it.
+
+In this document a **screen** is a Swift file of the app outside the folder: today a file under
+`PrestoCVNext/Features`, `PrestoCVNext/App` or `PrestoCVNext/Platform`.
+**The folder** is `PrestoCVNext/DesignSystem`. A **look value** is a font, a colour, a symbol name, a number that sets
+a size, a gap or a strength, an animation or a surface.
+
+The app has one look, and no theme object. The look changes when a role file or a colour set is edited: see
+"How to change the look".
+
+## The four layers
+
+From the bottom:
+
+1. **The system's styles.** What SwiftUI gives and the system draws: `.primary`, `.secondary`, `.tint`, `.background`,
+   a grouped form, the bars, the menus and the alerts. A screen may write them.
+2. **Roles.** A role is a name for what a value marks: `.font(.lead)` is the first line of a block,
+   `.foregroundStyle(.statusProblem)` is the mark of something that went wrong, `Spacing.medium` is the gap between
+   blocks, `.motion(.quick, value:)` is a small change in place. Each kind of value has one home file in the folder.
+3. **Components.** A component owns one repeated pattern and its accessibility: `ActionButton`, `InlineNotice`,
+   `LabeledField`, `PageRow`. A component takes roles and words, never a colour, a font or a number.
+4. **Screens.** A screen puts the system's views and the components together, and gives them words and an action. The
+   words and the accessibility identifier stay with the screen.
+
+| Kind of value | Home |
+|---|---|
+| fonts | `PrestoCVNext/DesignSystem/Typography.swift` |
+| colours | `PrestoCVNext/DesignSystem/Colours.swift`, `PrestoCVNext/DesignSystem/FilledControl.swift` |
+| numbers | `PrestoCVNext/DesignSystem/Tokens.swift` |
+| animations | `PrestoCVNext/DesignSystem/Motion.swift` |
+| glass and shadows | `PrestoCVNext/DesignSystem/Surfaces.swift` |
+
+A fact of a platform is not a role. `PrestoCVNext/Platform/TextEditorInsets.swift` holds where the system's text
+editor puts its first letter; a screen reads it from there. The folder holds no platform code (R11).
+
+## How to use it
+
+A screen is written with the system's views, the roles and the components. The names of the keys below are examples.
+
+```swift
+struct ExampleNotice: View {
+    let open: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            Text("example.title")
+                .font(.lead)
+            Text("example.message")
+                .font(.detail)
+                .foregroundStyle(.secondary)
+            ActionButton("example.open", emphasis: .preferred, action: open)
+        }
+        .padding(Spacing.medium)
+    }
+}
+```
+
+The screen wrote the system's views (`VStack`, `Text`), one of the system's styles (`.secondary`), type roles, tokens,
+a component, and keys of the string catalog. It wrote no text style, no number and no hue.
+
+| Instead of … | a screen writes … |
+|---|---|
+| `.font(.headline)` | `.font(.lead)` |
+| `.foregroundStyle(.red)` on the mark of a problem | `.foregroundStyle(.statusProblem)` |
+| `.padding(16)` | `.padding(Spacing.medium)` |
+| `.animation(.easeInOut(duration: 0.2), value: x)` | `.motion(.quick, value: x)` |
+| `.shadow(…)` under a page | `.pageShadow()` |
+| `.buttonStyle(.glassProminent)` on the main button of a bar | `.prominentBarButton()` |
+
+To find the right name, read the tables below: each row says what the role or the component is for. If nothing fits,
+see "How to add a role or a component".
+
+## Type roles
+
+Home: `PrestoCVNext/DesignSystem/Typography.swift`. A row names a static of `Font`, which a screen writes as
+`.font(.lead)`, or a modifier of `Text`. Every role is built on a system text style, so it follows the person's text
+size.
+
+| Role | Value | What it is for | First user |
+|---|---|---|---|
+| `barAction()` | `fontWeight(.semibold)` | The word on the bar above the keyboard that puts the keyboard away. It keeps the font of its place. | `PrestoCVNext/DesignSystem/KeyboardDoneBar.swift` |
+| `bodyText` | `.body` | Running text that a screen sets by name, such as the person's own value in a row of the import review. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `code` | `.footnote.monospaced()` | Text a person may read out or copy letter by letter: an error code, a file for support. | `PrestoCVNext/Features/Settings/DiagnosticsView.swift` |
+| `detail` | `.subheadline` | The line under a title: a detail, the second line of a row, the label over a field. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `figure()` | `monospacedDigit()` | A number whose digits must not shift as it changes or lines up with others, such as a price. It keeps the font of its place. | `PrestoCVNext/Features/Settings/TipJarView.swift` |
+| `groupLabel` | `.subheadline.weight(.semibold)` | The label of a group of choices. | `PrestoCVNext/Features/Export/LookPicker.swift` |
+| `lead` | `.headline` | The first line of a block: the name on a notice, the title over a detail line. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `note` | `.footnote` | Small print: a footer, a note under a field, the last line of a row. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `noteStrong` | `.footnote.weight(.semibold)` | Small print that must stand out: a small label over a value, a small symbol. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `screenTitle` | `.title2.bold()` | The title of a screen that has no title in its bar, such as an empty state. | `PrestoCVNext/DesignSystem/ScreenTitle.swift` |
+| `sectionTitle` | `.title3.bold()` | The heading of a part of a long page. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
+
+`bodyText` is not the default of text with no font modifier. Such text takes the system's default.
+
+`figure()` and `barAction()` are not fonts. Each is a modifier of `Text` that keeps the font of its place.
+
+## Colour roles
+
+Homes: `PrestoCVNext/DesignSystem/Colours.swift` and `PrestoCVNext/DesignSystem/FilledControl.swift`. A row names a
+static of `Color`. A screen writes it inside a colour call, as in `.foregroundStyle(.statusProblem)` and
+`.tint(.destructiveFill)`, or as `Color.filledControl`. A role is named for what it marks, never for its hue.
+
+| Role | Colour set or system colour | Light | Dark | Light with more contrast | Dark with more contrast | First user |
+|---|---|---|---|---|---|---|
+| `destructiveFill` | the system's red | — | — | — | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `filledControl` | `FilledControlFill` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Platform/EditRowsButton.swift` |
+| `pasteButton` | `PasteButtonFill` | `#6C6C74` | `#3A3A3C` | — | — | `PrestoCVNext/DesignSystem/Surfaces.swift` |
+| `statusCaution` | the system's orange | — | — | — | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `statusProblem` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/FieldNote.swift` |
+
+A hex cell is the value the app shows in that appearance. A colour set with one value shows it in every appearance, so
+its row holds that value four times: the set has one value on purpose, and the comment of its role in
+`PrestoCVNext/DesignSystem/FilledControl.swift` gives the reason. A dash
+stands where a set with a light and a dark value has none for more contrast, and in the row of a colour that the
+system chooses.
+
+What each role marks:
+
+- `destructiveFill`: the fill of a swipe action that removes what the person made. The system draws its symbol in
+  white.
+- `filledControl`: the fill of a filled control: the main button of a bar and the preferred `ActionButton`. It is one
+  deep value in every appearance, so that the system's white label reads on it.
+- `pasteButton`: the fill of the system's paste button, a second action beside a main one in a bar: a quiet grey, on
+  which the system's white words read.
+- `statusCaution`: the mark of something that works and lacks a part, such as a CV whose import left details out.
+- `statusProblem`: the mark of something that went wrong: a field that cannot be read, a share that did not go
+  through.
+
+A screen may write these without a role: the system's own styles (`.primary`, `.secondary`, `.tertiary`, `.tint`,
+`.background`, `.bar`), `Color.primary`, `Color.secondary` and `Color.clear`. The accent is the colour set
+`AccentColor`, the accent of the whole build. A screen reaches it as `.tint`, and it marks only what acts
+(`AccentOnActionsTests`).
+
+### Colour sets with no reader yet
+
+Every colour set of `PrestoCV/Assets.xcassets` has a role that reads it, or an entry in
+`docs/design/look-pending.json` with the issue that will give it one (`AssetSymbolClashTests`). A bullet below names
+each set that has such an entry, and no other (`LedgerTests`): the pull request that gives a set its role also
+removes its bullet.
+
+- `AccentPressedColor`: no code of the app reads it. #704 gives it a role or deletes it.
+- `OnAccentColor`: no code of the app reads it. #704 gives it a role or deletes it.
+- `SwipeActionColor`: no code of the app reads it. #704 gives it a role or deletes it.
+
+## Tokens
+
+Home: `PrestoCVNext/DesignSystem/Tokens.swift`. A token is a number with a name. A screen writes no number of its own
+other than 0 and 1: it names a token. The row of an enum says what its tokens measure.
+
+| Token | Value | What it is for | First user |
+|---|---|---|---|
+| `ButtonBorderShape.action` | `.roundedRectangle(radius: CornerRadius.control)` | The shape of a large button of the app and of the system's paste button beside it. | `PrestoCVNext/DesignSystem/ActionButton.swift` |
+| `CornerRadius` | — | The rounding of controls, boxes and small pages. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `CornerRadius.box` | 12 | A box that holds content and is not a control, such as the preview of the PDF. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `CornerRadius.control` | 12 | A control, such as a large button. | `PrestoCVNext/DesignSystem/Tokens.swift` |
+| `CornerRadius.page` | 4 | A small page, such as a design's sample in the look picker. | `PrestoCVNext/Features/Export/LookSample.swift` |
+| `IconSize` | — | The size of the symbol that opens a screen, at the default text size. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `IconSize.hero` | 64 | The welcome of the first run. | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
+| `IconSize.state` | 48 | A state screen: empty, failed. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `ImportBoxHeight` | — | The height of the box that holds the text of a CV to import, at the default text size. It grows with the text size. | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `ImportBoxHeight.compact` | 220 | A narrow screen, such as an iPhone held upright. | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `ImportBoxHeight.compactHeight` | 140 | A short screen, such as an iPhone on its side. | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `ImportBoxHeight.maximumShare` | 0.6 | The largest share of the screen's height the box may take. | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `ImportBoxHeight.regular` | 260 | A wide screen, such as an iPad's. | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `LookThumbnail` | — | The sample beside its name in a row of the look picker, at the accessibility text sizes. | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `LookThumbnail.width` | 84 | The width of that sample. | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `LookTile` | — | The narrowest a tile of the look picker may be, so that a design's name stays whole. | `PrestoCVNext/Features/Export/LookPicker.swift` |
+| `LookTile.colorMinimumWidth` | 72 | The least width of a colour's tile. | `PrestoCVNext/Features/Export/LookPicker.swift` |
+| `LookTile.minimumWidth` | 96 | The least width of a design or font tile. As a function of the text size it gives `usualSizeMinimumWidth` at the usual size or smaller. | `PrestoCVNext/Features/Export/LookPicker.swift` |
+| `LookTile.usualSizeMinimumWidth` | 83 | The least width of a design or font tile at the usual text size or smaller. | `PrestoCVNext/DesignSystem/Tokens.swift` |
+| `Opacity` | — | How much of a view shows when it is not at full strength. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `Opacity.replaced` | 0.4 | Content that is being made again, under the sign that it is. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `OverlayButton` | — | The round backing of a symbol button laid over content. Its tap target stays a full tap target. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `OverlayButton.diameter` | 28 | The width and the height of that backing. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `PageShape` | — | The shape of a page of the PDF. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `PageShape.a4` | 210 / 297 | The width of an A4 page over its height. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `ParagraphHeight` | — | The height of a field of several lines. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
+| `ParagraphHeight.minimum` | 96 | The smallest height at the default text size, about four lines of body text. It grows with the text size. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
+| `PreviewHeight` | — | The room the preview of the PDF takes in the export sheet. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `PreviewHeight.share` | 0.6 | The share of the sheet's height. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `ReadableWidth` | — | The width of a block of reading text. | `PrestoCVNext/DesignSystem/ReadableMargins.swift` |
+| `ReadableWidth.maximum` | 560 | The widest such a block grows on a large screen. | `PrestoCVNext/DesignSystem/ReadableMargins.swift` |
+| `SelectionRing` | — | The ring around the chosen item of the look picker. | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `SelectionRing.gap` | 3 | The room between the ring and the sample. | `PrestoCVNext/DesignSystem/Tokens.swift` |
+| `SelectionRing.outset` | `gap + width` (5) | How far the ring's outer edge stands from the sample. | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `SelectionRing.width` | 2 | The thickness of the ring. | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `Spacing` | — | The gaps between elements. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `Spacing.large` | 24 | The gap between the parts of a screen, and the inset of a screen that stands alone. | `PrestoCVNext/Features/Import/ImportingOverlay.swift` |
+| `Spacing.medium` | 16 | The gap between blocks, and the inset of content. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `Spacing.small` | 8 | The gap between the lines or the parts of one block. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `Spacing.tight` | 4 | Two lines that read as one block, such as a title and the line under it. | `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift` |
+| `Swatch` | — | The round sample of a colour in the look picker. | `PrestoCVNext/Features/Export/LookSample.swift` |
+| `Swatch.diameter` | 44 | The width of the sample, as wide as a tap target. | `PrestoCVNext/Features/Export/LookSample.swift` |
+| `Swatch.ringRadius` | `diameter / 2 + SelectionRing.outset` (27) | The corner of the ring around a chosen colour, which is round as its sample. | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `TapTarget` | — | The size a control needs to be easy to tap. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `TapTarget.minimumHeight` | 44 | The smallest height of a control. A control that is a symbol alone takes it as its width too. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+
+## Motion and surfaces
+
+Homes: `PrestoCVNext/DesignSystem/Motion.swift` and `PrestoCVNext/DesignSystem/Surfaces.swift`. A screen names an
+animation or a surface and never writes a curve, a duration, a shadow, glass or a material.
+
+| Name | Value | First user |
+|---|---|---|
+| `Motion` | An enum with one case for each animation of the app. | `PrestoCVNext/DesignSystem/Motion.swift` |
+| `motion(_:value:)` | `animation(_:value:)` with the animation of the case. When the person asked for less motion, the change shows at once. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `Motion.quick` | `.easeInOut(duration: 0.2)`. A small change of state in place, such as a preview that dims while it is made again. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `pageShadow()` | `shadow(color: .black.opacity(0.15), radius: 12, y: 8)`. The shadow of a page that lies on the screen, such as the preview of the PDF. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `pasteButtonDress()` | `labelStyle(.titleAndIcon)`, `tint(.pasteButton)`, `buttonBorderShape(.action)`, `controlSize(.extraLarge)` and a smallest height of `TapTarget.minimumHeight`. The dress of the system's paste button, which takes no button style: its tint is its fill, under white words. The control itself stays in `Platform`: only the system's own button reads the clipboard without a question. | `PrestoCVNext/Platform/PasteImportButton.swift` |
+| `prominentBarButton()` | `buttonStyle(.glassProminent)` and `tint(.filledControl)`. The look of the one main action of a screen when it stands in a bar. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+
+## Components
+
+A component owns one repeated pattern and its accessibility. The words and the accessibility identifier stay with the
+screen that uses it.
+
+| Component | What it is for | What it guarantees for accessibility | First user |
+|---|---|---|---|
+| `ActionButton` | A button with a bezel in the content of a screen or a notice, in the look of its emphasis. | It is never under the smallest tap target and it grows with the text. The label of a filled button is white on a fill on which white reads. | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `ButtonEmphasis` | How a button stands among the others of its notice or screen. | — | `PrestoCVNext/Features/Editor/ActionEmphasisLook.swift` |
+| `ButtonEmphasis.destructive` | A way that drops what the person made: bordered, in the system's red. | It is never filled. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
+| `ButtonEmphasis.preferred` | The way to take, the one that keeps the person's work: filled. One per notice or screen at most. | — | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `ButtonEmphasis.standard` | Another way, which drops nothing: bordered. | — | `PrestoCVNext/Features/Import/ImportingOverlay.swift` |
+| `EmptyStateView` | A screen or a column that has nothing to show yet: a symbol, a title, a message that says what to do, and the actions it offers. | It scrolls, so it stays usable at the largest text size. Its symbol grows with the text, and VoiceOver skips the symbol. | `PrestoCVNext/Features/Editor/EditorView.swift` |
+| `ErrorStateView` | A screen for something that went wrong: a symbol, a title, a message, the code that names the failure and the action that tries again. | VoiceOver focus moves to the title when it appears. It scrolls at the largest text size. | `PrestoCVNext/App/CompositionFailedView.swift` |
+| `FieldFocus` | The two focuses a field of a form answers to, by one name: the keyboard's and VoiceOver's. | A form can move VoiceOver to a field by its name. | `PrestoCVNext/Features/Editor/CertificationsSection.swift` |
+| `FieldLabel` | The label above a field. | It is for the eye only: the field carries the label for VoiceOver. A tap on it goes through to the field. | `PrestoCVNext/Features/Editor/DateFields.swift` |
+| `FieldNote` | A note under a field about the text in it: a warning symbol and what to do. | The field carries the note's words for VoiceOver, so they are read once. A symbol and words carry the meaning, never the colour alone. The note takes the height its lines need. | `PrestoCVNext/Features/Editor/DateFields.swift` |
+| `focusingOnTap(_:as:)` | Moves the focus to a labeled field on a tap anywhere in it that its text input does not take itself. | The whole field, with its label, is the tap area. The tap area is hidden from VoiceOver. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
+| `footerTextStyle()` | The look of a note under a list or a group of controls: small and secondary. | It follows the text size. It is not for the label of a button: a hierarchical style takes the button's tint there. | `PrestoCVNext/Features/Editor/SaveStatusLine.swift` |
+| `InlineNotice` | A message that stands among the content it is about, with the actions it offers. | The message and each button stay elements of their own for VoiceOver, inside one container. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `KeyboardDoneBar` | The bar with the button that puts the keyboard away. | The button is at least a tap target tall. | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `LabeledField` | A field for a line of text under its label, with the note about its text under it. | VoiceOver reads the label as the field's name, and the note with the field. The field is at least a tap target tall. At the accessibility text sizes the line wraps, so the whole text can be read. | `PrestoCVNext/Features/Editor/DateFields.swift` |
+| `LoadingView` | A screen that waits: a progress indicator and what it waits for. | The indicator and the text are one element for VoiceOver, and VoiceOver focus moves to it when it appears. | `PrestoCVNext/App/RootView.swift` |
+| `NoticeAction` | One action a notice or an empty state offers: its title, what VoiceOver reads for it, the name UI tests find it by, and its emphasis. | Voice Control takes the title on screen first, then the label VoiceOver reads. | `PrestoCVNext/Features/CVList/KeptNoticeView.swift` |
+| `NoticeButtons` | The buttons of a notice or an empty state, in the order given, each in the look of its emphasis. | They stand side by side when they fit, and one under the other when they do not. | `PrestoCVNext/DesignSystem/EmptyStateView.swift` |
+| `PageRow` | The row of a form that opens a page of its own: a title, a line under it, a level and a chevron. | The texts are the person's own, so they read as text and never in the tint. The level goes under the texts at the accessibility text sizes. The row is at least a tap target tall. | `PrestoCVNext/Features/Editor/EntryRow.swift` |
+| `ParagraphField` | A field of several lines under its label. Its return key starts a new line. | VoiceOver reads the label as the field's name. The field is a few lines tall before the person writes, and taller at a larger text size. | `PrestoCVNext/Features/Editor/DetailsSection.swift` |
+| `PrimaryButton` | The main action of a screen, as wide as its column: the preferred look of `ActionButton`. | As `ActionButton`. | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `ReadableMargins` | The leading and trailing margins that keep the rows of a scrolling form at the readable width. | — | `PrestoCVNext/DesignSystem/ReadableWidthModifier.swift` |
+| `readableScrollContent()` | Keeps the rows of a scrolling list or form at the readable width, centred, while its background fills the space. | Where the space is narrower, the rows keep the system's margins. | `PrestoCVNext/Features/Editor/EditorView.swift` |
+| `readableWidth()` | Limits a view to the readable width and centres it in the space it is given. | — | `PrestoCVNext/Features/Editor/EditorNotices.swift` |
+| `ScreenTitle` | The headline of a screen. | VoiceOver announces it as a heading. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `WholeWordsText` | A text, such as a title, a label or the code of an error, that breaks between its words and never inside one. | At the accessibility text sizes it takes the largest size at which each of its words fits on a line. It is never smaller than the largest of the regular sizes. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `WordFit` | The sizes and the words that `WholeWordsText` tries. | — | `PrestoCVNext/DesignSystem/WholeWordsText.swift` |
+
+## Use a component, never build one in a screen
+
+In a page you write no system control: a row, a button, a switch, a menu and a field come from the folder. You write
+`Button` only in a bar, a menu, a swipe action or a dialog.
+
+That is the rule. The check that holds it for every control lands with the work on rows and buttons; until then a
+reviewer holds it, with the list at the end of this chapter.
+
+A button with a bezel is `ActionButton`. A row, and anything else that takes a tap, is a component of
+`PrestoCVNext/DesignSystem` when the folder has one for it. A screen gives the words and the action; it does not build
+the piece again. `Tools/check-linux.sh` fails a screen that chooses a control style (a picker, button, label or list
+style), a screen that reads the text size, switches a layout by it or scales a measure by it, and a style, a shape
+or a layout type that is
+declared in a screen. No check reads a tap target or the label of a control yet: a reviewer holds that part of the
+rule, with the list at the end of this chapter.
+
+The table has a line for each need that the folder answers today, and for each planned piece. A row or a button that
+has no line is still built in its screen today.
+
+| I need … | Use … | Until the planned piece exists |
+|---|---|---|
+| a row that opens a page of the app | `PageRow` for a row of the person's own text; a `NavigationLink` with words for a fixed row | |
+| a list row with a tile in front and something at its far side | | planned: `ListRow` (#694), with its form with a leading piece: a tile, or a thumbnail of a page. #702 uses that form for the rows of the licences. Until then such a row stays as it is |
+| a button with a bezel | `ActionButton` with its emphasis; `PrimaryButton` for the main action of a screen, as wide as its column | |
+| the main action of a bar | a `Button` with words, and `prominentBarButton()` | |
+| a button in a bar, a menu, an alert, a question or a swipe action | a `Button` with words, or with words and a symbol: the system draws it | |
+| a quiet or a small button of the approved designs | | planned: `QuietCapsuleButton` (#694), `ProminentCapsuleButton` (#706), `MiniButton` (#720), `BottomButton` (#699), `CopyPill` (#700), `PriceCapsule` (#701) |
+| the bar of a sheet | | planned: `closeMark`, a close button drawn as an X at the leading side of the bar (#695, for the sheet of a new CV; #699 and #701 use it). #695 adds it in the folder and writes no bar in its screen. Until then a sheet writes its own bar, and a sheet that closes shows words |
+| a field with its label, a field of several lines | `LabeledField`, `ParagraphField` | |
+| Done above the keyboard | `KeyboardDoneBar` | |
+| a notice with its actions | `InlineNotice` with `NoticeAction` | |
+| a screen that is empty, failed or loading | `EmptyStateView`, `ErrorStateView`, `LoadingView` | |
+| the title and the footer of a section | the system's `Section` with words; `footerTextStyle()` for a footer outside a form | planned: `SectionHeader` (#694) |
+| a card, a chip | | planned: `card()` (#702), `Chip` (#697) |
+
+### When no component fits
+
+A screen that needs a row, a button or another piece that takes a tap, and finds none in the table, adds it to
+`PrestoCVNext/DesignSystem` in the same pull request: a new component, or a new case or form of one that exists. That
+screen is its first user. The pull request adds its row to the table of components and its line to the table above.
+The piece is never built in the screen first, not even for one use.
+
+A new case is better than a new component when the piece is the same thing with one more choice: a role, a symbol,
+an emphasis. A parameter never carries a look value: no colour, no font, no number.
+
+### What a reviewer checks, because no check can
+
+- A new row or button that is built in a screen: a `Button` whose label is a stack, an image alone, a shape, a frame
+  or a padding; a smallest height, a tap shape or a gesture that a screen writes.
+- A row that takes no tap and is built from stacks in a screen. If the same layout stands in a second screen, it
+  moves to the folder.
+- A second copy of such a row, or of any layout: two screens that write the same stack with the same gaps.
+- A modifier that no family reads: `rotation3DEffect`, `hoverEffect`, `scrollContentBackground`,
+  `presentationCornerRadius`, `cornerRadius` with a token, `listSectionSpacing`, `menuIndicator`.
+- A look that is chosen by a size that is not the text size: a comparison of a control size or of a size class.
+- A card that is built as a `ViewModifier` in a screen, a type whose conformance to a style, a shape or a layout is
+  written on the line after its name, and a gesture recogniser of UIKit.
+- A form of a component that has lost its last user, while another form still uses the name.
+- A new component that is an old one under a second name.
+- A number that the number family does not read: in `Platform`, a number on a line of its own inside a look call that
+  is split over lines, and a constant that is used in a look call on another line; in the folder, a measure written in
+  `Motion.swift` or `Typography.swift`, and a second statement on a `static let` line.
+- A fixed height on a view that holds text: it stops the text from growing as a line limit does.
+- The header of a section that a screen builds from stacks, and a modifier of `View` that a screen declares to dress a
+  view.
+- A planned piece of the ledger that a screen builds under another name, and a member of another type that has the
+  name of a modifier or of a case of the folder (the first-user check reads it as a user).
+- A new permanent entry: is its reason a behaviour, and could a component give it instead?
+
+## Ledger
+
+The ledger lists the shared pieces that the planned tickets need and that the folder does not hold yet. Each piece has
+one owner: the ticket that builds it, in its first pull request, with a screen of that ticket as its first user.
+Another ticket that needs the piece waits for it. A planned name is the name the piece will have: the pull request
+that builds the piece uses it, or changes the row.
+
+When a piece is built, its pull request turns the row to `landed` with its file, or removes the row, and adds the row
+of the piece to the table of its kind. A piece built in a screen under a planned name fails `LedgerTests`.
+
+| Piece | Kind | Owner | Status | File | What it replaces |
+|---|---|---|---|---|---|
+| `accentInk` | colour role | #704 | planned | — | The ink on the accent: the colour set `OnAccentColor`, and the white tick on the tint in the look picker. |
+| `accentWash` | colour role | #694 | planned | — | Nothing today. Needed also by #711. |
+| `AddChip` | a case of `Chip` | #710 | planned | — | Nothing today. |
+| `AddRowButton` | component | #696 | planned | — | The row that adds an entry in the editor (`PrestoCVNext/Features/Editor/RowsSection.swift`). |
+| `AppCard` | component | #701 | planned | — | Nothing today. |
+| `ApplicationHeader` | component | #707 | planned | — | Nothing today. |
+| `ApplicationRow` | component | #706 | planned | — | The row of an application with its status line. Needed also by #707, #709, #711. |
+| `ArtEmptyState` | component | #709 | planned | — | Nothing today. |
+| `BeatingHeart` | component | #701 | planned | — | Nothing today. |
+| `borderedLabel` | colour role | #730 | planned | — | The accent label of a bordered `ActionButton`, if deeper labels are chosen. |
+| `borderedRemovalLabel` | colour role | #730 | planned | — | The red label of a bordered `ActionButton` that removes, and the red words of a row that removes, if deeper labels are chosen. |
+| `BottomButton` | component | #699 | planned | — | The large button at the bottom of a sheet. Needed also by #707, #717. |
+| `brand` | colour role | #695 | planned | — | Nothing today. |
+| `CalendarLeaf` | component | #706 | planned | — | Nothing today. |
+| `card()` | modifier | #702 | planned | — | Nothing today. The notice is its first user. Needed also by #694, #695, #699, #700, #701. |
+| `ChatBubble` | component | #719 | planned | — | Nothing today. |
+| `ChatInputBar` | component | #719 | planned | — | Nothing today. |
+| `ChecklistRow` | component | #713 | planned | — | Nothing today. |
+| `Chip` | component | #697 | planned | — | Nothing today. Its later cases belong to #710 and #720. |
+| `ChoiceRow` | component | #695 | planned | — | The private `ChoiceButton` of the ways to start (`PrestoCVNext/Features/FirstRun/StartChoicesView.swift`). Needed also by #718. |
+| `closeMark` | the kind of button of a sheet's bar (a case of an enum) | #695 | planned | — | A close button drawn as an X, at the leading side of a sheet's bar, with the sheet of a new CV as its first user. The ticket adds it in the folder and writes no bar in a screen. Needed also by #699, #701. |
+| `CopyPill` | component | #700 | planned | — | The row that copies in the import review (`PrestoCVNext/Features/Import/ImportReviewSheet.swift`). #700 also adds the form of `ParagraphField` with a placeholder, for the text box of the import (`PrestoCVNext/Features/Import/ImportView.swift`). |
+| `CountStrip` | component | #706 | planned | — | Nothing today. |
+| `CVPageThumbnail` | component | #694 | planned | — | Nothing today. Needed also by #696, #700, #706. It lands in the main pull request of #694. |
+| `DocumentRow` | component | #707 | planned | — | Nothing today. |
+| `Eyebrow` | component | #706 | planned | — | Nothing today. |
+| `FirstRunHeader` | component | #695 | planned | — | The welcome of the first run, with its motion (a case of `Motion`). |
+| `FlowLayout` | layout | #697 | planned | — | Nothing today. |
+| `HapticCue` | role | #694 | planned | — | The one haptic of today, written in a screen with the system's own success value (`PrestoCVNext/Features/Settings/TipJarView.swift`). Needed also by #696, #697, #698, #699, #701. |
+| `information` | a tone of a status line (a case of an enum) | #702 | planned | — | Nothing today. |
+| `InspectorPanel` | component | #703 | planned | — | Nothing today. |
+| `JourneySteps` | component | #706 | planned | — | Nothing today. |
+| `LargeTile` | component | #718 | planned | — | Nothing today. |
+| `LetterPage` | component | #717 | planned | — | Nothing today. |
+| `LetterThumbnail` | component | #707 | planned | — | Nothing today. Needed also by #709, #710. It is not `LetterPage`. |
+| `ListRow` | component | #694 | planned | — | The rows "a title over a line of detail" that screens build: the CV list, the examples, the licences, the diagnostics, the report of the old app's CVs. The row lands in the first pull request of #694, as the CV list reads today. Its form with a leading piece, one form with two named cases (a tile, a thumbnail of a page), lands in the main pull request of #694; #702 uses it for the licences, the diagnostics and the report of the old app's CVs. Needed also by #695, #696, #700, #701, #702. |
+| `LockedFootnote` | component | #694 | planned | — | The privacy footer of the list. Needed also by #708, #709, #710. |
+| `LookCard` | component | #699 | planned | — | `LookItemButton` and `LookSample` of the look picker. Needed also by #703. |
+| `MiniButton` | component | #720 | planned | — | Nothing today. Needed also by #715. |
+| `NameCard` | component | #696 | planned | — | Nothing today. Needed also by #700. |
+| `NextStepCard` | component | #706 | planned | — | Nothing today. Needed also by #707. |
+| `NoteRow` | component | #707 | planned | — | Nothing today. |
+| `OptionRow` | component | #714 | planned | — | Nothing today. |
+| `OutcomeCard` | component | #714 | planned | — | Nothing today. |
+| `PagePreview` | component | #699 | planned | — | The preview of the PDF in the export sheet, with the tap that opens it. Needed also by #703. |
+| `paper` | colour role | #699 | planned | — | The white of a page sample in the look picker, and the grey ground behind the pages of the PDF (`PrestoCVNext/Platform/PDFPagesView.swift`). |
+| `PriceCapsule` | component | #701 | planned | — | Nothing today. #701 also owns the row that opens and closes on the support page, and the tall text under it (`PrestoCVNext/Features/Settings/SupportView.swift`): each becomes a component, or a case of one. |
+| `ProgressLine` | component | #719 | planned | — | Nothing today. |
+| `ProminentCapsuleButton` | component | #706 | planned | — | Nothing today. Needed also by #707, #710. |
+| `ProposalRow` | component | #720 | planned | — | Nothing today. |
+| `QuickPick` | component | #719 | planned | — | Nothing today. |
+| `QuietCapsuleButton` | component | #694 | planned | — | Nothing today. Needed also by #699, #700. |
+| `ReviewRow` | component | #700 | planned | — | The rows of the import review (`PrestoCVNext/Features/Import/ImportReviewSheet.swift`). |
+| `rowDress(_:)` | modifier | #694 | planned | — | Nothing today. It lets one section show its rows as cards (see "How to change the look"). It lands with its first real user. |
+| `SaveStatusTitle` | component | #696 | planned | — | `SaveStatusLine` of the editor. Needed also by #698. |
+| `SearchPill` | component | #718 | planned | — | Nothing today. Needed also by #706, #711. |
+| `SectionHeader` | component | #694 | planned | — | Section titles written with a font role in a screen. It lands in the main pull request of #694, with the header of the other CVs as its first user. Needed also by #695, #696. |
+| `SegmentBar` | component | #720 | planned | — | Nothing today. |
+| `SegmentedControl` | component | #716 | planned | — | Nothing today. |
+| `StageColour` | the colours of `StageTile` | #706 | planned | — | Nothing today. |
+| `StageTile` | component | #706 | planned | — | Nothing today. |
+| `StageTracker` | component | #707 | planned | — | Nothing today. |
+| `StateMarkRow` | component | #720 | planned | — | Nothing today. Needed also by #715. |
+| `swipeFill` | colour role | #704 | planned | — | The accent as the fill of a swipe action in the CV list (`PrestoCVNext/Features/CVList/CVRowView.swift`), and the colour set `SwipeActionColor`. |
+| `SymbolTile` | component | #702 | planned | — | Nothing today. The notice is its first user. A row shows a tile only when its screen names a tile colour; that form of a row lands with its first user, so no screen changes its look before its own ticket. #702 also owns the button that dismisses a notice card. Needed also by #694, #695, #696, #699, #700, #701, #706. |
+| `TagLabel` | component | #715 | planned | — | Nothing today. Needed also by #716. |
+| `TileColour` | the colours of `SymbolTile` | #702 | planned | — | Nothing today. |
+| `TiledSectionHeader` | component | #696 | planned | — | A section header with a tile and a count. Needed also by #697. |
+| `TileSize` | the sizes of `SymbolTile` | #702 | planned | — | Nothing today. |
+| `TwoActionNotice` | component | #708 | planned | — | Nothing today. |
+| `WashSelection` | modifier | #711 | planned | — | Nothing today. |
+
+The test asks for one row for each new name. It cannot see one piece built under two names: a reviewer does.
+
+A haptic has a row, `HapticCue`. One screen plays one today, with the system's own success value. The role lands with
+its second user, and the line of today moves to it in the same pull request.
+
+## What the checks hold, and how to read a failure
+
+The checks are source checks. They read the text of the Swift files that git tracks, with comments and the text of
+strings left out, so they run on Linux, where SwiftUI does not compile. `Tools/check-linux.sh origin/main` runs them
+before every pull request. To run them alone:
+
+```bash
+swift test --package-path Tools/SourceChecks --filter LookValuesTests
+```
+
+The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/DesignSystem`.
+
+| Check | What it holds |
+|---|---|
+| `LookValuesTests` | no look value outside its home file; a component takes roles and words, never a `Color`, a `Font`, a number or an `Animation`; no type outside the folder is a style, a shape or a layout; every type role follows the text size; the exception files |
+| `FirstUserTests` | every role, token, case, modifier and component of the folder has a user in the app. A test, a document, a preview and a Debug-only line are not users |
+| `AssetSymbolClashTests` | no role takes the name the build generates for a colour set; every colour set has a role that reads it, or a pending entry |
+| `LedgerTests` | every name of the folder has one row, in order, and the first user of a row uses its name; a colour row gives the values of its colour set, and a token row the value in the code; a planned row of the ledger has one owner and is not built yet; the recipes name files git tracks; "Colour sets with no reader yet" names the colour sets that the pending list gives no reader. Review holds the other cells |
+| `AccentColorTests` | no colour of the app's code is the system's blue |
+| `AccentOnActionsTests` | the accent marks only what acts |
+| `ButtonLabelStyleTests` | no hierarchical style in the label of a button, which a button draws in its tint |
+| `FilledControlColourTests` | white reads on the fill of every filled control |
+| `PasteFillColourTests` | white reads on the fill of the paste button |
+| `StringCatalogTests` | every string literal of a screen is a key of the string catalog |
+
+A **family** is one kind of look value that `LookValuesTests` refuses. A line that a family finds is a hit.
+
+| Family | A hit is |
+|---|---|
+| `type` | a font, a weight, a design or a text case outside `Typography.swift` |
+| `colour` | a hue, a colour built from numbers or from a name, a platform colour, a colour set or a generated colour name outside `Colours.swift` and `FilledControl.swift` |
+| `number` | a number other than 0 and 1 in a screen; in the folder, a number that is not on a `static let` line or in the home file of its kind |
+| `motion` | an animation, a transition or a read of Reduce Motion outside `Motion.swift` |
+| `surface` | a shadow, glass, a material, a gradient, a capsule, the dress or the smallest height of a list row, or the shape or the size of a control, in a screen |
+| `control` | a control style in a screen: a picker, button, label, list or toggle style. `formStyle(.grouped)` and `navigationSplitViewStyle(.balanced)` say what a screen is, and stay legal with those values |
+| `textSize` | in a screen: a read of the text size, a comparison of a text size, a measure scaled by the text size (`@ScaledMetric`, `UIFontMetrics`), or a layout type that switches by it (`AnyLayout`, `ViewThatFits`) |
+| `clamp` | a limit on lines or on the text size in a screen |
+| `colourSet` | a colour set that no role reads (`AssetSymbolClashTests` counts it) |
+
+The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSystem`.
+
+| Test | What it holds |
+|---|---|
+| `ActionButtonTests` | a button with a bezel is never under the smallest tap target, at every text size |
+| `PageRowColourTests` | the texts of a page row are drawn as text, not in the tint |
+| `WholeWordsTextSizeTests`, `WordFitTests` | a text never breaks inside a word |
+| `ReadableMarginsTests` | the margins that centre a readable column |
+| `FieldNoteInFormTests` | a note under a field keeps the height its lines need |
+
+Some parts of the rule have no check yet, and review holds them: the names of symbols (`systemName:`, `systemImage:`),
+and a row or a button built in a screen.
+
+The checks read text, and they have limits. They cannot follow a value through a local constant. They cannot see one
+piece built under two names, a row of plain text built from stacks in a screen, or a second copy of a layout. A
+reviewer looks for those: see "Use a component, never build one in a screen".
+
+A failure says what to do. The table gives the start of each message.
+
+| The message | What it means | What to do |
+|---|---|---|
+| `<file>:<line>`: a `<family>` value in a screen | A new look value stands in a screen. | Use a role or a component. If none fits, add one with this line as its first user. |
+| The exception files count `<n>` `<family>` hits in `<file>`; the file has `<m>` | A listed file gained or lost a line of that kind. | Move the new value into the folder. If a line went, lower the count. A pending count never rises. |
+| `<file>` has no `<family>` hit any more | An entry covers nothing. | Remove the entry from the file the message names. |
+| Pending look exceptions grew | A pair of family and issue has more hits than on the target branch. | Move the value into the folder. Only the pull request that adds a family may add pending entries for it. |
+| The target ref `<ref>` is not in this checkout | The pending list cannot be compared. | Fetch the ref, for example `git fetch origin main`, and run again. |
+| `<name>` (`<file>:<line>`) has no user in the app | A role or a component has no user in a screen. | Use it in a screen in the same pull request, or remove it. |
+| `<name>` is declared in `<file>` and has no row in docs/design/design-system.md | This document misses a name. | Add its row to the table of its kind. |
+| The row `<name>` names nothing the folder declares | A row outlived its name. | Remove the row, or correct the name. |
+| `<name>` has two rows | A name stands in two rows, in one table or in two. | Keep one row. |
+| The first user of `<name>`, `<path>`, does not use it | The file in the last cell of the row no longer uses the name. | Name a file of the app that uses it. |
+| `<name>`: the document says `<hex>` for `<appearance>` | A hex cell of the colour table differs from the colour set. | Correct the cell. |
+| `<name>`: the document says `<a>`, the code says `<b>`. | The value of a token, or the system name of a symbol, differs between this document and the folder. | Correct the cell, or the code. |
+| The recipe names `<path>`, which is not in the repository | A recipe of "How to change the look" names a file that moved or went. | Correct the path. |
+| `Typography.swift:<line>`: a font with a fixed size | A type role would not follow the person's text size. | Build the role on a text style, or give the size a `relativeTo:`. |
+| `Typography.swift:<line>`: a font built from a platform font | A type role built on a font of UIKit, AppKit or Core Text, or on `Font(…)`, names no text style. | Build the role on a text style. |
+| The ledger row `<name>` needs one owner ticket | A planned piece has no owner, or two. | Give the row one issue. |
+| `<name>` is planned in the ledger (owner #`<n>`) and is declared in `<file>` | A planned piece was built. | In the folder: turn its row to landed, or remove it, and add the row of the piece to the table of its kind. In a screen: move the piece into the folder. |
+| `<file>:<line>`: `<name>` takes a `<type>` | A component takes a raw look value. | Take a role instead: a case or a token. |
+| `<type>` conforms to `<protocol>` outside PrestoCVNext/DesignSystem | A style, a shape or a layout is declared in a screen. | Declare it in the folder. |
+| The permanent exception for `<file>` (`<family>`) has the kind `<kind>` | A permanent entry has no kind of the closed list. | Give the entry one of the six kinds of "Exceptions". |
+| The permanent exception for `<file>` (`<family>`) cites ADR `<adr>`, which does not exist | A permanent entry rests on no decision record. | Give the number of a record of `docs/architecture/adr`. |
+| The pending exception for `<file>` (`<family>`) needs the issue that will remove it | A pending entry has no issue. | Give the entry its issue. |
+| The role `<name>` … has the name the build generates for the colour set `<set>` | The Mac build would fail on a name declared twice. | Name the role for what it marks. |
+| The colour set `<set>` has no reader | No role reads the colour set. | Give it a role, delete it, or list it in `docs/design/look-pending.json` with its issue. |
+| The colour set `<set>` has no reader, and "Colour sets with no reader yet" in docs/design/design-system.md has no bullet for it | A pending entry of `docs/design/look-pending.json` lists a set that this document does not name. | Add its bullet under "Colour sets with no reader yet". |
+| "Colour sets with no reader yet" names `<set>`, which docs/design/look-pending.json does not list as having no reader | A bullet outlived its entry: the set has a reader now, or is gone. | Remove the bullet. |
+| The rows under "`<heading>`" are not in order: `<b>` must stand before `<a>` | Two rows of a table are out of order. | Sort the rows by name, compared in lower case, character by character. |
+| `.github/CODEOWNERS` has no line that gives `/docs/design/look-exceptions.json` an owner | GitHub would not ask for a review of a change to the permanent exceptions. | Put the line back, with its owner. |
+
+## Exceptions
+
+An exception is a line that a family of `LookValuesTests` refuses and that may stay. It is listed, counted and
+explained. An exception is permanent or pending, and each kind has its file.
+
+- **Permanent**, in `docs/design/look-exceptions.json`. An entry has `file`, `family`, `hits`, `kind`, `reason` and
+  `adr`, the number of the decision record it rests on. The kinds are a closed list of six: `sample`, the CV's own
+  content drawn as a sample; `shim`, a platform shim that sets a value on a system control, or gives the system's
+  value for each platform; `fact`, a fact or a computation that chooses no look value; `systemAnimation`, the system's
+  default animation; `behaviour`, a behaviour that is not a look, such as a layer that takes every touch, the system's
+  paste button, or handing the text size to the presentation layer; `standIn`, a stand-in of a system sheet that only
+  the UI tests show. Every entry names its kind.
+- **Pending**, in `docs/design/look-pending.json`. An entry has `file`, `family`, `hits` and `issue`, the issue that
+  will remove it. The file also holds `families`, the list of the families the check knows.
+
+### What holds the permanent list
+
+No check fails when the permanent list grows. Four things hold it:
+
+1. `exceptionsAreWellFormed` of `LookValuesTests` refuses a permanent entry without a kind of the closed list. In the
+   families that read how a screen is built, an entry is permanent only with the kind `behaviour` or `standIn`.
+2. `.github/CODEOWNERS` makes GitHub ask the maintainer for a review of a change to the file. That is a request and a
+   convention, not a gate. `theOwnerReviewsThePermanentList` of `LookValuesTests` keeps the line that asks.
+3. A pull request that adds or changes a permanent entry says so in the first lines of its text.
+4. The list "What a reviewer checks, because no check can" holds the question: "A new permanent entry: is its reason
+   a behaviour, and could a component give it instead?"
+
+A new kind needs a decision record that supersedes ADR 0044.
+
+
+The rules:
+
+- `hits` equals the real count: the number of lines of the file that the family finds. A file and a family may have a
+  permanent entry and pending entries; their sum is compared. So a new line of the same kind in a listed file fails,
+  and an entry whose line has gone fails too.
+- The pending list may only shrink against the target branch. The totals are compared for each pair of family and
+  issue, so a file that is renamed or split passes.
+- A new family may bring pending entries only in the pull request that adds its name to `families`.
+- A colour set that no role reads is a pending entry of the family `colourSet`.
+
+How the comparison with the target branch runs:
+
+- `Tools/check-linux.sh origin/main`, and the check that runs on a Mac for a pull request, give the target in the
+  variable `PRESTOCV_TARGET_REF`.
+- A plain `swift test` does not set it. Then nothing is compared, and the other rules still run.
+- When it is set and the ref is not in the checkout, the test fails and says what to fetch. It never passes in
+  silence.
+- When the target branch has no `docs/design/look-pending.json`, nothing is compared.
+
+To add an exception, see "How to add a role or a component".
+
+## How to add a role or a component
+
+**A role** (a font, a colour, a token, a symbol, an animation, a surface).
+
+1. A role is born with its first user. The pull request that needs it adds the static, the token or the case, uses it
+   in a screen and adds its row to this document. `FirstUserTests` and `LedgerTests` fail otherwise.
+2. Look first. If a role with the same meaning exists, use it. Two meanings may share a value (`CornerRadius.control`
+   and `CornerRadius.box` are two tokens over one number). One meaning never has two names.
+3. Name a role for what it marks, never for how it looks: `statusCaution`, not a hue word; `lead`, not a size.
+4. A colour of our own is a colour set with a light and a dark value, or with one value on purpose, with
+   its reason in the comment of its role, and a role in
+   `PrestoCVNext/DesignSystem/Colours.swift` that reads it through `Color(ColorResource(name:bundle:))`. The role's
+   name differs from the name the build generates for the set (`AssetSymbolClashTests`). Its row holds the hex values
+   of the set.
+5. A font role is built on a system text style, so that it follows the person's text size (`typeFollowsTheTextSize` of
+   `LookValuesTests`).
+6. When the last user leaves, the role leaves in the same pull request, with its row.
+
+**A component.**
+
+1. A piece that takes a tap is born in the folder. A screen that needs a row, a button or another piece that takes a
+   tap, and that no component gives, adds it to the folder in the same pull request: a new component, or a new case or
+   form of one that exists. That screen is its first user. The pull request adds the piece's row to the table of
+   components and its line to the table of the chapter "Use a component, never build one in a screen". It is never
+   built in a screen first, not even for one use. No check holds this yet: a reviewer does.
+2. A piece that takes no tap is born at the second copy. Its first use may live in its feature. The pull request that
+   would write the second copy moves it into the folder. The checks cannot see such a copy: the reviewer's list of the
+   chapter names it. A piece that two tickets need is in the ledger from the start, with one owner.
+3. A component takes roles and words, never values (`aComponentTakesRoles` of `LookValuesTests`). A variant is an enum
+   case that lands with its user (`ButtonEmphasis`). A component has one form with a named case, not one initialiser
+   or one modifier for each variant. Fixed words are a key or a string resource, never a `Text` that the caller
+   builds. A component has no default closure parameter (R17): use overloads, as `ActionButton` does.
+4. Words and identifiers stay with the caller (R13). The string check reads every literal of a screen as a key,
+   whatever component takes it. An identifier handed to a component stands under an argument label that
+   `nonTextArguments` of `Tools/SourceChecks/Tests/SourceChecksTests/Localization/StringChecks.swift` lists, such as
+   `actionIdentifier:`. Under any other label it is read as text and fails.
+5. A component owns its accessibility: the layout at the accessibility text sizes, the smallest tap target, what
+   VoiceOver reads, Reduce Motion. A component with such behaviour gets a unit test in
+   `PrestoCVNextTests/DesignSystem`.
+6. A new type has a specific name, such as `PageRow` or `FieldNote`: never a bare `Row`, `Line`, `Size`, `Fill` or
+   `Column`. Check the name against the whole repository first (`git grep`).
+7. A preview stays allowed beside its view, under `#if DEBUG`. It is never a first user. The checks read a preview
+   like any other code of its file, with no skip: a preview shows screens and components only.
+8. A ticket that needs a piece it does not own waits for the first pull request of the ticket that owns it. If the
+   order of tickets changes, one line of the ledger moves the piece to the ticket that now comes first.
+
+**A family** (a new rule of the checks).
+
+1. A new family or a new pattern lands with its planted samples, and with every hit of today either moved into the
+   folder or listed.
+2. It may bring pending entries only in the pull request that adds its name to `families` in
+   `docs/design/look-pending.json`. After that pull request its entries may only shrink, like the others.
+3. When a component takes over a pattern, the same pull request removes the pattern's pending entries for the screens
+   it converts.
+
+**An exception.**
+
+1. A pending entry names the issue that will remove it. A ticket removes the entries it owns before it closes. An
+   entry keeps the issue it was listed under.
+2. A permanent entry names its kind, one of the six of "Exceptions", and cites the decision record. GitHub asks the
+   maintainer for a review of it; the pull request says in the first lines of its text that it adds or changes a
+   permanent entry.
+3. `hits` is exact. A new line of the same kind in a listed file is a failure, not a silent pass. To add a line to a
+   permanent entry, raise its count, and say so in the first lines of the pull request. A pending count never rises.
+
+## How to change the look
+
+Each recipe names the files to edit and what proves the change. The test of the design is that no Swift file of a
+screen changes: check it with `git diff --stat`. Each recipe also says what it does not reach yet: a screen with
+pending entries in `docs/design/look-pending.json` keeps its old lines until its issue moves them. Every recipe ends
+with a look at the screens it touches, in light and in dark, on an iPhone and on an iPad.
+
+### Another accent colour
+
+| Edit | Where |
+|---|---|
+| the accent, in its four appearances | `PrestoCV/Assets.xcassets/AccentColor.colorset/Contents.json` |
+| the deep fill under the system's white labels | `PrestoCV/Assets.xcassets/FilledControlFill.colorset/Contents.json` |
+| the hex cells of the colour table | `docs/design/design-system.md`; the table of `docs/design/app-icon.md` |
+
+What proves it: `FilledControlColourTests` (white reads on the fill), `LedgerTests` (the hex cells of this document
+equal the colour sets), `AccentOnActionsTests` (unchanged: the accent still marks only what acts). No Swift file
+changes. The new colour shows on every screen that has a control in the tint.
+
+### Another corner and spacing rhythm
+
+| Edit | Where |
+|---|---|
+| the corner of buttons | `CornerRadius.control` in `PrestoCVNext/DesignSystem/Tokens.swift`; `ButtonBorderShape.action` follows it |
+| the corner of boxes and of small pages | `CornerRadius.box`, `CornerRadius.page` |
+| the gaps | `Spacing.tight`, `Spacing.small`, `Spacing.medium`, `Spacing.large` |
+| the values of the token table | `docs/design/design-system.md` |
+
+What proves it: the family `number` of `LookValuesTests` (no screen holds a number of its own, so nothing is left
+behind but the entries of `docs/design/look-pending.json`), `ActionButtonTests` and the other unit tests at the
+largest text size. `LedgerTests` compares each plain number of the token table with `Tokens.swift`, so a cell that was
+not corrected fails. One
+token depends on the gaps by arithmetic: read the comment above `LookTile` in `Tokens.swift` again when
+`Spacing.small` or `Spacing.medium` changes. On iOS 26 the default shape of a bordered button may be a capsule;
+`ButtonBorderShape.action` is what keeps the app's buttons on the token.
+
+### Another typeface
+
+A typeface is two places, and only a look at every screen proves it.
+
+| Edit | Where |
+|---|---|
+| each role, built on the new face with a size that follows a text style: `.custom("Name", size: 22, relativeTo: .title2)` | `PrestoCVNext/DesignSystem/Typography.swift` |
+| one default font for text that names no role, set once at the root: `.font(.bodyText)` | `PrestoCVNext/App/RootView.swift` |
+| the font files and their entry in the property list of the app | `PrestoCV/Info.plist` |
+| the licence notice of the typeface | `PrestoCVNext/Resources/Licences.json` |
+
+The root line is not in the app today: it has no user until a typeface is chosen, and it could move pixels.
+`figure()` and `barAction()` keep the font of their place, so they follow the root font. What proves it:
+`typeFollowsTheTextSize` (no fixed size in `Typography.swift`), the family `type` (no screen names a font of its own)
+and `LicenceNoticesTests`. Text that keeps the system's face is drawn by the system: see "What the system decides". A
+root font is not provably neutral for the system's controls, so this recipe is never merged without a look at every
+screen.
+
+### Cards in place of rows
+
+This recipe works once `ListRow`, `rowDress(_:)` and `card()` of the ledger are in the folder.
+
+| Edit | Where |
+|---|---|
+| one section of one screen: `.rowDress(.card)` on the section | the screen's file: one line |
+| every section of the app: the default dress | the one line of the folder that sets the default of `rowDress` |
+| how a card looks: its corner, its ground, its shadow | `card()` in the folder, `CornerRadius.box`, a colour role |
+
+Two limits. A sheet, a popover and a toolbar item take the environment of the view they are attached to, so a sheet
+opened from inside a section of cards would dress its own rows as cards: the pull request that adds `rowDress(_:)`
+sets `.rowDress(.plain)` at the root of every sheet. The dress is drawn by the outermost view of the row, so a row
+that is a button takes the dress outside its `Button`. The ticket that first adds `rowDress(_:)` proves both on a real
+list, in light and in dark, before its row of the ledger turns to landed.
+
+What proves it: the rows of the section are not edited (`git diff --stat` shows one line in the screen),
+`LookValuesTests` (the screen names a dress, not a corner, a shadow or a fill), and the unit test of `ListRow` in both
+dresses.
+
+## What the system decides
+
+The roles reach what the app draws. The system draws the rest, and the app does not restyle it:
+
+- the bars: the titles, the back button, the buttons of a toolbar, and the glass under them;
+- the insets, the separators and the grounds of a form and of a list;
+- menus, alerts, questions, the share sheet and the keyboard;
+- the symbol of a swipe action, which is white whatever its fill;
+- the words of the system's paste button, which are white on its tint;
+- the label of a bordered button, which takes the tint, or the system's red when it removes;
+- the values of the system's colours (its red, its orange, its greys) and of its text styles;
+- the font of text that names no role.
+
+## The accessibility contract
+
+A component owns the accessibility of its pattern, so that a screen cannot forget it.
+
+| What | Who holds it |
+|---|---|
+| The person's text size | Every type role is built on a system text style (`typeFollowsTheTextSize`). A screen sets no limit on lines or on the text size (the family `clamp`). A text never breaks inside a word (`WholeWordsText`). |
+| The largest text sizes | A component owns its layout there: `PageRow`, `LabeledField`, `NoticeButtons`. A screen does not read the text size or switch a layout by it (the family `textSize`). The components carry unit tests at the largest size. |
+| VoiceOver | A component says what VoiceOver reads: `ScreenTitle` is a heading, `LoadingView` is one element, `LabeledField` reads its label and its note with the field. The words stay with the screen. |
+| Contrast | White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
+| Reduce Motion | `motion(_:value:)` shows a change at once when the person asked for less motion. A screen writes no animation of its own (the family `motion`). |
+| Colour is never the only sign | A mark is a symbol with words: `FieldNote`. |
+| The smallest tap target | `TapTarget.minimumHeight`. `ActionButton`, `PageRow`, `LabeledField` and `KeyboardDoneBar` hold it; `ActionButtonTests` measures the buttons with a bezel at every text size. |

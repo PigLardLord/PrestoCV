@@ -168,7 +168,8 @@ case "$ACTION" in
     done
     # The source checks hold the listing's pendingLocales (the locales still written for 1.0) to the target branch's list: it
     # may only shrink. The checks read the target branch's ref from PRESTOCV_TARGET_REF; a checkout without that ref compares
-    # with an empty list, as the baseline below, and a run with no pull request compares with nothing.
+    # the listing with an empty list, as the baseline below, and fails the look's pending list with the command to fetch the
+    # ref; a run with no pull request compares with nothing.
     if [ -n "${CI_PULL_REQUEST_TARGET_BRANCH:-}" ]; then export PRESTOCV_TARGET_REF="origin/$CI_PULL_REQUEST_TARGET_BRANCH"; fi
     job swift test --package-path "$ROOT/Tools/SourceChecks"
     # On a pull request the baseline may only shrink, so it is compared with the target branch's. When the checkout has

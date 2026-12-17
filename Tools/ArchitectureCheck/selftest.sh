@@ -472,6 +472,8 @@ real_folder PrestoCVNextFeatures $'import SwiftUI\nstruct V: View { var body: so
 expect "Features/: a view of SwiftUI only is clean" 0 ""
 real_folder PrestoCVNextDesignSystem $'import SwiftUI\nimport UIKit\nstruct V: View { var body: some View { Text("a") } }'
 expect "DesignSystem/: an import of UIKit is refused (R1)" 1 "R1 import"
+real_folder PrestoCVNextDesignSystem $'import SwiftUI\nstruct V: View {\n    var body: some View {\n        #if os(iOS)\n        Text("a")\n        #endif\n    }\n}'
+expect "DesignSystem/: a platform condition is refused (R11)" 1 "R11 platformCondition"
 # --- ADR 0032: the trace store and the distribution check are composition-only: only the files the rule lists may import
 # their modules or make the chain's types, in production and legacy targets alike; tests may
 composition_only() {   # a legacy app with a composition file and a screen, its legacy tests, and the rule (ADR $1)

@@ -33,7 +33,7 @@ private struct LookGroup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             WholeWordsText(LookName.group(group.part))
-                .font(.subheadline.weight(.semibold))
+                .font(.groupLabel)
                 .accessibilityAddTraits(.isHeader)
             items
             if group.checksMore {

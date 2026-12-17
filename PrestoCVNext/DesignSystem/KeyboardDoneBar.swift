@@ -24,7 +24,7 @@ struct KeyboardDoneBar: View {
             Spacer()
             Button(action: done) {
                 Text(title)
-                    .fontWeight(.semibold)
+                    .barAction()
                     .frame(minHeight: TapTarget.minimumHeight)
                     .contentShape(Rectangle())
             }

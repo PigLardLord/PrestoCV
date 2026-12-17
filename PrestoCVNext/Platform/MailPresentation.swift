@@ -249,7 +249,7 @@ private struct MailStandIn: View {
             Text(verbatim: mail.attachment.fileName)
                 .accessibilityIdentifier("mail.standIn.fileName")
             Text(verbatim: String(decoding: mail.attachment.data, as: UTF8.self))
-                .font(.footnote.monospaced())
+                .font(.code)
                 .accessibilityIdentifier("mail.standIn.attachment")
             // The attachments after the support file, by their place: the name and the media type
             ForEach(Array(mail.attachments.dropFirst().enumerated()), id: \.offset) { offset, attachment in

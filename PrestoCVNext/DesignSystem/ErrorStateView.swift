@@ -38,7 +38,7 @@ struct ErrorStateView: View {
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("error.message")
                 WholeWordsText(code)
-                    .font(.footnote.monospaced())
+                    .font(.code)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .textSelection(.enabled)
