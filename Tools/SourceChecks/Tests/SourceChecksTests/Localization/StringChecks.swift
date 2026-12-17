@@ -77,7 +77,9 @@ struct StringRules: Sendable {
     var nonTextArguments: [String: String] = [
         "verbatim:": "text shown as it is, by definition",
         "accessibilityIdentifier(": "an identifier for the UI tests, never shown",
-        "actionIdentifier:": "an identifier for the UI tests, handed to a notice of the design system (InlineNotice), never shown",
+        "actionIdentifier:":
+            "an identifier for the UI tests, handed to a notice of the design system (InlineNotice) and to the bar "
+            + "of a sheet, never shown",
         "systemName:": "the name of an SF Symbol",
         "systemImage:": "the name of an SF Symbol",
         "named:": "the name of an image or a color in the asset catalog",

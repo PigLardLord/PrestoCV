@@ -24,8 +24,7 @@ struct PeriodField: View {
                 name: RowFocus(row: row, field: field), picked: picked
             )
             .accessibilityIdentifier("editor.field.\(field).start")
-            Toggle(isOn: $period.isCurrent) { Text(current) }
-                .frame(minHeight: TapTarget.minimumHeight)
+            SwitchRow(isOn: $period.isCurrent) { Text(current) }
                 .accessibilityIdentifier("editor.field.\(field).current")
             if period.asksForEnd {
                 DateField(
@@ -80,13 +79,9 @@ private struct DateField: View {
     /// Told after the person picks a month, never when the editor changes the date itself.
     let picked: () -> Void
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let layout = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.medium))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.medium))
-        layout {
+        SideBySide(.fieldsInARow) {
             if MonthOrder.monthBeforeYear(in: locale) {
                 monthMenu
                 yearField
@@ -100,17 +95,12 @@ private struct DateField: View {
     private var monthMenu: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             FieldLabel(month)
-            Picker(selection: pickedMonth) {
+            ValueMenu(name: month, selection: pickedMonth, form: .nameHidden) {
                 Text("editor.date.noMonth").tag(Int?.none)
                 ForEach(EditorChoices.months, id: \.self) { number in
                     Text(verbatim: monthNames[number - 1]).tag(Int?.some(number))
                 }
-            } label: {
-                Text(month)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .frame(minHeight: TapTarget.minimumHeight)
         }
     }
 

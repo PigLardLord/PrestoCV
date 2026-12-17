@@ -5,8 +5,11 @@ import Foundation
 
 /// `docs/design/design-system.md` lists every piece the folder declares, once, with a first user that uses it; the values
 /// it gives are the values of the code; each piece the planned tickets need has one owner, and is not built twice or in
-/// silence. Limit, stated in the document: the check forces one row per new name; it cannot see one piece built under two
-/// names, and review holds that.
+/// silence; every file of the folder that holds a control has a line in the table that names a view the file declares
+/// (the table of the chapter "Use a component, never build one in a screen"), and that table names only real pieces.
+/// Limits, stated in the document: the check forces one row per new name; it cannot see one piece built under two
+/// names, and review holds that. The rule on the table checks files, not components: it does not see a second view that
+/// holds a control, in a file whose first one has its line.
 @Suite("The look - the document of the design system matches the folder")
 struct LedgerTests {
 
@@ -14,7 +17,8 @@ struct LedgerTests {
     func checkReadsTheDocument() throws {
         let document = try Repository.text(Ledger.document)
 
-        for heading in ["Type roles", "Colour roles", "Tokens", "Motion and surfaces", "Components", "Ledger"] {
+        let headings = ["Type roles", "Colour roles", "Tokens", "Motion and surfaces", "Components", "Ledger"]
+        for heading in headings + [Ledger.componentChapter] {
             #expect(!MarkdownTable.tables(under: heading, in: document).isEmpty, "No table under \(heading)")
         }
         let declared = Ledger.declared(FolderNames(try LookSources.repository()))
@@ -47,6 +51,21 @@ struct LedgerTests {
         try Self.record(.recipes)
     }
 
+    @Test("Every file of the folder that holds a control has a line in the table that names a view the file declares")
+    func everyComponentHasALine() throws {
+        try Self.record(.components)
+    }
+
+    @Test("The table of the chapter on components names only pieces that the folder declares")
+    func theComponentTableNamesRealPieces() throws {
+        try Self.record(.tableNames)
+    }
+
+    @Test("Every piece of the folder with a height of its own is measured by a Mac test, or the document says why not")
+    func everyPieceWithAHeightIsMeasured() throws {
+        for problem in try Ledger.repositoryUnmeasured() { Issue.record(Comment(rawValue: problem)) }
+    }
+
     /// The problems of the real document against the real folder, found once per run: each test above records those of
     /// its rule.
     private static let found = Result {
@@ -74,6 +93,199 @@ struct LedgerTests {
 
         #expect(problems.contains { $0.contains(sample.message) }, "\(sample.what): \(problems)")
     }
+
+    @Test("A name the folder does not declare is a problem of tableNames, a file with no line one of components")
+    func eachProblemOfTheComponentTableHasItsRule() throws {
+        let name = try #require(PlantedLedger.samples.first { $0.what.hasSuffix("that names GhostRow") })
+        let file = try #require(PlantedLedger.samples.first { $0.what.hasPrefix("a folder file with a Button") })
+        for (sample, rule, other) in [(name, Ledger.Rule.tableNames, Ledger.Rule.components),
+                                      (file, .components, .tableNames)] {
+            let problems = PlantedLedger.ledger(document: sample.document, planted: sample.files, unread: sample.unread)
+                .problems()
+            let mine = problems.filter { $0.rule == rule }.map(\.message)
+
+            #expect(mine.count == 1 && mine.first?.hasPrefix(sample.message) == true, "\(sample.what): \(mine)")
+            #expect(problems.filter { $0.rule == other }.map(\.message) == [], "\(sample.what)")
+        }
+    }
+
+    @Test("A new piece with a height of its own that no Mac test names fails, through the reading of the repository")
+    func anUnmeasuredPieceFails() throws {
+        let row = "struct PlantedRow: View {\n"
+            + "    var body: some View { Text(\"a\").frame(minHeight: TapTarget.minimumHeight) }\n}"
+        let problems = try Ledger.repositoryUnmeasured(planting: ["PrestoCVNext/DesignSystem/PlantedRow.swift": row])
+
+        #expect(problems.count == 1)
+        #expect(problems.first?.hasPrefix("`PrestoCVNext/DesignSystem/PlantedRow.swift` sets `TapTarget.minimumHeight` "
+                                          + "and declares `PlantedRow`, which neither TappableRowTests nor "
+                                          + "ActionButtonTests names.") == true, "\(problems)")
+    }
+
+    @Test("A new piece with a height of its own that only ActionButtonTests names passes, through the repository")
+    func aPieceNamedInTheSecondTestIsMeasured() throws {
+        let row = "struct PlantedRow: View {\n"
+            + "    var body: some View { Text(\"a\").frame(minHeight: TapTarget.minimumHeight) }\n}"
+        let second = "PrestoCVNextTests/DesignSystem/ActionButtonTests.swift"
+        let tests = try Repository.text(second) + "\nprivate let planted = PlantedRow()\n"
+        let problems = try Ledger.repositoryUnmeasured(planting: ["PrestoCVNext/DesignSystem/PlantedRow.swift": row,
+                                                                  second: tests])
+
+        #expect(problems == [])
+    }
+
+    @Test("An exception that no piece needs fails")
+    func aStaleExceptionFails() throws {
+        let document = try Repository.text(Ledger.document)
+        let heading = "### " + Ledger.unmeasuredHeading + "\n"
+        let stale = document.replacingOccurrences(of: heading, with: heading + "\n- `TickRow.swift`: measured.\n")
+        let problems = try Ledger.unmeasured(sources: LookSources.repository(),
+                                             tests: Ledger.measuringTests.map(Repository.text), document: stale)
+
+        #expect(stale != document)
+        #expect(problems == ["\"\(Ledger.unmeasuredHeading)\" names `TickRow.swift`, which needs no exception: remove "
+                             + "its bullet."])
+    }
+
+    @Test("An exception with no reason fails, and the two exceptions of today give theirs")
+    func anExceptionWithNoReasonFails() throws {
+        let document = try Repository.text(Ledger.document)
+        let bullet = try NSRegularExpression(pattern: #"(?m)^- `KeyboardDoneBar\.swift`.*\n(?:  .*\n)*"#)
+        func replaced(_ template: String) -> String {
+            bullet.stringByReplacingMatches(in: document, range: NSRange(document.startIndex..., in: document),
+                                            withTemplate: template)
+        }
+        let sources = try LookSources.repository()
+        let tests = try Ledger.measuringTests.map(Repository.text)
+        func problems(_ text: String) -> [String] {
+            Ledger.unmeasured(sources: sources, tests: tests, document: text)
+        }
+        let message = "\"\(Ledger.unmeasuredHeading)\" names `KeyboardDoneBar.swift` with no reason: say why no "
+            + "Mac test measures it."
+
+        #expect(problems(document) == [], "the two bullets of today")
+        #expect(replaced("- `KeyboardDoneBar.swift`\n") != document)
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`\n")) == [message], "the file alone")
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n")) == [message], "a colon and nothing after it")
+        #expect(problems(replaced("- `KeyboardDoneBar.swift` no Mac test measures its button yet.\n")) == [message],
+                "words and no colon")
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  no Mac test measures its button yet.\n")) == [],
+                "the reason on the line under the colon")
+        for mark in ["-", "*", "+", "12.", "12)"] {
+            #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  \(mark) `Other.swift`: measured.\n")) == [message],
+                    "a colon and only an indented list under it, marked \(mark)")
+        }
+        for reason in ["*no* Mac test measures its button yet.", "no Mac test measures it - nor its button.",
+                       "44 points: no Mac test measures its button yet.",
+                       "no Mac test measures its button (see step 2) yet."] {
+            #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n  \(reason)\n")) == [],
+                    "an indented reason: \(reason)")
+        }
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n\n  no Mac test measures its button yet.\n")) == [],
+                "the reason indented after a blank line")
+        #expect(problems(replaced("- `KeyboardDoneBar.swift`:\n\nno Mac test measures its button yet.\n")) == [message],
+                "the reason not indented after a blank line")
+    }
+
+    @Test("A folder file whose only line with a control extends a control of the system needs no line in the table")
+    func anExtensionOfAControlNeedsNoLine() {
+        let planted = ["PrestoCVNext/DesignSystem/Planted.swift": """
+            extension Button where Label == Text {
+                init(words: LocalizedStringKey) { self.init(words) { } }
+            }
+            """]
+        let problems = PlantedLedger.ledger(document: PlantedLedger.document, planted: planted).problems()
+
+        #expect(problems.filter { $0.rule == .components }.map(\.message) == [])
+    }
+}
+
+// MARK: - A piece with a height of its own is measured
+
+extension Ledger {
+    /// The Mac tests that measure the height of a piece of the folder
+    static let measuringTests = [
+        "PrestoCVNextTests/DesignSystem/TappableRowTests.swift",
+        "PrestoCVNextTests/DesignSystem/ActionButtonTests.swift",
+    ]
+    /// The heading whose bullets name the files of the folder that no Mac test measures yet, each with its reason
+    static let unmeasuredHeading = "Pieces whose height no Mac test measures"
+    private static let ownHeight = try! NSRegularExpression(pattern: #"\bTapTarget\.minimumHeight\b"#)
+    /// A bullet: the name in backticks at its start, and the rest of its line
+    private static let namedBullet = try! NSRegularExpression(pattern: "^- `([^`]+)`(.*)$")
+    /// An indented line that opens an item of a list: a list mark (`-`, `*`, `+`, or a number and `.` or `)`, as
+    /// Markdown reads it), then a space
+    private static let listItem = try! NSRegularExpression(pattern: #"^ +(?:[-*+]|[0-9]+[.)]) "#)
+
+    /// Every file of the folder whose skeleton holds `TapTarget.minimumHeight` and declares a view (read by
+    /// `LookStructure.viewTypes(in:)`) has each of its views named in the skeleton of one of `measuringTests`, or a
+    /// bullet under `unmeasuredHeading`; a bullet names such a file, and no other, and gives the reason.
+    static func unmeasured(sources: LookSources, tests: [String], document: String) -> [String] {
+        let named = tests.map { SwiftCode($0).skeleton.joined(separator: "\n") }
+        let listed = bulletNames(under: unmeasuredHeading, in: document)
+        var needed: Set<String> = []
+        var problems: [String] = []
+        for file in sources.folderFiles where LookStructure.first(ownHeight, in: file.skeleton.text) != nil {
+            let name = String(file.path.split(separator: "/").last ?? "")
+            let missing = LookStructure.viewTypes(in: file.skeleton).filter { view in
+                let word = try! NSRegularExpression(pattern: #"\b"# + NumberedText.escaped(view) + #"\b"#)
+                return named.allSatisfy { LookStructure.first(word, in: $0) == nil }
+            }
+            guard !missing.isEmpty else { continue }
+            needed.insert(name)
+            guard !listed.contains(name) else { continue }
+            for view in missing {
+                problems.append("`\(file.path)` sets `TapTarget.minimumHeight` and declares `\(view)`, which neither "
+                                + "TappableRowTests nor ActionButtonTests names. A piece with a height of its own is "
+                                + "measured on the Mac: name it in one of the two tests, or list its file under "
+                                + "\"\(unmeasuredHeading)\" in docs/design/design-system.md, with the reason.")
+            }
+        }
+        for name in listed where !needed.contains(name) {
+            problems.append("\"\(unmeasuredHeading)\" names `\(name)`, which needs no exception: remove its bullet.")
+        }
+        for name in bulletsWithNoReason(under: unmeasuredHeading, in: document) {
+            problems.append("\"\(unmeasuredHeading)\" names `\(name)` with no reason: say why no Mac test measures it.")
+        }
+        return problems
+    }
+
+    /// The names of the bullets under a heading of level 2 to 4 that give no reason. A bullet is a name in backticks, a
+    /// colon, and words. Its reason is the words after the colon on its line and on the indented lines under it that
+    /// are not items of a list (`listItem`). As in Markdown, a blank line does not end the bullet; the next line that
+    /// is not indented, the next bullet or a heading does.
+    static func bulletsWithNoReason(under heading: String, in document: String) -> [String] {
+        var inside = false
+        var bullets: [(name: String, rest: String)] = []
+        var current: Int?
+        for line in document.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init) {
+            if NumberedText.whole(line, matches: "#{2,4} .*") {
+                inside = line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces) == heading
+                current = nil
+            } else if inside, let found = LookStructure.first(namedBullet, in: line) {
+                bullets.append((name: LookStructure.substring(line, found.range(at: 1)),
+                                rest: LookStructure.substring(line, found.range(at: 2))))
+                current = bullets.count - 1
+            } else if inside, let index = current, line.hasPrefix(" ") {
+                if LookStructure.first(listItem, in: line) == nil {
+                    bullets[index].rest += " " + line
+                }
+            } else if !line.isEmpty {
+                current = nil
+            }
+        }
+        return bullets.filter { bullet in
+            !(bullet.rest.hasPrefix(":") && bullet.rest.dropFirst().contains(where: \.isLetter))
+        }.map(\.name)
+    }
+
+    /// `unmeasured(sources:tests:document:)` on the repository, with `planted` laid over its files: a file of the app,
+    /// or one of `measuringTests`.
+    static func repositoryUnmeasured(planting planted: [String: String] = [:]) throws -> [String] {
+        let app = planted.filter { !measuringTests.contains($0.key) }
+        return try unmeasured(sources: LookSources.repository().planting(app),
+                              tests: measuringTests.map { try planted[$0] ?? Repository.text($0) },
+                              document: Repository.text(document))
+    }
 }
 
 // MARK: - The rules
@@ -81,12 +293,17 @@ struct LedgerTests {
 /// The rules of `LedgerTests` on a document, the sources of the app, the files git tracks and the colours of the sets.
 struct Ledger {
     enum Rule: String, Sendable {
-        case rows, firstUser, values, ledger, recipes
+        case rows, firstUser, values, ledger, recipes, components, tableNames
     }
 
     static let document = "docs/design/design-system.md"
     static let headings = ["Type roles", "Colour roles", "Tokens", "Motion and surfaces", "Components", "Symbols"]
     static let appearances = ["light", "dark", "light with more contrast", "dark with more contrast"]
+    /// The chapter whose table says which component a screen takes
+    static let componentChapter = "Use a component, never build one in a screen"
+    /// The system's names a screen may write itself, which the table of the chapter may name: `Button` (in a bar, a
+    /// menu, a swipe action or a dialog), `Section`, `Text`, `Label`
+    static let systemNames: Set<String> = ["Button", "Section", "Text", "Label"]
 
     let sources: LookSources
     let document: String
@@ -190,6 +407,39 @@ struct Ledger {
         problems += values().map { (.values, $0) }
         problems += ledger(folder: folder, declared: declared).map { (.ledger, $0) }
         problems += recipes().map { (.recipes, $0) }
+        problems += components(folder: folder, declared: declared)
+        return problems
+    }
+
+    /// Every name in backticks in the second column of the table of the chapter is a name the folder declares (a
+    /// function by its base name), or one of `systemNames`. Every file of the folder that holds a control of the closed
+    /// list of the family `systemControl` (`ControlLabels.heldControl(in:)`) declares a name that the second column
+    /// holds. The first kind of problem is the rule `tableNames`, the second the rule `components`.
+    private func components(folder: FolderNames, declared: [String: [FolderName]]) -> [(rule: Rule, message: String)] {
+        func last(_ name: String) -> String { String(Self.base(name).split(separator: ".").last ?? "") }
+        let known = Set(declared.keys).union(folder.names.map { last($0.name) })
+        let backticks = try! NSRegularExpression(pattern: "`([^`]*)`")
+        var named: Set<String> = []
+        var problems: [(rule: Rule, message: String)] = []
+        for row in MarkdownTable.tables(under: Self.componentChapter, in: document).joined() where row.count >= 2 {
+            for found in LookStructure.matchesOf(backticks, in: row[1]) {
+                let name = LookStructure.substring(row[1], found.range(at: 1))
+                named.insert(Self.base(name))
+                if !known.contains(Self.base(name)) && !Self.systemNames.contains(Self.base(name)) {
+                    problems.append((.tableNames, "The table \"\(Self.componentChapter)\" names `\(name)`, which "
+                                     + "PrestoCVNext/DesignSystem does not declare."))
+                }
+            }
+        }
+        for file in sources.folderFiles {
+            guard let control = ControlLabels.heldControl(in: file.skeleton) else { continue }
+            let mine = folder.names.filter { $0.path == file.path }.flatMap { [Self.base($0.name), last($0.name)] }
+            if named.isDisjoint(with: mine) {
+                problems.append((.components, "`\(file.path)` holds a `\(control)`, and no line of the table "
+                                 + "\"\(Self.componentChapter)\" names a piece it declares. A component that takes "
+                                 + "a tap has a line in that table (docs/design/design-system.md)."))
+            }
+        }
         return problems
     }
 
@@ -496,6 +746,12 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
         | `AppCard` | component | #701 | planned | — | Nothing today. Needed also by #711. |
         | `Spacing` | tokens | #690 | landed | `PrestoCVNext/DesignSystem/Tokens.swift` | The numbers of the screens. |
 
+        ## Use a component, never build one in a screen
+
+        | I need … | Use … | Until the planned piece exists |
+        |---|---|---|
+        | a button in a bar | a `Button` with words | |
+
         ## How to change the look
 
         Edit `PrestoCVNext/DesignSystem/Tokens.swift`, then `docs/design/design-system.md`.
@@ -583,6 +839,22 @@ struct PlantedLedger: Sendable, CustomStringConvertible {
         PlantedLedger(what: "a recipe that names a file git does not track",
                       document: changing("then `docs/design/design-system.md`", to: "then `docs/design/gone.md`"), files: [:],
                       message: "The recipe names `docs/design/gone.md`, which is not in the repository."),
+        PlantedLedger(what: "a second column of the table of the chapter that names GhostRow",
+                      document: changing("| a button in a bar | a `Button` with words | |",
+                                         to: "| a button in a bar | `GhostRow` | |"),
+                      files: [:],
+                      message: "The table \"Use a component, never build one in a screen\" names `GhostRow`, which "
+                        + "PrestoCVNext/DesignSystem does not declare."),
+        PlantedLedger(what: "a second column of the table of the chapter that names Toggle, not written in a screen",
+                      document: changing("a `Button` with words |", to: "a `Button` with words, or a `Toggle` |"),
+                      files: [:],
+                      message: "The table \"Use a component, never build one in a screen\" names `Toggle`"),
+        PlantedLedger(what: "a folder file with a Button whose type has no line in the table of the chapter",
+                      document: document,
+                      files: ["PrestoCVNext/DesignSystem/Planted.swift":
+                                "struct GhostTap: View {\n    var body: some View { Button(\"a\") { } }\n}"],
+                      message: "`PrestoCVNext/DesignSystem/Planted.swift` holds a `Button`, and no line of the table "
+                        + "\"Use a component, never build one in a screen\" names a piece it declares."),
         PlantedLedger(what: "a landed row whose file does not exist",
                       document: changing("| landed | `PrestoCVNext/DesignSystem/Tokens.swift` |", to: "| landed | `PrestoCVNext/DesignSystem/Gone.swift` |"),
                       files: [:], message: "The ledger row `Spacing` is landed and names no file of the app that exists"),

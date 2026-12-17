@@ -151,21 +151,10 @@ struct ExportSheetView: View {
     /// The round button in the corner of the pages that shows the PDF on the whole screen. Its symbol stays small over
     /// the page, and its tap target is the full size; at the accessibility text sizes a long press shows it large.
     private func openButton(pages: Int) -> some View {
-        Button {
+        OverlayIconButton(.expand, label: "export.preview.open \(pages)") {
             sheet.showFullPDF()
-        } label: {
-            Image(symbol: .expand)
-                .font(.noteStrong)
-                .frame(width: OverlayButton.diameter, height: OverlayButton.diameter)
-                .background(.regularMaterial, in: Circle())
-                .frame(width: TapTarget.minimumHeight, height: TapTarget.minimumHeight)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("export.preview.open \(pages)"))
         .accessibilityIdentifier("export.preview.open")
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityShowsLargeContentViewer()
         .padding(Spacing.small)
     }
 }

@@ -27,13 +27,10 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(Text("settings.title"))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("settings.done") { dismiss() }
-                        .accessibilityIdentifier("settings.done")
-                }
+            .sheetTitleBar(
+                Text("settings.title"), button: .close, words: "settings.done", actionIdentifier: "settings.done"
+            ) {
+                dismiss()
             }
         }
         .task { await licences.load() }
@@ -70,92 +67,33 @@ struct SettingsView: View {
     private func row(_ row: SettingsRow) -> some View {
         switch row {
         case .contactSupport:
-            NavigationLink { SupportView(support: support) } label: { Text("settings.support.contact") }
+            PageLinkRow("settings.support.contact") { SupportView(support: support) }
                 .accessibilityIdentifier("settings.contactSupport")
         case .privacyPolicy(let page):
             LinkRow("settings.privacy", hint: "settings.privacy.hint", destination: page)
                 .accessibilityIdentifier("settings.privacy")
         case .tips:
-            NavigationLink { TipJarView(tips: tips) } label: { Text("settings.tips.title") }
+            PageLinkRow("settings.tips.title") { TipJarView(tips: tips) }
                 .accessibilityIdentifier("settings.tips")
         case .openSourceStatement:
             Text("settings.openSource.statement")
                 .accessibilityIdentifier("settings.openSource.statement")
         case .licences:
-            NavigationLink { LicencesView(licences: licences) } label: { Text("settings.openSource.licences") }
+            PageLinkRow("settings.openSource.licences") { LicencesView(licences: licences) }
                 .accessibilityIdentifier("settings.licences")
         case .diagnostics:
-            NavigationLink { DiagnosticsView(diagnostics: diagnostics) } label: { Text("diagnostics.title") }
+            PageLinkRow("diagnostics.title") { DiagnosticsView(diagnostics: diagnostics) }
                 .accessibilityHint(Text("diagnostics.entry.hint"))
                 .accessibilityIdentifier("settings.diagnostics")
         case .sourceCode(let page):
             LinkRow("settings.openSource.source", hint: "settings.openSource.source.hint", destination: page)
                 .accessibilityIdentifier("settings.source")
         case .version(let version):
-            ValueRow("settings.about.version", value: version)
+            NamedValueRow("settings.about.version", value: version)
                 .accessibilityIdentifier("settings.version")
         case .build(let build):
-            ValueRow("settings.about.build", value: build)
+            NamedValueRow("settings.about.build", value: build)
                 .accessibilityIdentifier("settings.build")
         }
-    }
-}
-
-/// A row that leaves the app: its words in the primary colour and an arrow, where a row that stays in the app has a
-/// chevron. The whole row takes the tap.
-struct LinkRow: View {
-    private let title: LocalizedStringKey
-    private let hint: LocalizedStringKey
-    private let destination: URL
-
-    init(_ title: LocalizedStringKey, hint: LocalizedStringKey, destination: URL) {
-        self.title = title
-        self.hint = hint
-        self.destination = destination
-    }
-
-    var body: some View {
-        Link(destination: destination) {
-            HStack(spacing: Spacing.small) {
-                Text(title)
-                    .foregroundStyle(.primary)
-                Spacer(minLength: Spacing.small)
-                Image(symbol: .opensOutside)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: TapTarget.minimumHeight)
-            .contentShape(Rectangle())
-        }
-        .accessibilityHint(Text(hint))
-    }
-}
-
-/// A name and its value, read as one element. The value goes under the name at the accessibility sizes, so a long one
-/// is never cut.
-private struct ValueRow: View {
-    private let name: LocalizedStringKey
-    private let value: String
-    @Environment(\.dynamicTypeSize) private var textSize
-
-    init(_ name: LocalizedStringKey, value: String) {
-        self.name = name
-        self.value = value
-    }
-
-    var body: some View {
-        let layout = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.small))
-            : AnyLayout(HStackLayout(spacing: Spacing.small))
-        layout {
-            Text(name)
-            if !textSize.isAccessibilitySize {
-                Spacer(minLength: Spacing.small)
-            }
-            Text(verbatim: value)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-        }
-        .accessibilityElement(children: .combine)
     }
 }

@@ -41,7 +41,7 @@ struct ErrorStateView: View {
                     .multilineTextAlignment(.center)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("error.code")
-                PrimaryButton(retryTitle, action: retry)
+                ActionButton(wide: retryTitle, emphasis: .preferred, action: retry)
                     .accessibilityIdentifier("error.retry")
             }
             .screenColumn(.standalone)

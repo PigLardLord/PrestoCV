@@ -71,19 +71,18 @@ struct LinkedInGuideSheet: View {
                         .footerTextStyle()
                         .accessibilityIdentifier("import.linkedin.footer")
                 }
+                // A button of the system until #700 rebuilds the import: an `ActionRow` in a form row is 22 points taller.
                 Section {
                     Button("import.linkedin.choose", action: choose)
                         .accessibilityIdentifier("import.linkedin.choose")
                 }
             }
             .accessibilityIdentifier("import.linkedin.steps")
-            .navigationTitle(Text("import.linkedin.title"))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("import.cancel") { dismiss() }
-                        .accessibilityIdentifier("import.linkedin.cancel")
-                }
+            .sheetTitleBar(
+                Text("import.linkedin.title"), button: .cancel, words: "import.cancel",
+                actionIdentifier: "import.linkedin.cancel"
+            ) {
+                dismiss()
             }
         }
         .presentationSizing(.form)

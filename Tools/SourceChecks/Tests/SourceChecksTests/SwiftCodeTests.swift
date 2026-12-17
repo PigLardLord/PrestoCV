@@ -98,7 +98,7 @@ struct SwiftCodeTests {
     }
 }
 
-/// The readers several checks share: a call's arguments, a label's value, the lines outside Debug code, a bracket's match,
+/// The readers several checks share: a call's arguments, the lines outside Debug code, a bracket's match,
 /// the parameters of a declaration, the blocks of a preview, and the tables of a Markdown document.
 @Suite("Swift code - the readers the checks share")
 struct SwiftCodeReadersTests {

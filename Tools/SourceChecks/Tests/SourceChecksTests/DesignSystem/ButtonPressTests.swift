@@ -12,12 +12,13 @@ struct ButtonPressTests {
     /// The controls the rule reads: each draws its label as a button does, and the system tints it.
     static let controlNames = ["Button", "NavigationLink", "Menu", "Link"]
 
-    /// The styles of the design system, none of which fades a pressed control: `PrimaryButtonStyle` (a fill of the
-    /// accent), `AccentTextButtonStyle` (text in the accent) and `CardButtonStyle` (a card, whatever it draws).
-    static let designSystemStyles = ["PrimaryButtonStyle", "AccentTextButtonStyle", "CardButtonStyle"]
+    /// The styles of the design system, none of which fades a pressed control. None today: the buttons of the app take
+    /// their look from the components of `PrestoCVNext/DesignSystem`. A style listed here is declared as a button style
+    /// by a file of that folder (`everyListedStyleIsDeclared`).
+    static let designSystemStyles: [String] = []
 
-    /// The styles that colour the label themselves: a colour the label sets would hide their pressed colour.
-    static let colouringStyles = ["PrimaryButtonStyle", "AccentTextButtonStyle"]
+    /// The style the small sources below use in place of a style of the design system
+    static let plantedStyle = "PlantedButtonStyle"
 
     /// The calls whose controls the system draws, press included: the bars of a navigation stack and of the keyboard
     /// (Liquid Glass), alerts, confirmation dialogs (`anchoredConfirmationDialog` presents one), swipe actions, and
@@ -102,11 +103,11 @@ struct ButtonPressTests {
             """, rejected: true),
         Fixture(name: "a Button with a style of the design system", source: """
             Button(action: add) { Label("Add", systemImage: "plus") }
-                .buttonStyle(AccentTextButtonStyle())
+                .buttonStyle(PlantedButtonStyle())
             """, rejected: false),
         Fixture(name: "a NavigationLink with a style of the design system", source: """
             NavigationLink(value: Route.settings) { Text("Settings") }
-                .buttonStyle(PrimaryButtonStyle(isDisabled: false))
+                .buttonStyle(PlantedButtonStyle(isDisabled: false))
             """, rejected: false),
         Fixture(name: "a Menu with a style of the design system, and its items", source: """
             Menu {
@@ -114,7 +115,7 @@ struct ButtonPressTests {
             } label: {
                 Text("More")
             }
-            .buttonStyle(AccentTextButtonStyle())
+            .buttonStyle(PlantedButtonStyle())
             """, rejected: false),
         Fixture(name: "a Button in a toolbar", source: """
             content.toolbar {
@@ -153,7 +154,7 @@ struct ButtonPressTests {
     func ruleOnSmallSources(fixture: Fixture) {
         let controls = Self.controls(in: ButtonScan(path: "Fixture.swift", text: fixture.source))
 
-        #expect(!Self.unprotected(controls).isEmpty == fixture.rejected,
+        #expect(!Self.unprotected(controls, styles: [Self.plantedStyle]).isEmpty == fixture.rejected,
                 "\(fixture.name): \(controls.map { "\($0.name) in [\($0.enclosing.joined(separator: ", "))]" })")
     }
 
@@ -168,22 +169,95 @@ struct ButtonPressTests {
         }
     }
 
+    @Test("Every style the list names is declared as a button style by a file of the folder")
+    func everyListedStyleIsDeclared() throws {
+        for problem in Self.undeclared(Self.designSystemStyles, in: try LookSources.repository()) {
+            Issue.record(Comment(rawValue: problem))
+        }
+    }
+
+    @Test("A listed style counts only when a file of the folder declares it as a button style")
+    func aListedStyleThatNoFileDeclaresFails() throws {
+        let repository = try LookSources.repository()
+        let folder = "PrestoCVNext/DesignSystem/PlantedButtonStyle.swift"
+        let screen = "PrestoCVNext/Features/Planted.swift"
+        let view = "struct PlantedButtonStyle: View {\n    var body: some View { Text(\"a\") }\n}"
+        let constrained = "struct PlantedButtonStyle<T>: View where T: ButtonStyle {\n"
+            + "    var body: some View { Text(\"a\") }\n}"
+        func style(_ conformance: String) -> String {
+            "struct PlantedButtonStyle: \(conformance) {\n"
+                + "    func makeBody(configuration: Configuration) -> some View {\n"
+                + "        configuration.label\n    }\n}"
+        }
+        func problems(_ planted: [String: String]) -> [String] {
+            Self.undeclared([Self.plantedStyle], in: repository.planting(planted))
+        }
+        let undeclared = [
+            "`ButtonPressTests.designSystemStyles` names `PlantedButtonStyle`, which no file of "
+                + "PrestoCVNext/DesignSystem declares as a button style: remove it from the list, or declare the "
+                + "style there.",
+        ]
+
+        #expect(problems([:]) == undeclared, "no file declares it")
+        #expect(problems([screen: view]) == undeclared, "a view of that name in a screen")
+        #expect(problems([folder: view]) == undeclared, "a view of that name in the folder")
+        #expect(problems([screen: style("ButtonStyle")]) == undeclared, "a button style of that name in a screen")
+        #expect(problems([folder: style("MyButtonStyle")]) == undeclared, "a protocol whose name ends in ButtonStyle")
+        #expect(problems([folder: style("ButtonStyleLike")]) == undeclared, "a protocol whose name starts with it")
+        #expect(problems([folder: constrained]) == undeclared, "a view whose where clause names ButtonStyle")
+        #expect(problems([folder: style("ButtonStyle")]) == [], "a button style of the folder")
+        #expect(problems([folder: style("PrimitiveButtonStyle")]) == [], "a primitive button style of the folder")
+    }
+
+    @Test("A generic constraint in a where clause is no conformance of the type")
+    func aConstraintIsNoConformance() {
+        func views(_ source: String) -> [String] {
+            let file = LookSources.File(path: "PrestoCVNext/DesignSystem/Planted.swift", source: source)
+            return LookStructure.viewTypes(in: file.skeleton)
+        }
+
+        #expect(views("struct Planted<T>: Equatable where T: View {\n}") == [], "a where clause that names View")
+        #expect(views("struct Planted<T>: View where T: Equatable {\n}") == ["Planted"], "View before the where clause")
+        #expect(views("struct Planted: Anywhere, View {\n}") == ["Planted"], "a name that ends in where")
+        #expect(views("struct Planted: whereabouts.Located, View {\n}") == ["Planted"], "a name that starts with where")
+        #expect(views("struct Planted: `where`, View {\n}") == ["Planted"], "a where in backticks is a name")
+        #expect(views("struct Planted: `where b`, View {\n}") == ["Planted"], "a raw name that starts with where")
+        #expect(views("struct Planted: `a where`, View {\n}") == ["Planted"], "a raw name that ends in where")
+    }
+
+    /// The conformances that make a type a button style
+    private static let buttonStyle = try! NSRegularExpression(pattern: #"\b(?:ButtonStyle|PrimitiveButtonStyle)\b"#)
+
+    /// A problem for each name of `styles` that no file of PrestoCVNext/DesignSystem declares as a button style: a
+    /// `struct`, `class` or `enum` of that name whose conformances, read up to `where` or its brace, name `ButtonStyle`
+    /// or `PrimitiveButtonStyle` (`LookStructure.types(in:conformingTo:)`).
+    static func undeclared(_ styles: [String], in sources: LookSources) -> [String] {
+        let declared = Set(sources.folderFiles.flatMap { file in
+            LookStructure.types(in: file.skeleton, conformingTo: buttonStyle)
+        })
+        return styles.filter { !declared.contains($0) }.map { style in
+            "`ButtonPressTests.designSystemStyles` names `\(style)`, which no file of PrestoCVNext/DesignSystem "
+                + "declares as a button style: remove it from the list, or declare the style there."
+        }
+    }
+
     // MARK: - Reading a control
 
     static func controls(in scan: ButtonScan) -> [ButtonScan.Use] {
         controlNames.flatMap { scan.uses(of: $0) }
     }
 
-    /// The controls drawn in the accent or in the tint with no style of the design system, outside what the system draws.
-    static func unprotected(_ controls: [ButtonScan.Use]) -> [ButtonScan.Use] {
+    /// The controls drawn in the accent or in the tint with no style of `styles`, outside what the system draws.
+    static func unprotected(_ controls: [ButtonScan.Use], styles: [String]) -> [ButtonScan.Use] {
         controls.filter { control in
-            (isInAccent(control) || isInTint(control)) && style(of: control) == nil && !isSystemOwned(control)
+            (isInAccent(control) || isInTint(control, styles: styles)) && style(of: control, in: styles) == nil
+                && !isSystemOwned(control)
         }
     }
 
-    /// The style of the design system that draws the control, if one does.
-    static func style(of control: ButtonScan.Use) -> String? {
-        designSystemStyles.first { control.modifiers.contains(".buttonStyle(\($0)(") }
+    /// The style of `styles` that draws the control, if one does.
+    static func style(of control: ButtonScan.Use, in styles: [String]) -> String? {
+        styles.first { control.modifiers.contains(".buttonStyle(\($0)(") }
     }
 
     static func isInAccent(_ control: ButtonScan.Use) -> Bool {
@@ -192,10 +266,10 @@ struct ButtonPressTests {
 
     /// Whether the label takes the system's tint: the system's styles, all but the plain one, tint a label that sets no
     /// colour of its own; a navigation link that is a row of a list or a form takes the colour of text.
-    static func isInTint(_ control: ButtonScan.Use) -> Bool {
+    static func isInTint(_ control: ButtonScan.Use, styles: [String]) -> Bool {
         let plain = control.modifiers.contains(".buttonStyle(.plain)") || control.modifiers.contains(".buttonStyle(PlainButtonStyle())")
         let row = control.name == "NavigationLink" && !untintedRowContainers.isDisjoint(with: control.enclosing)
-        return !plain && !row && style(of: control) == nil && !setsAColour(control.call + control.modifiers)
+        return !plain && !row && style(of: control, in: styles) == nil && !setsAColour(control.call + control.modifiers)
     }
 
     static func setsAColour(_ code: String) -> Bool {

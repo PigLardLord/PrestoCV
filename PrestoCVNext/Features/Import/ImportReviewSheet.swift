@@ -7,7 +7,6 @@ import SwiftUI
 /// from under the person.
 struct ImportReviewSheet: View {
     let review: ImportReviewViewModel
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
@@ -19,21 +18,14 @@ struct ImportReviewSheet: View {
                     notImportedSection
                 }
             }
-            .navigationTitle(Text("import.review.title"))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        review.closeSheet()
-                    } label: {
-                        Label("import.done", symbol: .confirm)
-                    }
-                    .accessibilityIdentifier("import.review.done")
-                }
+            .sheetTitleBar(
+                Text("import.review.title"), button: .done, words: "import.done", actionIdentifier: "import.review.done"
+            ) {
+                review.closeSheet()
             }
         }
         // A medium sheet at an accessibility size shows one row
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        .sheetDetents()
         .presentationSizing(.form)
         // Each copy is told, the second too: the count changes with every tap, and is nil until the first
         .announce(review.didCopy ? review.copyCount : nil, words: { _ in "import.review.copied.announcement" })
@@ -78,18 +70,15 @@ struct ImportReviewSheet: View {
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("import.review.notImported")
-            Button {
+            ActionRow {
                 copyToPasteboard(review.notImported)
                 review.noteCopied()
             } label: {
-                Group {
-                    if review.didCopy {
-                        Label("import.review.copied", symbol: .copied)
-                    } else {
-                        Label("import.review.copy", symbol: .copy)
-                    }
+                if review.didCopy {
+                    Label("import.review.copied", symbol: .copied)
+                } else {
+                    Label("import.review.copy", symbol: .copy)
                 }
-                .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
             }
             .accessibilityIdentifier("import.review.copy")
         } header: {

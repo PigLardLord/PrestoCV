@@ -7,18 +7,13 @@ struct ProficiencyPicker: View {
     @Binding var proficiency: String
 
     var body: some View {
-        Picker(selection: $proficiency) {
+        // The level is the person's own value, not an action: the menu shows it in grey, and still opens on a tap
+        ValueMenu("editor.field.proficiency", selection: $proficiency, form: .quietValue) {
             Text("editor.choice.none").tag("")
             ForEach(EditorChoices.proficiencies, id: \.self) { code in
                 Self.words(of: code).tag(code)
             }
-        } label: {
-            Text("editor.field.proficiency")
         }
-        .pickerStyle(.menu)
-        // The level is the person's own value, not an action: the menu shows it in grey, and still opens on a tap
-        .tint(Color.secondary)
-        .frame(minHeight: TapTarget.minimumHeight)
     }
 
     /// The words of a level by its code; a code the editor does not offer shows as it is. The row of a language on a

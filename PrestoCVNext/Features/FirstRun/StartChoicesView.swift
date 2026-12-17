@@ -21,7 +21,7 @@ struct StartChoicesView: View {
             ForEach(firstRun.entries) { entry in
                 switch entry {
                 case .importCV:
-                    PrimaryButton("start.import") { choose(.importCV) }
+                    ActionButton(wide: "start.import", emphasis: .preferred) { choose(.importCV) }
                         .accessibilityIdentifier("start.import")
                 case .scan:
                     ChoiceButton(title: "start.scan", symbol: .scan, isDense: isDense) { choose(.scan) }

@@ -1,0 +1,55 @@
+import SwiftUI
+
+// The bar and the detents of a sheet. A screen that roots a sheet names what the one button of its bar does (it
+// cancels, it is done, or it closes); the placement, the tick and the size of the title are written here once.
+
+/// What the one button of a sheet's bar does.
+enum SheetBarButton {
+    /// The person leaves without keeping anything: the words, at the place the system gives to a cancel
+    case cancel
+    /// The work of the sheet or the cover is done: a tick with its words, at the place of a confirmation
+    case done
+    /// The sheet is a page of its own, such as the settings: the words that close it, at the place of a confirmation
+    case close
+}
+
+extension View {
+    /// The bar of a sheet: the title, small, and one button. The title is a `Text` because one title is a file name,
+    /// which is no key of the catalogue; it takes no modifier. The words of the button are a key.
+    func sheetTitleBar(
+        _ title: Text, button: SheetBarButton, words: LocalizedStringKey, actionIdentifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        navigationTitle(title)
+            .inlineNavigationTitle()
+            .toolbar {
+                ToolbarItem(placement: button == .cancel ? .cancellationAction : .confirmationAction) {
+                    switch button {
+                    case .cancel, .close:
+                        Button(words, action: action)
+                            .accessibilityIdentifier(actionIdentifier)
+                    case .done:
+                        Button(action: action) {
+                            Label(words, symbol: .confirm)
+                        }
+                        .accessibilityIdentifier(actionIdentifier)
+                    }
+                }
+            }
+    }
+
+    /// The detents of a sheet that opens at half the screen and may grow to all of it. At the accessibility text
+    /// sizes it opens at full height, where half a sheet shows one row.
+    func sheetDetents() -> some View {
+        modifier(SheetDetents())
+    }
+}
+
+private struct SheetDetents: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content
+            .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
+    }
+}

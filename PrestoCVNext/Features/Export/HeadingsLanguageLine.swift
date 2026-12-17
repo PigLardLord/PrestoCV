@@ -9,7 +9,6 @@ import PrestoCVPresentation
 struct HeadingsLanguageLine: View {
     let sheet: ExportSheetViewModel
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         content
@@ -37,10 +36,7 @@ struct HeadingsLanguageLine: View {
     /// "Headings in …" with Change beside it, or under it at the accessibility sizes, then the line on the person's text
     private func lines(named name: String, @ViewBuilder change: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            let layout = textSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.small))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.small))
-            layout {
+            SideBySide(.rowParts) {
                 WholeWordsText("export.headings \(name)")
                     .footerTextStyle()
                     .frame(maxWidth: .infinity, alignment: .leading)

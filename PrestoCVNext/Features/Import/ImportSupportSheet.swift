@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The sheet Contact Support opens from the alert of a failed import (#680): what goes with the mail, one switch that
 /// attaches the CV, off, offered only when the app kept one, and the way to write: the mail with the support file, or,
-/// with no account in Mail, the address to copy and the file to share. The model decides what to offer (R5); each
-/// control is a plain system control, for the design system to convert.
+/// with no account in Mail, the address to copy and the file to share. The model decides what to offer (R5); the rows
+/// are those of the design system, as in Contact support. The switch stays the system's until #700 rebuilds the
+/// import: a `SwitchRow` in a form row is 22 points taller than this one.
 struct ImportSupportSheet: View {
     let request: ImportSupportViewModel
     /// What Cancel does: the sheet closes and the CV is dropped.
@@ -34,13 +35,11 @@ struct ImportSupportSheet: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(Text("import.support.title"))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("import.support.cancel") { cancel() }
-                        .accessibilityIdentifier("import.support.cancel")
-                }
+            .sheetTitleBar(
+                Text("import.support.title"), button: .cancel, words: "import.support.cancel",
+                actionIdentifier: "import.support.cancel"
+            ) {
+                cancel()
             }
         }
         .accessibilityIdentifier("import.support.sheet")
@@ -62,12 +61,8 @@ struct ImportSupportSheet: View {
             .accessibilityIdentifier("import.support.notice")
         }
         if support.offersMailWithFile {
-            Button {
+            ActionRow("import.support.write") {
                 request.write()
-            } label: {
-                Text("import.support.write")
-                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-                    .contentShape(Rectangle())
             }
             .accessibilityHint(Text("import.support.write.hint"))
             .accessibilityIdentifier("import.support.write")
@@ -76,26 +71,18 @@ struct ImportSupportSheet: View {
         if support.offersAddressAndShare {
             WholeWordsText("support.noMail")
                 .accessibilityIdentifier("import.support.noMail")
-            Button {
+            ActionRow {
                 copyToPasteboard(support.addressToCopy())
             } label: {
-                Group {
-                    if support.didCopyAddress {
-                        Label("support.copied", symbol: .copied)
-                    } else {
-                        Label("support.copyAddress", symbol: .copy)
-                    }
+                if support.didCopyAddress {
+                    Label("support.copied", symbol: .copied)
+                } else {
+                    Label("support.copyAddress", symbol: .copy)
                 }
-                .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("import.support.copyAddress")
-            Button {
+            ActionRow("support.share", symbol: .share) {
                 request.share()
-            } label: {
-                Label("support.share", symbol: .share)
-                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-                    .contentShape(Rectangle())
             }
             .accessibilityIdentifier("import.support.share")
             .sharePresentation(support.share)

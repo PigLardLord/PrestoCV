@@ -88,7 +88,8 @@ struct ImportView: View {
         }
     }
 
-    /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once
+    /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once. The
+    /// rows stay buttons of the system until #700 rebuilds the page: an `ActionRow` in a form row is 22 points taller.
     private var pdfSection: some View {
         Section {
             Button {

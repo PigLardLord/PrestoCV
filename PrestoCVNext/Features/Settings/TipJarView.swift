@@ -127,18 +127,12 @@ private struct TipRowView: View {
     let row: TipRow
     let isBuying: Bool
     let buy: () -> Void
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let layout = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.small))
-            : AnyLayout(HStackLayout(spacing: Spacing.small))
-        Button(action: buy) {
-            layout {
+        ActionRow(action: buy) {
+            NameAndValue {
                 Text(name)
-                if !textSize.isAccessibilitySize {
-                    Spacer(minLength: Spacing.small)
-                }
+            } value: {
                 if isBuying {
                     ProgressView()
                 } else {
@@ -147,8 +141,6 @@ private struct TipRowView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-            .contentShape(Rectangle())
         }
         .accessibilityValue(isBuying ? Text("settings.tips.row.buying") : Text(verbatim: ""))
         .accessibilityHint(Text("settings.tips.row.hint"))

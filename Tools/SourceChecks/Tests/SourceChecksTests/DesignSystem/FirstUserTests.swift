@@ -31,7 +31,7 @@ struct FirstUserTests {
 
     @Test("The rule reports a name with no user and passes a name with one", arguments: PlantedFirstUser.samples)
     func plantedSamples(sample: PlantedFirstUser) throws {
-        let names = FolderNames(try sample.sources(from: LookSources.repository()))
+        let names = FolderNames(try sample.sources(from: try LookSources.repository()))
 
         let found = names.names.filter { $0.name == sample.name && $0.kind == sample.kind }
         try #require(!found.isEmpty, "The rule collects no \(sample.kind) `\(sample.name)`")
@@ -42,19 +42,24 @@ struct FirstUserTests {
 
 // MARK: - The planted samples
 
-/// A sample of SPEC.md: files planted over the repository (or appended to a file of it), and the name the rule reads.
+/// A sample of SPEC.md: files planted over the repository (or appended to a file of it, or a file of it with one text
+/// replaced), and the name the rule reads.
 struct PlantedFirstUser: Sendable, CustomStringConvertible {
     let what: String
     let files: [String: String]
     let appended: [String: String]
+    /// A file of the repository -> the text it holds, and the text that takes its place
+    let replaced: [String: [String]]
     let name: String
     let kind: FolderName.Kind
     let hasNoUser: Bool
 
-    init(_ what: String, _ files: [String: String], appended: [String: String] = [:], name: String, _ kind: FolderName.Kind, hasNoUser: Bool) {
+    init(_ what: String, _ files: [String: String], appended: [String: String] = [:],
+         replaced: [String: [String]] = [:], name: String, _ kind: FolderName.Kind, hasNoUser: Bool) {
         self.what = what
         self.files = files
         self.appended = appended
+        self.replaced = replaced
         self.name = name
         self.kind = kind
         self.hasNoUser = hasNoUser
@@ -62,15 +67,32 @@ struct PlantedFirstUser: Sendable, CustomStringConvertible {
 
     var description: String { what }
 
-    func sources(from repository: LookSources) -> LookSources {
+    func sources(from repository: LookSources) throws -> LookSources {
         var planted = files
         for (path, text) in appended { planted[path] = (repository.file(path)?.source ?? "") + text }
+        for (path, texts) in replaced {
+            let source = try #require(repository.file(path)?.source, "\(path) is not in the repository")
+            try #require(texts.count == 2 && source.contains(texts[0]), "\(path) does not hold \(texts.first ?? "")")
+            planted[path] = source.replacingOccurrences(of: texts[0], with: texts[1])
+        }
         return repository.planting(planted)
     }
 
     private static let folder = LookSources.folder
     private static let screen = "PrestoCVNext/Features/Planted.swift"
     private static let mood = "enum Mood {\n    case fine\n    case bad\n}\nstruct MoodLine: View {\n    init(mood: Mood) {}\n    var body: some View { Text(\"a\") }\n}"
+
+    private static let pieces = #"""
+        enum Pieces {
+            case fieldsInARow
+            case other
+        }
+        struct Side: View {
+            init(_ pieces: Pieces) {}
+            var body: some View { Text("a") }
+        }
+        """#
+    private static let settings = "PrestoCVNext/Features/Settings/SettingsView.swift"
 
     static let samples: [PlantedFirstUser] = [
         PlantedFirstUser("a font role whose only text is `.orphan` outside a font( call",
@@ -140,5 +162,11 @@ struct PlantedFirstUser: Sendable, CustomStringConvertible {
                          [folder + "Planted.swift": "extension View {\n    func tidy() -> some View { self }\n    func neat() -> some View {\n        tidy()\n    }\n}",
                           screen: "Text(\"a\").neat()"],
                          name: "tidy()", .modifier, hasNoUser: false),
+        PlantedFirstUser("a case `fieldsInARow` whose only text is `section.fieldsInARow` in a screen",
+                         [folder + "Planted.swift": pieces, screen: "let f = section.fieldsInARow\nSide(.other)"],
+                         name: "Pieces.fieldsInARow", .enumCase, hasNoUser: true),
+        PlantedFirstUser("a case `close` of `SheetBarButton` whose only text is `.close` after a label of another type",
+                         [:], replaced: [settings: ["button: .close", "role: .close"]],
+                         name: "SheetBarButton.close", .enumCase, hasNoUser: true),
     ]
 }

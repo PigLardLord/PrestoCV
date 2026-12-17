@@ -128,10 +128,9 @@ struct LegacyImportReportView: View {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 WholeWordsText("legacyImport.footer")
                     .footerTextStyle()
-                Toggle(isOn: $report.remindsNoMore) {
+                SwitchRow(isOn: $report.remindsNoMore) {
                     WholeWordsText("legacyImport.remindNoMore")
                 }
-                .frame(minHeight: TapTarget.minimumHeight)
                 .disabled(report.isBusy)
                 .accessibilityIdentifier("legacyImport.remindNoMore")
             }
@@ -157,7 +156,7 @@ struct LegacyImportReportView: View {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 WholeWordsText(Self.kept(count))
                     .accessibilityIdentifier("legacyImport.result")
-                PrimaryButton("legacyImport.done") { report.close() }
+                ActionButton(wide: "legacyImport.done", emphasis: .preferred) { report.close() }
                     .accessibilityIdentifier("legacyImport.done")
             }
         case .hidden, .removed:
@@ -169,11 +168,8 @@ struct LegacyImportReportView: View {
     /// since the CVs stay in the app. It asks first, in a question that comes from the button: on an iPhone and an iPad a
     /// popover with no Cancel, which a tap outside it closes.
     private var remove: some View {
-        ActionButton(emphasis: .destructive) {
+        ActionButton(wide: "legacyImport.remove", emphasis: .destructive) {
             report.askToRemove()
-        } label: {
-            WholeWordsText("legacyImport.remove")
-                .frame(maxWidth: .infinity)
         }
         .accessibilityHint(Text("legacyImport.remove.hint"))
         .accessibilityIdentifier("legacyImport.remove")
