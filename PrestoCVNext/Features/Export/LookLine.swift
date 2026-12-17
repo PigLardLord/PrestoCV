@@ -63,7 +63,7 @@ struct LookLine: View {
                     Button {
                         isPicking = false
                     } label: {
-                        Label("export.done", systemImage: "checkmark")
+                        Label("export.done", symbol: .confirm)
                     }
                     .accessibilityIdentifier("look.done")
                 }

@@ -50,11 +50,11 @@ struct ShellView: View {
             )
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
-                        Button { shell.showsSettings = true } label: { Label("settings.open", systemImage: "gearshape") }
+                        Button { shell.showsSettings = true } label: { Label("settings.open", symbol: .settings) }
                             .accessibilityIdentifier("settings.open")
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button { shell.showsNewCV = true } label: { Label("shell.add", systemImage: "plus") }
+                        Button { shell.showsNewCV = true } label: { Label("shell.add", symbol: .add) }
                             .accessibilityIdentifier("shell.add")
                     }
                 }

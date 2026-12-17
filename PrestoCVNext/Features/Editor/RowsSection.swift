@@ -54,7 +54,7 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
             Button {
                 editor.addRow(to: section)
             } label: {
-                Label(section.words.add, systemImage: "plus")
+                Label(Text(section.words.add), symbol: .add)
             }
             .frame(minHeight: TapTarget.minimumHeight)
             .accessibilityIdentifier("editor.add.\(section)")
@@ -87,16 +87,16 @@ struct EditorRowView<Content: View>: View {
         content
             .contextMenu {
                 if canMove(by: -1) {
-                    Button("editor.row.moveUp.named \(name)", systemImage: "arrow.up") { move(by: -1) }
+                    Button("editor.row.moveUp.named \(name)", symbol: .moveUp) { move(by: -1) }
                 }
                 if canMove(by: 1) {
-                    Button("editor.row.moveDown.named \(name)", systemImage: "arrow.down") { move(by: 1) }
+                    Button("editor.row.moveDown.named \(name)", symbol: .moveDown) { move(by: 1) }
                 }
-                Button("editor.row.delete.named \(name)", systemImage: "trash", role: .destructive, action: remove)
+                Button("editor.row.delete.named \(name)", symbol: .delete, role: .destructive, action: remove)
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 // No destructive role: it would take the row off the screen before the person confirms
-                Button("editor.row.delete", systemImage: "trash", action: remove)
+                Button("editor.row.delete", symbol: .delete, action: remove)
                     .tint(.destructiveFill)
             }
             // The row is not an accessibility element of its own, so SwiftUI gives this action to each field and menu of

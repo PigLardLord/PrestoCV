@@ -26,7 +26,7 @@ struct ImportReviewSheet: View {
                     Button {
                         review.closeSheet()
                     } label: {
-                        Label("import.done", systemImage: "checkmark")
+                        Label("import.done", symbol: .confirm)
                     }
                     .accessibilityIdentifier("import.review.done")
                 }
@@ -84,9 +84,9 @@ struct ImportReviewSheet: View {
             } label: {
                 Group {
                     if review.didCopy {
-                        Label("import.review.copied", systemImage: "checkmark")
+                        Label("import.review.copied", symbol: .copied)
                     } else {
-                        Label("import.review.copy", systemImage: "doc.on.doc")
+                        Label("import.review.copy", symbol: .copy)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)

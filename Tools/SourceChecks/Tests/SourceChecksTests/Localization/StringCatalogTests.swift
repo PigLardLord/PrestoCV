@@ -124,6 +124,10 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // ErrorStateView as title:, message:, code: and retryTitle:.
             extraViews: ["PrimaryButton", "ActionButton", "ScreenTitle", "LoadingView", "WholeWordsText", "BarButtonLabel"],
             extraArguments: ["title", "message", "code", "retryTitle"],
+            symbolNameFiles: [
+                "PrestoCVNext/DesignSystem/Symbols.swift":
+                    "the names of system symbols, one per role; SymbolNamesTests holds the file to them",
+            ],
             // Deny by default: English written anywhere in a view (a ternary, a local, a multiline literal) is not translated.
             everyLiteralInViews: true,
             // French typography: the texts of the new app write a space that cannot break before : ; ? ! and inside « ».

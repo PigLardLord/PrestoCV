@@ -1,0 +1,96 @@
+#if os(iOS)
+import SwiftUI
+import Testing
+import UIKit
+
+// The pixels of a view drawn in a window of the test's own, in one appearance: the tests of the colours of the design
+// system read them (`PageRowColourTests`, `StatusLineTests`, `ExamplesRowColourTests`).
+
+extension UIUserInterfaceStyle {
+    var name: String { self == .dark ? "dark mode" : "light mode" }
+}
+
+/// The pixels of a view drawn in a window of one appearance.
+@MainActor
+struct Pixels {
+    struct Colour {
+        let chroma: Double
+        let hex: String
+    }
+
+    let mostColourful: Colour
+    let brightest: Double
+    let darkest: Double
+    let background: Double
+    /// The pixels that differ from the ground (the first pixel) by more than 0.1 in some channel: how much is drawn.
+    /// The step counts the strokes of the letters and of the mark, and leaves out the faintest pixels at their edges,
+    /// which depend on where a stroke falls on the pixel grid more than on what is drawn.
+    let drawn: Int
+    /// How much ink is drawn: the sum, over the pixels, of how far each one's lightness is from the ground's. The same
+    /// shapes in a fainter grey give less, in the colour of the text more.
+    let ink: Double
+
+    init(of view: some View, in style: UIUserInterfaceStyle) throws {
+        let size = CGSize(width: 390, height: 300)
+        let host = UIHostingController(rootView: view)
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        window.overrideUserInterfaceStyle = style
+        host.overrideUserInterfaceStyle = style
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.frame = window.bounds
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            host.view.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let cg = try #require(image.cgImage)
+        let width = cg.width
+        let height = cg.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        var best = Colour(chroma: 0, hex: "#000000")
+        var high = 0.0
+        var low = 1.0
+        var count = 0
+        var sum = 0.0
+        let ground = (Double(data[0]) / 255, Double(data[1]) / 255, Double(data[2]) / 255)
+        let groundLight = (ground.0 + ground.1 + ground.2) / 3
+        for index in stride(from: 0, to: data.count, by: 4) {
+            let red = Double(data[index]) / 255
+            let green = Double(data[index + 1]) / 255
+            let blue = Double(data[index + 2]) / 255
+            let chroma = max(red, green, blue) - min(red, green, blue)
+            let light = (red + green + blue) / 3
+            high = max(high, light)
+            low = min(low, light)
+            sum += abs(light - groundLight)
+            if max(abs(red - ground.0), abs(green - ground.1), abs(blue - ground.2)) > 0.1 {
+                count += 1
+            }
+            if chroma > best.chroma {
+                best = Colour(
+                    chroma: chroma,
+                    hex: String(format: "#%02X%02X%02X", data[index], data[index + 1], data[index + 2])
+                )
+            }
+        }
+        mostColourful = best
+        brightest = high
+        darkest = low
+        drawn = count
+        ink = sum
+        background = (Double(data[0]) + Double(data[1]) + Double(data[2])) / 765
+    }
+}
+#endif

@@ -28,10 +28,8 @@ struct ErrorStateView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Spacing.medium) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: IconSize.state))
+                Glyph(.alert, size: .state)
                     .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
                 ScreenTitle(title)
                     .accessibilityFocused($titleFocused)
                 WholeWordsText(message)
@@ -46,8 +44,7 @@ struct ErrorStateView: View {
                 PrimaryButton(retryTitle, action: retry)
                     .accessibilityIdentifier("error.retry")
             }
-            .padding(Spacing.large)
-            .readableWidth()
+            .screenColumn(.standalone)
         }
         // The screen replaces the loading state: VoiceOver moves to its heading and reads it
         .task { titleFocused = true }

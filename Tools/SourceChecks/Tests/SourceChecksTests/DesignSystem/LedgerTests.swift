@@ -322,15 +322,7 @@ struct Ledger {
             let same = code.map { NumberedText.whole($0, matches: #"-?[\d_]+(\.[\d_]+)?"#) && LookRules.value(ofLiteral: $0) == Double(said) } ?? false
             if !same { problems.append("`\(found[0])`: the document says `\(said)`, the code says `\(code ?? "nothing")`.") }
         }
-        let symbols = sources.file(LookSources.folder + "Symbols.swift")?.code ?? ""
-        var systemNames: [String: String] = [:]
-        let symbolCase = try! NSRegularExpression(pattern: #"case\s+((?:\.\w+\s*,\s*)*\.\w+)\s*:\s*(?:return\s+)?"([^"]+)""#)
-        for found in LookStructure.matchesOf(symbolCase, in: symbols) {
-            let cases = LookStructure.substring(symbols, found.range(at: 1))
-            for name in cases.split(separator: ",") {
-                systemNames[name.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "."))] = LookStructure.substring(symbols, found.range(at: 2))
-            }
-        }
+        let systemNames = LookStructure.systemNames(inSymbols: sources.file(LookRules.symbols))
         for row in MarkdownTable.tables(under: "Symbols", in: document).joined() where row.count >= 2 {
             let found = Self.names(in: row[0])
             guard found.count == 1, let code = systemNames[found[0]] else { continue }

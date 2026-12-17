@@ -15,7 +15,7 @@ struct DiagnosticsView: View {
                 if !diagnostics.shareFiles.isEmpty {
                     ToolbarItem(placement: .primaryAction) {
                         ShareLink(items: diagnostics.shareFiles) {
-                            Label("diagnostics.share", systemImage: "square.and.arrow.up")
+                            Label("diagnostics.share", symbol: .share)
                         }
                         .accessibilityIdentifier("diagnostics.share")
                     }
@@ -102,7 +102,7 @@ private struct RunRow: View {
                 }
                 Spacer(minLength: Spacing.small)
                 if isSelected {
-                    Image(systemName: "checkmark")
+                    Image(symbol: .selected)
                         .foregroundStyle(.tint)
                         .accessibilityHidden(true)
                 }

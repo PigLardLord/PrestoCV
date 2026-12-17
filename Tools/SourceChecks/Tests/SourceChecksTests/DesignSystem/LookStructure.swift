@@ -14,6 +14,11 @@ enum LookStructure {
     private static let storedProperty = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(let|var)[ \t]+(\w+)\s*:\s*([^={\n]+)"#)
     private static let function = NumberedText.lines(#"^[ \t]*((?:@\w+(?:\([^)\n]*\))?\s+)*)((?:\w+(?:\(set\))?[ \t]+)*)(init\??|func[ \t]+\w+)[ \t]*(<[^>(]*>)?\("#)
     private static let hidden = try! NSRegularExpression(pattern: #"\b(private|fileprivate)\b"#)
+    /// The names under which a component would take the name of a symbol as a string: it takes a `Symbol` role instead
+    private static let symbolNames: Set<String> = [
+        "symbol", "symbolName", "systemImage", "systemName", "icon", "iconName", "image", "imageName",
+    ]
+    private static let string = try! NSRegularExpression(pattern: #"\bString\b"#)
 
     /// A component that takes a raw look value: its line, its name and the type it takes.
     struct Problem: Equatable {
@@ -36,7 +41,8 @@ enum LookStructure {
     /// In a file of the folder: the stored properties that are not private, and the parameters of every initialiser and
     /// function that is not private, of each type that conforms to `View` or `ViewModifier`, each extension of `View`,
     /// `Text`, `Image`, `Label` or `Button`, and each extension of a view type of the folder, that are typed with a raw
-    /// look value. The words before `let`, `var`, `init` and `func` are read on the line of the declaration only.
+    /// look value, or with a `String` under a name of `symbolNames`. The words before `let`, `var`, `init` and `func`
+    /// are read on the line of the declaration only.
     static func componentProblems(in file: LookSources.File, viewTypes: [String]) -> [Problem] {
         let text = file.skeleton
         var scopes: [(name: String, open: Int, close: Int, generics: String)] = []
@@ -62,7 +68,7 @@ enum LookStructure {
                 let modifiers = substring(own, found.range(at: 2))
                 if first(hidden, in: modifiers) != nil || modifiers.contains("static") { continue }
                 let name = substring(own, found.range(at: 4))
-                if let type = rawLook(in: substring(own, found.range(at: 5)), bound: bound) {
+                if let type = rawLook(in: substring(own, found.range(at: 5)), bound: bound, names: [name]) {
                     problems.append(Problem(line: text.line(at: scope.open + found.range(at: 4).location), name: "\(scope.name).\(name)", type: type))
                 }
             }
@@ -73,7 +79,10 @@ enum LookStructure {
                 let declaration = NumberedText.slice(body, found.range(at: 3).location, body.utf16.count)
                 let head = substring(own, found.range(at: 3)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 for parameter in SwiftCode.parameters(of: declaration) {
-                    guard let type = rawLook(in: parameter.type, bound: bound + ownBound) else { continue }
+                    let names = [parameter.label, parameter.name].compactMap { $0 }
+                    guard let type = rawLook(in: parameter.type, bound: bound + ownBound, names: names) else {
+                        continue
+                    }
                     let label = parameter.label ?? "_"
                     problems.append(Problem(line: text.line(at: scope.open + found.range(at: 3).location), name: "\(scope.name).\(head)(\(label):)", type: type))
                 }
@@ -82,13 +91,18 @@ enum LookStructure {
         return problems
     }
 
-    /// The raw look value a type names, or nil: a type of the list, or a generic parameter bound to `ShapeStyle`.
-    private static func rawLook(in type: String, bound: [String]) -> String? {
+    /// The raw look value a type names, or nil: a type of the list, a generic parameter bound to `ShapeStyle`, or a
+    /// `String` taken under one of `symbolNames` (`names` holds the label and the name of a parameter, or the name of a
+    /// property).
+    private static func rawLook(in type: String, bound: [String], names: [String]) -> String? {
         if let found = first(lookType, in: type) {
             return substring(type, found.range).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         }
         for name in bound where NumberedText.contains(type, #"\b"# + NumberedText.escaped(name) + #"\b"#) {
             return "\(name): ShapeStyle"
+        }
+        if first(string, in: type) != nil && !symbolNames.isDisjoint(with: names) {
+            return "String"
         }
         return nil
     }
@@ -100,6 +114,139 @@ enum LookStructure {
         file.skeleton.matches(lookProtocol).map { found in
             (file.skeleton.line(at: found.range.location), substring(file.skeleton.text, found.range(at: 1)), substring(file.skeleton.text, found.range(at: 2)))
         }
+    }
+
+    /// Two tones that show the same symbol: a case of `Tone`, the earlier case whose symbol it shows, the system name
+    /// of that symbol, and the role of `Symbol` that each of the two names.
+    struct SharedSymbol: Equatable, CustomStringConvertible {
+        let tone: String
+        let earlier: String
+        let symbol: String
+        let role: String
+        let earlierRole: String
+
+        var description: String { "\(earlier)/\(tone): \(symbol)" }
+    }
+
+    private static let toneSymbol = try! NSRegularExpression(pattern: #"\bvar\s+symbol\s*:\s*Symbol\s*\{"#)
+    /// A case line of the one form: `case`, a closed list of `.name`, `:`, an optional `return`, the role as
+    /// `Symbol.alert` or `.alert`, with any white space between the pieces. What follows the role is not part of it.
+    private static let toneCase = try! NSRegularExpression(
+        pattern: #"\bcase\s+(\.\w+(?:\s*,\s*\.\w+)*)\s*:\s*(?:return\s+)?(?:Symbol)?\.(\w+)"#
+    )
+    private static let caseName = try! NSRegularExpression(pattern: #"\.(\w+)"#)
+    /// The first `switch` of a body and the brace that opens its block, with the words between them
+    private static let toneSwitch = try! NSRegularExpression(pattern: #"\bswitch\b([^{]*)\{"#)
+
+    /// The skeleton of `Tone.swift` from the brace of the first `var symbol: Symbol {` to its matching brace, with the
+    /// offset of that brace in the skeleton. Nil when the file has no such property.
+    private static func toneBody(in file: LookSources.File) -> (body: String, offset: Int)? {
+        let text = file.skeleton
+        guard let start = text.matches(toneSymbol).first else { return nil }
+        let open = NSMaxRange(start.range) - 1
+        return (body: text.slice(open, text.blockEnd(from: open) + 1), offset: open)
+    }
+
+    /// The case names of the `switch` of `var symbol: Symbol` in `Tone.swift`, each with the symbol it shows, in the
+    /// order of the file, read on the case lines of the one form (`toneCase`). A line may name several cases
+    /// (`case .problem, .caution: Symbol.alert`), and each name of the list counts; the symbol is read as
+    /// `Symbol.alert` or `.alert`, with or without `return`. Empty when the file has no such `switch`, or when none of
+    /// its case lines reads so.
+    static func toneSymbols(in file: LookSources.File) -> [(tone: String, symbol: String)] {
+        guard let body = toneBody(in: file)?.body else { return [] }
+        var read: [(tone: String, symbol: String)] = []
+        for found in matchesOf(toneCase, in: body) {
+            let symbol = substring(body, found.range(at: 2))
+            let list = substring(body, found.range(at: 1))
+            for name in matchesOf(caseName, in: list).map({ substring(list, $0.range(at: 1)) }) {
+                read.append((tone: name, symbol: symbol))
+            }
+        }
+        return read
+    }
+
+    /// The lines, from 1, of the `switch` of `var symbol: Symbol` in `Tone.swift` that hold something the check does
+    /// not read, in the order of the file. The body must be `{ switch self { <case lines> } }` and nothing else: every
+    /// case line of the one form (`toneCase`) is taken out of it, and the frame: the two braces of the body, the brace
+    /// that opens the block of its first `switch` and the brace that closes it, and the words `switch self` before
+    /// that block (a `switch` on another subject leaves its words). A line that still holds something other than white
+    /// space is a line the check does not read. Empty when the file has no such property.
+    static func unreadToneLines(in file: LookSources.File) -> [Int] {
+        guard let (body, offset) = toneBody(in: file), !body.isEmpty else { return [] }
+        var left = Array(body.utf16)
+        func blank(_ start: Int, _ end: Int) {
+            for index in max(0, start)..<min(end, left.count) where left[index] != 10 { left[index] = 32 }
+        }
+        blank(0, 1)
+        blank(left.count - 1, left.count)
+        if let header = first(toneSwitch, in: body) {
+            let brace = NSMaxRange(header.range) - 1
+            let subject = substring(body, header.range(at: 1)).trimmingCharacters(in: .whitespacesAndNewlines)
+            blank(subject == "self" ? header.range.location : brace, brace + 1)
+            let close = NumberedText(body).blockEnd(from: brace)
+            blank(close, close + 1)
+        }
+        for found in matchesOf(toneCase, in: body) {
+            blank(found.range.location, NSMaxRange(found.range))
+        }
+        var lines: Set<Int> = []
+        for (index, unit) in left.enumerated() where !(Unicode.Scalar(unit)?.properties.isWhitespace ?? false) {
+            lines.insert(file.skeleton.line(at: offset + index))
+        }
+        return lines.sorted()
+    }
+
+    /// The case lines of the `switch` of `var symbol: Symbol` in `Tone.swift` whose role is not a key of
+    /// `systemNames`, as `systemNames(inSymbols:)` reads `Symbols.swift`: the line of the word `case` (from 1) and the
+    /// role, in the order of the file, read with the pattern of the one form (`toneCase`). Every case line when
+    /// `systemNames` is empty.
+    static func unnamedToneRoles(in file: LookSources.File,
+                                 systemNames: [String: String]) -> [(line: Int, role: String)] {
+        guard let (body, offset) = toneBody(in: file) else { return [] }
+        return matchesOf(toneCase, in: body).compactMap { found in
+            let role = substring(body, found.range(at: 2))
+            guard systemNames[role] == nil else { return nil }
+            return (line: file.skeleton.line(at: offset + found.range.location), role: role)
+        }
+    }
+
+    /// The cases of the `switch` of `var symbol: Symbol` in `Tone.swift` whose symbol an earlier case shows, as
+    /// `toneSymbols(in:)` reads them. Two roles may give one system name (`done` and `selectedBadge`), so each role is
+    /// compared by its system name in `systemNames`, as `systemNames(inSymbols:)` reads `Symbols.swift`. Nil when a
+    /// role has no system name there: no role is compared by its own name, and the check fails on such a role first
+    /// (`unnamedToneRoles(in:systemNames:)`), so a caller cannot take a switch with an unnamed role for a whole one.
+    static func sharedSymbols(inTones file: LookSources.File, systemNames: [String: String]) -> [SharedSymbol]? {
+        var first: [String: (tone: String, role: String)] = [:]
+        var shared: [SharedSymbol] = []
+        for (name, role) in toneSymbols(in: file) {
+            guard let symbol = systemNames[role] else { return nil }
+            if let earlier = first[symbol] {
+                shared.append(SharedSymbol(tone: name, earlier: earlier.tone, symbol: symbol, role: role,
+                                           earlierRole: earlier.role))
+            } else {
+                first[symbol] = (tone: name, role: role)
+            }
+        }
+        return shared
+    }
+
+    private static let symbolCase = try! NSRegularExpression(
+        pattern: #"case\s+((?:\.\w+\s*,\s*)*\.\w+)\s*:\s*(?:return\s+)?"([^"]+)""#
+    )
+
+    /// The system name of each role of `Symbol`, as `Symbols.swift` writes it: `case .<role>: "<name>"`, or several
+    /// roles before one name. The file is read without its comments. Empty when there is no file.
+    static func systemNames(inSymbols file: LookSources.File?) -> [String: String] {
+        let code = file?.code ?? ""
+        var names: [String: String] = [:]
+        for found in matchesOf(symbolCase, in: code) {
+            let cases = substring(code, found.range(at: 1))
+            for name in cases.split(separator: ",") {
+                let role = name.trimmingCharacters(in: CharacterSet(charactersIn: ". \t"))
+                names[role] = substring(code, found.range(at: 2))
+            }
+        }
+        return names
     }
 
     /// The lines of `Typography.swift` with a font of a fixed size: `.system(size:`, `fixedSize:`, or a `size:` with no

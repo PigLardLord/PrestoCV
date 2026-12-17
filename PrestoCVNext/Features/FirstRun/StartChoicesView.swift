@@ -24,11 +24,11 @@ struct StartChoicesView: View {
                     PrimaryButton("start.import") { choose(.importCV) }
                         .accessibilityIdentifier("start.import")
                 case .scan:
-                    ChoiceButton(title: "start.scan", symbol: "doc.viewfinder", isDense: isDense) { choose(.scan) }
+                    ChoiceButton(title: "start.scan", symbol: .scan, isDense: isDense) { choose(.scan) }
                         .accessibilityHint(Text("start.scan.hint"))
                         .accessibilityIdentifier("start.scan")
                 case .examples(let examples):
-                    ChoiceButton(title: "start.examples", symbol: "doc.text.image", isDense: isDense) { showingExamples = true }
+                    ChoiceButton(title: "start.examples", symbol: .example, isDense: isDense) { showingExamples = true }
                         .accessibilityIdentifier("start.examples")
                         .sheet(isPresented: $showingExamples, onDismiss: openPickedExample) {
                             ExamplesSheet(examples: examples) { example in
@@ -42,7 +42,7 @@ struct StartChoicesView: View {
                     case .failed: issueLine("start.examples.failed")
                     }
                 case .blank:
-                    ChoiceButton(title: "start.blank", symbol: "doc.badge.plus", isDense: isDense) { choose(.blank) }
+                    ChoiceButton(title: "start.blank", symbol: .newDocument, isDense: isDense) { choose(.blank) }
                         .accessibilityIdentifier("start.blank")
                 }
             }
@@ -75,8 +75,7 @@ extension StartChoicesView {
 /// as its column, with its symbol unless the choices are dense.
 private struct ChoiceButton: View {
     let title: LocalizedStringResource
-    /// The name of a system symbol
-    let symbol: String
+    let symbol: Symbol
     let isDense: Bool
     let action: () -> Void
 
@@ -84,7 +83,7 @@ private struct ChoiceButton: View {
         ActionButton(emphasis: .standard, action: action) {
             HStack(spacing: Spacing.small) {
                 if !isDense {
-                    Image(systemName: symbol)
+                    Image(symbol: symbol)
                         .accessibilityHidden(true)
                 }
                 WholeWordsText(title)

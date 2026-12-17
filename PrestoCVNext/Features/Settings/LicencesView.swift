@@ -74,8 +74,7 @@ private struct LicenceDetailView: View {
                 heading("settings.licences.text")
                 paragraphs(detail.licenceParagraphs)
             }
-            .padding(Spacing.medium)
-            .readableWidth()
+            .screenColumn(.content)
         }
         .navigationTitle(Text(verbatim: detail.title))
         .inlineNavigationTitle()

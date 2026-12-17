@@ -64,7 +64,7 @@ struct TipJarView: View {
                             WholeWordsText("settings.tips.thanks.body")
                         }
                     } icon: {
-                        Image(systemName: "checkmark.circle.fill")
+                        Image(symbol: .done)
                             .foregroundStyle(.secondary)
                     }
                 }

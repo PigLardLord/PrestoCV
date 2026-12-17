@@ -75,8 +75,7 @@ struct CVListView: View {
                     .multilineTextAlignment(.center)
                 StartChoicesView(firstRun: firstRun, choose: choose)
             }
-            .padding(Spacing.large)
-            .readableWidth()
+            .screenColumn(.standalone)
         }
         .refreshable { await list.load() }
         .accessibilityElement(children: .contain)

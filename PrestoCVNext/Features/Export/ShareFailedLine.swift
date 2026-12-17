@@ -8,16 +8,8 @@ struct ShareFailedLine: View {
 
     var body: some View {
         if let failure {
-            Label {
-                WholeWordsText(failure.words)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle")
-                    .foregroundStyle(.statusProblem)
-            }
-            .footerTextStyle()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("export.share.failed")
+            StatusLine(failure.words, tone: .problem)
+                .accessibilityIdentifier("export.share.failed")
         }
     }
 }

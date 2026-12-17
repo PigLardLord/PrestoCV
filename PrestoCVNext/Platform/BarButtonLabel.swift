@@ -8,22 +8,22 @@ import SwiftUI
 /// accessibility element, and VoiceOver stops on the button once.
 struct BarButtonLabel: View {
     private let title: LocalizedStringKey
-    private let systemImage: String
+    private let symbol: Symbol
 
-    init(_ title: LocalizedStringKey, systemImage: String) {
+    init(_ title: LocalizedStringKey, symbol: Symbol) {
         self.title = title
-        self.systemImage = systemImage
+        self.symbol = symbol
     }
 
     var body: some View {
         #if os(iOS)
-        Image(systemName: systemImage)
+        Image(symbol: symbol)
             .accessibilityLabel(Text(title))
             .accessibilityShowsLargeContentViewer {
-                Label(title, systemImage: systemImage)
+                Label(title, symbol: symbol)
             }
         #else
-        Label(title, systemImage: systemImage)
+        Label(title, symbol: symbol)
         #endif
     }
 }

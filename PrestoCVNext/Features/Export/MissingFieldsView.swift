@@ -9,22 +9,22 @@ struct MissingFieldsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             ForEach(missing.blockers, id: \.self) { field in
-                line(field.words, symbol: "exclamationmark.triangle")
+                line(field.words, symbol: .alert)
                     .accessibilityIdentifier("export.missing.blocker.\(field)")
             }
             ForEach(missing.warnings, id: \.self) { field in
-                line(field.words, symbol: "exclamationmark.circle")
+                line(field.words, symbol: .advice)
                     .accessibilityIdentifier("export.missing.warning.\(field)")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func line(_ words: LocalizedStringResource, symbol: String) -> some View {
+    private func line(_ words: LocalizedStringResource, symbol: Symbol) -> some View {
         Label {
             WholeWordsText(words)
         } icon: {
-            Image(systemName: symbol)
+            Image(symbol: symbol)
         }
         .footerTextStyle()
         .fixedSize(horizontal: false, vertical: true)

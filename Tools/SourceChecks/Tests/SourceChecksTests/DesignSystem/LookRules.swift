@@ -5,7 +5,7 @@ import Foundation
 /// A kind of look value that `LookValuesTests` refuses outside its home (docs/design/design-system.md, "What the checks
 /// hold"). The order is the order of `families` in docs/design/look-pending.json.
 enum LookFamily: String, CaseIterable, Sendable {
-    case type, colour, number, motion, surface, control, textSize, clamp, colourSet
+    case type, colour, number, motion, surface, control, textSize, clamp, colourSet, symbol, tone
 }
 
 /// A file and a family: the key of an entry of the exception files.
@@ -38,6 +38,11 @@ struct LookRules: Sendable {
     static let surfaces = LookSources.folder + "Surfaces.swift"
     static let motion = LookSources.folder + "Motion.swift"
     static let tokens = LookSources.folder + "Tokens.swift"
+    static let symbols = LookSources.folder + "Symbols.swift"
+    /// The second home of the family `type`: the size of a large symbol, `.font(.system(size:`
+    static let glyph = LookSources.folder + "Glyph.swift"
+    /// The file the family `tone` reads (`aToneNeverDiffersByColourAlone`)
+    static let tone = LookSources.folder + "Tone.swift"
 
     init(_ sources: LookSources) {
         self.sources = sources
@@ -110,10 +115,15 @@ struct LookRules: Sendable {
         + #"|\b\w*(?:[sS]izeCategory|[dD]ynamicTypeSize)\w*\s*(?:==|!=)"#
         + #"|(?:<=|>=|<|>|==|!=)\s*\.(?:xSmall|xLarge|xxLarge|xxxLarge|extraSmall|extraLarge|extraExtraLarge|extraExtraExtraLarge)\b"#)
     private static let clampPattern = try! NSRegularExpression(pattern: #"\b(lineLimit|dynamicTypeSize|minimumScaleFactor|truncationMode|allowsTightening)\(|\\\.dynamicTypeSize\s*,"#)
+    /// The name of a system symbol, handed under one of its labels: only `Symbols.swift` writes one
+    private static let symbolPattern = try! NSRegularExpression(
+        pattern: #"\b(systemName|systemImage|systemSymbolName)\s*:"#
+    )
 
     // MARK: Hits
 
-    /// The lines of each family in one file, from 1. A file outside the app is read by no family.
+    /// The lines of each family in one file, from 1. A file outside the app is read by no family. The family `tone`
+    /// counts cases, not lines: `aToneNeverDiffersByColourAlone` reads it.
     func hits(in file: LookSources.File) -> [LookFamily: Set<Int>] {
         let path = file.path
         let screen = LookSources.isScreen(path)
@@ -122,7 +132,7 @@ struct LookRules: Sendable {
         let text = file.skeleton
         var found: [LookFamily: Set<Int>] = [:]
         if screen || path != Self.typography {
-            found[.type] = typeHits(in: text)
+            found[.type] = typeHits(in: text, sizedSymbolIsLegal: path == Self.glyph)
         }
         if screen || (path != Self.colours && path != Self.filledControl) {
             found[.colour] = colourHits(in: text, blackIsLegal: path == Self.surfaces)
@@ -137,12 +147,15 @@ struct LookRules: Sendable {
             found[.textSize] = text.lines(matching: Self.textSizePattern)
             found[.clamp] = text.lines(matching: Self.clampPattern)
         }
+        if path != Self.symbols {
+            found[.symbol] = text.lines(matching: Self.symbolPattern)
+        }
         return found
     }
 
-    /// Pattern 1 of the family `type`: a `font(` call whose argument is not a role, nor a choice between two roles; then
-    /// the modifiers of type, and the names of fonts.
-    private func typeHits(in text: NumberedText) -> Set<Int> {
+    /// Pattern 1 of the family `type`: a `font(` call whose argument is not a role, nor a choice between two roles (in
+    /// `Glyph.swift`, nor a size that starts `.system(size:`); then the modifiers of type, and the names of fonts.
+    private func typeHits(in text: NumberedText, sizedSymbolIsLegal: Bool) -> Set<Int> {
         let roleNames = roles.map(NumberedText.escaped).joined(separator: "|")
         let names = roleNames.isEmpty ? "(?!x)x" : roleNames
         let role = #"(?:Font)?\.(?:"# + names + ")"
@@ -151,6 +164,7 @@ struct LookRules: Sendable {
             let argument = text.arguments(after: NSMaxRange(call.range)).trimmingCharacters(in: .whitespacesAndNewlines)
             if NumberedText.whole(argument, matches: role) { continue }
             if NumberedText.whole(argument, matches: #"[^?]+\?\s*"# + role + #"\s*:\s*"# + role) { continue }
+            if sizedSymbolIsLegal && argument.hasPrefix(".system(size:") { continue }
             lines.insert(text.line(at: call.range.location))
         }
         lines.formUnion(text.lines(matching: Self.typeModifiers))

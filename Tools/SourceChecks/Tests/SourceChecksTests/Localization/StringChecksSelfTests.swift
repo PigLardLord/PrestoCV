@@ -225,6 +225,46 @@ struct StringChecksSelfTests {
         }
     }
 
+    private static let bypasses =
+        "Tools/SourceChecks/Tests/SourceChecksTests/Localization/Planted/PlantedBypasses.swift"
+
+    @Test("With every literal read, a literal with words in a file of symbolNameFiles is not reported")
+    func symbolNameFilesAreNotRead() throws {
+        var rules = StringRules()
+        rules.everyLiteralInViews = true
+        rules.symbolNameFiles = [Self.bypasses: "a test reason"]
+
+        #expect(try Self.runOnBypasses(rules: rules) == [])
+    }
+
+    @Test("The same literal in a file that symbolNameFiles does not list is reported")
+    func otherFilesAreRead() throws {
+        var rules = StringRules()
+        rules.everyLiteralInViews = true
+        rules.symbolNameFiles = ["PrestoCVNext/DesignSystem/Symbols.swift": "a test reason"]
+        let found = try Self.runOnBypasses(rules: rules)
+
+        #expect(found.contains("Ready to send"), "\(found)")
+    }
+
+    @Test("A file of symbolNameFiles that is not among the sources, or holds no literal, is stale")
+    func staleSymbolNameFiles() throws {
+        var rules = StringRules()
+        rules.symbolNameFiles = [Self.bypasses: "a test reason", "Gone.swift": "a test reason"]
+        let listed = try StringChecks.staleExemptions(
+            catalog: Self.planted.appendingPathComponent("Localizable.xcstrings"),
+            sources: [Self.planted.appendingPathComponent("PlantedBypasses.swift")],
+            rules: rules
+        ).filter { $0.contains("symbolNameFiles") }
+        var empty = StringRules()
+        empty.symbolNameFiles = ["View.swift": "a test reason"]
+        let withoutLiterals = try StringLiteralFormsTests.stale(code: "struct V {}\n", catalogKeys: [], rules: empty)
+            .filter { $0.contains("symbolNameFiles") }
+
+        #expect(listed == ["`Gone.swift` is listed in symbolNameFiles and holds no symbol name: remove it."])
+        #expect(withoutLiterals == ["`View.swift` is listed in symbolNameFiles and holds no symbol name: remove it."])
+    }
+
     @Test("Without the option only the literals handed straight to a view are read, in any form: raw and with a member call too")
     func legacyScanReadsWhatIsHandedToAView() throws {
         #expect(try Self.runOnBypasses(rules: StringRules()) == ["Raw words here", "Review your draft"])

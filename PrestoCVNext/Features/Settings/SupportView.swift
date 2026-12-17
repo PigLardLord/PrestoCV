@@ -104,9 +104,9 @@ struct SupportView: View {
             } label: {
                 Group {
                     if support.didCopyAddress {
-                        Label("support.copied", systemImage: "checkmark")
+                        Label("support.copied", symbol: .copied)
                     } else {
-                        Label("support.copyAddress", systemImage: "doc.on.doc")
+                        Label("support.copyAddress", symbol: .copy)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
@@ -116,7 +116,7 @@ struct SupportView: View {
             Button {
                 support.shareFile()
             } label: {
-                Label("support.share", systemImage: "square.and.arrow.up")
+                Label("support.share", symbol: .share)
                     .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
                     .contentShape(Rectangle())
             }

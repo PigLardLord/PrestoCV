@@ -66,14 +66,14 @@ struct EditorView: View {
             LoadingView("editor.opening")
         case .missing:
             EmptyStateView(
-                symbol: "doc.questionmark",
+                symbol: .missingDocument,
                 title: "editor.missing.title",
                 message: "editor.missing.message",
                 actions: editor.opening.actions.map(openingAction)
             )
         case .failed:
             EmptyStateView(
-                symbol: "exclamationmark.triangle",
+                symbol: .alert,
                 title: "editor.failed.title",
                 message: "editor.failed.message",
                 actions: editor.opening.actions.map(openingAction)
@@ -120,7 +120,7 @@ struct EditorView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: export) {
-                        Label("editor.export", systemImage: "square.and.arrow.up")
+                        Label("editor.export", symbol: .export)
                     }
                     .accessibilityIdentifier("editor.export")
                 }

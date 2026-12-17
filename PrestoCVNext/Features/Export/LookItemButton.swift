@@ -28,7 +28,7 @@ struct LookItemButton: View {
                     WholeWordsText(LookName.of(item))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if item.isSelected {
-                        Image(systemName: "checkmark")
+                        Image(symbol: .selected)
                             .foregroundStyle(.tint)
                     }
                 }
@@ -58,7 +58,7 @@ struct LookItemButton: View {
             }
             .overlay(alignment: .topTrailing) {
                 if item.isSelected && !textSize.isAccessibilitySize {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(symbol: .selectedBadge)
                         .foregroundStyle(.white, .tint)
                         .accessibilityHidden(true)
                 }

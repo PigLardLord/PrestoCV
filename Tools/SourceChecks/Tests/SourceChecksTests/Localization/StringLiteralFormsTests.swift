@@ -229,11 +229,11 @@ struct StringLiteralFormsTests {
         #expect(try stale("Hello \\(name)", ["%lld"]) == [#""Hello \(name)" builds the key Hello %lld, which the catalog lacks: correct it in valueTypes"#])
     }
 
-    @Test("The name of an SF Symbol handed to a view as symbol: is not text to translate")
+    @Test("A string handed to a view as symbol: is reported, because a symbol is a role")
     func symbolArgument() throws {
         let code = "struct V {\n    var body: some View {\n        EmptyStateView(symbol: \"doc.text\", title: \"plant.ok\", message: \"plant.ok\")\n    }\n}\n"
 
-        #expect(try Self.reported(code: code, catalogKeys: ["plant.ok"]).isEmpty)
+        #expect(try Self.reported(code: code, catalogKeys: ["plant.ok"]) == ["doc.text"])
     }
 
     @Test("Both English alternatives of a ternary inside an interpolation are reported")

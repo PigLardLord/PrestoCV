@@ -55,7 +55,7 @@ struct LookSample: View {
                         .resizable()
                         .scaledToFit()
                 } else {
-                    Image(systemName: "doc")
+                    Image(symbol: .samplePage)
                         .font(.title2)
                         .foregroundStyle(.gray)
                 }
