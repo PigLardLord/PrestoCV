@@ -7,7 +7,8 @@
 #
 # Each function checks every step and returns the status of the first one that fails, so that it does the same under
 # set -e and where the caller tests its status (in an `if` or after `||`, where set -e does not apply inside a function).
-# It runs on a Mac; simulator_status_bar_time runs on Linux too, where the self-tests run with a stand-in xcrun.
+# It runs on a Mac; simulator_status_bar_time and simulator_within run on Linux too, where the self-tests run with a
+# stand-in xcrun.
 
 # simulator_boot <udid>: boots the simulator and returns once it has booted
 simulator_boot() {
@@ -72,4 +73,34 @@ simulator_status_bar_time() {
 simulator_status_bar() {
     xcrun simctl status_bar "$1" override --time "$2" --dataNetwork wifi --wifiMode active --wifiBars 3 \
         --cellularMode active --cellularBars 4 --operatorName "" --batteryState charged --batteryLevel 100
+}
+
+# simulator_within <seconds> <command...>: the command, with no input, and its status; or 124 when it still runs after
+# <seconds>, and it is then stopped with everything it started (TERM, and KILL 2 s later). A simctl call can hang for
+# good on a simulator that no longer answers, and a Mac has no timeout(1). The command, which may be a function, runs in
+# a process group of its own so that the stop reaches all of it; it is polled every 0.02 s, so that a quick call returns
+# at once.
+simulator_within() {
+    local limit="$1" pid polls=0 status=0 tries
+    shift
+    set -m
+    "$@" </dev/null &
+    pid=$!
+    set +m
+    while kill -0 "$pid" 2>/dev/null; do
+        if [ "$polls" -ge $((limit * 50)) ]; then
+            kill -TERM -- "-$pid" 2>/dev/null || true
+            for tries in 1 2 3 4 5 6 7 8 9 10; do
+                kill -0 -- "-$pid" 2>/dev/null || break
+                sleep 0.2
+            done
+            kill -KILL -- "-$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            return 124
+        fi
+        sleep 0.02
+        polls=$((polls + 1))
+    done
+    wait "$pid" || status=$?
+    return "$status"
 }

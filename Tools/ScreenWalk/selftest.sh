@@ -6,7 +6,8 @@
 # Tools/check-linux.sh, and touches no simulator. It checks that:
 #   - the watcher answers a stop in this order: the status bar (9:41 on the walk's day), light, a picture, dark, a picture,
 #     light, then the done- file; refuses a ready- file that names a simulator it was not given, that is a link, or whose
-#     name is not a plain file name; exits 1 when a status bar fails or at its deadline, and 0 on finished;
+#     name is not a plain file name; exits 1 when a status bar fails or at its deadline, and 0 on finished; stops a
+#     simctl call that does not end, and then answers every stop at once without shooting it;
 #   - the runner checks its arguments, the pieces against the test methods and this Mac (Xcode, the runtime, the device
 #     types, the free disk) before it erases anything, each with its own message; erases, boots, builds once and tests,
 #     in that order, only the simulators of its reserved name, made when they are missing; runs every method once at each
@@ -80,7 +81,10 @@ case "$1" in
     erase) [ "${FAKE_FAIL_ERASE:-}" != "$2" ] || { echo "stand-in: the erase failed" >&2; exit 1; } ;;
     spawn) case "$*" in *" defaults read com.apple.keyboard.preferences DidShowContinuousPathIntroduction") echo 1 ;; esac ;;
     ui) echo "$4" > "$FAKE_STATE/appearance-$2" ;;
-    io) echo "picture of $2 in $(cat "$FAKE_STATE/appearance-$2" 2>/dev/null || echo none)" > "$4" ;;
+    io)
+        # FAKE_HANG_SCREENSHOT=1: a simulator that no longer answers; the call never ends, and leaves its pid
+        if [ "${FAKE_HANG_SCREENSHOT:-}" = 1 ]; then echo $$ > "$FAKE_STATE/hung-screenshot"; exec sleep 600; fi
+        echo "picture of $2 in $(cat "$FAKE_STATE/appearance-$2" 2>/dev/null || echo none)" > "$4" ;;
     status_bar) [ "${FAKE_FAIL_STATUS_BAR:-}" != 1 ] || { echo "stand-in: status_bar failed" >&2; exit 1; } ;;
     boot|bootstatus|shutdown) ;;
     *) echo "stand-in xcrun: unknown simctl $1" >&2; exit 64 ;;
@@ -241,10 +245,10 @@ stop_watching() {
     WRC=0; wait "$WATCHING" || WRC=$?
     OUT="$(cat "$T/watcher.log")"
 }
-# answered <name>: waits up to 10 s for the done- file of a stop
+# answered <name> [<tries>]: waits for the done- file of a stop, <tries> times 0.05 s (10 s by default)
 answered() {
     local tries
-    for tries in $(seq 1 200); do [ ! -e "$T/watch/done-$1" ] || return 0; sleep 0.05; done
+    for tries in $(seq 1 "${2:-200}"); do [ ! -e "$T/watch/done-$1" ] || return 0; sleep 0.05; done
     return 1
 }
 
@@ -536,6 +540,38 @@ expect "  and every simulator is shut down" "$(grep -A 20 'ignored TERM' "$LOG" 
 # What a cleanup cut short leaves running: the tests that ignore TERM, and the watchers that wait for finished
 for group in $groups; do kill -KILL -- "-$group" 2>/dev/null; done
 pkill -KILL -f "watcher.sh --watch $STATE/" 2>/dev/null
+
+# 22. The watcher, on a simulator that stops answering: a simctl call that does not end (here a screenshot) is stopped
+#     at the limit and its stop answered; the simulator is then lost, so every later stop is answered at once, with no
+#     call, no pause and no picture, and the watcher ends with 1. With the pauses, which a lost simulator skips.
+rm -f "$STATE/hung-screenshot"
+watch "$IPHONE" FAKE_HANG_SCREENSHOT=1 SCREEN_WALK_TEST_SIMCTL_SECONDS=2 SCREEN_WALK_TEST_NO_PAUSE=
+began=$SECONDS
+printf '%s' "$IPHONE" > "$T/watch/ready-22a-hang-iphone"
+answered 22a-hang-iphone; first=$((SECONDS - began))
+calls="$(grep -c '^xcrun' "$LOG")"; last_call="$(grep '^xcrun' "$LOG" | tail -n 1)"
+printf '%s' "$IPHONE" > "$T/watch/ready-22b-later-iphone"
+printf '%s' "$IPHONE" > "$T/watch/ready-22c-later-iphone"
+answered 22b-later-iphone 30 && answered 22c-later-iphone 30; later=$?
+later_calls=$(($(grep -c '^xcrun' "$LOG") - calls))
+# Ended on finished, or stopped after 5 s when it hangs, with the call it hangs in
+: > "$T/watch/finished"
+for tries in $(seq 1 100); do kill -0 "$WATCHING" 2>/dev/null || break; sleep 0.05; done
+kill -KILL "$WATCHING" 2>/dev/null
+WRC=0; wait "$WATCHING" 2>/dev/null || WRC=$?
+OUT="$(cat "$T/watcher.log")"
+hung="$(cat "$STATE/hung-screenshot" 2>/dev/null)"
+expect "a simctl call that does not end" "exit $WRC, want 1" [ "$WRC" = 1 ]
+expect "  is stopped at the limit, and its stop is answered" "answered after $first s, with a limit of 2 s" [ "$first" -le 5 ]
+expect "  and the call is ended" "the hung call ${hung:-(none)} still runs" eval '[ -n "$hung" ] && ! kill -0 "$hung" 2>/dev/null'
+expect "  and no simctl call follows it" "the last call: $last_call" \
+    [ "$last_call" = "xcrun simctl io $IPHONE screenshot $T/watched/png/22a-hang-iphone-light.png" ]
+expect "  later stops are answered at once" "not within 1.5 s each" [ "$later" = 0 ]
+expect "  with no call of simctl" "$later_calls calls: $(grep '^xcrun' "$LOG" | tail -n +$((calls + 1)) | head -n 3)" \
+    [ "$later_calls" = 0 ]
+expect "  and no picture" "$(ls "$T/watched/png")" [ -z "$(ls "$T/watched/png" | grep -- '-later-')" ]
+expect "  and the log says the simulator is lost" "no such line" says "the simulator is lost"
+kill -KILL "$hung" 2>/dev/null
 
 echo "screen-walk selftest: $pass passed, $fail failed"
 [ "$fail" = 0 ]
