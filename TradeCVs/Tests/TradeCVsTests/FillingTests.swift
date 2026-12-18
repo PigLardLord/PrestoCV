@@ -87,6 +87,25 @@ struct SmallRow: Sendable, CustomTestStringConvertible {
         SmallRow(
             name: "a blank answer leaves out a summary sentence whose every wording needs it",
             answers: TradeFixtures.answers(trade: "prova", band: .junior, slots: ["anni": "  "]), line: "s1", printed: nil),
+        SmallRow(
+            name: "a band condition prints its line for that band",
+            answers: TradeFixtures.answers(trade: "prova", band: .senior), line: "b-senior", printed: "Formazione dei nuovi colleghi"),
+        SmallRow(
+            name: "a band condition leaves its line out for another band",
+            answers: TradeFixtures.answers(trade: "prova", band: .experienced), line: "b-senior", printed: nil),
+        SmallRow(
+            name: "a band condition leaves its line out when the band is unknown",
+            answers: TradeFixtures.answers(trade: "prova"), line: "b-senior", printed: nil),
+        SmallRow(
+            name: "a negated band condition prints its line for another band",
+            answers: TradeFixtures.answers(trade: "prova", band: .experienced), line: "b-not-junior",
+            printed: "Organizzazione del proprio lavoro"),
+        SmallRow(
+            name: "a negated band condition leaves its line out for that band",
+            answers: TradeFixtures.answers(trade: "prova", band: .junior), line: "b-not-junior", printed: nil),
+        SmallRow(
+            name: "a negated band condition leaves its line out when the band is unknown",
+            answers: TradeFixtures.answers(trade: "prova"), line: "b-not-junior", printed: nil),
     ]
 }
 
@@ -144,11 +163,73 @@ struct FillingTests {
         #expect(printed(row.line, in: filled) == row.printed, "a blank answer fills no slot")
     }
 
+    @Test("A section prints at most its limit: the lines of the person's answers first, then the core, then lines the seed picks")
+    func limitKeepsAnsweredAndCoreLines() {
+        let plain = (1...10).map { TradeFixtures.line("p\($0)", TradeFixtures.neutral("Compito numero \($0)")) }
+        let roles = Array(plain[0..<3]) + [TradeFixtures.line("core", TradeFixtures.neutral("Compito centrale"), core: true)]
+            + Array(plain[3..<10])
+            + [TradeFixtures.line("flag", TradeFixtures.neutral("Lavoro in quota"), requires: [Requirement(.flag, "lavoroInQuota", negated: false)]),
+               TradeFixtures.line("slot", TradeFixtures.neutral("Mestiere da {anni} anni"))]
+        let cv = TradeFixtures.cv(roles: roles)
+        let answers = TradeFixtures.answers(trade: "prova", slots: ["anni": "5"], flags: ["lavoroInQuota"])
+        let order = roles.map(\.id)
+
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+
+        #expect(kept.allSatisfy { $0.count == 8 }, "eight duties of a job, never more: \(kept.map(\.count))")
+        #expect(kept.allSatisfy { Set(["flag", "slot", "core"]).isSubset(of: $0) }, "answered and core lines always kept: \(kept)")
+        #expect(kept.allSatisfy { $0 == order.filter($0.contains) }, "the kept lines keep the form's order: \(kept)")
+        #expect(Set(kept).count > 1, "the seed picks which other lines a person keeps: \(kept)")
+        #expect(kept[0] == fill(cv, answers: answers, seed: "persona-1").roles.map(\.id), "the same seed keeps the same lines")
+    }
+
+    @Test("A negated or band condition is no answer: its line is kept only as a line the seed picks")
+    func negatedConditionsAreNotAnswers() {
+        let plain = (1...9).map { TradeFixtures.line("p\($0)", TradeFixtures.neutral("Compito numero \($0)")) }
+        let roles = plain + [
+            TradeFixtures.line("negated", TradeFixtures.neutral("Lavoro da operaio"), requires: [Requirement(.role, "caposquadra", negated: true)]),
+            TradeFixtures.line("band", TradeFixtures.neutral("Lavoro autonomo"), requires: [Requirement(.band, "experienced", negated: false)]),
+        ]
+        let cv = TradeFixtures.cv(roles: roles)
+        let answers = TradeFixtures.answers(trade: "prova", band: .experienced)
+
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+
+        #expect(kept.contains { !$0.contains("negated") }, "a negated condition is no answer the person gave: \(kept)")
+        #expect(kept.contains { !$0.contains("band") }, "a band is no answer of a slot, flag, role or employer: \(kept)")
+    }
+
+    @Test("The summary prints at most three sentences and the skills at most eight, the core skills always among them")
+    func summaryAndSkillLimits() {
+        let sentences = (1...5).map { TradeFixtures.line("s\($0)", TradeFixtures.neutral("Frase numero \($0).")) }
+        let cv = TradeFixtures.cv(summary: [SummaryBand(band: .senior, sentences: sentences)])
+        let answers = TradeFixtures.answers(band: .senior)
+
+        let summary = fill(cv, answers: TradeFixtures.answers(trade: "prova", band: .senior), seed: "persona-1").summary
+        let skills = (1...12).map { fill(TradeFixtures.italian, answers: answers, seed: "persona-\($0)").skills.map(\.id) }
+
+        #expect(summary.count == 3, "three summary sentences: \(summary.map(\.id))")
+        #expect(skills.allSatisfy { $0.count == 8 && $0.starts(with: ["k1", "k2"]) }, "eight skills, the core first in the form: \(skills)")
+    }
+
+    @Test("A norm is printed only to the person who meets its conditions")
+    func normsFollowTheirConditions() {
+        let licence = TradeFixtures.norm("N-2", "Lavori in quota", name: "Norma N-2", requires: [Requirement(.flag, "lavoroInQuota", negated: false)])
+        let everyone = TradeFixtures.norm("N-1", "Sicurezza in bottega", name: "Norma N-1")
+        let cv = TradeFixtures.cv(norms: [everyone, licence])
+
+        let without = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-1")
+        let with = fill(cv, answers: TradeFixtures.answers(trade: "prova", flags: ["lavoroInQuota"]), seed: "persona-1")
+
+        #expect(without.norms.map(\.id) == ["N-1"])
+        #expect(with.norms.map(\.id) == ["N-1", "N-2"])
+    }
+
     @Test("A wording whose slot has no answer is not used, and the other wording of the line is")
     func blankSlotSkipsOnlyItsWording() {
         let cv = TradeCV(
-            trade: "prova", market: .italy, language: "it",
-            vocabulary: Vocabulary(slots: ["materiale"], flags: [], roles: [], employerTypes: []), summary: [],
+            trade: "prova", market: .italy, language: "it", names: TradeFixtures.names("Prova"),
+            vocabulary: Vocabulary(slots: ["materiale"], flags: [], roles: [], employerTypes: [], acronyms: []), summary: [],
             roles: [TradeFixtures.line("r1", TradeFixtures.neutral("Lavoro sul {materiale}", "Lavoro in bottega"))],
             skills: [], norms: [], provenance: TradeFixtures.provenance)
 
@@ -163,8 +244,8 @@ struct FillingTests {
     func duplicateBandPrintsNoSummary() {
         let band = SummaryBand(band: .junior, sentences: [TradeFixtures.line("s1", TradeFixtures.neutral("Da {anni} anni.", "Per {anni} anni."))])
         let cv = TradeCV(
-            trade: "prova", market: .italy, language: "it",
-            vocabulary: Vocabulary(slots: ["anni"], flags: [], roles: [], employerTypes: []), summary: [band, band],
+            trade: "prova", market: .italy, language: "it", names: TradeFixtures.names("Prova"),
+            vocabulary: Vocabulary(slots: ["anni"], flags: [], roles: [], employerTypes: [], acronyms: []), summary: [band, band],
             roles: [], skills: [], norms: [], provenance: TradeFixtures.provenance)
 
         let filled = fill(cv, answers: TradeFixtures.answers(trade: "prova", band: .junior, slots: ["anni": "3"]), seed: "persona-1")
@@ -176,8 +257,8 @@ struct FillingTests {
     func seedAndLineIdAreNotJoinedAmbiguously() {
         func picked(seed: String, id: String) -> String? {
             let cv = TradeCV(
-                trade: "prova", market: .italy, language: "it",
-                vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: []), summary: [],
+                trade: "prova", market: .italy, language: "it", names: TradeFixtures.names("Prova"),
+                vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: [], acronyms: []), summary: [],
                 roles: [TradeFixtures.line(id, (1...8).map { Forms.neutral("Forma \($0)") })], skills: [], norms: [],
                 provenance: TradeFixtures.provenance)
             return fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: seed).roles.first?.text
@@ -243,29 +324,36 @@ struct FillingTests {
                 FilledLine(id: "rg-misto", wording: 0, text: "Rispetto delle patine originali"),
             ],
             skills: [
-                FilledLine(id: "k1", wording: 3, text: "Dosaggio corretto delle paste lucidanti"),
-                FilledLine(id: "k2", wording: 1, text: "Lettura delle patine e dei segni del tempo"),
-                FilledLine(id: "k3", wording: 1, text: "Gestione ordinata degli attrezzi"),
-                FilledLine(id: "k4", wording: 0, text: "Lucidatura a specchio dei bordi"),
+                FilledLine(id: "k1", wording: 0, text: "Paste abrasive"),
+                FilledLine(id: "k2", wording: 0, text: "Leghe campanarie"),
+                FilledLine(id: "k3", wording: 0, text: "Setole di nylon"),
+                FilledLine(id: "k7", wording: 0, text: "Satinatura"),
+                FilledLine(id: "k8", wording: 0, text: "Ritocco delle opacità"),
+                FilledLine(id: "k10", wording: 0, text: "Panni di lana"),
+                FilledLine(id: "k11", wording: 0, text: "Ossidazioni"),
+                FilledLine(id: "k12", wording: 0, text: "Lampade UV"),
             ],
-            norms: [NormRef(list: "elenco-prova", id: "N-1", title: "Lucidatura di manufatti in bronzo")],
-            goals: [], qualities: [], anotherTrade: nil), "the CV pinned for this seed: any other hash picks other wordings")
+            norms: [TradeFixtures.norm("N-1", "Lucidatura di manufatti in bronzo", name: "Norma N-1")],
+            goals: [], qualities: [], anotherTrade: nil), "the CV pinned for this seed: any other hash picks other wordings and other skills")
     }
 
-    @Test("Six people with the same answers: every two of them share under half of their lines")
+    @Test("Six people with the same answers: every two of them share under half of their sentences")
     func variety() throws {
-        let answers = TradeFixtures.answers(band: .experienced, slots: ["anni": "6"], employerTypes: ["fonderia"])
+        let answers = TradeFixtures.answers(
+            gender: .feminine, band: .experienced, slots: ["anni": "6"], employerTypes: ["fonderia"])
         let people = ["persona-1", "persona-2", "persona-3", "persona-4", "persona-5", "persona-6"]
 
         let cvs = people.map { fill(TradeFixtures.italian, answers: answers, seed: $0) }
 
-        let lines = cvs.map { Set(($0.summary + $0.roles + $0.skills).map { $0.id + "=" + $0.text }) }
-        try #require(lines.allSatisfy { $0.count == 11 }, "each CV prints the same 11 lines, in its own wordings")
+        // Skills are short names the whole trade shares, as two cooks both name HACCP: the sentences are what two CVs
+        // must not repeat.
+        let lines = cvs.map { Set(($0.summary + $0.roles).map { $0.id + "=" + $0.text }) }
+        try #require(lines.allSatisfy { $0.count == 8 }, "each CV prints the same 8 sentences, in its own wordings")
         var shares: [String] = []
         for first in people.indices {
             for second in people.indices where second > first {
                 let shared = lines[first].intersection(lines[second]).count
-                if shared * 2 >= 11 { shares.append("\(people[first]) and \(people[second]) share \(shared) of 11") }
+                if shared * 2 >= 8 { shares.append("\(people[first]) and \(people[second]) share \(shared) of 8") }
             }
         }
         #expect(shares.isEmpty, "two people read the same CV: \(shares)")
@@ -278,8 +366,8 @@ struct FillingTests {
             TradeFixtures.line("l\(index)", (1...wordings).map { Forms.neutral("Forma \($0) della riga \(index)") })
         }
         let cv = TradeCV(
-            trade: "prova", market: .italy, language: "it",
-            vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: []), summary: [], roles: lines,
+            trade: "prova", market: .italy, language: "it", names: TradeFixtures.names("Prova"),
+            vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: [], acronyms: []), summary: [], roles: lines,
             skills: [], norms: [], provenance: TradeFixtures.provenance)
 
         let first = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-1")

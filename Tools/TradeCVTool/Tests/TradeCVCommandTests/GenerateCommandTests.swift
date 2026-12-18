@@ -80,8 +80,9 @@ enum GenerateFiles {
     static let inputs = Data("""
         {"trade": "piastrellista", "market": "it-IT",
          "occupations": [{"source": "ESCO", "uri": "http://data.europa.eu/esco/occupation/x1", "title": "piastrellista"}],
-         "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
-         "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []}, "normLists": ["list.json"]}
+         "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle", "name": "Norma N-1"}],
+         "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": [], "acronyms": []},
+         "normLists": ["list.json"]}
         """.utf8)
 
     static func config(key: String = "secret://model-provider-key") -> Data {

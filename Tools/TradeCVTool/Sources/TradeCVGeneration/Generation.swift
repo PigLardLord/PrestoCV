@@ -266,6 +266,9 @@ private struct Run {
         if cv.market != job.inputs.market {
             faults.append("market: write the market of the material, \(job.inputs.market.rawValue)")
         }
+        if cv.vocabulary != job.inputs.vocabulary {
+            faults.append("vocabulary: copy the material's vocabulary unchanged, its acronyms included")
+        }
         faults += LineSources.faults(of: cv, occupations: job.inputs.occupations)
         let found = TradeCVs.faults(of: cv, norms: job.norms)
         let shown = { (fault: Fault) in "\(fault.place) \(fault.kind.rawValue): \(fault.reason)" }

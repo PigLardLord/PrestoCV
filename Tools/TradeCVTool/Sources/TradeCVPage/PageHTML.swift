@@ -71,7 +71,12 @@ struct PageHTML {
     private func section(of block: Block, firstIndex index: inout Int) -> String {
         let cv = block.cv
         var html = "<section class=\"cv\" lang=\"\(esc(cv.language))\">\n"
-        html += "<h2>\(esc(cv.trade)) <span class=\"who\">\(esc(block.person.id))</span></h2>\n"
+        html += "<h2>\(esc(cv.names.shown)) <span class=\"who\">\(esc(block.person.id))</span></h2>\n"
+        html += "<p class=\"names\" lang=\"en\">Trade \(esc(cv.trade))"
+        if !cv.names.aliases.isEmpty {
+            html += "; also found as <span lang=\"\(esc(cv.language))\">\(esc(cv.names.aliases.joined(separator: ", ")))</span>"
+        }
+        html += ".</p>\n"
         html += "<p class=\"answers\" lang=\"en\">\(esc(describe(block.person.answers)))</p>\n"
         let outside = block.person.answers.outside(cv.vocabulary)
         if !outside.isEmpty {
@@ -136,7 +141,7 @@ struct PageHTML {
         var html = "<h3 lang=\"en\">Norms</h3>\n<ul class=\"norms\">\n"
         for ref in refs {
             let entry = norms.first { $0.list == ref.list && $0.market == market }?.entries.first { $0.id == ref.id }
-            html += "<li>\(esc(ref.title)) <span lang=\"en\">(\(esc(ref.id)) in \(esc(ref.list))"
+            html += "<li><strong>\(esc(ref.name))</strong>: \(esc(ref.title)) <span lang=\"en\">(\(esc(ref.id)) in \(esc(ref.list))"
             if let address = entry?.url, Escaping.link(address) != nil {
                 html += ", " + anchor(address, text: "official page")
             } else {

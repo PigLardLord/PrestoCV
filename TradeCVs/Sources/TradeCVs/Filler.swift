@@ -54,8 +54,11 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// Fills the trade's CV for one person. Pure: the same CV, answers and seed always give the same CV.
 ///
 /// A line is printed only when the answers meet every condition it requires and answer every slot of the wording
-/// picked, and a blank answer (empty, or only spaces and line breaks) answers nothing; goals and qualities are only the person's own. The seed (one per person) picks among a line's wordings, so
-/// two people with the same answers read different CVs.
+/// picked, and a blank answer (empty, or only spaces and line breaks) answers nothing; goals and qualities are only the
+/// person's own. The seed (one per person) picks among a line's wordings, so two people with the same answers read
+/// different CVs. A section prints at most `PrintLimits` lines: those that need an answer the person gave first, then
+/// the core of the trade, then other lines in an order the seed picks; the kept lines print in the form's order. A norm
+/// is printed when the answers meet its requirements.
 ///
 /// A person who picked another trade than the CV's (`answers.trade != cv.trade`) is never given a CV of the wrong
 /// trade: they get no line of this CV, no summary and none of its norms, only their own goals and qualities, and the
@@ -71,8 +74,18 @@ public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String) -> FilledCV
     let filler = Filler(answers: answers, seed: seed)
     let sentences = SummaryBands.sentences(of: answers.band, in: cv.summary)
     return FilledCV(
-        trade: cv.trade, market: cv.market, summary: filler.lines(sentences), roles: filler.lines(cv.roles),
-        skills: filler.lines(cv.skills), norms: cv.norms, goals: answers.goals, qualities: answers.qualities, anotherTrade: nil)
+        trade: cv.trade, market: cv.market, summary: filler.lines(sentences, atMost: PrintLimits.summary),
+        roles: filler.lines(cv.roles, atMost: PrintLimits.roles), skills: filler.lines(cv.skills, atMost: PrintLimits.skills),
+        norms: cv.norms.filter { $0.requires.allSatisfy(filler.isMet) }, goals: answers.goals, qualities: answers.qualities,
+        anotherTrade: nil)
+}
+
+/// The most lines a filled CV prints in each section, from the recruiter's reading of the pilot (#813): a reader takes
+/// in two or three summary sentences, six to eight duties of a job and about eight skills, and skips the rest.
+enum PrintLimits {
+    static let summary = 3
+    static let roles = 8
+    static let skills = 8
 }
 
 /// The summary of a person's band. A CV read from a form has exactly one entry for each band; one built in memory may
@@ -90,23 +103,41 @@ struct Filler {
     let answers: TradeAnswers
     let seed: String
 
-    func lines(_ lines: [Line]) -> [FilledLine] {
-        lines.compactMap { line in
-            guard line.requires.allSatisfy(isMet) else { return nil }
-            let usable = line.forms.enumerated().compactMap { place, forms in
-                wording(forms).flatMap(filled).map { (place: place, text: $0) }
-            }
-            guard !usable.isEmpty else { return nil }
-            let picked = usable[WordingPick.index(seed: seed, line: line.id, among: usable.count)]
-            return FilledLine(id: line.id, wording: picked.place, text: picked.text)
-        }
+    /// The lines the person can print, at most `limit` of them: first those that need an answer they gave, then the
+    /// core, then the other lines in the order of `KeepPick`; the kept lines stay in the order of the form.
+    func lines(_ lines: [Line], atMost limit: Int) -> [FilledLine] {
+        let printable = lines.compactMap(printed)
+        guard printable.count > limit else { return printable.map(\.filled) }
+        let answered = printable.indices.filter { printable[$0].answered }
+        let core = printable.indices.filter { !printable[$0].answered && printable[$0].core }
+        let rank = { (index: Int) in (KeepPick.rank(seed: seed, line: printable[index].filled.id), index) }
+        let others = printable.indices.filter { !printable[$0].answered && !printable[$0].core }.sorted { rank($0) < rank($1) }
+        let kept = Set((answered + core + others).prefix(limit))
+        return printable.indices.filter(kept.contains).map { printable[$0].filled }
     }
 
-    private func isMet(_ requirement: Requirement) -> Bool {
-        let stated = switch requirement.kind {
+    /// A line as printed for the person, whether it needs an answer they gave (a flag, role or employer type they
+    /// stated, or a slot they filled), and whether it is the core of the trade; nil when they cannot print it.
+    private func printed(_ line: Line) -> (filled: FilledLine, answered: Bool, core: Bool)? {
+        guard line.requires.allSatisfy(isMet) else { return nil }
+        let usable = line.forms.enumerated().compactMap { place, forms in
+            wording(forms).flatMap { wording in
+                filled(wording).map { (place: place, text: $0, slotted: !SlotText.slots(of: wording).isEmpty) }
+            }
+        }
+        guard !usable.isEmpty else { return nil }
+        let picked = usable[WordingPick.index(seed: seed, line: line.id, among: usable.count)]
+        let stated = line.requires.contains { !$0.negated && $0.kind != .band }
+        return (FilledLine(id: line.id, wording: picked.place, text: picked.text), stated || picked.slotted, line.core)
+    }
+
+    func isMet(_ requirement: Requirement) -> Bool {
+        if requirement.kind == .band, answers.band == nil { return false }
+        let stated: Set<String> = switch requirement.kind {
         case .flag: answers.flags
         case .role: answers.roles
         case .had: answers.employerTypes
+        case .band: Set(answers.band.map { [$0.rawValue] } ?? [])
         }
         return stated.contains(requirement.token) != requirement.negated
     }
@@ -135,6 +166,17 @@ struct Filler {
         }
         return text
     }
+}
+
+/// The order in which a person's lines that are neither answered nor core are kept: by the same hash as `WordingPick`,
+/// over the seed, a 0xFE byte (never in UTF-8, and not the 0xFF of a wording's pick) and the line id, so that two people
+/// keep different lines and one person keeps the same ones on every run.
+enum KeepPick {
+    static func rank(seed: String, line: String) -> UInt64 {
+        WordingPick.mixed(WordingPick.fnv1a(Array(seed.utf8) + [separator] + Array(line.utf8)))
+    }
+
+    static let separator: UInt8 = 0xFE
 }
 
 /// Picks one wording of a line for a person by a hash that is the same in every process and on every platform:

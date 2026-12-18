@@ -10,8 +10,10 @@ enum PageFixtures {
     static func cvJSON(trade: String = PageFixtures.trade, roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1") -> Data {
         let roleText = jsonText(roleText), source = jsonText(source), trade = jsonText(trade)
         return Data("""
-            {"schemaVersion": 1, "trade": "\(trade)", "market": "it-IT", "language": "it",
-             "vocabulary": {"slots": ["years", "employer"], "flags": ["plc"], "roles": ["team-lead"], "employerTypes": ["factory"]},
+            {"schemaVersion": 2, "trade": "\(trade)", "market": "it-IT", "language": "it",
+             "names": {"shown": "Mestiere \(trade)", "aliases": ["manutentore", "manutentrice"]},
+             "vocabulary": {"slots": ["years", "employer"], "flags": ["plc"], "roles": ["team-lead"], "employerTypes": ["factory"],
+                            "acronyms": ["PLC"]},
              "summary": [
                {"band": "junior", "sentences": [{"id": "s-j", "forms": [{"neutral": "Lavora nella manutenzione da {years} anni."},
                  {"neutral": "Da {years} anni cura la manutenzione."},
@@ -38,12 +40,13 @@ enum PageFixtures {
                  "requires": ["flag:plc"], "origin": "O*NET", "source": "https://example.org/onet/2"},
                {"id": "r4", "forms": [{"neutral": "Impiego presso {employer}"},
                  {"neutral": "Attività svolta per {employer}"}, {"neutral": "Lavoro presso {employer}"}],
-                 "requires": [], "origin": "written", "source": "pilot"}],
+                 "requires": [], "origin": "written", "source": "pilot"},
+               {"id": "r5", "forms": [{"neutral": "Formazione dei colleghi più giovani"},
+                 {"neutral": "Affiancamento dei nuovi arrivati"}, {"neutral": "Guida dei colleghi meno esperti"}],
+                 "requires": ["band:senior"], "origin": "written", "source": "pilot"}],
              "skills": [
-               {"id": "k1", "forms": [{"neutral": "Lettura di schemi elettrici"},
-                 {"neutral": "Interpretazione degli schemi"}, {"neutral": "Comprensione dei disegni tecnici"}],
-                 "requires": [], "origin": "ROME", "source": "I1603"}],
-             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Manutenzione di impianti"}],
+               {"id": "k1", "name": "Schemi elettrici", "requires": [], "origin": "ROME", "source": "I1603"}],
+             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Manutenzione di impianti", "name": "Norma N-1", "requires": []}],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
             """.utf8)
     }
@@ -62,7 +65,7 @@ enum PageFixtures {
     static func list(entryURL: String = "https://example.org/N-1") -> NormList {
         NormList(
             market: .italy, list: "elenco-prova", date: "2026-12-01",
-            entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti", url: entryURL)])
+            entries: [NormEntry(id: "N-1", title: "Manutenzione di impianti", url: entryURL, name: "Norma N-1")])
     }
 
     static func person(

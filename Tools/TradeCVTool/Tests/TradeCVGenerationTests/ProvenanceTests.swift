@@ -30,6 +30,20 @@ struct LineSourceTests {
         }
     }
 
+    @Test("a CV whose vocabulary adds an acronym to the material's is refused: no brand passes for an acronym")
+    func addedAcronymRefused() async {
+        let added = Fixture.cv(role: #"{"neutral": "Posa di pavimenti MAPEI"}"#, acronyms: #"["DPI", "MAPEI"]"#)
+        let model = ScriptedModel(Array(repeating: .success(Fixture.reply(added)), count: 3))
+        let files = MemoryFiles()
+
+        let report = await Generation.run(Fixture.job(), model: model, files: files)
+
+        let faults = files.text("out/rejected/piastrellista.it-IT.faults.txt") ?? ""
+        #expect(report.status == 1)
+        #expect(faults.contains("vocabulary: copy the material's vocabulary unchanged, its acronyms included"))
+        #expect(!faults.contains("statesAFact"), "the CV's own list lets the brand through the fact check: only the material's counts")
+    }
+
     @Test("the origin written, which is for a person's lines, is refused and named")
     func writtenRefused() async {
         let model = ScriptedModel(Array(repeating: .success(Fixture.reply(cv(origin: #""written""#, source: #""pilot""#))), count: 3))
