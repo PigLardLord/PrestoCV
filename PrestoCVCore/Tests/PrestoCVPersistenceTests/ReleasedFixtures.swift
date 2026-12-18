@@ -1,8 +1,8 @@
 import Foundation
 
-/// CV files as the released apps wrote them (schema 1), byte for byte: the writer of 1.1.1 (550375b32) and that of 1.1
-/// (3b8bf502a), whose format code is the same, wrote them from the CV that `released(draft:)` in `MigrationTests`
-/// builds. They are the migration's input (ADR 0045), and never change: a new released form gets a new constant.
+/// CV files as the released apps wrote them (schema 1), byte for byte: the store of version 1.1.1 and that of version
+/// 1.1, whose format code is the same, wrote them from the CV that `released(draft:)` in `MigrationTests` builds. They
+/// are the migration's input (ADR 0045), and never change: a new released form gets a new constant.
 enum ReleasedFixtures {
     /// A CV with an entry in every section and three interests, and no draft.
     static let withoutDraft = #"{"certifications":[{"description":"Basic course","issued":{"month":6,"year":2021},"#

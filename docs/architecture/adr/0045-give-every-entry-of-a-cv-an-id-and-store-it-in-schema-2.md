@@ -29,6 +29,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **A mark stays while its value stays.** When the sections change, a mark stays if the entry with its id is still there and the marked value is unchanged; an interest's mark stays while its text is in the list, even on another row of the list or after the person removed the text and typed it again before a save, since the text is still the imported one. So:
   - an edit of one value removes only that value's mark: the other values of the entry keep theirs (#535);
   - a move keeps every mark; a deleted entry takes its marks with it;
+  - a row the CV cannot hold yet (a profile whose link cannot be read, a language with no level) is left out of the CV, so its entry takes its marks with it, as a deleted one does; once the row can be read again, its entry comes back with its id and without those marks. Keeping them would need the editor to follow the marks row by row, not through the CV; this is left for later;
   - a new entry and a copy have new ids, so no mark lands on them, even when their values equal those of an entry that had marks.
 - **Marks only go away after the import** (ADR 0009, unchanged): when an editor's text is written onto the stored CV, a mark stays only if both keep it. The editor keeps only the marks its form has kept since it opened the CV (`EditorViewModel.formShown(on:)`), and so does a copy it saves after a conflict. So a value the person changed and then typed back as it was does not get its mark back, whether a save came between or not.
 
