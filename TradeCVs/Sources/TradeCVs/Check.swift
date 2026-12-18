@@ -142,6 +142,9 @@ public struct Fault: Sendable, Equatable {
         case notAShortName
         /// More core lines in a section than the filler prints there (`PrintLimits`).
         case tooManyCoreLines
+        /// A summary sentence or a role whose wording holds a second sentence: the filler's caps count lines, so each
+        /// line is one sentence.
+        case notOneSentence
     }
 
     public let kind: Kind
@@ -180,8 +183,7 @@ public func faults(of cv: TradeCV, norms: [NormList]) -> [Fault] {
     return faultsOfNames + faultsOfEachLine + faultsOfRepeats + faultsOfCore + faultsOfNorms
 }
 
-/// A line with the place it has in the CV, whether it is a skill, and, for a summary sentence, its band: lines of two
-/// bands are never printed together.
+/// A line with the place it has in the CV, whether it is a skill, and, for a summary sentence, its band.
 struct PlacedLine {
     let place: String
     let line: Line
@@ -197,9 +199,21 @@ struct PlacedLine {
             + cv.skills.map { PlacedLine(place: "skills.\($0.id)", line: $0, band: nil, isSkill: true) }
     }
 
+    /// The conditions the line prints under: its own, and for a summary sentence the band it belongs to.
+    var conditions: [Requirement] {
+        line.requires + (band.map { [Requirement(.band, $0.rawValue, negated: false)] } ?? [])
+    }
+
+    /// Whether one person can get both lines: no condition of one is the negation of a condition of the other, and
+    /// the two do not need two different bands, since a person has one.
     func isPrinted(with other: PlacedLine) -> Bool {
-        guard let band, let otherBand = other.band else { return true }
-        return band == otherBand
+        !conditions.contains { mine in
+            other.conditions.contains { theirs in
+                guard mine.kind == theirs.kind else { return false }
+                if mine.token == theirs.token { return mine.negated != theirs.negated }
+                return mine.kind == .band && !mine.negated && !theirs.negated
+            }
+        }
     }
 
     var texts: [String] { line.forms.flatMap(\.texts) }
@@ -210,8 +224,8 @@ struct LineCheck {
     let cv: TradeCV
 
     func faults(of placed: PlacedLine) -> [Fault] {
-        let wordings = placed.isSkill ? notOneShortName(placed) : tooFewWordings(placed)
-        return [wordings, undeclaredToken(placed), onlyGendered(placed), statedFact(placed)].compactMap { $0 }
+        let wordings = placed.isSkill ? [notOneShortName(placed)] : [tooFewWordings(placed), notOneSentence(placed)]
+        return (wordings + [undeclaredToken(placed), onlyGendered(placed), statedFact(placed)]).compactMap { $0 }
     }
 
     /// The names of the trade: each a short name, with no fact. Each starts like a sentence, so its first capital is
@@ -248,6 +262,14 @@ struct LineCheck {
             kind: .tooFewWordings, place: placed.place,
             reason: "the line needs three different wordings (a masculine and feminine pair is one), "
                 + "it has \(distinct)")
+    }
+
+    /// A summary sentence or a role is one sentence: the filler's caps count lines (#813).
+    private func notOneSentence(_ placed: PlacedLine) -> Fault? {
+        guard let text = placed.texts.first(where: SentenceScan.holdsASecondSentence) else { return nil }
+        return Fault(
+            kind: .notOneSentence, place: placed.place,
+            reason: "\"\(text)\" holds a second sentence: write one sentence a line, and abbreviations in full")
     }
 
     private func undeclaredToken(_ placed: PlacedLine) -> Fault? {
@@ -381,6 +403,36 @@ extension FactScan {
     fileprivate static func isFact(_ word: String, capitalsAreFacts: Bool, startsASentence: Bool) -> Bool {
         if word.dropFirst().contains(where: \.isUppercase) { return true }
         return capitalsAreFacts && !startsASentence && word.first?.isUppercase == true
+    }
+}
+
+/// Where a wording starts a second sentence.
+enum SentenceScan {
+    /// Whether a word with a capital, or a slot, follows a full stop, an exclamation mark, a question mark or a line
+    /// break. An abbreviation before a capitalised word reads as a sentence end too, so abbreviations are written in
+    /// full. A wording that cannot be read holds none: its token check fails instead.
+    static func holdsASecondSentence(_ wording: String) -> Bool {
+        guard let pieces = SlotText.pieces(of: wording) else { return false }
+        var afterAnEnd = false
+        for piece in pieces {
+            switch piece {
+            case .slot:
+                if afterAnEnd { return true }
+            case .text(let text):
+                for token in SlotText.tokens(of: text) {
+                    switch token {
+                    case .sentenceEnd:
+                        afterAnEnd = true
+                    case .word(let word):
+                        if afterAnEnd, word.first?.isUppercase == true { return true }
+                        afterAnEnd = false
+                    case .number:
+                        afterAnEnd = false
+                    }
+                }
+            }
+        }
+        return false
     }
 }
 

@@ -140,7 +140,7 @@ struct PromptTests {
     func versionNamesTheRules() {
         #expect(Prompt.version == "trade-cv-3")
         #expect(
-            SHA256.hex(Data(Prompt.system.utf8)) == "c445a3be9edff483d3f6509175b5d955f89a98e4dbb7b52dde55cf3b2cda8283",
+            SHA256.hex(Data(Prompt.system.utf8)) == "03e5b4f9240d29c00cf980f2e46a512eeb4798a72149c9d0f1256b004a3e6d63",
             "the rules changed: give them a new version, then pin their digest here")
     }
 

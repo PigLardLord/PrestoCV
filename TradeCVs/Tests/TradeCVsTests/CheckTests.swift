@@ -98,13 +98,13 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
             "refused: a capitalised word inside a sentence",
             CheckSample.cv(adding: "r2", .neutral("Cantieri seguiti per Edilnord")), kinds: [.statesAFact]),
         CheckRow(
-            "kept: a capital that starts a sentence after a full stop", CheckSample.cv(summary: [
+            "no fact, but a second sentence: a capital that starts a sentence after a full stop", CheckSample.cv(summary: [
                 SummaryBand(band: .junior, sentences: [
                     TradeFixtures.line("s1", TradeFixtures.neutral(
                         "Posa piastrelle da {anni} anni. Lavora con cura.", "Lavora come piastrellista da {anni} anni.",
                         "Da {anni} anni riveste pavimenti e pareti.")),
                 ]),
-            ]), kinds: []),
+            ]), kinds: [.notOneSentence]),
         CheckRow(
             "kept: a German noun, capitalised by the language", CheckSample.cv(
                 market: .germany, language: "de",
@@ -133,6 +133,33 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "kept: a unit with a superscript, not a digit", CheckSample.cv(adding: "r2", .neutral("Superficie in m²")),
             kinds: []),
+        // One sentence a line: the caps count lines
+        CheckRow(
+            "refused: a role of two sentences", CheckSample.cv(adding: "r2", .neutral("Stucca le fughe. Sigilla i giunti")),
+            kinds: [.notOneSentence]),
+        CheckRow(
+            "refused: a second sentence after a question mark, in a gendered wording",
+            CheckSample.cv(adding: "r2", .gendered(
+                masculine: "Preciso nelle fughe? Sempre", feminine: "Precisa nelle fughe")),
+            kinds: [.notOneSentence]),
+        CheckRow(
+            "refused: a second sentence that starts with a slot", CheckSample.cv(summary: [
+                SummaryBand(band: .junior, sentences: [
+                    TradeFixtures.line("s1", TradeFixtures.neutral(
+                        "Posa di piastrelle. {anni} anni di lavoro.", "Lavora come piastrellista da {anni} anni.",
+                        "Da {anni} anni riveste pavimenti e pareti.")),
+                ]),
+            ]), kinds: [.notOneSentence]),
+        CheckRow(
+            "kept: an abbreviation before a word in lower case, and a full stop at the end",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimenti in cotto ecc. e mosaico.")), kinds: []),
+        CheckRow(
+            "refused: an abbreviation before a capitalised word, in German too: abbreviations are written in full",
+            CheckSample.cv(
+                market: .germany, language: "de",
+                roles: [TradeFixtures.line("r1", CheckSample.threeInGerman("Verlegen von Fliesen, z. B. Mosaik"))],
+                norms: []),
+            lists: [], kinds: [.notOneSentence]),
         // A repeated line
         CheckRow(
             "refused: a line that repeats most words of another",
@@ -153,6 +180,49 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                         "Da {anni} anni riveste pavimenti e pareti.")),
                 ]),
             ]), kinds: []),
+        CheckRow(
+            "kept: a duty for juniors and one for the others, never printed together, alike", CheckSample.cv(roles: [
+                TradeFixtures.line("r1", TradeFixtures.neutral(
+                    "Posa di pavimenti in gres con un tutor", "Pavimenti in gres posati in affiancamento",
+                    "Posa affiancata di pavimenti in gres"), requires: [Requirement(.band, "junior", negated: false)]),
+                TradeFixtures.line("r2", TradeFixtures.neutral(
+                    "Posa di pavimenti in gres in autonomia", "Pavimenti in gres posati da solo",
+                    "Posa autonoma di pavimenti in gres"), requires: [Requirement(.band, "junior", negated: true)]),
+            ]), kinds: []),
+        CheckRow(
+            "kept: a junior sentence and a duty for seniors alike", CheckSample.cv(roles: [
+                CheckSample.role, TradeFixtures.line("r2", TradeFixtures.neutral(
+                    "Posa piastrelle da {anni} anni, guidando la squadra.", "Lavora come piastrellista da {anni} anni.",
+                    "Da {anni} anni riveste pavimenti e pareti."), requires: [Requirement(.band, "senior", negated: false)]),
+            ]), kinds: []),
+        CheckRow(
+            "kept: a duty for the site manager and one for the others alike", CheckSample.cv(roles: [
+                CheckSample.role,
+                TradeFixtures.line("r2", TradeFixtures.neutral(
+                    "Stuccatura delle fughe guidando la squadra", "Fughe stuccate con la squadra",
+                    "Stuccatura con la squadra"), requires: [Requirement(.role, "capocantiere", negated: false)]),
+                TradeFixtures.line("r3", TradeFixtures.neutral(
+                    "Stuccatura delle fughe aiutando la squadra", "Fughe stuccate per la squadra",
+                    "Stuccatura per la squadra"), requires: [Requirement(.role, "capocantiere", negated: true)]),
+            ]), kinds: []),
+        CheckRow(
+            "refused: a duty for juniors that repeats a junior sentence", CheckSample.cv(roles: [
+                CheckSample.role, TradeFixtures.line("r2", TradeFixtures.neutral(
+                    "Posa piastrelle da {anni} anni, con un tutor.", "Lavora come piastrellista da {anni} anni.",
+                    "Da {anni} anni riveste pavimenti e pareti."), requires: [Requirement(.band, "junior", negated: false)]),
+            ]), kinds: [.repeatsALine]),
+        CheckRow(
+            "refused: two duties of conditions one person can meet together, alike", CheckSample.cv(roles: [
+                TradeFixtures.line("r1", CheckSample.role.forms, requires: [
+                    Requirement(.band, "junior", negated: false), Requirement(.role, "capocantiere", negated: false),
+                ]),
+                TradeFixtures.line("r2", TradeFixtures.neutral(
+                    "Posa accurata di pavimenti in gres", "Pavimentazione accurata con lastre di gres",
+                    "Messa in opera accurata di pavimenti in gres"),
+                    requires: [
+                        Requirement(.role, "capocantiere", negated: false), Requirement(.band, "senior", negated: true),
+                    ]),
+            ]), kinds: [.repeatsALine]),
         // A norm
         CheckRow(
             "refused: a norm the list does not have", CheckSample.cv(

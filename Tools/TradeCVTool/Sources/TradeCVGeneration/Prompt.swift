@@ -103,6 +103,8 @@ public enum Prompt {
         vocabulary written as it is there.
         - Every summary sentence and role line has exactly three wordings that say the same thing in different \
         words.
+        - Each wording of a summary sentence or a role is one sentence: no second sentence after a full stop, a \
+        question mark or an exclamation mark, and abbreviations written in full.
         - A skill or a name of the trade is a short name: at most 48 characters, no slot, and no full stop, comma, \
         semicolon or colon.
         - No two lines printed together repeat each other: a wording of one line shares few words with any wording \
