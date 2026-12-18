@@ -24,17 +24,22 @@ public struct NormList: Sendable, Equatable {
     }
 }
 
-/// One norm of a list: its id, its official title and the official page that shows it.
+/// One norm of a list: its id, its official title, the official page that shows it, and the short citation a CV names it
+/// by.
 public struct NormEntry: Sendable, Equatable {
     public let id: String
     public let title: String
     /// The official page of the norm, an `https` address.
     public let url: String
+    /// How the norm is cited in its market, such as "D.Lgs. 81/2008": the name a CV shows. A CV cannot name an entry
+    /// that has none.
+    public let name: String?
 
-    public init(id: String, title: String, url: String) {
+    public init(id: String, title: String, url: String, name: String?) {
         self.id = id
         self.title = title
         self.url = url
+        self.name = name
     }
 }
 
@@ -91,13 +96,18 @@ private struct IndexKey: CodingKey {
 
 extension NormEntry: Decodable {
     enum Keys: String, CodingKey, CaseIterable {
-        case id, title, url
+        case id, title, url, name
     }
 
+    /// `name` may be left out; when given, it is not blank.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: Keys.self)
         let title = try container.decode(String.self, forKey: .title)
         let url = try container.decode(String.self, forKey: .url)
+        let name = try container.decodeIfPresent(String.self, forKey: .name)
+        if let name, name.allSatisfy(\.isWhitespace) {
+            throw DecodingError.dataCorruptedError(forKey: .name, in: container, debugDescription: "the name is blank")
+        }
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: .title, in: container, debugDescription: "the title is empty")
         }
@@ -105,7 +115,7 @@ extension NormEntry: Decodable {
             throw DecodingError.dataCorruptedError(
                 forKey: .url, in: container, debugDescription: "the address must start with https://")
         }
-        self.init(id: try container.decode(String.self, forKey: .id), title: title, url: url)
+        self.init(id: try container.decode(String.self, forKey: .id), title: title, url: url, name: name)
     }
 }
 
@@ -114,7 +124,8 @@ extension NormEntry: Decodable {
 /// Something in a trade's CV that must not ship, or, for a warning, that a person should look at.
 public struct Fault: Sendable, Equatable {
     public enum Kind: String, Sendable, Equatable, CaseIterable {
-        /// A digit, or a capitalised word inside a sentence, outside a slot: a fact only the person can state.
+        /// A digit, or a capitalised word inside a sentence, outside a slot and not a declared acronym: a fact only the
+        /// person can state.
         case statesAFact
         /// A line that repeats more than half the words of another line printed with it.
         case repeatsALine
@@ -124,12 +135,20 @@ public struct Fault: Sendable, Equatable {
         case onlyGendered
         /// A condition or a slot the vocabulary does not declare, or a brace left open.
         case undeclaredToken
-        /// A summary sentence, a role or a skill with fewer than three different wordings.
+        /// A summary sentence or a role with fewer than three different wordings.
         case tooFewWordings
+        /// A skill that is not one neutral short name, or a name of the trade that is not short: over
+        /// `ShortName.longest` characters, with a slot, or written as a sentence or a list.
+        case notAShortName
+        /// More core lines in a section than the filler prints there (`PrintLimits`).
+        case tooManyCoreLines
+        /// A summary sentence or a role whose wording holds a second sentence: the filler's caps count lines, so each
+        /// line is one sentence.
+        case notOneSentence
     }
 
     public let kind: Kind
-    /// Where the fault is: `roles.r2`, `summary.junior.s1`, `norms[0]`.
+    /// Where the fault is: `roles.r2`, `summary.junior.s1`, `norms[0]`, `names.aliases[1]`.
     public let place: String
     public let reason: String
 
@@ -147,36 +166,54 @@ public struct Fault: Sendable, Equatable {
 
 /// The faults of a trade's CV against the norm lists of the markets. Pure.
 ///
-/// Each line is checked for its tokens, its wordings and the facts it states; then every two lines printed together for
-/// repeated words; then each norm against its market's list.
+/// The names of the trade are checked for facts and length; each line for its tokens, its wordings and the facts it
+/// states; then every two lines printed together for repeated words; then the core lines of each section against what
+/// the section prints; then each norm against its market's list and the vocabulary.
 public func faults(of cv: TradeCV, norms: [NormList]) -> [Fault] {
     let check = LineCheck(cv: cv)
     let lines = PlacedLine.all(of: cv)
+    let faultsOfNames = check.faultsOfNames()
     let faultsOfEachLine = lines.flatMap(check.faults)
     let faultsOfRepeats = RepeatCheck.faults(among: lines)
-    let faultsOfNorms = cv.norms.enumerated().compactMap { index, norm in
-        NormCheck.fault(of: norm, at: index, market: cv.market, lists: norms)
+    let faultsOfCore = CoreCheck.faults(of: cv)
+    let faultsOfNorms = cv.norms.enumerated().flatMap { index, norm in
+        [NormCheck.fault(of: norm, at: index, market: cv.market, lists: norms), check.undeclaredToken(of: norm, at: index)]
+            .compactMap { $0 }
     }
-    return faultsOfEachLine + faultsOfRepeats + faultsOfNorms
+    return faultsOfNames + faultsOfEachLine + faultsOfRepeats + faultsOfCore + faultsOfNorms
 }
 
-/// A line with the place it has in the CV and, for a summary sentence, its band: lines of two bands are never printed
-/// together.
+/// A line with the place it has in the CV, whether it is a skill, and, for a summary sentence, its band.
 struct PlacedLine {
     let place: String
     let line: Line
     let band: Band?
+    let isSkill: Bool
 
     static func all(of cv: TradeCV) -> [PlacedLine] {
         cv.summary.flatMap { band in
-            band.sentences.map { PlacedLine(place: "summary.\(band.band.rawValue).\($0.id)", line: $0, band: band.band) }
-        } + cv.roles.map { PlacedLine(place: "roles.\($0.id)", line: $0, band: nil) }
-            + cv.skills.map { PlacedLine(place: "skills.\($0.id)", line: $0, band: nil) }
+            band.sentences.map {
+                PlacedLine(place: "summary.\(band.band.rawValue).\($0.id)", line: $0, band: band.band, isSkill: false)
+            }
+        } + cv.roles.map { PlacedLine(place: "roles.\($0.id)", line: $0, band: nil, isSkill: false) }
+            + cv.skills.map { PlacedLine(place: "skills.\($0.id)", line: $0, band: nil, isSkill: true) }
     }
 
+    /// The conditions the line prints under: its own, and for a summary sentence the band it belongs to.
+    var conditions: [Requirement] {
+        line.requires + (band.map { [Requirement(.band, $0.rawValue, negated: false)] } ?? [])
+    }
+
+    /// Whether one person can get both lines: no condition of one is the negation of a condition of the other, and
+    /// the two do not need two different bands, since a person has one.
     func isPrinted(with other: PlacedLine) -> Bool {
-        guard let band, let otherBand = other.band else { return true }
-        return band == otherBand
+        !conditions.contains { mine in
+            other.conditions.contains { theirs in
+                guard mine.kind == theirs.kind else { return false }
+                if mine.token == theirs.token { return mine.negated != theirs.negated }
+                return mine.kind == .band && !mine.negated && !theirs.negated
+            }
+        }
     }
 
     var texts: [String] { line.forms.flatMap(\.texts) }
@@ -187,12 +224,36 @@ struct LineCheck {
     let cv: TradeCV
 
     func faults(of placed: PlacedLine) -> [Fault] {
-        [tooFewWordings(placed), undeclaredToken(placed), onlyGendered(placed), statedFact(placed)].compactMap { $0 }
+        let wordings = placed.isSkill ? [notOneShortName(placed)] : [tooFewWordings(placed), notOneSentence(placed)]
+        return (wordings + [undeclaredToken(placed), onlyGendered(placed), statedFact(placed)]).compactMap { $0 }
     }
 
-    /// The fewest different wordings of a line: the seed of each person picks one, so that two people of a trade
-    /// read different lines (#507). A masculine and feminine pair is one wording.
+    /// The names of the trade: each a short name, with no fact. Each starts like a sentence, so its first capital is
+    /// allowed.
+    func faultsOfNames() -> [Fault] {
+        let named = [("names.shown", cv.names.shown)]
+            + cv.names.aliases.enumerated().map { ("names.aliases[\($0.offset)]", $0.element) }
+        return named.flatMap { place, name in
+            [
+                ShortName.problem(of: name).map { Fault(kind: .notAShortName, place: place, reason: $0) },
+                fact(in: name).map { Fault(kind: .statesAFact, place: place, reason: $0) },
+            ].compactMap { $0 }
+        }
+    }
+
+    /// The fewest different wordings of a summary sentence or a role: the seed of each person picks one, so that two
+    /// people of a trade read different lines (#507). A masculine and feminine pair is one wording.
     static let fewestWordings = 3
+
+    /// A skill is one neutral short name, shown as a chip (#813): no wording to pick, no gender, no sentence.
+    private func notOneShortName(_ placed: PlacedLine) -> Fault? {
+        guard placed.line.forms.count == 1, case .neutral(let name) = placed.line.forms[0] else {
+            return Fault(
+                kind: .notAShortName, place: placed.place,
+                reason: "a skill is one neutral short name, it has \(placed.line.forms.count) wordings or a gendered one")
+        }
+        return ShortName.problem(of: name).map { Fault(kind: .notAShortName, place: placed.place, reason: $0) }
+    }
 
     private func tooFewWordings(_ placed: PlacedLine) -> Fault? {
         let distinct = Set(placed.line.forms.map(\.texts)).count
@@ -203,12 +264,17 @@ struct LineCheck {
                 + "it has \(distinct)")
     }
 
+    /// A summary sentence or a role is one sentence: the filler's caps count lines (#813).
+    private func notOneSentence(_ placed: PlacedLine) -> Fault? {
+        guard let text = placed.texts.first(where: SentenceScan.holdsASecondSentence) else { return nil }
+        return Fault(
+            kind: .notOneSentence, place: placed.place,
+            reason: "\"\(text)\" holds a second sentence: write one sentence a line, and abbreviations in full")
+    }
+
     private func undeclaredToken(_ placed: PlacedLine) -> Fault? {
         let vocabulary = cv.vocabulary
-        var problems: [String] = []
-        for requirement in placed.line.requires where !declared(requirement.kind).contains(requirement.token) {
-            problems.append("the condition \(requirement.written) is not in the vocabulary")
-        }
+        var problems = undeclared(placed.line.requires)
         for text in placed.texts {
             if SlotText.pieces(of: text) == nil {
                 problems.append("a brace is left open in \"\(text)\"")
@@ -221,11 +287,24 @@ struct LineCheck {
         return Fault(kind: .undeclaredToken, place: placed.place, reason: problems.joined(separator: "; "))
     }
 
+    /// A norm's conditions are tokens of the vocabulary, as a line's are.
+    func undeclaredToken(of norm: NormRef, at index: Int) -> Fault? {
+        let problems = undeclared(norm.requires)
+        guard !problems.isEmpty else { return nil }
+        return Fault(kind: .undeclaredToken, place: "norms[\(index)]", reason: problems.joined(separator: "; "))
+    }
+
+    private func undeclared(_ requires: [Requirement]) -> [String] {
+        requires.filter { !declared($0.kind).contains($0.token) }.map { "the condition \($0.written) is not in the vocabulary" }
+    }
+
+    /// The tokens of a kind: the vocabulary's, or the three bands, which every trade has.
     private func declared(_ kind: Requirement.Kind) -> [String] {
         switch kind {
         case .flag: cv.vocabulary.flags
         case .role: cv.vocabulary.roles
         case .had: cv.vocabulary.employerTypes
+        case .band: Band.allCases.map(\.rawValue)
         }
     }
 
@@ -239,20 +318,59 @@ struct LineCheck {
 
     private func statedFact(_ placed: PlacedLine) -> Fault? {
         for text in placed.texts {
-            if let fact = FactScan.firstFact(in: text, capitalsAreFacts: cv.market != .germany) {
-                return Fault(
-                    kind: .statesAFact, place: placed.place,
-                    reason: "\"\(fact)\" in \"\(text)\" is a fact only the person can state: make it a slot")
+            if let reason = fact(in: text) {
+                return Fault(kind: .statesAFact, place: placed.place, reason: reason)
             }
+        }
+        return nil
+    }
+
+    private func fact(in text: String) -> String? {
+        let acronyms = Set(cv.vocabulary.acronyms)
+        guard let fact = FactScan.firstFact(in: text, capitalsAreFacts: cv.market != .germany, acronyms: acronyms) else {
+            return nil
+        }
+        return "\"\(fact)\" in \"\(text)\" is a fact only the person can state: make it a slot, or declare it among the "
+            + "acronyms if it is one of the trade's"
+    }
+}
+
+/// A name shown on its own, as a chip or in a list: a skill, a name of the trade.
+enum ShortName {
+    /// The most characters of a short name: a chip on a phone's width.
+    static let longest = 48
+
+    /// Why a name is not short, or nil: blank, a slot, too long, or written as a sentence or a list.
+    static func problem(of name: String) -> String? {
+        if name.allSatisfy(\.isWhitespace) { return "the name is blank" }
+        if name.contains("{") || name.contains("}") { return "\"\(name)\" has a slot: a short name holds no answer" }
+        if name.count > longest { return "\"\(name)\" has \(name.count) characters, a short name at most \(longest)" }
+        if name.contains(where: { ".,;:".contains($0) }) {
+            return "\"\(name)\" reads as a sentence or a list: a short name names one thing, with no . , ; or :"
         }
         return nil
     }
 }
 
-/// Facts outside the slots of a wording: a digit, or a capitalised word that does not start a sentence.
+/// The core lines of a section must all fit in what the filler prints there, or a core line would never be printed.
+enum CoreCheck {
+    static func faults(of cv: TradeCV) -> [Fault] {
+        let sections = cv.summary.map { ("summary.\($0.band.rawValue)", $0.sentences, PrintLimits.summary) }
+            + [("roles", cv.roles, PrintLimits.roles), ("skills", cv.skills, PrintLimits.skills)]
+        return sections.compactMap { place, lines, limit in
+            let core = lines.filter(\.core).count
+            guard core > limit else { return nil }
+            return Fault(
+                kind: .tooManyCoreLines, place: place, reason: "\(core) core lines, and the section prints at most \(limit)")
+        }
+    }
+}
+
+/// Facts outside the slots of a wording: a digit, or a capitalised word that does not start a sentence and is not one of
+/// the trade's declared acronyms.
 enum FactScan {
     /// The first fact of a wording, or nil. A wording that cannot be read has none: its token check fails instead.
-    static func firstFact(in wording: String, capitalsAreFacts: Bool) -> String? {
+    static func firstFact(in wording: String, capitalsAreFacts: Bool, acronyms: Set<String>) -> String? {
         guard let pieces = SlotText.pieces(of: wording) else { return nil }
         var startsASentence = true
         for piece in pieces {
@@ -265,7 +383,9 @@ enum FactScan {
                     case .number(let digit):
                         return String(digit)
                     case .word(let word):
-                        if isFact(word, capitalsAreFacts: capitalsAreFacts, startsASentence: startsASentence) { return word }
+                        if !acronyms.contains(word), isFact(word, capitalsAreFacts: capitalsAreFacts, startsASentence: startsASentence) {
+                            return word
+                        }
                         startsASentence = false
                     case .sentenceEnd:
                         startsASentence = true
@@ -283,6 +403,36 @@ extension FactScan {
     fileprivate static func isFact(_ word: String, capitalsAreFacts: Bool, startsASentence: Bool) -> Bool {
         if word.dropFirst().contains(where: \.isUppercase) { return true }
         return capitalsAreFacts && !startsASentence && word.first?.isUppercase == true
+    }
+}
+
+/// Where a wording starts a second sentence.
+enum SentenceScan {
+    /// Whether a word with a capital, or a slot, follows a full stop, an exclamation mark, a question mark or a line
+    /// break. An abbreviation before a capitalised word reads as a sentence end too, so abbreviations are written in
+    /// full. A wording that cannot be read holds none: its token check fails instead.
+    static func holdsASecondSentence(_ wording: String) -> Bool {
+        guard let pieces = SlotText.pieces(of: wording) else { return false }
+        var afterAnEnd = false
+        for piece in pieces {
+            switch piece {
+            case .slot:
+                if afterAnEnd { return true }
+            case .text(let text):
+                for token in SlotText.tokens(of: text) {
+                    switch token {
+                    case .sentenceEnd:
+                        afterAnEnd = true
+                    case .word(let word):
+                        if afterAnEnd, word.first?.isUppercase == true { return true }
+                        afterAnEnd = false
+                    case .number:
+                        afterAnEnd = false
+                    }
+                }
+            }
+        }
+        return false
     }
 }
 
@@ -335,16 +485,26 @@ enum RepeatCheck {
     }
 }
 
-/// A norm named by the CV must be on its market's list, with the same id and title.
+/// A norm named by the CV must be on its market's list, with the same id and title, and with the short name the list
+/// gives it.
 enum NormCheck {
     static func fault(of norm: NormRef, at index: Int, market: Market, lists: [NormList]) -> Fault? {
-        let listed = lists.contains { list in
-            list.market == market && list.list == norm.list
-                && list.entries.contains { $0.id == norm.id && $0.title == norm.title }
+        let entries = lists.filter { $0.market == market && $0.list == norm.list }.flatMap(\.entries)
+        guard let entry = entries.first(where: { $0.id == norm.id && $0.title == norm.title }) else {
+            return Fault(
+                kind: .normNotOnList, place: "norms[\(index)]",
+                reason: "\(norm.id) \"\(norm.title)\" is not on the \(market.rawValue) list \(norm.list)")
         }
-        guard !listed else { return nil }
-        return Fault(
-            kind: .normNotOnList, place: "norms[\(index)]",
-            reason: "\(norm.id) \"\(norm.title)\" is not on the \(market.rawValue) list \(norm.list)")
+        guard let name = entry.name else {
+            return Fault(
+                kind: .normNotOnList, place: "norms[\(index)]",
+                reason: "\(norm.id) has no short name on the \(market.rawValue) list \(norm.list): give the entry its name")
+        }
+        guard name == norm.name else {
+            return Fault(
+                kind: .normNotOnList, place: "norms[\(index)]",
+                reason: "\(norm.id) is named \"\(norm.name)\", and the list names it \"\(name)\"")
+        }
+        return nil
     }
 }

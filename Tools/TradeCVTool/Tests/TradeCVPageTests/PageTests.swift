@@ -27,8 +27,18 @@ struct PageTests {
         #expect(page.contains("From the person's answer."), "a line that needs an answer says so")
         #expect(page.contains("Typical of the trade, from ESCO: <a href=\"https://example.org/esco/1\""), "a typical line says where it comes from")
         #expect(page.contains("Typical of the trade, from ROME: I1603."), "a code that is no address is text")
-        #expect(page.contains("Manutenzione di impianti <span lang=\"en\">(N-1 in elenco-prova, <a href=\"https://example.org/N-1\" rel=\"noopener noreferrer\" referrerpolicy=\"no-referrer\">official page</a>)"))
+        #expect(page.contains("<li><strong>Norma N-1</strong>: Manutenzione di impianti <span lang=\"en\">(N-1 in elenco-prova, <a href=\"https://example.org/N-1\" rel=\"noopener noreferrer\" referrerpolicy=\"no-referrer\">official page</a>)"), "a norm shows its short name first")
         #expect(page.contains("<section class=\"cv\" lang=\"it\">"), "each CV has the language of its wordings")
+        #expect(page.contains("<h2>Mestiere maintenance-technician <span class=\"who\">inv-a</span></h2>"), "the heading is the name a list shows")
+        #expect(page.contains("<p class=\"names\" lang=\"en\">Trade maintenance-technician; also found as <span lang=\"it\">manutentore, manutentrice</span>.</p>"))
+    }
+
+    @Test("A line that only a band narrows is typical of the trade, not the person's answer")
+    func bandLineIsTypical() throws {
+        let page = try render(people: [PageFixtures.person("inv-a", band: .senior)])
+        let row = try #require(page.components(separatedBy: "<li class=\"line\"").first { $0.contains("data-line=\"r5\"") })
+
+        #expect(row.contains("Typical of the trade, from written: pilot."), "a band is no answer the person gave")
     }
 
     @Test("A line that needs a flag says so and still shows the entry its origin names, a source link with no referrer")
@@ -164,7 +174,7 @@ struct PageTests {
         let page = try render(people: people, verdicts: verdicts)
 
         #expect(!page.contains("Second model"))
-        #expect(!page.contains("<h2>maintenance-technician"), "a person with no line is not shown")
+        #expect(!page.contains("<h2>Mestiere maintenance-technician"), "a person with no line is not shown")
         #expect(page.contains("No line to show."))
     }
 
@@ -269,8 +279,8 @@ struct PageTests {
             norms: Self.norms, verdicts: nil)
 
         #expect(page.contains("<h2>CVs left out</h2>") && page.contains("cook: the check found 1 error</li>"))
-        #expect(page.contains("<h2>maintenance-technician <span class=\"who\">inv-a</span></h2>"))
-        #expect(!page.contains("<h2>cook <span"))
+        #expect(page.contains("<h2>Mestiere maintenance-technician <span class=\"who\">inv-a</span></h2>"))
+        #expect(!page.contains("<h2>Mestiere cook <span"))
     }
 
     @Test("Each line has a radio group, a field and a note, and the page loads nothing from the network")

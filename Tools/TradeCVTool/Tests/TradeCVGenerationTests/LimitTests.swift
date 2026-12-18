@@ -76,7 +76,8 @@ struct LimitTests {
     @Test("a request over 6,000 estimated tokens is refused and nothing is sent")
     func oversizedRequest() async {
         let big = GenerationInputs(
-            trade: "piastrellista", market: .italy, normListPaths: [], material: String(repeating: "a", count: 18_001))
+            trade: "piastrellista", market: .italy, normListPaths: [], vocabulary: Fixture.vocabulary,
+            material: String(repeating: "a", count: 18_001))
         let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])
         let files = MemoryFiles()
 
@@ -268,12 +269,14 @@ struct LedgerTests {
         let files = MemoryFiles()
         var statuses: [Int32] = []
 
+        // 0.07 a call, and a cap 0.01 under what the fifth call would book: 0.28 spent and its worst case. The fourth
+        // books 0.21 and the same worst case, under the cap. The worst case follows the bytes of the rules.
+        let cap = 0.27 + Fixture.worstCase
         for _ in 1...5 {
-            statuses.append(await Generation.run(Fixture.job(capUSD: 0.3, replace: true), model: model, files: files).status)
+            statuses.append(await Generation.run(Fixture.job(capUSD: cap, replace: true), model: model, files: files).status)
         }
         let spent = try? Ledger.spent(files["ledger.jsonl"] ?? Data())
 
-        // 0.07 a call: the fifth would start at 0.28 with a worst case of 0.085 over the cap of 0.30.
         #expect(statuses == [0, 0, 0, 0, 1])
         #expect(model.calls == 4)
         #expect(spent.map { abs($0 - 0.28) < 1e-9 } == true)

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import TradeCVGeneration
+import TradeCVs
 
 /// A reply of the provider and what the run reads in it: the message, and the token counts when both are there.
 struct ReplyRow: Sendable, CustomTestStringConvertible {
@@ -118,20 +119,28 @@ struct PromptTests {
         #expect(Prompt.system.contains("{slot}"))
     }
 
-    @Test("the rules ask for exactly three wordings of every summary sentence, role and skill, a gendered pair as one")
+    @Test("the rules ask for three wordings of every summary sentence and role, a gendered pair as one, and a skill's short name")
     func threeWordings() {
         #expect(Prompt.system.contains(
-            "Every summary sentence, role line and skill line has exactly three wordings that say the same thing in "
-                + "different words"))
+            "Every summary sentence and role line has exactly three wordings that say the same thing in different words"))
         #expect(Prompt.system.contains("such a pair counts as one wording"))
+        #expect(Prompt.system.contains(#"A skill is {"id", "name", "requires", "core", "origin", "source"}"#))
         #expect(!Prompt.system.contains("two or more wordings"), "the rule of two wordings is gone")
+    }
+
+    @Test("the rules give the CV's purpose and reader, and the limits a filled CV prints")
+    func purposeAndLimits() {
+        #expect(Prompt.system.contains("it must get the person called to an interview"))
+        #expect(Prompt.system.contains("at most three summary sentences, eight roles and eight skills"))
+        #expect(Prompt.system.contains(#""schemaVersion": 2."#))
+        #expect(Prompt.system.contains("such as {years}"), "the example slot is one the pilot's vocabularies have")
     }
 
     @Test("a change of the rules is a new version: the rules are pinned with the version that names them")
     func versionNamesTheRules() {
-        #expect(Prompt.version == "trade-cv-2")
+        #expect(Prompt.version == "trade-cv-3")
         #expect(
-            SHA256.hex(Data(Prompt.system.utf8)) == "9f778b9f24dc8e75648f55e7fd56a43338a7b03c7962d94ca797af64087650ea",
+            SHA256.hex(Data(Prompt.system.utf8)) == "03e5b4f9240d29c00cf980f2e46a512eeb4798a72149c9d0f1256b004a3e6d63",
             "the rules changed: give them a new version, then pin their digest here")
     }
 
@@ -154,8 +163,8 @@ private func inputsFile(_ changes: [String: String?] = [:]) -> Data {
     var fields: [String: String] = [
         "trade": #""piastrellista""#, "market": #""it-IT""#,
         "occupations": #"[{"source": "ESCO", "uri": "http://data.europa.eu/esco/occupation/x1", "title": "piastrellista"}]"#,
-        "norms": #"[{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}]"#,
-        "vocabulary": #"{"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []}"#,
+        "norms": #"[{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle", "name": "Norma N-1"}]"#,
+        "vocabulary": #"{"slots": ["anni"], "flags": [], "roles": [], "employerTypes": [], "acronyms": ["DPI"]}"#,
         "normLists": #"["lists/it-IT.json"]"#,
     ]
     for (field, value) in changes {
@@ -196,8 +205,20 @@ struct InputsRow: Sendable, CustomTestStringConvertible {
             name: "a norm without its title", file: inputsFile(["norms": #"[{"list": "a", "id": "b"}]"#]),
             start: "norms[0].title: "),
         InputsRow(
+            name: "a norm without its short name",
+            file: inputsFile(["norms": #"[{"list": "a", "id": "b", "title": "c"}]"#]), start: "norms[0].name: "),
+        InputsRow(
             name: "a vocabulary without its roles",
-            file: inputsFile(["vocabulary": #"{"slots": [], "flags": [], "employerTypes": []}"#]), start: "vocabulary.roles: "),
+            file: inputsFile(["vocabulary": #"{"slots": [], "flags": [], "employerTypes": [], "acronyms": []}"#]),
+            start: "vocabulary.roles: "),
+        InputsRow(
+            name: "a vocabulary without its acronyms",
+            file: inputsFile(["vocabulary": #"{"slots": [], "flags": [], "roles": [], "employerTypes": []}"#]),
+            start: "vocabulary.acronyms: "),
+        InputsRow(
+            name: "an acronym that is a word",
+            file: inputsFile(["vocabulary": #"{"slots": [], "flags": [], "roles": [], "employerTypes": [], "acronyms": ["DPI", "Fiat"]}"#]),
+            start: "vocabulary.acronyms[1]: "),
         InputsRow(name: "a norm list path left out", file: inputsFile(["normLists": nil]), start: "normLists: "),
         InputsRow(name: "a key the inputs do not have", file: inputsFile(["colour": #""red""#]), start: "colour: "),
         InputsRow(name: "a file that is not a JSON object", file: Data("[]".utf8), start: "the inputs are not a JSON object"),
@@ -213,6 +234,7 @@ struct InputsTests {
         #expect(inputs.trade == "piastrellista")
         #expect(inputs.market == .italy)
         #expect(inputs.normListPaths == ["lists/it-IT.json"])
+        #expect(inputs.vocabulary == Vocabulary(slots: ["anni"], flags: [], roles: [], employerTypes: [], acronyms: ["DPI"]))
     }
 
     @Test("a slug of 64 characters, the longest, is accepted")

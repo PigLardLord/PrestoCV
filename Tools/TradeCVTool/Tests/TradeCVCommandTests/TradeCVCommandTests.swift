@@ -17,8 +17,9 @@ enum ToolFiles {
 
     static func cv(role: String = #"{"neutral": "Posa di pavimenti in gres"}"#, extra: String = "") -> Data {
         Data("""
-            {"schemaVersion": 1, "trade": "piastrellista", "market": "it-IT", "language": "it",
-             "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []},
+            {"schemaVersion": 2, "trade": "piastrellista", "market": "it-IT", "language": "it",
+             "names": {"shown": "Piastrellista", "aliases": ["posatore", "posatrice"]},
+             "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": [], "acronyms": []},
              "summary": [\(band("junior", id: "s1")), \(band("experienced", id: "s2")), \(band("senior", id: "s3"))],
              "roles": [{"id": "r1", "forms": [{"neutral": "Pavimentazione con lastre di gres"}, \(role),
                  {"neutral": "Messa in opera di pavimenti in gres"}], "requires": [], "origin": "model",
@@ -27,19 +28,17 @@ enum ToolFiles {
                  {"masculine": "Posatore attento", "feminine": "Posatrice attenta"},
                  {"masculine": "Piastrellista scrupoloso", "feminine": "Piastrellista scrupolosa"}], "requires": [],
                 "origin": "model", "source": "model"}],
-             "skills": [{"id": "k1", "forms": [{"neutral": "Taglio preciso delle piastrelle"},
-               {"neutral": "Rifinitura dei bordi con la mola"}, {"neutral": "Sagomatura delle lastre su misura"}],
-               "requires": [], "origin": "model", "source": "model"}],
-             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
+             "skills": [{"id": "k1", "name": "Taglio delle piastrelle", "requires": [], "origin": "model", "source": "model"}],
+             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle", "name": "Norma N-1", "requires": []}],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
             """.utf8)
     }
 
     static let list = Data("""
-        {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1"}]}
+        {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1", "name": "Norma N-1"}]}
         """.utf8)
     static let germanList = Data("""
-        {"market": "de-DE", "list": "liste-probe", "date": "2026-12-01", "entries": [{"id": "N-2", "title": "Fliesenlegen", "url": "https://example.org/N-2"}]}
+        {"market": "de-DE", "list": "liste-probe", "date": "2026-12-01", "entries": [{"id": "N-2", "title": "Fliesenlegen", "url": "https://example.org/N-2", "name": "Norm N-2"}]}
         """.utf8)
     static let answers = Data("""
         {"trade": "piastrellista", "gender": "feminine", "band": "junior", "slots": {"anni": "3"}, "goals": ["Lavorare in grandi cantieri"],
@@ -197,6 +196,10 @@ struct TradeCVCommandTests {
                 {
                   "id" : "N-1",
                   "list" : "elenco-prova",
+                  "name" : "Norma N-1",
+                  "requires" : [
+
+                  ],
                   "title" : "Posa di piastrelle"
                 }
               ],
@@ -216,7 +219,7 @@ struct TradeCVCommandTests {
               "skills" : [
                 {
                   "id" : "k1",
-                  "text" : "Taglio preciso delle piastrelle"
+                  "text" : "Taglio delle piastrelle"
                 }
               ],
               "summary" : [

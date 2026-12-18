@@ -14,7 +14,7 @@ struct PageCommandTests {
         "people/maintenance-technician/inv-b.json": Data(#"{"trade": "maintenance-technician", "band": "junior", "slots": {"years": "2"}}"#.utf8),
         "norms/it.json": Data("""
             {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01",
-             "entries": [{"id": "N-1", "title": "Manutenzione di impianti", "url": "https://example.org/N-1"}]}
+             "entries": [{"id": "N-1", "title": "Manutenzione di impianti", "url": "https://example.org/N-1", "name": "Norma N-1"}]}
             """.utf8),
         "verdicts/one.json": Data("""
             [{"cv": "maintenance-technician", "market": "it-IT", "person": "inv-a", "line": "r1", "wording": 2, "verdict": "wrong", "reason": "not Italian practice"},
@@ -41,8 +41,8 @@ struct PageCommandTests {
 
         #expect(outcome.status == 0 && outcome.standardError.isEmpty && outcome.outputPath == "page.html")
         let page = try #require(outcome.page)
-        #expect(page.contains("<h2>maintenance-technician <span class=\"who\">inv-a</span></h2>"))
-        #expect(page.contains("<h2>maintenance-technician <span class=\"who\">inv-b</span></h2>"))
+        #expect(page.contains("<h2>Mestiere maintenance-technician <span class=\"who\">inv-a</span></h2>"))
+        #expect(page.contains("<h2>Mestiere maintenance-technician <span class=\"who\">inv-b</span></h2>"))
         #expect(!page.contains(">cook <"), "a CV of another market is not on the page")
         #expect(page.contains("href=\"https://example.org/N-1\""))
     }
