@@ -136,11 +136,23 @@ struct PromptTests {
         #expect(Prompt.system.contains("such as {years}"), "the example slot is one the pilot's vocabularies have")
     }
 
+    @Test("the rules keep the core first and the employer out of the lines, and say how a band opens")
+    func coreFirstAndTheFirstSentence() {
+        #expect(Prompt.system.contains(
+            "The core lines come first and are never left out, then the lines the person's answers call for"))
+        #expect(!Prompt.system.contains("The lines the person's answers call for come first"), "the old order is gone")
+        #expect(Prompt.system.contains("no wording uses {employer}"))
+        #expect(Prompt.system.contains(
+            "The first sentence of each band of the summary says the trade, the years and the kind of workplace"))
+        #expect(!Prompt.system.contains("A senior trains others"), "training others needs a role, as leading does")
+        #expect(Prompt.system.contains("A role that leads others is said once, in the roles"))
+    }
+
     @Test("a change of the rules is a new version: the rules are pinned with the version that names them")
     func versionNamesTheRules() {
-        #expect(Prompt.version == "trade-cv-3")
+        #expect(Prompt.version == "trade-cv-4")
         #expect(
-            SHA256.hex(Data(Prompt.system.utf8)) == "03e5b4f9240d29c00cf980f2e46a512eeb4798a72149c9d0f1256b004a3e6d63",
+            SHA256.hex(Data(Prompt.system.utf8)) == "cc25e417e0bcdadf50ab38452e8fd788098f9781ff79eef66587e0dd9fa7a4e0",
             "the rules changed: give them a new version, then pin their digest here")
     }
 

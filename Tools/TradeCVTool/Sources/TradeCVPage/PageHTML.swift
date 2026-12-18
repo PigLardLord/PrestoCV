@@ -82,9 +82,10 @@ struct PageHTML {
         if !outside.isEmpty {
             html += "<p class=\"warning\" lang=\"en\">Answers outside this trade's form: \(esc(outside.joined(separator: ", "))).</p>\n"
         }
+        // In place of the CV, which has no line for them: a message that the answers do not fit, never an empty CV.
         if let picked = block.filled.anotherTrade {
-            html += "<p class=\"warning\" lang=\"en\">Their trade (\(esc(picked))) differs from this CV's (\(esc(cv.trade))): "
-                + "only their own answers are shown, no line of this CV.</p>\n"
+            html += "<p class=\"no-cv\" lang=\"en\">No CV: these answers are of another trade (\(esc(picked))) "
+                + "and do not fit this one (\(esc(cv.trade))).</p>\n"
         }
         for part in block.sections where !part.lines.isEmpty {
             html += "<h3 lang=\"en\">\(esc(part.title))</h3>\n<ol>\n"
@@ -193,12 +194,13 @@ struct PageHTML {
         .cv{border-top:2px solid #444;margin-top:2rem}.line{margin:1rem 0;padding:.5rem;border:1px solid #bbb;border-radius:.4rem}
         .text{font-size:1.1rem;margin:.2rem 0}.origin,.answers,.note{color:#444;font-size:.9rem;margin:.2rem 0}
         .reason{background:#fff3cd;padding:.3rem;margin:.2rem 0}.warning{background:#fde2e2;padding:.3rem}
+        .no-cv{font-size:1.1rem;border:1px solid #bbb;border-radius:.4rem;padding:.5rem}
         fieldset{border:0;padding:0;margin:.4rem 0}legend{font-size:.9rem}label{display:block;margin:.3rem 0}
         textarea,input[type=text]{display:block;width:100%;box-sizing:border-box;font:inherit}
         input[type=radio]{margin-right:.3rem}fieldset label{display:inline-block;margin-right:1rem}
         button{font:inherit;padding:.6rem 1rem}a{color:#0b4ea2}
         @media (prefers-color-scheme:dark){body{background:#161616;color:#eee}.origin,.answers,.note{color:#bbb}
-        .line{border-color:#555}.reason{background:#4a3f10}.warning{background:#5a2222}a{color:#8ab4ff}}
+        .line,.no-cv{border-color:#555}.reason{background:#4a3f10}.warning{background:#5a2222}a{color:#8ab4ff}}
         """
 
     /// Reads the fields into the entries the page started with and offers them as a file. Nothing is stored or sent.

@@ -95,12 +95,13 @@ struct PageTests {
         #expect(!script.contains("javascript:"))
     }
 
-    @Test("A person who picked another trade is shown with their own answers and a note naming both trades, and no line")
+    @Test("A person who picked another trade is shown with their own answers, and a message in place of a CV")
     func anotherTradeIsNotFilled() throws {
         let people = [PageFixtures.person("inv-c", flags: ["haccp"], picked: "cook")]
         let page = try render(people: people)
 
-        #expect(page.contains("Their trade (cook) differs from this CV's (maintenance-technician): only their own answers are shown, no line of this CV."))
+        #expect(page.contains(Self.noCV("cook")), "a short message stands where the CV would be")
+        #expect(!page.contains("only their own answers are shown"), "the note for the owner gave way to the message")
         #expect(page.contains("Answers outside this trade's form: flag haccp."), "the answers the form cannot use are still listed")
         #expect(page.contains("Answers. gender: not given"), "their own answers are on the page")
         #expect(!page.contains("Da 6 anni tiene in funzione gli impianti.") && !page.contains("Controllo periodico delle macchine"))
@@ -114,9 +115,16 @@ struct PageTests {
     func anotherTradeWithOverlappingAnswers() throws {
         let page = try render(people: [PageFixtures.person("inv-c", flags: ["plc"], picked: "cook")])
 
-        #expect(page.contains("Their trade (cook) differs from this CV's (maintenance-technician)"))
+        #expect(page.contains(Self.noCV("cook")))
         #expect(!page.contains("Answers outside this trade's form"), "nothing they answered is outside the form")
         #expect(!page.contains("Programmazione di controllori logici") && !page.contains("Manutenzione di impianti <span"))
+    }
+
+    /// The message that stands in place of the CV of a person who picked `trade`, the trade of the page's CV being
+    /// maintenance-technician.
+    static func noCV(_ trade: String) -> String {
+        "<p class=\"no-cv\" lang=\"en\">No CV: these answers are of another trade (\(trade)) and do not fit this one "
+            + "(maintenance-technician).</p>"
     }
 
     @Test("A person of the trade with an answer outside the form keeps their lines, with the warning and no note of another trade")
@@ -124,7 +132,7 @@ struct PageTests {
         let page = try render(people: [PageFixtures.person("inv-a", flags: ["plc", "haccp"])])
 
         #expect(page.contains("Answers outside this trade's form: flag haccp."))
-        #expect(!page.contains("differs from this CV's"), "a person of the trade is not said to be of another")
+        #expect(!page.contains("class=\"no-cv\""), "a person of the trade is not said to be of another")
         #expect(page.contains("Programmazione di controllori logici") && page.contains("Manutenzione di impianti <span"))
     }
 
