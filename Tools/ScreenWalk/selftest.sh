@@ -136,7 +136,9 @@ for method in $methods; do
     stop="$method$suffix"; full="$stop-$device"
     rm -f "$dir/$device/done-$full"
     echo "$stop" >> "$dir/$device/stops-$device.txt"
-    printf '%s' "$udid" > "$dir/$device/ready-$full"
+    # The ready- file appears whole, as the walk's test writes it (atomically): under a name the watcher does not read,
+    # then renamed
+    printf '%s' "$udid" > "$dir/$device/writing-$full" && mv "$dir/$device/writing-$full" "$dir/$device/ready-$full"
     for tries in $(seq 1 400); do [ ! -e "$dir/$device/done-$full" ] || break; sleep 0.05; done
     if [ -e "$dir/$device/done-$full" ]; then echo "test saw done-$full" >> "$FAKE_LOG"; else echo "no answer for $full"; status=65; fi
     case " ${FAKE_FAIL_METHODS:-} " in *" $method "*) echo "$method failed"; status=65 ;; esac
@@ -257,6 +259,9 @@ stop_watching() {
     WRC=0; wait "$WATCHING" || WRC=$?
     OUT="$(cat "$T/watcher.log")"
 }
+# ready <name> <udid>: the ready- file of a stop, holding <udid>, written whole as the walk's test writes it: under a
+# name the watcher does not read, then renamed
+ready() { printf '%s' "$2" > "$T/watch/writing-$1" && mv "$T/watch/writing-$1" "$T/watch/ready-$1"; }
 # answered <name> [<tries>]: waits for the done- file of a stop, <tries> times 0.05 s (10 s by default)
 answered() {
     local tries
@@ -266,7 +271,7 @@ answered() {
 
 # 1. A stop: the status bar, light, a picture, dark, a picture, light, and then the done- file
 watch "$IPHONE"
-printf '%s' "$IPHONE" > "$T/watch/ready-01a-start-iphone"
+ready 01a-start-iphone "$IPHONE"
 answered 01a-start-iphone && echo "done- appeared" >> "$LOG"
 stop_watching
 order="$(grep -E "^xcrun simctl (status_bar|ui|io) |^done- appeared" "$LOG" | sed -E 's/ --time [^ ]+ .*/ (time)/')"
@@ -289,7 +294,7 @@ expect "  ends on finished" "no finished line" says "finished after 1 stops, 0 p
 
 # 2. A ready- file that names a simulator the watcher was not given: refused once, never answered, exit 1
 watch "$IPHONE"
-printf '%s' "$THEIRS" > "$T/watch/ready-02a-list-iphone"
+ready 02a-list-iphone "$THEIRS"
 sleep 1
 stop_watching
 expect "a ready- file naming another simulator" "exit $WRC, want 1" [ "$WRC" = 1 ]
@@ -302,7 +307,7 @@ expect "  is said once" "$(grep -c refused <<< "$OUT") lines" [ "$(grep -c 'refu
 watch "$IPHONE"
 printf '%s' "$IPHONE" > "$T/planted"
 ln -s "$T/planted" "$T/watch/ready-03a-link-iphone"
-printf '%s' "$IPHONE" > "$T/watch/ready-03b two-iphone"
+ready "03b two-iphone" "$IPHONE"
 sleep 1
 stop_watching
 expect "a ready- file that is a link, or has a name that is not plain" "exit $WRC, want 1" [ "$WRC" = 1 ]
@@ -312,7 +317,7 @@ expect "  and nothing is shot" "$(touched "$IPHONE")" [ -z "$(touched "$IPHONE")
 
 # 4. A status bar that cannot be set: the pictures are taken, and the watcher ends with 1
 watch "$IPHONE" FAKE_FAIL_STATUS_BAR=1
-printf '%s' "$IPHONE" > "$T/watch/ready-04a-clock-iphone"
+ready 04a-clock-iphone "$IPHONE"
 answered 04a-clock-iphone
 stop_watching
 expect "a status bar that cannot be set" "exit $WRC, want 1" [ "$WRC" = 1 ]
@@ -567,11 +572,10 @@ pkill -KILL -f "watcher.sh --watch $STATE/" 2>/dev/null
 rm -f "$STATE/hung-screenshot"
 watch "$IPHONE" FAKE_HANG_SCREENSHOT=1 SCREEN_WALK_TEST_SIMCTL_SECONDS=2 SCREEN_WALK_TEST_NO_PAUSE=
 began=$SECONDS
-printf '%s' "$IPHONE" > "$T/watch/ready-22a-hang-iphone"
+ready 22a-hang-iphone "$IPHONE"
 answered 22a-hang-iphone; first=$((SECONDS - began))
 calls="$(grep -c '^xcrun' "$LOG")"; last_call="$(grep '^xcrun' "$LOG" | tail -n 1)"
-printf '%s' "$IPHONE" > "$T/watch/ready-22b-later-iphone"
-printf '%s' "$IPHONE" > "$T/watch/ready-22c-later-iphone"
+ready 22b-later-iphone "$IPHONE"; ready 22c-later-iphone "$IPHONE"
 answered 22b-later-iphone 30 && answered 22c-later-iphone 30; later=$?
 later_calls=$(($(grep -c '^xcrun' "$LOG") - calls))
 # Ended on finished, or stopped after 5 s when it hangs, with the call it hangs in
@@ -599,7 +603,7 @@ watch "$IPHONE" "FAKE_PLANT_DONE=$T/planted-target"
 printf 'victim\n' > "$T/victim"; rm -f "$T/nowhere" "$T/planted-target"
 ln -s "$T/victim" "$T/watch/done-23a-to-a-file-iphone"
 ln -s "$T/nowhere" "$T/watch/done-23b-to-nothing-iphone"
-for name in 23a-to-a-file-iphone 23b-to-nothing-iphone 23c-planted-iphone; do printf '%s' "$IPHONE" > "$T/watch/ready-$name"; done
+for name in 23a-to-a-file-iphone 23b-to-nothing-iphone 23c-planted-iphone; do ready "$name" "$IPHONE"; done
 sleep 1
 stop_watching
 expect "done- links in the watched folder" "exit $WRC, want 1" [ "$WRC" = 1 ]
