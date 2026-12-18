@@ -96,8 +96,8 @@ struct LegacyCVFileTests {
         let legacy = try #require(mapped(LegacyFixtures.minimal(fields)))
         let cv = legacy.cv
         #expect(cv.personal.fullName == "A" && cv.personal.email == nil && cv.personal.phone == nil && cv.personal.website == nil)
-        #expect(cv.sections.skills == [Skill(name: "X", level: nil)])
-        #expect(cv.sections.certifications == [Certification(name: "C", issuer: "")])
+        #expect(cv.sections.skills == [Skill(id: EntryID(1), name: "X", level: nil)])
+        #expect(cv.sections.certifications == [Certification(id: EntryID(2), name: "C", issuer: "")])
         #expect(cv.sections.profiles.isEmpty && cv.language == nil)
         #expect(Set(legacy.drops) == [.email, .phone, .website, .skillLevel, .certificationYear, .certificationLink, .profile, .documentLanguage])
     }

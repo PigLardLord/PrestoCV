@@ -1,4 +1,5 @@
 import Foundation
+internal import PrestoCVDomain
 
 /// The person's text in the editor's form, as they typed it. The view model reads it into a CV when it stores or exports
 /// it; the form keeps the text as typed, spaces and half-written addresses and dates included.
@@ -66,6 +67,29 @@ struct RowIDs {
     }
 }
 
+extension EditorContent {
+    /// The form with an entry id on every row of an entry, the step after `RowIDs.unique` of every entry of rows into
+    /// the form: a row keeps its id unless a row before it, in any section, has it (a copy); a new row or a copy gets a
+    /// new one from `ids`, which never gives an id it has seen, so the id of a row never changes while the form has it.
+    func identifyingEntries(with ids: inout EntryIDs) -> EditorContent {
+        var result = self
+        func see<Row: EntryRow>(_ rows: [Row]) { for row in rows { ids.see(row.entryID) } }
+        see(experiences); see(education); see(skills); see(languages); see(certifications); see(profiles)
+        var taken = Set<EntryID>()
+        func settle<Row: EntryRow>(_ rows: inout [Row]) {
+            for index in rows.indices {
+                if let id = rows[index].entryID, taken.insert(id).inserted { continue }
+                let id = ids.make()
+                rows[index].entryID = id
+                taken.insert(id)
+            }
+        }
+        settle(&result.experiences); settle(&result.education); settle(&result.skills)
+        settle(&result.languages); settle(&result.certifications); settle(&result.profiles)
+        return result
+    }
+}
+
 /// The rows go by their ids in a view's lists.
 extension ExperienceRow: Identifiable {}
 extension EducationRow: Identifiable {}
@@ -99,6 +123,11 @@ protocol EditorRow {
     var isBlank: Bool { get }
 }
 
+/// A row that shows an entry of the CV: every row but an interest's.
+protocol EntryRow: EditorRow {
+    var entryID: EntryID? { get set }
+}
+
 /// An interest in the form.
 public struct InterestRow: Hashable, Sendable {
     public internal(set) var id: RowID
@@ -112,6 +141,9 @@ public struct ExperienceRow: Hashable, Sendable {
     public var location: String
     public var period: PeriodParts
     public var description: String
+    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
+    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    var entryID: EntryID? = nil
 }
 
 public struct EducationRow: Hashable, Sendable {
@@ -120,6 +152,9 @@ public struct EducationRow: Hashable, Sendable {
     public var school: String
     public var period: PeriodParts
     public var description: String
+    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
+    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    var entryID: EntryID? = nil
 }
 
 public struct SkillRow: Hashable, Sendable {
@@ -127,6 +162,9 @@ public struct SkillRow: Hashable, Sendable {
     public var name: String
     /// The level, as the number the person picked; nil when none.
     public var level: Int?
+    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
+    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    var entryID: EntryID? = nil
 }
 
 public struct LanguageRow: Hashable, Sendable {
@@ -134,6 +172,9 @@ public struct LanguageRow: Hashable, Sendable {
     public var language: String
     /// The code of the level ("b2", "native"); blank until one is picked. The view words it (R13).
     public var proficiency: String
+    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
+    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    var entryID: EntryID? = nil
 }
 
 public struct CertificationRow: Hashable, Sendable {
@@ -144,12 +185,18 @@ public struct CertificationRow: Hashable, Sendable {
     public var issued: DateParts
     public var link: String
     public var description: String
+    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
+    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    var entryID: EntryID? = nil
 }
 
 public struct ProfileRow: Hashable, Sendable {
     public internal(set) var id: RowID
     public var platform: String
     public var link: String
+    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
+    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    var entryID: EntryID? = nil
 }
 
 /// A look of the document, by the ids of its design, palette and fonts.

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-09-28
 - **Related:** R6, R7, R12, [ADR 0010](0010-ui-free-presentation-package.md), issues #10, #11, #12, #30, #45, #56, #99
-- **Amended:** 2026-11-07: the wait for the store lock suspends and is bounded, and ends in `storeUnavailable(.lockTimeout)` (#99) (Decision, "Revisions, timestamps and the lock" and "Which outcomes"); 2026-11-22: an optional draft block with its own frozen version, schema still 1 (#522) (Decision, "The draft block", the outcome table, Validation)
+- **Amended:** 2026-11-07: the wait for the store lock suspends and is bounded, and ends in `storeUnavailable(.lockTimeout)` (#99) (Decision, "Revisions, timestamps and the lock" and "Which outcomes"); 2026-11-22: an optional draft block with its own frozen version, schema still 1 (#522) (Decision, "The draft block", the outcome table, Validation); 2026-12-18: every entry has an id, the store writes schema 2, and a file of schema 1 is read and becomes schema 2 at its next save ([ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md), #535) (Decision, "On-disk format" and "The draft block")
 
 ## Context
 
@@ -21,11 +21,12 @@ The app is not released, so no user data needs migrating.
 
 - **On-disk format: `CVFileV1`.** It is a DTO, separate from the domain `CV`. Fields: `schemaVersion: 1`, `id`, `revision`, `createdAt`, `updatedAt`, and the content, with structured periods and bounded levels.
   - **The envelope is frozen:** `schemaVersion` is a top-level integer in every future version.
+  - **Schema 2** (amended 2026-12-18, [ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)): schema 1 with an `id` on every entry of a section, and the draft's marks naming an entry by that id. The app writes schema 2 (`CVFileV2`) and still reads schema 1 (`CVFileV1`), which it numbers on read and writes as schema 2 at the next save.
 - **The draft block** (#522, [ADR 0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md)). The CV's `DraftBlock` is an optional top-level key, `draft: { version, origins, notPlaced }`, absent when the CV has none, so a file without a draft is written byte for byte as before and the schema stays 1.
   - **Its envelope is frozen too:** `version` is an integer in every future draft, and every addition to the draft raises it. A key the supported version does not know is read past and not written again.
   - **Strict:** a version other than the supported one, an empty block, an unknown field or origin, a section field without an entry or a detail with one, a place the CV does not have, a place named twice, a not-placed text or heading the text rule would change, and a text over the caps are each `corrupt` with their own reason.
-  - Origins are written sorted by field and entry, so equal drafts give equal bytes.
-  - **A mark never points at another row.** When the entries change, a mark follows an equal row; a row that matches no old row has no marks, so a row the person changed loses all of its marks and a mark never moves to another row (entries have no identity; a stable entry identity is the later way to keep the marks of the unchanged fields); in every other case, a copy, an insertion, the marks of those rows are dropped.
+  - Origins are written sorted by field, entry and position, so equal drafts give equal bytes.
+  - **A mark never points at another row.** A mark names its entry by the entry's id (amended 2026-12-18, [ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). When the entries change, a mark stays while the entry with its id is there and the marked value is unchanged: an edit of one value drops only that value's mark, a move keeps every mark, and a deleted entry takes its marks with it. A new entry or a copy has a new id, so no mark lands on it. Before that amendment, a mark followed an equal row, so a row the person changed lost all of its marks (#535).
   - **A mark only goes away after the import.** When an editor's text is written onto the stored CV (`holding(contentOf:)`), a mark survives only when both keep it: the stored draft's marks moved to the new text, and the marks the editor's own copy still holds (a copy with no draft holds none).
 - **Strict decoding.** Required fields are required.
   - `revision` must lie in 1…2³¹−1, so incrementing it cannot overflow.

@@ -37,7 +37,8 @@ func repo(
 }
 func fileName(_ id: CVID) -> String { "\(id.raw.uuidString).cv.json" }
 
-/// A stored CV in schema 1, minimal unless a field is given. `sections` replaces a section's JSON by its key.
+/// A stored CV in schema 1, minimal unless a field is given. `sections` replaces a section's JSON by its key. With
+/// `version: 2` and entries that carry their ids, it is a file of schema 2.
 func fileJSON(id: String = id1.raw.uuidString, revision: String = "1", version: Int = 1,
               personal: String = #"{"fullName":"A","professionalTitle":"","location":"","summary":""}"#,
               sections: [String: String] = [:], extra: String = "") -> String {
@@ -48,6 +49,7 @@ func fileJSON(id: String = id1.raw.uuidString, revision: String = "1", version: 
 }
 
 func decode(_ json: String) throws -> CV { try CVFileV1.decode(Data(json.utf8)).toDomain() }
+func decodeV2(_ json: String) throws -> CV { try CVFileV2.decode(Data(json.utf8)).toDomain() }
 
 /// The minimal personal details with `field` set to the JSON `value`, each key once.
 func personal(_ field: String, _ value: String) -> String {
@@ -124,11 +126,11 @@ struct FileRepositoryTests {
         let healthy = try await r.create(named("Ada"))
         try Data("{".utf8).write(to: dir.appendingPathComponent(fileName(id2)))
         let newerName = "33333333-3333-3333-3333-333333333333.cv.json"
-        let newer = fileJSON(id: "33333333-3333-3333-3333-333333333333", version: 2)
+        let newer = fileJSON(id: "33333333-3333-3333-3333-333333333333", version: 3)
         try Data(newer.utf8).write(to: dir.appendingPathComponent(newerName))
         let listing = try await r.list()
         #expect(listing.cvs == [healthy])
-        #expect(listing.issues == [.corrupt(file: fileName(id2), reason: "no schemaVersion envelope"), .upgradeRequired(file: newerName, version: 2)])
+        #expect(listing.issues == [.corrupt(file: fileName(id2), reason: "no schemaVersion envelope"), .upgradeRequired(file: newerName, version: 3)])
         #expect(try String(contentsOf: dir.appendingPathComponent(newerName), encoding: .utf8) == newer)
     }
 

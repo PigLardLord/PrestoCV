@@ -101,11 +101,15 @@ public struct ImportedCVMapper: Sendable {
     // MARK: Origins
 
     /// Every value the mapper wrote, as imported: the CV holds nothing else, since it adds only the list marks that join an
-    /// entry's lines. A value the CV does not hold has no mark.
+    /// entry's lines. A value the CV does not hold has no mark. A mark names its entry by the id the CV gave it, which
+    /// every entry of a CV has.
     private static func origins(of cv: CV) -> [ValuePlace: ValueOrigin] {
         let details = cv.personal, sections = cv.sections
         var places: [ValuePlace] = []
         func mark(_ place: ValuePlace, if held: Bool) { if held { places.append(place) } }
+        func mark(_ field: EntryField, of id: EntryID?, if held: Bool) {
+            if held, let id { places.append(.entry(field, id)) }
+        }
         mark(.personal(.fullName), if: !details.fullName.isEmpty)
         mark(.personal(.professionalTitle), if: !details.professionalTitle.isEmpty)
         mark(.personal(.email), if: details.email != nil)
@@ -113,36 +117,36 @@ public struct ImportedCVMapper: Sendable {
         mark(.personal(.location), if: !details.location.isEmpty)
         mark(.personal(.website), if: details.website != nil)
         mark(.personal(.summary), if: !details.summary.isEmpty)
-        for (at, row) in sections.experiences.enumerated() {
-            mark(.entry(.experienceRole, index: at), if: !row.role.isEmpty)
-            mark(.entry(.experienceCompany, index: at), if: !row.company.isEmpty)
-            mark(.entry(.experienceLocation, index: at), if: !row.location.isEmpty)
-            mark(.entry(.experiencePeriod, index: at), if: row.period != nil)
-            mark(.entry(.experienceDescription, index: at), if: !row.description.isEmpty)
+        for row in sections.experiences {
+            mark(.experienceRole, of: row.id, if: !row.role.isEmpty)
+            mark(.experienceCompany, of: row.id, if: !row.company.isEmpty)
+            mark(.experienceLocation, of: row.id, if: !row.location.isEmpty)
+            mark(.experiencePeriod, of: row.id, if: row.period != nil)
+            mark(.experienceDescription, of: row.id, if: !row.description.isEmpty)
         }
-        for (at, row) in sections.education.enumerated() {
-            mark(.entry(.educationDegree, index: at), if: !row.degree.isEmpty)
-            mark(.entry(.educationSchool, index: at), if: !row.school.isEmpty)
-            mark(.entry(.educationPeriod, index: at), if: row.period != nil)
-            mark(.entry(.educationDescription, index: at), if: !row.description.isEmpty)
+        for row in sections.education {
+            mark(.educationDegree, of: row.id, if: !row.degree.isEmpty)
+            mark(.educationSchool, of: row.id, if: !row.school.isEmpty)
+            mark(.educationPeriod, of: row.id, if: row.period != nil)
+            mark(.educationDescription, of: row.id, if: !row.description.isEmpty)
         }
-        for (at, row) in sections.skills.enumerated() { mark(.entry(.skillName, index: at), if: !row.name.isEmpty) }
-        for (at, row) in sections.languages.enumerated() {
-            mark(.entry(.languageName, index: at), if: !row.language.isEmpty)
-            mark(.entry(.languageProficiency, index: at), if: true)
+        for row in sections.skills { mark(.skillName, of: row.id, if: !row.name.isEmpty) }
+        for row in sections.languages {
+            mark(.languageName, of: row.id, if: !row.language.isEmpty)
+            mark(.languageProficiency, of: row.id, if: true)
         }
-        for (at, row) in sections.certifications.enumerated() {
-            mark(.entry(.certificationName, index: at), if: !row.name.isEmpty)
-            mark(.entry(.certificationIssuer, index: at), if: !row.issuer.isEmpty)
-            mark(.entry(.certificationIssued, index: at), if: row.issued != nil)
-            mark(.entry(.certificationLink, index: at), if: row.link != nil)
-            mark(.entry(.certificationDescription, index: at), if: !row.description.isEmpty)
+        for row in sections.certifications {
+            mark(.certificationName, of: row.id, if: !row.name.isEmpty)
+            mark(.certificationIssuer, of: row.id, if: !row.issuer.isEmpty)
+            mark(.certificationIssued, of: row.id, if: row.issued != nil)
+            mark(.certificationLink, of: row.id, if: row.link != nil)
+            mark(.certificationDescription, of: row.id, if: !row.description.isEmpty)
         }
-        for at in sections.profiles.indices {
-            mark(.entry(.profilePlatform, index: at), if: true)
-            mark(.entry(.profileLink, index: at), if: true)
+        for row in sections.profiles {
+            mark(.profilePlatform, of: row.id, if: true)
+            mark(.profileLink, of: row.id, if: true)
         }
-        for (at, row) in sections.interests.enumerated() { mark(.entry(.interest, index: at), if: !row.isEmpty) }
+        for text in sections.interests { mark(.interest(text), if: !text.isEmpty) }
         return Dictionary(uniqueKeysWithValues: places.map { ($0, ValueOrigin.imported) })
     }
 

@@ -154,7 +154,7 @@ extension InterestRow: EditorRow {
 
 // MARK: - Rows
 
-extension ExperienceRow: EditorRow {
+extension ExperienceRow: EntryRow {
     static func blank(id: RowID) -> ExperienceRow {
         ExperienceRow(id: id, role: "", company: "", location: "", period: .none, description: "")
     }
@@ -162,65 +162,77 @@ extension ExperienceRow: EditorRow {
     init(_ entry: Experience, id: RowID) {
         self.init(
             id: id, role: entry.role, company: entry.company, location: entry.location, period: PeriodParts(entry.period),
-            description: entry.description
+            description: entry.description, entryID: entry.id
         )
     }
 
     var entry: Experience {
-        Experience(role: role, company: company, location: location, period: period.stored, description: description)
+        Experience(
+            id: entryID, role: role, company: company, location: location, period: period.stored,
+            description: description
+        )
     }
 
     var isBlank: Bool { [role, company, location, description].allSatisfy(\.isBlank) && period.isBlank }
 }
 
-extension EducationRow: EditorRow {
+extension EducationRow: EntryRow {
     static func blank(id: RowID) -> EducationRow {
         EducationRow(id: id, degree: "", school: "", period: .none, description: "")
     }
 
     init(_ entry: Education, id: RowID) {
         self.init(
-            id: id, degree: entry.degree, school: entry.school, period: PeriodParts(entry.period), description: entry.description
+            id: id, degree: entry.degree, school: entry.school, period: PeriodParts(entry.period),
+            description: entry.description, entryID: entry.id
         )
     }
 
     var entry: Education {
-        Education(degree: degree, school: school, period: period.stored, description: description)
+        Education(id: entryID, degree: degree, school: school, period: period.stored, description: description)
     }
 
     var isBlank: Bool { [degree, school, description].allSatisfy(\.isBlank) && period.isBlank }
 }
 
-extension SkillRow: EditorRow {
+extension SkillRow: EntryRow {
     static func blank(id: RowID) -> SkillRow {
         SkillRow(id: id, name: "", level: nil)
     }
 
-    init(_ entry: Skill, id: RowID) { self.init(id: id, name: entry.name, level: entry.level?.value) }
+    init(_ entry: Skill, id: RowID) {
+        self.init(id: id, name: entry.name, level: entry.level?.value, entryID: entry.id)
+    }
 
-    var entry: Skill { Skill(name: name, level: level.flatMap(SkillLevel.init)) }
+    var entry: Skill { Skill(id: entryID, name: name, level: level.flatMap(SkillLevel.init)) }
 
     var isBlank: Bool { name.isBlank && level == nil }
 
     var unreadableFields: [EditorField] { level.map { SkillLevel($0) == nil } == true ? [.skillLevel] : [] }
 }
 
-extension LanguageRow: EditorRow {
+extension LanguageRow: EntryRow {
     static func blank(id: RowID) -> LanguageRow {
         LanguageRow(id: id, language: "", proficiency: "")
     }
 
-    init(_ entry: LanguageSkill, id: RowID) { self.init(id: id, language: entry.language, proficiency: entry.proficiency.rawValue) }
+    init(_ entry: LanguageSkill, id: RowID) {
+        self.init(id: id, language: entry.language, proficiency: entry.proficiency.rawValue, entryID: entry.id)
+    }
 
     /// Nil while the level is not one the domain knows: the entry cannot exist without it.
-    var entry: LanguageSkill? { LanguageProficiency(rawValue: proficiency).map { LanguageSkill(language: language, proficiency: $0) } }
+    var entry: LanguageSkill? {
+        LanguageProficiency(rawValue: proficiency).map {
+            LanguageSkill(id: entryID, language: language, proficiency: $0)
+        }
+    }
 
     var isBlank: Bool { language.isBlank && proficiency.isBlank }
 
     var unreadableFields: [EditorField] { entry == nil && !isBlank ? [.languageProficiency] : [] }
 }
 
-extension CertificationRow: EditorRow {
+extension CertificationRow: EntryRow {
     static func blank(id: RowID) -> CertificationRow {
         CertificationRow(id: id, name: "", issuer: "", issued: .none, link: "", description: "")
     }
@@ -228,14 +240,14 @@ extension CertificationRow: EditorRow {
     init(_ entry: Certification, id: RowID) {
         self.init(
             id: id, name: entry.name, issuer: entry.issuer, issued: DateParts(text: entry.issued?.text ?? ""),
-            link: entry.link?.value ?? "", description: entry.description
+            link: entry.link?.value ?? "", description: entry.description, entryID: entry.id
         )
     }
 
     var entry: Certification {
         Certification(
-            name: name, issuer: issuer, issued: issued.text.flatMap(PartialDate.init(reading:)), link: WebLink(link),
-            description: description
+            id: entryID, name: name, issuer: issuer, issued: issued.text.flatMap(PartialDate.init(reading:)),
+            link: WebLink(link), description: description
         )
     }
 
@@ -247,15 +259,17 @@ extension CertificationRow: EditorRow {
     }
 }
 
-extension ProfileRow: EditorRow {
+extension ProfileRow: EntryRow {
     static func blank(id: RowID) -> ProfileRow {
         ProfileRow(id: id, platform: "", link: "")
     }
 
-    init(_ entry: ProfileLink, id: RowID) { self.init(id: id, platform: entry.platform, link: entry.link.value) }
+    init(_ entry: ProfileLink, id: RowID) {
+        self.init(id: id, platform: entry.platform, link: entry.link.value, entryID: entry.id)
+    }
 
     /// Nil while there is no link the domain accepts: a profile exists only with one.
-    var entry: ProfileLink? { WebLink(link).map { ProfileLink(platform: platform, link: $0) } }
+    var entry: ProfileLink? { WebLink(link).map { ProfileLink(id: entryID, platform: platform, link: $0) } }
 
     var isBlank: Bool { platform.isBlank && link.isBlank }
 

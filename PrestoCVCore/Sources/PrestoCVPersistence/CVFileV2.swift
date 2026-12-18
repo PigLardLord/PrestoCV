@@ -1,0 +1,238 @@
+import Foundation
+import PrestoCVDomain
+
+/// The stored form of a CV, schema 2: schema 1 (`CVFileV1`) with an id on every entry of a section, and the marks of
+/// the draft naming an entry by its id (ADR 0045, R12). It is what the app writes. Its values are stored and checked as
+/// in schema 1; an id must lie between 1 and `EntryID.maxNumber`, and no two entries of the CV share one.
+///
+/// The envelope stays frozen: `schemaVersion` is a top-level integer, and so is the draft's `version`, which every
+/// later addition to the draft raises.
+struct CVFileV2: Codable, Equatable {
+    static let version = 2
+    typealias Invalid = CVFileV1.Invalid
+
+    let schemaVersion: Int
+    let id: UUID
+    let revision: Int
+    let createdAt: Date, updatedAt: Date
+    let title: String
+    let personal: CVFileV1.PersonalV1
+    let experiences: [Identified<CVFileV1.ExperienceV1>]
+    let education: [Identified<CVFileV1.EducationV1>]
+    let skills: [Identified<CVFileV1.SkillV1>]
+    let languages: [Identified<CVFileV1.LanguageV1>]
+    let certifications: [Identified<CVFileV1.CertificationV1>]
+    let profiles: [Identified<CVFileV1.ProfileV1>]
+    let interests: [String]
+    let design: CVFileV1.DesignV1?
+    let language: String?
+    /// Absent when the CV has no draft.
+    let draft: DraftV2?
+
+    /// An entry of a section and its id, stored as one object: `id` beside the entry's values.
+    struct Identified<Body: Codable & Equatable>: Codable, Equatable {
+        let id: Int
+        let body: Body
+
+        init(id: Int, body: Body) { self.id = id; self.body = body }
+
+        private enum Key: String, CodingKey { case id }
+
+        init(from decoder: any Decoder) throws {
+            id = try decoder.container(keyedBy: Key.self).decode(Int.self, forKey: .id)
+            body = try Body(from: decoder)
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            try body.encode(to: encoder)
+            var container = encoder.container(keyedBy: Key.self)
+            try container.encode(id, forKey: .id)
+        }
+    }
+
+    /// The draft block (`DraftBlock`). Its arrays are required; a key this version does not know is read past and not
+    /// written again, so a new field needs a new version.
+    struct DraftV2: Codable, Equatable {
+        static let supportedVersion = 1
+        let version: Int
+        let origins: [OriginV2]
+        let notPlaced: [CVFileV1.NotPlacedV1]
+    }
+    /// A marked value: `field` names it (`personal.fullName`, `experiences.role`, `interests`). `entry` is the id of
+    /// the entry for a value of a section, `index` the position of an interest in its list; a detail of the person has
+    /// neither.
+    struct OriginV2: Codable, Equatable { let field: String, entry: Int?, index: Int?, origin: CVFileV1.KindV1 }
+
+    // MARK: Coding
+
+    static func decode(_ data: Data) throws -> CVFileV2 {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(CVFileV2.self, from: data)
+    }
+
+    func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(self)
+    }
+
+    // MARK: From the domain
+
+    /// An entry with no id, which a CV never holds, is written with 0, which the read refuses: such a CV is never
+    /// written (`FileCVRepository.write`).
+    init(_ cv: CV, createdAt: Date, updatedAt: Date) {
+        typealias V1 = CVFileV1
+        schemaVersion = Self.version; id = cv.id.raw; revision = cv.revision
+        self.createdAt = createdAt; self.updatedAt = updatedAt; title = cv.title
+        let p = cv.personal
+        personal = V1.PersonalV1(fullName: p.fullName, professionalTitle: p.professionalTitle, email: p.email?.value,
+                                 phone: p.phone?.value, location: p.location, website: p.website?.value,
+                                 summary: p.summary)
+        let s = cv.sections
+        func stored<Body>(_ id: EntryID?, _ body: Body) -> Identified<Body> {
+            Identified(id: id?.number ?? 0, body: body)
+        }
+        experiences = s.experiences.map { e in
+            let (start, end, current) = Self.stored(e.period)
+            return stored(e.id, V1.ExperienceV1(role: e.role, company: e.company, location: e.location,
+                                                description: e.description, start: start, end: end, current: current))
+        }
+        education = s.education.map { e in
+            let (start, end, current) = Self.stored(e.period)
+            return stored(e.id, V1.EducationV1(degree: e.degree, school: e.school, description: e.description,
+                                               start: start, end: end, current: current))
+        }
+        skills = s.skills.map { stored($0.id, V1.SkillV1(name: $0.name, level: $0.level?.value)) }
+        languages = s.languages.map {
+            stored($0.id, V1.LanguageV1(language: $0.language, proficiency: $0.proficiency.rawValue))
+        }
+        certifications = s.certifications.map {
+            stored($0.id, V1.CertificationV1(name: $0.name, issuer: $0.issuer, description: $0.description,
+                                             issued: $0.issued.map(Self.stored), link: $0.link?.value))
+        }
+        profiles = s.profiles.map { stored($0.id, V1.ProfileV1(platform: $0.platform, link: $0.link.value)) }
+        interests = s.interests
+        design = cv.design.map { V1.DesignV1(design: $0.design, palette: $0.palette, fonts: $0.fonts) }
+        language = cv.language?.tag
+        draft = cv.draft.map { block in
+            let origins = block.origins.map { place, origin in
+                let (field, entry, index) = Self.stored(place, interests: s.interests)
+                return OriginV2(field: field, entry: entry, index: index, origin: V1.KindV1(kind: V1.kind(origin)))
+            }
+            func order(_ o: OriginV2) -> (String, Int, Int) { (o.field, o.entry ?? -1, o.index ?? -1) }
+            return DraftV2(version: DraftV2.supportedVersion, origins: origins.sorted { order($0) < order($1) },
+                           notPlaced: block.notPlaced.map { V1.NotPlacedV1(text: $0.text, heading: $0.heading) })
+        }
+    }
+
+    static func stored(_ date: PartialDate) -> CVFileV1.DateV1 { CVFileV1.DateV1(year: date.year, month: date.month) }
+
+    /// A period as its start, its end date and whether it is current. An ended period with no end date is stored with
+    /// neither, and `current` false.
+    static func stored(_ period: Period?) -> (CVFileV1.DateV1?, CVFileV1.DateV1?, Bool) {
+        guard let period else { return (nil, nil, false) }
+        switch period.end {
+        case .current: return (stored(period.start), nil, true)
+        case .date(let end): return (stored(period.start), stored(end), false)
+        case .unknown: return (stored(period.start), nil, false)
+        }
+    }
+
+    /// The stored name of a place's field, the id of its entry, and the position of its interest. An interest the list
+    /// does not hold, which a CV's draft never marks, has no position, which the read refuses.
+    static func stored(_ place: ValuePlace, interests: [String]) -> (field: String, entry: Int?, index: Int?) {
+        switch place {
+        case .personal(let field): ("personal." + CVFileV1.key(field), nil, nil)
+        case .entry(let field, let id): (CVFileV1.key(field), id.number, nil)
+        case .interest(let text): (CVFileV1.interestsKey, nil, interests.firstIndex(of: text))
+        }
+    }
+
+    // MARK: To the domain
+
+    func toDomain() throws(Invalid) -> CV {
+        guard schemaVersion == Self.version else { throw Invalid(reason: "version") }
+        // The values are those of schema 1, checked the same way.
+        let content = try CVFileV1(
+            schemaVersion: CVFileV1.version, id: id, revision: revision, createdAt: createdAt, updatedAt: updatedAt,
+            title: title, personal: personal, experiences: experiences.map(\.body), education: education.map(\.body),
+            skills: skills.map(\.body), languages: languages.map(\.body), certifications: certifications.map(\.body),
+            profiles: profiles.map(\.body), interests: interests, design: design, language: language, draft: nil
+        ).toDomain()
+        try checkNotPlacedSizes()
+        var sections = content.sections
+        var seen = Set<EntryID>()
+        try Self.identify(&sections.experiences, by: experiences, seen: &seen)
+        try Self.identify(&sections.education, by: education, seen: &seen)
+        try Self.identify(&sections.skills, by: skills, seen: &seen)
+        try Self.identify(&sections.languages, by: languages, seen: &seen)
+        try Self.identify(&sections.certifications, by: certifications, seen: &seen)
+        try Self.identify(&sections.profiles, by: profiles, seen: &seen)
+        var cv = CV(id: content.id, revision: content.revision, createdAt: content.createdAt,
+                    updatedAt: content.updatedAt, title: content.title, personal: content.personal, sections: sections,
+                    design: content.design, language: content.language)
+        if let draft { try CVFileV1.setDraft(try draft.toDomain(interests: interests), of: &cv) }
+        return cv
+    }
+
+    /// Gives each entry the id stored with it: a number out of bounds, or one another entry of the CV has, is corrupt.
+    private static func identify<Entry: IdentifiedEntry, Body>(_ entries: inout [Entry], by stored: [Identified<Body>],
+                                                                seen: inout Set<EntryID>) throws(Invalid) {
+        for index in entries.indices {
+            guard let id = EntryID(stored[index].id) else { throw Invalid(reason: "entry id") }
+            guard seen.insert(id).inserted else { throw Invalid(reason: "entry id taken") }
+            entries[index].id = id
+        }
+    }
+
+    /// The texts of the draft within the caps of every text and list of the file.
+    private func checkNotPlacedSizes() throws(Invalid) {
+        let notPlaced = draft?.notPlaced ?? []
+        let texts = notPlaced.flatMap { [$0.text] + [$0.heading].compactMap { $0 } }
+        guard texts.allSatisfy({ $0.count <= CVFileV1.maxText }), notPlaced.count <= CVFileV1.maxItems else {
+            throw Invalid(reason: "size limits")
+        }
+    }
+}
+
+extension CVFileV2.DraftV2 {
+    /// The block as the domain holds it, checked value by value; whether each entry it names is in the CV is the
+    /// domain's check (`CV.setDraft`).
+    func toDomain(interests: [String]) throws(CVFileV1.Invalid) -> DraftBlock {
+        typealias Invalid = CVFileV1.Invalid
+        guard version == Self.supportedVersion else { throw Invalid(reason: "draft version") }
+        guard !origins.isEmpty || !notPlaced.isEmpty else { throw Invalid(reason: "draft empty") }
+        var marks: [ValuePlace: ValueOrigin] = [:]
+        for record in origins {
+            let place = try Self.place(record, interests: interests)
+            guard let origin = CVFileV1.origin(record.origin.kind) else { throw Invalid(reason: "draft origin") }
+            guard marks.updateValue(origin, forKey: place) == nil else {
+                throw Invalid(reason: "draft duplicate place")
+            }
+        }
+        return DraftBlock(origins: marks, notPlaced: try CVFileV1.notPlaced(notPlaced))
+    }
+
+    /// A stored mark as a place: a detail of the person has neither an entry nor a position, a value of an entry has
+    /// the entry's id only, an interest its position only.
+    private static func place(_ record: CVFileV2.OriginV2, interests: [String]) throws(CVFileV1.Invalid) -> ValuePlace {
+        typealias Invalid = CVFileV1.Invalid
+        if let personal = CVFileV1.personalFields[record.field] {
+            guard record.entry == nil, record.index == nil else { throw Invalid(reason: "draft place") }
+            return .personal(personal)
+        }
+        if let field = CVFileV1.entryFields[record.field] {
+            guard record.index == nil, let number = record.entry, let id = EntryID(number) else {
+                throw Invalid(reason: "draft place")
+            }
+            return .entry(field, id)
+        }
+        guard record.field == CVFileV1.interestsKey else { throw Invalid(reason: "draft field") }
+        guard record.entry == nil, let index = record.index, interests.indices.contains(index) else {
+            throw Invalid(reason: "draft place")
+        }
+        return .interest(interests[index])
+    }
+}

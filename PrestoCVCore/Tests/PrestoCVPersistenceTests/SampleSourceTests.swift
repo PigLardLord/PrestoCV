@@ -54,8 +54,8 @@ struct SampleSourceTests {
         try Data(fileJSON().utf8).write(to: dir.appendingPathComponent("a.cv.json"))
         try Data("{".utf8).write(to: dir.appendingPathComponent("b.cv.json"))
         await #expect(throws: RepositoryError.corrupt(file: "b.cv.json")) { _ = try await DirectorySampleCVSource(directory: dir).samples() }
-        try Data(fileJSON(version: 2).utf8).write(to: dir.appendingPathComponent("b.cv.json"))
-        await #expect(throws: RepositoryError.upgradeRequired(file: "b.cv.json", version: 2)) { _ = try await DirectorySampleCVSource(directory: dir).samples() }
+        try Data(fileJSON(version: 3).utf8).write(to: dir.appendingPathComponent("b.cv.json"))
+        await #expect(throws: RepositoryError.upgradeRequired(file: "b.cv.json", version: 3)) { _ = try await DirectorySampleCVSource(directory: dir).samples() }
         await #expect(throws: RepositoryError.storeUnavailable(.cannotList)) {
             _ = try await DirectorySampleCVSource(directory: dir.appendingPathComponent("missing")).samples()
         }
