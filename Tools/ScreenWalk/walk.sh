@@ -302,6 +302,14 @@ wait_group() {
 
 alive() { kill -0 "$1" 2>/dev/null || kill -0 -- "-$1" 2>/dev/null; }
 
+# touch_plain <file>: <file> made where nothing is, or kept when it is a plain file; 1 when it is a link, which is refused
+# and never followed (the test can write into the shared folder). set -C makes a new file with O_EXCL, which fails on a
+# link even to nothing, so that a link that appears after the check is not written through either.
+touch_plain() {
+    [ ! -L "$1" ] || return 1
+    ( set -C; : > "$1" ) 2>/dev/null || { [ -f "$1" ] && [ ! -L "$1" ]; }
+}
+
 # stop_group <pid>: ends the process group that pid leads, and kills what is left of it after 2 s
 stop_group() {
     local tries
@@ -323,7 +331,7 @@ finish() {
     for pid in $TESTS_RUNNING; do stop_group "$pid"; done
     if [ -n "$SHARED" ]; then
         for device in "${DEVICE_WORDS[@]}"; do
-            [ ! -d "$SHARED/$device" ] || : > "$SHARED/$device/finished" || true
+            [ ! -d "$SHARED/$device" ] || touch_plain "$SHARED/$device/finished" || true
         done
         for tries in $(seq 1 40); do
             [ -n "$(for pid in $WATCHERS_RUNNING; do alive "$pid" && echo "$pid"; done)" ] || break
@@ -459,7 +467,10 @@ booted (read $dir/prepare-${DEVICE_WORDS[$i]}.log)"
             || problems="$problems; the tests failed on the ${DEVICE_NAMES[$i]} (read $dir/xcodebuild-${DEVICE_WORDS[$i]}-*.log)"
     done
     TESTS_RUNNING=""
-    for device in "${DEVICE_WORDS[@]}"; do : > "$SHARED/$device/finished" || true; done
+    for device in "${DEVICE_WORDS[@]}"; do
+        touch_plain "$SHARED/$device/finished" \
+            || problems="$problems; $device/finished in the shared folder is a link, refused, or could not be made"
+    done
     for i in 0 1; do
         for tries in $(seq 1 120); do alive "${watcher[$i]}" || break; sleep 0.25; done
         alive "${watcher[$i]}" && stop_group "${watcher[$i]}"
@@ -472,7 +483,12 @@ booted (read $dir/prepare-${DEVICE_WORDS[$i]}.log)"
     # The stops each device took, and a light and a dark picture of each
     for i in 0 1; do
         device="${DEVICE_WORDS[$i]}"
-        [ ! -f "$SHARED/$device/stops-$device.txt" ] || cp "$SHARED/$device/stops-$device.txt" "$dir/stops-$device.txt"
+        # A link in the shared folder is refused, never read
+        if [ -L "$SHARED/$device/stops-$device.txt" ]; then
+            problems="$problems; $device/stops-$device.txt in the shared folder is a link, refused"
+        elif [ -f "$SHARED/$device/stops-$device.txt" ]; then
+            cp "$SHARED/$device/stops-$device.txt" "$dir/stops-$device.txt"
+        fi
         stops=0; missing=0
         if [ -f "$dir/stops-$device.txt" ]; then
             while IFS= read -r stop || [ -n "$stop" ]; do

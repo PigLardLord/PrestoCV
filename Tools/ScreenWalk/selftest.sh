@@ -6,13 +6,15 @@
 # Tools/check-linux.sh, and touches no simulator. It checks that:
 #   - the watcher answers a stop in this order: the status bar (9:41 on the walk's day), light, a picture, dark, a picture,
 #     light, then the done- file; refuses a ready- file that names a simulator it was not given, that is a link, or whose
-#     name is not a plain file name; exits 1 when a status bar fails or at its deadline, and 0 on finished; stops a
-#     simctl call that does not end, and then answers every stop at once without shooting it;
+#     name is not a plain file name, and a stop whose done- file is a link; exits 1 when a status bar fails or at its
+#     deadline, and 0 on finished; stops a simctl call that does not end, and then answers every stop at once without
+#     shooting it;
 #   - the runner checks its arguments, the pieces against the test methods and this Mac (Xcode, the runtime, the device
 #     types, the free disk) before it erases anything, each with its own message; erases, boots, builds once and tests,
 #     in that order, only the simulators of its reserved name, made when they are missing; runs every method once at each
 #     text size on both devices; names a failed piece and exits 1, and keeps the earlier try of a piece it runs again;
-#     does not run a piece whose --before-piece command fails; refuses a shared folder that is a link or that existed;
+#     does not run a piece whose --before-piece command fails; refuses a shared folder that is a link or that existed,
+#     and a link in it;
 #     and on a signal stops the tests, ends the watchers and removes the shared folder, even when a second signal comes
 #     during that cleanup.
 #
@@ -84,6 +86,10 @@ case "$1" in
     io)
         # FAKE_HANG_SCREENSHOT=1: a simulator that no longer answers; the call never ends, and leaves its pid
         if [ "${FAKE_HANG_SCREENSHOT:-}" = 1 ]; then echo $$ > "$FAKE_STATE/hung-screenshot"; exec sleep 600; fi
+        # FAKE_PLANT_DONE=<target>: while the light picture of a stop is taken, a link done-<stop> to <target> appears
+        if [ -n "${FAKE_PLANT_DONE:-}" ]; then
+            case "$4" in *-light.png) stop="${4##*/}"; ln -s "$FAKE_PLANT_DONE" "$FAKE_WATCH/done-${stop%-light.png}" ;; esac
+        fi
         echo "picture of $2 in $(cat "$FAKE_STATE/appearance-$2" 2>/dev/null || echo none)" > "$4" ;;
     status_bar) [ "${FAKE_FAIL_STATUS_BAR:-}" != 1 ] || { echo "stand-in: status_bar failed" >&2; exit 1; } ;;
     boot|bootstatus|shutdown) ;;
@@ -142,6 +148,12 @@ for method in $methods; do
         while :; do sleep 0.1; done
     fi
 done
+# FAKE_PLANT_LINKS=1: the test leaves links where the runner writes and reads: finished, to a file, and its stops- file,
+# to another file
+if [ "${FAKE_PLANT_LINKS:-}" = 1 ]; then
+    ln -sfn "$FAKE_STATE/victim" "$dir/$device/finished"
+    rm -f "$dir/$device/stops-$device.txt"; ln -s "$FAKE_STATE/secret" "$dir/$device/stops-$device.txt"
+fi
 exit "$status"
 FAKE
 
@@ -580,6 +592,35 @@ expect "  with no call of simctl" "$later_calls calls: $(grep '^xcrun' "$LOG" | 
 expect "  and no picture" "$(ls "$T/watched/png")" [ -z "$(ls "$T/watched/png" | grep -- '-later-')" ]
 expect "  and the log says the simulator is lost" "no such line" says "the simulator is lost"
 kill -KILL "$hung" 2>/dev/null
+
+# 23. A done- link in the watched folder is refused and never followed: one there before its stop, to a file or to
+#     nothing, and one that appears while its stop is shot
+watch "$IPHONE" "FAKE_PLANT_DONE=$T/planted-target"
+printf 'victim\n' > "$T/victim"; rm -f "$T/nowhere" "$T/planted-target"
+ln -s "$T/victim" "$T/watch/done-23a-to-a-file-iphone"
+ln -s "$T/nowhere" "$T/watch/done-23b-to-nothing-iphone"
+for name in 23a-to-a-file-iphone 23b-to-nothing-iphone 23c-planted-iphone; do printf '%s' "$IPHONE" > "$T/watch/ready-$name"; done
+sleep 1
+stop_watching
+expect "done- links in the watched folder" "exit $WRC, want 1" [ "$WRC" = 1 ]
+expect "  leave the file a link names unchanged" "it holds: $(cat "$T/victim")" [ "$(cat "$T/victim")" = victim ]
+expect "  make no file where a link to nothing points" "$(ls -l "$T/nowhere" 2>&1)" [ ! -e "$T/nowhere" ]
+expect "  nor where a link planted during the shots points" "$(ls -l "$T/planted-target" 2>&1)" [ ! -e "$T/planted-target" ]
+expect "  and are refused" "$(grep refused <<< "$OUT")" eval 'says "refused ready-23a-to-a-file-iphone: its done- file is a link" \
+    && says "refused ready-23b-to-nothing-iphone: its done- file is a link" \
+    && says "refused ready-23c-planted-iphone: its done- file is a link, or could not be made"'
+
+# 24. Links in the shared folder are refused and never followed by the runner too: a finished link to a file, and a
+#     stops- link to another, both left by the test; the piece fails
+printf 'victim\n' > "$STATE/victim"; printf 'secret\n' > "$STATE/secret"
+walk FAKE_PLANT_LINKS=1 -- --output "$T/linked" --pieces 01 --text-size usual
+expect "links in the shared folder, for the runner" "exit $RC, want 1" [ "$RC" = 1 ]
+expect "  leave the file a finished link names unchanged" "it holds: $(cat "$STATE/victim")" \
+    [ "$(cat "$STATE/victim")" = victim ]
+expect "  copy nothing a stops- link names" "$(cat "$T"/linked/pieces/01/stops-*.txt 2>&1)" \
+    eval '! cat "$T"/linked/pieces/01/stops-*.txt 2>/dev/null | grep -q secret'
+expect "  and are refused" "$(grep FAILED <<< "$OUT")" eval 'says "iphone/finished in the shared folder is a link" \
+    && says "iphone/stops-iphone.txt in the shared folder is a link"'
 
 echo "screen-walk selftest: $pass passed, $fail failed"
 [ "$fail" = 0 ]

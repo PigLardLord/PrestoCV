@@ -13,7 +13,8 @@
 #
 # It answers only the simulators named with --udid, and writes only under <dir>/png. A ready- file that names another
 # simulator, that is not a plain file, or whose name is not a plain file name (letters, digits, ".", "_" and "-") is
-# refused: it is logged and not answered, so that the test reports that stop as not shot.
+# refused, and so is a stop whose done- file is a link (never written through): it is logged and not answered, so that
+# the test reports that stop as not shot.
 #
 # Each simctl call has SIMCTL_SECONDS (30 s). A call that runs out of time is stopped, and the simulator counts as lost:
 # no simctl call of it is made any more, and that stop and every later one are answered at once without pictures, each
@@ -41,6 +42,14 @@ refuse() { echo "watcher: $*" >&2; exit 2; }
 # pause <seconds>: lets the screen settle after a switch of appearance; none on a lost simulator, whose stops are answered
 # at once
 pause() { [ "${SCREEN_WALK_TEST_NO_PAUSE:-}" = 1 ] || [ "$LOST" = 1 ] || sleep "$1"; }
+
+# touch_plain <file>: <file> made where nothing is, or kept when it is a plain file; 1 when it is a link, which is refused
+# and never followed (the test writes into the watched folder). set -C makes a new file with O_EXCL, which fails on a
+# link even to nothing, so that a link that appears after the check is not written through either.
+touch_plain() {
+    [ ! -L "$1" ] || return 1
+    ( set -C; : > "$1" ) 2>/dev/null || { [ -f "$1" ] && [ ! -L "$1" ]; }
+}
 
 # quietly <command...>: the command, its output left out
 quietly() { "$@" >/dev/null 2>&1; }
@@ -129,14 +138,18 @@ main() {
         for file in "$WATCH"/ready-*; do
             [ -e "$file" ] || [ -L "$file" ] || continue
             name="${file##*/ready-}"
-            [ ! -e "$WATCH/done-$name" ] || continue
             case "$REFUSED" in *" $name "*) continue ;; esac
+            if [ -L "$WATCH/done-$name" ]; then refuse_stop "$name" "its done- file is a link"; continue; fi
+            [ ! -e "$WATCH/done-$name" ] || continue
             if ! plain_name "$name"; then refuse_stop "$name" "its name is not a plain file name"; continue; fi
             if [ -L "$file" ] || [ ! -f "$file" ]; then refuse_stop "$name" "it is not a plain file"; continue; fi
             udid="$(tr -d '[:space:]' < "$file")" || udid=""
             if ! accepted "$udid"; then refuse_stop "$name" "it names the simulator '$udid', not one of this walk"; continue; fi
             shoot "$udid" "$name"
-            : > "$WATCH/done-$name"
+            if ! touch_plain "$WATCH/done-$name"; then
+                refuse_stop "$name" "its done- file is a link, or could not be made"
+                continue
+            fi
             if [ "$LOST" = 0 ]; then
                 shots=$((shots + 1))
                 echo "$(date +%H:%M:%S) shot $name"
