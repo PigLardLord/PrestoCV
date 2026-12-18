@@ -9,12 +9,13 @@ long a walk takes and how to read its result.
 | File | What it is |
 |---|---|
 | `walk.sh` | The runner, on a Mac: builds the walk's test once, then runs it in fixed pieces on two simulators of its own, with a watcher for each. Its header lists every option. |
-| `watcher.sh` | Started by `walk.sh`, one for each device: at each stop of the test it sets the status bar to 9:41 on a fixed day and shoots the simulator in light and in dark. |
+| `watcher.sh` | Started by `walk.sh`, one for each device: at each stop of the test it sets the status bar to 9:41 on a fixed day and shoots the simulator in light and in dark. It gives each `simctl` call 30 s, and answers every later stop at once, without pictures, once a call has run out of time. |
 | `selftest.sh` | The self-test of both scripts, with stand-ins for Xcode's tools. It runs on any computer, and `Tools/check-linux.sh` runs it. |
 | `Package.swift`, `Sources/`, `Tests/` | `screen-walk`, the tool that checks a walk (`index`) and compares two (`compare`). |
 
 The walk itself is `PrestoCVNextUITests/ScreenWalkUITests.swift`, run through the `ScreenWalk` test plan. The steps that
-boot a simulator and set its status bar are shared with the store screenshots, in `Tools/Release/simulator.sh`.
+boot a simulator and set its status bar are shared with the store screenshots, in `Tools/Release/simulator.sh`, which
+also holds the time limit of the watcher's `simctl` calls.
 
 ## Commands
 

@@ -63,7 +63,7 @@ It runs only when someone asks for it. No check of a pull request, no workflow a
 ### Before you start
 
 - A Mac with Xcode 27.2, whose Swift is the one `.swift-version` pins.
-- The iOS 26.5 simulator runtime and the device types iPhone 17 Pro and iPad Pro 13-inch (M5). `--ios`, `--iphone` and `--ipad` name others; two walks compare only when both used the same ones.
+- The iOS 26.5 simulator runtime and the device types iPhone 17 Pro and iPad Pro 13-inch (M5). `--ios`, `--iphone` and `--ipad` name others; two walks compare only when both used the same ones. `--iphone` and `--ipad` name two different types: the walk drives a simulator of each at once, and refuses one type for both.
 - 10 GB free in the output folder, for the build and the pictures, and 10 GB in the home folder, where the simulators keep their data.
 - The Mac left alone for the whole run: no other test run, no other use of the simulators and no second walk. The walk boots its two simulators side by side and switches their appearance at every stop, so anything else on the Mac can move a picture or keep a stop waiting past its limit. `walk.sh` does not refuse a second walk; on a Mac that other runs share, `--before-piece <command>` runs before each piece, and the piece runs only when the command succeeds (one that waits until the Mac is free, for example).
 
@@ -91,7 +91,7 @@ The walk runs in eleven fixed pieces (the list `PIECES` in `walk.sh`), each on s
 | `pieces/<nn>/` | Each piece's logs, result bundles, pictures and stops. An earlier try of the piece is kept as `pieces/<nn>-try-<time>/`. |
 | `build/`, `build.log` | The build, which a later run into the same folder reuses. |
 
-It prints a line for each piece, `piece <nn>: passed, <n> stops on the iPhone, <n> stops on the iPad, <n> pictures, <n> s`, or `piece <nn>: FAILED: …` with what failed and the log to read, and then `walk ended: …`. It exits with 0 when every piece ran and passed; 1 when a piece failed or did not run, or the build failed (it names each piece, and the command that takes them again: the same command with `--pieces`); 2 when the arguments are wrong, the pieces and the test methods differ, or the Mac cannot run the walk, all found before any simulator is erased. A piece fails when its tests fail, when a watcher fails, or when a stop has no picture. The class fails a test on a runtime issue of a screen it walks (`RuntimeIssueFailingTestCase`): that is a bug of the app to file, not a stop to skip.
+It prints a line for each piece, `piece <nn>: passed, <n> stops on the iPhone, <n> stops on the iPad, <n> pictures, <n> s`, or `piece <nn>: FAILED: …` with what failed and the log to read, and then `walk ended: …`. It exits with 0 when every piece ran and passed; 1 when a piece failed or did not run, or the build failed (it names each piece, and the command that takes them again: the same command with `--pieces`; after a failed `--whole` walk, the walk again into a new folder, or in pieces); 2 when the arguments are wrong, the pieces and the test methods differ, or the Mac cannot run the walk, all found before any simulator is erased. A piece fails when its tests fail, when a watcher fails, or when a stop has no picture. The watcher gives each `simctl` call 30 s: a call that runs out of time leaves its simulator lost, and the watcher answers that stop and every later one at once, without pictures, so that the piece fails in minutes instead of keeping the test waiting 90 s at each stop. A link in the folder that the test and the watchers share is refused, never followed, and fails its stop or its piece. The class fails a test on a runtime issue of a screen it walks (`RuntimeIssueFailingTestCase`): that is a bug of the app to file, not a stop to skip.
 
 ### Checking a walk and comparing two
 
@@ -138,7 +138,7 @@ Measured on the first walk in the repository:
 
 - TODO-MEASURE: the minutes of a walk of every piece at both text sizes, and of the shortest and the longest piece; the stops on the iPhone and on the iPad at each text size, and the pictures in all.
 
-Before the walk came into the repository it took about 25 minutes at the usual text size, and 25 more at the large one. The tools are quick: on a Linux computer, the release build of `screen-walk` took 5 s, `compare` of two walks of 274 pictures 12 s with diff pictures and 7 s without, and `index` of a walk of 274 pictures 8.5 s. `Tools/ScreenWalk/selftest.sh` takes about 50 s.
+Before the walk came into the repository it took about 25 minutes at the usual text size, and 25 more at the large one. The tools are quick: on a Linux computer, the release build of `screen-walk` took 5 s, `compare` of two walks of 274 pictures 12 s with diff pictures and 7 s without, and `index` of a walk of 274 pictures 8.5 s. `Tools/ScreenWalk/selftest.sh` takes about 85 s.
 
 ## Merging
 
