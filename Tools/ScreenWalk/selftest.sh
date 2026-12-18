@@ -25,6 +25,8 @@ WATCHER="$HERE/watcher.sh"
 SWIFT="${SCREEN_WALK_SWIFT:-$ROOT/PrestoCVNextUITests/ScreenWalkUITests.swift}"
 REAL_MKTEMP="$(command -v mktemp)"
 T="$("$REAL_MKTEMP" -d "${TMPDIR:-/tmp}/screen-walk-selftest.XXXXXX")" || { echo "screen-walk selftest: no temporary folder"; exit 1; }
+# The path as the runner writes it (cd && pwd): on a Mac TMPDIR ends with a slash, and the stand-ins compare paths as text
+T="$(cd "$T" && pwd)" || { echo "screen-walk selftest: no temporary folder"; exit 1; }
 LIVE=""
 cleanup() {
     local pid

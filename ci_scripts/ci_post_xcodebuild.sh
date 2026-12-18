@@ -16,7 +16,8 @@
 #   build-for-testing  checks the Swift against .swift-version (ADR 0026), then runs what ADR 0006 needs on a Mac beyond
 #                      the app tests: the package tests, the architecture check
 #                      and its self-test (they see the Apple-only branches of the manifests), the self-tests of the archive
-#                      check and of the screenshot tools, the check of the store listing (against the target
+#                      check, of the screenshot tools and of the screen walk's runner (with the Mac's own bash and tools),
+#                      the check of the store listing (against the target
 #                      branch's list of locales still written for 1.0), the tests of PrestoCVApp, and the
 #                      builds of the app for macOS and of CVPDFExporterExamples. It
 #                      also runs the source checks, which read the repository: the machines that then run the test plan
@@ -197,6 +198,9 @@ case "$ACTION" in
     # The captions are paired with the six screenshots by position: the composer must refuse any other number, a capture of the
     # wrong size and a folder it would leave stale (the listing's six captions are checked by the source checks above).
     job "$ROOT/Tools/Release/compose-store-screenshots-selftest.sh"
+    # The screen walk's runner and watcher run on a Mac, whose bash 3.2 and BSD tools the Linux check does not have (bash 3.2
+    # cannot read a case statement inside $( ), and finds out only when it runs it): their self-test runs here too.
+    job "$ROOT/Tools/ScreenWalk/selftest.sh"
     job swift test --package-path "$ROOT/PrestoCVApp"
     # The app is built for its second platform (docs/architecture/modules.md): the test plans run it on iOS only. Its derived
     # data is in the logs' folder, which is removed at the end, and no other job builds with xcodebuild.

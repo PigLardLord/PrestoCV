@@ -110,13 +110,11 @@ parse_arguments() {
     [ "$WHOLE" = 0 ] || [ -z "$PIECE_LIST" ] || refuse "--pieces and --whole: give one of them, not both"
 }
 
-# Every test method of the walk is in the pieces once at each text size, and the pieces name no other method.
-check_pieces() {
-    local wanted listed expected piece token method
-    [ -f "$SWIFT" ] || refuse "no walk test at $SWIFT"
-    wanted="$(grep -o 'func test[A-Za-z0-9_]*' "$SWIFT" | sed 's/^func //' | sort)" || wanted=""
-    [ -n "$wanted" ] || refuse "no test method in $SWIFT"
-    listed="$(for piece in "${PIECES[@]}"; do
+# One line "<method> <text size>" for each run of a method that the pieces ask for. A function of its own, because the
+# Mac's bash 3.2 cannot read a case statement inside $( ): the ) of its patterns ends the substitution there.
+piece_runs() {
+    local piece token
+    for piece in "${PIECES[@]}"; do
         for token in $piece; do
             case "$token" in
                 *:usual) echo "${token%:usual} usual" ;;
@@ -124,7 +122,16 @@ check_pieces() {
                 *) echo "$token usual"; echo "$token large" ;;
             esac
         done
-    done | sort)"
+    done
+}
+
+# Every test method of the walk is in the pieces once at each text size, and the pieces name no other method.
+check_pieces() {
+    local wanted listed expected method
+    [ -f "$SWIFT" ] || refuse "no walk test at $SWIFT"
+    wanted="$(grep -o 'func test[A-Za-z0-9_]*' "$SWIFT" | sed 's/^func //' | sort)" || wanted=""
+    [ -n "$wanted" ] || refuse "no test method in $SWIFT"
+    listed="$(piece_runs | sort)"
     expected="$(for method in $wanted; do echo "$method large"; echo "$method usual"; done | sort)"
     if [ "$listed" != "$expected" ]; then
         echo "screen-walk: the pieces and the test methods of $SWIFT differ (< only in the pieces, > only in the test):" >&2
