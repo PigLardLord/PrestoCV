@@ -240,6 +240,22 @@ extension CVFileV1 {
 
     static func origin(_ kind: String) -> ValueOrigin? { origins[kind] }
 
+    /// A stored draft block as the domain holds it: the checks of both schemas, each mark's place read by `place`.
+    static func block<Record>(
+        version: Int, supported: Int, origins records: [Record], notPlaced: [NotPlacedV1],
+        kind: (Record) -> String, place: (Record) throws(Invalid) -> ValuePlace
+    ) throws(Invalid) -> DraftBlock {
+        guard version == supported else { throw Invalid(reason: "draft version") }
+        guard !records.isEmpty || !notPlaced.isEmpty else { throw Invalid(reason: "draft empty") }
+        var marks: [ValuePlace: ValueOrigin] = [:]
+        for record in records {
+            let place = try place(record)
+            guard let origin = origin(kind(record)) else { throw Invalid(reason: "draft origin") }
+            guard marks.updateValue(origin, forKey: place) == nil else { throw Invalid(reason: "draft duplicate place") }
+        }
+        return DraftBlock(origins: marks, notPlaced: try Self.notPlaced(notPlaced))
+    }
+
     /// The texts the import could not place, checked one by one: each is stored as the text rule leaves it.
     static func notPlaced(_ stored: [NotPlacedV1]) throws(Invalid) -> [NotPlacedText] {
         var texts: [NotPlacedText] = []
@@ -259,15 +275,10 @@ extension CVFileV1.DraftV1 {
     /// the id of the entry there or to the interest's text; whether each place is inside the sections is the domain's
     /// check (`CV.setDraft`).
     func toDomain(in sections: CVSections) throws(CVFileV1.Invalid) -> DraftBlock {
-        guard version == Self.supportedVersion else { throw CVFileV1.Invalid(reason: "draft version") }
-        guard !origins.isEmpty || !notPlaced.isEmpty else { throw CVFileV1.Invalid(reason: "draft empty") }
-        var marks: [ValuePlace: ValueOrigin] = [:]
-        for record in origins {
-            let place = try Self.place(record.field, record.entry, in: sections)
-            guard let origin = CVFileV1.origin(record.origin.kind) else { throw CVFileV1.Invalid(reason: "draft origin") }
-            guard marks.updateValue(origin, forKey: place) == nil else { throw CVFileV1.Invalid(reason: "draft duplicate place") }
+        try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins, notPlaced: notPlaced,
+                           kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
+            try Self.place(record.field, record.entry, in: sections)
         }
-        return DraftBlock(origins: marks, notPlaced: try CVFileV1.notPlaced(notPlaced))
     }
 
     /// A stored field and position as a place: a detail of the person has no position, a value of a section has one,

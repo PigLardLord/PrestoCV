@@ -4,7 +4,7 @@
 /// gives, unique among the entries the CV holds; it means nothing outside its CV, and it is never printed.
 ///
 /// An interest has none: it is one text, and the list keeps no two equal, so its text already tells it apart.
-public struct EntryID: Hashable, Sendable, Comparable, CustomStringConvertible {
+public struct EntryID: Hashable, Sendable {
     /// The largest number an id can have, as the stored file bounds it.
     public static let maxNumber = Int(Int32.max)
 
@@ -16,14 +16,10 @@ public struct EntryID: Hashable, Sendable, Comparable, CustomStringConvertible {
         self.number = number
     }
 
-    /// The id with the number in 1 to `maxNumber` nearest to `number`.
-    init(clamping number: Int) {
+    /// The id with the number in 1 to `maxNumber` nearest to `number`, for a number `EntryIDs` already bounded.
+    fileprivate init(clamping number: Int) {
         self.number = min(max(number, 1), Self.maxNumber)
     }
-
-    public static func < (lhs: EntryID, rhs: EntryID) -> Bool { lhs.number < rhs.number }
-
-    public var description: String { "#\(number)" }
 }
 
 /// Gives the ids of new entries: never one it has seen, given or not. The CV numbers its new entries with it, and an
@@ -35,7 +31,7 @@ public struct EntryIDs: Sendable {
     public init() {}
 
     /// A maker that has seen every id of `sections`.
-    public init(above sections: CVSections) {
+    init(above sections: CVSections) {
         see(sections)
     }
 
@@ -47,12 +43,13 @@ public struct EntryIDs: Sendable {
     }
 
     /// Notes every id of `sections`.
-    public mutating func see(_ sections: CVSections) {
+    mutating func see(_ sections: CVSections) {
         sections.forEachEntry { see($0.id) }
     }
 
-    /// A new id: one above the highest it has seen or, once that is the largest number, the lowest it has not seen (one
-    /// is always free: a CV holds far fewer entries, `CVLimits`).
+    /// A new id: one above the highest it has seen or, once that is the largest number, the lowest it has not seen. One
+    /// is always free: a CV holds far fewer entries (`CVLimits`), and an editor makes far fewer rows; were every number
+    /// seen, it would give the largest again (R9 allows no trap).
     public mutating func make() -> EntryID {
         let number = highest < EntryID.maxNumber ? highest + 1 : (1...EntryID.maxNumber).first { !seen.contains($0) }
         let id = EntryID(clamping: number ?? EntryID.maxNumber)

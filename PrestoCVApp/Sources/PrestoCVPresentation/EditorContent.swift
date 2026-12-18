@@ -152,8 +152,7 @@ public struct EducationRow: Hashable, Sendable {
     public var school: String
     public var period: PeriodParts
     public var description: String
-    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
-    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    /// As `ExperienceRow.entryID`.
     var entryID: EntryID? = nil
 }
 
@@ -162,8 +161,7 @@ public struct SkillRow: Hashable, Sendable {
     public var name: String
     /// The level, as the number the person picked; nil when none.
     public var level: Int?
-    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
-    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    /// As `ExperienceRow.entryID`.
     var entryID: EntryID? = nil
 }
 
@@ -172,8 +170,7 @@ public struct LanguageRow: Hashable, Sendable {
     public var language: String
     /// The code of the level ("b2", "native"); blank until one is picked. The view words it (R13).
     public var proficiency: String
-    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
-    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    /// As `ExperienceRow.entryID`.
     var entryID: EntryID? = nil
 }
 
@@ -185,8 +182,7 @@ public struct CertificationRow: Hashable, Sendable {
     public var issued: DateParts
     public var link: String
     public var description: String
-    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
-    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    /// As `ExperienceRow.entryID`.
     var entryID: EntryID? = nil
 }
 
@@ -194,8 +190,7 @@ public struct ProfileRow: Hashable, Sendable {
     public internal(set) var id: RowID
     public var platform: String
     public var link: String
-    /// The id of the CV's entry the row shows, which the view never sees: the CV keeps what it knows of the entry (its
-    /// draft's marks) under it (ADR 0045). The editor gives a new row or a copy one (`EditorViewModel.admit`).
+    /// As `ExperienceRow.entryID`.
     var entryID: EntryID? = nil
 }
 

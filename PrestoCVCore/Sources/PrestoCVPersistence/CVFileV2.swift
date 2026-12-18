@@ -201,18 +201,10 @@ extension CVFileV2.DraftV2 {
     /// The block as the domain holds it, checked value by value; whether each entry it names is in the CV is the
     /// domain's check (`CV.setDraft`).
     func toDomain(interests: [String]) throws(CVFileV1.Invalid) -> DraftBlock {
-        typealias Invalid = CVFileV1.Invalid
-        guard version == Self.supportedVersion else { throw Invalid(reason: "draft version") }
-        guard !origins.isEmpty || !notPlaced.isEmpty else { throw Invalid(reason: "draft empty") }
-        var marks: [ValuePlace: ValueOrigin] = [:]
-        for record in origins {
-            let place = try Self.place(record, interests: interests)
-            guard let origin = CVFileV1.origin(record.origin.kind) else { throw Invalid(reason: "draft origin") }
-            guard marks.updateValue(origin, forKey: place) == nil else {
-                throw Invalid(reason: "draft duplicate place")
-            }
+        try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins, notPlaced: notPlaced,
+                           kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
+            try Self.place(record, interests: interests)
         }
-        return DraftBlock(origins: marks, notPlaced: try CVFileV1.notPlaced(notPlaced))
     }
 
     /// A stored mark as a place: a detail of the person has neither an entry nor a position, a value of an entry has

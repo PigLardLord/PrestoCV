@@ -153,7 +153,7 @@ struct MigrationTests {
         #expect(back.personal == released(draft: draft).personal && back.title == "Released file" && back.revision == 4)
     }
 
-    @Test("two reads of the same file give the same ids, so an editor's copy and the stored CV agree on every entry")
+    @Test("two reads of the same file give the same ids, so an editor's copy written onto the stored CV keeps every mark")
     func readsAgree() throws {
         let first = try decode(ReleasedFixtures.withDraft), second = try decode(ReleasedFixtures.withDraft)
         #expect(first == second)
@@ -194,7 +194,7 @@ struct MigrationTests {
         #expect(try read(fileJSON(version: 2, sections: sections)) == .failure(.corrupt(reason)))
     }
 
-    @Test("a file of any version but 1 and 2 is not read: a newer one is upgradeRequired, an older one corrupt")
+    @Test("versions 0 and 3 are refused, 3 as upgradeRequired and 0 as corrupt, while 2 is read with its ids")
     func otherVersions() throws {
         #expect(try read(fileJSON(version: 3)) == .failure(.newer(3)))
         #expect(try read(fileJSON(version: 0)) == .failure(.corrupt("version")))

@@ -19,14 +19,14 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 ### The id
 
 - **Every entry of a CV has an id (`EntryID`):** a whole number from 1 to 2³¹−1, unique among the entries of that CV. It means nothing outside its CV, and it is never printed. Interests have none: the list never holds two equal texts, so an interest's text already tells it apart.
-- **The CV gives the ids.** When the CV is made or its sections change (`CV.setSections`), an entry keeps its id. An entry with no id (a new one) gets a new number. If two entries have the same id (a copy), the first keeps it and the other gets a new number.
+- **The CV gives the ids.** When the CV is made or its sections change (`CV.setSections`), an entry keeps its id. An entry with no id (a new one) gets a new number. If two entries have the same id (a copy), the first keeps it, with its marks, and the other gets a new number: both hold the same values then, so a mark stays true whichever keeps it.
 - **A new number is one that no entry of the CV had before the change:** one above the highest id of the old and the new entries. So an entry deleted in the same edit never gives its id to a new one. The number is not stored apart: after a save, an id can come back only once every mark under it is gone with its entry.
 - **The editor keeps the ids of its rows.** Each row of the form carries the id of the entry it shows; the view never sees it. A new row, or a row that arrives as a copy of another, gets its id from a counter of the editor. That counter has seen every id the editor met, and gives a number above all of them. So a new row keeps the same id through every autosave, whatever happens to the rows around it. The id of a row the person removed is never given again in that editor.
 
 ### What the draft does with it
 
 - **A mark names its entry by id:** "the role of the entry 7". A mark on an interest names the interest's text.
-- **A mark stays while its value stays.** When the sections change, a mark stays if the entry with its id is still there and the marked value is unchanged; an interest's mark stays while its text is in the list. So:
+- **A mark stays while its value stays.** When the sections change, a mark stays if the entry with its id is still there and the marked value is unchanged; an interest's mark stays while its text is in the list, even on another row of the list or after the person removed the text and typed it again before a save, since the text is still the imported one. So:
   - an edit of one value removes only that value's mark: the other values of the entry keep theirs (#535);
   - a move keeps every mark; a deleted entry takes its marks with it;
   - a new entry and a copy have new ids, so no mark lands on them, even when their values equal those of an entry that had marks.
