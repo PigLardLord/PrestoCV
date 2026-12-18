@@ -92,7 +92,13 @@ case "$1" in
         fi
         echo "picture of $2 in $(cat "$FAKE_STATE/appearance-$2" 2>/dev/null || echo none)" > "$4" ;;
     status_bar) [ "${FAKE_FAIL_STATUS_BAR:-}" != 1 ] || { echo "stand-in: status_bar failed" >&2; exit 1; } ;;
-    boot|bootstatus|shutdown) ;;
+    shutdown)
+        # FAKE_HANG_SHUTDOWN=1: a simulator that no longer shuts down once its tests have run (in the walk's cleanup);
+        # the call never ends, and leaves its pid
+        if [ "${FAKE_HANG_SHUTDOWN:-}" = 1 ] && grep -q 'xcodebuild test-without-building' "$FAKE_LOG"; then
+            echo $$ >> "$FAKE_STATE/hung-shutdown"; exec sleep 600
+        fi ;;
+    boot|bootstatus) ;;
     *) echo "stand-in xcrun: unknown simctl $1" >&2; exit 64 ;;
 esac
 exit 0
@@ -565,6 +571,24 @@ expect "  and every simulator is shut down" "$(grep -A 20 'ignored TERM' "$LOG" 
 # What a cleanup cut short leaves running: the tests that ignore TERM, and the watchers that wait for finished
 for group in $groups; do kill -KILL -- "-$group" 2>/dev/null; done
 pkill -KILL -f "watcher.sh --watch $STATE/" 2>/dev/null
+
+# 21b. A simulator that does not shut down in the walk's cleanup, which ignores the signals: each shutdown there is
+#      stopped at the limit, and the walk still ends
+: > "$LOG"; rm -f "$STATE/hung-shutdown"
+FAKE_HANG_SHUTDOWN=1 SCREEN_WALK_TEST_SIMCTL_SECONDS=2 "$WALK" --output "$T/shutdown" --pieces 01 > "$T/shutdown.log" 2>&1 \
+    < /dev/null &
+walking=$!; LIVE="$LIVE $walking"; began=$SECONDS
+for tries in $(seq 1 600); do kill -0 "$walking" 2>/dev/null || break; sleep 0.05; done
+took=$((SECONDS - began))
+kill -KILL "$walking" 2>/dev/null
+RC=0; wait "$walking" 2>/dev/null || RC=$?
+hung="$(tr '\n' ' ' < "$STATE/hung-shutdown" 2>/dev/null)"
+expect "a simulator that does not shut down" "exit $RC after $took s, want 0 within 30 s (the hung calls: ${hung:-none})" \
+    eval '[ "$RC" = 0 ] && [ -n "$hung" ]'
+expect "  has each of its shutdown calls ended" \
+    "still running: $(for pid in $hung; do kill -0 "$pid" 2>/dev/null && echo "$pid"; done)" \
+    [ -z "$(for pid in $hung; do kill -0 "$pid" 2>/dev/null && echo "$pid"; done)" ]
+for pid in $hung; do kill -KILL "$pid" 2>/dev/null; done
 
 # 22. The watcher, on a simulator that stops answering: a simctl call that does not end (here a screenshot) is stopped
 #     at the limit and its stop answered; the simulator is then lost, so every later stop is answered at once, with no

@@ -74,6 +74,11 @@ MIN_FREE_GB=10
 # The longest a run of the tests may take at one text size before its watcher stops: a piece, the whole class
 PIECE_RUN_SECONDS=2400
 WHOLE_RUN_SECONDS=5400
+# The longest a simctl shutdown of the cleanup may take: a simulator that no longer answers would hang it for good, and
+# the cleanup ignores signals, so nothing else could end it. SCREEN_WALK_TEST_SIMCTL_SECONDS=<1 to 29> lowers it for
+# the self-test, as for the watcher's calls.
+SIMCTL_SECONDS=30
+case "${SCREEN_WALK_TEST_SIMCTL_SECONDS:-}" in [1-9]|[12][0-9]) SIMCTL_SECONDS=$SCREEN_WALK_TEST_SIMCTL_SECONDS ;; esac
 
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" >&2; exit 2; }
 refuse() { echo "screen-walk: $*" >&2; exit 2; }
@@ -323,7 +328,8 @@ stop_group() {
 
 # On every way out: the tests and the build stopped, the watchers told that the run is over (and stopped if they do not
 # end), the shared folder removed and the walk's simulators shut down. No signal cuts the cleanup short: it ignores HUP,
-# INT and TERM, and the walk exits with the status it had when the cleanup began (the first signal's).
+# INT and TERM, and the walk exits with the status it had when the cleanup began (the first signal's). So each shutdown
+# here has a time limit (SIMCTL_SECONDS): a simulator that no longer answers cannot hold the cleanup for good.
 finish() {
     local status=$? pid device tries
     trap - EXIT
@@ -340,7 +346,9 @@ finish() {
     fi
     for pid in $RUNNING; do stop_group "$pid"; done
     [ -z "$SHARED" ] || rm -rf "$SHARED" || true
-    for pid in ${UDIDS[@]+"${UDIDS[@]}"}; do xcrun simctl shutdown "$pid" </dev/null >/dev/null 2>&1 || true; done
+    for pid in ${UDIDS[@]+"${UDIDS[@]}"}; do
+        simulator_within "$SIMCTL_SECONDS" xcrun simctl shutdown "$pid" >/dev/null 2>&1 || true
+    done
     case "$status" in
         129|130|143) echo "screen-walk: stopped by a signal (exit $status): the tests and watchers were ended" >&2 ;;
     esac
