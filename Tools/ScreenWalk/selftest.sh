@@ -429,6 +429,10 @@ precheck "no Xcode" "xcodebuild does not run here" FAKE_NO_XCODE=1 -- --output "
 precheck "no runtime of the iOS asked for" "this Mac has no iOS 25.0 simulator runtime" -- --output "$T/mac" --ios 25.0
 precheck "no device type of the iPhone asked for" 'no simulator of the type "iPhone 99"' -- --output "$T/mac" --iphone "iPhone 99"
 precheck "no device type of the iPad asked for" 'no simulator of the type "iPad 99"' -- --output "$T/mac" --ipad "iPad 99"
+precheck "the same device type for the iPhone and the iPad" '--iphone and --ipad name the same device type, "iPhone 17 Pro"' \
+    -- --output "$T/same" --pieces 01 --ipad "iPhone 17 Pro"
+expect "  before any simulator is listed" "$(grep '^xcrun simctl list devices' "$LOG")" \
+    eval '! grep -q "^xcrun simctl list devices" "$LOG"'
 mkdir -p "$T/mac"
 precheck "too little free space in the output folder" "the output folder ($T/mac) has 0 GB free" "FAKE_LOW=$T/mac" -- \
     --output "$T/mac"

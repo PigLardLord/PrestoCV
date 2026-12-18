@@ -107,6 +107,10 @@ parse_arguments() {
         ''|*[!0-9.]*|.*|*.|*..*) refuse "--ios: \"$IOS\" is not a version of iOS, such as 26.5" ;;
     esac
     [ -n "${TYPES[0]}" ] && [ -n "${TYPES[1]}" ] || refuse "--iphone and --ipad need the name of a device type"
+    # The two devices are two simulators, and the reserved name holds the type: one type for both would be one
+    # simulator, erased and driven twice at once
+    [ "${TYPES[0]}" != "${TYPES[1]}" ] || refuse "--iphone and --ipad name the same device type, \"${TYPES[0]}\": the" \
+        "walk runs on two simulators of different types"
     [ "$WHOLE" = 0 ] || [ -z "$PIECE_LIST" ] || refuse "--pieces and --whole: give one of them, not both"
 }
 
