@@ -314,10 +314,12 @@ stop_group() {
 }
 
 # On every way out: the tests and the build stopped, the watchers told that the run is over (and stopped if they do not
-# end), the shared folder removed and the walk's simulators shut down
+# end), the shared folder removed and the walk's simulators shut down. No signal cuts the cleanup short: it ignores HUP,
+# INT and TERM, and the walk exits with the status it had when the cleanup began (the first signal's).
 finish() {
     local status=$? pid device tries
     trap - EXIT
+    trap '' HUP INT TERM
     for pid in $TESTS_RUNNING; do stop_group "$pid"; done
     if [ -n "$SHARED" ]; then
         for device in "${DEVICE_WORDS[@]}"; do

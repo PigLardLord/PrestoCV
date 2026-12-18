@@ -12,7 +12,8 @@
 #     in that order, only the simulators of its reserved name, made when they are missing; runs every method once at each
 #     text size on both devices; names a failed piece and exits 1, and keeps the earlier try of a piece it runs again;
 #     does not run a piece whose --before-piece command fails; refuses a shared folder that is a link or that existed;
-#     and on a signal stops the tests, ends the watchers and removes the shared folder.
+#     and on a signal stops the tests, ends the watchers and removes the shared folder, even when a second signal comes
+#     during that cleanup.
 #
 #   Tools/ScreenWalk/selftest.sh
 #
@@ -130,6 +131,12 @@ for method in $methods; do
     if [ -e "$dir/$device/done-$full" ]; then echo "test saw done-$full" >> "$FAKE_LOG"; else echo "no answer for $full"; status=65; fi
     case " ${FAKE_FAIL_METHODS:-} " in *" $method "*) echo "$method failed"; status=65 ;; esac
     if [ "${FAKE_HANG:-}" = 1 ]; then echo $$ > "$FAKE_STATE/hanging-$device"; sleep 60; fi
+    # A test that ignores TERM, and says so: the runner has to KILL it, 2 s later. It leaves its process group.
+    if [ "${FAKE_HANG:-}" = stubborn ]; then
+        trap 'echo "stand-in test ignored TERM" >> "$FAKE_LOG"' TERM
+        ps -o pgid= -p $$ | tr -d ' ' > "$FAKE_STATE/hanging-$device"
+        while :; do sleep 0.1; done
+    fi
 done
 exit "$status"
 FAKE
@@ -497,6 +504,38 @@ expect "  ends the watchers on finished" "$(tail -n 1 "$T/signal/pieces/01/watch
 expect "  removes the shared folder" "$(ls "$STATE" | grep prestocv-screen-walk)" [ -z "$(ls "$STATE" | grep prestocv-screen-walk)" ]
 expect "  shuts the simulators down" "no shutdown after the signal" called "xcrun simctl shutdown $IPHONE"
 expect "  and says why it ended" "no such line" says "stopped by a signal (exit 143)"
+
+# 21. A second signal while the cleanup waits (here for tests that ignore TERM): the cleanup still ends, and the walk
+#     exits with the first signal's code
+: > "$LOG"; rm -f "$STATE"/hanging-*
+FAKE_HANG=stubborn "$WALK" --output "$T/signals" --pieces 01 > "$T/signals.log" 2>&1 < /dev/null &
+walking=$!; LIVE="$LIVE $walking"
+for tries in $(seq 1 200); do [ ! -e "$STATE/hanging-iphone" ] || [ ! -e "$STATE/hanging-ipad" ] || break; sleep 0.05; done
+groups="$(cat "$STATE"/hanging-* 2>/dev/null | tr '\n' ' ')"
+kill -TERM "$walking"
+# The cleanup has begun once a test got its TERM. The second signal is HUP: a job started with & by a script ignores
+# INT from its start, and a trap cannot catch a signal ignored from the start.
+for tries in $(seq 1 200); do ! grep -q "stand-in test ignored TERM" "$LOG" || break; sleep 0.05; done
+kill -HUP "$walking"
+RC=0; wait "$walking" || RC=$?
+OUT="$(cat "$T/signals.log")"
+# shut_down_after_the_signal <udid>: a shutdown of that simulator once the cleanup had begun
+shut_down_after_the_signal() {
+    awk -v want="xcrun simctl shutdown $1" 'index($0, "stand-in test ignored TERM") { begun = 1 }
+        begun && $0 == want { found = 1 } END { exit !found }' "$LOG"
+}
+expect "a second signal during the cleanup" "exit $RC, want 143, the first signal's (the tests hung: ${groups:-none})" \
+    eval '[ "$RC" = 143 ] && [ -n "$groups" ]'
+expect "  does not cut it short: the tests are stopped" \
+    "groups still running: $(for group in $groups; do kill -0 -- "-$group" 2>/dev/null && echo "$group"; done)" \
+    [ -z "$(for group in $groups; do kill -0 -- "-$group" 2>/dev/null && echo "$group"; done)" ]
+expect "  the shared folder is removed" "$(ls "$STATE" | grep prestocv-screen-walk)" \
+    [ -z "$(ls "$STATE" | grep prestocv-screen-walk)" ]
+expect "  and every simulator is shut down" "$(grep -A 20 'ignored TERM' "$LOG" | grep shutdown)" \
+    eval 'shut_down_after_the_signal "$IPHONE" && shut_down_after_the_signal "$(ipad)"'
+# What a cleanup cut short leaves running: the tests that ignore TERM, and the watchers that wait for finished
+for group in $groups; do kill -KILL -- "-$group" 2>/dev/null; done
+pkill -KILL -f "watcher.sh --watch $STATE/" 2>/dev/null
 
 echo "screen-walk selftest: $pass passed, $fail failed"
 [ "$fail" = 0 ]
