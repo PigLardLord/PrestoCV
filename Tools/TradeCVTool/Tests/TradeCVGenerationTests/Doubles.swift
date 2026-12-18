@@ -5,7 +5,8 @@ import TradeCVs
 
 // MARK: - Values
 
-/// The values a run starts from: a tiler in Italy, prices that make the worst case 0.092 USD, a key made at run time.
+/// The values a run starts from: a tiler in Italy, prices that make the worst case about 0.095 USD, a key made at run
+/// time.
 enum Fixture {
     /// 2 USD per million input tokens and 10 per million output tokens.
     static let prices = Prices(inputPerMillionUSD: 2, outputPerMillionUSD: 10)
@@ -35,9 +36,11 @@ enum Fixture {
     static let inputs = GenerationInputs(
         trade: "piastrellista", market: .italy, normListPaths: ["list.json"],
         occupations: [Occupation(source: "ESCO", uri: "http://data.europa.eu/esco/occupation/x1")],
-        material: #"{"market":"it-IT","trade":"piastrellista"}"#)
+        vocabulary: vocabulary, material: #"{"market":"it-IT","trade":"piastrellista"}"#)
+    /// The vocabulary of the inputs, which the CV copies.
+    static let vocabulary = Vocabulary(slots: ["anni"], flags: [], roles: [], employerTypes: [], acronyms: ["DPI"])
     static let list = NormList(
-        market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Posa di piastrelle", url: "https://example.org/N-1")])
+        market: .italy, list: "elenco-prova", date: "2026-12-01", entries: [NormEntry(id: "N-1", title: "Posa di piastrelle", url: "https://example.org/N-1", name: "Norma N-1")])
 
     static func job(
         capUSD: Double = 5, inputs: GenerationInputs = inputs, inputsFile: Data = inputsFile, replace: Bool = false
@@ -58,15 +61,18 @@ enum Fixture {
     }
 
     /// A tiler's CV as the model would write it: it passes with one warning (`roles.r2` has gendered wordings only).
-    /// `role` replaces the second wording of the first role; without `skills`, the key the form needs is left out.
-    static func cv(role: String = #"{"neutral": "Posa di pavimenti in gres"}"#, skills: Bool = true) -> String {
-        let skillsEntry = skills ? #""skills": [{"id": "k1", "forms": ["#
-            + #"{"neutral": "Taglio preciso delle piastrelle"}, {"neutral": "Rifinitura dei bordi con la mola"}, "#
-            + #"{"neutral": "Sagomatura delle lastre su misura"}], "#
-            + #""requires": [], "origin": "model", "source": "model"}],"# : ""
+    /// `role` replaces the second wording of the first role; without `skills`, the key the form needs is left out;
+    /// `acronyms` is the vocabulary's list as the CV copies it.
+    static func cv(
+        role: String = #"{"neutral": "Posa di pavimenti in gres"}"#, skills: Bool = true, acronyms: String = #"["DPI"]"#
+    ) -> String {
+        let skillsEntry = skills
+            ? #""skills": [{"id": "k1", "name": "Taglio delle piastrelle", "requires": [], "origin": "model", "source": "model"}],"#
+            : ""
         return """
-            {"schemaVersion": 1, "trade": "piastrellista", "market": "it-IT", "language": "it",
-             "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": []},
+            {"schemaVersion": 2, "trade": "piastrellista", "market": "it-IT", "language": "it",
+             "names": {"shown": "Piastrellista", "aliases": ["posatore", "posatrice"]},
+             "vocabulary": {"slots": ["anni"], "flags": [], "roles": [], "employerTypes": [], "acronyms": \(acronyms)},
              "summary": [\(band("junior", id: "s1")), \(band("experienced", id: "s2")), \(band("senior", id: "s3"))],
              "roles": [{"id": "r1", "forms": [{"neutral": "Pavimentazione con lastre di gres"}, \(role),
                  {"neutral": "Messa in opera di pavimenti in gres"}],
@@ -76,7 +82,7 @@ enum Fixture {
                  {"masculine": "Piastrellista scrupoloso", "feminine": "Piastrellista scrupolosa"}], "requires": [],
                 "origin": "model", "source": "model"}],
              \(skillsEntry)
-             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
+             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle", "name": "Norma N-1", "requires": []}],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
             """
     }

@@ -13,21 +13,26 @@ public struct GenerationInputs: Sendable, Equatable {
     public let normListPaths: [String]
     /// The occupations of the material, which a line's source must name when its origin is a source.
     public let occupations: [Occupation]
+    /// The vocabulary of the material, which the CV copies unchanged: its acronyms are the only capitals the check
+    /// lets through inside a sentence, so the model may not add one.
+    public let vocabulary: Vocabulary
     /// What the model is given: the inputs without the paths, as compact JSON with sorted keys.
     public let material: String
 
     public init(
-        trade: String, market: Market, normListPaths: [String], occupations: [Occupation] = [], material: String
+        trade: String, market: Market, normListPaths: [String], occupations: [Occupation] = [], vocabulary: Vocabulary,
+        material: String
     ) {
         self.trade = trade
         self.market = market
         self.normListPaths = normListPaths
         self.occupations = occupations
+        self.vocabulary = vocabulary
         self.material = material
     }
 
     private static let fields = ["trade", "market", "occupations", "norms", "vocabulary", "normLists"]
-    private static let vocabularyFields = ["slots", "flags", "roles", "employerTypes"]
+    private static let vocabularyFields = ["slots", "flags", "roles", "employerTypes", "acronyms"]
     private static let sources = ["ESCO", "O*NET", "ROME"]
 
     /// Reads the inputs. A refusal starts with the field it names.
@@ -45,11 +50,11 @@ public struct GenerationInputs: Sendable, Equatable {
         }
         let occupations = try checkOccupations(object["occupations"])
         try checkNorms(object["norms"])
-        try checkVocabulary(object["vocabulary"])
+        let vocabulary = try checkVocabulary(object["vocabulary"])
         let paths = try texts(object["normLists"], field: "normLists")
         object["normLists"] = nil
         return GenerationInputs(
-            trade: trade, market: market, normListPaths: paths, occupations: occupations,
+            trade: trade, market: market, normListPaths: paths, occupations: occupations, vocabulary: vocabulary,
             material: String(decoding: JSONValue.object(object).encoded(), as: UTF8.self))
     }
 
@@ -83,14 +88,15 @@ public struct GenerationInputs: Sendable, Equatable {
         return checked
     }
 
-    /// Each norm is a line of one of the market's lists: the list, the id and the title, as the check compares them.
+    /// Each norm is a line of one of the market's lists: the list, the id, the title and the short name, as the check
+    /// compares them.
     private static func checkNorms(_ value: JSONValue?) throws(GenerationError) {
         guard let norms = value?.array else {
             throw GenerationError(message: "norms: give the norms of the market's lists, or an empty list")
         }
         for (index, norm) in norms.enumerated() {
             let fields = norm.object ?? [:]
-            for field in ["list", "id", "title"] {
+            for field in ["list", "id", "title", "name"] {
                 guard let text = fields[field]?.string, !text.isEmpty else {
                     throw GenerationError(message: "norms[\(index)].\(field): give the norm's \(field) as text")
                 }
@@ -98,17 +104,26 @@ public struct GenerationInputs: Sendable, Equatable {
         }
     }
 
-    /// The tokens the CV may use, as the form declares them: slots, flags, roles and employer types.
-    private static func checkVocabulary(_ value: JSONValue?) throws(GenerationError) {
+    /// The tokens the CV may use, as the form declares them: slots, flags, roles, employer types and acronyms, each
+    /// acronym two to six capital letters.
+    private static func checkVocabulary(_ value: JSONValue?) throws(GenerationError) -> Vocabulary {
         guard let fields = value?.object else {
-            throw GenerationError(message: "vocabulary: give the slots, flags, roles and employer types")
+            throw GenerationError(message: "vocabulary: give the slots, flags, roles, employer types and acronyms")
         }
         if let unknown = fields.keys.sorted().first(where: { !vocabularyFields.contains($0) }) {
             throw GenerationError(message: "vocabulary.\(FieldName.shown(unknown)): the vocabulary has no such field")
         }
+        var lists: [String: [String]] = [:]
         for field in vocabularyFields {
-            _ = try texts(fields[field], field: "vocabulary.\(field)")
+            lists[field] = try texts(fields[field], field: "vocabulary.\(field)")
         }
+        let acronyms = lists["acronyms", default: []]
+        if let index = acronyms.firstIndex(where: { !Vocabulary.isAcronym($0) }) {
+            throw GenerationError(message: "vocabulary.acronyms[\(index)]: give two to six capital letters")
+        }
+        return Vocabulary(
+            slots: lists["slots", default: []], flags: lists["flags", default: []], roles: lists["roles", default: []],
+            employerTypes: lists["employerTypes", default: []], acronyms: acronyms)
     }
 
     private static func texts(_ value: JSONValue?, field: String) throws(GenerationError) -> [String] {

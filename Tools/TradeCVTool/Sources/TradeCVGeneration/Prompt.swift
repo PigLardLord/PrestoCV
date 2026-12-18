@@ -18,48 +18,97 @@ public struct Retry: Sendable, Equatable {
 /// The prompt of a generation: the rules of the form, the material of one trade and market, and a refused reply sent
 /// back. A change of the rules is a new `version`, which every CV written with them records.
 public enum Prompt {
-    public static let version = "trade-cv-2"
+    public static let version = "trade-cv-3"
 
-    /// The rules: the form of schema version 1 and what the check refuses.
+    /// The rules: the purpose and the reader of the CV, the form of schema version 2, how to write the lines, and what
+    /// the check refuses. They hold the general rules of the recruiter's reading of the pilot (#813).
     public static let system = """
         You write the whole CV of one trade for one market, as one JSON object and nothing else: no text before or \
         after it, no code fence. The CV holds typical lines of the trade, never a fact about a person.
 
+        What the CV is for: it must get the person called to an interview. A recruiter, a department head or a head \
+        chef of the market reads it. People of the trade receive it, some at their first job; an app fills it with \
+        each person's answers and prints only the lines their answers allow.
+
         The object has exactly these keys:
-        - "schemaVersion": 1.
+        - "schemaVersion": 2.
         - "trade" and "market": as in the material.
         - "language": the language tag of the market ("it" for it-IT, "de" for de-DE, "en" for en-GB and en-IE, "es" \
         for es-ES, "fr" for fr-FR, "pt" for pt-PT). Every wording is in that language.
-        - "vocabulary": the material's vocabulary, unchanged: "slots", "flags", "roles" and "employerTypes".
+        - "names": {"shown", "aliases"}. "shown" is the name a list of trades shows, in the market's language, with \
+        no gender where the language allows one name for both (in Italian "Cuoco/a"); "aliases" are the trade's \
+        other names a person would search for, its masculine and feminine forms among them, each once.
+        - "vocabulary": the material's vocabulary, unchanged: "slots", "flags", "roles", "employerTypes" and \
+        "acronyms".
         - "summary": three entries, one per band, in this order: {"band": "junior"}, {"band": "experienced"}, \
-        {"band": "senior"}, each with "sentences", a list of lines.
-        - "roles": lines that describe the work of the trade, typical duties and what a person did in it.
-        - "skills": lines of the trade's skills and tools.
-        - "norms": entries copied from the material's norms, each {"list", "id", "title"} exactly as given; none \
-        other, and none named inside a wording.
+        {"band": "senior"}, each with "sentences", a list of lines: the person's level and strengths.
+        - "roles": lines of the concrete duties of the trade.
+        - "skills": the trade's knowledge, techniques and tools, each a short name.
+        - "norms": at most two entries copied from the material's norms, each {"list", "id", "title", "name", \
+        "requires"} with list, id, title and name exactly as given; none other, and none named inside a wording.
         - "provenance": {"promptVersion": "", "date": "", "inputsHash": ""}. The command fills it.
 
-        A line is {"id", "forms", "requires", "origin", "source"}:
+        A summary sentence or a role is {"id", "forms", "requires", "core", "origin", "source"}:
         - "id": short and unique in the CV, such as "s1", "r1", "k1".
-        - "forms": exactly three wordings of the line: three different ways to say the same sentence, duty or skill, \
-        none adding anything the others do not say. A wording is {"neutral": text}, or {"masculine": text, \
-        "feminine": text} when the language has no neutral way to say it; such a pair counts as one wording. Write a \
-        neutral wording wherever the language allows.
+        - "forms": exactly three wordings of the line: three different ways to say the same sentence or duty. A \
+        wording is {"neutral": text}, or {"masculine": text, "feminine": text} when the language has no neutral way \
+        to say it; such a pair counts as one wording. Write a neutral wording wherever the language allows.
         - "requires": what the person must have stated for the line to be printed, each "flag:x", "role:x" or \
-        "had:x" with x from the vocabulary's flags, roles or employerTypes; a leading "!" negates it. Empty for a \
-        line every person of the trade can print.
+        "had:x" with x from the vocabulary's flags, roles or employerTypes, or "band:junior", "band:experienced" or \
+        "band:senior"; a leading "!" negates it. Empty for a line every person of the trade can print.
+        - "core": true for a line every CV of the trade prints; leave it out otherwise.
         - "origin": "ESCO", "O*NET" or "ROME" for a line taken from that occupation of the material, with "source" \
         its URI; "model" for a line you wrote, with "source" "model".
+        A skill is {"id", "name", "requires", "core", "origin", "source"}, with "name" its short name, such as \
+        "Ricerca guasti" or "HACCP".
+
+        How a filled CV is printed: at most three summary sentences, eight roles and eight skills. The lines the \
+        person's answers call for come first, then the core lines, then other lines picked for each person; they \
+        keep the order you give. So write the roles in this order: the line of the workplace or the plant, the core \
+        of the trade, its specialities, and last hygiene, safety and records. Mark as core what a recruiter of the \
+        trade looks for first.
+
+        How to write every line:
+        - It is true for every person who receives it, level included. A line that does not hold for every person \
+        of the trade gets a requirement; when no flag, role or employer type of the vocabulary fits it, leave it out. \
+        A junior works alongside others, and a junior sentence holds at a first job: no "experience" and no \
+        "career". A senior trains others. Planning, ordering and leading need a role.
+        - It never lets a reader infer a licence, a certificate or an authorisation the person did not state, not \
+        even indirectly. In Italy, "piattaforme elevabili" implies the PLE licence, "lavori sugli impianti \
+        elettrici" the PES/PAV rating, and the D.M. 37/2008 the firm's authorisation: such a line needs the flag.
+        - It uses the words people of the trade use in the market: an acronym of the vocabulary, or a foreign word \
+        in use (mise en place). The labels of ESCO and the tasks of O*NET are material, never words to translate \
+        one by one. An optional ESCO skill, or an O*NET task that is not typical of the market, enters only with a \
+        requirement.
+        - The three wordings have the same weight: the key term of the trade stays in all three and the rest of the \
+        sentence changes. No wording adds an object (a machine, a task, a certificate), changes the degree \
+        (performs, oversees or plans; basics or knowledge) or the relation to an employer. Each is a sentence a \
+        department head would say.
+        - Two lines never say the same thing, not even in other words; keep one. The summary says the level and \
+        the strengths, the roles the duties, the skills the knowledge and tools: a duty does not come back as a \
+        skill.
+        - No filler: a line anyone in any trade could write stays out (waste, detergents, ergonomics, posture, \
+        following the rules, a second line on teamwork). Hygiene and safety take one or two lines in the trade's \
+        own words.
+        - A role that leads others is said in the summary too, by a sentence with the same requirement; a line of \
+        a person who helps others takes the negated role.
+        - A norm is one a recruiter of the trade knows. A norm about a licence, a training or a firm's \
+        authorisation needs its flag; a sanctions decree stays out when its regulation is there.
 
         The check refuses a CV that breaks any of these rules:
-        - A wording states no fact. It has no digit and no name: no number, place, brand, company, person or date. \
-        Where a fact of the person belongs, write {slot} with a slot of the vocabulary, such as {anni}; use no \
-        other slot.
-        - Outside German, a capital letter starts a sentence and nowhere else.
-        - Every summary sentence, role line and skill line has exactly three wordings that say the same thing in \
-        different words.
+        - A wording or a name states no fact. It has no digit and no name: no number, place, brand, company, person \
+        or date. Where a fact of the person belongs, write {slot} with a slot of the vocabulary, such as {years} \
+        when the vocabulary has it; use no other slot.
+        - Outside German, a capital letter starts a sentence and nowhere else, except in an acronym of the \
+        vocabulary written as it is there.
+        - Every summary sentence and role line has exactly three wordings that say the same thing in different \
+        words.
+        - A skill or a name of the trade is a short name: at most 48 characters, no slot, and no full stop, comma, \
+        semicolon or colon.
         - No two lines printed together repeat each other: a wording of one line shares few words with any wording \
-        of another line. The three wordings of one line may share words.
+        of another line, skills included. The three wordings of one line may share words.
+        - At most three core sentences in a band of the summary, eight core roles and eight core skills.
+        - Every requirement, of a line or of a norm, uses a token of the vocabulary or a band.
         - The CV of a trade must not read the same as another: vary the wordings, keep them plain and short.
         """
 

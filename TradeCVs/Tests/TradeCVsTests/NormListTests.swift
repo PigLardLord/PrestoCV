@@ -6,23 +6,32 @@ import TradeCVs
 @Suite("Norm lists")
 struct NormListTests {
     /// A list of two entries, with the given pieces replaced.
+    /// A list of two entries, the first with a short name, with the given pieces replaced.
     private static func list(
         date: String = "2026-12-01", firstID: String = "N-1", firstTitle: String = "Posa di piastrelle",
-        firstURL: String = "https://example.org/n-1", secondID: String = "N-2"
+        firstURL: String = "https://example.org/n-1", firstName: String = "Norma N-1", secondID: String = "N-2"
     ) -> Data {
         Data("""
             {"market": "it-IT", "list": "elenco-prova", "date": "\(date)",
-             "entries": [{"id": "\(firstID)", "title": "\(firstTitle)", "url": "\(firstURL)"},
+             "entries": [{"id": "\(firstID)", "title": "\(firstTitle)", "url": "\(firstURL)", "name": "\(firstName)"},
                          {"id": "\(secondID)", "title": "Fliesenlegen", "url": "https://example.org/n-2"}]}
             """.utf8)
     }
 
-    @Test("A list whose entries all have an https address, a title and a real day decodes")
+    @Test("A list whose entries all have an https address, a title and a real day decodes, a short name where given")
     func decodesAGoodList() throws {
         let decoded = try NormList.decoded(from: Self.list())
 
         #expect(decoded.entries.map(\.id) == ["N-1", "N-2"])
         #expect(decoded.entries.map(\.url) == ["https://example.org/n-1", "https://example.org/n-2"])
+        #expect(decoded.entries.map(\.name) == ["Norma N-1", nil])
+    }
+
+    @Test("A blank short name is refused, with the path of the field")
+    func refusesABlankName() {
+        let error = #expect(throws: FormError.self) { try NormList.decoded(from: Self.list(firstName: " ")) }
+
+        #expect(error?.path == "entries[0].name")
     }
 
     @Test("An entry with no address is refused, with the path of the field")
@@ -71,7 +80,7 @@ struct NormListTests {
     @Test("A norm that is off the list is still found, whatever the entries carry")
     func stillFindsANormOffTheList() throws {
         let list = try NormList.decoded(from: Self.list())
-        let cv = CheckSample.cv(norms: [NormRef(list: "elenco-prova", id: "N-9", title: "Posa di mosaici")])
+        let cv = CheckSample.cv(norms: [TradeFixtures.norm("N-9", "Posa di mosaici", name: "Norma N-9")])
 
         #expect(faults(of: cv, norms: [list]).map(\.kind) == [.normNotOnList])
     }

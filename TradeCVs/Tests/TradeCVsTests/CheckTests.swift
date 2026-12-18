@@ -6,7 +6,7 @@ import TradeCVs
 enum CheckSample {
     static let list = NormList(
         market: .italy, list: "elenco-prova", date: "2026-12-01",
-        entries: [NormEntry(id: "N-1", title: "Posa di piastrelle", url: "https://example.org/N-1")])
+        entries: [NormEntry(id: "N-1", title: "Posa di piastrelle", url: "https://example.org/N-1", name: "Norma N-1")])
 
     static let summary = [
         SummaryBand(band: .junior, sentences: [
@@ -19,8 +19,9 @@ enum CheckSample {
     static let role = TradeFixtures.line("r1", TradeFixtures.neutral(
         "Posa di pavimenti in gres", "Pavimentazione con lastre di gres", "Messa in opera di pavimenti in gres"))
 
-    static let skill = TradeFixtures.line("k1", TradeFixtures.neutral(
-        "Taglio preciso del marmo", "Rifinitura dei bordi in marmo", "Lavorazione del marmo con la mola"))
+    static let skill = TradeFixtures.skill("k1", "Taglio del marmo")
+
+    static let norm = TradeFixtures.norm("N-1", "Posa di piastrelle", name: "Norma N-1")
 
     /// `first` and two plain wordings after it, so that a row's line has three wordings and only `first` is under test.
     static func three(_ first: Forms) -> [Forms] {
@@ -32,14 +33,16 @@ enum CheckSample {
         [.neutral(first), .neutral("Verfugen der Wandflächen"), .neutral("Abdichten von Duschen")]
     }
 
+    static let names = TradeFixtures.names("Piastrellista", "posatore", "posatrice")
+
     static func cv(
-        market: Market = .italy, language: String = "it", summary: [SummaryBand] = summary, roles: [Line] = [role],
-        skills: [Line] = [skill],
-        norms: [NormRef] = [NormRef(list: "elenco-prova", id: "N-1", title: "Posa di piastrelle")]
+        market: Market = .italy, language: String = "it", names: TradeNames = names, summary: [SummaryBand] = summary,
+        roles: [Line] = [role], skills: [Line] = [skill], norms: [NormRef] = [norm]
     ) -> TradeCV {
         TradeCV(
-            trade: "piastrellista", market: market, language: language,
-            vocabulary: Vocabulary(slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: ["impresa"]),
+            trade: "piastrellista", market: market, language: language, names: names,
+            vocabulary: Vocabulary(
+                slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: ["impresa"], acronyms: ["DPI"]),
             summary: summary, roles: roles,
             skills: skills, norms: norms,
             provenance: TradeFixtures.provenance)
@@ -50,6 +53,20 @@ enum CheckSample {
 
     /// The tiler with one more role.
     static func cv(adding line: Line) -> TradeCV { cv(roles: [role, line]) }
+
+    /// Core lines of three wordings that share no more than one word of two with each other.
+    static func coreRoles(_ count: Int) -> [Line] {
+        let words = ["alfa", "beta", "gamma", "delta", "sigma", "omega", "kappa", "theta", "zeta"]
+        return words.prefix(count).enumerated().map { index, word in
+            TradeFixtures.line("c\(index)", TradeFixtures.neutral("Fase \(word)", "Passo \(word)", "Tappa \(word)"), core: true)
+        }
+    }
+
+    /// Core skills, each a short name of its own.
+    static func coreSkills(_ count: Int) -> [Line] {
+        let names = ["Marmo", "Granito", "Cotto", "Mosaico", "Resina", "Ardesia", "Travertino", "Porfido", "Clinker"]
+        return names.prefix(count).enumerated().map { TradeFixtures.skill("k\($0.offset)", $0.element, core: true) }
+    }
 
     /// The tiler of the Italian market, written in another language, with one more role.
     static func cv(language: String, adding line: Line) -> TradeCV { cv(language: language, roles: [role, line]) }
@@ -139,17 +156,34 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         // A norm
         CheckRow(
             "refused: a norm the list does not have", CheckSample.cv(
-                norms: [NormRef(list: "elenco-prova", id: "N-9", title: "Posa di piastrelle")]), kinds: [.normNotOnList]),
+                norms: [TradeFixtures.norm("N-9", "Posa di piastrelle", name: "Norma N-1")]), kinds: [.normNotOnList]),
         CheckRow(
             "refused: a norm under another title", CheckSample.cv(
-                norms: [NormRef(list: "elenco-prova", id: "N-1", title: "Posa di mosaici")]), kinds: [.normNotOnList]),
+                norms: [TradeFixtures.norm("N-1", "Posa di mosaici", name: "Norma N-1")]), kinds: [.normNotOnList]),
         CheckRow(
             "refused: a norm on another market's list", CheckSample.cv(
-                norms: [NormRef(list: "elenco-prova", id: "N-2", title: "Fliesenlegen")]),
+                norms: [TradeFixtures.norm("N-2", "Fliesenlegen", name: "Norm N-2")]),
             lists: [CheckSample.list, NormList(
                 market: .germany, list: "elenco-prova", date: "2026-12-01",
-                entries: [NormEntry(id: "N-2", title: "Fliesenlegen", url: "https://example.org/N-2")])],
+                entries: [NormEntry(id: "N-2", title: "Fliesenlegen", url: "https://example.org/N-2", name: "Norm N-2")])],
             kinds: [.normNotOnList]),
+        CheckRow(
+            "refused: a norm under another short name than its list's",
+            CheckSample.cv(norms: [TradeFixtures.norm("N-1", "Posa di piastrelle", name: "Norma 1")]), kinds: [.normNotOnList]),
+        CheckRow(
+            "refused: a norm whose entry in the list has no short name", CheckSample.cv(),
+            lists: [NormList(
+                market: .italy, list: "elenco-prova", date: "2026-12-01",
+                entries: [NormEntry(id: "N-1", title: "Posa di piastrelle", url: "https://example.org/N-1", name: nil)])],
+            kinds: [.normNotOnList]),
+        CheckRow(
+            "refused: a norm on a condition the vocabulary does not declare", CheckSample.cv(norms: [TradeFixtures.norm(
+                "N-1", "Posa di piastrelle", name: "Norma N-1", requires: [Requirement(.flag, "camion", negated: false)])]),
+            kinds: [.undeclaredToken]),
+        CheckRow(
+            "kept: a norm on a declared condition", CheckSample.cv(norms: [TradeFixtures.norm(
+                "N-1", "Posa di piastrelle", name: "Norma N-1", requires: [Requirement(.flag, "patente", negated: false)])]),
+            kinds: []),
         // Gendered wordings
         CheckRow(
             "warned: a line with gendered wordings only", CheckSample.cv(adding: TradeFixtures.line("r2", [
@@ -204,9 +238,82 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
             "refused: a role with two wordings", CheckSample.cv(adding: TradeFixtures.line("r2", TradeFixtures.neutral(
                 "Posa di rivestimenti nei bagni", "Rivestimento di bagni e docce"))), kinds: [.tooFewWordings]),
         CheckRow(
-            "refused: a skill with one wording", CheckSample.cv(skills: [
-                CheckSample.skill, TradeFixtures.line("k2", TradeFixtures.neutral("Lettura dei disegni di posa")),
-            ]), kinds: [.tooFewWordings]),
+            "kept: a skill of one short name, beside a role of three wordings", CheckSample.cv(skills: [
+                CheckSample.skill, TradeFixtures.skill("k2", "Lettura dei disegni"),
+            ]), kinds: []),
+        CheckRow(
+            "refused: a skill with three wordings", CheckSample.cv(skills: [
+                CheckSample.skill,
+                TradeFixtures.line("k2", TradeFixtures.neutral("Lettura dei disegni", "Disegni di posa", "Lettura delle tavole")),
+            ]), kinds: [.notAShortName]),
+        CheckRow(
+            "refused: a skill written as a sentence", CheckSample.cv(skills: [TradeFixtures.skill("k1", "Taglio del marmo.")]),
+            kinds: [.notAShortName]),
+        CheckRow(
+            "refused: a skill written as a list", CheckSample.cv(skills: [TradeFixtures.skill("k1", "Marmo, granito")]),
+            kinds: [.notAShortName]),
+        CheckRow(
+            "refused: a skill with a slot", CheckSample.cv(skills: [TradeFixtures.skill("k1", "Marmo da {anni} anni")]),
+            kinds: [.notAShortName]),
+        CheckRow(
+            "refused: a skill longer than a chip", CheckSample.cv(skills: [
+                TradeFixtures.skill("k1", "Taglio del marmo e del granito con la mola ad acqua"),
+            ]), kinds: [.notAShortName]),
+        CheckRow(
+            "kept: a skill of 48 characters", CheckSample.cv(skills: [
+                TradeFixtures.skill("k1", "Taglio del marmo e del granito con mola ad acqua"),
+            ]), kinds: []),
+        CheckRow(
+            "kept: a skill that is a declared acronym", CheckSample.cv(skills: [CheckSample.skill, TradeFixtures.skill("k2", "DPI")]),
+            kinds: []),
+        // Acronyms
+        CheckRow(
+            "kept: a declared acronym inside a sentence", CheckSample.cv(adding: "r2", .neutral("Uso dei DPI in cantiere")),
+            kinds: []),
+        CheckRow(
+            "refused: an acronym the vocabulary does not declare",
+            CheckSample.cv(adding: "r2", .neutral("Uso del PLC in cantiere")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a brand written in capitals, which no vocabulary declares",
+            CheckSample.cv(adding: "r2", .neutral("Lavoro per FIAT")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a declared acronym joined to other letters", CheckSample.cv(adding: "r2", .neutral("Uso dei DPIx")),
+            kinds: [.statesAFact]),
+        // Bands
+        CheckRow(
+            "kept: a condition on a band, negated", CheckSample.cv(adding: TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Guida dei colleghi in cantiere")),
+                requires: [Requirement(.band, "junior", negated: true), Requirement(.band, "senior", negated: false)])),
+            kinds: []),
+        CheckRow(
+            "refused: a condition on a band that is none of the three", CheckSample.cv(adding: TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Guida dei colleghi in cantiere")),
+                requires: [Requirement(.band, "esperto", negated: false)])), kinds: [.undeclaredToken]),
+        // The names of the trade
+        CheckRow(
+            "kept: a shown name that starts with a capital and joins two forms with a slash",
+            CheckSample.cv(names: TradeFixtures.names("Posatore/posatrice di piastrelle", "piastrellista")), kinds: []),
+        CheckRow(
+            "refused: a shown name with a brand in it", CheckSample.cv(names: TradeFixtures.names("Piastrellista Mapei")),
+            kinds: [.statesAFact]),
+        CheckRow(
+            "refused: an alias with a digit", CheckSample.cv(names: TradeFixtures.names("Piastrellista", "posatore di 2 livello")),
+            kinds: [.statesAFact]),
+        CheckRow(
+            "refused: an alias written as a list", CheckSample.cv(names: TradeFixtures.names("Piastrellista", "posatore, mosaicista")),
+            kinds: [.notAShortName]),
+        // The core of the trade
+        CheckRow(
+            "refused: more core roles than a job prints", CheckSample.cv(roles: CheckSample.coreRoles(9)),
+            kinds: [.tooManyCoreLines]),
+        CheckRow("kept: as many core roles as a job prints", CheckSample.cv(roles: CheckSample.coreRoles(8)), kinds: []),
+        CheckRow(
+            "refused: more core sentences in a band than a summary prints", CheckSample.cv(summary: [
+                SummaryBand(band: .junior, sentences: CheckSample.coreRoles(4)),
+            ]), kinds: [.tooManyCoreLines]),
+        CheckRow(
+            "refused: more core skills than a CV prints", CheckSample.cv(skills: CheckSample.coreSkills(9)),
+            kinds: [.tooManyCoreLines]),
         CheckRow(
             "refused: a role of a neutral wording and a gendered pair, which is one wording",
             CheckSample.cv(adding: TradeFixtures.line("r2", [
@@ -239,7 +346,8 @@ struct CheckTests {
     func theFixturesPass() {
         let italian = faults(of: TradeFixtures.italian, norms: [NormList(
             market: .italy, list: "elenco-prova", date: "2026-12-01",
-            entries: [NormEntry(id: "N-1", title: "Lucidatura di manufatti in bronzo", url: "https://example.org/N-1")])])
+            entries: [NormEntry(
+                id: "N-1", title: "Lucidatura di manufatti in bronzo", url: "https://example.org/N-1", name: "Norma N-1")])])
         let french = faults(of: TradeFixtures.french, norms: [])
 
         #expect(italian.map { "\($0.place) \($0.kind)" } == ["roles.rg-attento onlyGendered"], "\(italian)")
@@ -247,19 +355,39 @@ struct CheckTests {
         #expect((italian + french).allSatisfy { $0.isWarning }, "a line with gendered wordings only is a warning")
     }
 
-    @Test("A role or a skill with fewer than three wordings is named, with the count of its different wordings")
+    @Test("A role with fewer than three wordings, and a skill that is not one short name, are named with the reason")
     func tooFewWordingsNamesTheLine() {
         let cv = CheckSample.cv(
             roles: [CheckSample.role, TradeFixtures.line("r2", [
                 .neutral("Lavoro preciso"), .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa"),
             ])],
-            skills: [CheckSample.skill, TradeFixtures.line("k2", TradeFixtures.neutral("Lettura dei disegni di posa"))])
+            skills: [
+                CheckSample.skill, TradeFixtures.line("k2", TradeFixtures.neutral("Disegni di posa", "Tavole di posa")),
+                TradeFixtures.skill("k3", "Pose a spina, a correre"),
+            ])
 
         let found = faults(of: cv, norms: [CheckSample.list])
 
         #expect(found.map { "\($0.place): \($0.reason)" } == [
             "roles.r2: the line needs three different wordings (a masculine and feminine pair is one), it has 2",
-            "skills.k2: the line needs three different wordings (a masculine and feminine pair is one), it has 1",
+            "skills.k2: a skill is one neutral short name, it has 2 wordings or a gendered one",
+            "skills.k3: \"Pose a spina, a correre\" reads as a sentence or a list: a short name names one thing, with no . , ; "
+                + "or :",
+        ])
+    }
+
+    @Test("A fact names the acronyms as the way to accept a word of the trade, and a norm names its list's short name")
+    func reasonsSayWhatToDo() {
+        let cv = CheckSample.cv(
+            roles: [CheckSample.role, TradeFixtures.line("r2", CheckSample.three(.neutral("Uso del PLC in cantiere")))],
+            norms: [TradeFixtures.norm("N-1", "Posa di piastrelle", name: "Norma 1")])
+
+        let found = faults(of: cv, norms: [CheckSample.list])
+
+        #expect(found.map { "\($0.place): \($0.reason)" } == [
+            "roles.r2: \"PLC\" in \"Uso del PLC in cantiere\" is a fact only the person can state: make it a slot, or "
+                + "declare it among the acronyms if it is one of the trade's",
+            "norms[0]: N-1 is named \"Norma 1\", and the list names it \"Norma N-1\"",
         ])
     }
 

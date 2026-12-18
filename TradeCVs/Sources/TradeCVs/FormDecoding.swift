@@ -14,7 +14,7 @@ public struct FormError: Error, Sendable, Equatable {
 }
 
 extension TradeCV {
-    /// Reads a CV in the form of schema version 1. An unknown key, a missing field or another schema version fails.
+    /// Reads a CV in the form of schema version 2. An unknown key, a missing field or another schema version fails.
     public static func decoded(from json: Data) throws(FormError) -> TradeCV {
         try strictlyDecoded(TradeCV.self, from: json)
     }
@@ -134,7 +134,7 @@ extension Decoder {
 
 extension TradeCV: Decodable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case schemaVersion, trade, market, language, vocabulary, summary, roles, skills, norms, provenance
+        case schemaVersion, trade, market, language, names, vocabulary, summary, roles, skills, norms, provenance
     }
 
     public init(from decoder: any Decoder) throws {
@@ -154,12 +154,13 @@ extension TradeCV: Decodable {
         }
         let summary = try container.decode([SummaryBand].self, forKey: .summary)
         let roles = try container.decode([Line].self, forKey: .roles)
-        let skills = try container.decode([Line].self, forKey: .skills)
+        let skills = try container.decode([SkillLine].self, forKey: .skills).map(\.line)
         try Self.requireOneEntryForEachBand(summary, in: container)
         try Self.requireUniqueIds(summary: summary, roles: roles, skills: skills, at: container.codingPath)
         self.init(
             trade: try container.decode(String.self, forKey: .trade),
             market: market, language: language,
+            names: try container.decode(TradeNames.self, forKey: .names),
             vocabulary: try container.decode(Vocabulary.self, forKey: .vocabulary),
             summary: summary, roles: roles, skills: skills,
             norms: try container.decode([NormRef].self, forKey: .norms),
@@ -203,18 +204,61 @@ extension TradeCV: Decodable {
     }
 }
 
+extension TradeNames: Decodable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case shown, aliases
+    }
+
+    /// A blank name, and an alias that repeats the shown name or another alias (whatever the case), are refused.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        let shown = try container.decode(String.self, forKey: .shown)
+        let aliases = try container.decode([String].self, forKey: .aliases)
+        guard !shown.allSatisfy(\.isWhitespace) else {
+            throw DecodingError.dataCorruptedError(forKey: .shown, in: container, debugDescription: "the shown name is blank")
+        }
+        var seen: Set<String> = [shown.lowercased()]
+        for (index, alias) in aliases.enumerated() {
+            let path = container.codingPath + [CodingKeys.aliases, AnyKey(index: index)]
+            guard !alias.allSatisfy(\.isWhitespace) else {
+                throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: path, debugDescription: "the alias is blank"))
+            }
+            guard seen.insert(alias.lowercased()).inserted else {
+                throw DecodingError.dataCorrupted(DecodingError.Context(
+                    codingPath: path, debugDescription: "\(FormError.shortened(alias)) is already a name of the trade"))
+            }
+        }
+        self.init(shown: shown, aliases: aliases)
+    }
+}
+
 extension Vocabulary: Decodable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case slots, flags, roles, employerTypes
+        case slots, flags, roles, employerTypes, acronyms
+    }
+
+    /// The fewest and the most letters of an acronym.
+    static let acronymLetters = 2...6
+
+    /// An acronym is two to six capital letters and nothing else: no digit, no lowercase letter, no space.
+    public static func isAcronym(_ word: String) -> Bool {
+        acronymLetters.contains(word.count) && word.allSatisfy { $0.isLetter && $0.isUppercase }
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        let acronyms = try container.decode([String].self, forKey: .acronyms)
+        if let index = acronyms.firstIndex(where: { !Self.isAcronym($0) }) {
+            throw DecodingError.dataCorrupted(DecodingError.Context(
+                codingPath: container.codingPath + [CodingKeys.acronyms, AnyKey(index: index)],
+                debugDescription: "\(FormError.shortened(acronyms[index])) is not two to six capital letters"))
+        }
         self.init(
             slots: try container.decode([String].self, forKey: .slots),
             flags: try container.decode([String].self, forKey: .flags),
             roles: try container.decode([String].self, forKey: .roles),
-            employerTypes: try container.decode([String].self, forKey: .employerTypes)
+            employerTypes: try container.decode([String].self, forKey: .employerTypes),
+            acronyms: acronyms
         )
     }
 }
@@ -232,9 +276,10 @@ extension SummaryBand: Decodable {
 
 extension Line: Decodable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case id, forms, requires, origin, source
+        case id, forms, requires, core, origin, source
     }
 
+    /// `core` may be left out, for a line that is not the core of the trade.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
         let forms = try container.decode([Forms].self, forKey: .forms)
@@ -245,9 +290,31 @@ extension Line: Decodable {
             id: try container.decode(String.self, forKey: .id),
             forms: forms,
             requires: try container.decode([Requirement].self, forKey: .requires),
+            core: try container.decodeIfPresent(Bool.self, forKey: .core) ?? false,
             origin: try container.decode(Origin.self, forKey: .origin),
             source: try container.decode(String.self, forKey: .source)
         )
+    }
+}
+
+/// A skill as the form writes it: a short `name` where a line has its `forms`, read as a line with that one neutral
+/// wording.
+struct SkillLine: Decodable {
+    let line: Line
+
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case id, name, requires, core, origin, source
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        line = Line(
+            id: try container.decode(String.self, forKey: .id),
+            forms: [.neutral(try container.decode(String.self, forKey: .name))],
+            requires: try container.decode([Requirement].self, forKey: .requires),
+            core: try container.decodeIfPresent(Bool.self, forKey: .core) ?? false,
+            origin: try container.decode(Origin.self, forKey: .origin),
+            source: try container.decode(String.self, forKey: .source))
     }
 }
 
@@ -275,7 +342,7 @@ extension Forms: Decodable {
 }
 
 extension Requirement: Decodable {
-    /// `flag:x`, `role:x` or `had:type`, with a leading `!` when negated.
+    /// `flag:x`, `role:x`, `had:type` or `band:b`, with a leading `!` when negated.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         let written = try container.decode(String.self)
@@ -285,7 +352,7 @@ extension Requirement: Decodable {
               body.index(after: colon) < body.endIndex
         else {
             throw DecodingError.dataCorruptedError(
-                in: container, debugDescription: "\(FormError.shortened(written)) is not flag:x, role:x or had:type")
+                in: container, debugDescription: "\(FormError.shortened(written)) is not flag:x, role:x, had:type or band:b")
         }
         self.init(kind, String(body[body.index(after: colon)...]), negated: negated)
     }
@@ -293,7 +360,7 @@ extension Requirement: Decodable {
 
 extension NormRef: Decodable {
     enum Keys: String, CodingKey, CaseIterable {
-        case list, id, title
+        case list, id, title, name, requires
     }
 
     public init(from decoder: any Decoder) throws {
@@ -301,7 +368,9 @@ extension NormRef: Decodable {
         self.init(
             list: try container.decode(String.self, forKey: .list),
             id: try container.decode(String.self, forKey: .id),
-            title: try container.decode(String.self, forKey: .title)
+            title: try container.decode(String.self, forKey: .title),
+            name: try container.decode(String.self, forKey: .name),
+            requires: try container.decode([Requirement].self, forKey: .requires)
         )
     }
 }

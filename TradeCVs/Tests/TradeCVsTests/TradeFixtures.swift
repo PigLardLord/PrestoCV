@@ -2,8 +2,20 @@ import TradeCVs
 
 /// Two invented trades: a bell polisher in Italian and in French, two languages whose wordings have a gender.
 enum TradeFixtures {
-    static func line(_ id: String, _ forms: [Forms], requires: [Requirement] = []) -> Line {
-        Line(id: id, forms: forms, requires: requires, origin: .written, source: "fixture")
+    static func line(_ id: String, _ forms: [Forms], requires: [Requirement] = [], core: Bool = false) -> Line {
+        Line(id: id, forms: forms, requires: requires, core: core, origin: .written, source: "fixture")
+    }
+
+    /// A skill: a line whose one neutral wording is its short name.
+    static func skill(_ id: String, _ name: String, requires: [Requirement] = [], core: Bool = false) -> Line {
+        line(id, [.neutral(name)], requires: requires, core: core)
+    }
+
+    static func names(_ shown: String, _ aliases: String...) -> TradeNames { TradeNames(shown: shown, aliases: aliases) }
+
+    /// A norm of the test list `elenco-prova`, printed for everyone unless it requires something.
+    static func norm(_ id: String, _ title: String, name: String, requires: [Requirement] = []) -> NormRef {
+        NormRef(list: "elenco-prova", id: id, title: title, name: name, requires: requires)
     }
 
     static func neutral(_ texts: String...) -> [Forms] { texts.map { .neutral($0) } }
@@ -12,14 +24,16 @@ enum TradeFixtures {
 
     // MARK: Italian
 
-    /// The bell polisher in Italian. Lines `r1`-`r4` and `k1`-`k4` are typical, with five wordings each; the `rc-`
-    /// lines need an answer; the `rg-` lines have gendered wordings. Every line has three wordings or more, as the
-    /// check asks; where a test pins the text printed for `persona-1`, that wording is the one its seed picks.
+    /// The bell polisher in Italian. Lines `r1`-`r4` are typical, with five wordings each; the `rc-` lines need an
+    /// answer; the `rg-` lines have gendered wordings. Every summary sentence and role has three wordings or more, as
+    /// the check asks; where a test pins the text printed for `persona-1`, that wording is the one its seed picks. The
+    /// twelve skills are short names, `k1` and `k2` the core, `k12` an acronym of the trade: more than a filled CV prints.
     static let italian = TradeCV(
         trade: "lucidatore di campane", market: .italy, language: "it",
+        names: names("Lucidatore/lucidatrice di campane", "lucidatore", "lucidatrice", "campanaro"),
         vocabulary: Vocabulary(
             slots: ["anni", "materiale"], flags: ["lavoroInQuota"], roles: ["caposquadra"],
-            employerTypes: ["parrocchia", "fonderia"]),
+            employerTypes: ["parrocchia", "fonderia"], acronyms: ["UV"]),
         summary: [
             SummaryBand(band: .junior, sentences: [
                 line("s-j1", neutral(
@@ -100,24 +114,13 @@ enum TradeFixtures {
             ]),
         ],
         skills: [
-            line("k1", neutral(
-                "Uso di spazzole e panni morbidi", "Impiego di paste abrasive leggere",
-                "Scelta degli abrasivi più adatti", "Dosaggio corretto delle paste lucidanti",
-                "Pulitura con abrasivi a grana fine")),
-            line("k2", neutral(
-                "Riconoscimento delle leghe di bronzo", "Lettura delle patine e dei segni del tempo",
-                "Distinzione tra bronzo e ottone", "Conoscenza delle leghe campanarie",
-                "Identificazione delle leghe campanarie")),
-            line("k3", neutral(
-                "Lavoro in sicurezza con attrezzi manuali", "Gestione ordinata degli attrezzi",
-                "Manutenzione di spazzole e utensili", "Cura degli strumenti di bottega",
-                "Ordine e pulizia del posto di lavoro")),
-            line("k4", neutral(
-                "Lucidatura a specchio dei bordi", "Finitura satinata delle superfici curve",
-                "Ritocco delle zone opache", "Rifinitura dei profili decorati",
-                "Brillantatura delle parti in rilievo")),
+            skill("k1", "Paste abrasive", core: true), skill("k2", "Leghe campanarie", core: true),
+            skill("k3", "Setole di nylon"), skill("k4", "Finitura a specchio"), skill("k5", "Lucidanti liquidi"),
+            skill("k6", "Bronzi storici"), skill("k7", "Satinatura"), skill("k8", "Ritocco delle opacità"),
+            skill("k9", "Profili decorati"), skill("k10", "Panni di lana"), skill("k11", "Ossidazioni"),
+            skill("k12", "Lampade UV"),
         ],
-        norms: [NormRef(list: "elenco-prova", id: "N-1", title: "Lucidatura di manufatti in bronzo")],
+        norms: [norm("N-1", "Lucidatura di manufatti in bronzo", name: "Norma N-1")],
         provenance: provenance)
 
     // MARK: French
@@ -126,7 +129,8 @@ enum TradeFixtures {
     /// line has three wordings.
     static let french = TradeCV(
         trade: "polisseur de cloches", market: .france, language: "fr",
-        vocabulary: Vocabulary(slots: ["annees"], flags: [], roles: [], employerTypes: []),
+        names: names("Polisseur/polisseuse de cloches", "polisseur", "polisseuse"),
+        vocabulary: Vocabulary(slots: ["annees"], flags: [], roles: [], employerTypes: [], acronyms: []),
         summary: [
             SummaryBand(band: .junior, sentences: [
                 line("s-j1", neutral(
@@ -155,9 +159,7 @@ enum TradeFixtures {
                     feminine: "Restauratrice attachée aux patines d'origine"),
             ]),
         ],
-        skills: [line("k1", neutral(
-            "Choix des brosses et des chiffons", "Sélection des brosses adaptées",
-            "Préparation des chiffons et des brosses"))],
+        skills: [skill("k1", "Choix des brosses")],
         norms: [],
         provenance: provenance)
 
@@ -166,8 +168,9 @@ enum TradeFixtures {
     /// Lines for the conditions and slots the bell polisher has no line for: a negated role, a negated flag, and a
     /// slot inside a gendered wording.
     static let small = TradeCV(
-        trade: "prova", market: .italy, language: "it",
-        vocabulary: Vocabulary(slots: ["anni"], flags: ["lavoroInQuota"], roles: ["caposquadra"], employerTypes: []),
+        trade: "prova", market: .italy, language: "it", names: names("Prova"),
+        vocabulary: Vocabulary(
+            slots: ["anni"], flags: ["lavoroInQuota"], roles: ["caposquadra"], employerTypes: [], acronyms: []),
         summary: [
             SummaryBand(band: .junior, sentences: [line("s1", neutral("Da {anni} anni in bottega.", "Impara da {anni} anni."))]),
             SummaryBand(band: .experienced, sentences: [
@@ -181,8 +184,19 @@ enum TradeFixtures {
             line("n-role", neutral("Lavoro da operaio"), requires: [Requirement(.role, "caposquadra", negated: true)]),
             line("n-flag", neutral("Lavoro a terra"), requires: [Requirement(.flag, "lavoroInQuota", negated: true)]),
             line("g-slot", [.gendered(masculine: "Lucidatore da {anni} anni", feminine: "Lucidatrice da {anni} anni")]),
+            line("b-senior", neutral("Formazione dei nuovi colleghi"), requires: [Requirement(.band, "senior", negated: false)]),
+            line("b-not-junior", neutral("Organizzazione del proprio lavoro"), requires: [Requirement(.band, "junior", negated: true)]),
         ],
         skills: [], norms: [], provenance: provenance)
+
+    /// A CV of the trade `prova` with the vocabulary of `small` and only the given lines and norms.
+    static func cv(
+        summary: [SummaryBand] = [], roles: [Line] = [], skills: [Line] = [], norms: [NormRef] = []
+    ) -> TradeCV {
+        TradeCV(
+            trade: "prova", market: .italy, language: "it", names: names("Prova"), vocabulary: small.vocabulary,
+            summary: summary, roles: roles, skills: skills, norms: norms, provenance: provenance)
+    }
 
     // MARK: Answers
 

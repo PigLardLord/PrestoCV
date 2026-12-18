@@ -2,15 +2,18 @@ import Foundation
 import Testing
 import TradeCVs
 
-/// A small CV in the form, as JSON, whose one line of roles and one line of skills a row may replace.
+/// A small CV in the form, as JSON, whose one line of roles, one skill and names a row may replace.
 enum FormSample {
     static let role = """
         {"id": "r1", "forms": [{"neutral": "Posa di pavimenti"}, {"masculine": "Posatore attento", "feminine": "Posatrice attenta"}],
-         "requires": ["!role:capocantiere"], "origin": "ESCO", "source": "esco:occupation/tiler"}
+         "requires": ["!role:capocantiere", "!band:junior"], "core": true, "origin": "ESCO", "source": "esco:occupation/tiler"}
         """
     static let skill = """
-        {"id": "k1", "forms": [{"neutral": "Taglio delle piastrelle"}], "requires": [], "origin": "model", "source": "pilot"}
+        {"id": "k1", "name": "Taglio delle piastrelle", "requires": [], "origin": "model", "source": "pilot"}
         """
+    static let names = #"{"shown": "Piastrellista", "aliases": ["posatore", "posatrice"]}"#
+    static let acronyms = #"["DPI"]"#
+    static let norm = #"{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle", "name": "Norma N-1", "requires": ["flag:patente"]}"#
 
     /// One band of the summary, with two wordings for its one sentence.
     static func band(_ band: String, id: String) -> String {
@@ -23,20 +26,22 @@ enum FormSample {
     static let summary = [band("junior", id: "s1"), band("experienced", id: "s2"), band("senior", id: "s3")]
 
     static func json(
-        version: Int = 1, market: String = "it-IT", language: String = "it", summary: [String] = summary, role: String = role, skill: String = skill
+        version: Int = 2, market: String = "it-IT", language: String = "it", names: String = names,
+        acronyms: String = acronyms, summary: [String] = summary, role: String = role, skill: String = skill, norm: String = norm
     ) -> Data {
         Data("""
             {"schemaVersion": \(version), "trade": "piastrellista", "market": "\(market)", "language": "\(language)",
-             "vocabulary": {"slots": ["anni"], "flags": ["patente"], "roles": ["capocantiere"], "employerTypes": ["impresa"]},
+             "names": \(names),
+             "vocabulary": {"acronyms": \(acronyms), "slots": ["anni"], "flags": ["patente"], "roles": ["capocantiere"],
+                            "employerTypes": ["impresa"]},
              "summary": [\(summary.joined(separator: ","))],
-             "roles": [\(role)], "skills": [\(skill)],
-             "norms": [{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle"}],
+             "roles": [\(role)], "skills": [\(skill)], "norms": [\(norm)],
              "provenance": {"promptVersion": "p1", "date": "2026-12-07", "inputsHash": "abc"}}
             """.utf8)
     }
 
     /// The sample with `old` replaced by `new` in its text: a key added to one object, or a value changed.
-    static func json(version: Int = 1, replacing old: String, with new: String) -> Data {
+    static func json(version: Int = 2, replacing old: String, with new: String) -> Data {
         Data(String(decoding: json(version: version), as: UTF8.self).replacingOccurrences(of: old, with: new).utf8)
     }
 }
@@ -60,13 +65,53 @@ struct RefusedForm: Sendable, CustomTestStringConvertible {
         RefusedForm(
             name: "a missing field",
             json: FormSample.json(skill: """
-                {"id": "k1", "forms": [{"neutral": "Taglio delle piastrelle"}], "requires": [], "source": "pilot"}
+                {"id": "k1", "name": "Taglio delle piastrelle", "requires": [], "source": "pilot"}
                 """),
             path: "skills[0].origin"),
-        RefusedForm(name: "another schema version", json: FormSample.json(version: 2), path: "schemaVersion"),
+        RefusedForm(name: "another schema version", json: FormSample.json(version: 3), path: "schemaVersion"),
+        RefusedForm(name: "the first schema version, which is no longer read", json: FormSample.json(version: 1), path: "schemaVersion"),
         RefusedForm(
             name: "another schema version, with a key the form does not have",
-            json: FormSample.json(version: 2, replacing: #""trade":"#, with: #""extra": 1, "trade":"#), path: "schemaVersion"),
+            json: FormSample.json(version: 3, replacing: #""trade":"#, with: #""extra": 1, "trade":"#), path: "schemaVersion"),
+        RefusedForm(
+            name: "a skill written with wordings, as a line", json: FormSample.json(skill: """
+                {"id": "k1", "forms": [{"neutral": "Taglio"}], "requires": [], "origin": "model", "source": "pilot"}
+                """),
+            path: "skills[0].forms"),
+        RefusedForm(
+            name: "a core that is not true or false", json: FormSample.json(replacing: #""core": true"#, with: #""core": "yes""#),
+            path: "roles[0].core"),
+        RefusedForm(name: "names missing", json: FormSample.json(replacing: #""names": "#, with: #""nomi": "#), path: "nomi"),
+        RefusedForm(
+            name: "a blank shown name", json: FormSample.json(names: #"{"shown": "  ", "aliases": []}"#), path: "names.shown"),
+        RefusedForm(
+            name: "a blank alias", json: FormSample.json(names: #"{"shown": "Piastrellista", "aliases": ["posatore", ""]}"#),
+            path: "names.aliases[1]"),
+        RefusedForm(
+            name: "an alias that repeats the shown name in other capitals",
+            json: FormSample.json(names: #"{"shown": "Piastrellista", "aliases": ["PIASTRELLISTA"]}"#), path: "names.aliases[0]"),
+        RefusedForm(
+            name: "an acronym with a lowercase letter", json: FormSample.json(acronyms: #"["DPI", "Plc"]"#),
+            path: "vocabulary.acronyms[1]"),
+        RefusedForm(name: "an acronym of one letter", json: FormSample.json(acronyms: #"["D"]"#), path: "vocabulary.acronyms[0]"),
+        RefusedForm(
+            name: "an acronym of seven letters", json: FormSample.json(acronyms: #"["ABCDEFG"]"#), path: "vocabulary.acronyms[0]"),
+        RefusedForm(name: "an acronym with a digit", json: FormSample.json(acronyms: #"["UNI11"]"#), path: "vocabulary.acronyms[0]"),
+        RefusedForm(
+            name: "the vocabulary with no acronyms",
+            json: FormSample.json(replacing: #""acronyms": ["DPI"], "#, with: ""), path: "vocabulary.acronyms"),
+        RefusedForm(
+            name: "a norm with no short name",
+            json: FormSample.json(norm: #"{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle", "requires": []}"#),
+            path: "norms[0].name"),
+        RefusedForm(
+            name: "a norm with no requirements",
+            json: FormSample.json(norm: #"{"list": "elenco-prova", "id": "N-1", "title": "Posa di piastrelle", "name": "N"}"#),
+            path: "norms[0].requires"),
+        RefusedForm(
+            name: "a norm on a requirement of no known kind",
+            json: FormSample.json(replacing: #""requires": ["flag:patente"]"#, with: #""requires": ["corso:patente"]"#),
+            path: "norms[0].requires[0]"),
         RefusedForm(name: "a language that is not the market's", json: FormSample.json(language: "de"), path: "language"),
         RefusedForm(name: "a market whose language is not written", json: FormSample.json(market: "de-DE"), path: "language"),
         RefusedForm(
@@ -132,7 +177,7 @@ struct RefusedForm: Sendable, CustomTestStringConvertible {
             path: "roles[1].id"),
         RefusedForm(
             name: "a skill with the id of a summary sentence", json: FormSample.json(skill: """
-                {"id": "s2", "forms": [{"neutral": "Taglio"}], "requires": [], "origin": "model", "source": "pilot"}
+                {"id": "s2", "name": "Taglio", "requires": [], "origin": "model", "source": "pilot"}
                 """),
             path: "skills[0].id"),
     ]
@@ -140,15 +185,23 @@ struct RefusedForm: Sendable, CustomTestStringConvertible {
 
 @Suite("Reading the form of a trade's CV")
 struct FormDecodingTests {
-    @Test("A CV in the form of schema version 1 is read whole, its requirements and wordings included")
+    @Test("A CV in the form of schema version 2 is read whole: names, acronyms, requirements, core, skills and norms")
     func readsTheForm() throws {
         let cv = try TradeCV.decoded(from: FormSample.json())
 
         let role = try #require(cv.roles.first)
         #expect(cv.market == .italy)
-        #expect(role.requires == [Requirement(.role, "capocantiere", negated: true)])
+        #expect(cv.names == TradeNames(shown: "Piastrellista", aliases: ["posatore", "posatrice"]))
+        #expect(cv.vocabulary.acronyms == ["DPI"])
+        #expect(role.requires == [Requirement(.role, "capocantiere", negated: true), Requirement(.band, "junior", negated: true)])
         #expect(role.forms == [.neutral("Posa di pavimenti"), .gendered(masculine: "Posatore attento", feminine: "Posatrice attenta")])
-        #expect(cv.norms == [NormRef(list: "elenco-prova", id: "N-1", title: "Posa di piastrelle")])
+        #expect(role.core, "the role is the core of the trade")
+        #expect(cv.skills == [Line(
+            id: "k1", forms: [.neutral("Taglio delle piastrelle")], requires: [], core: false, origin: .model, source: "pilot")],
+                "a skill's name is its one neutral wording, and a skill with no core is not the core")
+        #expect(cv.norms == [NormRef(
+            list: "elenco-prova", id: "N-1", title: "Posa di piastrelle", name: "Norma N-1",
+            requires: [Requirement(.flag, "patente", negated: false)])])
     }
 
     @Test("A CV is read for each of the seven markets", arguments: Market.allCases)
@@ -159,7 +212,7 @@ struct FormDecodingTests {
         #expect(cv.market == market, "the market of the form is the one written")
     }
 
-    @Test("A requirement that is not written as flag:x, role:x or had:type is refused without echoing a long value")
+    @Test("A requirement that is not written as flag:x, role:x, had:type or band:b is refused without echoing a long value")
     func truncatesTheValueItEchoes() {
         let long = String(repeating: "x", count: 100)
         let json = FormSample.json(role: """
@@ -169,7 +222,9 @@ struct FormDecodingTests {
         let error = #expect(throws: FormError.self) { try TradeCV.decoded(from: json) }
 
         #expect(error?.path == "roles[0].requires[0]")
-        #expect(error?.reason == "\(String(repeating: "x", count: 40))… is not flag:x, role:x or had:type", "40 characters and an ellipsis")
+        #expect(
+            error?.reason == "\(String(repeating: "x", count: 40))… is not flag:x, role:x, had:type or band:b",
+            "40 characters and an ellipsis")
     }
 
     @Test("A value the form quotes in a reason or a path is cut to 40 characters and an ellipsis")
@@ -207,5 +262,16 @@ struct FormDecodingTests {
         let error = #expect(throws: FormError.self) { try TradeCV.decoded(from: row.json) }
         let path = error?.path
         #expect(path == row.path, "the refusal names the field that is wrong")
+    }
+
+    @Test("The refusals of the names and the acronyms say what is wrong, quoting the value")
+    func namesAndAcronymsSayWhy() {
+        let alias = #expect(throws: FormError.self) {
+            try TradeCV.decoded(from: FormSample.json(names: #"{"shown": "Piastrellista", "aliases": ["posatore", "Posatore"]}"#))
+        }
+        let acronym = #expect(throws: FormError.self) { try TradeCV.decoded(from: FormSample.json(acronyms: #"["Plc"]"#)) }
+
+        #expect(alias?.reason == "Posatore is already a name of the trade")
+        #expect(acronym?.reason == "Plc is not two to six capital letters")
     }
 }
