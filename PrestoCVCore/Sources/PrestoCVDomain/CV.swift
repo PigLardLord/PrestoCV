@@ -21,11 +21,13 @@ public struct CV: Hashable, Sendable {
                   design: design, language: language)
     }
 
-    /// `draft` is taken as it is: a caller that reads one from outside checks it with `setDraft(_:)`.
+    /// `draft` is taken as it is: a caller that reads one from outside checks it with `setDraft(_:)`. An entry of
+    /// `sections` with no id, or with one an entry before it has, gets a new one, as in `setSections(_:)`.
     package init(id: CVID, revision: Int, createdAt: Date?, updatedAt: Date?, title: String, personal: PersonalDetails,
                  sections: CVSections, design: DesignChoice?, language: DocumentLanguage?, draft: DraftBlock? = nil) {
         self.id = id; self.revision = revision; self.createdAt = createdAt; self.updatedAt = updatedAt
-        self.title = TextRules.singleLine(title); self.personal = personal; self.sections = sections; self.design = design; self.language = language
+        self.title = TextRules.singleLine(title); self.personal = personal
+        self.sections = sections.numbered(after: CVSections()); self.design = design; self.language = language
         self.draft = draft
     }
 
@@ -55,11 +57,13 @@ public struct CV: Hashable, Sendable {
         draft = draft?.keeping(personal, changedTo: details)
         personal = details
     }
-    /// Every edit of the entries goes through here; the order is the one the user chose. The draft's marks move with
-    /// their rows (`DraftBlock.anchored(from:to:)`).
+    /// Every edit of the entries goes through here; the order is the one the user chose. An entry keeps its id; an
+    /// entry with none (a new one), or with one that an entry before it has (a copy), gets one that no entry of the CV
+    /// has or had before this edit. The draft's marks follow the ids (`DraftBlock.anchored(from:to:)`).
     public mutating func setSections(_ newSections: CVSections) {
-        draft = draft?.anchored(from: sections, to: newSections)
-        sections = newSections
+        let numbered = newSections.numbered(after: sections)
+        draft = draft?.anchored(from: sections, to: numbered)
+        sections = numbered
     }
     public mutating func choose(design: DesignChoice?) { self.design = design }
     public mutating func setLanguage(_ language: DocumentLanguage?) { self.language = language }
@@ -73,10 +77,11 @@ public struct CV: Hashable, Sendable {
 
     /// This CV with the text of `other`: its title, details and sections. The identity, the revision, the times, the design,
     /// the language and the draft stay this CV's own, so that an editor's text can be written over the stored CV it started
-    /// from without undoing a look or a language chosen since; the draft's marks follow the new text as in `setSections(_:)`.
-    /// Marks only ever go away after the import, so a mark survives only when both keep it: this CV's marks moved to the
-    /// new text, and the marks that `other`'s own draft still holds (an `other` with no draft holds none). Comparing the
-    /// two texts alone could give a mark back to a row the person edited and then changed into the old row's value.
+    /// from without undoing a look or a language chosen since; the entries keep the ids `other` gives them, and the
+    /// draft's marks follow the new text as in `setSections(_:)`. Marks only ever go away after the import, so a mark
+    /// survives only when both keep it: this CV's marks moved to the new text, and the marks that `other`'s own draft
+    /// still holds (an `other` with no draft holds none). Comparing the two texts alone could give a mark back to a
+    /// value the person edited and then changed back.
     public func holding(contentOf other: CV) -> CV {
         var result = self
         result.rename(other.title)
@@ -86,7 +91,8 @@ public struct CV: Hashable, Sendable {
         return result
     }
 
-    /// Duplication rule: the copy keeps the content, the design and the draft, not the identity or the history.
+    /// Duplication rule: the copy keeps the content with its entries' ids, the design and the draft, not the identity
+    /// or the history.
     /// The new title is composed by presentation, which knows the language (R13).
     public func duplicated(as newID: CVID, title: String) -> CV {
         CV(id: newID, revision: 0, createdAt: nil, updatedAt: nil, title: title, personal: personal, sections: sections,

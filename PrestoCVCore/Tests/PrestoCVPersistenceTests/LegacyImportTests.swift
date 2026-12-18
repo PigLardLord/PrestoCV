@@ -47,6 +47,20 @@ struct LegacyImportTests {
         #expect(b.design == DesignChoice(design: "modern", palette: "ocean", fonts: "classic"))
     }
 
+    @Test("both released shapes are stored in schema 2, their entries numbered from 1, section by section (ADR 0045)")
+    func storedWithEntryIDs() async throws {
+        let w = try standard()
+        _ = try await w.importer().run()
+        for id in [idA, idB] {
+            let data = try Data(contentsOf: w.store.appendingPathComponent(fileName(id)))
+            #expect((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["schemaVersion"] as? Int == 2)
+            let s = try await w.repository.load(id).sections
+            let ids = [s.experiences.map(\.id), s.education.map(\.id), s.skills.map(\.id), s.languages.map(\.id),
+                       s.certifications.map(\.id), s.profiles.map(\.id)].flatMap { $0 }.map { $0?.number }
+            #expect(ids == ids.indices.map { $0 + 1 } && (id != idA || ids.count == 8), "\(ids)")
+        }
+    }
+
     @Test("what was dropped is reported for the CV it was dropped from")
     func reportsDrops() async throws {
         let w = try world([LegacyFixtures.fileName(LegacyFixtures.idA): LegacyFixtures.minimal(#""look":{"palette":"ocean"}"#)])

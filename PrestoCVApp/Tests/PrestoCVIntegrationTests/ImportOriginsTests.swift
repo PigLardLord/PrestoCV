@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import PrestoCVDomain
+import PrestoCVCoreTestSupport
 import PrestoCVImporting
 import PrestoCVImportingTestSupport
 import PrestoCVIntegration
@@ -28,18 +29,22 @@ struct ImportOriginsTests {
             (.skillName, [0, 1]), (.languageName, [0, 1]), (.languageProficiency, [0, 1]),
             (.certificationName, [0]), (.certificationIssuer, [0]), (.certificationIssued, [0]), (.certificationLink, [0]),
             (.certificationDescription, [0]),
-            (.profilePlatform, [0, 1, 2]), (.profileLink, [0, 1, 2]), (.interest, [0]),
+            (.profilePlatform, [0, 1, 2]), (.profileLink, [0, 1, 2]),
         ]
-        let places = personal + entries.flatMap { field, rows in rows.map { ValuePlace.entry(field, index: $0) } }
+        let sections = full.cv.sections
+        let places = personal + entries.flatMap { field, rows in rows.map { sections.place(field, at: $0) } }
+            + [.interest(sections.interests[0])]
+        #expect(sections.interests.count == 1)
         #expect(full.cv.draft?.origins == marked(places))
     }
 
     @Test("a value the CV does not hold has no mark: a language with no level, an entry with no period")
     func noMarkWhereNoValue() {
         let origins = full.cv.draft?.origins ?? [:]
-        #expect(origins[.entry(.languageName, index: 2)] == nil)
-        #expect(origins[.entry(.experiencePeriod, index: 1)] == nil)
-        #expect(origins[.entry(.experienceLocation, index: 1)] == nil)
+        let sections = full.cv.sections
+        #expect(sections.languages.count == 2 && !origins.keys.contains { $0 == sections.heldPlace(.languageName, at: 2) })
+        #expect(origins[sections.place(.experiencePeriod, at: 1)] == nil)
+        #expect(origins[sections.place(.experienceLocation, at: 1)] == nil)
     }
 
     @Test("the text the import could not place and the values the CV cannot hold are the not-placed list, in order, with their headings")
@@ -84,7 +89,8 @@ struct ImportOriginsTests {
         ]
         let outcome = mapper.map(f.result(cv), id: id)
         #expect(outcome.cv.sections.experiences.map(\.role) == ["Beta"])
-        #expect(outcome.cv.draft?.origins == marked([.entry(.experienceRole, index: 0), .entry(.experienceCompany, index: 0)]))
+        let sections = outcome.cv.sections
+        #expect(outcome.cv.draft?.origins == marked([sections.place(.experienceRole, at: 0), sections.place(.experienceCompany, at: 0)]))
     }
 }
 

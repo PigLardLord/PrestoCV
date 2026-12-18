@@ -43,5 +43,6 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0042](0042-scan-each-push-with-gitleaks.md) | Scan each push with gitleaks | Proposed |
 | [0043](0043-keep-a-bounded-record-of-the-log-for-support.md) | Keep a bounded record of the log for support | Proposed |
 | [0044](0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md) | Keep the look in one folder of named roles and shared components | Accepted |
+| [0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md) | Give every entry of a CV an id, and store it in schema 2 | Accepted |
 
 New ADRs copy [template.md](template.md).

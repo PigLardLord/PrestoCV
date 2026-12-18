@@ -17,7 +17,8 @@ enum LaunchSeed {
     }
 }
 
-/// A CV in the file format of schema 1 (`CVFileV1` in PrestoCVPersistence), each value in the form the app writes it:
+/// A CV in the file format of schema 1 (`CVFileV1` in PrestoCVPersistence), which the app reads as the files of 1.1 and
+/// 1.1.1 and writes as schema 2 at the next save (ADR 0045), each value in the form the app writes it:
 /// the app opens a file only when every value already is in that form, and counts any other file as one it could not
 /// open. A value the file leaves out is a key it does not write.
 struct SeedCV: Encodable {

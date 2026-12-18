@@ -157,7 +157,7 @@ struct ImportedCVMapperTests {
                 f.language(f.quoted("French")),
             ]
         }
-        #expect(outcome.cv.sections.languages == [LanguageSkill(language: "English", proficiency: .b2)])
+        #expect(outcome.cv.sections.languages == [LanguageSkill(id: EntryID(1), language: "English", proficiency: .b2)])
         #expect(outcome.review.filter { switch $0.field { case .language, .languageNotKept: true; default: false } } == [
             ImportReviewItem(field: .languageNotKept(2), reason: .levelNotCEFR, text: "Spanish — fluent"),
             ImportReviewItem(field: .languageNotKept(3), reason: .levelMissing, text: "French"),

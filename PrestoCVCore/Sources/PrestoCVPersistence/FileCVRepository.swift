@@ -152,10 +152,12 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
         // `stored(revision:at:)` sets both dates, and a read always returns them, so a CV without them would not read back.
         guard let createdAt = cv.createdAt, let updatedAt = cv.updatedAt else { throw .wouldNotReadBack(file: name) }
         let data: Data
-        do { data = try CVFileV1(cv, createdAt: createdAt, updatedAt: updatedAt).encoded() } catch { throw .writeFailed(file: name, cause: FailureCause(error)) }
+        do { data = try CVFileV2(cv, createdAt: createdAt, updatedAt: updatedAt).encoded() } catch {
+            throw .writeFailed(file: name, cause: FailureCause(error))
+        }
         guard data.count <= maxFileBytes else { throw .wouldNotReadBack(file: name) }
         do {
-            guard try CVFileV1.decode(data).toDomain() == cv else { throw RepositoryError.wouldNotReadBack(file: name) }
+            guard try CVFileV2.decode(data).toDomain() == cv else { throw RepositoryError.wouldNotReadBack(file: name) }
         } catch { throw .wouldNotReadBack(file: name) }
         do { try data.write(to: target, options: writeOptions) } catch { throw .writeFailed(file: name, cause: FailureCause(error)) }
     }

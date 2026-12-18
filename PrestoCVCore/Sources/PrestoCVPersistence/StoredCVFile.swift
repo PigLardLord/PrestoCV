@@ -27,18 +27,25 @@ enum StoredCVFile {
         guard data.count <= maxBytes else { return .tooLarge(data.count) }
         // The frozen envelope: a newer integer schemaVersion is valid data from a newer build.
         struct Peek: Decodable { let schemaVersion: Int }
-        do {
-            let peek = try JSONDecoder().decode(Peek.self, from: data)
-            if peek.schemaVersion > CVFileV1.version { return .newer(peek.schemaVersion) }
-        } catch { return .corrupt("no schemaVersion envelope") }
+        let schema: Int
+        do { schema = try JSONDecoder().decode(Peek.self, from: data).schemaVersion } catch {
+            return .corrupt("no schemaVersion envelope")
+        }
+        if schema > CVFileV2.version { return .newer(schema) }
         // The draft block has a frozen envelope of its own: a newer integer `version` is a draft from a newer build,
         // which this build must not decode, rewrite or drop (#522).
         struct DraftPeek: Decodable { struct Block: Decodable { let version: Int }; let draft: Block? }
+        let draftVersion = schema == CVFileV2.version
+            ? CVFileV2.DraftV2.supportedVersion : CVFileV1.DraftV1.supportedVersion
         do {
             let peek = try JSONDecoder().decode(DraftPeek.self, from: data)
-            if let version = peek.draft?.version, version > CVFileV1.DraftV1.supportedVersion { return .newer(version) }
+            if let version = peek.draft?.version, version > draftVersion { return .newer(version) }
         } catch { return .corrupt("no draft version envelope") }
-        do { return .cv(try CVFileV1.decode(data).toDomain()) }
+        // Schema 2 is read as it is; any other is read as schema 1, whose check refuses a version other than its own.
+        do {
+            if schema == CVFileV2.version { return .cv(try CVFileV2.decode(data).toDomain()) }
+            return .cv(try CVFileV1.decode(data).toDomain())
+        }
         catch let invalid as CVFileV1.Invalid { return .corrupt(invalid.reason) }
         catch { return .corrupt("not a CV file") }
     }

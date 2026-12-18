@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import PrestoCVDomain
+import PrestoCVCoreTestSupport
 import PrestoCVImporting
 import PrestoCVImportingTestSupport
 import PrestoCVIntegration
@@ -110,10 +111,12 @@ private func unknown(_ paths: [String]) -> [String] { paths.filter { mapped[$0] 
 
 // MARK: Where each value is marked
 
-/// The place a mapped value takes in the CV's draft, by the path of its field. An entry takes the place of the same
-/// number: the full import leaves no entry out. Nil for a path that has no place of its own (a link, which goes by value).
-private func markPlace(_ field: ImportedField) -> ValuePlace? {
+/// The place a mapped value takes in the CV's draft, by the path of its field: the entry of the same number, which the
+/// full import leaves in the CV unless the CV cannot hold it (a language with no level), or the interest of that number.
+/// Nil for a path that has no place of its own (a link, which goes by value), and for an entry the CV does not hold.
+private func markPlace(_ field: ImportedField, in cv: CV) -> ValuePlace? {
     let at = field.path.contains("[") ? index(of: field) : 0
+    func entry(_ value: EntryField) -> ValuePlace? { cv.sections.heldPlace(value, at: at) }
     switch inventoryPath(field) {
     case "person.name": return .personal(.fullName)
     case "person.title": return .personal(.professionalTitle)
@@ -121,24 +124,24 @@ private func markPlace(_ field: ImportedField) -> ValuePlace? {
     case "person.phone": return .personal(.phone)
     case "person.location": return .personal(.location)
     case "person.summary": return .personal(.summary)
-    case "experience[].role": return .entry(.experienceRole, index: at)
-    case "experience[].employer": return .entry(.experienceCompany, index: at)
-    case "experience[].location": return .entry(.experienceLocation, index: at)
-    case "experience[].period": return .entry(.experiencePeriod, index: at)
-    case "experience[].details[]": return .entry(.experienceDescription, index: at)
-    case "education[].degree": return .entry(.educationDegree, index: at)
-    case "education[].school": return .entry(.educationSchool, index: at)
-    case "education[].period": return .entry(.educationPeriod, index: at)
-    case "education[].details[]": return .entry(.educationDescription, index: at)
-    case "skills[]": return .entry(.skillName, index: at)
-    case "languages[].name": return .entry(.languageName, index: at)
-    case "languages[].level": return .entry(.languageProficiency, index: at)
-    case "certifications[].name": return .entry(.certificationName, index: at)
-    case "certifications[].issuer": return .entry(.certificationIssuer, index: at)
-    case "certifications[].year": return .entry(.certificationIssued, index: at)
-    case "certifications[].link": return .entry(.certificationLink, index: at)
-    case "certifications[].description": return .entry(.certificationDescription, index: at)
-    case "interests[]": return .entry(.interest, index: at)
+    case "experience[].role": return entry(.experienceRole)
+    case "experience[].employer": return entry(.experienceCompany)
+    case "experience[].location": return entry(.experienceLocation)
+    case "experience[].period": return entry(.experiencePeriod)
+    case "experience[].details[]": return entry(.experienceDescription)
+    case "education[].degree": return entry(.educationDegree)
+    case "education[].school": return entry(.educationSchool)
+    case "education[].period": return entry(.educationPeriod)
+    case "education[].details[]": return entry(.educationDescription)
+    case "skills[]": return entry(.skillName)
+    case "languages[].name": return entry(.languageName)
+    case "languages[].level": return entry(.languageProficiency)
+    case "certifications[].name": return entry(.certificationName)
+    case "certifications[].issuer": return entry(.certificationIssuer)
+    case "certifications[].year": return entry(.certificationIssued)
+    case "certifications[].link": return entry(.certificationLink)
+    case "certifications[].description": return entry(.certificationDescription)
+    case "interests[]": return cv.sections.interests.indices.contains(at) ? .interest(cv.sections.interests[at]) : nil
     default: return nil
     }
 }
@@ -155,25 +158,24 @@ private func unmarked(_ fields: [ImportedField], in outcome: ImportOutcome) -> [
         if path == "person.links[].address" {
             let value = field.value
             let held: [ValuePlace] = (cv.personal.website?.value == value ? [.personal(.website)] : [])
-                + cv.sections.profiles.indices.filter { cv.sections.profiles[$0].link.value == value }.flatMap {
-                    [ValuePlace.entry(.profileLink, index: $0), .entry(.profilePlatform, index: $0)]
+                + cv.sections.profiles.filter { $0.link.value == value }.compactMap(\.id).flatMap {
+                    [ValuePlace.entry(.profileLink, $0), .entry(.profilePlatform, $0)]
                 }
             return held.allSatisfy { origins[$0] == .imported } ? nil : field.path
         }
-        guard mapped[path] != nil || markedWhenHeld.contains(path), let place = markPlace(field) else { return nil }
+        guard mapped[path] != nil || markedWhenHeld.contains(path), let place = markPlace(field, in: cv) else { return nil }
         if markedWhenHeld.contains(path), !holds(place, cv) { return nil }
         return origins[place] == .imported ? nil : field.path
     }
 }
 
-/// Whether the CV has a value at the place (only the places of `markedWhenHeld`).
+/// Whether the CV has a value at the place (only the places of `markedWhenHeld`; a language held has its name).
 private func holds(_ place: ValuePlace, _ cv: CV) -> Bool {
-    guard case .entry(let field, let at) = place else { return true }
+    guard case .entry(let field, let id) = place else { return true }
     switch field {
-    case .languageName: return cv.sections.languages.indices.contains(at)
-    case .experiencePeriod: return cv.sections.experiences[at].period != nil
-    case .educationPeriod: return cv.sections.education[at].period != nil
-    case .certificationIssued: return cv.sections.certifications[at].issued != nil
+    case .experiencePeriod: return cv.sections.experiences.first { $0.id == id }?.period != nil
+    case .educationPeriod: return cv.sections.education.first { $0.id == id }?.period != nil
+    case .certificationIssued: return cv.sections.certifications.first { $0.id == id }?.issued != nil
     default: return true
     }
 }
@@ -242,7 +244,7 @@ struct ImportMirrorCompletenessTests {
         var cv = outcome.cv
         var origins = cv.draft?.origins ?? [:]
         origins[.personal(.email)] = nil
-        origins[.entry(.certificationLink, index: 0)] = nil
+        origins[cv.sections.place(.certificationLink, at: 0)] = nil
         try cv.setDraft(DraftBlock(origins: origins, notPlaced: cv.draft?.notPlaced ?? []))
         let leaving = ImportOutcome(cv: cv, review: outcome.review, saving: outcome.saving, notImported: outcome.notImported,
                                     isScanned: outcome.isScanned)
