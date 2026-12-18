@@ -56,9 +56,11 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// A line is printed only when the answers meet every condition it requires and answer every slot of the wording
 /// picked, and a blank answer (empty, or only spaces and line breaks) answers nothing; goals and qualities are only the
 /// person's own. The seed (one per person) picks among a line's wordings, so two people with the same answers read
-/// different CVs. A section prints at most `PrintLimits` lines: those that need an answer the person gave first, then
-/// the core of the trade, then other lines in an order the seed picks; the kept lines print in the form's order. A norm
-/// is printed when the answers meet its requirements.
+/// different CVs. A section prints at most `PrintLimits` lines: the core of the trade first, which the check keeps
+/// within the limit, so that no core line is ever left out (#507: a person with many answers lost lockout and
+/// preventive maintenance); then those that need an answer the person gave, in the form's order; then other lines in an
+/// order the seed picks. The kept lines print in the form's order. A norm is printed when the answers meet its
+/// requirements.
 ///
 /// A person who picked another trade than the CV's (`answers.trade != cv.trade`) is never given a CV of the wrong
 /// trade: they get no line of this CV, no summary and none of its norms, only their own goals and qualities, and the
@@ -103,16 +105,16 @@ struct Filler {
     let answers: TradeAnswers
     let seed: String
 
-    /// The lines the person can print, at most `limit` of them: first those that need an answer they gave, then the
-    /// core, then the other lines in the order of `KeepPick`; the kept lines stay in the order of the form.
+    /// The lines the person can print, at most `limit` of them: first the core, then those that need an answer they
+    /// gave, then the other lines in the order of `KeepPick`; the kept lines stay in the order of the form.
     func lines(_ lines: [Line], atMost limit: Int) -> [FilledLine] {
         let printable = lines.compactMap(printed)
         guard printable.count > limit else { return printable.map(\.filled) }
-        let answered = printable.indices.filter { printable[$0].answered }
-        let core = printable.indices.filter { !printable[$0].answered && printable[$0].core }
+        let core = printable.indices.filter { printable[$0].core }
+        let answered = printable.indices.filter { !printable[$0].core && printable[$0].answered }
         let rank = { (index: Int) in (KeepPick.rank(seed: seed, line: printable[index].filled.id), index) }
         let others = printable.indices.filter { !printable[$0].answered && !printable[$0].core }.sorted { rank($0) < rank($1) }
-        let kept = Set((answered + core + others).prefix(limit))
+        let kept = Set((core + answered + others).prefix(limit))
         return printable.indices.filter(kept.contains).map { printable[$0].filled }
     }
 
