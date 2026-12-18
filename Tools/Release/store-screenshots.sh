@@ -53,6 +53,8 @@ set -euo pipefail
 set -m
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# The simulator steps this tool shares with the screen walk: the boot, the keyboard's intro, the status bar
+. "$ROOT/Tools/Release/simulator.sh"
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" >&2; exit 2; }
 refuse() { echo "store-screenshots: $*" >&2; exit 2; }
 
@@ -286,18 +288,13 @@ print(runtimes[-1]["identifier"] if runtimes else "")' "$IOS") || return 1
     echo "$udid"
 }
 
-boot() {
-    xcrun simctl boot "$1"
-    xcrun simctl bootstatus "$1" -b >/dev/null
-}
-
 # An erased simulator in the language, with the status bar, the appearance and the keyboard of the screenshots. The
 # settings are written once it has booted, and read when it boots again.
 prepare() {
     local udid="$1" language="$2" key
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     xcrun simctl erase "$udid"
-    boot "$udid"
+    simulator_boot "$udid"
     xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "$language"
     xcrun simctl spawn "$udid" defaults write -g AppleLocale "$(region "$language")"
     for key in KeyboardAutocorrection KeyboardCheckSpelling; do
@@ -306,33 +303,17 @@ prepare() {
     for key in KeyboardPrediction KeyboardInlineCompletion; do
         xcrun simctl spawn "$udid" defaults write com.apple.keyboard.predictive "$key" -bool NO
     done
-    # The keyboard's first-use intro ("Speed up your typing by sliding your finger across the letters...", with Continue)
-    # can cover the keyboard and its Done bar on an erased simulator, and a tap on Done then misses. The keyboard of iOS 26
-    # and 27 keeps the flag that it has shown the intro in com.apple.keyboard.preferences (it writes it there itself once
-    # it has shown it) and reads it at boot. A flag that did not reach the simulator's disk would let the intro come back,
-    # so it is read back after that boot.
-    xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool YES
-    xcrun simctl shutdown "$udid"
-    boot "$udid"
-    [ "$(xcrun simctl spawn "$udid" defaults read com.apple.keyboard.preferences DidShowContinuousPathIntroduction)" = 1 ] || {
-        echo "store-screenshots: the keyboard's first-use intro could not be marked as seen on $udid" >&2
-        return 1
-    }
+    # The keyboard's first-use intro can cover the keyboard and its Done bar (see simulator.sh)
+    simulator_mark_keyboard_intro_seen "$udid" store-screenshots
     xcrun simctl ui "$udid" appearance light
-    xcrun simctl status_bar "$udid" override --time "$(status_bar_time)" --dataNetwork wifi --wifiMode active --wifiBars 3 \
-        --cellularMode active --cellularBars 4 --operatorName "" --batteryState charged --batteryLevel 100
+    simulator_status_bar "$udid" "$(simulator_status_bar_time "$STATUS_BAR_DAY")"
 }
 
-# The clock of the status bar: simctl reads an ISO 8601 date-time (with fractional seconds) in the Mac's time zone, so the
-# offset is the Mac's on that day. A bare "9:41" leaves the real date on the iPad's bar, so a capture would carry the day it
-# was made. The date is fixed, and 9:41 is the local time of it. With it the iPad's bar writes the date in English, with
-# another weekday, in every language: the composer paints it over with the same day, its statusBarDay, as the iPad writes
-# it in the capture's language (the self-test checks that the two days agree).
-status_bar_time() {
-    python3 -c 'import datetime
-offset = datetime.datetime(2007, 1, 9, 9, 41).astimezone().strftime("%z")
-print("2007-01-09T09:41:00.000%s:%s" % (offset[:3], offset[3:]))'
-}
+# The day of the status bar's clock, at 9:41 local time (simulator_status_bar_time). A bare "9:41" leaves the real date on
+# the iPad's bar, so a capture would carry the day it was made. With this day the iPad's bar writes the date in English,
+# with another weekday, in every language: the composer paints it over with the same day, its statusBarDay, as the iPad
+# writes it in the capture's language (the self-test checks that the two days agree).
+STATUS_BAR_DAY=2007-01-09
 
 # The app's texts in a language, from its string catalog, as the test takes them: a JSON object from key to text, in
 # Base64. A key without a text in the language has the source language's.

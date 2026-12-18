@@ -2,7 +2,7 @@
 # Runs the checks of the Linux CI job, the same way, on a computer or in CI (ADR 0026):
 # the toolchain against .swift-version, the architecture check (against the base's baseline when a ref is given,
 # ADR 0006), its self-test, the secret scan of the whole history with gitleaks and its self-test (ADR 0042; skipped when
-# PRESTOCV_SECRET_SCAN_JOB=separate, which the CI container sets because it cannot download gitleaks and a job of its own runs the scan), the source checks (which also compare the store listing's pending locales with the base's), and the build and tests of the new targets (ADR 0012) and of the tools that use them.
+# PRESTOCV_SECRET_SCAN_JOB=separate, which the CI container sets because it cannot download gitleaks and a job of its own runs the scan), the source checks (which also compare the store listing's pending locales with the base's), the build and tests of the new targets (ADR 0012) and of the tools that use them, and the tests of the screen walk's tools.
 # Usage: Tools/check-linux.sh [<base ref>], e.g. Tools/check-linux.sh origin/main
 # On a Mac, ci_scripts/ci_post_xcodebuild.sh runs these checks and the Apple ones.
 set -uo pipefail
@@ -74,6 +74,8 @@ for package in DiagnosticLogging DiagnosticTrace PrestoCVCore CVPDFExporter Trad
   step swift test --package-path "$package"
 done
 step swift test --package-path Tools/TradeCVTool
+step swift test --package-path Tools/ScreenWalk
+step Tools/ScreenWalk/selftest.sh
 
 echo "check-linux: ran $ran steps, $failed failed"
 [ "$failed" -eq 0 ]

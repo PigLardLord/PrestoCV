@@ -23,6 +23,7 @@ struct PostBuildChecksScriptTests {
         "ROOT/Tools/Release/check-archive-selftest.sh",
         "ROOT/Tools/Release/store-screenshots-selftest.sh",
         "ROOT/Tools/Release/compose-store-screenshots-selftest.sh",
+        "ROOT/Tools/ScreenWalk/selftest.sh",
         "swift test --package-path ROOT/PrestoCVApp",
         "xcodebuild build -project ROOT/PrestoCV.xcodeproj -scheme PrestoCV -destination generic/platform=macOS -derivedDataPath LOGS/mac-build CODE_SIGNING_ALLOWED=NO -quiet",
         "swift build --package-path ROOT/CVPDFExporterExamples",
@@ -38,7 +39,7 @@ struct PostBuildChecksScriptTests {
         let run = try Self.run(action: "build-for-testing", failing: [])
 
         #expect(run.status == 0, "failed: \(run.output)")
-        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 16 steps, 0 failed"))
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran \(Self.steps.count) steps, 0 failed"))
         #expect(!run.output.contains("ci_post_xcodebuild: FAILED"))
     }
 
@@ -48,7 +49,7 @@ struct PostBuildChecksScriptTests {
         let run = try Self.run(action: "build-for-testing", failing: [name])
 
         #expect(run.status == 1, "exit \(run.status): \(run.output)")
-        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 16 steps, 1 failed"))
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran \(Self.steps.count) steps, 1 failed"))
         #expect(run.failedNames == [name])
         for other in Self.steps where other != name { #expect(run.output.contains("ran: \(other)"), "\(other) did not run") }
     }
@@ -59,7 +60,7 @@ struct PostBuildChecksScriptTests {
         let run = try Self.run(action: "build-for-testing", failing: failing)
 
         #expect(run.status == 1)
-        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 16 steps, 3 failed"))
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran \(Self.steps.count) steps, 3 failed"))
         #expect(run.failedNames == failing)
     }
 
@@ -76,7 +77,7 @@ struct PostBuildChecksScriptTests {
         let run = try Self.run(action: "build-for-testing", failing: [], jobs: "2", pause: "0.2")
 
         #expect(run.status == 0, Comment(rawValue: run.output))
-        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 16 steps, 0 failed"))
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran \(Self.steps.count) steps, 0 failed"))
         #expect(run.maxRunning == 2, "most at a time: \(run.maxRunning)")
     }
 
@@ -154,7 +155,7 @@ struct PostBuildChecksScriptTests {
             #expect(run.lines.contains("ran: \(step)"), "no log of \(step)")
         }
         #expect(!run.started.contains(Self.lone), "the exporter's tests started after the stop")
-        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 15 steps, 1 failed"))
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran \(Self.steps.count - 1) steps, 1 failed"))
         #expect(run.hungPids.count == 2, "the hung step and its child did not record their pids")
         #expect(run.hungRunningAtEnd.isEmpty, "processes of the hung step still ran when the script ended")
     }
@@ -186,7 +187,7 @@ struct PostBuildChecksScriptTests {
         for step in Self.steps where step != hung && step != Self.lone {
             #expect(run.lines.contains("ran: \(step)"), "no log of \(step)")
         }
-        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 15 steps, 1 failed"))
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran \(Self.steps.count - 1) steps, 1 failed"))
         #expect(run.hungPids.count == 2, "the hung step and its child did not record their pids")
         #expect(run.hungRunningAtEnd.isEmpty, "processes of the hung step still ran when the script ended")
     }
@@ -201,7 +202,7 @@ struct PostBuildChecksScriptTests {
         for step in Self.steps where step != Self.lone {
             #expect(run.lines.contains("ran: \(step)"), "no log of \(step)")
         }
-        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran 16 steps, 1 failed"))
+        #expect(run.lines.contains("ci_post_xcodebuild: build-for-testing ran \(Self.steps.count) steps, 1 failed"))
         #expect(run.hungPids.count == 2, "the hung step and its child did not record their pids")
         #expect(run.hungRunningAtEnd.isEmpty, "processes of the exporter's tests still ran when the script ended")
     }
@@ -344,7 +345,7 @@ struct PostBuildChecksScriptTests {
     static let stubs = [
         "bin/swift", "bin/xcodebuild", "Tools/check-toolchain.sh", "Tools/Release/store-screenshots-selftest.sh",
         "Tools/Release/compose-store-screenshots-selftest.sh", "Tools/ArchitectureCheck/check.sh", "Tools/ArchitectureCheck/selftest.sh",
-        "Tools/Release/check-archive-selftest.sh", "Tools/Release/check-archive.sh",
+        "Tools/Release/check-archive-selftest.sh", "Tools/Release/check-archive.sh", "Tools/ScreenWalk/selftest.sh",
     ]
 
     /// Puts the stand-ins in the folder, executable, written by `ExecutableFile` (this process never has an executable open
@@ -379,7 +380,7 @@ struct PostBuildChecksScriptTests {
         let fileManager = FileManager.default
         let folder = fileManager.temporaryDirectory.appendingPathComponent("post-build-\(UUID().uuidString)")
         defer { try? fileManager.removeItem(at: folder) }
-        for directory in ["ci_scripts", "Tools/ArchitectureCheck", "Tools/Release", "bin"] {
+        for directory in ["ci_scripts", "Tools/ArchitectureCheck", "Tools/Release", "Tools/ScreenWalk", "bin"] {
             try fileManager.createDirectory(at: folder.appendingPathComponent(directory), withIntermediateDirectories: true)
         }
         let script = folder.appendingPathComponent("ci_scripts/ci_post_xcodebuild.sh")

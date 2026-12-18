@@ -1948,6 +1948,38 @@
    "rules": []
   },
   {
+   "name": "ScreenWalkTools",
+   "path": "Tools/ScreenWalk/Sources/ScreenWalkTools",
+   "kind": "tool",
+   "allowedImports": [
+    "BoundedZip",
+    "Foundation"
+   ],
+   "rules": []
+  },
+  {
+   "name": "screen-walk",
+   "path": "Tools/ScreenWalk/Sources/screen-walk",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "ScreenWalkTools"
+   ],
+   "rules": []
+  },
+  {
+   "name": "ScreenWalkToolsTests",
+   "path": "Tools/ScreenWalk/Tests/ScreenWalkToolsTests",
+   "kind": "tool",
+   "allowedImports": [
+    "BoundedZip",
+    "Foundation",
+    "ScreenWalkTools",
+    "Testing"
+   ],
+   "rules": []
+  },
+  {
    "name": "StoreScreenshotComposer",
    "path": "Tools/Release/compose-store-screenshots.swift",
    "kind": "tool",
@@ -2090,6 +2122,18 @@
   {
    "name": "TradeCVToolManifest",
    "path": "Tools/TradeCVTool/Package.swift",
+   "kind": "manifest",
+   "allowedImports": [
+    "PackageDescription"
+   ],
+   "rules": [
+    "R9m",
+    "R15"
+   ]
+  },
+  {
+   "name": "ScreenWalkManifest",
+   "path": "Tools/ScreenWalk/Package.swift",
    "kind": "manifest",
    "allowedImports": [
     "PackageDescription"
