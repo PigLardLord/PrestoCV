@@ -9,6 +9,9 @@ dependency, and nothing of the import is in it: PrestoCV reads LinkedIn's data a
 let files = try ZipReader.entries(named: ["Positions.csv"], in: archive, limits: limits)
 ```
 
+Its inflater has one public entry of its own, for a raw DEFLATE stream outside an archive, of a size the caller knows
+(see [The raw entry](#the-raw-entry)). The screen walk's tool (`Tools/ScreenWalk`) reads PNG pictures with it.
+
 The archive is untrusted input (R8 in `docs/architecture/rules.md`). The reader:
 
 - reads the archive's bytes only: it writes nothing, follows no path and opens no entry it was not asked for;
@@ -63,6 +66,19 @@ code a bit at a time, as zlib's reference decoder `puff` does. It reads the arch
   codes no stream uses (lengths 286 and 287, distances 30 and 31); a copy from before the output's start. A block
   with no end-of-block code never ends, so its stream ends early.
 
+## The raw entry
+
+`RawDeflate.inflate(_:size:)` inflates a raw DEFLATE stream that is not in a ZIP archive to exactly `size` bytes, with
+the inflater above and its rules: a stream that would pass the size, falls short of it, has a byte after its last block
+or breaks the format is `damaged`, and so is a size under zero. The caller bounds the size, since no `ZipLimits` stand
+before it: the output buffer of that size is allocated before the first block is read. The caller also takes off any
+wrapper around the stream; a PNG picture's pixels, for example, are a zlib stream, a 2-byte header and a 4-byte
+Adler-32 around the raw stream (#731).
+
+```swift
+let scanlines = try RawDeflate.inflate(zlibStream.dropFirst(2).dropLast(4), size: height * (1 + width * 4))
+```
+
 ## The bounds
 
 `ZipLimits` holds five bounds, and an archive over one is refused as `tooLarge` with the bound's name:
@@ -96,4 +112,5 @@ An entry that is not wanted is never checked for encryption, its method or its b
 `BoundedZipTests` builds every archive in memory with `ZipWriter` and every crafted stream with `DeflateWriter`
 (`BoundedZipTestSupport`), which can give any field the value a damaged or hostile archive or stream holds. They also
 read streams zlib deflated at several levels, and archives that Python's `zipfile` and Info-ZIP's `zip` wrote, stored
-and deflated; the commands that made them are beside them. They cover every line and region of the module.
+and deflated; the commands that made them are beside them. They cover every line and region of the module. The tests
+of the raw entry import the module without `@testable`, as a caller outside it does.
