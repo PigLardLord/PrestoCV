@@ -9,70 +9,78 @@ import PrestoCVCoreTestSupport
 private let engineer = Experience(role: "Engineer", company: "Analytical")
 private let tutor = Experience(role: "Tutor", company: "Home")
 private let lead = Experience(role: "Lead", company: "Next")                          // typed by the person, never imported
-private let seniorEngineer = Experience(role: "Senior Engineer", company: "Analytical")  // `engineer` with its role edited
-private let acmeEngineer = Experience(role: "Engineer", company: "Acme")             // the two rows below share a company
-private let acmeTutor = Experience(role: "Tutor", company: "Acme")
-private let seniorAcmeTutor = Experience(role: "Senior Tutor", company: "Acme")
-private let seniorAcmeEngineer = Experience(role: "Senior Engineer", company: "Acme")
-private let analyst = Experience(role: "Analyst", company: "Analytical")              // a new row at `engineer`'s company
 
-private func role(_ index: Int) -> ValuePlace { .entry(.experienceRole, index: index) }
-private func company(_ index: Int) -> ValuePlace { .entry(.experienceCompany, index: index) }
+private func role(_ id: Int) -> ValuePlace { .entry(.experienceRole, EntryID(id)!) }
+private func company(_ id: Int) -> ValuePlace { .entry(.experienceCompany, EntryID(id)!) }
 
-/// A CV whose experiences are `rows`, with `marks` set as imported.
+/// A CV whose experiences are `rows`, numbered 1, 2…, with `marks` set as imported.
 private func imported(_ rows: [Experience], marks: [ValuePlace]) throws -> CV {
     var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada"), sections: CVSections(experiences: rows))
     try cv.setDraft(DraftBlock(origins: Dictionary(uniqueKeysWithValues: marks.map { ($0, .imported) }), notPlaced: []))
     return cv
 }
 
-/// One row of the anchor table: the experiences before and after one edit of the editor, and the marks that must be left.
+/// One row of the anchor table: the experiences before, one edit of them as the editor makes it (the stored rows,
+/// with their ids, changed, moved, copied or dropped, and new rows with none), and the marks that must be left.
 struct AnchorCase: Sendable, CustomTestStringConvertible {
     let name: String
     let before: [Experience], marks: [ValuePlace]
-    let after: [Experience], left: [ValuePlace]
+    let edit: @Sendable ([Experience]) -> [Experience]
+    let left: [ValuePlace]
     var testDescription: String { name }
 }
 
-/// `engineer` has its role and company marked; `tutor` only its role (the person typed its company).
+private func with(_ row: Experience, role: String? = nil, company: String? = nil) -> Experience {
+    var row = row
+    if let role { row.role = role }
+    if let company { row.company = company }
+    return row
+}
+
+/// `engineer` (1) has its role and company marked; `tutor` (2) only its role (the person typed its company).
 let anchorTable: [AnchorCase] = [
-    AnchorCase(name: "nothing changes", before: [engineer, tutor], marks: [role(0), company(0), role(1)],
-               after: [engineer, tutor], left: [role(0), company(0), role(1)]),
-    AnchorCase(name: "a row edited loses all its marks; the other rows keep theirs", before: [engineer, tutor], marks: [role(0), company(0), role(1)],
-               after: [seniorEngineer, tutor], left: [role(1)]),
-    AnchorCase(name: "the first row deleted: the second keeps its marks at its new place", before: [engineer, tutor], marks: [role(0), company(0), role(1)],
-               after: [tutor], left: [role(0)]),
-    AnchorCase(name: "two rows swapped: each mark follows its row", before: [engineer, tutor], marks: [role(0), company(0), role(1)],
-               after: [tutor, engineer], left: [role(0), role(1), company(1)]),
-    AnchorCase(name: "a row inserted first: the others follow, the new row has no mark", before: [engineer, tutor], marks: [role(0), company(0), role(1)],
-               after: [lead, engineer, tutor], left: [role(1), company(1), role(2)]),
-    AnchorCase(name: "the last row replaced by a new one: the new row takes no mark of the old", before: [engineer, tutor], marks: [role(0), company(0), role(1)],
-               after: [engineer, lead], left: [role(0), company(0)]),
-    AnchorCase(name: "two equal rows unchanged keep every mark", before: [engineer, engineer], marks: [role(0), company(0), role(1)],
-               after: [engineer, engineer], left: [role(0), company(0), role(1)]),
-    AnchorCase(name: "two equal rows, one deleted: the one left keeps only the marks both had", before: [engineer, engineer], marks: [role(0), company(0), role(1)],
-               after: [engineer], left: [role(0)]),
-    AnchorCase(name: "two equal rows, one edited: the edited row loses its marks, the other keeps its own", before: [engineer, engineer], marks: [role(0), company(0), role(1), company(1)],
-               after: [seniorEngineer, engineer], left: [role(1), company(1)]),
-    AnchorCase(name: "a row copied: neither copy can be told from the other, so both lose their marks", before: [engineer], marks: [role(0), company(0)],
-               after: [engineer, engineer], left: []),
-    AnchorCase(name: "two rows swapped and both edited: neither new row can be told from the other's old row, so no mark moves", before: [acmeEngineer, acmeTutor], marks: [company(0)],
-               after: [seniorAcmeTutor, seniorAcmeEngineer], left: []),
-    AnchorCase(name: "a row deleted and another copied over it with an edit: no mark lands on the copy", before: [acmeEngineer, acmeTutor], marks: [company(0)],
-               after: [seniorAcmeTutor, acmeTutor], left: []),
-    AnchorCase(name: "a new row put first and the last deleted: the new row takes no mark of the row that moved on", before: [engineer, tutor], marks: [role(0), company(0), role(1)],
-               after: [analyst, engineer], left: [role(1), company(1)]),
+    AnchorCase(name: "nothing changes", before: [engineer, tutor], marks: [role(1), company(1), role(2)],
+               edit: { $0 }, left: [role(1), company(1), role(2)]),
+    AnchorCase(name: "one value of a row edited: only that value loses its mark; the row's other values keep theirs (#535)",
+               before: [engineer, tutor], marks: [role(1), company(1), role(2)],
+               edit: { [with($0[0], role: "Senior Engineer"), $0[1]] }, left: [company(1), role(2)]),
+    AnchorCase(name: "every marked value of a row edited: the row loses all its marks; the other rows keep theirs",
+               before: [engineer, tutor], marks: [role(1), company(1), role(2)],
+               edit: { [with($0[0], role: "Senior Engineer", company: "Babbage"), $0[1]] }, left: [role(2)]),
+    AnchorCase(name: "a value edited, then typed back as it was: the mark stays, since the value is the imported one",
+               before: [engineer], marks: [role(1), company(1)],
+               edit: { [with(with($0[0], role: "Senior Engineer"), role: "Engineer")] }, left: [role(1), company(1)]),
+    AnchorCase(name: "the first row deleted: the second keeps its marks", before: [engineer, tutor], marks: [role(1), company(1), role(2)],
+               edit: { [$0[1]] }, left: [role(2)]),
+    AnchorCase(name: "two rows swapped: each mark follows its row", before: [engineer, tutor], marks: [role(1), company(1), role(2)],
+               edit: { [$0[1], $0[0]] }, left: [role(1), company(1), role(2)]),
+    AnchorCase(name: "two rows swapped and both edited: each keeps the marks of the values left alone",
+               before: [engineer, tutor], marks: [role(1), company(1), role(2)],
+               edit: { [with($0[1], company: "School"), with($0[0], role: "Senior Engineer")] }, left: [company(1), role(2)]),
+    AnchorCase(name: "a row inserted first: the others keep their marks, the new row has none",
+               before: [engineer, tutor], marks: [role(1), company(1), role(2)],
+               edit: { [lead] + $0 }, left: [role(1), company(1), role(2)]),
+    AnchorCase(name: "a row deleted and a new one typed with its values: the new row takes no mark of the old",
+               before: [engineer, tutor], marks: [role(1), company(1), role(2)],
+               edit: { [engineer, $0[1]] }, left: [role(2)]),
+    AnchorCase(name: "two equal rows, one edited: the edited row loses the mark of that value, the other keeps its own",
+               before: [engineer, engineer], marks: [role(1), company(1), role(2), company(2)],
+               edit: { [with($0[0], role: "Senior Engineer"), $0[1]] }, left: [company(1), role(2), company(2)]),
+    AnchorCase(name: "two equal rows, one deleted: the one left keeps its own marks", before: [engineer, engineer],
+               marks: [role(1), company(1), role(2)], edit: { [$0[1]] }, left: [role(2)]),
+    AnchorCase(name: "a row copied: the copy is a new row with no mark; the row copied keeps its own",
+               before: [engineer], marks: [role(1), company(1)], edit: { [$0[0], $0[0]] }, left: [role(1), company(1)]),
 ]
 
 @Suite("ADR 0009 · the draft block of a CV")
 struct DraftTests {
     // MARK: Re-anchoring
 
-    @Test("each mark follows its row through an edit of the entries, and never points at another row", arguments: anchorTable)
+    @Test("each mark stays with its entry through an edit of the entries, and never lands on another", arguments: anchorTable)
     func anchors(row: AnchorCase) throws {
         var cv = try imported(row.before, marks: row.marks)
         var sections = cv.sections
-        sections.experiences = row.after
+        sections.experiences = row.edit(cv.sections.experiences)
         cv.setSections(sections)
         let left = cv.draft?.origins ?? [:]
         #expect(left == Dictionary(uniqueKeysWithValues: row.left.map { ($0, .imported) }), "\(row.name): \(left.keys.sorted { "\($0)" < "\($1)" })")
@@ -85,28 +93,25 @@ struct DraftTests {
         var sections = cv.sections
         sections.experiences.insert(lead, at: 0)
         cv.setSections(sections)
-        let moved = Set(EntryField.allCases.filter { "\($0)".hasPrefix("experience") }.map { ValuePlace.entry($0, index: 0) })
-        let expected = (before?.origins ?? [:]).reduce(into: [ValuePlace: ValueOrigin]()) { result, mark in
-            guard moved.contains(mark.key), case .entry(let field, let index) = mark.key else { result[mark.key] = mark.value; return }
-            result[.entry(field, index: index + 1)] = mark.value
-        }
-        #expect(cv.draft?.origins == expected)
-        #expect(cv.draft?.notPlaced == before?.notPlaced)
+        #expect(cv.draft == before)
     }
 
-    @Test("an interest deleted takes its mark with it; the next interest keeps its own at its new place")
+    @Test("an interest keeps its mark while its text is there, wherever it moves; a deleted or changed one loses it")
     func interests() throws {
-        var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada"), sections: CVSections(interests: ["Chess", "Running"]))
-        try cv.setDraft(DraftBlock(origins: [.entry(.interest, index: 1): .imported], notPlaced: []))
+        var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada"), sections: CVSections(interests: ["Chess", "Running", "Organ"]))
+        try cv.setDraft(DraftBlock(origins: [.interest("Running"): .imported, .interest("Organ"): .imported], notPlaced: []))
         var sections = cv.sections
-        sections.setInterests(["Running"])
+        sections.setInterests(["Organ", "Running"])
         cv.setSections(sections)
-        #expect(cv.draft?.origins == [.entry(.interest, index: 0): .imported])
+        #expect(cv.draft?.origins == [.interest("Running"): .imported, .interest("Organ"): .imported])
+        sections.setInterests(["Pipe organ", "Running"])
+        cv.setSections(sections)
+        #expect(cv.draft?.origins == [.interest("Running"): .imported])
     }
 
     @Test("when the last mark goes and nothing is left unplaced, the CV has no draft any more")
     func lastMarkGone() throws {
-        var cv = try imported([engineer], marks: [role(0)])
+        var cv = try imported([engineer], marks: [role(1)])
         cv.setSections(CVSections())
         #expect(cv.draft == nil)
     }
@@ -139,8 +144,8 @@ struct DraftTests {
         var sections = cv.sections
         sections.skills[1].name = "Mercurial"
         cv.setSections(sections)
-        #expect(cv.draft?.origins[.entry(.skillName, index: 1)] == nil)
-        #expect(cv.draft?.origins[.entry(.skillName, index: 0)] == .imported)
+        #expect(cv.draft?.origins[sections.place(.skillName, at: 1)] == nil)
+        #expect(cv.draft?.origins[sections.place(.skillName, at: 0)] == .imported)
     }
 
     // MARK: Carry
@@ -168,35 +173,39 @@ struct DraftTests {
         #expect(held.draft?.notPlaced == stored.draft?.notPlaced)
     }
 
-    @Test("holding the content of a copy where a row was edited and then another row changed into its old value gives no mark back")
-    func holdingEditedThenReplaced() throws {
-        let stored = try imported([acmeEngineer, acmeTutor], marks: [role(0), company(0)])
+    @Test("holding the content of a copy where a value was edited and then typed back as it was gives no mark back")
+    func holdingEditedThenTypedBack() throws {
+        let stored = try imported([engineer, tutor], marks: [role(1), company(1)])
         var edited = stored
         var sections = stored.sections
-        sections.experiences = [seniorAcmeTutor, acmeTutor]
+        sections.experiences[0].role = "Senior Engineer"
         edited.setSections(sections)
-        sections.experiences = [seniorAcmeTutor, acmeEngineer]
+        sections.experiences[0].role = "Engineer"
         edited.setSections(sections)
         let held = stored.holding(contentOf: edited)
-        #expect(held.draft?.origins[role(0)] == nil && held.draft?.origins[company(0)] == nil)
-        #expect(held.draft?.origins[role(1)] == nil && held.draft?.origins[company(1)] == nil)
+        #expect(held.draft?.origins == [company(1): .imported])
     }
 
-    @Test("holding the content of an editor's copy with two rows swapped and both edited moves no mark to another row")
-    func holdingSwappedAndEdited() throws {
-        let stored = try imported([acmeEngineer, acmeTutor], marks: [company(0)])
+    @Test("holding the content of an editor's copy keeps the ids it gives, its new entries' included, and the marks follow them")
+    func holdingKeepsTheCopysIDs() throws {
+        let stored = try imported([engineer, tutor], marks: [role(1), company(1)])
+        var edited = stored
         var sections = stored.sections
-        sections.experiences = [seniorAcmeTutor, seniorAcmeEngineer]
-        let edited = CV(id: stored.id, title: stored.title, personal: stored.personal, sections: sections)
-        #expect(stored.holding(contentOf: edited).draft == nil)
+        sections.experiences = [lead, sections.experiences[1], with(sections.experiences[0], role: "Senior Engineer")]
+        edited.setSections(sections)
+        let held = stored.holding(contentOf: edited)
+        #expect(held.sections == edited.sections)
+        #expect(held.sections.experiences.map(\.id?.number) == [3, 2, 1])
+        #expect(held.draft?.origins == [company(1): .imported])
     }
 
-    @Test("holding the content of an editor's copy where a row was deleted and another copied over it with an edit moves no mark")
+    @Test("holding the content of an editor's copy where a row was deleted and a new one typed with its values moves no mark")
     func holdingReplacedRow() throws {
-        let stored = try imported([acmeEngineer, acmeTutor], marks: [company(0)])
+        let stored = try imported([engineer, tutor], marks: [company(1)])
+        var edited = stored
         var sections = stored.sections
-        sections.experiences = [seniorAcmeTutor, acmeTutor]
-        let edited = CV(id: stored.id, title: stored.title, personal: stored.personal, sections: sections)
+        sections.experiences = [engineer, sections.experiences[1]]
+        edited.setSections(sections)
         #expect(stored.holding(contentOf: edited).draft == nil)
     }
 
@@ -210,7 +219,7 @@ struct DraftTests {
     // MARK: Invariants
 
     @Test("a mark must point inside the CV's sections; otherwise the draft is refused and the CV keeps the one it had",
-          arguments: [ValuePlace.entry(.experienceRole, index: 1), .entry(.experienceRole, index: -1), .entry(.skillName, index: 0)])
+          arguments: [role(2), .entry(.skillName, EntryID(1)!), .interest("Chess")])
     func placeOutsideTheSections(place: ValuePlace) {
         var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada"), sections: CVSections(experiences: [engineer]))
         #expect(throws: DraftError.placeOutsideSections) { try cv.setDraft(DraftBlock(origins: [place: .imported], notPlaced: [])) }

@@ -140,6 +140,22 @@ public struct InMemorySampleCVSource: SampleCVSource {
     public func samples() async throws(RepositoryError) -> [CV] { cvs }
 }
 
+extension CVSections {
+    /// The place of `field` in the entry at `index` of the field's section, for a test that names an entry by where it
+    /// stands. A test that names an entry that is not there fails.
+    public func place(_ field: EntryField, at index: Int) -> ValuePlace {
+        guard let place = heldPlace(field, at: index) else { preconditionFailure("no entry \(index) for \(field)") }
+        return place
+    }
+
+    /// The same place, or nil when the section has no entry at `index`.
+    public func heldPlace(_ field: EntryField, at index: Int) -> ValuePlace? {
+        let ids = ids(of: field.section)
+        guard ids.indices.contains(index), let id = ids[index] else { return nil }
+        return .entry(field, id)
+    }
+}
+
 /// A CV with every field populated, so completeness tests (mappers, persistence) see every leaf. Its draft marks some
 /// values as imported, in the person's details and in two sections, and keeps one text the import could not place.
 public enum FixtureCV {
@@ -166,9 +182,10 @@ public enum FixtureCV {
             design: DesignChoice(design: "modern", palette: "ocean", fonts: "classic"),
             language: DocumentLanguage("it")
         )
+        let s = cv.sections
         let marked: [ValuePlace] = [.personal(.fullName), .personal(.professionalTitle), .personal(.email), .personal(.summary),
-                                    .entry(.experienceRole, index: 0), .entry(.experienceCompany, index: 0),
-                                    .entry(.skillName, index: 0), .entry(.skillName, index: 1), .entry(.interest, index: 1)]
+                                    s.place(.experienceRole, at: 0), s.place(.experienceCompany, at: 0),
+                                    s.place(.skillName, at: 0), s.place(.skillName, at: 1), .interest("Running")]
         try! cv.setDraft(DraftBlock(origins: Dictionary(uniqueKeysWithValues: marked.map { ($0, .imported) }),
                                     notPlaced: [NotPlacedText(text: "Volunteer at the chess club", heading: "Other")!]))
         return cv

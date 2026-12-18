@@ -1,5 +1,6 @@
 import Foundation
 import PrestoCVDomain
+import PrestoCVCoreTestSupport
 
 /// Every field of a CV populated with a value of its own, so that a value found in the document can only come from its
 /// field. No two values of the whole CV are equal (`MirrorCompletenessTests` checks it) and no integer is 1, the document's
@@ -53,7 +54,8 @@ enum Fixtures {
         var cv = CV(id: id, title: "My private list name", personal: personal, sections: sections, design: design, language: language)
         guard let unplaced = NotPlacedText(text: "Sang in the cathedral choir", heading: "Elsewhere") else { preconditionFailure("fixture draft") }
         do {
-            try cv.setDraft(DraftBlock(origins: [.personal(.fullName): .imported, .entry(.skillName, index: 1): .imported], notPlaced: [unplaced]))
+            try cv.setDraft(DraftBlock(origins: [.personal(.fullName): .imported, cv.sections.place(.skillName, at: 1): .imported],
+                                       notPlaced: [unplaced]))
         } catch {
             preconditionFailure("fixture draft: \(error)")
         }

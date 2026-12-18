@@ -2,10 +2,10 @@
 /// the import wrote, and the text it could not place. It is saved with the CV and never printed, and it is not content:
 /// a CV with a draft and nothing else has nothing to save (`SaveRule`).
 ///
-/// The marks point at values by place, and entries have no identity, so the CV moves them when its entries change
-/// (`CV.setSections`, `CV.setPersonalDetails`): a mark follows its row, a row the person edited loses its marks,
-/// and a mark whose row cannot be told apart is dropped, never left on another row. A block with nothing left is no
-/// draft at all.
+/// A mark names its value by the entry's id and the field (ADR 0045), so nothing moves when the entries change
+/// (`CV.setSections`, `CV.setPersonalDetails`): a value the person changed loses its mark, a value left as it was
+/// keeps it wherever its entry goes, and a mark goes with its entry when the entry goes. A block with nothing left is
+/// no draft at all.
 public struct DraftBlock: Hashable, Sendable {
     /// The origin of each marked value. A value with no mark was written by the person.
     public let origins: [ValuePlace: ValueOrigin]
@@ -36,47 +36,17 @@ public struct DraftBlock: Hashable, Sendable {
         orNone(origins.filter { place, _ in
             switch place {
             case .personal(let field): field.value(of: old) == field.value(of: new)
-            case .entry: true
+            case .entry, .interest: true
             }
         })
     }
 
-    /// The marks moved with their rows when the sections change from `old` to `new`, section by section:
-    /// - a section whose rows are all the same keeps its marks;
-    /// - a row found among the old rows keeps the marks that every old row equal to it had, unless the edit made
-    ///   more rows of that value than there were (a copy: the copies cannot be told from the original);
-    /// - a row that matches no old row has no marks: a row the person changed loses all of them, since entries have
-    ///   no identity to tell which old row it was, and a mark must never move to another row (a stable entry identity
-    ///   is the later way to keep the marks of the values left unchanged);
-    /// - every other mark is dropped.
+    /// The marks left when the sections change from `old` to `new`: a mark stays while its value is still there with
+    /// the value it had, in the entry with the same id or the interest with the same text. An entry edited keeps the
+    /// marks of the fields the person left alone; an entry gone takes its marks with it; a new entry has an id no mark
+    /// names.
     func anchored(from old: CVSections, to new: CVSections) -> DraftBlock? {
-        var moved: [ValuePlace: ValueOrigin] = [:]
-        for (place, origin) in origins {
-            switch place {
-            case .personal: moved[place] = origin
-            case .entry: continue
-            }
-        }
-        for section in CVSection.allCases {
-            let before = section.rows(of: old), after = section.rows(of: new)
-            let fields = EntryField.allCases.filter { $0.section == section }
-            let oldMarks = { (field: EntryField, index: Int) in origins[.entry(field, index: index)] }
-            guard before != after else {
-                for field in fields { for index in before.indices { moved[.entry(field, index: index)] = oldMarks(field, index) } }
-                continue
-            }
-            let oldRows = Dictionary(grouping: before.indices, by: { before[$0] })
-            let newCounts = Dictionary(grouping: after.indices, by: { after[$0] }).mapValues(\.count)
-            for (index, row) in after.enumerated() {
-                for field in fields {
-                    guard let sources = oldRows[row], newCounts[row, default: 0] <= sources.count else { continue }
-                    let found = sources.map { oldMarks(field, $0) }
-                    guard let first = found.first, let origin = first, found.allSatisfy({ $0 == origin }) else { continue }
-                    moved[.entry(field, index: index)] = origin
-                }
-            }
-        }
-        return orNone(moved)
+        orNone(origins.filter { place, _ in place.holdsItsValue(from: old, to: new) })
     }
 }
 
@@ -86,16 +56,31 @@ public enum ValueOrigin: Hashable, Sendable {
     case imported
 }
 
-/// The place of one value of a CV. An entry's position counts from zero, as the arrays of `CVSections` do.
+/// The place of one value of a CV.
 public enum ValuePlace: Hashable, Sendable {
     case personal(PersonalField)
-    case entry(EntryField, index: Int)
+    /// A value of the entry with this id.
+    case entry(EntryField, EntryID)
+    /// An interest, by its text: the list keeps no two equal.
+    case interest(String)
 
     /// Whether the place names a value the sections have.
     func isInside(_ sections: CVSections) -> Bool {
         switch self {
         case .personal: true
-        case .entry(let field, let index): field.section.rows(of: sections).indices.contains(index)
+        case .entry(let field, let id): field.value(in: sections, id: id) != nil
+        case .interest(let text): sections.interests.contains(text)
+        }
+    }
+
+    /// Whether the value at this place is still there, unchanged, when the sections change from `old` to `new`.
+    func holdsItsValue(from old: CVSections, to new: CVSections) -> Bool {
+        switch self {
+        case .personal: return true
+        case .entry(let field, let id):
+            guard let value = field.value(in: new, id: id) else { return false }
+            return field.value(in: old, id: id) == value
+        case .interest(let text): return new.interests.contains(text)
         }
     }
 }
@@ -125,10 +110,9 @@ public enum EntryField: Hashable, Sendable, CaseIterable {
     case languageName, languageProficiency
     case certificationName, certificationIssuer, certificationIssued, certificationLink, certificationDescription
     case profilePlatform, profileLink
-    case interest
 
     /// The section the value belongs to.
-    var section: CVSection {
+    package var section: CVSection {
         switch self {
         case .experienceRole, .experienceCompany, .experienceLocation, .experiencePeriod, .experienceDescription: .experiences
         case .educationDegree, .educationSchool, .educationPeriod, .educationDescription: .education
@@ -136,22 +120,33 @@ public enum EntryField: Hashable, Sendable, CaseIterable {
         case .languageName, .languageProficiency: .languages
         case .certificationName, .certificationIssuer, .certificationIssued, .certificationLink, .certificationDescription: .certifications
         case .profilePlatform, .profileLink: .profiles
-        case .interest: .interests
         }
     }
-}
 
-extension CVSection {
-    /// The entries of this section, as values that compare.
-    func rows(of sections: CVSections) -> [AnyHashable] {
-        switch self {
-        case .experiences: sections.experiences.map(AnyHashable.init)
-        case .education: sections.education.map(AnyHashable.init)
-        case .skills: sections.skills.map(AnyHashable.init)
-        case .languages: sections.languages.map(AnyHashable.init)
-        case .certifications: sections.certifications.map(AnyHashable.init)
-        case .profiles: sections.profiles.map(AnyHashable.init)
-        case .interests: sections.interests.map(AnyHashable.init)
+    /// The value of this field in the entry of `sections` with `id`; nil when the field's section has no such entry.
+    func value(in sections: CVSections, id: EntryID) -> AnyHashable? {
+        func entry<Entry: IdentifiedEntry>(_ entries: [Entry]) -> Entry? { entries.first { $0.id == id } }
+        let s = sections
+        return switch self {
+        case .experienceRole: entry(s.experiences).map { AnyHashable($0.role) }
+        case .experienceCompany: entry(s.experiences).map { AnyHashable($0.company) }
+        case .experienceLocation: entry(s.experiences).map { AnyHashable($0.location) }
+        case .experiencePeriod: entry(s.experiences).map { AnyHashable($0.period) }
+        case .experienceDescription: entry(s.experiences).map { AnyHashable($0.description) }
+        case .educationDegree: entry(s.education).map { AnyHashable($0.degree) }
+        case .educationSchool: entry(s.education).map { AnyHashable($0.school) }
+        case .educationPeriod: entry(s.education).map { AnyHashable($0.period) }
+        case .educationDescription: entry(s.education).map { AnyHashable($0.description) }
+        case .skillName: entry(s.skills).map { AnyHashable($0.name) }
+        case .languageName: entry(s.languages).map { AnyHashable($0.language) }
+        case .languageProficiency: entry(s.languages).map { AnyHashable($0.proficiency) }
+        case .certificationName: entry(s.certifications).map { AnyHashable($0.name) }
+        case .certificationIssuer: entry(s.certifications).map { AnyHashable($0.issuer) }
+        case .certificationIssued: entry(s.certifications).map { AnyHashable($0.issued) }
+        case .certificationLink: entry(s.certifications).map { AnyHashable($0.link) }
+        case .certificationDescription: entry(s.certifications).map { AnyHashable($0.description) }
+        case .profilePlatform: entry(s.profiles).map { AnyHashable($0.platform) }
+        case .profileLink: entry(s.profiles).map { AnyHashable($0.link) }
         }
     }
 }

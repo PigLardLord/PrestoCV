@@ -22,49 +22,67 @@ public struct PersonalDetails: Hashable, Sendable {
 // MARK: - Entries
 
 public struct Experience: Hashable, Sendable {
+    /// Given by the CV that holds the entry, kept through every edit (`EntryID`); nil for an entry no CV holds yet.
+    public package(set) var id: EntryID?
     public var role: String { didSet { role = TextRules.singleLine(role) } }
     public var company: String { didSet { company = TextRules.singleLine(company) } }
     public var location: String { didSet { location = TextRules.singleLine(location) } }
     public var period: Period?
     public var description: String { didSet { description = TextRules.multiLine(description) } }
-    public init(role: String, company: String, location: String = "", period: Period? = nil, description: String = "") {
+    public init(id: EntryID? = nil, role: String, company: String, location: String = "", period: Period? = nil,
+                description: String = "") {
+        self.id = id
         self.role = TextRules.singleLine(role); self.company = TextRules.singleLine(company)
         self.location = TextRules.singleLine(location); self.period = period; self.description = TextRules.multiLine(description)
     }
 }
 
 public struct Education: Hashable, Sendable {
+    /// As `Experience.id`.
+    public package(set) var id: EntryID?
     public var degree: String { didSet { degree = TextRules.singleLine(degree) } }
     public var school: String { didSet { school = TextRules.singleLine(school) } }
     public var period: Period?
     public var description: String { didSet { description = TextRules.multiLine(description) } }
-    public init(degree: String, school: String, period: Period? = nil, description: String = "") {
+    public init(id: EntryID? = nil, degree: String, school: String, period: Period? = nil, description: String = "") {
+        self.id = id
         self.degree = TextRules.singleLine(degree); self.school = TextRules.singleLine(school)
         self.period = period; self.description = TextRules.multiLine(description)
     }
 }
 
 public struct Skill: Hashable, Sendable {
+    /// As `Experience.id`.
+    public package(set) var id: EntryID?
     public var name: String { didSet { name = TextRules.singleLine(name) } }
     public var level: SkillLevel?
-    public init(name: String, level: SkillLevel? = nil) { self.name = TextRules.singleLine(name); self.level = level }
+    public init(id: EntryID? = nil, name: String, level: SkillLevel? = nil) {
+        self.id = id; self.name = TextRules.singleLine(name); self.level = level
+    }
 }
 
 public struct LanguageSkill: Hashable, Sendable {
+    /// As `Experience.id`.
+    public package(set) var id: EntryID?
     public var language: String { didSet { language = TextRules.singleLine(language) } }
     public var proficiency: LanguageProficiency
-    public init(language: String, proficiency: LanguageProficiency) {
+    public init(id: EntryID? = nil, language: String, proficiency: LanguageProficiency) {
+        self.id = id
         self.language = TextRules.singleLine(language); self.proficiency = proficiency
     }
 }
 
 public struct Certification: Hashable, Sendable {
+    /// As `Experience.id`.
+    public package(set) var id: EntryID?
     public var name: String { didSet { name = TextRules.singleLine(name) } }
     public var issuer: String { didSet { issuer = TextRules.singleLine(issuer) } }
     public var issued: PartialDate?
     public var link: WebLink?
     public var description: String { didSet { description = TextRules.multiLine(description) } }
-    public init(name: String, issuer: String, issued: PartialDate? = nil, link: WebLink? = nil, description: String = "") {
+    public init(id: EntryID? = nil, name: String, issuer: String, issued: PartialDate? = nil, link: WebLink? = nil,
+                description: String = "") {
+        self.id = id
         self.name = TextRules.singleLine(name); self.issuer = TextRules.singleLine(issuer)
         self.issued = issued; self.link = link; self.description = TextRules.multiLine(description)
     }
@@ -72,14 +90,19 @@ public struct Certification: Hashable, Sendable {
 
 /// A public profile, such as GitHub or LinkedIn. It exists only with a valid link.
 public struct ProfileLink: Hashable, Sendable {
+    /// As `Experience.id`.
+    public package(set) var id: EntryID?
     public var platform: String { didSet { platform = TextRules.singleLine(platform) } }
     public var link: WebLink
-    public init(platform: String, link: WebLink) { self.platform = TextRules.singleLine(platform); self.link = link }
+    public init(id: EntryID? = nil, platform: String, link: WebLink) {
+        self.id = id; self.platform = TextRules.singleLine(platform); self.link = link
+    }
 }
 
 // MARK: - Sections
 
-/// The sections of a CV, each an ordered list of entries. Order within a section is the order the user chose.
+/// The sections of a CV, each an ordered list of entries. Order within a section is the order the user chose. Inside
+/// a CV every entry has an id that no other entry of the CV has (`EntryID`); an interest has none.
 public struct CVSections: Hashable, Sendable {
     public var experiences: [Experience]
     public var education: [Education]

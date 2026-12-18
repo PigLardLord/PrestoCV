@@ -1,0 +1,80 @@
+# 0045. Give every entry of a CV an id, and store it in schema 2
+
+- **Status:** Accepted
+- **Date:** 2026-12-18
+- **Related:** issue #535 (this decision), #522 (the draft block), #507 (the coach, which needs it); [ADR 0009](0009-persisted-schema-v1.md) (amended by this one), [ADR 0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md); [R2](../rules.md#r2-pure-layers-read-no-ambient-state), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)
+
+## Context
+
+In this record, an **entry** is one item of a section of a CV: a job, a study, a skill, a language, a certification or a profile. An interest is not an entry here: it is a single text.
+
+- **The draft marks values by their place.** Since #522, a CV keeps a draft block beside its values: which values the import wrote and the person has not changed. A mark names its value by the field and the position of the entry in its section ("the role of job 0").
+- **Entries have no identity.** When the person edits the entries, the CV cannot tell which old entry each new one is. ADR 0009 chose the safe answer: a mark stays only on an entry whose values are all unchanged. So if the person corrects the role of an imported job, the job loses the marks of its company, its place and its dates too, although those are still the imported values (#535).
+- **The coach needs more.** The next pieces of the coach (#507) keep proposals and notes under a job. They must stay with that job while the person edits it, moves it or adds others around it. That needs an identity that lasts.
+- **Files are already out there.** Versions 1.1 and 1.1.1 store CVs in schema 1 (ADR 0009), without ids. Every such file must still open, with every value as it was.
+- **No `UUID()` in the domain.** The domain cannot make random values (R2), so an id cannot be a fresh UUID made where the entry is made.
+
+## Decision
+
+### The id
+
+- **Every entry of a CV has an id (`EntryID`):** a whole number from 1 to 2³¹−1, unique among the entries of that CV. It means nothing outside its CV, and it is never printed. Interests have none: the list never holds two equal texts, so an interest's text already tells it apart.
+- **The CV gives the ids.** When the CV is made or its sections change (`CV.setSections`), an entry keeps its id. An entry with no id (a new one) gets a new number. If two entries have the same id (a copy), the first keeps it, with its marks, and the other gets a new number: both hold the same values then, so a mark stays true whichever keeps it.
+- **A new number is one that no entry of the CV had before the change:** one above the highest id of the old and the new entries or, once that highest is 2³¹−1, the lowest number none of them has. So an entry deleted in the same edit never gives its id to a new one. The number is not stored apart: after a save, an id can come back only once every mark under it is gone with its entry.
+- **The editor keeps the ids of its rows.** Each row of the form carries the id of the entry it shows; the view never sees it. A new row, or a row that arrives as a copy of another, gets its id from a counter of the editor. That counter has seen every id the editor met, and gives a number above all of them (or, past 2³¹−1, the lowest it has not seen). So a new row keeps the same id through every autosave, whatever happens to the rows around it. The id of a row the person removed is never given again in that editor.
+
+### What the draft does with it
+
+- **A mark names its entry by id:** "the role of the entry 7". A mark on an interest names the interest's text.
+- **A mark stays while its value stays.** When the sections change, a mark stays if the entry with its id is still there and the marked value is unchanged; an interest's mark stays while its text is in the list, even on another row of the list or after the person removed the text and typed it again before a save, since the text is still the imported one. So:
+  - an edit of one value removes only that value's mark: the other values of the entry keep theirs (#535);
+  - a move keeps every mark; a deleted entry takes its marks with it;
+  - a row the CV cannot hold yet (a profile whose link cannot be read, a language with no level) is left out of the CV, so its entry takes its marks with it, as a deleted one does; once the row can be read again, its entry comes back with its id and without those marks. Keeping them would need the editor to follow the marks row by row, not through the CV; this is left for later;
+  - a new entry and a copy have new ids, so no mark lands on them, even when their values equal those of an entry that had marks.
+- **Marks only go away after the import** (ADR 0009, unchanged): when an editor's text is written onto the stored CV, a mark stays only if both keep it. The editor keeps only the marks its form has kept since it opened the CV (`EditorViewModel.formShown(on:)`), and so does a copy it saves after a conflict. So a value the person changed and then typed back as it was does not get its mark back, whether a save came between or not.
+
+### The file: schema 2
+
+- **The app writes schema 2.** It is schema 1 with two changes:
+  - each entry of a section has an `id` key beside its values: `{"id":7,"role":"Engineer",…}`;
+  - a mark of the draft names an entry by its id (`"entry":7`), and an interest by its position in the list (`"index":2`). A detail of the person has neither, as before.
+- **The rest is unchanged:** the same keys, the same value forms, the same caps, and the same reason when a value is wrong. The draft block keeps its own `version`, 1.
+- **Strict, as ADR 0009 asks.** In a schema-2 file, an id that is missing or not a whole number makes the file "not a CV file". An id outside 1 to 2³¹−1 is corrupt ("entry id"). Two entries of the CV with the same id are corrupt ("entry id taken"). A mark that names an id the CV does not have, an id in another section, both an id and a position, or neither where one is due is corrupt ("draft place"). Each such file goes to the quarantine, as today.
+
+### Files of the versions already released
+
+- **A schema-1 file is read, never rewritten on read.** Reading it gives its entries the ids 1, 2, 3… in a fixed order: the sections in the order experiences, education, skills, languages, certifications, profiles, and each section in its own order. Each mark moves from its position to the id of the entry at that position; an interest's mark moves to the interest's text. Every value stays as it was.
+- **Two reads of the same file give the same ids.** So the editor's copy and the stored CV always agree on every entry, which the merge of their marks needs.
+- **The file becomes schema 2 at its next save,** through the usual write, which reads back what it wrote (ADR 0009). Until then the file stays as 1.1 or 1.1.1 left it, byte for byte.
+- **A damaged schema-1 file fails as it did:** the same outcome and the same reason, its checks in the same order (a mark at a position outside its section is found after the rest of the draft block).
+- **The legacy store of 1.0 and 1.0.1** is imported as before (`ImportLegacyStore`, ADR 0009). The CV it makes is numbered as above and stored in schema 2. The ids the legacy files gave their entries are not used.
+- **The samples the app ships, and the files the UI tests seed, stay in schema 1.** They are read through the same path as a released file.
+
+### What an older app does with a new file
+
+- **1.1 and 1.1.1 do not open a schema-2 file.** They read the top-level `schemaVersion` first (the frozen envelope of ADR 0009). They see 2, a version newer than theirs, report the CV as needing an update (`upgradeRequired`), and leave the file as it is: no write, no quarantine, no deletion. Checked by running the reader of 1.1.1 on a file written by this change.
+- **1.0 and 1.0.1** never read the store of schema 1 or 2.
+- **Going back is not supported.** After a person updates, saves a CV, and then installs an older version again, that CV stays unreadable until they update again. Nothing is lost.
+
+## Consequences
+
+- **#535 is fixed:** editing one value of an imported entry keeps the marks of the others.
+- **The coach can hang things on an entry.** A proposal or a note under a job names the job's id and stays with it through edits and moves (#507).
+- **The code:**
+  - in the domain, `EntryID` and the id of every entry, the numbering in `CV`, and the marks of `DraftBlock` by id;
+  - in the store, `CVFileV2` is written and read; `CVFileV1` is read only, and its reading is the migration;
+  - in the editor, the rows carry the ids of their entries, and `admit` gives the new ones;
+  - the import marks its values by the ids of the entries it made.
+- **Entries now differ by their id.** Two entries with the same values and different ids are not equal. A test that compares entries it built with entries a CV holds must give the ids, or compare the values.
+- **Each edit of the sections looks up entries by id.** A CV holds at most a few hundred entries (`CVLimits`), so this costs nothing that matters.
+- **Checks:** tests of the domain (numbering, copies, anchoring by id), of the store (both schemas, every damaged id, the files written by 1.1 and 1.1.1 kept as fixtures, the next save), of the legacy import, of the editor (new rows, copies, removed rows), and of the autosave.
+- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says.
+
+## Alternatives considered
+
+- **Keep marking by position, and guess better.** Matching old and new entries by their values cannot tell an edited entry from a new one, so it can only drop marks, never keep the right ones (#535). Rejected.
+- **A random id (UUID) for each entry.** It needs randomness where the entry is made, which the domain may not use (R2), and a generator passed through every place that makes an entry: the import, the editor, the samples, the tests. A number that the CV gives needs none of that, and is shorter in the file. Rejected.
+- **Store the next number in the file.** It would make a deleted entry's id never come back across saves. But nothing keeps an id once its entry is deleted: its marks go with it. It would add a value that every write must keep right. Rejected for now; a later need can add it with a new schema.
+- **Give interests ids too.** An interest is one text and the list has no two equal, so its text is its identity. Ids would change the shape of `interests` in the file for no gain. Rejected.
+- **Rewrite every schema-1 file when the app starts.** A migration at start writes files the person did not change, and a failure halfway leaves a mixed store. Reading the old form and writing the new one at the next save gives the same result with no extra write. Rejected.
+- **Keep schema 1 and add the ids as optional keys.** 1.1 and 1.1.1 drop keys they do not know when they save, so an older app would silently remove the ids and leave marks pointing at nothing. A new schema version makes the older app stop instead. Rejected.

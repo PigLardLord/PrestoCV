@@ -34,24 +34,50 @@ struct AutosaveWriterTests {
         #expect(result.revision == start.revision + 3)
     }
 
-    @Test("a row edited and then another row changed into its old value: the write and a reload show no imported mark on either")
-    func editedRowDoesNotGetItsMarkBack() async throws {
-        let a = Experience(role: "Engineer", company: "Acme"), b = Experience(role: "Tutor", company: "Acme")
-        let c = Experience(role: "Senior Tutor", company: "Acme")
+    @Test("a value edited and then typed back as it was: the write and a reload show no imported mark on it")
+    func editedValueDoesNotGetItsMarkBack() async throws {
         var base = Invented.cv("Ada", id: workflow.new().id)
-        base.setSections(CVSections(experiences: [a, b]))
-        try base.setDraft(DraftBlock(origins: [.entry(.experienceRole, index: 0): .imported], notPlaced: []))
+        base.setSections(CVSections(experiences: [Experience(role: "Engineer", company: "Acme"),
+                                                   Experience(role: "Tutor", company: "Acme")]))
+        try base.setDraft(DraftBlock(origins: [base.sections.place(.experienceRole, at: 0): .imported], notPlaced: []))
         let start = try await workflow.save(base)
         let writer = workflow.autosaveWriter(startingFrom: start)
 
         var edited = start
-        edited.setSections(CVSections(experiences: [c, b]))
-        edited.setSections(CVSections(experiences: [c, a]))
+        var sections = start.sections
+        sections.experiences[0].role = "Senior Engineer"
+        edited.setSections(sections)
+        sections.experiences[0].role = "Engineer"
+        edited.setSections(sections)
         try await writer.write(edited)
 
         let result = try await workflow.load(start.id)
-        #expect(result.sections.experiences == [c, a])
+        #expect(result.sections == start.sections)
         #expect(result.draft == nil)
+    }
+
+    @Test("an edit of one value of an imported job keeps the marks of its other values through a write and a load (#535)")
+    func editOfOneValueKeepsTheOthersMarks() async throws {
+        var base = Invented.cv("Ada", id: workflow.new().id)
+        base.setSections(CVSections(experiences: [Experience(role: "Engineer", company: "Acme", location: "Turin")]))
+        let s = base.sections
+        let marked = [s.place(.experienceRole, at: 0), s.place(.experienceCompany, at: 0),
+                      s.place(.experienceLocation, at: 0)]
+        let origins = Dictionary(uniqueKeysWithValues: marked.map { ($0, ValueOrigin.imported) })
+        try base.setDraft(DraftBlock(origins: origins, notPlaced: []))
+        let start = try await workflow.save(base)
+        let writer = workflow.autosaveWriter(startingFrom: start)
+
+        var edited = start
+        var sections = start.sections
+        sections.experiences[0].role = "Senior Engineer"
+        sections.experiences.insert(Experience(role: "Lead", company: "Next"), at: 0)
+        edited.setSections(sections)
+        try await writer.write(edited)
+
+        let result = try await workflow.load(start.id)
+        #expect(result.sections.experiences.map(\.role) == ["Lead", "Senior Engineer"])
+        #expect(result.draft?.origins == [marked[1]: .imported, marked[2]: .imported])
     }
 
     @Test("a look and a language chosen before the first write are written with it (not-stored start)")

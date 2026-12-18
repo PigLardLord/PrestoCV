@@ -1,12 +1,16 @@
 import Foundation
 import PrestoCVDomain
 
-/// The stored form of a CV, schema 1: a DTO separate from the domain (ADR 0009, R12). Decoding is strict: required
-/// fields are required, sizes are capped, and every value must be in the canonical, valid form its value object
-/// produces. A file is never normalised or defaulted on read. The envelope is frozen: `schemaVersion` is a top-level
-/// integer in every future version, and so is the `version` of the draft block, which every later addition to the
-/// draft raises (`StoredCVFile` reads both before decoding).
-struct CVFileV1: Codable, Equatable {
+/// The stored form of a CV, schema 1: a DTO separate from the domain (ADR 0009, R12), written by the app up to 1.1.1.
+/// It is only read now: schema 2 (`CVFileV2`) is written, and a file of schema 1 becomes one at its next save
+/// (ADR 0045). Its entries have no ids, so reading one numbers them, and moves the marks of its draft from positions to
+/// those ids.
+///
+/// Decoding is strict: required fields are required, sizes are capped, and every value must be in the canonical, valid
+/// form its value object produces. A file is never normalised or defaulted on read. The envelope is frozen:
+/// `schemaVersion` is a top-level integer in every version, and so is the `version` of the draft block, which every
+/// later addition to the draft raises (`StoredCVFile` reads both before decoding).
+struct CVFileV1: Decodable, Equatable {
     static let version = 1
     static let maxText = 10_000, maxItems = 500
 
@@ -46,15 +50,15 @@ struct CVFileV1: Codable, Equatable {
 
     /// The draft block (`DraftBlock`). Its arrays are required; a key this version does not know is read past and not
     /// written again, so a new field needs a new version.
-    struct DraftV1: Codable, Equatable {
+    struct DraftV1: Decodable, Equatable {
         static let supportedVersion = 1
         let version: Int
         let origins: [OriginV1]
         let notPlaced: [NotPlacedV1]
     }
-    /// A marked value: `field` names it (`personal.fullName`, `experiences.role`), `entry` is its row in a section and
-    /// absent for a detail of the person.
-    struct OriginV1: Codable, Equatable { let field: String, entry: Int?, origin: KindV1 }
+    /// A marked value: `field` names it (`personal.fullName`, `experiences.role`, `interests`), `entry` is its position
+    /// in its section and absent for a detail of the person.
+    struct OriginV1: Decodable, Equatable { let field: String, entry: Int?, origin: KindV1 }
     /// An origin, an object with a `kind` so that a later origin adds its own values beside it.
     struct KindV1: Codable, Equatable { let kind: String }
     struct NotPlacedV1: Codable, Equatable { let text: String, heading: String? }
@@ -67,63 +71,6 @@ struct CVFileV1: Codable, Equatable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(CVFileV1.self, from: data)
-    }
-
-    func encoded() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        return try encoder.encode(self)
-    }
-
-    // MARK: From the domain
-
-    init(_ cv: CV, createdAt: Date, updatedAt: Date) {
-        schemaVersion = Self.version; id = cv.id.raw; revision = cv.revision
-        self.createdAt = createdAt; self.updatedAt = updatedAt; title = cv.title
-        let p = cv.personal
-        personal = PersonalV1(fullName: p.fullName, professionalTitle: p.professionalTitle, email: p.email?.value, phone: p.phone?.value,
-                              location: p.location, website: p.website?.value, summary: p.summary)
-        let s = cv.sections
-        experiences = s.experiences.map { e in
-            let (start, end, current) = Self.stored(e.period)
-            return ExperienceV1(role: e.role, company: e.company, location: e.location, description: e.description, start: start, end: end, current: current)
-        }
-        education = s.education.map { e in
-            let (start, end, current) = Self.stored(e.period)
-            return EducationV1(degree: e.degree, school: e.school, description: e.description, start: start, end: end, current: current)
-        }
-        skills = s.skills.map { SkillV1(name: $0.name, level: $0.level?.value) }
-        languages = s.languages.map { LanguageV1(language: $0.language, proficiency: $0.proficiency.rawValue) }
-        certifications = s.certifications.map {
-            CertificationV1(name: $0.name, issuer: $0.issuer, description: $0.description, issued: $0.issued.map(Self.stored), link: $0.link?.value)
-        }
-        profiles = s.profiles.map { ProfileV1(platform: $0.platform, link: $0.link.value) }
-        interests = s.interests
-        design = cv.design.map { DesignV1(design: $0.design, palette: $0.palette, fonts: $0.fonts) }
-        language = cv.language?.tag
-        draft = cv.draft.map { block in
-            let origins = block.origins.map { place, origin in
-                let (field, entry) = Self.stored(place)
-                return OriginV1(field: field, entry: entry, origin: KindV1(kind: Self.kind(origin)))
-            }
-            return DraftV1(version: DraftV1.supportedVersion,
-                           origins: origins.sorted { ($0.field, $0.entry ?? -1) < ($1.field, $1.entry ?? -1) },
-                           notPlaced: block.notPlaced.map { NotPlacedV1(text: $0.text, heading: $0.heading) })
-        }
-    }
-
-    static func stored(_ date: PartialDate) -> DateV1 { DateV1(year: date.year, month: date.month) }
-
-    /// A period as its start, its end date and whether it is current. An ended period with no end date is stored with
-    /// neither, and `current` false.
-    static func stored(_ period: Period?) -> (DateV1?, DateV1?, Bool) {
-        guard let period else { return (nil, nil, false) }
-        switch period.end {
-        case .current: return (stored(period.start), nil, true)
-        case .date(let end): return (stored(period.start), stored(end), false)
-        case .unknown: return (stored(period.start), nil, false)
-        }
     }
 
     // MARK: To the domain
@@ -186,14 +133,19 @@ struct CVFileV1: Codable, Equatable {
                     sections: sections, design: choice,
                     language: try Self.canonical(language, DocumentLanguage.init, \.tag, "language"))
         if let draft {
-            let block = try draft.toDomain()
-            do throws(DraftError) { try cv.setDraft(block) } catch {
-                switch error {
-                case .placeOutsideSections: throw Invalid(reason: "draft place")
-                }
-            }
+            // The CV has numbered the entries, section by section in order: each mark moves to the id at its position.
+            try Self.setDraft(try draft.toDomain(in: cv.sections), of: &cv)
         }
         return cv
+    }
+
+    /// Sets the draft read from a file on `cv`; a place the CV does not have is corrupt.
+    static func setDraft(_ block: DraftBlock, of cv: inout CV) throws(Invalid) {
+        do throws(DraftError) { try cv.setDraft(block) } catch {
+            switch error {
+            case .placeOutsideSections: throw Invalid(reason: "draft place")
+            }
+        }
     }
 
     /// A stored value is exactly what its value object produces from it.
@@ -234,15 +186,11 @@ struct CVFileV1: Codable, Equatable {
 // MARK: The draft block
 
 extension CVFileV1 {
-    /// The stored name of each place's field. A section's fields are named after the section's key in the file.
-    static func stored(_ place: ValuePlace) -> (field: String, entry: Int?) {
-        switch place {
-        case .personal(let field): ("personal." + key(field), nil)
-        case .entry(let field, let index): (key(field), index)
-        }
-    }
+    /// The stored name of an entry's field is named after the section's key in the file, and so is that of an
+    /// interest; a detail of the person is named after `personal`.
+    static let interestsKey = "interests"
 
-    private static func key(_ field: PersonalField) -> String {
+    static func key(_ field: PersonalField) -> String {
         switch field {
         case .fullName: "fullName"
         case .professionalTitle: "professionalTitle"
@@ -254,7 +202,7 @@ extension CVFileV1 {
         }
     }
 
-    private static func key(_ field: EntryField) -> String {
+    static func key(_ field: EntryField) -> String {
         switch field {
         case .experienceRole: "experiences.role"
         case .experienceCompany: "experiences.company"
@@ -275,7 +223,6 @@ extension CVFileV1 {
         case .certificationDescription: "certifications.description"
         case .profilePlatform: "profiles.platform"
         case .profileLink: "profiles.link"
-        case .interest: "interests"
         }
     }
 
@@ -285,45 +232,93 @@ extension CVFileV1 {
         }
     }
 
-    private static let personalFields = Dictionary(uniqueKeysWithValues: PersonalField.allCases.map { ("personal." + key($0), $0) })
-    private static let entryFields = Dictionary(uniqueKeysWithValues: EntryField.allCases.map { (key($0), $0) })
+    static let personalFields = Dictionary(
+        uniqueKeysWithValues: PersonalField.allCases.map { ("personal." + key($0), $0) }
+    )
+    static let entryFields = Dictionary(uniqueKeysWithValues: EntryField.allCases.map { (key($0), $0) })
     private static let origins = Dictionary(uniqueKeysWithValues: [ValueOrigin.imported].map { (kind($0), $0) })
-}
 
-extension CVFileV1.DraftV1 {
-    /// The block as the domain holds it, checked value by value; whether each place is inside the sections is the
-    /// domain's check (`CV.setDraft`).
-    func toDomain() throws(CVFileV1.Invalid) -> DraftBlock {
-        guard version == Self.supportedVersion else { throw CVFileV1.Invalid(reason: "draft version") }
-        guard !origins.isEmpty || !notPlaced.isEmpty else { throw CVFileV1.Invalid(reason: "draft empty") }
-        var marks: [ValuePlace: ValueOrigin] = [:]
-        for record in origins {
-            let place = try CVFileV1.place(record.field, record.entry)
-            guard let origin = CVFileV1.origin(record.origin.kind) else { throw CVFileV1.Invalid(reason: "draft origin") }
-            guard marks.updateValue(origin, forKey: place) == nil else { throw CVFileV1.Invalid(reason: "draft duplicate place") }
+    static func origin(_ kind: String) -> ValueOrigin? { origins[kind] }
+
+    /// The marks and texts of a stored draft block, checked in the order of the reader of 1.1.1, which both schemas
+    /// keep: the version, then each mark (its place as `place` reads it, its origin, no place twice), then the texts
+    /// not placed.
+    static func block<Record, Place: Hashable>(
+        version: Int, supported: Int, origins records: [Record], notPlaced: [NotPlacedV1],
+        kind: (Record) -> String, place: (Record) throws(Invalid) -> Place
+    ) throws(Invalid) -> (marks: [Place: ValueOrigin], notPlaced: [NotPlacedText]) {
+        guard version == supported else { throw Invalid(reason: "draft version") }
+        guard !records.isEmpty || !notPlaced.isEmpty else { throw Invalid(reason: "draft empty") }
+        var marks: [Place: ValueOrigin] = [:]
+        for record in records {
+            let place = try place(record)
+            guard let origin = origin(kind(record)) else { throw Invalid(reason: "draft origin") }
+            guard marks.updateValue(origin, forKey: place) == nil else { throw Invalid(reason: "draft duplicate place") }
         }
+        return (marks, try Self.notPlaced(notPlaced))
+    }
+
+    /// The texts the import could not place, checked one by one: each is stored as the text rule leaves it.
+    static func notPlaced(_ stored: [NotPlacedV1]) throws(Invalid) -> [NotPlacedText] {
         var texts: [NotPlacedText] = []
-        for stored in notPlaced {
-            guard let text = NotPlacedText(text: stored.text, heading: stored.heading), text.text == stored.text, text.heading == stored.heading else {
-                throw CVFileV1.Invalid(reason: "draft not-placed text")
+        for stored in stored {
+            guard let text = NotPlacedText(text: stored.text, heading: stored.heading), text.text == stored.text,
+                  text.heading == stored.heading else {
+                throw Invalid(reason: "draft not-placed text")
             }
             texts.append(text)
         }
-        return DraftBlock(origins: marks, notPlaced: texts)
+        return texts
     }
 }
 
-extension CVFileV1 {
-    /// A stored field and entry as a place: a detail of the person has no entry, a value of a section has one.
-    fileprivate static func place(_ field: String, _ entry: Int?) throws(Invalid) -> ValuePlace {
-        if let personal = personalFields[field] {
-            guard entry == nil else { throw Invalid(reason: "draft place") }
-            return .personal(personal)
-        }
-        guard let value = entryFields[field] else { throw Invalid(reason: "draft field") }
-        guard let entry else { throw Invalid(reason: "draft place") }
-        return .entry(value, index: entry)
+extension CVFileV1.DraftV1 {
+    /// A mark's place as schema 1 stores it: a detail of the person, or a field and a position in its section.
+    private enum StoredPlace: Hashable {
+        case personal(PersonalField)
+        case entry(EntryField, Int)
+        case interest(Int)
     }
 
-    fileprivate static func origin(_ kind: String) -> ValueOrigin? { origins[kind] }
+    /// The block as the domain holds it, checked value by value, then each mark moved from its position in `sections`
+    /// to the id of the entry there or to the interest's text. A position outside its section is "draft place", found
+    /// after the rest of the block, as the reader of 1.1.1 found it.
+    func toDomain(in sections: CVSections) throws(CVFileV1.Invalid) -> DraftBlock {
+        let block = try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins,
+                                       notPlaced: notPlaced, kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
+            try Self.storedPlace(record.field, record.entry)
+        }
+        var marks: [ValuePlace: ValueOrigin] = [:]
+        for (stored, origin) in block.marks { marks[try Self.place(stored, in: sections)] = origin }
+        return DraftBlock(origins: marks, notPlaced: block.notPlaced)
+    }
+
+    /// A stored field and position: a detail of the person has no position, a value of a section has one.
+    private static func storedPlace(_ field: String, _ entry: Int?) throws(CVFileV1.Invalid) -> StoredPlace {
+        if let personal = CVFileV1.personalFields[field] {
+            guard entry == nil else { throw CVFileV1.Invalid(reason: "draft place") }
+            return .personal(personal)
+        }
+        let value = CVFileV1.entryFields[field]
+        guard field == CVFileV1.interestsKey || value != nil else { throw CVFileV1.Invalid(reason: "draft field") }
+        guard let entry else { throw CVFileV1.Invalid(reason: "draft place") }
+        return value.map { .entry($0, entry) } ?? .interest(entry)
+    }
+
+    /// The place a stored position names in `sections`: the id of the entry there, or the interest's text.
+    private static func place(_ stored: StoredPlace, in sections: CVSections) throws(CVFileV1.Invalid) -> ValuePlace {
+        switch stored {
+        case .personal(let field):
+            return .personal(field)
+        case .entry(let field, let index):
+            let ids = sections.ids(of: field.section)
+            guard ids.indices.contains(index), let id = ids[index] else {
+                throw CVFileV1.Invalid(reason: "draft place")
+            }
+            return .entry(field, id)
+        case .interest(let index):
+            guard sections.interests.indices.contains(index) else { throw CVFileV1.Invalid(reason: "draft place") }
+            return .interest(sections.interests[index])
+        }
+    }
 }

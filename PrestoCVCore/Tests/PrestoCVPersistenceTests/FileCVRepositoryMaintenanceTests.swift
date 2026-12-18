@@ -25,7 +25,7 @@ private func harness(_ dir: URL) -> MaintenanceHarness {
             try FileManager.default.createDirectory(at: q, withIntermediateDirectories: true)
             var name = fileName(id), n = 1
             while FileManager.default.fileExists(atPath: q.appendingPathComponent(name).path) { name = "\(n)~" + fileName(id); n += 1 }
-            let data = try cv.map { try CVFileV1($0, createdAt: enteredAt, updatedAt: enteredAt).encoded() } ?? Data("{".utf8)
+            let data = try cv.map { try CVFileV2($0, createdAt: enteredAt, updatedAt: enteredAt).encoded() } ?? Data("{".utf8)
             try data.write(to: q.appendingPathComponent(name))
             try FileManager.default.setAttributes([.modificationDate: enteredAt], ofItemAtPath: q.appendingPathComponent(name).path)
             return name
