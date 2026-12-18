@@ -39,6 +39,9 @@
          <TestPlanReference
             reference = "container:TestPlans/StoreScreenshots.xctestplan">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:TestPlans/ScreenWalk.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

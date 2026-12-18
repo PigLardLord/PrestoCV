@@ -9,9 +9,10 @@ repository holds:
 | `ci_scripts/ci_pre_xcodebuild.sh` | Before every action: runs `Tools/check-toolchain.sh`, which stops the build when the Swift of the workflow's Xcode is not the one `.swift-version` pins (ADR 0026). Before an archive: sets `MARKETING_VERSION` from the tag `v<version>` or the branch `release/<version>`. Any other ref keeps the project's version. A tag `v…` or branch `release/…` that does not name a version such as `1.2` or `1.2.3` fails the build. It edits only the CI checkout. The build number is Xcode Cloud's. |
 | `ci_scripts/ci_post_xcodebuild.sh` | After an archive: runs `Tools/Release/check-archive.sh` (which also requires the archive's `MinimumOSVersion` to be 26.5 or later, and reads the archive's privacy manifest: a valid property list, equal to the source `PrestoCV/PrivacyInfo.xcprivacy`, with `NSPrivacyTracking` false and no tracking domain or collected data type), and a failure stops the build before TestFlight. After `build-for-testing`: runs `Tools/check-toolchain.sh`, the package tests of `DiagnosticLogging`, `DiagnosticTrace`, `PrestoCVCore`, `CVPDFExporter` and `CVGeneratorAI`, the source checks of `Tools/SourceChecks` (among them the store listing: exactly six captions for each locale, the limits of the texts, the counts table, and the words `Tools/Release/store-listing-retired-words.json` retires; and the look: no look value outside `PrestoCVNext/DesignSystem`, and a list of pending exceptions, `docs/design/look-pending.json`, that may only shrink against the target branch), the architecture check and its self-test (which see the Apple-only branches of the package manifests), the self-test of `Tools/Release/check-archive.sh` (`Tools/Release/check-archive-selftest.sh`), the self-test of `Tools/Release/store-screenshots.sh` (`Tools/Release/store-screenshots-selftest.sh`, on fake tools), the self-test of the composer (`Tools/Release/compose-store-screenshots-selftest.sh`, on a Mac), `swift build` of `PrestoCVApp` and `CVPDFExporterExamples`, and `xcodebuild build` of the `PrestoCV` scheme for macOS, the app's platform that the test plans do not run. Every step runs and the script fails at the end. The steps that do not depend on each other run side by side, at most `CI_POST_XCODEBUILD_JOBS` at a time (6 when unset, 1 runs them one by one), each with its own log; the logs are printed in the order of the steps once all have ended, each under a header line with its seconds. The tests of `CVPDFExporter` are built beside the other steps and run alone once all of them have ended: its renderers print through WebKit against a wall-clock limit, and beside the other jobs its tests went from 150 s to 573 s and a print ran out of time. A stop from outside (SIGTERM, SIGINT or SIGHUP) ends the steps still running with what they started, kills what still runs 5 s later (only a process that still has the start time it had when it was stopped, so a pid that a new process took meanwhile is never hit), ignores further stops meanwhile, prints the logs (a step that had not started is not listed), and exits with 143, 130 or 129. The architecture check and its self-test are one job, in that order, because the self-test runs the checker that the check builds. The script names each failed step in a line `ci_post_xcodebuild: FAILED: <step>`, and ends with `ci_post_xcodebuild: <action> ran N steps, F failed`. The Test action of the Release workflow runs it, and so does the Mac check. Given `CI_PULL_REQUEST_TARGET_BRANCH`, the checker compares the baseline with `origin/<target branch>`; a checkout without that branch is compared with an empty baseline. In the same way the source checks refuse a `pendingLocales` list (the locales whose texts are still 1.0's) with a locale that the target branch's list lacks: the list may only shrink. The script gives them the target branch's ref in `PRESTOCV_TARGET_REF`, and they read the file with `git show`. A checkout without that ref compares the listing with an empty list, and fails the look's pending list with the command that fetches the ref; a target branch that has no such file is not compared; a run with no `PRESTOCV_TARGET_REF` compares nothing. `Tools/check-linux.sh` passes its base argument in the same variable, and stops before any check when that argument is not a commit, so a mistyped base never compares with nothing. The counts table of the listing is rewritten with `swift run --package-path Tools/SourceChecks store-listing-counts --write`. |
 | `Tools/Gitleaks/` | The push scan ([ADR 0042](architecture/adr/0042-scan-each-push-with-gitleaks.md)): `check.sh` runs the self-test of the scan, then the scan of the whole history with gitleaks 8.30.1, pinned with its checksums in `pins`. `Tools/check-linux.sh` runs it, unless `PRESTOCV_SECRET_SCAN_JOB=separate`; the `linux` job of `ci.yml` sets that, because its container cannot download, and the job `secrets` (`ubuntu-24.04`) installs gitleaks with `install.sh` and runs `check.sh` over a full checkout. The pre-push hook runs `scan.sh --push` on the commits of each push ([CONTRIBUTING](../CONTRIBUTING.md#checks-before-each-push)). |
-| `TestPlans/PrestoCV.xctestplan` | The scheme's default plan: `PrestoCVNextTests`, the exporter's simulator test targets, and `PrestoCVNextUITests` without `StoreScreenshotsUITests`. |
+| `TestPlans/PrestoCV.xctestplan` | The scheme's default plan: `PrestoCVNextTests`, the exporter's simulator test targets, and `PrestoCVNextUITests` without `StoreScreenshotsUITests` and `ScreenWalkUITests`. |
 | `TestPlans/CI.xctestplan` | The same without `PrestoCVNextUITests`, the app's UI tests, which take most of an hour. The Mac check runs them in a step of its own (below). |
 | `TestPlans/StoreScreenshots.xctestplan` | Only `StoreScreenshotsUITests`, which captures the App Store screenshots. No workflow runs it: `Tools/Release/store-screenshots.sh` does, on a Mac ([Screenshots](release/store-listing.md#screenshots)). |
+| `TestPlans/ScreenWalk.xctestplan` | Only `ScreenWalkUITests`, the screen walk. No workflow and no check runs it: `Tools/ScreenWalk/walk.sh` does, on a Mac, when someone asks for it (see "The screen walk" below). |
 | `PrestoCV.xcodeproj/project.xcproj` | `DEVELOPMENT_TEAM`, in the project's build settings: the one place that holds the Team ID. |
 
 Xcode Cloud finds the scripts because `ci_scripts/` is next to `PrestoCV.xcodeproj`. They need no setting in a workflow.
@@ -52,6 +53,92 @@ The result is a GitHub commit status on the commit it checked, with the context 
 3. It writes `success` only when both device runs counted tests, the UI tests counted tests or were not needed, and the script ran its steps with none failing. A failing part gives `failure`, and its description names the part. A run that broke or was stopped gives `error`. A part that did not run never gives `success`.
 
 The check does not run the tests without the repository (see above), nor the iOS 26.5 simulators. The tests do not depend on the iOS release, so it runs on the newest one. When a new release fails it, the platform changed under the app, and the fix goes in a pull request of its own; the failure is not noise to retry. The oldest release the app supports, iOS 26.5, runs on a Mac before each release, apart from the check.
+
+## The screen walk
+
+The screen walk takes a picture of every screen of the app, in light and in dark, on an iPhone and an iPad simulator, at the usual text size and at an accessibility size (#731). A walk of the commit before a change of the look and a walk of the change, compared picture by picture, show what the change moved. The walk is the UI test `PrestoCVNextUITests/ScreenWalkUITests.swift`, run through the `ScreenWalk` test plan by `Tools/ScreenWalk/walk.sh`; [`Tools/ScreenWalk/README.md`](../Tools/ScreenWalk/README.md) lists its files. Every person, employer and address in its pictures is invented: the walk uses only the fixtures of the UI tests.
+
+It runs only when someone asks for it. No check of a pull request, no workflow and neither of the usual plans runs it: `TestPlans/PrestoCV.xctestplan` skips the class, `TestPlans/CI.xctestplan` runs no UI test, so the Mac check does not run it either, and a run of the class without its runner skips every test with a message that points here. What the Linux check runs, on every pull request, is the tests of its tools: `Tools/check-linux.sh` runs `swift test --package-path Tools/ScreenWalk` and `Tools/ScreenWalk/selftest.sh`, which tests the runner and the watcher with stand-ins for Xcode's tools.
+
+### Before you start
+
+- A Mac with Xcode 27.2, whose Swift is the one `.swift-version` pins.
+- The iOS 26.5 simulator runtime and the device types iPhone 17 Pro and iPad Pro 13-inch (M5). `--ios`, `--iphone` and `--ipad` name others; two walks compare only when both used the same ones.
+- 10 GB free in the output folder, for the build and the pictures, and 10 GB in the home folder, where the simulators keep their data.
+- The Mac left alone for the whole run: no other test run, no other use of the simulators and no second walk. The walk boots its two simulators side by side and switches their appearance at every stop, so anything else on the Mac can move a picture or keep a stop waiting past its limit. `walk.sh` does not refuse a second walk; on a Mac that other runs share, `--before-piece <command>` runs before each piece, and the piece runs only when the command succeeds (one that waits until the Mac is free, for example).
+
+`walk.sh` checks Xcode, the runtime, the device types and the free disk, each with its own message, before it erases anything. It uses two simulators of its own, named `PrestoCV walk <device type> (iOS <version>)`: it makes them on the first run, erases them before each piece and touches no other simulator.
+
+### Taking a walk
+
+```sh
+# Every piece at both text sizes, into a folder that holds no pictures yet
+Tools/ScreenWalk/walk.sh --output <walk>
+
+# Some pieces again, into the same folder: the earlier try of each is kept beside it
+Tools/ScreenWalk/walk.sh --output <walk> --pieces 04,09
+
+# One text size only
+Tools/ScreenWalk/walk.sh --output <walk> --text-size usual
+```
+
+The walk runs in eleven fixed pieces (the list `PIECES` in `walk.sh`), each on simulators erased just before it, so that two walks taken in the same pieces compare picture by picture. It builds once, then runs each piece on the iPhone and the iPad at once, with a watcher for each device: at every stop the watcher sets the status bar to 9:41 on a fixed day, and shoots the simulator in light and in dark. `--whole` runs the whole class at once at each text size: it is quicker, but compare such a walk only with another walk taken whole. The header of `walk.sh` lists every option.
+
+| In `<walk>` | What it is |
+|---|---|
+| `png/<stop>-<device>-light.png`, `png/<stop>-<device>-dark.png` | Every picture. `<device>` is `iphone` or `ipad`, and a stop at the accessibility size ends in `-ax`. |
+| `stops-<device>.txt` | The stops the test took on that device, in the order of the pieces: the walk's own record of what it took. |
+| `pieces/<nn>/` | Each piece's logs, result bundles, pictures and stops. An earlier try of the piece is kept as `pieces/<nn>-try-<time>/`. |
+| `build/`, `build.log` | The build, which a later run into the same folder reuses. |
+
+It prints a line for each piece, `piece <nn>: passed, <n> stops on the iPhone, <n> stops on the iPad, <n> pictures, <n> s`, or `piece <nn>: FAILED: …` with what failed and the log to read, and then `walk ended: …`. It exits with 0 when every piece ran and passed; 1 when a piece failed or did not run, or the build failed (it names each piece, and the command that takes them again: the same command with `--pieces`); 2 when the arguments are wrong, the pieces and the test methods differ, or the Mac cannot run the walk, all found before any simulator is erased. A piece fails when its tests fail, when a watcher fails, or when a stop has no picture. The class fails a test on a runtime issue of a screen it walks (`RuntimeIssueFailingTestCase`): that is a bug of the app to file, not a stop to skip.
+
+### Checking a walk and comparing two
+
+```sh
+# Every stop of stops-<device>.txt has a light and a dark picture, each of its appearance; writes <walk>/index.html
+swift run -c release --package-path Tools/ScreenWalk screen-walk index <walk>
+
+# Two walks, with the noise of a second walk of the "before" commit, and a diff picture for each change
+swift run -c release --package-path Tools/ScreenWalk screen-walk compare <before>/png <after>/png \
+    --noise <before-again>/png --out <diffs>
+```
+
+`index` prints a line for each problem: `MISSING <picture>` for a listed stop without it, `WRONG <picture>: …` for a dark picture whose top band, the status bar's, has a mean luminance over 60, or a light one under 120. Then `NOT LISTED <picture>` for a picture of no listed stop, which is not a failure, and the count, `checked <n> pictures of <n> stops: ipad <n>, iphone <n>`. It exits with 1 on a missing or wrong picture.
+
+`compare` prints a line for each picture that is not the same, then the count of those that are:
+
+| Line | What it means |
+|---|---|
+| `CHANGED <picture>: <n> pixels, <share> of the pixels, box (<left>, <top>, <right>, <bottom>)` | Pixels changed outside the noise; the box holds them all, in the picture's own pixels. A note may follow: `unstable stop` (the two "before" walks differ there as well), `no noise picture`, or the other size of the noise picture. When the size changed, the line is `CHANGED <picture>: size <w>x<h> -> <w>x<h>`. |
+| `NOISE ONLY <picture>: the two before walks differ in <n> pixels` | Every changed pixel is where the two "before" walks differ, or within 2 px of such a pixel. |
+| `MISSING <picture>` | In "before" and not in "after". |
+| `ONLY AFTER <picture>` | In "after" only: a new stop. It is not a failure. |
+| `same <n>` | The pictures with no change. |
+
+It exits with 0 when no picture changed or is missing, 1 when one did, and 2 on a wrong use or a file it cannot read: it reads PNG pictures of 8-bit RGB or RGBA, not interlaced, and the message names the file. With `--out`, a folder of its own, each changed picture of one size gets `<name>.diff.png` there: the "after" picture faded towards white, with the changed pixels in red.
+
+A pixel changed when its red, green or blue differs, by any amount; alpha is not compared. The tool the walk had before it came into the repository rounded the difference to a grey level, so it missed a change of one level in red or in blue alone, and its counts are a little lower than this tool's for the same pictures.
+
+### Noise and a second walk of the base
+
+Two walks of one commit do not give equal pictures: the glass of bar buttons and menus differs in a few pixels (under 0.2% of a picture), the caret blinks, and a scroll can stop a few points away. Measured on 2026-12-10, before the walk came into the repository, two walks of one commit differed in 73 of their 274 pictures by this tool's rule (71 by the older rounded one). So a comparison takes a second walk of the "before" commit, in the same pieces, and gives it with `--noise`: the pixels where the two "before" walks differ, and those up to 2 px from them, are masked before "before" and "after" are compared, and a picture equal to its twin in the second walk is the same. A missing twin, or one of another size, is said on the picture's line, never skipped.
+
+The pictures stay outside the repository. A pull request that changes the look shows the `CHANGED` lines with their diff pictures, and says how many pictures were `NOISE ONLY`.
+
+### Stops that may still move
+
+Four iPad stops stopped a few points higher or lower from one walk to the next, 3 to 7% of their pixels: `03b-editor-scroll-06`, `03f-editor-keyboard`, `04g-entry-language-level-menu` and `05b-export-lower-01`. The walk now drags each from an element's own frame to a fixed height. Two walks of one commit on a Mac say whether they still move: the noise mask covers a stop that does, and it is named here.
+
+- TODO-MEASURE: the stops that still differ between the first two walks of one commit on a Mac, each with its share of the pixels.
+
+### How long it takes
+
+Measured on the first walk in the repository:
+
+- TODO-MEASURE: the minutes of a walk of every piece at both text sizes, and of the shortest and the longest piece; the stops on the iPhone and on the iPad at each text size, and the pictures in all.
+
+Before the walk came into the repository it took about 25 minutes at the usual text size, and 25 more at the large one. The tools are quick: on a Linux computer, the release build of `screen-walk` took 5 s, `compare` of two walks of 274 pictures 12 s with diff pictures and 7 s without, and `index` of a walk of 274 pictures 8.5 s. `Tools/ScreenWalk/selftest.sh` takes about 50 s.
 
 ## Merging
 

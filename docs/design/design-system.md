@@ -277,9 +277,11 @@ How to read the cells:
   of the data file gives the set's reason). A pair with a colour of the system that has a light and a dark value has
   those two cells.
 
-The values of the system's colours are not read from the system. They were measured on pictures of the screens, and
-`docs/design/contrast-pairs.json` holds them. A new release of the system may draw another red, another orange or
-another fill. Then the values are measured again, and the check says which pair moved under its floor.
+The values of the system's colours are not read from the system. They were measured on pictures of the screen walk
+([docs/ci.md, "The screen walk"](../ci.md#the-screen-walk)), and `docs/design/contrast-pairs.json` holds them, each
+with the stop it was measured on (`from`), such as `03f-editor-keyboard` for the bar over the keyboard. A new release of
+the system may draw another red, another orange or another fill. Then the values are measured again, and the check says
+which pair moved under its floor.
 
 The table has limits:
 
@@ -296,7 +298,7 @@ The table has limits:
 - The system draws some text in its own colours, and the table does not hold it, because the app chooses neither
   colour: the semantic styles (`.secondary`, `.tertiary`) and the title of a swipe action. On pictures of the screens,
   a footer in `.secondary` on white reaches 3.44:1 in light (5.94:1 in dark), and the title of a swipe action, the
-  system's grey under the circle, 3.29:1 on the light ground of a list (6.36:1 in dark).
+  system's grey under the circle (`02b-list-swipe-trailing`), 3.29:1 on the light ground of a list (6.36:1 in dark).
 
 ## Tokens
 
@@ -971,7 +973,10 @@ To add an exception, see "How to add a role or a component".
 Each recipe names the files to edit and what proves the change. The test of the design is that no Swift file of a
 screen changes: check it with `git diff --stat`. Each recipe also says what it does not reach yet: a screen with
 pending entries in `docs/design/look-pending.json` keeps its old lines until its issue moves them. Every recipe ends
-with a look at the screens it touches, in light and in dark, on an iPhone and on an iPad.
+with a look at the screens it touches, in light and in dark, on an iPhone and on an iPad. That look is the screen walk
+([docs/ci.md, "The screen walk"](../ci.md#the-screen-walk)): a walk of the commit before the change and a walk of the
+change, compared picture by picture, and the pull request shows the pictures that changed. Where a recipe names stops
+of the walk, they are the pictures that show what it changes.
 
 ### Another accent colour
 
@@ -985,7 +990,8 @@ What proves it: `FilledControlColourTests` (white reads on the fill), `ContrastP
 `docs/design/contrast-pairs.json` with the accent, in each appearance both of its colours have; a pending pair that now
 passes must leave the list), `LedgerTests` (the hex cells of this document equal the colour sets),
 `AccentOnActionsTests` (unchanged: the accent still marks only what acts). No Swift file changes. The new colour shows
-on every screen that has a control in the tint.
+on every screen that has a control in the tint: in the walk, for example, the ways to start (`01a-firstrun`), the
+export sheet (`05a-export`) and the ring of the chosen look (`05c-look-sheet`).
 
 ### Another corner and spacing rhythm
 
@@ -1006,7 +1012,7 @@ token depends on the gaps by arithmetic: read the comment above `LookTile` in `T
 
 ### Another typeface
 
-A typeface is two places, and only a look at every screen proves it.
+A typeface is two places, and only a look at every screen proves it: the whole walk, at both text sizes.
 
 | Edit | Where |
 |---|---|
@@ -1020,7 +1026,8 @@ The root line is not in the app today: it has no user until a typeface is chosen
 `typeFollowsTheTextSize` (no fixed size in `Typography.swift`), the family `type` (no screen names a font of its own)
 and `LicenceNoticesTests`. Text that keeps the system's face is drawn by the system: see "What the system decides". A
 root font is not provably neutral for the system's controls, so this recipe is never merged without a look at every
-screen.
+screen. The walk shows the system's controls in menus (`02d-list-menu`, `03e-editor-skill-level-menu`), an alert
+(`02e-list-rename-alert`), the keyboard (`03f-editor-keyboard`) and the share sheet (`05g-system-share-sheet`).
 
 ### A new kind of notice
 
@@ -1145,7 +1152,9 @@ today `PrestoCVNext/Features/Export/ExportSheetView.swift` and
 `PrestoCVNext/Features/Shell/LegacyImportReportView.swift`. The dress is
 drawn by the outermost view of the row, so a row that is a button takes the dress outside its `Button`. The ticket
 that first adds `rowDress(_:)` proves both on a real list, in light and in dark, before its row of the ledger turns to
-landed.
+landed. The stops of the walk that show both: the lists (`02a-list`, `07a-settings`); the sheets that must stay plain,
+opened from a row of a section through `sheetTitleBar` (`05c-look-sheet`, `06l-linkedin-guide`); and the two sheets
+that write their own bar (`05a-export`, `08b-legacy-report`).
 
 What proves it: the rows of the section are not edited (`git diff --stat` shows one line in the screen),
 `LookValuesTests` (the screen names a dress, not a corner, a shadow or a fill), and the unit test of `ListRow` in both
