@@ -45,8 +45,10 @@
 # edit of this file during a walk must not change the walk.
 set -euo pipefail
 
-# The pieces. A bare method runs at both text sizes; <method>:usual and <method>:large at one of them (the editor's two
-# sizes take almost ten minutes together). A piece takes five to eight minutes at both sizes.
+# The pieces. A bare method runs at both text sizes; <method>:usual and <method>:large at one of them (the editor's
+# tests take about 6.5 minutes at the usual size and 8 at the large one). A piece run on its own takes 11 to 15 minutes
+# on a Mac mini, 3 to 5.5 of them in the build step, which then waits for the simulators just erased even when it
+# compiles nothing (docs/ci.md, "How long it takes").
 PIECES=(
     "test01FirstRunTheWaysToStartAndTheImport test01bFirstRunWithoutExamples"
     "test02TheListItsActionsAndSettings test02bTheEmptyList"

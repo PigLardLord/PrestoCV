@@ -89,7 +89,7 @@ The walk runs in eleven fixed pieces (the list `PIECES` in `walk.sh`), each on s
 | `png/<stop>-<device>-light.png`, `png/<stop>-<device>-dark.png` | Every picture. `<device>` is `iphone` or `ipad`, and a stop at the accessibility size ends in `-ax`. |
 | `stops-<device>.txt` | The stops the test took on that device, in the order of the pieces: the walk's own record of what it took. |
 | `pieces/<nn>/` | Each piece's logs, result bundles, pictures and stops. An earlier try of the piece is kept as `pieces/<nn>-try-<time>/`. |
-| `build/`, `build.log` | The build, which a later run into the same folder reuses. |
+| `build/`, `build.log` | The build, which a later run into the same folder reuses: it compiles only what changed, though its build step still waits minutes for the simulators just erased. |
 
 It prints a line for each piece, `piece <nn>: passed, <n> stops on the iPhone, <n> stops on the iPad, <n> pictures, <n> s`, or `piece <nn>: FAILED: …` with what failed and the log to read, and then `walk ended: …`. It exits with 0 when every piece ran and passed; 1 when a piece failed or did not run, or the build failed (it names each piece, and the command that takes them again: the same command with `--pieces`; after a failed `--whole` walk, the walk again into a new folder, or in pieces); 2 when the arguments are wrong, the pieces and the test methods differ, or the Mac cannot run the walk, all found before any simulator is erased. A piece fails when its tests fail, when a watcher fails, or when a stop has no picture. The watcher gives each `simctl` call 30 s: a call that runs out of time leaves its simulator lost, and the watcher answers that stop and every later one at once, without pictures, so that the piece fails in minutes instead of keeping the test waiting 90 s at each stop. A link in the folder that the test and the watchers share is refused, never followed, and fails its stop or its piece. The class fails a test on a runtime issue of a screen it walks (`RuntimeIssueFailingTestCase`): that is a bug of the app to file, not a stop to skip.
 
@@ -122,23 +122,30 @@ A pixel changed when its red, green or blue differs, by any amount; alpha is not
 
 ### Noise and a second walk of the base
 
-Two walks of one commit do not give equal pictures: the glass of bar buttons and menus differs in a few pixels (under 0.2% of a picture), the caret blinks, and a scroll can stop a few points away. Measured on 2026-12-10, before the walk came into the repository, two walks of one commit differed in 73 of their 274 pictures by this tool's rule (71 by the older rounded one). So a comparison takes a second walk of the "before" commit, in the same pieces, and gives it with `--noise`: the pixels where the two "before" walks differ, and those up to 2 px from them, are masked before "before" and "after" are compared, and a picture equal to its twin in the second walk is the same. A missing twin, or one of another size, is said on the picture's line, never skipped.
+Two walks of one commit do not give equal pictures: the glass of bar buttons and menus differs in a few pixels (under 0.2% of a picture), and the iPad's glass sidebar by up to 3%; the caret blinks, and a scroll can stop a few points away. Measured on 2026-12-10, before the walk came into the repository, two walks of one commit differed in 73 of their 274 pictures by this tool's rule (71 by the older rounded one). So a comparison takes a second walk of the "before" commit, in the same pieces, and gives it with `--noise`: the pixels where the two "before" walks differ, and those up to 2 px from them, are masked before "before" and "after" are compared, and a picture equal to its twin in the second walk is the same. A missing twin, or one of another size, is said on the picture's line, never skipped.
 
 The pictures stay outside the repository. A pull request that changes the look shows the `CHANGED` lines with their diff pictures, and says how many pictures were `NOISE ONLY`.
 
 ### Stops that may still move
 
-Four iPad stops stopped a few points higher or lower from one walk to the next, 3 to 7% of their pixels: `03b-editor-scroll-06`, `03f-editor-keyboard`, `04g-entry-language-level-menu` and `05b-export-lower-01`. The walk now drags each from an element's own frame to a fixed height. Two walks of one commit on a Mac say whether they still move: the noise mask covers a stop that does, and it is named here.
+Before the walk came into the repository, four iPad stops stopped a few points higher or lower from one walk to the next, 3 to 7% of their pixels: `03b-editor-scroll-06`, `03f-editor-keyboard`, `04g-entry-language-level-menu` and `05b-export-lower-01`. The walk now drags each from an element's own frame to a fixed height. The first two walks of one commit in the repository (18 December 2026) gave 282 of 648 pictures equal and 243 more under 0.1% of their pixels, and these stops still ended a few points apart, in both appearances (#823 is to make them land at the same place):
 
-- TODO-MEASURE: the stops that still differ between the first two walks of one commit on a Mac, each with its share of the pixels.
+- `03b-editor-scroll-01`: 9 points on the iPhone at both text sizes (13% of the pixels), 3 to 3.5 points on the iPad (5 to 14%);
+- on the iPad at the usual text size, 3.5 to 4 points: `03d-editor-editrows-higher` (3 to 4%), `03e-editor-skill-level-menu` (4 to 5%), `03f-editor-keyboard` (6 to 10%) and `04g-entry-language-level-menu` (7 to 8%);
+- on the iPad at the large text size: `03b-editor-scroll-05`, 6 points (9%), `05b-export-lower-01`, 3.5 points (2.5%), and `05g-system-share-sheet`, 3 points (4 to 5%);
+- on the iPhone at the large text size, `05d-look-sheet-lower-01`: 7 points (7%).
+
+`03b-editor-scroll-06` no longer moves. Some pictures also change with nothing moved: the iPad's glass sidebar at every editor stop (up to 3%: its background, and the text on it, follow what lies behind it), the dimmed list behind a sheet on the iPad (0.4%), and the Dynamic Island, shown at three iPhone stops in one walk only (1.25%). The noise walk masks all of these, so a comparison sees no change inside them.
 
 ### How long it takes
 
-Measured on the first walk in the repository:
+Measured on the first walks in the repository, on 18 December 2026 on a Mac mini, with iOS 26.5, each piece taken in a run of its own (`--pieces <nn>`, one after the other, so that other runs could use the Mac between them):
 
-- TODO-MEASURE: the minutes of a walk of every piece at both text sizes, and of the shortest and the longest piece; the stops on the iPhone and on the iPad at each text size, and the pictures in all.
+- A walk of every piece at both text sizes took 2 h 20 min (8,392 s), and 2 h 17 min (8,212 s) the second time. A piece took 679 to 862 s (11 to 14.5 minutes), and no piece was the shortest or the longest in both walks.
+- Each run of a piece spent about 75 s erasing and booting the two simulators, 3 to 5.5 minutes in its build step, and 6 to 8.5 minutes in its tests. After the first piece the build compiles nothing: its minutes are xcodebuild waiting for the simulators just erased (the same build took 18 s with the simulator shut down). Building before the erase does not save them, because the tests then wait as long: a runner changed that way took 667 s for piece 03 and 774 s for piece 10, against 685 s and 761 s.
+- The walk stops 324 times: on the iPhone 83 times at the usual text size and 91 at the large one, on the iPad 73 and 77 times (a large text needs more scroll stops). That makes 648 pictures, each stop in light and in dark.
 
-Before the walk came into the repository it took about 25 minutes at the usual text size, and 25 more at the large one. The tools are quick: on a Linux computer, the release build of `screen-walk` took 5 s, `compare` of two walks of 274 pictures 12 s with diff pictures and 7 s without, and `index` of a walk of 274 pictures 8.5 s. `Tools/ScreenWalk/selftest.sh` takes about 85 s.
+Before the walk came into the repository it took about 25 minutes at the usual text size, and 25 more at the large one. The tools are quick: on a Linux computer, the release build of `screen-walk` took 5 s, `compare` of two walks of 274 pictures 12 s with diff pictures and 7 s without, and `index` of a walk of 274 pictures 8.5 s. `Tools/ScreenWalk/selftest.sh` takes about 95 s.
 
 ## Merging
 
