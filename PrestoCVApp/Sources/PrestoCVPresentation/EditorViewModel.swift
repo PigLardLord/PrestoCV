@@ -215,10 +215,18 @@ public final class EditorViewModel {
     /// Gives the autosave the CV the form shows, unless a replacement runs: it is given once that ends.
     func passOnTheForm() {
         guard replacing == nil, let base, let autosave else { return }
-        let current = form.applied(to: base)
+        let current = formShown(on: base)
         guard current != given else { return }
         given = current
         autosave.changed(to: current)
+    }
+
+    /// The form's text on `cv`, with only the draft's marks the form has kept since it stood on its CV: a mark the form
+    /// dropped stays dropped, even when the person types its value back before a write (ADR 0045).
+    func formShown(on cv: CV) -> CV {
+        let shown = form.applied(to: cv)
+        guard let given else { return shown }
+        return shown.holding(contentOf: given.holding(contentOf: shown))
     }
 
     /// The form stands on `cv` from now on, with an autosave of its own: what the one before did can change nothing.

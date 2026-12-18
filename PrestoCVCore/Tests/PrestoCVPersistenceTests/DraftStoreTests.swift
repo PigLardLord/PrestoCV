@@ -27,8 +27,15 @@ private func written(_ cv: CV) throws -> Data {
 }
 
 /// Draft blocks of schema 1 that must make the file corrupt, each with the reason it is quarantined with: the reasons
-/// of the reader of 1.1.1, which the migration keeps.
+/// of the reader of 1.1.1, which the migration keeps, in its order: a mark outside the sections is found last.
 let corruptDrafts: [(draft: String, reason: String)] = [
+    (#"{"version":1,"origins":[{"field":"experiences.role","entry":1,"origin":{"kind":"cloud"}}],"notPlaced":[]}"#,
+     "draft origin"),
+    (#"{"version":1,"origins":[{"field":"interests","entry":2,"origin":{"kind":"cloud"}}],"notPlaced":[]}"#,
+     "draft origin"),
+    (marks(origin("experiences.role", entry: 1), origin("experiences.role", entry: 1)), "draft duplicate place"),
+    (#"{"version":1,"origins":[\#(origin("experiences.role", entry: 1))],"notPlaced":[{"text":"One\r\ntwo"}]}"#,
+     "draft not-placed text"),
     (#"{"version":0,"origins":[],"notPlaced":[{"text":"Chess"}]}"#, "draft version"),
     (#"{"version":1,"origins":[],"notPlaced":[]}"#, "draft empty"),
     (#"{"version":1,"origins":[{"field":"personal.age","origin":\#(imported)}],"notPlaced":[]}"#, "draft field"),

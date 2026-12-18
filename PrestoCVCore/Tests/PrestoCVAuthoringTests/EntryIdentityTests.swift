@@ -86,11 +86,20 @@ struct EntryIdentityTests {
         #expect(Skill(name: "Swift") == Skill(name: "Swift"))
     }
 
-    @Test("a duplicate keeps the ids of the entries it copies")
-    func duplicateKeepsIDs() {
-        let cv = FixtureCV.full()
+    @Test("a duplicate keeps the ids of the entries it copies, after a deletion and a move, and the marks under them")
+    func duplicateKeepsIDs() throws {
+        var cv = CV(id: id1, sections: CVSections(experiences: [Experience(role: "A", company: ""),
+                                                               Experience(role: "B", company: ""),
+                                                               Experience(role: "C", company: "")]))
+        var sections = cv.sections
+        sections.experiences = [sections.experiences[2], sections.experiences[1]]
+        cv.setSections(sections)
+        try cv.setDraft(DraftBlock(origins: [cv.sections.place(.experienceRole, at: 0): .imported], notPlaced: []))
+
         let copy = cv.duplicated(as: CVID(UUID(uuidString: "22222222-2222-2222-2222-222222222222")!), title: "Copy")
-        #expect(copy.sections == cv.sections)
+
+        #expect(copy.sections.experiences.map(\.id?.number) == [3, 2])
+        #expect(copy.draft?.origins == [.entry(.experienceRole, try #require(EntryID(3))): .imported])
     }
 
     @Test("an id lies between 1 and the largest number the file keeps")

@@ -201,10 +201,11 @@ extension CVFileV2.DraftV2 {
     /// The block as the domain holds it, checked value by value; whether each entry it names is in the CV is the
     /// domain's check (`CV.setDraft`).
     func toDomain(interests: [String]) throws(CVFileV1.Invalid) -> DraftBlock {
-        try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins, notPlaced: notPlaced,
-                           kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
+        let block = try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins,
+                                       notPlaced: notPlaced, kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
             try Self.place(record, interests: interests)
         }
+        return DraftBlock(origins: block.marks, notPlaced: block.notPlaced)
     }
 
     /// A stored mark as a place: a detail of the person has neither an entry nor a position, a value of an entry has

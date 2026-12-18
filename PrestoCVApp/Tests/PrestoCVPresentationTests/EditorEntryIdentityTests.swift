@@ -49,6 +49,46 @@ struct EditorEntryIdentityTests {
         #expect(try await world.editing.inStore(stored.id).draft?.origins == marks)
     }
 
+    @Test("a value changed and typed back before the write stays unmarked: the write carries no mark the form dropped")
+    func valueTypedBackStaysUnmarked() async throws {
+        let world = Editing()
+        let stored = try await storedImport(world)
+        let editor = await world.editor(on: stored)
+
+        editor.content.experiences[0].role = "Senior Engineer"
+        editor.content.experiences[0].role = "Engineer"
+        editor.content.title = "Applications"
+        await world.passThePause(thenWrites: 1)
+
+        let s = stored.sections
+        let marks = imported([s.place(.experienceCompany, at: 0), s.place(.experienceLocation, at: 0),
+                              s.place(.experienceRole, at: 1)])
+        #expect(try lastWritten(world).draft?.origins == marks)
+    }
+
+    @Test("a copy saved after a conflict carries no mark the person dropped, even on a value typed back since the save")
+    func copyCarriesNoDroppedMark() async throws {
+        let world = Editing()
+        let stored = try await storedImport(world)
+        let editor = await world.editor(on: stored)
+        editor.content.experiences[0].role = "Lead"
+        await editor.saveNow()
+        editor.content.experiences[0].role = "Engineer"
+        try await world.editing.otherWindowSaves(stored, fullName: "Tobias Renn")
+        editor.type(\.fullName, "Mara Ellison-Renn")
+        await editor.saveNow()
+        #expect(editor.saveStatus == .conflict)
+
+        await editor.saveAsCopy()
+
+        let copy = try #require(world.editing.copies.withLock { $0.first })
+        #expect(copy.sections.experiences.map(\.role) == ["Engineer", "Tutor"])
+        let s = stored.sections
+        let marks = imported([s.place(.experienceCompany, at: 0), s.place(.experienceLocation, at: 0),
+                              s.place(.experienceRole, at: 1)])
+        #expect(copy.draft?.origins == marks)
+    }
+
     @Test("a new row gets an id no entry had, and keeps it while rows are added, moved and edited around it")
     func newRowKeepsItsID() async throws {
         let world = Editing()
@@ -103,12 +143,15 @@ struct EditorEntryIdentityTests {
         let editor = await world.editor(on: try await storedImport(world))
         editor.addRow(to: .languages)
         editor.content.languages[0].language = "Italian"
+        editor.content.title = "Applications"
+        await world.passThePause(thenWrites: 1)
+        #expect(try lastWritten(world).sections.languages.isEmpty)
         #expect(editor.content.languages.map(\.entryID?.number) == [3])
 
         editor.content.languages[0].proficiency = "native"
 
         #expect(editor.content.languages.map(\.entryID?.number) == [3])
-        await world.passThePause(thenWrites: 1)
+        await world.passThePause(thenWrites: 2)
         #expect(try lastWritten(world).sections.languages.map(\.id?.number) == [3])
     }
 }

@@ -20,8 +20,8 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 
 - **Every entry of a CV has an id (`EntryID`):** a whole number from 1 to 2³¹−1, unique among the entries of that CV. It means nothing outside its CV, and it is never printed. Interests have none: the list never holds two equal texts, so an interest's text already tells it apart.
 - **The CV gives the ids.** When the CV is made or its sections change (`CV.setSections`), an entry keeps its id. An entry with no id (a new one) gets a new number. If two entries have the same id (a copy), the first keeps it, with its marks, and the other gets a new number: both hold the same values then, so a mark stays true whichever keeps it.
-- **A new number is one that no entry of the CV had before the change:** one above the highest id of the old and the new entries. So an entry deleted in the same edit never gives its id to a new one. The number is not stored apart: after a save, an id can come back only once every mark under it is gone with its entry.
-- **The editor keeps the ids of its rows.** Each row of the form carries the id of the entry it shows; the view never sees it. A new row, or a row that arrives as a copy of another, gets its id from a counter of the editor. That counter has seen every id the editor met, and gives a number above all of them. So a new row keeps the same id through every autosave, whatever happens to the rows around it. The id of a row the person removed is never given again in that editor.
+- **A new number is one that no entry of the CV had before the change:** one above the highest id of the old and the new entries or, once that highest is 2³¹−1, the lowest number none of them has. So an entry deleted in the same edit never gives its id to a new one. The number is not stored apart: after a save, an id can come back only once every mark under it is gone with its entry.
+- **The editor keeps the ids of its rows.** Each row of the form carries the id of the entry it shows; the view never sees it. A new row, or a row that arrives as a copy of another, gets its id from a counter of the editor. That counter has seen every id the editor met, and gives a number above all of them (or, past 2³¹−1, the lowest it has not seen). So a new row keeps the same id through every autosave, whatever happens to the rows around it. The id of a row the person removed is never given again in that editor.
 
 ### What the draft does with it
 
@@ -30,7 +30,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
   - an edit of one value removes only that value's mark: the other values of the entry keep theirs (#535);
   - a move keeps every mark; a deleted entry takes its marks with it;
   - a new entry and a copy have new ids, so no mark lands on them, even when their values equal those of an entry that had marks.
-- **Marks only go away after the import** (ADR 0009, unchanged): when an editor's text is written onto the stored CV, a mark stays only if both keep it. A value the person changed and then typed back as it was does not get its mark back.
+- **Marks only go away after the import** (ADR 0009, unchanged): when an editor's text is written onto the stored CV, a mark stays only if both keep it. The editor keeps only the marks its form has kept since it opened the CV (`EditorViewModel.formShown(on:)`), and so does a copy it saves after a conflict. So a value the person changed and then typed back as it was does not get its mark back, whether a save came between or not.
 
 ### The file: schema 2
 
@@ -45,7 +45,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **A schema-1 file is read, never rewritten on read.** Reading it gives its entries the ids 1, 2, 3… in a fixed order: the sections in the order experiences, education, skills, languages, certifications, profiles, and each section in its own order. Each mark moves from its position to the id of the entry at that position; an interest's mark moves to the interest's text. Every value stays as it was.
 - **Two reads of the same file give the same ids.** So the editor's copy and the stored CV always agree on every entry, which the merge of their marks needs.
 - **The file becomes schema 2 at its next save,** through the usual write, which reads back what it wrote (ADR 0009). Until then the file stays as 1.1 or 1.1.1 left it, byte for byte.
-- **A damaged schema-1 file fails as it did:** the same outcome and the same reason.
+- **A damaged schema-1 file fails as it did:** the same outcome and the same reason, its checks in the same order (a mark at a position outside its section is found after the rest of the draft block).
 - **The legacy store of 1.0 and 1.0.1** is imported as before (`ImportLegacyStore`, ADR 0009). The CV it makes is numbered as above and stored in schema 2. The ids the legacy files gave their entries are not used.
 - **The samples the app ships, and the files the UI tests seed, stay in schema 1.** They are read through the same path as a released file.
 

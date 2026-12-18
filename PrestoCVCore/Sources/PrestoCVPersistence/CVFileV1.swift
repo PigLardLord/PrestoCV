@@ -240,20 +240,22 @@ extension CVFileV1 {
 
     static func origin(_ kind: String) -> ValueOrigin? { origins[kind] }
 
-    /// A stored draft block as the domain holds it: the checks of both schemas, each mark's place read by `place`.
-    static func block<Record>(
+    /// The marks and texts of a stored draft block, checked in the order of the reader of 1.1.1, which both schemas
+    /// keep: the version, then each mark (its place as `place` reads it, its origin, no place twice), then the texts
+    /// not placed.
+    static func block<Record, Place: Hashable>(
         version: Int, supported: Int, origins records: [Record], notPlaced: [NotPlacedV1],
-        kind: (Record) -> String, place: (Record) throws(Invalid) -> ValuePlace
-    ) throws(Invalid) -> DraftBlock {
+        kind: (Record) -> String, place: (Record) throws(Invalid) -> Place
+    ) throws(Invalid) -> (marks: [Place: ValueOrigin], notPlaced: [NotPlacedText]) {
         guard version == supported else { throw Invalid(reason: "draft version") }
         guard !records.isEmpty || !notPlaced.isEmpty else { throw Invalid(reason: "draft empty") }
-        var marks: [ValuePlace: ValueOrigin] = [:]
+        var marks: [Place: ValueOrigin] = [:]
         for record in records {
             let place = try place(record)
             guard let origin = origin(kind(record)) else { throw Invalid(reason: "draft origin") }
             guard marks.updateValue(origin, forKey: place) == nil else { throw Invalid(reason: "draft duplicate place") }
         }
-        return DraftBlock(origins: marks, notPlaced: try Self.notPlaced(notPlaced))
+        return (marks, try Self.notPlaced(notPlaced))
     }
 
     /// The texts the import could not place, checked one by one: each is stored as the text rule leaves it.
@@ -271,37 +273,52 @@ extension CVFileV1 {
 }
 
 extension CVFileV1.DraftV1 {
-    /// The block as the domain holds it, checked value by value, each mark moved from its position in `sections` to
-    /// the id of the entry there or to the interest's text; whether each place is inside the sections is the domain's
-    /// check (`CV.setDraft`).
-    func toDomain(in sections: CVSections) throws(CVFileV1.Invalid) -> DraftBlock {
-        try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins, notPlaced: notPlaced,
-                           kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
-            try Self.place(record.field, record.entry, in: sections)
-        }
+    /// A mark's place as schema 1 stores it: a detail of the person, or a field and a position in its section.
+    private enum StoredPlace: Hashable {
+        case personal(PersonalField)
+        case entry(EntryField, Int)
+        case interest(Int)
     }
 
-    /// A stored field and position as a place: a detail of the person has no position, a value of a section has one,
-    /// which must be inside the section.
-    private static func place(
-        _ field: String, _ entry: Int?, in sections: CVSections
-    ) throws(CVFileV1.Invalid) -> ValuePlace {
+    /// The block as the domain holds it, checked value by value, then each mark moved from its position in `sections`
+    /// to the id of the entry there or to the interest's text. A position outside its section is "draft place", found
+    /// after the rest of the block, as the reader of 1.1.1 found it.
+    func toDomain(in sections: CVSections) throws(CVFileV1.Invalid) -> DraftBlock {
+        let block = try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins,
+                                       notPlaced: notPlaced, kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
+            try Self.storedPlace(record.field, record.entry)
+        }
+        var marks: [ValuePlace: ValueOrigin] = [:]
+        for (stored, origin) in block.marks { marks[try Self.place(stored, in: sections)] = origin }
+        return DraftBlock(origins: marks, notPlaced: block.notPlaced)
+    }
+
+    /// A stored field and position: a detail of the person has no position, a value of a section has one.
+    private static func storedPlace(_ field: String, _ entry: Int?) throws(CVFileV1.Invalid) -> StoredPlace {
         if let personal = CVFileV1.personalFields[field] {
             guard entry == nil else { throw CVFileV1.Invalid(reason: "draft place") }
             return .personal(personal)
         }
-        let isInterest = field == CVFileV1.interestsKey
         let value = CVFileV1.entryFields[field]
-        guard isInterest || value != nil else { throw CVFileV1.Invalid(reason: "draft field") }
+        guard field == CVFileV1.interestsKey || value != nil else { throw CVFileV1.Invalid(reason: "draft field") }
         guard let entry else { throw CVFileV1.Invalid(reason: "draft place") }
-        if let value {
-            let ids = sections.ids(of: value.section)
-            guard ids.indices.contains(entry), let id = ids[entry] else {
+        return value.map { .entry($0, entry) } ?? .interest(entry)
+    }
+
+    /// The place a stored position names in `sections`: the id of the entry there, or the interest's text.
+    private static func place(_ stored: StoredPlace, in sections: CVSections) throws(CVFileV1.Invalid) -> ValuePlace {
+        switch stored {
+        case .personal(let field):
+            return .personal(field)
+        case .entry(let field, let index):
+            let ids = sections.ids(of: field.section)
+            guard ids.indices.contains(index), let id = ids[index] else {
                 throw CVFileV1.Invalid(reason: "draft place")
             }
-            return .entry(value, id)
+            return .entry(field, id)
+        case .interest(let index):
+            guard sections.interests.indices.contains(index) else { throw CVFileV1.Invalid(reason: "draft place") }
+            return .interest(sections.interests[index])
         }
-        guard sections.interests.indices.contains(entry) else { throw CVFileV1.Invalid(reason: "draft place") }
-        return .interest(sections.interests[entry])
     }
 }
