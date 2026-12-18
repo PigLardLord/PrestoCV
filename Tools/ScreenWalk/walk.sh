@@ -550,6 +550,13 @@ main() {
     pictures="$(find "$OUTPUT/png" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')"
     if [ -n "$failed$left" ]; then
         say "walk ended: $pictures pictures in $OUTPUT/png; FAILED pieces:$failed${left:+; not run after the failed build:$left}"
+        # --pieces takes only numbered pieces, and a whole walk needs a folder without pictures: a failed whole walk is
+        # taken again into a new folder, or in pieces
+        if [ "$WHOLE" = 1 ]; then
+            say "read $OUTPUT/pieces/whole/, then take the walk again into a new folder, or take it in pieces with" \
+                "--pieces instead of --whole"
+            return 1
+        fi
         failed="$(echo $failed$left | tr ' ' ',')"
         say "read $OUTPUT/pieces/<nn>/, then run them again: the same command with --pieces $failed"
         return 1

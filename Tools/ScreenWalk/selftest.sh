@@ -372,6 +372,8 @@ expect "pieces that fail" "exit $RC, want 1" [ "$RC" = 1 ]
 expect "  do not stop the others" "the tests run: $(tests_run | awk '{print $3}' | sort -u | tr '\n' ' ')" \
     grep -q " $(first_method 09)$" <<< "$(tests_run)"
 expect "  are named" "the last lines: $(tail -n 2 <<< "$OUT")" grep -q "FAILED pieces: 02 06$" <<< "$(tail -n 2 <<< "$OUT")"
+expect "  with the command that takes them again" "the last line: $(tail -n 1 <<< "$OUT")" \
+    says "then run them again: the same command with --pieces 02,06"
 
 # 9. The failed pieces again, into the same folder: only them, the earlier tries kept, every stop still listed
 walk -- --output "$OUT_DIR" --pieces 02,06
@@ -477,6 +479,12 @@ expect "  runs the class at each text size on each device" "$(grep '^test ' "$LO
 expect "  takes every picture" "$(find "$T/whole/png" -name '*.png' | wc -l) pictures" \
     [ "$(find "$T/whole/png" -name '*.png' | wc -l)" -eq $((METHOD_COUNT * 8)) ]
 expect "  into pieces/whole" "$(ls "$T/whole/pieces")" [ -f "$T/whole/pieces/whole/stops-ipad.txt" ]
+# A whole walk that fails: the way to take it again is a new folder, or the pieces; --pieces takes no "whole"
+walk "FAKE_FAIL_METHODS=$(first_method 02)" -- --output "$T/whole-failed" --whole --text-size usual
+expect "a walk taken whole that fails" "exit $RC, want 1" [ "$RC" = 1 ]
+expect "  says to take it again into a new folder, or in pieces" "the last line: $(tail -n 1 <<< "$OUT")" \
+    says "then take the walk again into a new folder, or take it in pieces with --pieces instead of --whole"
+expect "  and not with --pieces whole" "the last line: $(tail -n 1 <<< "$OUT")" eval '! says "--pieces whole"'
 
 # 18. A build that fails: no test runs, and every piece is named
 walk FAKE_FAIL_BUILD=1 -- --output "$T/build" --pieces 01,02
