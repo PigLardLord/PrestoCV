@@ -83,7 +83,7 @@ struct StoreLoggingTests {
         let r = repo(dir, logger: logger)
         _ = try await r.create(named("Ada"))
         let newer = "33333333-3333-3333-3333-333333333333"
-        try Data(fileJSON(id: newer, version: 2).utf8).write(to: dir.appendingPathComponent(newer + ".cv.json"))
+        try Data(fileJSON(id: newer, version: 3).utf8).write(to: dir.appendingPathComponent(newer + ".cv.json"))
 
         _ = try await r.list()
 

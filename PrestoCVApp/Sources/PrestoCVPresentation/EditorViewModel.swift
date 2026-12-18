@@ -80,6 +80,9 @@ public final class EditorViewModel {
     var metProblems = Set<FieldProblem>()
     /// The ids of the form's rows: every row this editor made has one no other row has had.
     @ObservationIgnored var rowIDs = RowIDs()
+    /// The ids of the entries the form's rows show: it has seen every id of every CV the form stood on, and gives a new
+    /// row or a copy one that no entry had.
+    @ObservationIgnored var entryIDs = EntryIDs()
     /// The CV the form stands on: its identity, the sections, and the look and the language it was opened with.
     var base: CV?
     /// The CV the writer gave back from the last change of the look or the language, nil when none was made since the form
@@ -199,23 +202,31 @@ public final class EditorViewModel {
         refreshSaveStatus()
     }
 
-    /// `content` with unique row ids, the one place every entry of rows into the form passes through. The row waiting for its
-    /// removal is named by its id: if that id arrives on more than one row, or on none, the rows cannot be told apart, so the
-    /// request is withdrawn and nothing is removed. The row open on its page is named by its id too: the page closes
-    /// when its row goes, leaves its section, or cannot be told apart from another.
+    /// `content` with unique row ids and entry ids, the one place every entry of rows into the form passes through.
+    /// The row waiting for its removal is named by its id: if that id arrives on more than one row, or on none, the
+    /// rows cannot be told apart, so the request is withdrawn and nothing is removed. The row open on its page is named
+    /// by its id too: the page closes when its row goes, leaves its section, or cannot be told apart from another.
     func admit(_ content: EditorContent) -> EditorContent {
         if let request = pendingRemoval, content.rowCount(withID: request.row) != 1 { pendingRemoval = nil }
         if let entry = openedEntry, !content.holdsOnce(entry) { openedEntry = nil }
-        return rowIDs.unique(content)
+        return rowIDs.unique(content).identifyingEntries(with: &entryIDs)
     }
 
     /// Gives the autosave the CV the form shows, unless a replacement runs: it is given once that ends.
     func passOnTheForm() {
         guard replacing == nil, let base, let autosave else { return }
-        let current = form.applied(to: base)
+        let current = formShown(on: base)
         guard current != given else { return }
         given = current
         autosave.changed(to: current)
+    }
+
+    /// The form's text on `cv`, with only the draft's marks the form has kept since it stood on its CV: a mark the form
+    /// dropped stays dropped, even when the person types its value back before a write (ADR 0045).
+    func formShown(on cv: CV) -> CV {
+        let shown = form.applied(to: cv)
+        guard let given else { return shown }
+        return shown.holding(contentOf: given.holding(contentOf: shown))
     }
 
     /// The form stands on `cv` from now on, with an autosave of its own: what the one before did can change nothing.

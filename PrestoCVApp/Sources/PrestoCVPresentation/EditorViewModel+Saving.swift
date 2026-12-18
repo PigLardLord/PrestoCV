@@ -65,7 +65,7 @@ extension EditorViewModel {
         guard replacing == nil else { return }
         await replace { [self] in
             guard let held else { return }
-            let current = form.applied(to: held)
+            let current = formShown(on: held)
             let titleEdited = titleEdits
             do throws(EditFailure) {
                 let copy = try await editing.duplicate(current, title: copyTitle(current.title))

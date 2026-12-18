@@ -127,6 +127,8 @@ private let printed: Printed = [
     "sections.interests[]": ("sections.interests[]", .trimmed),
 ]
 
+private let entryID = "the identity of the entry in its CV, which the draft's marks name (ADR 0045): not content"
+
 /// The leaves of a CV that are deliberately not in the document, each with the reason.
 private let notPrinted: [String: String] = [
     "id.raw": "the identity of the CV in the store, not content",
@@ -139,6 +141,9 @@ private let notPrinted: [String: String] = [
     "design.fonts": "resolved by the export workflow into the fonts",
     "language.tag": "the language of the document is an argument of the export",
     "sections.certifications[].issued.month": "the document prints a certification date as a year",
+    "sections.experiences[].id.number": entryID, "sections.education[].id.number": entryID,
+    "sections.skills[].id.number": entryID, "sections.languages[].id.number": entryID,
+    "sections.certifications[].id.number": entryID, "sections.profiles[].id.number": entryID,
     "draft.origins": "which values the import wrote and the person has not confirmed: never printed",
     "draft.notPlaced[].text": "a text the import could not place, for the person to place or drop: never printed",
     "draft.notPlaced[].heading": "the heading the text had in the imported CV: never printed",
@@ -322,7 +327,11 @@ struct MirrorCompletenessTests {
     @Test("no value of the fixture is used twice, so a value found in the document can only come from its own field")
     func fixtureValuesAreUnique() {
         let enumCases: Set = ["sections.languages[].proficiency", "sections.experiences[].period.end", "sections.education[].period.end"]
-        let values = leaves(Fixtures.fullCV()).filter { ![absent, empty].contains($0.value) && !enumCases.contains(normalised($0.path)) }
+        // An entry's id is a number the CV gives, which the document never prints
+        let values = leaves(Fixtures.fullCV()).filter {
+            ![absent, empty].contains($0.value) && !enumCases.contains(normalised($0.path))
+                && !$0.path.hasSuffix(".id.number")
+        }
         let duplicated = Dictionary(grouping: values, by: { $0.value.trimmingCharacters(in: .whitespacesAndNewlines) }).filter { $0.value.count > 1 }
         #expect(duplicated.isEmpty, "\(duplicated.mapValues { $0.map(\.path) })")
     }

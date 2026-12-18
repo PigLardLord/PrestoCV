@@ -163,7 +163,7 @@ struct FillingTests {
         #expect(printed(row.line, in: filled) == row.printed, "a blank answer fills no slot")
     }
 
-    @Test("A section prints at most its limit: the lines of the person's answers first, then the core, then lines the seed picks")
+    @Test("A section prints at most its limit: the core first, then the lines of the person's answers, then the seed's")
     func limitKeepsAnsweredAndCoreLines() {
         let plain = (1...10).map { TradeFixtures.line("p\($0)", TradeFixtures.neutral("Compito numero \($0)")) }
         let roles = Array(plain[0..<3]) + [TradeFixtures.line("core", TradeFixtures.neutral("Compito centrale"), core: true)]
@@ -181,6 +181,26 @@ struct FillingTests {
         #expect(kept.allSatisfy { $0 == order.filter($0.contains) }, "the kept lines keep the form's order: \(kept)")
         #expect(Set(kept).count > 1, "the seed picks which other lines a person keeps: \(kept)")
         #expect(kept[0] == fill(cv, answers: answers, seed: "persona-1").roles.map(\.id), "the same seed keeps the same lines")
+    }
+
+    @Test("No core line is left out: when the answers call for more lines than fit, the core comes first")
+    func coreIsKeptBeforeAnswers() {
+        let answered = (1...9).map {
+            TradeFixtures.line(
+                "a\($0)", TradeFixtures.neutral("Compito numero \($0)"),
+                requires: [Requirement(.flag, "f\($0)", negated: false)])
+        }
+        let roles = [TradeFixtures.line("first", TradeFixtures.neutral("Compito di base"), core: true)] + answered
+            + [TradeFixtures.line("last", TradeFixtures.neutral("Compito di sicurezza"), core: true)]
+        let cv = TradeFixtures.cv(roles: roles)
+        let answers = TradeFixtures.answers(trade: "prova", flags: Set((1...9).map { "f\($0)" }))
+
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+
+        #expect(kept.allSatisfy { $0.count == 8 }, "eight duties of a job, never more: \(kept.map(\.count))")
+        #expect(kept.allSatisfy { $0.first == "first" && $0.last == "last" }, "both core lines, in form order: \(kept)")
+        #expect(kept.allSatisfy { $0.dropFirst().dropLast() == ["a1", "a2", "a3", "a4", "a5", "a6"] },
+                "the answered lines that fit are the first of the form: \(kept)")
     }
 
     @Test("A negated or band condition is no answer: its line is kept only as a line the seed picks")
