@@ -19,15 +19,19 @@ struct WorkflowPinsTests {
         var description: String { "line \(line): \(value.isEmpty ? "(no value on its line)" : value)" }
     }
 
-    /// A line without its YAML comment, which starts at a `#` at the start of the line or after a space, outside quotes.
-    /// An apostrophe in a plain value opens a quote too, so a comment after it stays in the line: more is read, not less.
+    /// A line without its YAML comment, which starts at a `#` at the start of the line or after a space, outside quotes
+    /// (a backslash escapes the next character inside double quotes). An apostrophe in a plain value opens a quote too,
+    /// so a comment after it stays in the line: more is read, not less.
     static func withoutComment(_ line: Substring) -> Substring {
         var quote: Character?
+        var escaped = false
         var previous: Character = " "
         for index in line.indices {
             let character = line[index]
-            if let open = quote {
-                if character == open { quote = nil }
+            if escaped {
+                escaped = false
+            } else if let open = quote {
+                if open == "\"" && character == "\\" { escaped = true } else if character == open { quote = nil }
             } else if character == "\"" || character == "'" {
                 quote = character
             } else if character == "#", previous.isWhitespace {
@@ -42,10 +46,11 @@ struct WorkflowPinsTests {
         text.split(separator: "\n", omittingEmptySubsequences: false).map(withoutComment)
     }
 
-    /// Every `uses:` key, quoted or not, in a block or a flow mapping. A value this cannot read (on the next line, say) is
-    /// empty, and an empty value is not pinned.
+    /// Every `uses:` key, quoted or not, in a block or a flow mapping, read from the whole line: a commented-out step is
+    /// read too, so no quoting or comment can hide one. A value this cannot read (on the next line, say) is empty, and an
+    /// empty value is not pinned.
     static func uses(in text: String) -> [Use] {
-        Self.lines(of: text).enumerated().compactMap { index, line in
+        text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().compactMap { index, line in
             guard let key = line.firstMatch(of: /(?:^|[\s\{,])(?:uses|"uses"|'uses')\s*:/) else { return nil }
             let value = line[key.range.upperBound...].firstMatch(of: /^\s*["']?([^"'\s,\}]+)/).map { String($0.1) }
             return Use(line: index + 1, value: value ?? "")
@@ -55,7 +60,7 @@ struct WorkflowPinsTests {
     /// Whether a `uses:` value is pinned: an action of this repository under `.github/` (`./.github/…`, whose own `uses:`
     /// this check reads too), or `owner/repo[/path]@<40 hex digits>`.
     static func isPinned(_ value: String) -> Bool {
-        value.hasPrefix("./.github/") || value.wholeMatch(of: /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+@[0-9a-f]{40}/) != nil
+        (value.hasPrefix("./.github/") && !value.contains("..")) || value.wholeMatch(of: /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+@[0-9a-f]{40}/) != nil
     }
 
     /// The scopes of a workflow's top-level `permissions:` and their levels (`*` for `read-all` and `write-all`); nil when
@@ -129,7 +134,7 @@ struct WorkflowPinsTests {
 
     // MARK: Readers
 
-    @Test("The reader takes every uses key, quoted or not, in a list item or a flow mapping, without its comment")
+    @Test("The reader takes every uses key, quoted or not, in a list item, a flow mapping or a comment")
     func readerTakesEveryUse() {
         let text = """
         steps:
@@ -144,17 +149,32 @@ struct WorkflowPinsTests {
           - "uses": actions/double@v1
           - {'uses': actions/single@v1}
           - {name: "Build #1", uses: actions/hash@v1} # a comment
+          - {name: "a \\" # b", uses: actions/escaped@v1}
         """
         #expect(Self.uses(in: text) == [
             Use(line: 2, value: "actions/checkout@v4"),
             Use(line: 4, value: "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830"),
             Use(line: 5, value: "./.github/actions/build"),
             Use(line: 6, value: "actions/setup@v1"),
+            Use(line: 7, value: "actions/commented@v1"),
             Use(line: 8, value: ""),
             Use(line: 10, value: "actions/double@v1"),
             Use(line: 11, value: "actions/single@v1"),
             Use(line: 12, value: "actions/hash@v1"),
+            Use(line: 13, value: "actions/escaped@v1"),
         ])
+    }
+
+    @Test("A comment starts at a # after a space and outside quotes, escapes included", arguments: [
+        ("# all of it", ""),
+        ("key: value # a comment", "key: value "),
+        ("key: a#b", "key: a#b"),
+        (#"name: "Build #1" # c"#, #"name: "Build #1" "#),
+        (#"name: "a \" # b" # c"#, #"name: "a \" # b" "#),
+        ("name: 'it''s # here' # c", "name: 'it''s # here' "),
+    ])
+    func commentStripping(line: String, expected: String) {
+        #expect(String(Self.withoutComment(line[...])) == expected)
     }
 
     @Test("Only a full commit hash or a local action under .github is pinned", arguments: [
@@ -162,6 +182,7 @@ struct WorkflowPinsTests {
         ("github/codeql-action/init@11d5960a326750d5838078e36cf38b85af677262", true),
         ("./.github/actions/build", true),
         ("./Tools/action", false),
+        ("./.github/../Tools/action", false),
         ("./local-action", false),
         ("actions/checkout@v4", false),
         ("actions/checkout@v4.4.0", false),
