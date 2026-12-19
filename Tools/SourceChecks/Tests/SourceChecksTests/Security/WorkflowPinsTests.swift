@@ -57,6 +57,19 @@ struct WorkflowPinsTests {
         }
     }
 
+    /// Every reference to an action or a workflow of another repository (`owner/repo[/path]@ref`) anywhere in a file,
+    /// whatever key, quotes or comment hold it. This is the safe side of reading YAML by hand: no way of writing the key
+    /// can hide a reference, and a reference in a comment must be pinned too. Only a reference written with escapes in
+    /// its own text is not found; the workflows are a security area, so a review reads them. A match right after a `/` is
+    /// the path of an address (`https://host/a@b`), never a reference.
+    static func references(in text: String) -> [Use] {
+        text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().flatMap { index, line in
+            line.matches(of: /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+@[A-Za-z0-9_.\/-]+/)
+                .filter { $0.range.lowerBound == line.startIndex || line[line.index(before: $0.range.lowerBound)] != "/" }
+                .map { Use(line: index + 1, value: String($0.0)) }
+        }
+    }
+
     /// Whether a `uses:` value is pinned: an action of this repository under `.github/` (`./.github/…`, whose own `uses:`
     /// this check reads too), or `owner/repo[/path]@<40 hex digits>`.
     static func isPinned(_ value: String) -> Bool {
@@ -165,6 +178,23 @@ struct WorkflowPinsTests {
         ])
     }
 
+    @Test("Every reference to another repository's action is found, whatever key, quotes or comment hold it")
+    func referencesAreFoundAnywhere() {
+        let text = #"""
+        steps: [uses: actions/flow@v1]
+          - {"u\x73es": actions/escaped-key@v2}
+          - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+          # was owner/old-action@main
+          - run: echo "see https://example.com/a@b and git@github.com:x/y"
+        """#
+        #expect(Self.references(in: text) == [
+            Use(line: 1, value: "actions/flow@v1"),
+            Use(line: 2, value: "actions/escaped-key@v2"),
+            Use(line: 3, value: "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"),
+            Use(line: 4, value: "owner/old-action@main"),
+        ])
+    }
+
     @Test("A comment starts at a # after a space and outside quotes, escapes included", arguments: [
         ("# all of it", ""),
         ("key: value # a comment", "key: value "),
@@ -233,6 +263,16 @@ struct WorkflowPinsTests {
         for file in files {
             let uses = Self.uses(in: try Repository.text(file))
             loose += uses.filter { !Self.isPinned($0.value) }.map { "\(file) \($0)" }
+        }
+        #expect(loose.isEmpty, "not pinned to a commit: \(loose)")
+    }
+
+    @Test("Every reference to another repository's action, anywhere in an action file, is pinned to a commit")
+    func everyReferenceIsPinned() throws {
+        var loose: [String] = []
+        for file in try Self.actionFiles() {
+            let references = Self.references(in: try Repository.text(file))
+            loose += references.filter { !Self.isPinned($0.value) }.map { "\(file) \($0)" }
         }
         #expect(loose.isEmpty, "not pinned to a commit: \(loose)")
     }
