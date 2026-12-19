@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 157 | 1986 | 22 / 59 (6 captions) | 555 |
 | pt-BR | 28 | 29 | 95 | 153 | 1906 | 21 / 58 (6 captions) | 536 |
 
-Notes for App Review: 3991 characters (4000).
+Notes for App Review: 3996 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -104,8 +104,8 @@ IMPORT
 - The CV is read on the device; nothing is uploaded.
 
 NEW IN 1.1.2
-- LinkedIn import: in "Import a CV", tap "Choose LinkedIn’s archive". The sheet "Get your LinkedIn data" lists the steps to request the data on linkedin.com and has "Choose the ZIP", which opens Files. It takes the ZIP of LinkedIn's data export; the app has no LinkedIn sign-in. Any other ZIP shows "No LinkedIn Profile". Opening such a ZIP from Files in PrestoCV starts the same import.
-- Contact Support after a failed import: when a PDF, scan or ZIP cannot be read (for example a text file renamed .zip), the alert has "OK" and "Contact Support". It opens "Contact support": the support file is attached (no CV text), "Also attach the PDF of the CV" is off, "Write to Support" opens the mail composer.
+- LinkedIn import: in "Import a CV", tap "Choose LinkedIn’s archive". The sheet "Get your LinkedIn data" lists how to request the data on linkedin.com; "Choose the ZIP" opens Files. It takes LinkedIn's data export ZIP; there is no LinkedIn sign-in. Any other ZIP shows "No LinkedIn Profile". Opening the ZIP from Files starts it too.
+- Contact Support after a failed import: when a PDF, scan or ZIP cannot be read, the alert has "OK" and "Contact Support". It opens "Contact support" with the support file attached (no CV text); "Write to Support" opens the mail composer. For a PDF of a blank page it also has "Also attach the PDF of the CV", off; a ZIP (e.g. a text file renamed .zip) attaches nothing else.
 
 AFTER AN UPDATE FROM 1.0.x
 - The first launch after an update from 1.0.x finds the earlier CVs and opens them in the editor. If a CV lost a field, the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it; the old copies stay until "Confirm".
