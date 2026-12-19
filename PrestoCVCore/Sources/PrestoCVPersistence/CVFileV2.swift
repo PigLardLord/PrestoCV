@@ -218,24 +218,12 @@ struct CVFileV2: Codable, Equatable {
         guard let projects else { return [] }
         guard !projects.isEmpty else { throw Invalid(reason: "projects empty") }
         let bodies = projects.map(\.body)
-        let texts = bodies.flatMap { [$0.name, $0.description] + [$0.link].compactMap { $0 } + $0.technologies }
-        guard texts.allSatisfy({ $0.count <= CVFileV1.maxText }), bodies.count <= CVFileV1.maxItems,
-              bodies.allSatisfy({ $0.technologies.count <= CVFileV1.maxItems }) else {
-            throw Invalid(reason: "size limits")
-        }
+        try CVFileV1.checkCaps(
+            texts: bodies.flatMap { [$0.name, $0.description] + [$0.link].compactMap { $0 } + $0.technologies },
+            counts: [bodies.count] + bodies.map(\.technologies.count))
         return try bodies.map { p throws(Invalid) in
-            var link: WebLink?
-            if let raw = p.link {
-                guard let valid = WebLink(raw), valid.value == raw else { throw Invalid(reason: "project link") }
-                link = valid
-            }
-            let period: Period?
-            do throws(PeriodError) {
-                period = try Period.make(start: p.start.map { ($0.year, $0.month) },
-                                         end: p.end.map { ($0.year, $0.month) }, current: p.current)
-            } catch {
-                throw Invalid(reason: "project period: \(error)")
-            }
+            let link = try CVFileV1.canonical(p.link, WebLink.init, \.value, "project link")
+            let period = try CVFileV1.period(p.start, p.end, p.current, "project")
             // A stored list must already follow the list rule, as the interests (`CVFileV1`)
             guard CVSections.canonicalInterests(p.technologies, cleaningText: false) == p.technologies else {
                 throw Invalid(reason: "project technologies")
@@ -249,9 +237,7 @@ struct CVFileV2: Codable, Equatable {
     private func checkNotPlacedSizes() throws(Invalid) {
         let notPlaced = draft?.notPlaced ?? []
         let texts = notPlaced.flatMap { [$0.text] + [$0.heading].compactMap { $0 } }
-        guard texts.allSatisfy({ $0.count <= CVFileV1.maxText }), notPlaced.count <= CVFileV1.maxItems else {
-            throw Invalid(reason: "size limits")
-        }
+        try CVFileV1.checkCaps(texts: texts, counts: [notPlaced.count])
     }
 }
 
