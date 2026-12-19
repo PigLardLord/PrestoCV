@@ -57,16 +57,17 @@ struct WorkflowPinsTests {
         }
     }
 
-    /// Every reference to an action or a workflow of another repository (`owner/repo[/path]@ref`) anywhere in a file,
-    /// whatever key, quotes or comment hold it. This is the safe side of reading YAML by hand: no way of writing the key
-    /// can hide a reference, and a reference in a comment must be pinned too. Only a reference written with escapes in
-    /// its own text is not found; the workflows are a security area, so a review reads them. A match right after a `/` is
-    /// the path of an address (`https://host/a@b`), never a reference.
+    /// Every reference to an action or a workflow of another repository anywhere in a file, whatever key, quotes or
+    /// comment hold it: any word with a `/` before an `@`, and any `docker://` image. This is the safe side of reading
+    /// YAML by hand: no way of writing the key can hide a reference, and one in a comment must be pinned too. Only web
+    /// addresses (`http://`, `https://`) are left out, which `uses:` does not take; a reference written with escapes in
+    /// its own text is not found, and the workflows are a security area, so a review reads them.
     static func references(in text: String) -> [Use] {
         text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().flatMap { index, line in
-            line.matches(of: /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+@[A-Za-z0-9_.\/-]+/)
-                .filter { $0.range.lowerBound == line.startIndex || line[line.index(before: $0.range.lowerBound)] != "/" }
-                .map { Use(line: index + 1, value: String($0.0)) }
+            line.matches(of: /[^\s"',{}\[\]@]*\/[^\s"',{}\[\]@]*@[^\s"',{}\[\]]*|docker:\/\/[^\s"',{}\[\]]*/)
+                .map { String($0.0) }
+                .filter { !$0.hasPrefix("https://") && !$0.hasPrefix("http://") }
+                .map { Use(line: index + 1, value: $0) }
         }
     }
 
@@ -186,12 +187,20 @@ struct WorkflowPinsTests {
           - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
           # was owner/old-action@main
           - run: echo "see https://example.com/a@b and git@github.com:x/y"
+          - {"u\x73es": owner/repo/a+b@main}
+          - {"u\x73es": owner/repo@+main}
+          - uses: //owner/repo@v1
+          - {"u\x73es": docker://alpine:3}
         """#
         #expect(Self.references(in: text) == [
             Use(line: 1, value: "actions/flow@v1"),
             Use(line: 2, value: "actions/escaped-key@v2"),
             Use(line: 3, value: "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"),
             Use(line: 4, value: "owner/old-action@main"),
+            Use(line: 6, value: "owner/repo/a+b@main"),
+            Use(line: 7, value: "owner/repo@+main"),
+            Use(line: 8, value: "//owner/repo@v1"),
+            Use(line: 9, value: "docker://alpine:3"),
         ])
     }
 
