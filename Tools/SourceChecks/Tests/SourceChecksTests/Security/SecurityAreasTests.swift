@@ -88,6 +88,19 @@ struct SecurityAreasTests {
         #expect(patterns.contains { Self.matches($0, path) }, "\(path) is in no security area")
     }
 
+    @Test("Every manifest, Package.resolved, workflow, hook, checker file and security check is in an area")
+    func everyGuardFileIsCovered() throws {
+        let patterns = Self.patterns(in: try Repository.text(Self.listPath))
+        let guarded = try Repository.trackedFiles().filter { path in
+            DependencyPinsTests.isManifest(path) || path.hasSuffix("/Package.resolved") || path == "Package.resolved"
+                || path.hasPrefix(".github/") || path.hasPrefix(".githooks/") || path.hasPrefix("Tools/ArchitectureCheck/")
+                || path.hasPrefix("Tools/SourceChecks/Tests/SourceChecksTests/Security/")
+        }
+        #expect(guarded.contains("PrestoCVApp/Package.swift") && guarded.contains(".github/workflows/ci.yml"))
+        let uncovered = guarded.filter { path in !patterns.contains { Self.matches($0, path) } }
+        #expect(uncovered.isEmpty, "in no security area: \(uncovered)")
+    }
+
     @Test("The review policy names the list")
     func reviewPolicyNamesTheList() throws {
         let policy = try Repository.text("docs/maintainers/reviews.md")

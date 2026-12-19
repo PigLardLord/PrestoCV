@@ -58,6 +58,10 @@ PrestoCV.xcodeproj/*
 .githooks/*
 ci_scripts/*
 Tools/check-linux.sh
+Tools/check-toolchain.sh
+.swift-version
+Tools/ArchitectureCheck/*
+Tools/Release/check-archive*
 Tools/Gitleaks/*
 Tools/SourceChecks/pre-commit.sh
 Tools/SourceChecks/Sources/SecretScan/*
