@@ -47,8 +47,8 @@ public struct FilledCV: Sendable, Equatable, Encodable {
 
 /// A line of the person's CV: the id of the line in the trade's CV, the place of the wording picked for the person
 /// among the line's wordings, and that wording in pieces: its words, the person's answer in each slot they answered,
-/// and a gap in each slot they did not (#850). The JSON the `fill` command prints holds the id and the text; the page
-/// that shows the CVs to the owner reads the place.
+/// and a gap in each slot they did not (#850). Its JSON holds the id and the text, and a line with a gap has none:
+/// writing one throws. The page that shows the CVs to the owner reads the place.
 public struct FilledLine: Sendable, Equatable, Encodable {
     public let id: String
     /// The index of the picked wording in the `forms` of the line.
@@ -111,7 +111,15 @@ public struct FilledLine: Sendable, Equatable, Encodable {
         case id, text
     }
 
+    /// Writes the id and the text. A line with a gap has no text to write, only part of one, so writing it throws
+    /// rather than print a sentence that stops where the answer goes; a caller that writes a CV fills it with
+    /// `gaps: .dropped`.
     public func encode(to encoder: any Encoder) throws {
+        guard !hasGap else {
+            let context = EncodingError.Context(
+                codingPath: encoder.codingPath, debugDescription: "line \(id) has a gap: fill with gaps dropped")
+            throw EncodingError.invalidValue(self, context)
+        }
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(text, forKey: .text)

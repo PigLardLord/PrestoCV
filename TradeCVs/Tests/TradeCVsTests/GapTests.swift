@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import TradeCVs
 
@@ -200,6 +201,28 @@ struct GapTests {
         let lines = GapFixtures.seeds.map { fill(cv, answers: answers, seed: $0, gaps: .kept).roles.first }
 
         #expect(lines.allSatisfy { $0?.pieces == [.text("Cuoca presso "), .gap(GapFixtures.employer)] }, "\(lines)")
+    }
+
+    @Test("A line with no gap is written as JSON as before: its id and its text, the answers in it")
+    func wholeLineAsJSON() throws {
+        let line = FilledLine(id: "both", wording: 0, pieces: [
+            .text("Cucina da "), .answer(GapFixtures.years, value: "1"), .text(" presso Trattoria Invented"),
+        ])
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+
+        let json = String(decoding: try encoder.encode(line), as: UTF8.self)
+
+        #expect(json == #"{"id":"both","text":"Cucina da 1 anno presso Trattoria Invented"}"#)
+    }
+
+    @Test("A line with a gap is never written as JSON as if it were whole: writing it, or a CV that holds it, throws")
+    func lineWithAGapIsNotWritten() {
+        let line = FilledLine(id: "place", wording: 0, pieces: [.text("Cucina presso "), .gap(GapFixtures.employer)])
+        let filled = fill(GapFixtures.cook, answers: GapFixtures.answers(), seed: "persona-1", gaps: .kept)
+
+        #expect(throws: EncodingError.self) { try JSONEncoder().encode(line) }
+        #expect(throws: EncodingError.self) { try JSONEncoder().encode(filled) }
     }
 
     @Test("With gaps dropped, a line that misses an answer is left out; the other lines are filled as with gaps kept")
