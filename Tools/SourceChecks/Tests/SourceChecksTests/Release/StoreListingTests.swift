@@ -263,7 +263,7 @@ struct StoreListingRetiredWordsTests {
     }
 
     @Test("The other retired features are refused", arguments: [
-        "Apple Intelligence writes it", "an on-device model", "Import from LinkedIn", "Also on the Mac",
+        "Apple Intelligence writes it", "an on-device model", "Also on the Mac",
         "also for macOS",
     ])
     func otherFeaturesAreRefused(claim: String) throws {
@@ -272,7 +272,7 @@ struct StoreListingRetiredWordsTests {
 
     @Test("The usual variants are refused", arguments: [
         ("en-US", "ai-powered CVs"), ("en-US", "Written by A.I."), ("en-US", "Drafted for you"), ("en-US", "Keep drafting"),
-        ("en-US", "Apple-Intelligence"), ("en-US", "an on device model"), ("en-US", "Import from Linked-In"), ("en-US", "On all your Macs"),
+        ("en-US", "Apple-Intelligence"), ("en-US", "an on device model"), ("en-US", "On all your Macs"),
         ("de-DE", "Mit K.I."), ("de-DE", "ki-gestützt"), ("de-DE", "Drei Entwürfe"), ("de-DE", "Das On-Device-Modell schreibt"),
         ("it", "Una Bozza pronta"), ("it", "Con l'I.A."), ("it", "Con la ia generativa"),
         ("es-ES", "Con I.A."), ("es-ES", "Borrador listo"), ("fr-FR", "Brouillon prêt"),
@@ -287,7 +287,7 @@ struct StoreListingRetiredWordsTests {
         #expect(!(try StoreListingFixture.retiredErrors("pt-PT", "Keywords", "ia")).isEmpty)
     }
 
-    @Test("The camera is allowed in every language, in its forms: 1.1.1 scans a printed CV with it", arguments: [
+    @Test("The camera is allowed in every language, in its forms: 1.1.2 scans a printed CV with it", arguments: [
         ("en-US", "Scan your CV with the camera"), ("en-US", "Use the camera"),
         ("en-GB", "Photograph it with your camera"), ("en-US", "Cameras too"),
         ("de-DE", "mit der Kamera"), ("de-DE", "Handykamera"), ("it", "con la fotocamera"), ("it", "le fotocamere"),
@@ -298,11 +298,20 @@ struct StoreListingRetiredWordsTests {
         #expect(try StoreListingFixture.retiredErrors(locale, "Description", text) == [], "\(text)")
     }
 
-    @Test("A scanned PDF is allowed: 1.1.1 reads it on the device", arguments: [
+    @Test("A scanned PDF is allowed: 1.1.2 reads it on the device", arguments: [
         ("en-US", "a scanned PDF is read on your device"), ("de-DE", "ein gescanntes PDF"), ("it", "un PDF scansionato"),
         ("es-ES", "un PDF escaneado"), ("fr-FR", "un PDF numérisé"), ("pt-BR", "um PDF digitalizado"),
     ])
     func scannedPDFIsAllowed(locale: String, text: String) throws {
+        #expect(try StoreListingFixture.retiredErrors(locale, "Description", text) == [], "\(text)")
+    }
+
+    @Test("LinkedIn is allowed in every language: 1.1.2 imports its data archive", arguments: [
+        ("en-US", "Import from LinkedIn"), ("en-GB", "Choose LinkedIn’s archive"), ("en-US", "Import from Linked-In"),
+        ("de-DE", "Ihre LinkedIn-Daten"), ("it", "l’archivio di LinkedIn"), ("es-ES", "tus datos de LinkedIn"),
+        ("fr-FR", "votre profil LinkedIn"), ("pt-PT", "os dados do LinkedIn"), ("pt-BR", "seu perfil do LinkedIn"),
+    ])
+    func linkedInIsAllowed(locale: String, text: String) throws {
         #expect(try StoreListingFixture.retiredErrors(locale, "Description", text) == [], "\(text)")
     }
 
@@ -326,7 +335,7 @@ struct StoreListingRetiredWordsTests {
     @Test("A caption and the keywords are checked too")
     func captionsAndKeywordsAreChecked() throws {
         #expect(!(try StoreListingFixture.retiredErrors("de-DE", "Screenshot captions", "Apple Intelligence | Ein Entwurf")).isEmpty)
-        #expect(!(try StoreListingFixture.retiredErrors("en-US", "Keywords", "linkedin")).isEmpty)
+        #expect(!(try StoreListingFixture.retiredErrors("en-US", "Keywords", "macbook")).isEmpty)
     }
 
     @Test("What's New may say the AI draft is gone, and may name nothing else retired")
