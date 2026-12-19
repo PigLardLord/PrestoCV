@@ -36,7 +36,8 @@ struct DependencyPinsTests {
     /// The argument text of each `.package(` call of a manifest, up to its closing parenthesis. `PackageManifests` reads
     /// the manifests of the packages the apps link and refuses every remote form; this reader takes every manifest of the
     /// repository, the developer tools' too, and keeps the URL that the allowed list is checked against. A `.package(` in
-    /// a comment or a string is read as a call: a false failure, never a pass.
+    /// a comment or a string is read as a call, and a call that holds another (an unclosed one in a comment) is refused:
+    /// a false failure, never a pass.
     static func packageCalls(in text: String) -> [String] {
         var calls: [String] = []
         var rest = text[...]
@@ -61,6 +62,7 @@ struct DependencyPinsTests {
     }
 
     static func source(of call: String) -> Source? {
+        if call.contains(/\.package\s*\(/) { return nil }
         if call.contains(/^\s*(name:\s*"[^"]*",\s*)?path:\s*"/) { return .path }
         if let match = call.firstMatch(of: /^\s*(?:name:\s*"[^"]*",\s*)?url:\s*"([^"\\]+)"/) { return .url(String(match.1)) }
         return nil
@@ -123,6 +125,7 @@ struct DependencyPinsTests {
         (#"name: "A", url: "https://example.com/a.git", exact: "1.0.0""#, Source.url("https://example.com/a.git")),
         (#"id: "scope.name", from: "1.0.0""#, nil),
         (#"url: base + "/a.git", from: "1.0.0""#, nil),
+        ("path: \"../Old\"\n        .package(url: \"https://example.com/b.git\", from: \"1.0.0\"", nil),
     ] as [(String, Source?)])
     func sourceOfACall(call: String, expected: Source?) {
         #expect(Self.source(of: call) == expected)
