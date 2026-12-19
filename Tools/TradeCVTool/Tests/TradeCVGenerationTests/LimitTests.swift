@@ -5,14 +5,19 @@ import TradeCVs
 
 @Suite("Limits: no call passes the input limit or the spending cap")
 struct LimitTests {
-    @Test("the limits are the issue's: 8,000 input tokens (15,000 for a retry), 14,000 and 3,000 output tokens, 3 calls")
+    @Test("the limits are the issue's: 8,000 input tokens (24,000 for a retry), 14,000 and 3,000 output tokens, 3 calls")
     func limits() {
         #expect(Limits.firstInputTokens == 8_000)
-        #expect(Limits.retryInputTokens == 15_000)
+        #expect(Limits.retryInputTokens == 24_000)
         #expect(Limits.replyBytes == 1_048_576)
         #expect(Limits.generationOutputTokens == 14_000)
         #expect(Limits.reviewOutputTokens == 3_000)
         #expect(Limits.callsPerTradeAndMarket == 3)
+    }
+
+    @Test("a retry has room for a first request, a full-size reply and the faults")
+    func retryHoldsRequestReplyAndFaults() {
+        #expect(Limits.retryInputTokens >= Limits.firstInputTokens + Limits.generationOutputTokens + 2_000)
     }
 
     @Test(
@@ -59,9 +64,9 @@ struct LimitTests {
         #expect(report.status == 0)
     }
 
-    @Test("a retry over 15,000 estimated tokens is refused unsent, and the reply before it is set aside")
+    @Test("a retry over 24,000 estimated tokens is refused unsent, and the reply before it is set aside")
     func retryOverItsLimit() async {
-        let reply = String(repeating: "a", count: 46_000)
+        let reply = String(repeating: "a", count: 74_000)
         let model = ScriptedModel([.success(Fixture.reply(reply)), .success(Fixture.reply(Fixture.cv()))])
         let files = MemoryFiles()
 
@@ -69,7 +74,7 @@ struct LimitTests {
 
         #expect(model.calls == 1)
         #expect(report.status == 1)
-        #expect(report.error.contains("attempt 2") && report.error.contains("15000"))
+        #expect(report.error.contains("attempt 2") && report.error.contains("24000"))
         #expect(files.text("out/rejected/piastrellista.it-IT.json") == reply)
     }
 

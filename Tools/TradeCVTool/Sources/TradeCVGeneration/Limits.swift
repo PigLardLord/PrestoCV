@@ -7,8 +7,9 @@ import Foundation
 public enum Limits {
     /// The largest first request, in tokens as `estimatedTokens(of:)` counts them.
     public static let firstInputTokens = 8_000
-    /// The largest retry: it carries the reply before it and that reply's faults.
-    public static let retryInputTokens = 15_000
+    /// The largest retry: it carries the first request, the reply before it and that reply's faults, so it holds at least
+    /// `firstInputTokens` + `generationOutputTokens` and room for the faults.
+    public static let retryInputTokens = 24_000
     /// The largest answer body the run decodes, in bytes.
     public static let replyBytes = 1_048_576
     /// The longest reply of a generation, sent as the request's output limit.
