@@ -1,5 +1,8 @@
 {
   "band": "experienced",
+  "employerTypes": [
+    "factory"
+  ],
   "goals": [
     "Keep machines running safely"
   ],

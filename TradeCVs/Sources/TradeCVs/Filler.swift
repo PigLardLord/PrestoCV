@@ -4,6 +4,12 @@
 public struct FilledCV: Sendable, Equatable, Encodable {
     public let trade: String
     public let market: Market
+    /// The professional title the CV is headed by: the trade's name in the person's gender, or its shown name (#507);
+    /// nil for a person of another trade.
+    public let title: String?
+    /// The person's role in the job whose duties `roles` lists: the trade's name, as the title, until the person names
+    /// their own role in each job; nil for a person of another trade.
+    public let role: String?
     public let summary: [FilledLine]
     public let roles: [FilledLine]
     public let skills: [FilledLine]
@@ -14,12 +20,14 @@ public struct FilledCV: Sendable, Equatable, Encodable {
     public let anotherTrade: String?
 
     public init(
-        trade: String, market: Market, summary: [FilledLine], roles: [FilledLine], skills: [FilledLine],
-        norms: [NormRef], goals: [String], qualities: [String], anotherTrade: String?
+        trade: String, market: Market, title: String?, role: String?, summary: [FilledLine], roles: [FilledLine],
+        skills: [FilledLine], norms: [NormRef], goals: [String], qualities: [String], anotherTrade: String?
     ) {
         self.anotherTrade = anotherTrade
         self.trade = trade
         self.market = market
+        self.title = title
+        self.role = role
         self.summary = summary
         self.roles = roles
         self.skills = skills
@@ -65,23 +73,27 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// for (#507: experienced and senior people lost theirs to answers and to lines anyone does); then those that need an
 /// answer the person gave, in the form's order; then the other duties of their level, in the form's order; then other
 /// lines in an order the seed picks. The kept lines print in the form's order. A
-/// norm is printed when the answers meet its requirements.
+/// norm is printed when the answers meet its requirements. The CV is headed by the trade's name in the person's gender,
+/// or by its shown name when they gave none (`TradeNames.title(for:)`), and the job names the same as its role.
 ///
 /// A person who picked another trade than the CV's (`answers.trade != cv.trade`) is never given a CV of the wrong
-/// trade: they get no line of this CV, no summary and none of its norms, only their own goals and qualities, and the
-/// result names the trade they picked (`anotherTrade`). The CV has no wording that is the trade's own and still true
-/// of someone else, so the plain summary is none rather than words the person did not say. A person of the CV's trade
-/// is filled whatever they answered: an answer outside the form (`TradeAnswers.outside`) only goes unused.
+/// trade: they get no title, role or line of this CV, no summary and none of its norms, only their own goals and
+/// qualities, and the result names the trade they picked (`anotherTrade`). The CV has no wording that is the trade's
+/// own and still true of someone else, so the plain summary is none rather than words the person did not say. A person
+/// of the CV's trade is filled whatever they answered: an answer outside the form (`TradeAnswers.outside`) only goes
+/// unused.
 public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String) -> FilledCV {
     guard answers.trade == cv.trade else {
         return FilledCV(
-            trade: cv.trade, market: cv.market, summary: [], roles: [], skills: [], norms: [], goals: answers.goals,
-            qualities: answers.qualities, anotherTrade: answers.trade)
+            trade: cv.trade, market: cv.market, title: nil, role: nil, summary: [], roles: [], skills: [], norms: [],
+            goals: answers.goals, qualities: answers.qualities, anotherTrade: answers.trade)
     }
     let filler = Filler(answers: answers, seed: seed)
     let sentences = SummaryBands.sentences(of: answers.band, in: cv.summary)
+    let title = cv.names.title(for: answers.gender)
     return FilledCV(
-        trade: cv.trade, market: cv.market, summary: filler.lines(sentences, atMost: PrintLimits.summary),
+        trade: cv.trade, market: cv.market, title: title, role: title,
+        summary: filler.lines(sentences, atMost: PrintLimits.summary),
         roles: filler.lines(cv.roles, atMost: PrintLimits.roles), skills: filler.lines(cv.skills, atMost: PrintLimits.skills),
         norms: cv.norms.filter { $0.requires.allSatisfy(filler.isMet) }, goals: answers.goals, qualities: answers.qualities,
         anotherTrade: nil)

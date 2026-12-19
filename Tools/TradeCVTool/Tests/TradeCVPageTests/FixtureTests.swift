@@ -99,6 +99,9 @@ struct FixtureTests {
             #expect(people.contains { $0.gender == nil }, "\(trade): someone who gave no gender")
             #expect(people.contains { $0.flags.isEmpty && $0.slots["employer"] == nil }, "\(trade): optional answers left out")
             #expect(people.contains { !$0.flags.isEmpty && $0.slots["employer"] != nil }, "\(trade): optional answers given")
+            #expect(
+                people.contains { $0.trade == trade && $0.employerTypes.isEmpty },
+                "\(trade): someone who named no kind of employer, whose CV says only what holds in any workplace")
             #expect(people.allSatisfy { ($0.slots["name"] ?? "").hasPrefix("Invented Person ") }, "\(trade): visibly invented names")
             #expect(people.compactMap { $0.slots["employer"] }.allSatisfy { $0.hasPrefix("Invented Works ") }, "\(trade): invented employers")
         }

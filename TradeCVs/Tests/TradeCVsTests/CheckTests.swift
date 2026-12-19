@@ -45,6 +45,13 @@ enum CheckSample {
 
     static let names = TradeFixtures.names("Piastrellista", "posatore", "posatrice")
 
+    /// The tiler's names with a name for a man and one for a woman.
+    static func gendered(_ masculine: String, _ feminine: String) -> TradeNames {
+        TradeNames(
+            shown: "Posatore/posatrice", gendered: GenderedName(masculine: masculine, feminine: feminine),
+            aliases: ["piastrellista"])
+    }
+
     static func cv(
         market: Market = .italy, language: String = "it", names: TradeNames = names, summary: [SummaryBand] = summary,
         roles: [Line] = [role], skills: [Line] = [skill], norms: [NormRef] = [norm]
@@ -442,6 +449,17 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "refused: an alias written as a list", CheckSample.cv(names: TradeFixtures.names("Piastrellista", "posatore, mosaicista")),
             kinds: [.notAShortName]),
+        CheckRow(
+            "kept: a name for a man and one for a woman, each starting with a capital",
+            CheckSample.cv(names: CheckSample.gendered("Posatore di piastrelle", "Posatrice di piastrelle")),
+            kinds: []),
+        CheckRow(
+            "refused: a masculine name with a brand in it",
+            CheckSample.cv(names: CheckSample.gendered("Posatore Mapei", "Posatrice di piastrelle")),
+            kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a feminine name written as a list",
+            CheckSample.cv(names: CheckSample.gendered("Posatore", "Posatrice, mosaicista")), kinds: [.notAShortName]),
         // The core of the trade
         CheckRow(
             "refused: more core roles than a job prints", CheckSample.cv(roles: CheckSample.coreRoles(9)),

@@ -18,14 +18,17 @@ public struct Retry: Sendable, Equatable {
 /// The prompt of a generation: the rules of the form, the material of one trade and market, and a refused reply sent
 /// back. A change of the rules is a new `version`, which every CV written with them records.
 public enum Prompt {
-    public static let version = "trade-cv-6"
+    public static let version = "trade-cv-7"
 
     /// The rules: the purpose and the reader of the CV, the form of schema version 2, how to write the lines, and what
     /// the check refuses. They hold the general rules of the recruiter's reading of the pilot (#813) and of the panel
     /// of a maintenance manager, a head chef and a reading of job ads (#507): the core first and never left out in one
     /// wording, duties by level kept before the lines anyone does, the first sentence of a band in one pattern with the
-    /// years and their noun, the duty of leading first and summed up in a senior's summary, a line for each kind of
-    /// workplace in its own words, and the words of the market's ads.
+    /// years and their noun and no level word, the trade's name for a man and for a woman at the head of the CV, the
+    /// duty of leading first for the experienced and seniors and after the trade's duties for a junior, summed up in a
+    /// senior's summary, a line for each kind of workplace in its own words, skills included, and the words of the
+    /// market's ads. The request of a trade must stay within `Limits.firstInputTokens` with its material, so a new rule
+    /// takes the fewest words that say it.
     public static let system = """
         You write the whole CV of one trade for one market, as one JSON object and nothing else: no text before or \
         after it, no code fence. The CV holds typical lines of the trade, never a fact about a person.
@@ -39,9 +42,10 @@ public enum Prompt {
         - "trade" and "market": as in the material.
         - "language": the language tag of the market ("it" for it-IT, "de" for de-DE, "en" for en-GB and en-IE, "es" \
         for es-ES, "fr" for fr-FR, "pt" for pt-PT). Every wording is in that language.
-        - "names": {"shown", "aliases"}. "shown" is the name a list of trades shows, in the market's language, with \
-        no gender where the language allows one name for both (in Italian "Cuoco/a"); "aliases" are the trade's \
-        other names a person would search for, its masculine and feminine forms among them, each once.
+        - "names": {"shown", "masculine", "feminine", "aliases"}. "shown" is the name a list of trades shows, in the \
+        market's language, with no gender (in Italian "Cuoco/a"); "masculine" and "feminine" head the CV ("Cuoco", \
+        "Cuoca"), left out where one name fits both; "aliases" are the trade's other names a person would search for, \
+        each once.
         - "vocabulary": the material's vocabulary, unchanged: "slots", "flags", "roles", "employerTypes" and \
         "acronyms".
         - "summary": three entries, one per band, in this order: {"band": "junior"}, {"band": "experienced"}, \
@@ -70,24 +74,23 @@ public enum Prompt {
         A skill is {"id", "name", "requires", "core", "origin", "source"}, with "name" its short name, such as \
         "Ricerca guasti" or "HACCP".
 
-        How a filled CV is printed: at most three summary sentences, eight roles and eight skills. The core lines \
-        come first and are never left out, then the lines the person's answers call for, then the lines of the \
-        person's band, then other lines picked for each person; they keep the order you give. So write the roles in \
-        this order: the duty of leading, for a person with a role of leading, then the line of the workplace or the \
-        plant, the core of the trade, its specialities, and last hygiene, safety and records. Mark as core only the \
-        few lines no CV of the trade may lack, such as fault-finding and lockout for a maintenance technician or the \
-        HACCP self-checks and the end of the shift for a cook: each core line takes the place of a line the \
-        person's answers call for. A line that requires "band:x" is a duty of that level, kept before the lines \
-        anyone does; a line any level but one does negates that band.
+        How a filled CV is printed: at most three summary sentences, eight roles and eight skills. The core lines come \
+        first and are never left out, then the lines the person's answers call for, then the lines of the person's \
+        band, then other lines picked for each person; they keep the order you give. So write the roles in this order: \
+        the experienced and seniors' duty of leading, then the line of the workplace or the plant, the core of the \
+        trade, its specialities, a junior's duty of leading, and last hygiene, safety and records. Mark as core only \
+        the few lines no CV of the trade may lack, such as fault-finding and lockout for a maintenance technician or \
+        the HACCP self-checks and the end of the shift for a cook: each core line takes the place of a line the \
+        person's answers call for. A line that requires "band:x" is a duty of that level, kept before the lines anyone \
+        does; a line any level but one does negates that band.
 
         The first sentence of each band of the summary says the trade, the years and the kind of workplace, in one \
         pattern for every band and every person: one line for each employer type of the vocabulary, requiring it and \
         negating the types before it, and a last one negating them all. Its pairs name the trade in the person's \
-        gender, with the level word of the market's ads where there is one (junior, senior), then the years and the \
-        workplace; its neutral wordings start from the years, since the trade's name has a gender; no wording says \
-        "profile". Write the years in every band as a number slot {slot|one|other}: the slot, then its noun, in the \
-        singular after one and in the plural otherwise, as {years|anno|anni} in Italian. The employer's name heads \
-        the job, never a line: no wording uses {employer}.
+        gender, then the years and the workplace, with no level word (junior, senior): the years say it; its neutral \
+        wordings start from the years; no wording says "profile". Write the years in every band as a number slot \
+        {slot|one|other}: the slot, then its noun, in the singular after one and in the plural otherwise, as \
+        {years|anno|anni} in Italian. The employer's name heads the job, never a line: no wording uses {employer}.
 
         How to write every line:
         - It is true for every person who receives it, level included. A line that does not hold for every person \
@@ -121,16 +124,18 @@ public enum Prompt {
         following the rules, a second line on teamwork, a teamwork phrase tacked onto a duty such as "working as a \
         team"), and no padding ("of every kind:" before a list, "with the help of" before the tools, two "and" in a \
         row). Hygiene and safety take one or two lines in the trade's own words.
-        - Leading others needs its role. With it, the duty of leading is the first duty at every level, in the words \
-        of the level: a junior coordinates helpers or a commis, not other cooks. A senior's summary sums it up as \
-        the strength a reader looks for first, and so may a junior's where the workplace says whom they lead, in \
-        other words than the duty's. A person who leads never reads a line of support or help in preparing; a line \
-        of a person who helps others takes the negated role.
-        - Each employer type of the vocabulary has its own line among the duties, in its own words (a canteen's \
-        large numbers and portions, a restaurant's à la carte service, a hotel's restaurant and buffets); a person \
-        whose workplace has no such line reads one that says the trade's main work, such as the dishes cooked in \
-        service. A line printed for a workplace holds only its words: in a hospital no machines and no production. \
-        The workplace is named as a field or in the singular, never in the plural for one employer.
+        - Leading others needs its role. With it, the duty of leading is the first duty of the experienced and \
+        seniors, and a junior's comes after the trade's, in the words of the level: a junior coordinates helpers or \
+        the station, never a number of people. A senior's summary sums it up as the strength a reader looks for first, \
+        and so may a junior's where the workplace says whom they lead, in other words than the duty's. A person who \
+        leads never reads a line of support or help in preparing; a line of a person who helps others takes the \
+        negated role.
+        - Each employer type of the vocabulary has its own line among the duties, in its own words (a canteen's large \
+        numbers and portions, a restaurant's à la carte service, a hotel's restaurant and buffets); a person whose \
+        workplace has no such line reads one that says the trade's main work, such as the dishes cooked in service. A \
+        line or a skill printed for a workplace holds only its words: in a hospital no machines, production or \
+        workshop tools; production needs its employer type, and with none the words hold anywhere. The workplace is \
+        named as a field or in the singular, never in the plural for one employer.
         - A norm is one a recruiter of the trade knows. A norm about a licence, a training or a firm's \
         authorisation needs its flag, and so does the general law on safety at work, which reads as a safety \
         training; a sanctions decree stays out when its regulation is there.

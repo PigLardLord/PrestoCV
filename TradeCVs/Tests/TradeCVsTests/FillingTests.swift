@@ -147,6 +147,27 @@ struct GenderRow: Sendable, CustomTestStringConvertible {
     ]
 }
 
+/// A trade, the gender a person gave and the name of the trade their CV is headed by.
+struct TitleRow: Sendable, CustomTestStringConvertible {
+    let name: String
+    let cv: TradeCV
+    let gender: Gender?
+    let title: String
+
+    var testDescription: String { name }
+
+    static let rows: [TitleRow] = [
+        TitleRow(name: "masculine", cv: TradeFixtures.italian, gender: .masculine, title: "Lucidatore di campane"),
+        TitleRow(name: "feminine", cv: TradeFixtures.italian, gender: .feminine, title: "Lucidatrice di campane"),
+        TitleRow(
+            name: "no gender: the shown name", cv: TradeFixtures.italian, gender: nil,
+            title: "Lucidatore/lucidatrice di campane"),
+        TitleRow(
+            name: "a trade whose name has no gender: the shown name", cv: TradeFixtures.small, gender: .feminine,
+            title: "Prova"),
+    ]
+}
+
 @Suite("Filling a trade's CV for one person")
 struct FillingTests {
     @Test("A line is printed only when the answers meet its conditions and fill its slots", arguments: FillRow.rows)
@@ -345,6 +366,15 @@ struct FillingTests {
         #expect(printed(row.line, in: filled) == row.printed, "a gendered wording is printed only for that gender")
     }
 
+    @Test("The CV's title and the job's role name the trade in the person's gender, and by its shown name with none",
+          arguments: TitleRow.rows)
+    func titleAndRole(row: TitleRow) {
+        let filled = fill(row.cv, answers: TradeFixtures.answers(trade: row.cv.trade, gender: row.gender), seed: "persona-1")
+
+        #expect(filled.title == row.title, "a search for the trade's name finds every CV, with or without a gender")
+        #expect(filled.role == row.title, "the job's role is the trade's name until the person gives their own")
+    }
+
     @Test("Goals and qualities are the person's own: empty without an answer, as given with one")
     func goalsAndQualities() {
         let unanswered = fill(TradeFixtures.italian, answers: TradeFixtures.answers(), seed: "persona-1")
@@ -377,7 +407,8 @@ struct FillingTests {
 
         #expect(filled == fill(TradeFixtures.italian, answers: answers, seed: "persona-1"), "same seed, same CV")
         #expect(filled == FilledCV(
-            trade: "lucidatore di campane", market: .italy,
+            trade: "lucidatore di campane", market: .italy, title: "Lucidatore/lucidatrice di campane",
+            role: "Lucidatore/lucidatrice di campane",
             summary: [
                 FilledLine(id: "s-e1", wording: 2, text: "Lavora sulle campane da 6 anni."),
                 FilledLine(id: "s-e2", wording: 2, text: "Tratta ogni pezzo con metodo e calma."),
@@ -566,6 +597,7 @@ struct FillingTests {
             TradeFixtures.italian, answers: Self.cook(TradeFixtures.answers(band: .senior)), seed: "persona-12")
 
         #expect((filled.summary + filled.roles + filled.skills).isEmpty && filled.norms.isEmpty)
+        #expect(filled.title == nil && filled.role == nil, "the trade's name is not theirs")
         #expect(filled.anotherTrade == "cuoco")
         #expect(filled.goals == ["Aprire un locale"] && filled.qualities == ["Rapidita"], "their own words stay")
     }

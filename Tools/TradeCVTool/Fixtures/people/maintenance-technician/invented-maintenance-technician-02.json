@@ -1,5 +1,8 @@
 {
   "band": "junior",
+  "employerTypes": [
+    "factory"
+  ],
   "gender": "feminine",
   "goals": [
     "Keep machines running safely"
