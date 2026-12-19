@@ -172,7 +172,7 @@ struct TitleAboveTheNameTests {
         HeadLines.nameAbove("GOTTHELFER Anna", "Community Outreach", .german),
         HeadLines.nameAbove("Anna von Gotthelfer", "Community Outreach", .german),
         HeadLines.nameAbove("Thomas Meier-Leiter", "Customer Success", .german),
-        HeadLines.nameAbove("Anna Müller-Fahrer", "Bad Liebenstein", .german),
+        HeadLines.nameAbove("Anna Müller-Fahrer", "Bad Homburg", .german),
         HeadLines.nameAbove("Marco Ingegneri", "Community Outreach", .italian),
         HeadLines.nameAbove("Ingegneri Marco", "Community Outreach", .italian),
         HeadLines.nameAbove("John Cook Senior", "Community Outreach", .english),
