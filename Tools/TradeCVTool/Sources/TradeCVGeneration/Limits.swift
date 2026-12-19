@@ -6,13 +6,13 @@ import Foundation
 /// call asks for at most the output limit.
 public enum Limits {
     /// The largest first request, in tokens as `estimatedTokens(of:)` counts them.
-    public static let firstInputTokens = 6_000
+    public static let firstInputTokens = 8_000
     /// The largest retry: it carries the reply before it and that reply's faults.
     public static let retryInputTokens = 15_000
     /// The largest answer body the run decodes, in bytes.
     public static let replyBytes = 1_048_576
     /// The longest reply of a generation, sent as the request's output limit.
-    public static let generationOutputTokens = 8_000
+    public static let generationOutputTokens = 14_000
     /// The longest reply of the second model's review, which a later command sends.
     public static let reviewOutputTokens = 3_000
     /// The calls of one trade and one market: the first request and two retries.

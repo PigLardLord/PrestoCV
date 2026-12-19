@@ -5,19 +5,19 @@ import TradeCVs
 
 @Suite("Limits: no call passes the input limit or the spending cap")
 struct LimitTests {
-    @Test("the limits are the issue's: 6,000 input tokens (15,000 for a retry), 8,000 and 3,000 output tokens, 3 calls")
+    @Test("the limits are the issue's: 8,000 input tokens (15,000 for a retry), 14,000 and 3,000 output tokens, 3 calls")
     func limits() {
-        #expect(Limits.firstInputTokens == 6_000)
+        #expect(Limits.firstInputTokens == 8_000)
         #expect(Limits.retryInputTokens == 15_000)
         #expect(Limits.replyBytes == 1_048_576)
-        #expect(Limits.generationOutputTokens == 8_000)
+        #expect(Limits.generationOutputTokens == 14_000)
         #expect(Limits.reviewOutputTokens == 3_000)
         #expect(Limits.callsPerTradeAndMarket == 3)
     }
 
     @Test(
         "the tokens of a request are its UTF-8 bytes divided by 3, rounded up",
-        arguments: [(0, 0), (1, 1), (3, 1), (4, 2), (18_000, 6_000), (18_001, 6_001)])
+        arguments: [(0, 0), (1, 1), (3, 1), (4, 2), (24_000, 8_000), (24_001, 8_001)])
     func estimate(bytes: Int, tokens: Int) {
         #expect(Limits.estimatedTokens(of: Data(count: bytes)) == tokens)
     }
@@ -31,7 +31,7 @@ struct LimitTests {
     func worstCase() {
         let worst = Fixture.prices.worstCase(requestBytes: 4_000, outputLimit: Limits.generationOutputTokens)
 
-        #expect(abs(worst - 0.088) < 1e-12)
+        #expect(abs(worst - 0.148) < 1e-12)
     }
 
     @Test("a call fits under the cap by its request's bytes, not by the input limit")
@@ -73,11 +73,11 @@ struct LimitTests {
         #expect(files.text("out/rejected/piastrellista.it-IT.json") == reply)
     }
 
-    @Test("a request over 6,000 estimated tokens is refused and nothing is sent")
+    @Test("a request over 8,000 estimated tokens is refused and nothing is sent")
     func oversizedRequest() async {
         let big = GenerationInputs(
             trade: "piastrellista", market: .italy, normListPaths: [], vocabulary: Fixture.vocabulary,
-            material: String(repeating: "a", count: 18_001))
+            material: String(repeating: "a", count: 24_001))
         let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])
         let files = MemoryFiles()
 
@@ -85,7 +85,7 @@ struct LimitTests {
 
         #expect(model.calls == 0)
         #expect(report.status == 1)
-        #expect(report.error.contains("6000"))
+        #expect(report.error.contains("8000"))
         #expect(files.paths == ["ledger.jsonl"])
     }
 
@@ -299,7 +299,7 @@ struct LedgerTests {
         let model = ScriptedModel(script)
         let files = MemoryFiles()
 
-        let report = await Generation.run(Fixture.job(capUSD: 0.12), model: model, files: files)
+        let report = await Generation.run(Fixture.job(capUSD: 0.2), model: model, files: files)
 
         #expect(model.calls == attempt - 1)
         #expect(report.status == 1)
