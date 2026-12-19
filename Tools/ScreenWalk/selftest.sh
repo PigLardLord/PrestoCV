@@ -247,8 +247,8 @@ tests_run() {
 }
 # while_walking <pid> <command...>: runs the command every 0.05 s until it succeeds (0), or until the walk <pid> has
 # ended or 120 s have gone by (1). The 120 s only guard against a hang: on a loaded machine the walk can take many times
-# as long to reach a step as when the machine is idle (over 10 s to its tests during a Linux check), so a signal case
-# waits for its step, however long that takes, and fails on its own line when the step never comes.
+# as long to reach a step as when the machine is idle (over 10 s to its tests during a Linux check), so a case waits for
+# its step, however long that takes, and fails on its own line when the step never comes.
 while_walking() {
     local pid="$1" began=$SECONDS; shift
     while [ $((SECONDS - began)) -lt 120 ]; do
@@ -262,6 +262,8 @@ while_walking() {
 both_tests_hang() { [ -e "$STATE/hanging-iphone" ] && [ -e "$STATE/hanging-ipad" ]; }
 # The walk's cleanup has begun: a stand-in test that ignores TERM got it
 cleanup_began() { grep -q "stand-in test ignored TERM" "$LOG"; }
+# walk_ended <pid>: the walk has ended
+walk_ended() { ! kill -0 "$1" 2>/dev/null; }
 
 # The pieces, as walk.sh lists them, and the test methods
 eval "$(sed -n '/^PIECES=(/,/^)/p' "$WALK")"
@@ -608,13 +610,13 @@ pkill -KILL -f "watcher.sh --watch $STATE/" 2>/dev/null
 FAKE_HANG_SHUTDOWN=1 SCREEN_WALK_TEST_SIMCTL_SECONDS=2 "$WALK" --output "$T/shutdown" --pieces 01 > "$T/shutdown.log" 2>&1 \
     < /dev/null &
 walking=$!; LIVE="$LIVE $walking"; began=$SECONDS
-for tries in $(seq 1 600); do kill -0 "$walking" 2>/dev/null || break; sleep 0.05; done
+ended=no; while_walking "$walking" walk_ended "$walking" && ended=yes
 took=$((SECONDS - began))
 kill -KILL "$walking" 2>/dev/null
 RC=0; wait "$walking" 2>/dev/null || RC=$?
 hung="$(tr '\n' ' ' < "$STATE/hung-shutdown" 2>/dev/null)"
-expect "a simulator that does not shut down" "exit $RC after $took s, want 0 within 30 s (the hung calls: ${hung:-none})" \
-    eval '[ "$RC" = 0 ] && [ -n "$hung" ]'
+expect "a simulator that does not shut down" "the walk still ran after $took s, and was killed" [ "$ended" = yes ]
+expect "  ends the walk with 0" "exit $RC (the hung calls: ${hung:-none})" eval '[ "$RC" = 0 ] && [ -n "$hung" ]'
 expect "  has each of its shutdown calls ended" \
     "still running: $(for pid in $hung; do kill -0 "$pid" 2>/dev/null && echo "$pid"; done)" \
     [ -z "$(for pid in $hung; do kill -0 "$pid" 2>/dev/null && echo "$pid"; done)" ]
