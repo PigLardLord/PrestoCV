@@ -1,0 +1,79 @@
+# The paths whose changes get a security review before they merge (docs/maintainers/reviews.md, "Security check before
+# every merge"). One pattern per line, matched against each path a pull request changes; `*` stands for any characters,
+# `/` included. A line that starts with `#` is a comment. Every pattern must match at least one file of the repository
+# (Tools/SourceChecks, SecurityAreasTests). The list is read from main, never from the pull request that changes it,
+# and a change to it is itself in the list.
+
+# Files from outside and the files the app stores: untrusted input (rules R8 and R12)
+PrestoCVCore/Sources/BoundedZip/*
+PrestoCVCore/Sources/PrestoCVPersistence/*
+PrestoCVCore/Sources/PrestoCVImportingPDFKit/*
+PrestoCVCore/Sources/PrestoCVImportingVision/*
+PrestoCVCore/Sources/PrestoCVPDFKitCatching/*
+PrestoCVCore/Sources/PrestoCVDomain/TextRules.swift
+PrestoCVCore/Sources/PrestoCVDomain/PDFFileName.swift
+PrestoCVApp/Sources/PrestoCVImportFiles/*
+PrestoCVApp/Sources/PrestoCVExportFiles/*
+PrestoCVApp/Sources/PrestoCVComposition/AppPaths.swift
+PrestoCVNext/Platform/*FileImporter.swift
+PrestoCVNext/Platform/DocumentCamera.swift
+
+# What leaves the app: sharing, mail and the clipboard
+PrestoCVNext/Platform/SharePresentation.swift
+PrestoCVNext/Platform/MailPresentation.swift
+PrestoCVNext/Platform/Pasteboard.swift
+PrestoCVNext/Platform/ClipboardOffer.swift
+
+# The web view that prints a CV, and the designs it prints with
+CVPDFExporter/Sources/CVRendering/*
+CVPDFExporter/Sources/CVRenderingIOS/*
+CVPDFExporter/Sources/CVRenderingMacOS/*
+CVPDFExporter/Sources/CVRenderingWebKitSupport/*
+CVPDFExporter/Sources/CVDesignCatalog/*
+CVPDFExporter/Sources/CVDesignCatalogFileStore/*
+
+# What the app logs and records about a person (ADR 0030, ADR 0032, ADR 0043)
+DiagnosticLogging/Sources/*
+DiagnosticTrace/Sources/*
+
+# Text given to a language model
+CVGeneratorAI/Sources/CVDrafting/*
+CVGeneratorAI/Sources/CVDraftingFoundationModels/*
+
+# Payments (ADR 0040)
+PrestoCVApp/Sources/PrestoCVTipsStoreKit/*
+PrestoCVApp/Sources/PrestoCVComposition/TipsListening.swift
+
+# What the app may do on the device, and what it declares
+PrestoCV/Info.plist
+PrestoCV/PrivacyInfo.xcprivacy
+PrestoCV.xcodeproj/*
+
+# Dependencies
+*Package.swift
+*Package.resolved
+
+# The checks, the build and the release path
+.github/*
+.githooks/*
+ci_scripts/*
+Tools/check-linux.sh
+Tools/check-toolchain.sh
+.swift-version
+Tools/ArchitectureCheck/*
+Tools/Release/check-archive*
+Tools/Gitleaks/*
+Tools/SourceChecks/pre-commit.sh
+Tools/SourceChecks/Sources/SecretScan/*
+Tools/SourceChecks/Sources/secret-scan/*
+Tools/SourceChecks/Tests/SourceChecksTests/Secrets/*
+Tools/SourceChecks/Tests/SourceChecksTests/Repository.swift
+Tools/SourceChecks/Tests/SourceChecksTests/App/ReleaseHygieneTests.swift
+Tools/SourceChecks/Tests/SourceChecksTests/Diagnostics/*
+Tools/SourceChecks/Tests/SourceChecksTests/CI/*
+Tools/SourceChecks/Tests/SourceChecksTests/Security/*
+docs/architecture/adr/0041-*
+docs/architecture/adr/0042-*
+docs/maintainers/reviews.md
+docs/maintainers/security-areas.txt
+SECURITY.md
