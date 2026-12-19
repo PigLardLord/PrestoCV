@@ -25,7 +25,7 @@ This is the target. Version 1 offers a blank CV, an example, or, on devices with
 ## Principles
 
 1. **Propose, never invent.** AI and data may suggest; only what the person wrote or confirmed enters the CV. Every fact keeps its origin. [ADR 0023](../architecture/adr/0023-ground-the-ai-draft-in-the-description.md) enforces this for the v1 AI draft.
-2. **Free for everyone, forever.** Writing, saving, examples, suggestions and the PDF are free. There is no account, no paywall and no ads.
+2. **The core is free for everyone, forever.** Writing, saving, the examples, the CVs of each trade, the suggestions and the PDF are free. There is no account and no ads, and nothing in this list is ever behind a payment.
 3. **Private by default.** Everything works on the device. Nothing leaves it without the person's explicit consent.
 4. **Open source.** The code is under Apache-2.0. The name and the icon are protected as trademarks.
 5. **European.** Six languages, the ESCO classification, and local conventions such as the German Lebenslauf and the Italian CV.
@@ -39,11 +39,28 @@ This is the target. Version 1 offers a blank CV, an example, or, on devices with
 
 ## Business
 
-- **The core is free.**
-- **Optional in-app purchases** buy stronger cloud models, as credit packs or a non-renewing pass. Their price covers the model and server costs they cause.
+PrestoCV is a market experiment run by one maintainer, with little investment. It has to be a serious, reliable product, and to earn enough to cover its costs and the maintainer's salary.
+
+- **The core is free** (principle 2). It is what brings people in.
+- **An application pass sells the tools for applying.** A pass of 7 or 30 days, which never renews by itself, holds:
+  - the CV adapted to a job ad that the person brings;
+  - the cover letter;
+  - the kit to send them;
+  - reminders;
+  - the preparation for the interview.
+
+  It is offered when the person needs it: when they bring a job ad or export the PDF.
+- **Credit packs buy the coach in the cloud.** Credits never expire. Their price covers the model and server costs they cause, with a margin for refunds.
 - **Bring your own key.** Technical users can use their own key for free. It unlocks nothing that is sold.
 - **A tip jar.**
-- **Success is measured in adoption, not revenue.** Revenue has to cover the costs of running, maintaining and developing PrestoCV; anything beyond that is a bonus.
+- **No fee for finding a job.** People pay only for tools they use themselves. PrestoCV does not:
+  - choose job offers for them;
+  - send their CVs to employers it chose;
+  - take money from employers.
+
+  In most of its markets that would be placement, which job seekers may not be charged for.
+- **Success is measured in revenue as well as adoption.** Revenue has to cover the costs of running, maintaining and developing PrestoCV, and the maintainer's salary. Adoption is the means.
+- **Measured without tracking, decided at fixed dates.** The figures are those App Store Connect gives: installs, the share of people who buy, revenue per install and refunds. At dates fixed in advance, the maintainer decides whether to go on, change course or stop.
 
 ## Releases
 
@@ -58,7 +75,8 @@ This is the target. Version 1 offers a blank CV, an example, or, on devices with
 
 ## Sources
 
-- The maintainer's decisions of 2026-10-16, 2026-10-17 and 2026-10-18, of 2026-11-06 on the ways in, of 2026-11-18 and 2026-11-19 on the whole CVs of each trade, of 2026-11-28 on the order of v1.1 and v1.2, and of 2026-11-29 on the texts of Portugal and Spain ([ADR 0036](../architecture/adr/0036-build-the-draft-from-prepared-lines-of-each-trade.md)).
+- The maintainer's decisions of 2026-10-16, 2026-10-17 and 2026-10-18, of 2026-11-06 on the ways in, of 2026-11-18 and 2026-11-19 on the whole CVs of each trade, of 2026-11-28 on the order of v1.1 and v1.2, of 2026-11-29 on the texts of Portugal and Spain ([ADR 0036](../architecture/adr/0036-build-the-draft-from-prepared-lines-of-each-trade.md)), and of 2026-12-19 on the business model (#197).
 - The product review of 2026-10-16.
 - The market analysis of 2026-10-17.
+- The analysis of 2026-12-18 and 2026-12-19 of what comparable apps earn and of the rules on fees for job seekers.
 - The ESCO spike (#229).
