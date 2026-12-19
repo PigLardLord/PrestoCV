@@ -148,6 +148,9 @@ public struct Fault: Sendable, Equatable {
         case notAShortName
         /// More core lines in a section than the filler prints there (`PrintLimits`).
         case tooManyCoreLines
+        /// A section whose core lines fill what the filler prints, so that no place is left for the one duty of a
+        /// level that an experienced or senior person is always given (#507).
+        case levelDutyDoesNotFit
         /// A summary sentence or a role whose wording holds a second sentence: the filler's caps count lines, so each
         /// line is one sentence.
         case notOneSentence
@@ -268,7 +271,16 @@ struct LineCheck {
         let forms = placed.line.forms
         let neutral = Set(forms.filter { !$0.isGendered }.map(\.texts)).count
         let pairs = Set(forms.filter(\.isGendered).map(\.texts)).count
-        let counted = "it has \(neutral) neutral and \(pairs) \(pairs == 1 ? "pair" : "pairs")"
+        // A man reads the masculine texts of the pairs, a woman the feminine ones: each reader's distinct texts count,
+        // not the distinct pairs (three pairs may share one masculine text).
+        let masculine = Set(forms.compactMap { form -> String? in
+            if case .gendered(let text, _) = form { text } else { nil }
+        }).count
+        let feminine = Set(forms.compactMap { form -> String? in
+            if case .gendered(_, let text) = form { text } else { nil }
+        }).count
+        let counted = "it has \(neutral) neutral and \(pairs) \(pairs == 1 ? "pair" : "pairs"), "
+            + "\(masculine) masculine and \(feminine) feminine texts"
         if placed.line.core {
             guard neutral > 1 || pairs > 1 else { return nil }
             return Fault(
@@ -276,7 +288,7 @@ struct LineCheck {
                 reason: "a core line reads the same in every CV, one wording for each reader: \(counted)")
         }
         let fewNeutral = (neutral > 0 || pairs == 0) && neutral < Self.fewestWordings
-        let fewPairs = pairs > 0 && pairs < Self.fewestWordings
+        let fewPairs = pairs > 0 && (masculine < Self.fewestWordings || feminine < Self.fewestWordings)
         guard fewNeutral || fewPairs else { return nil }
         return Fault(
             kind: .tooFewWordings, place: placed.place,
@@ -380,10 +392,27 @@ enum CoreCheck {
             + [("roles", cv.roles, PrintLimits.roles), ("skills", cv.skills, PrintLimits.skills)]
         return sections.compactMap { place, lines, limit in
             let core = lines.filter(\.core).count
-            guard core > limit else { return nil }
+            guard core > limit else { return levelFault(place: place, lines: lines, limit: limit) }
             return Fault(
                 kind: .tooManyCoreLines, place: place, reason: "\(core) core lines, and the section prints at most \(limit)")
         }
+    }
+
+    /// The filler keeps one duty of the person's level after the core lines: with the core filling the section, a band
+    /// that has such a duty (and no core line of its own) would never be given one.
+    private static func levelFault(place: String, lines: [Line], limit: Int) -> Fault? {
+        guard lines.filter(\.core).count == limit else { return nil }
+        let bands = Band.allCases.filter { band in
+            let ofTheBand = lines.filter { line in
+                line.requires.contains { $0.kind == .band && !$0.negated && $0.token == band.rawValue }
+            }
+            return !ofTheBand.isEmpty && ofTheBand.allSatisfy { !$0.core }
+        }
+        guard !bands.isEmpty else { return nil }
+        return Fault(
+            kind: .levelDutyDoesNotFit, place: place,
+            reason: "\(limit) core lines fill the section, which leaves no place for the duty of the level "
+                + "\(bands.map(\.rawValue).joined(separator: ", ")) the filler always keeps")
     }
 }
 

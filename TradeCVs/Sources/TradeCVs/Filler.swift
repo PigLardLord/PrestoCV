@@ -61,9 +61,10 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// named in their gender; a person who gave none, or whose gendered wordings cannot be filled, reads the neutral
 /// ones. A section prints at most `PrintLimits` lines: the core of the trade first, which the check keeps within the
 /// limit, so that no core line is ever left out (#507: a person with many answers lost lockout and preventive
-/// maintenance); then those that need an answer the person gave, in the form's order; then those that need the
-/// person's own band, the duties of their level, in the form's order (#507: experienced and senior people lost theirs
-/// to a line anyone does); then other lines in an order the seed picks. The kept lines print in the form's order. A
+/// maintenance); then one line that needs the person's own band, a duty of their level, which the check keeps a place
+/// for (#507: experienced and senior people lost theirs to answers and to lines anyone does); then those that need an
+/// answer the person gave, in the form's order; then the other duties of their level, in the form's order; then other
+/// lines in an order the seed picks. The kept lines print in the form's order. A
 /// norm is printed when the answers meet its requirements.
 ///
 /// A person who picked another trade than the CV's (`answers.trade != cv.trade`) is never given a CV of the wrong
@@ -109,18 +110,24 @@ struct Filler {
     let answers: TradeAnswers
     let seed: String
 
-    /// The lines the person can print, at most `limit` of them: first the core, then those that need an answer they
-    /// gave, then those of their band, then the other lines in the order of `KeepPick`; the kept lines stay in the
+    /// The lines the person can print, at most `limit` of them: first the core, then one duty of their band, then those
+    /// that need an answer they gave, then the others of their band, then the other lines in the order of `KeepPick`; the kept lines stay in the
     /// order of the form.
     func lines(_ lines: [Line], atMost limit: Int) -> [FilledLine] {
         let printable = lines.compactMap(printed)
         guard printable.count > limit else { return printable.map(\.filled) }
         let core = printable.indices.filter { printable[$0].keep == .core }
+        let ofTheBand = printable.indices.filter { printable[$0].ofTheBand }
+        // One place is kept for a duty of the person's level, so that answers never push out all of them (#507); a
+        // core line of the level already is one.
+        let reserved = core.contains(where: ofTheBand.contains) ? [] : ofTheBand.filter { !core.contains($0) }.prefix(1)
         let answered = printable.indices.filter { printable[$0].keep == .answered }
         let level = printable.indices.filter { printable[$0].keep == .level }
         let rank = { (index: Int) in (KeepPick.rank(seed: seed, line: printable[index].filled.id), index) }
         let others = printable.indices.filter { printable[$0].keep == .picked }.sorted { rank($0) < rank($1) }
-        let kept = Set((core + answered + level + others).prefix(limit))
+        var seen = Set<Int>()
+        let ordered = (core + reserved + answered + level + others).filter { seen.insert($0).inserted }
+        let kept = Set(ordered.prefix(limit))
         return printable.indices.filter(kept.contains).map { printable[$0].filled }
     }
 
@@ -138,7 +145,7 @@ struct Filler {
     }
 
     /// A line as printed for the person and why it is kept; nil when they cannot print it.
-    private func printed(_ line: Line) -> (filled: FilledLine, keep: Keep)? {
+    private func printed(_ line: Line) -> (filled: FilledLine, keep: Keep, ofTheBand: Bool)? {
         guard line.requires.allSatisfy(isMet) else { return nil }
         let usable = line.forms.enumerated().compactMap { place, forms in
             wording(forms).flatMap { wording in
@@ -155,7 +162,7 @@ struct Filler {
         let stated = line.requires.contains { !$0.negated && $0.kind != .band }
         let ofTheBand = line.requires.contains { !$0.negated && $0.kind == .band }
         let keep: Keep = line.core ? .core : stated || picked.slotted ? .answered : ofTheBand ? .level : .picked
-        return (filled, keep)
+        return (filled, keep, ofTheBand)
     }
 
     func isMet(_ requirement: Requirement) -> Bool {

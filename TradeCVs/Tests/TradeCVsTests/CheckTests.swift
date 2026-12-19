@@ -287,6 +287,22 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
             CheckSample.cv(adding: TradeFixtures.line("r2", Array(CheckSample.threeEach(
                 .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa")).dropFirst()))),
             kinds: [.tooFewWordings]),
+        CheckRow(
+            "refused: three pairs that share one masculine text, as a man reads one wording",
+            CheckSample.cv(adding: TradeFixtures.line("r2", [
+                .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa"),
+                .gendered(masculine: "Piastrellista preciso", feminine: "Posatrice attenta"),
+                .gendered(masculine: "Piastrellista preciso", feminine: "Rivestitrice esperta"),
+                .neutral("Lavoro preciso"), .neutral("Cura dei dettagli"), .neutral("Posa accurata"),
+            ])), kinds: [.tooFewWordings]),
+        CheckRow(
+            "refused: three pairs that share one feminine text, as a woman reads one wording",
+            CheckSample.cv(adding: TradeFixtures.line("r2", [
+                .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa"),
+                .gendered(masculine: "Posatore attento", feminine: "Piastrellista precisa"),
+                .gendered(masculine: "Rivestitore esperto", feminine: "Piastrellista precisa"),
+                .neutral("Lavoro preciso"), .neutral("Cura dei dettagli"), .neutral("Posa accurata"),
+            ])), kinds: [.tooFewWordings]),
         // Tokens
         CheckRow(
             "refused: a condition on a flag the vocabulary does not declare", CheckSample.cv(adding: TradeFixtures.line(
@@ -432,6 +448,18 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
             kinds: [.tooManyCoreLines]),
         CheckRow("kept: as many core roles as a job prints", CheckSample.cv(roles: CheckSample.coreRoles(8)), kinds: []),
         CheckRow(
+            "refused: core roles that fill a job's print and leave no place for a duty of a level",
+            CheckSample.cv(roles: CheckSample.coreRoles(8) + [TradeFixtures.line(
+                "level", CheckSample.three(.neutral("Coordinamento della squadra")),
+                requires: [Requirement(.band, "senior", negated: false)])]),
+            kinds: [.levelDutyDoesNotFit]),
+        CheckRow(
+            "kept: core roles that leave one place for a duty of a level",
+            CheckSample.cv(roles: CheckSample.coreRoles(7) + [TradeFixtures.line(
+                "level", CheckSample.three(.neutral("Coordinamento della squadra")),
+                requires: [Requirement(.band, "senior", negated: false)])]),
+            kinds: []),
+        CheckRow(
             "refused: more core sentences in a band than a summary prints", CheckSample.cv(summary: [
                 SummaryBand(band: .junior, sentences: CheckSample.coreRoles(4)),
             ]), kinds: [.tooManyCoreLines]),
@@ -538,9 +566,9 @@ struct CheckTests {
 
         #expect(found.map { "\($0.place): \($0.reason)" } == [
             "roles.r2: the line needs three different wordings for each reader, neutral ones and, when it has any, "
-                + "masculine and feminine pairs: it has 1 neutral and 1 pair",
+                + "masculine and feminine pairs: it has 1 neutral and 1 pair, 1 masculine and 1 feminine texts",
             "roles.r3: a core line reads the same in every CV, one wording for each reader: it has 2 neutral and 0 "
-                + "pairs",
+                + "pairs, 0 masculine and 0 feminine texts",
             "skills.k2: a skill is one neutral short name, it has 2 wordings or a gendered one",
             "skills.k3: \"Pose a spina, a correre\" reads as a sentence or a list: a short name names one thing, with no . , ; "
                 + "or :",

@@ -261,8 +261,8 @@ struct FillingTests {
 
         #expect(senior.allSatisfy { $0 == ["l1", "l2", "a1", "a2", "a3", "a4", "a5", "core"] },
                 "core, answers, then the first lines of the level, printed in the form's order: \(senior)")
-        #expect(crowded.allSatisfy { $0 == ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "core"] },
-                "the person's own answers come before the lines of the level: \(crowded)")
+        #expect(crowded.allSatisfy { $0 == ["l1", "a1", "a2", "a3", "a4", "a5", "a6", "core"] },
+                "one place is kept for a duty of the level, the answers take the rest: \(crowded)")
     }
 
     @Test("The summary prints at most three sentences and the skills at most eight, the core skills always among them")
