@@ -100,7 +100,7 @@ struct PageTests {
         let people = [PageFixtures.person("inv-c", flags: ["haccp"], picked: "cook")]
         let page = try render(people: people)
 
-        #expect(page.contains(Self.noCV("cook")), "a short message stands where the CV would be")
+        #expect(page.contains(Self.noCV), "a short message stands where the CV would be")
         #expect(!page.contains("only their own answers are shown"), "the note for the owner gave way to the message")
         #expect(page.contains("Answers outside this trade's form: flag haccp."), "the answers the form cannot use are still listed")
         #expect(page.contains("Answers. gender: not given"), "their own answers are on the page")
@@ -115,16 +115,57 @@ struct PageTests {
     func anotherTradeWithOverlappingAnswers() throws {
         let page = try render(people: [PageFixtures.person("inv-c", flags: ["plc"], picked: "cook")])
 
-        #expect(page.contains(Self.noCV("cook")))
+        #expect(page.contains(Self.noCV))
         #expect(!page.contains("Answers outside this trade's form"), "nothing they answered is outside the form")
         #expect(!page.contains("Programmazione di controllori logici") && !page.contains("Manutenzione di impianti <span"))
     }
 
-    /// The message that stands in place of the CV of a person who picked `trade`, the trade of the page's CV being
-    /// maintenance-technician.
-    static func noCV(_ trade: String) -> String {
-        "<p class=\"no-cv\" lang=\"en\">No CV: these answers are of another trade (\(trade)) and do not fit this one "
-            + "(maintenance-technician).</p>"
+    /// The message that stands in place of the CV of a person who picked a trade the market has no CV of, the page's CV
+    /// showing its trade as "Mestiere maintenance-technician".
+    static let noCV = "<p class=\"no-cv\" lang=\"en\">No CV: these answers are of another trade, which has no CV of "
+        + "it-IT yet, and do not fit this one (<span lang=\"it\">Mestiere maintenance-technician</span>).</p>"
+
+    @Test("A person who picked another trade reads both trades by the names the market's CVs show, never by their ids")
+    func anotherTradeIsNamedAsShown() throws {
+        let baker = String(decoding: PageFixtures.cvJSON(trade: "baker", shown: "Bäcker/in"), as: UTF8.self)
+        let german = try TradeCV.decoded(from: Data(baker
+            .replacingOccurrences(of: "it-IT", with: "de-DE").replacingOccurrences(of: "\"it\"", with: "\"de\"").utf8))
+        let cvs = [
+            try PageFixtures.cv(shown: "Manutentore/manutentrice"),
+            try PageFixtures.cv(trade: "cook", shown: "Cuoco/a"), german,
+        ]
+        let people = [
+            PageFixtures.person("inv-c", picked: "cook"), PageFixtures.person("inv-d", picked: "baker"),
+        ]
+
+        let page = TradeCVPage.page(market: .italy, cvs: cvs, people: people, norms: Self.norms, verdicts: nil)
+        // Compared as `String`: a `Substring` beside a `String` in `#expect` is false even when the text is the same.
+        let messages = page.components(separatedBy: "<p class=\"no-cv\"").dropFirst()
+            .map { String($0.prefix { $0 != "\n" }) }
+
+        #expect(messages.count == 2)
+        #expect(messages.first == #" lang="en">No CV: these answers are of another trade "#
+            + #"(<span lang="it">Cuoco/a</span>) and do not fit this one "#
+            + #"(<span lang="it">Manutentore/manutentrice</span>).</p>"#)
+        #expect(messages.last == #" lang="en">No CV: these answers are of another trade, which has no CV of it-IT "#
+            + #"yet, and do not fit this one (<span lang="it">Manutentore/manutentrice</span>).</p>"#,
+            "a CV of another market does not name the trade on this market's page")
+        #expect(messages.allSatisfy { message in
+            ["cook", "baker", "maintenance-technician"].allSatisfy { !message.contains($0) }
+        })
+    }
+
+    @Test("A person who picked a trade whose CV the check left out still reads it by the name that CV shows")
+    func anotherTradeLeftOutIsNamedAsShown() throws {
+        let leftOut = try PageFixtures.cv(trade: "cook", shown: "Cuoco/a", roleText: "Uso del forno 3")
+        let cvs = [try PageFixtures.cv(shown: "Manutentore/manutentrice"), leftOut]
+
+        let page = TradeCVPage.page(
+            market: .italy, cvs: cvs, people: [PageFixtures.person("inv-c", picked: "cook")], norms: Self.norms,
+            verdicts: nil)
+
+        #expect(page.contains("<li>cook: the check found"), "the cook's CV is left out")
+        #expect(page.contains(#"these answers are of another trade (<span lang="it">Cuoco/a</span>)"#))
     }
 
     @Test("A person of the trade with an answer outside the form keeps their lines, with the warning and no note of another trade")

@@ -203,12 +203,12 @@ struct FillingTests {
                 "the answered lines that fit are the first of the form: \(kept)")
     }
 
-    @Test("A negated or band condition is no answer: its line is kept only as a line the seed picks")
+    @Test("A negated condition is no answer, and a negated band no duty of a level: the seed picks if they are kept")
     func negatedConditionsAreNotAnswers() {
         let plain = (1...9).map { TradeFixtures.line("p\($0)", TradeFixtures.neutral("Compito numero \($0)")) }
         let roles = plain + [
             TradeFixtures.line("negated", TradeFixtures.neutral("Lavoro da operaio"), requires: [Requirement(.role, "caposquadra", negated: true)]),
-            TradeFixtures.line("band", TradeFixtures.neutral("Lavoro autonomo"), requires: [Requirement(.band, "experienced", negated: false)]),
+            Self.line("not-junior", "Lavoro autonomo", needs: Requirement(.band, "junior", negated: true)),
         ]
         let cv = TradeFixtures.cv(roles: roles)
         let answers = TradeFixtures.answers(trade: "prova", band: .experienced)
@@ -216,7 +216,53 @@ struct FillingTests {
         let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
 
         #expect(kept.contains { !$0.contains("negated") }, "a negated condition is no answer the person gave: \(kept)")
-        #expect(kept.contains { !$0.contains("band") }, "a band is no answer of a slot, flag, role or employer: \(kept)")
+        #expect(kept.contains { !$0.contains("not-junior") }, "a negated band names no level of its own: \(kept)")
+    }
+
+    /// A role that needs `requirement`, with one wording.
+    private static func line(_ id: String, _ text: String, needs requirement: Requirement) -> Line {
+        TradeFixtures.line(id, TradeFixtures.neutral(text), requires: [requirement])
+    }
+
+    @Test("A line of the person's band is kept after the core and the answered lines, before the lines the seed picks")
+    func levelLinesComeBeforeTheSeedsPick() {
+        let plain = (1...9).map { TradeFixtures.line("p\($0)", TradeFixtures.neutral("Compito numero \($0)")) }
+        let level = Self.line(
+            "level", "Analisi dei guasti ricorrenti", needs: Requirement(.band, "experienced", negated: false))
+        let cv = TradeFixtures.cv(roles: Array(plain[0..<4]) + [level] + Array(plain[4...]))
+        let answers = TradeFixtures.answers(trade: "prova", band: .experienced)
+
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+
+        #expect(kept.allSatisfy { $0.count == 8 && $0.contains("level") }, "a duty of the level is kept: \(kept)")
+        #expect(Set(kept).count > 1, "the seed still picks among the other lines: \(kept)")
+    }
+
+    @Test("The lines of the level come after the core and the answered lines, in the form's order")
+    func levelLinesAfterCoreAndAnswers() {
+        let answered = (1...7).map {
+            Self.line("a\($0)", "Compito numero \($0)", needs: Requirement(.flag, "f\($0)", negated: false))
+        }
+        let level = (1...3).map {
+            Self.line("l\($0)", "Dovere del livello \($0)", needs: Requirement(.band, "senior", negated: false))
+        }
+        let plain = (1...4).map { TradeFixtures.line("p\($0)", TradeFixtures.neutral("Lavoro comune \($0)")) }
+        let core = TradeFixtures.line("core", TradeFixtures.neutral("Compito centrale"), core: true)
+        let cv = TradeFixtures.cv(roles: plain + level + answered + [core])
+        let kept = { (flags: Set<String>) in
+            (1...12).map {
+                let answers = TradeFixtures.answers(trade: "prova", band: .senior, flags: flags)
+                return fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id)
+            }
+        }
+
+        let senior = kept(Set((1...5).map { "f\($0)" }))
+        let crowded = kept(Set((1...7).map { "f\($0)" }))
+
+        #expect(senior.allSatisfy { $0 == ["l1", "l2", "a1", "a2", "a3", "a4", "a5", "core"] },
+                "core, answers, then the first lines of the level, printed in the form's order: \(senior)")
+        #expect(crowded.allSatisfy { $0 == ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "core"] },
+                "the person's own answers come before the lines of the level: \(crowded)")
     }
 
     @Test("The summary prints at most three sentences and the skills at most eight, the core skills always among them")
@@ -341,7 +387,7 @@ struct FillingTests {
                 FilledLine(id: "r2", wording: 2, text: "Eliminazione dell'ossido con prodotti delicati"),
                 FilledLine(id: "r3", wording: 1, text: "Esame delle crepe e dell'usura del metallo"),
                 FilledLine(id: "r4", wording: 2, text: "Applicazione di una cera protettiva a fine lavoro"),
-                FilledLine(id: "rg-misto", wording: 0, text: "Rispetto delle patine originali"),
+                FilledLine(id: "rg-misto", wording: 1, text: "Rispetto delle patine originali"),
             ],
             skills: [
                 FilledLine(id: "k1", wording: 0, text: "Paste abrasive"),
@@ -396,18 +442,82 @@ struct FillingTests {
         #expect(first.roles.count == 8 && first.roles != second.roles, "ids that differ in one bit still read differently")
     }
 
-    @Test("A line carries the place of the wording picked among its wordings, a gendered one skipped for no gender included")
+    @Test("A line carries the place of the wording picked among its wordings, the wordings of another reader skipped")
     func wordingPlace() {
         let skipped = fill(TradeFixtures.italian, answers: TradeFixtures.answers(), seed: "persona-1")
         let line = (skipped.summary + skipped.roles + skipped.skills).first { $0.id == "rg-misto" }
 
-        #expect(line == FilledLine(id: "rg-misto", wording: 0, text: "Rispetto delle patine originali"),
-                "with no gender only the neutral wording at place 0 is usable")
+        #expect(line == FilledLine(id: "rg-misto", wording: 1, text: "Rispetto delle patine originali"),
+                "with no gender, the neutral wordings at places 0 to 2 are usable, and this seed picks place 1")
 
         let feminine = fill(TradeFixtures.italian, answers: TradeFixtures.answers(gender: .feminine), seed: "persona-1")
-        let both = (feminine.summary + feminine.roles + feminine.skills).first { $0.id == "rg-misto" }
-        #expect(both?.wording == 1, "the feminine wording at place 1 is the one picked for this seed")
-        #expect(both?.text == "Restauratrice rispettosa delle patine originali")
+        let pair = (feminine.summary + feminine.roles + feminine.skills).first { $0.id == "rg-misto" }
+        #expect(pair?.wording == 4, "the pairs at places 3 to 5 are hers, and this seed picks place 4")
+        #expect(pair?.text == "Restauratrice rispettosa delle patine originali")
+    }
+
+    /// Three pairs that each need the slot `anni`.
+    private static let pairsWithYears: [Forms] = [
+        .gendered(masculine: "Operaio da {anni} anni", feminine: "Operaia da {anni} anni"),
+        .gendered(masculine: "Operaio esperto da {anni} anni", feminine: "Operaia esperta da {anni} anni"),
+        .gendered(masculine: "Operaio con {anni} anni di mestiere", feminine: "Operaia con {anni} anni di mestiere"),
+    ]
+
+    @Test("A person who gave a gender reads the pairs of a line that has some, one who gave none the neutral wordings")
+    func genderedWordingsForAGender() {
+        let cv = TradeFixtures.cv(roles: [TradeFixtures.line("first", [
+            .neutral("Da {anni} anni nel mestiere"), .neutral("Nel mestiere da {anni} anni"),
+            .neutral("{anni} anni di mestiere"),
+        ] + Self.pairsWithYears)])
+        func places(_ gender: Gender?) -> [Int] {
+            (1...12).compactMap {
+                fill(cv, answers: TradeFixtures.answers(trade: "prova", gender: gender, slots: ["anni": "4"]),
+                     seed: "persona-\($0)").roles.first?.wording
+            }
+        }
+
+        let feminine = places(.feminine), masculine = places(.masculine), none = places(nil)
+
+        #expect(feminine.count == 12 && feminine.allSatisfy { (3...5).contains($0) }, "only her pairs: \(feminine)")
+        #expect(masculine.count == 12 && masculine.allSatisfy { (3...5).contains($0) }, "only his pairs: \(masculine)")
+        #expect(none.count == 12 && none.allSatisfy { (0...2).contains($0) }, "only the neutral wordings: \(none)")
+        #expect(Set(feminine).count > 1 && Set(none).count > 1, "the seed still picks among each reader's wordings")
+    }
+
+    @Test("A person who gave a gender reads a neutral wording when no gendered one can be filled")
+    func neutralWhenNoPairCanBeFilled() {
+        let cv = TradeFixtures.cv(roles: [TradeFixtures.line("first", [
+            .neutral("Lavoro nel mestiere"), .neutral("Pratica del mestiere"), .neutral("Mestiere svolto con cura"),
+        ] + Self.pairsWithYears)])
+
+        let places = (1...12).compactMap {
+            fill(cv, answers: TradeFixtures.answers(trade: "prova", gender: .feminine), seed: "persona-\($0)")
+                .roles.first?.wording
+        }
+
+        #expect(places.count == 12 && places.allSatisfy { (0...2).contains($0) }, "no answer for her pairs: \(places)")
+    }
+
+    /// A trade of one role, whose one wording has a number slot.
+    private static let inTheWorkshop = TradeFixtures.cv(
+        roles: [TradeFixtures.line("r1", TradeFixtures.neutral("Da {anni|anno|anni} in bottega"))])
+
+    @Test("A number slot prints its noun after the answer: the singular after one, the plural otherwise",
+          arguments: [("1", "Da 1 anno in bottega"), (" 1 ", "Da  1  anno in bottega"), ("2", "Da 2 anni in bottega"),
+                      ("11", "Da 11 anni in bottega"), ("21", "Da 21 anni in bottega"), ("0", "Da 0 anni in bottega")])
+    func numberSlotNoun(answer: String, printed: String) {
+        let filled = fill(Self.inTheWorkshop, answers: TradeFixtures.answers(trade: "prova", slots: ["anni": answer]),
+                          seed: "persona-1")
+
+        #expect(filled.roles.map(\.text) == [printed])
+    }
+
+    @Test("A number slot with no answer leaves its wording out, as a plain slot does")
+    func numberSlotWithNoAnswer() {
+        let filled = fill(Self.inTheWorkshop, answers: TradeFixtures.answers(trade: "prova", slots: ["anni": " "]),
+                          seed: "persona-1")
+
+        #expect(filled.roles.isEmpty)
     }
 
     // MARK: A person of another trade

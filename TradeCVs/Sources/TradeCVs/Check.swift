@@ -133,10 +133,16 @@ public struct Fault: Sendable, Equatable {
         case normNotOnList
         /// A line with gendered wordings only: a person who gives no gender never reads it (a warning).
         case onlyGendered
-        /// A condition or a slot the vocabulary does not declare, or a brace left open.
+        /// A condition or a slot the vocabulary does not declare, or a wording that cannot be read: a brace left open,
+        /// an empty or nested slot, or a number slot not written `{slot|one|other}`.
         case undeclaredToken
-        /// A summary sentence or a role with fewer than three different wordings.
+        /// A summary sentence or a role with fewer than three different wordings for one of its readers: the neutral
+        /// wordings for a person who gave no gender, the masculine and feminine pairs, if it has any, for one who
+        /// did.
         case tooFewWordings
+        /// A core summary sentence or role with more than one wording for a reader: a core line reads the same in every
+        /// CV.
+        case tooManyWordings
         /// A skill that is not one neutral short name, or a name of the trade that is not short: over
         /// `ShortName.longest` characters, with a slot, or written as a sentence or a list.
         case notAShortName
@@ -224,7 +230,7 @@ struct LineCheck {
     let cv: TradeCV
 
     func faults(of placed: PlacedLine) -> [Fault] {
-        let wordings = placed.isSkill ? [notOneShortName(placed)] : [tooFewWordings(placed), notOneSentence(placed)]
+        let wordings = placed.isSkill ? [notOneShortName(placed)] : [wordingCount(placed), notOneSentence(placed)]
         return (wordings + [undeclaredToken(placed), onlyGendered(placed), statedFact(placed)]).compactMap { $0 }
     }
 
@@ -241,8 +247,11 @@ struct LineCheck {
         }
     }
 
-    /// The fewest different wordings of a summary sentence or a role: the seed of each person picks one, so that two
-    /// people of a trade read different lines (#507). A masculine and feminine pair is one wording.
+    /// The fewest different wordings of a summary sentence or a role for each of its readers: the seed of each person
+    /// picks one, so that two people of a trade read different lines (#507). A person who gave a gender reads the
+    /// masculine and feminine pairs of a line that has some, a person who gave none the neutral wordings, so each kind
+    /// the line has needs three, a pair counting as one. A core line instead reads the same in every CV (#507: a
+    /// recruiter reads the core duties of the trade in one wording): at most one neutral wording and one pair.
     static let fewestWordings = 3
 
     /// A skill is one neutral short name, shown as a chip (#813): no wording to pick, no gender, no sentence.
@@ -255,13 +264,24 @@ struct LineCheck {
         return ShortName.problem(of: name).map { Fault(kind: .notAShortName, place: placed.place, reason: $0) }
     }
 
-    private func tooFewWordings(_ placed: PlacedLine) -> Fault? {
-        let distinct = Set(placed.line.forms.map(\.texts)).count
-        guard distinct < Self.fewestWordings else { return nil }
+    private func wordingCount(_ placed: PlacedLine) -> Fault? {
+        let forms = placed.line.forms
+        let neutral = Set(forms.filter { !$0.isGendered }.map(\.texts)).count
+        let pairs = Set(forms.filter(\.isGendered).map(\.texts)).count
+        let counted = "it has \(neutral) neutral and \(pairs) \(pairs == 1 ? "pair" : "pairs")"
+        if placed.line.core {
+            guard neutral > 1 || pairs > 1 else { return nil }
+            return Fault(
+                kind: .tooManyWordings, place: placed.place,
+                reason: "a core line reads the same in every CV, one wording for each reader: \(counted)")
+        }
+        let fewNeutral = (neutral > 0 || pairs == 0) && neutral < Self.fewestWordings
+        let fewPairs = pairs > 0 && pairs < Self.fewestWordings
+        guard fewNeutral || fewPairs else { return nil }
         return Fault(
             kind: .tooFewWordings, place: placed.place,
-            reason: "the line needs three different wordings (a masculine and feminine pair is one), "
-                + "it has \(distinct)")
+            reason: "the line needs three different wordings for each reader, neutral ones and, when it has any, "
+                + "masculine and feminine pairs: \(counted)")
     }
 
     /// A summary sentence or a role is one sentence: the filler's caps count lines (#813).
@@ -277,7 +297,9 @@ struct LineCheck {
         var problems = undeclared(placed.line.requires)
         for text in placed.texts {
             if SlotText.pieces(of: text) == nil {
-                problems.append("a brace is left open in \"\(text)\"")
+                problems.append(
+                    "\"\(text)\" cannot be read: a brace is left open, a slot is empty or nested, or a number slot "
+                        + "is not written {slot|one|other} with one word for each noun")
             }
             for slot in SlotText.slots(of: text) where !vocabulary.slots.contains(slot) {
                 problems.append("the slot {\(slot)} is not in the vocabulary")
@@ -309,8 +331,7 @@ struct LineCheck {
     }
 
     private func onlyGendered(_ placed: PlacedLine) -> Fault? {
-        let gendered = placed.line.forms.allSatisfy { if case .gendered = $0 { true } else { false } }
-        guard !placed.line.forms.isEmpty, gendered else { return nil }
+        guard !placed.line.forms.isEmpty, placed.line.forms.allSatisfy(\.isGendered) else { return nil }
         return Fault(
             kind: .onlyGendered, place: placed.place,
             reason: "every wording has a gender: a person who gives none never reads this line")
@@ -367,7 +388,7 @@ enum CoreCheck {
 }
 
 /// Facts outside the slots of a wording: a digit, or a capitalised word that does not start a sentence and is not one of
-/// the trade's declared acronyms.
+/// the trade's declared acronyms. The nouns of a number slot are words of the wording, never at a sentence's start.
 enum FactScan {
     /// The first fact of a wording, or nil. A wording that cannot be read has none: its token check fails instead.
     static func firstFact(in wording: String, capitalsAreFacts: Bool, acronyms: Set<String>) -> String? {
@@ -376,6 +397,11 @@ enum FactScan {
         for piece in pieces {
             switch piece {
             case .slot:
+                startsASentence = false
+            case .counted(_, let one, let other):
+                for noun in [one, other] where !acronyms.contains(noun) {
+                    if isFact(noun, capitalsAreFacts: capitalsAreFacts, startsASentence: false) { return noun }
+                }
                 startsASentence = false
             case .text(let text):
                 for token in SlotText.tokens(of: text) {
@@ -416,7 +442,7 @@ enum SentenceScan {
         var afterAnEnd = false
         for piece in pieces {
             switch piece {
-            case .slot:
+            case .slot, .counted:
                 if afterAnEnd { return true }
             case .text(let text):
                 for token in SlotText.tokens(of: text) {

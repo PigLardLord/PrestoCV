@@ -33,6 +33,16 @@ enum CheckSample {
         [.neutral(first), .neutral("Verfugen der Wandflächen"), .neutral("Abdichten von Duschen")]
     }
 
+    /// The gendered pair `first`, two plain pairs after it and three plain neutral wordings: three wordings for each
+    /// reader, so that only `first` is under test.
+    static func threeEach(_ first: Forms) -> [Forms] {
+        [
+            first, .gendered(masculine: "Stuccatore delle fughe", feminine: "Stuccatrice delle fughe"),
+            .gendered(masculine: "Sigillatore dei giunti", feminine: "Sigillatrice dei giunti"),
+            .neutral("Stuccatura delle fughe"), .neutral("Sigillatura dei giunti"), .neutral("Rifinitura dei bordi"),
+        ]
+    }
+
     static let names = TradeFixtures.names("Piastrellista", "posatore", "posatrice")
 
     static func cv(
@@ -54,11 +64,12 @@ enum CheckSample {
     /// The tiler with one more role.
     static func cv(adding line: Line) -> TradeCV { cv(roles: [role, line]) }
 
-    /// Core lines of three wordings that share no more than one word of two with each other.
+    /// Core lines of one wording each, as a core line reads the same in every CV, that share no more than one word of
+    /// two with each other.
     static func coreRoles(_ count: Int) -> [Line] {
         let words = ["alfa", "beta", "gamma", "delta", "sigma", "omega", "kappa", "theta", "zeta"]
         return words.prefix(count).enumerated().map { index, word in
-            TradeFixtures.line("c\(index)", TradeFixtures.neutral("Fase \(word)", "Passo \(word)", "Tappa \(word)"), core: true)
+            TradeFixtures.line("c\(index)", TradeFixtures.neutral("Fase \(word)"), core: true)
         }
     }
 
@@ -139,8 +150,8 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
             kinds: [.notOneSentence]),
         CheckRow(
             "refused: a second sentence after a question mark, in a gendered wording",
-            CheckSample.cv(adding: "r2", .gendered(
-                masculine: "Preciso nelle fughe? Sempre", feminine: "Precisa nelle fughe")),
+            CheckSample.cv(adding: TradeFixtures.line("r2", CheckSample.threeEach(.gendered(
+                masculine: "Preciso nelle fughe? Sempre", feminine: "Precisa nelle fughe")))),
             kinds: [.notOneSentence]),
         CheckRow(
             "refused: a second sentence that starts with a slot", CheckSample.cv(summary: [
@@ -262,10 +273,20 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                 .gendered(masculine: "Rivestitore esperto", feminine: "Rivestitrice esperta"),
             ])), kinds: [.onlyGendered]),
         CheckRow(
-            "kept: gendered wordings beside a neutral one", CheckSample.cv(adding: TradeFixtures.line("r2", [
+            "kept: three gendered pairs beside three neutral wordings, three for each reader",
+            CheckSample.cv(adding: TradeFixtures.line("r2", CheckSample.threeEach(
+                .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa")))), kinds: []),
+        CheckRow(
+            "refused: a gendered pair beside two neutral wordings, as a person with no gender reads only those two",
+            CheckSample.cv(adding: TradeFixtures.line("r2", [
                 .neutral("Lavoro preciso"), .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa"),
                 .neutral("Cura dei dettagli"),
-            ])), kinds: []),
+            ])), kinds: [.tooFewWordings]),
+        CheckRow(
+            "refused: three neutral wordings beside two pairs, as a person who gave a gender reads only the pairs",
+            CheckSample.cv(adding: TradeFixtures.line("r2", Array(CheckSample.threeEach(
+                .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa")).dropFirst()))),
+            kinds: [.tooFewWordings]),
         // Tokens
         CheckRow(
             "refused: a condition on a flag the vocabulary does not declare", CheckSample.cv(adding: TradeFixtures.line(
@@ -277,6 +298,39 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "refused: a brace left open", CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {anni")),
             kinds: [.undeclaredToken]),
+        // A number slot with its noun, singular after one
+        CheckRow(
+            "kept: a number slot with its noun in the singular and the plural",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {anni|anno|anni}")), kinds: []),
+        CheckRow(
+            "refused: a number slot with one noun",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {anni|anno}")), kinds: [.undeclaredToken]),
+        CheckRow(
+            "refused: a number slot with an empty noun",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {anni|anno|}")), kinds: [.undeclaredToken]),
+        CheckRow(
+            "refused: a number slot whose noun is two words",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {anni|un anno|anni}")),
+            kinds: [.undeclaredToken]),
+        CheckRow(
+            "refused: a number slot the vocabulary does not declare",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {mesi|mese|mesi}")),
+            kinds: [.undeclaredToken]),
+        CheckRow(
+            "refused: a capitalised noun after a number, outside German",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {anni|Anno|Anni}")), kinds: [.statesAFact]),
+        CheckRow(
+            "kept: a German noun after a number, capitalised by the language", CheckSample.cv(
+                market: .germany, language: "de",
+                roles: [TradeFixtures.line("r1", CheckSample.threeInGerman("Fliesenlegen seit {anni|Jahr|Jahren}"))],
+                norms: []),
+            lists: [], kinds: []),
+        CheckRow(
+            "refused: a noun after a number with a capital after its first letter, in German too", CheckSample.cv(
+                market: .germany, language: "de",
+                roles: [TradeFixtures.line("r1", CheckSample.threeInGerman("Fliesenlegen seit {anni|JAhr|Jahren}"))],
+                norms: []),
+            lists: [], kinds: [.statesAFact]),
         CheckRow(
             "kept: a declared condition, negated, and a declared slot", CheckSample.cv(adding: TradeFixtures.line(
                 "r2", CheckSample.three(.neutral("Guida del furgone per {anni} anni")),
@@ -390,7 +444,8 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                 .neutral("Lavoro preciso"), .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa"),
             ])), kinds: [.tooFewWordings]),
         CheckRow(
-            "kept: a summary sentence of a neutral wording and two gendered pairs", CheckSample.cv(summary: [
+            "refused: a summary sentence of a neutral wording and two gendered pairs, one and two for its readers",
+            CheckSample.cv(summary: [
                 SummaryBand(band: .junior, sentences: [
                     TradeFixtures.line("s1", [
                         .neutral("Posa piastrelle da {anni} anni."),
@@ -398,6 +453,43 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                         .gendered(
                             masculine: "Posatore esperto da {anni} anni", feminine: "Posatrice esperta da {anni} anni"),
                     ]),
+                ]),
+            ]), kinds: [.tooFewWordings]),
+        // A core line reads the same in every CV: one wording for each reader
+        CheckRow(
+            "refused: a core role with three wordings", CheckSample.cv(roles: [
+                CheckSample.role,
+                TradeFixtures.line("r2", TradeFixtures.neutral(
+                    "Stuccatura delle fughe", "Sigillatura dei giunti", "Rifinitura dei bordi"), core: true),
+            ]), kinds: [.tooManyWordings]),
+        CheckRow(
+            "refused: a core role with two neutral wordings", CheckSample.cv(roles: [
+                CheckSample.role,
+                TradeFixtures.line(
+                    "r2", TradeFixtures.neutral("Stuccatura delle fughe", "Sigillatura dei giunti"), core: true),
+            ]), kinds: [.tooManyWordings]),
+        CheckRow(
+            "refused: a core role with one neutral wording and two gendered pairs", CheckSample.cv(roles: [
+                CheckSample.role,
+                TradeFixtures.line("r2", [
+                    .neutral("Stuccatura delle fughe"),
+                    .gendered(masculine: "Stuccatore delle fughe", feminine: "Stuccatrice delle fughe"),
+                    .gendered(masculine: "Sigillatore dei giunti", feminine: "Sigillatrice dei giunti"),
+                ], core: true),
+            ]), kinds: [.tooManyWordings]),
+        CheckRow(
+            "kept: a core role of one neutral wording and one gendered pair, one for each reader",
+            CheckSample.cv(roles: [
+                CheckSample.role,
+                TradeFixtures.line("r2", [
+                    .neutral("Stuccatura delle fughe"),
+                    .gendered(masculine: "Stuccatore delle fughe", feminine: "Stuccatrice delle fughe"),
+                ], core: true),
+            ]), kinds: []),
+        CheckRow(
+            "kept: a core summary sentence of one wording", CheckSample.cv(summary: [
+                SummaryBand(band: .junior, sentences: [
+                    TradeFixtures.line("s1", TradeFixtures.neutral("Posa piastrelle da {anni|anno|anni}."), core: true),
                 ]),
             ]), kinds: []),
     ]
@@ -425,12 +517,18 @@ struct CheckTests {
         #expect((italian + french).allSatisfy { $0.isWarning }, "a line with gendered wordings only is a warning")
     }
 
-    @Test("A role with fewer than three wordings, and a skill that is not one short name, are named with the reason")
+    @Test("Too few wordings for a reader, over one in a core line, and a skill that is no short name: each with why")
     func tooFewWordingsNamesTheLine() {
         let cv = CheckSample.cv(
-            roles: [CheckSample.role, TradeFixtures.line("r2", [
-                .neutral("Lavoro preciso"), .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa"),
-            ])],
+            roles: [
+                CheckSample.role,
+                TradeFixtures.line("r2", [
+                    .neutral("Lavoro preciso"),
+                    .gendered(masculine: "Piastrellista preciso", feminine: "Piastrellista precisa"),
+                ]),
+                TradeFixtures.line(
+                    "r3", TradeFixtures.neutral("Stuccatura delle fughe", "Sigillatura dei giunti"), core: true),
+            ],
             skills: [
                 CheckSample.skill, TradeFixtures.line("k2", TradeFixtures.neutral("Disegni di posa", "Tavole di posa")),
                 TradeFixtures.skill("k3", "Pose a spina, a correre"),
@@ -439,7 +537,10 @@ struct CheckTests {
         let found = faults(of: cv, norms: [CheckSample.list])
 
         #expect(found.map { "\($0.place): \($0.reason)" } == [
-            "roles.r2: the line needs three different wordings (a masculine and feminine pair is one), it has 2",
+            "roles.r2: the line needs three different wordings for each reader, neutral ones and, when it has any, "
+                + "masculine and feminine pairs: it has 1 neutral and 1 pair",
+            "roles.r3: a core line reads the same in every CV, one wording for each reader: it has 2 neutral and 0 "
+                + "pairs",
             "skills.k2: a skill is one neutral short name, it has 2 wordings or a gendered one",
             "skills.k3: \"Pose a spina, a correre\" reads as a sentence or a list: a short name names one thing, with no . , ; "
                 + "or :",

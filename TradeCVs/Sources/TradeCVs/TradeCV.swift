@@ -156,7 +156,8 @@ public struct Line: Sendable, Equatable {
     }
 }
 
-/// One wording of a line: a neutral one, or a masculine and a feminine one. `{slot}` marks where an answer goes.
+/// One wording of a line: a neutral one, or a masculine and a feminine one. `{slot}` marks where an answer goes, and
+/// `{slot|one|other}` a number answer followed by its noun, `one` after the number one and `other` after any other.
 public enum Forms: Sendable, Equatable {
     case neutral(String)
     case gendered(masculine: String, feminine: String)
@@ -167,6 +168,11 @@ public enum Forms: Sendable, Equatable {
         case .neutral(let text): [text]
         case .gendered(let masculine, let feminine): [masculine, feminine]
         }
+    }
+
+    /// Whether the wording is a masculine and feminine pair.
+    var isGendered: Bool {
+        if case .gendered = self { true } else { false }
     }
 }
 

@@ -39,7 +39,8 @@ public enum TradeCVPage {
         let blocks = blocks(market: market, cvs: cvs, people: people, norms: norms, verdicts: verdicts)
         return PageHTML(
             market: market, blocks: blocks, norms: norms, leftOut: checked.leftOut, verdicts: verdicts != nil,
-            unplaced: unplaced(market: market, cvs: cvs, people: people, norms: norms, verdicts: verdicts)
+            unplaced: unplaced(market: market, cvs: cvs, people: people, norms: norms, verdicts: verdicts),
+            marketCVs: cvs.filter { $0.market == market }
         ).document()
     }
 
