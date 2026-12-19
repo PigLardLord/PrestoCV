@@ -1,0 +1,993 @@
+{
+  "language" : "it",
+  "market" : "it-IT",
+  "names" : {
+    "aliases" : [
+      "manutentore elettromeccanico",
+      "manutentrice elettromeccanica",
+      "manutentore industriale",
+      "manutentrice industriale",
+      "tecnico di manutenzione",
+      "tecnica di manutenzione"
+    ],
+    "feminine" : "Manutentrice elettromeccanica",
+    "masculine" : "Manutentore elettromeccanico",
+    "shown" : "Manutentore/manutentrice elettromeccanico/a"
+  },
+  "norms" : [
+
+  ],
+  "provenance" : {
+    "date" : "2026-12-19",
+    "inputsHash" : "a4e82df12279e0a14c2f9dd8a37bb44fb9b446185f8c1f28dab30864e0756025",
+    "promptVersion" : "trade-cv-7"
+  },
+  "roles" : [
+    {
+      "forms" : [
+        {
+          "neutral" : "Manutenzione degli impianti ospedalieri (quadri elettrici, UTA, illuminazione di emergenza), con interventi concordati con i reparti."
+        },
+        {
+          "neutral" : "Interventi su quadri elettrici, UTA e illuminazione di emergenza in ospedale, organizzati con i reparti per non interrompere l'assistenza."
+        },
+        {
+          "neutral" : "Manutenzione di quadri elettrici, UTA e illuminazione di emergenza in ospedale, con interventi concordati con i reparti."
+        }
+      ],
+      "id" : "r1",
+      "origin" : "O*NET",
+      "requires" : [
+        "had:hospital"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Manutenzione di macchine e linee di produzione, con interventi programmati durante i fermi."
+        },
+        {
+          "neutral" : "Interventi su macchine e linee di produzione, organizzati con i capi reparto per limitare i fermi."
+        },
+        {
+          "neutral" : "Manutenzione elettrica e meccanica delle linee di produzione, con interventi concordati con i capi turno."
+        }
+      ],
+      "id" : "r1f",
+      "origin" : "model",
+      "requires" : [
+        "had:factory",
+        "!had:hospital"
+      ],
+      "source" : "model"
+    },
+    {
+      "core" : true,
+      "forms" : [
+        {
+          "neutral" : "Ricerca guasti con schemi e manuali di macchina."
+        }
+      ],
+      "id" : "r2",
+      "origin" : "O*NET",
+      "requires" : [
+        "!flag:plc"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "core" : true,
+      "forms" : [
+        {
+          "neutral" : "Ricerca guasti con schemi e manuali, anche sugli impianti comandati da PLC: verifica di sensori, attuatori, ingressi e uscite."
+        }
+      ],
+      "id" : "r2p",
+      "origin" : "model",
+      "requires" : [
+        "flag:plc"
+      ],
+      "source" : "model"
+    },
+    {
+      "core" : true,
+      "forms" : [
+        {
+          "neutral" : "Sostituzione e cablaggio di sensori, finecorsa, relè e teleruttori."
+        }
+      ],
+      "id" : "r3",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "core" : true,
+      "forms" : [
+        {
+          "neutral" : "Manutenzione preventiva programmata: lubrificazione e sostituzione di cuscinetti, guarnizioni e cinghie."
+        }
+      ],
+      "id" : "r4",
+      "origin" : "O*NET",
+      "requires" : [
+
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Sostituzione di motori e inverter, con verifica degli assorbimenti."
+        },
+        {
+          "neutral" : "Sostituzione di motori e inverter, con controllo degli assorbimenti a fine montaggio."
+        },
+        {
+          "neutral" : "Montaggio di motori e inverter nuovi, con misura degli assorbimenti."
+        }
+      ],
+      "id" : "r5e",
+      "origin" : "model",
+      "requires" : [
+        "band:experienced"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Allineamento di motori, giunti e pulegge dopo il montaggio."
+        },
+        {
+          "neutral" : "Messa in asse di motori, giunti e pulegge dopo il montaggio."
+        },
+        {
+          "neutral" : "Verifica dell'allineamento di motori, giunti e pulegge dopo il montaggio."
+        }
+      ],
+      "id" : "r6",
+      "origin" : "O*NET",
+      "requires" : [
+        "band:experienced"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Sostituzione di cilindri, elettrovalvole e raccordi dei circuiti pneumatici e oleodinamici."
+        },
+        {
+          "neutral" : "Smontaggio e rimontaggio di cilindri, elettrovalvole e raccordi pneumatici e oleodinamici."
+        },
+        {
+          "neutral" : "Sostituzione di cilindri, elettrovalvole e raccordi su circuiti pneumatici e oleodinamici."
+        }
+      ],
+      "id" : "r5p",
+      "origin" : "model",
+      "requires" : [
+        "!had:hospital"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Partecipazione al montaggio e all'avviamento di nuovi impianti."
+        },
+        {
+          "neutral" : "Partecipazione all'installazione e alla messa in servizio di nuovi impianti."
+        },
+        {
+          "neutral" : "Collaborazione all'installazione e al primo avviamento di impianti nuovi."
+        }
+      ],
+      "id" : "r5i",
+      "origin" : "model",
+      "requires" : [
+        "!band:senior"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Prove di funzionamento e regolazioni dopo la riparazione, prima della rimessa in servizio."
+        },
+        {
+          "neutral" : "Prove di funzionamento e regolazioni a fine lavoro, prima della rimessa in servizio."
+        },
+        {
+          "neutral" : "Prova e regolazione a riparazione conclusa, prima della rimessa in servizio."
+        }
+      ],
+      "id" : "r7",
+      "origin" : "ESCO",
+      "requires" : [
+        "!had:hospital"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Esame dei guasti ricorrenti e proposte di modifica per limitare i disservizi ai reparti."
+        },
+        {
+          "neutral" : "Analisi dei guasti ricorrenti e proposte di modifica per ridurre i disservizi ai reparti."
+        },
+        {
+          "neutral" : "Proposte di modifica agli impianti per ridurre i guasti ricorrenti e i disservizi ai reparti."
+        }
+      ],
+      "id" : "r8",
+      "origin" : "model",
+      "requires" : [
+        "band:senior",
+        "had:hospital"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Esame dei guasti ricorrenti e proposte di modifica per ridurre i fermi di macchine e impianti."
+        },
+        {
+          "neutral" : "Proposte di modifica a macchine e impianti per ridurre i guasti ricorrenti e i fermi."
+        },
+        {
+          "neutral" : "Analisi dei guasti ricorrenti e proposte di modifica per ridurre i fermi di macchine e impianti."
+        }
+      ],
+      "id" : "r8f",
+      "origin" : "model",
+      "requires" : [
+        "band:senior",
+        "had:factory",
+        "!had:hospital"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Analisi dei guasti ricorrenti e proposte di modifica per evitare che si ripetano."
+        },
+        {
+          "neutral" : "Esame dei guasti ricorrenti e proposte di modifica perché non si ripetano."
+        },
+        {
+          "neutral" : "Proposte di modifica a macchine e impianti per eliminare i guasti ricorrenti."
+        }
+      ],
+      "id" : "r8n",
+      "origin" : "model",
+      "requires" : [
+        "band:senior",
+        "!had:hospital",
+        "!had:factory"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Sostituzione di motori e inverter, con verifica degli assorbimenti."
+        },
+        {
+          "neutral" : "Sostituzione di motori e inverter, con controllo degli assorbimenti a fine montaggio."
+        },
+        {
+          "neutral" : "Montaggio di motori e inverter nuovi, con misura degli assorbimenti."
+        }
+      ],
+      "id" : "r5s",
+      "origin" : "model",
+      "requires" : [
+        "band:senior"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Assistenza a ditte esterne e costruttori nelle installazioni e nelle revisioni."
+        },
+        {
+          "neutral" : "Assistenza tecnica ai costruttori e alle ditte esterne in installazioni e revisioni."
+        },
+        {
+          "neutral" : "Assistenza alle ditte esterne e ai costruttori durante installazioni e revisioni."
+        }
+      ],
+      "id" : "r9",
+      "origin" : "model",
+      "requires" : [
+        "band:senior"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Prelievo dei ricambi a magazzino e segnalazione di quelli da riordinare."
+        },
+        {
+          "neutral" : "Richiesta dei ricambi al magazzino e segnalazione di quelli da ordinare."
+        },
+        {
+          "neutral" : "Prelievo dei ricambi per gli interventi e segnalazione di quelli in esaurimento."
+        }
+      ],
+      "id" : "r10",
+      "origin" : "O*NET",
+      "requires" : [
+        "band:junior"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Reperibilità per gli interventi urgenti fuori dall'orario di lavoro."
+        },
+        {
+          "neutral" : "Turni di reperibilità per i guasti urgenti."
+        },
+        {
+          "neutral" : "Pronto intervento sui guasti urgenti nei turni di reperibilità."
+        }
+      ],
+      "id" : "r11",
+      "origin" : "model",
+      "requires" : [
+        "role:on-call"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Interventi in quota."
+        },
+        {
+          "neutral" : "Lavori in quota."
+        },
+        {
+          "neutral" : "Lavori di manutenzione in quota."
+        }
+      ],
+      "id" : "r12",
+      "origin" : "model",
+      "requires" : [
+        "flag:work-at-height"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Reportistica degli interventi: rapportini con attività svolte, tempi e ricambi usati."
+        },
+        {
+          "neutral" : "Compilazione dei rapportini di intervento, con attività svolte, tempi e materiali impiegati."
+        },
+        {
+          "neutral" : "Registrazione nei rapportini degli interventi svolti, dei tempi e dei ricambi usati."
+        }
+      ],
+      "id" : "r13",
+      "origin" : "O*NET",
+      "requires" : [
+
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "core" : true,
+      "forms" : [
+        {
+          "neutral" : "Rispetto delle procedure di messa in sicurezza: sezionamento, lucchettaggio, cartellinatura e verifica dell'assenza di tensione."
+        }
+      ],
+      "id" : "r14",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    }
+  ],
+  "schemaVersion" : 2,
+  "skills" : [
+    {
+      "core" : true,
+      "id" : "k1",
+      "name" : "Lettura di schemi elettrici e pneumatici",
+      "origin" : "O*NET",
+      "requires" : [
+        "!had:hospital"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "id" : "k1f",
+      "name" : "Lettura di schemi elettrici e pneumatici",
+      "origin" : "O*NET",
+      "requires" : [
+        "had:hospital",
+        "had:factory"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "core" : true,
+      "id" : "k1h",
+      "name" : "Lettura di schemi elettrici e di impianto",
+      "origin" : "O*NET",
+      "requires" : [
+        "had:hospital",
+        "!had:factory"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "core" : true,
+      "id" : "k2",
+      "name" : "Pneumatica e oleodinamica",
+      "origin" : "ESCO",
+      "requires" : [
+        "!had:hospital"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "id" : "k2f",
+      "name" : "Pneumatica e oleodinamica",
+      "origin" : "ESCO",
+      "requires" : [
+        "had:hospital",
+        "had:factory"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "core" : true,
+      "id" : "k2h",
+      "name" : "Impianti meccanici (UTA e pompe)",
+      "origin" : "ESCO",
+      "requires" : [
+        "had:hospital",
+        "!had:factory"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "core" : true,
+      "id" : "k3",
+      "name" : "Impianti elettrici e quadri BT",
+      "origin" : "ESCO",
+      "requires" : [
+        "!had:hospital"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "id" : "k3h",
+      "name" : "Quadri elettrici BT e circuiti di comando",
+      "origin" : "ESCO",
+      "requires" : [
+        "had:hospital"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "core" : true,
+      "id" : "k4",
+      "name" : "Multimetro e pinza amperometrica",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "id" : "k5",
+      "name" : "Lettura del disegno meccanico",
+      "origin" : "O*NET",
+      "requires" : [
+
+      ],
+      "source" : "https://www.onetonline.org/link/summary/49-9071.00"
+    },
+    {
+      "id" : "k6",
+      "name" : "Calibro e micrometro",
+      "origin" : "ESCO",
+      "requires" : [
+        "!had:hospital"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "id" : "k7",
+      "name" : "Automazione industriale e PLC",
+      "origin" : "ESCO",
+      "requires" : [
+        "flag:plc",
+        "had:factory",
+        "!band:junior"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "id" : "k7h",
+      "name" : "PLC e automazione",
+      "origin" : "ESCO",
+      "requires" : [
+        "flag:plc",
+        "!had:factory",
+        "!band:junior"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "id" : "k7j",
+      "name" : "Controllo degli ingressi e delle uscite del PLC",
+      "origin" : "ESCO",
+      "requires" : [
+        "flag:plc",
+        "band:junior"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/5d009d45-3bb9-4e33-8760-294f59adec8c"
+    },
+    {
+      "id" : "k8",
+      "name" : "Patente di guida",
+      "origin" : "model",
+      "requires" : [
+        "flag:driving-licence"
+      ],
+      "source" : "model"
+    },
+    {
+      "core" : true,
+      "id" : "k9",
+      "name" : "Motori elettrici e azionamenti con inverter",
+      "origin" : "model",
+      "requires" : [
+        "!band:junior"
+      ],
+      "source" : "model"
+    }
+  ],
+  "summary" : [
+    {
+      "band" : "junior",
+      "sentences" : [
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nel settore ospedaliero.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nel settore ospedaliero."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza in ambito ospedaliero.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza in ambito ospedaliero."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di lavoro in ospedale.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di lavoro in ospedale."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica ospedaliera."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nella manutenzione elettromeccanica in ambito ospedaliero."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica del settore ospedaliero."
+            }
+          ],
+          "id" : "sj1h",
+          "origin" : "model",
+          "requires" : [
+            "had:hospital"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza su macchine e impianti di produzione.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza su macchine e impianti di produzione."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di lavoro su macchine e impianti industriali.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di lavoro su macchine e impianti industriali."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nella manutenzione industriale.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nella manutenzione industriale."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica di impianti di produzione."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nella manutenzione elettromeccanica di impianti industriali."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica di macchine e impianti di produzione."
+            }
+          ],
+          "id" : "sj1f",
+          "origin" : "model",
+          "requires" : [
+            "had:factory",
+            "!had:hospital"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di lavoro su macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di lavoro su macchine e impianti."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza su macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza su macchine e impianti."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nella riparazione di macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nella riparazione di macchine e impianti."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica di macchine e impianti."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nella manutenzione elettromeccanica."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica di macchine e impianti."
+            }
+          ],
+          "id" : "sj1",
+          "origin" : "model",
+          "requires" : [
+            "!had:hospital",
+            "!had:factory"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Piccoli interventi elettrici e meccanici nella manutenzione ordinaria, preventiva e correttiva."
+            },
+            {
+              "neutral" : "Piccole riparazioni elettriche e meccaniche e interventi di manutenzione ordinaria, preventiva e correttiva."
+            },
+            {
+              "neutral" : "Manutenzione ordinaria, preventiva e correttiva, con riparazioni elettriche e meccaniche di base."
+            }
+          ],
+          "id" : "sj2",
+          "origin" : "model",
+          "requires" : [
+
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Apprendimento del mestiere al fianco dei manutentori più esperti."
+            },
+            {
+              "neutral" : "Interventi svolti a fianco dei colleghi più esperti."
+            },
+            {
+              "neutral" : "Lavoro in affiancamento ai manutentori più esperti."
+            }
+          ],
+          "id" : "sj3",
+          "origin" : "model",
+          "requires" : [
+
+          ],
+          "source" : "model"
+        }
+      ]
+    },
+    {
+      "band" : "experienced",
+      "sentences" : [
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nel settore ospedaliero.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nel settore ospedaliero."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza in ambito ospedaliero.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza in ambito ospedaliero."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di lavoro in ospedale.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di lavoro in ospedale."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica ospedaliera."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nella manutenzione elettromeccanica in ambito ospedaliero."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica del settore ospedaliero."
+            }
+          ],
+          "id" : "se1h",
+          "origin" : "model",
+          "requires" : [
+            "had:hospital"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza su macchine e impianti di produzione.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza su macchine e impianti di produzione."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di lavoro su macchine e impianti industriali.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di lavoro su macchine e impianti industriali."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nella manutenzione industriale.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nella manutenzione industriale."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica di impianti di produzione."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nella manutenzione elettromeccanica di impianti industriali."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica di macchine e impianti di produzione."
+            }
+          ],
+          "id" : "se1f",
+          "origin" : "model",
+          "requires" : [
+            "had:factory",
+            "!had:hospital"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza su macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza su macchine e impianti."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di mestiere su macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di mestiere su macchine e impianti."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nella riparazione di macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nella riparazione di macchine e impianti."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica di macchine e impianti."
+            },
+            {
+              "neutral" : "{years|anno|anni} di mestiere nella manutenzione elettromeccanica."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica di macchine e impianti."
+            }
+          ],
+          "id" : "se1",
+          "origin" : "model",
+          "requires" : [
+            "!had:hospital",
+            "!had:factory"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Interventi di manutenzione ordinaria, straordinaria, preventiva e correttiva in autonomia."
+            },
+            {
+              "neutral" : "Manutenzione ordinaria, straordinaria, preventiva e correttiva svolta in autonomia."
+            },
+            {
+              "neutral" : "Manutenzione ordinaria e straordinaria, preventiva e correttiva, svolta in piena autonomia."
+            }
+          ],
+          "id" : "se2",
+          "origin" : "model",
+          "requires" : [
+
+          ],
+          "source" : "model"
+        }
+      ]
+    },
+    {
+      "band" : "senior",
+      "sentences" : [
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nel settore ospedaliero.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nel settore ospedaliero."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza in ambito ospedaliero.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza in ambito ospedaliero."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di lavoro in ospedale.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di lavoro in ospedale."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica ospedaliera."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nella manutenzione elettromeccanica in ambito ospedaliero."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica del settore ospedaliero."
+            }
+          ],
+          "id" : "ss1h",
+          "origin" : "model",
+          "requires" : [
+            "had:hospital"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza su macchine e impianti di produzione.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza su macchine e impianti di produzione."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di lavoro su macchine e impianti industriali.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di lavoro su macchine e impianti industriali."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nella manutenzione industriale.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nella manutenzione industriale."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica di impianti di produzione."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nella manutenzione elettromeccanica di impianti industriali."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica di macchine e impianti di produzione."
+            }
+          ],
+          "id" : "ss1f",
+          "origin" : "model",
+          "requires" : [
+            "had:factory",
+            "!had:hospital"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza su macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza su macchine e impianti."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di mestiere su macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di mestiere su macchine e impianti."
+            },
+            {
+              "feminine" : "Manutentrice elettromeccanica con {years|anno|anni} di esperienza nella riparazione di macchine e impianti.",
+              "masculine" : "Manutentore elettromeccanico con {years|anno|anni} di esperienza nella riparazione di macchine e impianti."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza nella manutenzione elettromeccanica di macchine e impianti."
+            },
+            {
+              "neutral" : "{years|anno|anni} di mestiere nella manutenzione elettromeccanica."
+            },
+            {
+              "neutral" : "{years|anno|anni} nella manutenzione elettromeccanica di macchine e impianti."
+            }
+          ],
+          "id" : "ss1",
+          "origin" : "model",
+          "requires" : [
+            "!had:hospital",
+            "!had:factory"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Diagnosi di guasti elettrici e meccanici complessi, in piena autonomia."
+            },
+            {
+              "neutral" : "Ricerca in autonomia di guasti elettrici e meccanici complessi."
+            },
+            {
+              "neutral" : "Ricerca e risoluzione in autonomia di guasti elettrici e meccanici complessi."
+            }
+          ],
+          "id" : "ss2",
+          "origin" : "model",
+          "requires" : [
+
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Manutenzione ordinaria, straordinaria, preventiva e correttiva."
+            },
+            {
+              "neutral" : "Interventi di manutenzione ordinaria, straordinaria, preventiva e correttiva."
+            },
+            {
+              "neutral" : "Manutenzione ordinaria e straordinaria, sia preventiva sia correttiva."
+            }
+          ],
+          "id" : "ss3k",
+          "origin" : "model",
+          "requires" : [
+
+          ],
+          "source" : "model"
+        }
+      ]
+    }
+  ],
+  "trade" : "maintenance-technician",
+  "vocabulary" : {
+    "acronyms" : [
+      "PLC",
+      "DPI",
+      "BT",
+      "UTA"
+    ],
+    "employerTypes" : [
+      "hospital",
+      "factory"
+    ],
+    "flags" : [
+      "driving-licence",
+      "plc",
+      "work-at-height"
+    ],
+    "roles" : [
+      "on-call"
+    ],
+    "slots" : [
+      "years",
+      "employer",
+      "name"
+    ]
+  }
+}

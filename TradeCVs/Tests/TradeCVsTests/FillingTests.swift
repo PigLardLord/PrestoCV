@@ -21,9 +21,6 @@ struct FillRow: Sendable, CustomTestStringConvertible {
             name: "a slot takes the answer's value", answers: TradeFixtures.answers(slots: ["materiale": "bronzo"]),
             line: "rc-materiale", printed: "Esperienza specifica sul bronzo"),
         FillRow(
-            name: "a slot no answer fills leaves its line out", answers: TradeFixtures.answers(),
-            line: "rc-materiale", printed: nil),
-        FillRow(
             name: "a role the person held prints its line", answers: TradeFixtures.answers(roles: ["caposquadra"]),
             line: "rc-squadra", printed: "Guida di una piccola squadra di lucidatori"),
         FillRow(
@@ -177,9 +174,10 @@ struct FillingTests {
         #expect(printed(row.line, in: filled) == row.printed, "a line needs every condition met and every slot answered")
     }
 
-    @Test("Negated conditions, slots in gendered wordings and blank answers", arguments: SmallRow.rows)
+    @Test("Negated conditions, slots in gendered wordings and blank answers, with gaps dropped",
+          arguments: SmallRow.rows)
     func smallTrade(row: SmallRow) {
-        let filled = fill(TradeFixtures.small, answers: row.answers, seed: "persona-1")
+        let filled = fill(TradeFixtures.small, answers: row.answers, seed: "persona-1", gaps: .dropped)
 
         #expect(printed(row.line, in: filled) == row.printed, "a blank answer fills no slot")
     }
@@ -238,6 +236,11 @@ struct FillingTests {
 
         #expect(kept.contains { !$0.contains("negated") }, "a negated condition is no answer the person gave: \(kept)")
         #expect(kept.contains { !$0.contains("not-junior") }, "a negated band names no level of its own: \(kept)")
+    }
+
+    /// A filled line of words only, with no slot.
+    private static func plain(_ id: String, _ wording: Int, _ text: String) -> FilledLine {
+        FilledLine(id: id, wording: wording, pieces: [.text(text)])
     }
 
     /// A role that needs `requirement`, with one wording.
@@ -410,37 +413,38 @@ struct FillingTests {
             trade: "lucidatore di campane", market: .italy, title: "Lucidatore/lucidatrice di campane",
             role: "Lucidatore/lucidatrice di campane",
             summary: [
-                FilledLine(id: "s-e1", wording: 2, text: "Lavora sulle campane da 6 anni."),
-                FilledLine(id: "s-e2", wording: 2, text: "Tratta ogni pezzo con metodo e calma."),
+                FilledLine(id: "s-e1", wording: 2, pieces: [
+                    .text("Lavora sulle campane da "), .answer(.plain("anni"), value: "6"), .text(" anni."),
+                ]),
+                Self.plain("s-e2", 2, "Tratta ogni pezzo con metodo e calma."),
             ],
             roles: [
-                FilledLine(id: "r1", wording: 2, text: "Lucidatura manuale del bronzo delle campane"),
-                FilledLine(id: "r2", wording: 2, text: "Eliminazione dell'ossido con prodotti delicati"),
-                FilledLine(id: "r3", wording: 1, text: "Esame delle crepe e dell'usura del metallo"),
-                FilledLine(id: "r4", wording: 2, text: "Applicazione di una cera protettiva a fine lavoro"),
-                FilledLine(id: "rg-misto", wording: 1, text: "Rispetto delle patine originali"),
+                Self.plain("r1", 2, "Lucidatura manuale del bronzo delle campane"),
+                Self.plain("r2", 2, "Eliminazione dell'ossido con prodotti delicati"),
+                Self.plain("r3", 1, "Esame delle crepe e dell'usura del metallo"),
+                Self.plain("r4", 2, "Applicazione di una cera protettiva a fine lavoro"),
+                FilledLine(id: "rc-materiale", wording: 2, pieces: [
+                    .text("Esperienza specifica sul "), .gap(.plain("materiale")),
+                ]),
+                Self.plain("rg-misto", 1, "Rispetto delle patine originali"),
             ],
             skills: [
-                FilledLine(id: "k1", wording: 0, text: "Paste abrasive"),
-                FilledLine(id: "k2", wording: 0, text: "Leghe campanarie"),
-                FilledLine(id: "k3", wording: 0, text: "Setole di nylon"),
-                FilledLine(id: "k7", wording: 0, text: "Satinatura"),
-                FilledLine(id: "k8", wording: 0, text: "Ritocco delle opacità"),
-                FilledLine(id: "k10", wording: 0, text: "Panni di lana"),
-                FilledLine(id: "k11", wording: 0, text: "Ossidazioni"),
-                FilledLine(id: "k12", wording: 0, text: "Lampade UV"),
+                Self.plain("k1", 0, "Paste abrasive"), Self.plain("k2", 0, "Leghe campanarie"),
+                Self.plain("k3", 0, "Setole di nylon"), Self.plain("k7", 0, "Satinatura"),
+                Self.plain("k8", 0, "Ritocco delle opacità"), Self.plain("k10", 0, "Panni di lana"),
+                Self.plain("k11", 0, "Ossidazioni"), Self.plain("k12", 0, "Lampade UV"),
             ],
             norms: [TradeFixtures.norm("N-1", "Lucidatura di manufatti in bronzo", name: "Norma N-1")],
             goals: [], qualities: [], anotherTrade: nil), "the CV pinned for this seed: any other hash picks other wordings and other skills")
     }
 
-    @Test("Six people with the same answers: every two of them share under half of their sentences")
+    @Test("Six people with the same answers: every two of them share under half of the sentences their CVs print")
     func variety() throws {
         let answers = TradeFixtures.answers(
             gender: .feminine, band: .experienced, slots: ["anni": "6"], employerTypes: ["fonderia"])
         let people = ["persona-1", "persona-2", "persona-3", "persona-4", "persona-5", "persona-6"]
 
-        let cvs = people.map { fill(TradeFixtures.italian, answers: answers, seed: $0) }
+        let cvs = people.map { fill(TradeFixtures.italian, answers: answers, seed: $0, gaps: .dropped) }
 
         // Skills are short names the whole trade shares, as two cooks both name HACCP: the sentences are what two CVs
         // must not repeat.
@@ -478,7 +482,7 @@ struct FillingTests {
         let skipped = fill(TradeFixtures.italian, answers: TradeFixtures.answers(), seed: "persona-1")
         let line = (skipped.summary + skipped.roles + skipped.skills).first { $0.id == "rg-misto" }
 
-        #expect(line == FilledLine(id: "rg-misto", wording: 1, text: "Rispetto delle patine originali"),
+        #expect(line == Self.plain("rg-misto", 1, "Rispetto delle patine originali"),
                 "with no gender, the neutral wordings at places 0 to 2 are usable, and this seed picks place 1")
 
         let feminine = fill(TradeFixtures.italian, answers: TradeFixtures.answers(gender: .feminine), seed: "persona-1")
@@ -543,10 +547,10 @@ struct FillingTests {
         #expect(filled.roles.map(\.text) == [printed])
     }
 
-    @Test("A number slot with no answer leaves its wording out, as a plain slot does")
+    @Test("With gaps dropped, a number slot with no answer leaves its wording out, as a plain slot does")
     func numberSlotWithNoAnswer() {
         let filled = fill(Self.inTheWorkshop, answers: TradeFixtures.answers(trade: "prova", slots: ["anni": " "]),
-                          seed: "persona-1")
+                          seed: "persona-1", gaps: .dropped)
 
         #expect(filled.roles.isEmpty)
     }
