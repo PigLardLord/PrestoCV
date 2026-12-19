@@ -169,7 +169,7 @@ struct TitleRow: Sendable, CustomTestStringConvertible {
 struct FillingTests {
     @Test("A line is printed only when the answers meet its conditions and fill its slots", arguments: FillRow.rows)
     func conditionsAndSlots(row: FillRow) {
-        let filled = fill(TradeFixtures.italian, answers: row.answers, seed: "persona-1")
+        let filled = fill(TradeFixtures.italian, answers: row.answers, seed: "persona-1", gaps: .kept)
 
         #expect(printed(row.line, in: filled) == row.printed, "a line needs every condition met and every slot answered")
     }
@@ -193,13 +193,14 @@ struct FillingTests {
         let answers = TradeFixtures.answers(trade: "prova", slots: ["anni": "5"], flags: ["lavoroInQuota"])
         let order = roles.map(\.id)
 
-        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)", gaps: .kept).roles.map(\.id) }
 
         #expect(kept.allSatisfy { $0.count == 8 }, "eight duties of a job, never more: \(kept.map(\.count))")
         #expect(kept.allSatisfy { Set(["flag", "slot", "core"]).isSubset(of: $0) }, "answered and core lines always kept: \(kept)")
         #expect(kept.allSatisfy { $0 == order.filter($0.contains) }, "the kept lines keep the form's order: \(kept)")
         #expect(Set(kept).count > 1, "the seed picks which other lines a person keeps: \(kept)")
-        #expect(kept[0] == fill(cv, answers: answers, seed: "persona-1").roles.map(\.id), "the same seed keeps the same lines")
+        let again = fill(cv, answers: answers, seed: "persona-1", gaps: .kept).roles.map(\.id)
+        #expect(kept[0] == again, "the same seed keeps the same lines")
     }
 
     @Test("No core line is left out: when the answers call for more lines than fit, the core comes first")
@@ -214,7 +215,7 @@ struct FillingTests {
         let cv = TradeFixtures.cv(roles: roles)
         let answers = TradeFixtures.answers(trade: "prova", flags: Set((1...9).map { "f\($0)" }))
 
-        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)", gaps: .kept).roles.map(\.id) }
 
         #expect(kept.allSatisfy { $0.count == 8 }, "eight duties of a job, never more: \(kept.map(\.count))")
         #expect(kept.allSatisfy { $0.first == "first" && $0.last == "last" }, "both core lines, in form order: \(kept)")
@@ -232,7 +233,7 @@ struct FillingTests {
         let cv = TradeFixtures.cv(roles: roles)
         let answers = TradeFixtures.answers(trade: "prova", band: .experienced)
 
-        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)", gaps: .kept).roles.map(\.id) }
 
         #expect(kept.contains { !$0.contains("negated") }, "a negated condition is no answer the person gave: \(kept)")
         #expect(kept.contains { !$0.contains("not-junior") }, "a negated band names no level of its own: \(kept)")
@@ -256,7 +257,7 @@ struct FillingTests {
         let cv = TradeFixtures.cv(roles: Array(plain[0..<4]) + [level] + Array(plain[4...]))
         let answers = TradeFixtures.answers(trade: "prova", band: .experienced)
 
-        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)", gaps: .kept).roles.map(\.id) }
 
         #expect(kept.allSatisfy { $0.count == 8 && $0.contains("level") }, "a duty of the level is kept: \(kept)")
         #expect(Set(kept).count > 1, "the seed still picks among the other lines: \(kept)")
@@ -276,7 +277,7 @@ struct FillingTests {
         let kept = { (flags: Set<String>) in
             (1...12).map {
                 let answers = TradeFixtures.answers(trade: "prova", band: .senior, flags: flags)
-                return fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id)
+                return fill(cv, answers: answers, seed: "persona-\($0)", gaps: .kept).roles.map(\.id)
             }
         }
 
@@ -295,8 +296,11 @@ struct FillingTests {
         let cv = TradeFixtures.cv(summary: [SummaryBand(band: .senior, sentences: sentences)])
         let answers = TradeFixtures.answers(band: .senior)
 
-        let summary = fill(cv, answers: TradeFixtures.answers(trade: "prova", band: .senior), seed: "persona-1").summary
-        let skills = (1...12).map { fill(TradeFixtures.italian, answers: answers, seed: "persona-\($0)").skills.map(\.id) }
+        let summary = fill(
+            cv, answers: TradeFixtures.answers(trade: "prova", band: .senior), seed: "persona-1", gaps: .kept).summary
+        let skills = (1...12).map {
+            fill(TradeFixtures.italian, answers: answers, seed: "persona-\($0)", gaps: .kept).skills.map(\.id)
+        }
 
         #expect(summary.count == 3, "three summary sentences: \(summary.map(\.id))")
         #expect(skills.allSatisfy { $0.count == 8 && $0.starts(with: ["k1", "k2"]) }, "eight skills, the core first in the form: \(skills)")
@@ -308,8 +312,10 @@ struct FillingTests {
         let everyone = TradeFixtures.norm("N-1", "Sicurezza in bottega", name: "Norma N-1")
         let cv = TradeFixtures.cv(norms: [everyone, licence])
 
-        let without = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-1")
-        let with = fill(cv, answers: TradeFixtures.answers(trade: "prova", flags: ["lavoroInQuota"]), seed: "persona-1")
+        let without = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-1", gaps: .kept)
+        let with = fill(
+            cv, answers: TradeFixtures.answers(trade: "prova", flags: ["lavoroInQuota"]),
+            seed: "persona-1", gaps: .kept)
 
         #expect(without.norms.map(\.id) == ["N-1"])
         #expect(with.norms.map(\.id) == ["N-1", "N-2"])
@@ -324,7 +330,9 @@ struct FillingTests {
             skills: [], norms: [], provenance: TradeFixtures.provenance)
 
         let texts = (1...12).map { index in
-            fill(cv, answers: TradeFixtures.answers(trade: "prova", slots: ["materiale": " "]), seed: "persona-\(index)").roles.first?.text
+            fill(
+                cv, answers: TradeFixtures.answers(trade: "prova", slots: ["materiale": " "]),
+                seed: "persona-\(index)", gaps: .kept).roles.first?.text
         }
 
         #expect(texts.allSatisfy { $0 == "Lavoro in bottega" }, "a blank slot leaves its wording out for every seed: \(texts)")
@@ -338,7 +346,9 @@ struct FillingTests {
             vocabulary: Vocabulary(slots: ["anni"], flags: [], roles: [], employerTypes: [], acronyms: []), summary: [band, band],
             roles: [], skills: [], norms: [], provenance: TradeFixtures.provenance)
 
-        let filled = fill(cv, answers: TradeFixtures.answers(trade: "prova", band: .junior, slots: ["anni": "3"]), seed: "persona-1")
+        let filled = fill(
+            cv, answers: TradeFixtures.answers(trade: "prova", band: .junior, slots: ["anni": "3"]),
+            seed: "persona-1", gaps: .kept)
 
         #expect(filled.summary.isEmpty, "two entries for one band: neither is the person's")
     }
@@ -351,7 +361,7 @@ struct FillingTests {
                 vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: [], acronyms: []), summary: [],
                 roles: [TradeFixtures.line(id, (1...8).map { Forms.neutral("Forma \($0)") })], skills: [], norms: [],
                 provenance: TradeFixtures.provenance)
-            return fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: seed).roles.first?.text
+            return fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: seed, gaps: .kept).roles.first?.text
         }
 
         let differing = (1...8).filter { index in
@@ -364,7 +374,9 @@ struct FillingTests {
     @Test("The wording follows the gender the person chose; with none, only a neutral wording is printed",
           arguments: GenderRow.rows)
     func gender(row: GenderRow) {
-        let filled = fill(row.cv, answers: TradeFixtures.answers(trade: row.cv.trade, gender: row.gender), seed: "persona-1")
+        let filled = fill(
+            row.cv, answers: TradeFixtures.answers(trade: row.cv.trade, gender: row.gender),
+            seed: "persona-1", gaps: .kept)
 
         #expect(printed(row.line, in: filled) == row.printed, "a gendered wording is printed only for that gender")
     }
@@ -372,7 +384,9 @@ struct FillingTests {
     @Test("The CV's title and the job's role name the trade in the person's gender, and by its shown name with none",
           arguments: TitleRow.rows)
     func titleAndRole(row: TitleRow) {
-        let filled = fill(row.cv, answers: TradeFixtures.answers(trade: row.cv.trade, gender: row.gender), seed: "persona-1")
+        let filled = fill(
+            row.cv, answers: TradeFixtures.answers(trade: row.cv.trade, gender: row.gender),
+            seed: "persona-1", gaps: .kept)
 
         #expect(filled.title == row.title, "a search for the trade's name finds every CV, with or without a gender")
         #expect(filled.role == row.title, "the job's role is the trade's name until the person gives their own")
@@ -380,11 +394,11 @@ struct FillingTests {
 
     @Test("Goals and qualities are the person's own: empty without an answer, as given with one")
     func goalsAndQualities() {
-        let unanswered = fill(TradeFixtures.italian, answers: TradeFixtures.answers(), seed: "persona-1")
+        let unanswered = fill(TradeFixtures.italian, answers: TradeFixtures.answers(), seed: "persona-1", gaps: .kept)
         let answered = fill(
             TradeFixtures.italian,
             answers: TradeFixtures.answers(goals: ["Restaurare campane storiche"], qualities: ["Pazienza"]),
-            seed: "persona-1")
+            seed: "persona-1", gaps: .kept)
 
         #expect(unanswered.goals.isEmpty && unanswered.qualities.isEmpty, "the form never writes a goal or a quality")
         #expect(answered.goals == ["Restaurare campane storiche"], "the person's goals are printed as given")
@@ -395,8 +409,9 @@ struct FillingTests {
     func summaryOfTheBand() {
         let experienced = fill(
             TradeFixtures.italian, answers: TradeFixtures.answers(band: .experienced, slots: ["anni": "6"]),
-            seed: "persona-1")
-        let noBand = fill(TradeFixtures.italian, answers: TradeFixtures.answers(slots: ["anni": "6"]), seed: "persona-1")
+            seed: "persona-1", gaps: .kept)
+        let noBand = fill(
+            TradeFixtures.italian, answers: TradeFixtures.answers(slots: ["anni": "6"]), seed: "persona-1", gaps: .kept)
 
         #expect(experienced.summary.map(\.id) == ["s-e1", "s-e2"], "the summary of the experienced band")
         #expect(noBand.summary.isEmpty, "no band, no summary")
@@ -406,9 +421,10 @@ struct FillingTests {
     func determinism() {
         let answers = TradeFixtures.answers(band: .experienced, slots: ["anni": "6"], employerTypes: ["fonderia"])
 
-        let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-1")
+        let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-1", gaps: .kept)
 
-        #expect(filled == fill(TradeFixtures.italian, answers: answers, seed: "persona-1"), "same seed, same CV")
+        #expect(filled == fill(
+            TradeFixtures.italian, answers: answers, seed: "persona-1", gaps: .kept), "same seed, same CV")
         #expect(filled == FilledCV(
             trade: "lucidatore di campane", market: .italy, title: "Lucidatore/lucidatrice di campane",
             role: "Lucidatore/lucidatrice di campane",
@@ -471,21 +487,22 @@ struct FillingTests {
             vocabulary: Vocabulary(slots: [], flags: [], roles: [], employerTypes: [], acronyms: []), summary: [], roles: lines,
             skills: [], norms: [], provenance: TradeFixtures.provenance)
 
-        let first = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-1")
-        let second = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-5")
+        let first = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-1", gaps: .kept)
+        let second = fill(cv, answers: TradeFixtures.answers(trade: "prova"), seed: "persona-5", gaps: .kept)
 
         #expect(first.roles.count == 8 && first.roles != second.roles, "ids that differ in one bit still read differently")
     }
 
     @Test("A line carries the place of the wording picked among its wordings, the wordings of another reader skipped")
     func wordingPlace() {
-        let skipped = fill(TradeFixtures.italian, answers: TradeFixtures.answers(), seed: "persona-1")
+        let skipped = fill(TradeFixtures.italian, answers: TradeFixtures.answers(), seed: "persona-1", gaps: .kept)
         let line = (skipped.summary + skipped.roles + skipped.skills).first { $0.id == "rg-misto" }
 
         #expect(line == Self.plain("rg-misto", 1, "Rispetto delle patine originali"),
                 "with no gender, the neutral wordings at places 0 to 2 are usable, and this seed picks place 1")
 
-        let feminine = fill(TradeFixtures.italian, answers: TradeFixtures.answers(gender: .feminine), seed: "persona-1")
+        let feminine = fill(
+            TradeFixtures.italian, answers: TradeFixtures.answers(gender: .feminine), seed: "persona-1", gaps: .kept)
         let pair = (feminine.summary + feminine.roles + feminine.skills).first { $0.id == "rg-misto" }
         #expect(pair?.wording == 4, "the pairs at places 3 to 5 are hers, and this seed picks place 4")
         #expect(pair?.text == "Restauratrice rispettosa delle patine originali")
@@ -507,7 +524,7 @@ struct FillingTests {
         func places(_ gender: Gender?) -> [Int] {
             (1...12).compactMap {
                 fill(cv, answers: TradeFixtures.answers(trade: "prova", gender: gender, slots: ["anni": "4"]),
-                     seed: "persona-\($0)").roles.first?.wording
+                     seed: "persona-\($0)", gaps: .kept).roles.first?.wording
             }
         }
 
@@ -526,7 +543,9 @@ struct FillingTests {
         ] + Self.pairsWithYears)])
 
         let places = (1...12).compactMap {
-            fill(cv, answers: TradeFixtures.answers(trade: "prova", gender: .feminine), seed: "persona-\($0)")
+            fill(
+                cv, answers: TradeFixtures.answers(trade: "prova", gender: .feminine),
+                seed: "persona-\($0)", gaps: .kept)
                 .roles.first?.wording
         }
 
@@ -542,7 +561,7 @@ struct FillingTests {
                       ("11", "Da 11 anni in bottega"), ("21", "Da 21 anni in bottega"), ("0", "Da 0 anni in bottega")])
     func numberSlotNoun(answer: String, printed: String) {
         let filled = fill(Self.inTheWorkshop, answers: TradeFixtures.answers(trade: "prova", slots: ["anni": answer]),
-                          seed: "persona-1")
+                          seed: "persona-1", gaps: .kept)
 
         #expect(filled.roles.map(\.text) == [printed])
     }
@@ -578,8 +597,8 @@ struct FillingTests {
             flags: ["lavoroInQuota", "haccp"], roles: ["caposquadra", "sous-chef"],
             employerTypes: ["fonderia", "ristorante"])
 
-        let plain = fill(TradeFixtures.italian, answers: inside, seed: "persona-1")
-        let filled = fill(TradeFixtures.italian, answers: withGaps, seed: "persona-1")
+        let plain = fill(TradeFixtures.italian, answers: inside, seed: "persona-1", gaps: .kept)
+        let filled = fill(TradeFixtures.italian, answers: withGaps, seed: "persona-1", gaps: .kept)
 
         #expect(!withGaps.outside(TradeFixtures.italian.vocabulary).isEmpty, "the gap is still reported")
         #expect(!filled.summary.isEmpty && !filled.roles.isEmpty && !filled.skills.isEmpty && !filled.norms.isEmpty)
@@ -589,7 +608,8 @@ struct FillingTests {
 
     @Test("A person of the trade who answered nothing is filled as the trade's, and says nothing of another trade")
     func sameTradeWithNoAnswers() {
-        let filled = fill(TradeFixtures.italian, answers: TradeFixtures.answers(band: .senior), seed: "persona-1")
+        let filled = fill(
+            TradeFixtures.italian, answers: TradeFixtures.answers(band: .senior), seed: "persona-1", gaps: .kept)
 
         #expect(!filled.roles.isEmpty && !filled.norms.isEmpty)
         #expect(filled.anotherTrade == nil)
@@ -598,7 +618,8 @@ struct FillingTests {
     @Test("A person of another trade with empty answers gets no line, summary or norm")
     func anotherTradeWithEmptyAnswers() {
         let filled = fill(
-            TradeFixtures.italian, answers: Self.cook(TradeFixtures.answers(band: .senior)), seed: "persona-12")
+            TradeFixtures.italian, answers: Self.cook(TradeFixtures.answers(band: .senior)),
+            seed: "persona-12", gaps: .kept)
 
         #expect((filled.summary + filled.roles + filled.skills).isEmpty && filled.norms.isEmpty)
         #expect(filled.title == nil && filled.role == nil, "the trade's name is not theirs")
@@ -613,7 +634,7 @@ struct FillingTests {
                 gender: .feminine, band: band, slots: Self.overlapping.slots, flags: Self.overlapping.flags,
                 roles: Self.overlapping.roles, employerTypes: Self.overlapping.employerTypes))
 
-            let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-12")
+            let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-12", gaps: .kept)
 
             #expect(answers.outside(TradeFixtures.italian.vocabulary).isEmpty, "nothing is outside the form")
             #expect((filled.summary + filled.roles + filled.skills).isEmpty, "\(band): no line of the CV's trade")
@@ -626,7 +647,7 @@ struct FillingTests {
     func tradeIsComparedAsSpelled() {
         let answers = TradeFixtures.answers(trade: "Lucidatore di campane", band: .senior, slots: ["anni": "25"])
 
-        let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-1")
+        let filled = fill(TradeFixtures.italian, answers: answers, seed: "persona-1", gaps: .kept)
 
         #expect(filled.roles.isEmpty && filled.anotherTrade == "Lucidatore di campane")
     }

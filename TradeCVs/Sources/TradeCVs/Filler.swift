@@ -135,7 +135,7 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// number slot, `{anni|anno|anni}`, prints the answer and the noun after it, in the singular after one. A wording whose
 /// every slot is answered is read before one with a gap; a line none of whose wordings can be filled whole is kept
 /// with a gap in each slot left without an answer (#850), or left out with `gaps: .dropped`, which a caller that prints
-/// passes. A gap is no answer the person gave.
+/// passes; `gaps` has no default, so that each caller says which it needs. A gap is no answer the person gave.
 ///
 /// The seed (one per person) picks among a line's wordings, so two people with the same answers read different CVs. A
 /// person who gave a gender reads the gendered wordings of a line that has some they can fill, so that the trade is
@@ -155,7 +155,7 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// own and still true of someone else, so the plain summary is none rather than words the person did not say. A person
 /// of the CV's trade is filled whatever they answered: an answer outside the form (`TradeAnswers.outside`) only goes
 /// unused.
-public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String, gaps: FilledCV.Gaps = .kept) -> FilledCV {
+public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String, gaps: FilledCV.Gaps) -> FilledCV {
     guard answers.trade == cv.trade else {
         return FilledCV(
             trade: cv.trade, market: cv.market, title: nil, role: nil, summary: [], roles: [], skills: [], norms: [],

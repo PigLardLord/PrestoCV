@@ -50,7 +50,7 @@ enum GapFixtures {
 struct GapTests {
     @Test("A cook who skipped the place they worked gets the sentence that names it, with a gap where the name goes")
     func skippedPlaceKeepsItsSentence() throws {
-        let filled = fill(GapFixtures.cook, answers: GapFixtures.answers(), seed: "persona-1")
+        let filled = fill(GapFixtures.cook, answers: GapFixtures.answers(), seed: "persona-1", gaps: .kept)
 
         let line = try #require(GapFixtures.role("place", in: filled), "the sentence is true of the cook: it stays")
         #expect(line.pieces == [.text("Preparazione dei piatti presso "), .gap(GapFixtures.employer)],
@@ -59,7 +59,8 @@ struct GapTests {
 
     @Test("A line with two slots, one answered: the answer in its place and a gap in the other; the text joins them")
     func oneOfTwoSlotsAnswered() throws {
-        let filled = fill(GapFixtures.cook, answers: GapFixtures.answers(slots: ["years": "4"]), seed: "persona-1")
+        let filled = fill(
+            GapFixtures.cook, answers: GapFixtures.answers(slots: ["years": "4"]), seed: "persona-1", gaps: .kept)
 
         let line = try #require(GapFixtures.role("both", in: filled))
         #expect(line.pieces == [
@@ -72,7 +73,7 @@ struct GapTests {
     func blankAnswerIsAGap(answer: String) throws {
         let answers = GapFixtures.answers(slots: ["employer": answer])
 
-        let filled = fill(GapFixtures.cook, answers: answers, seed: "persona-1")
+        let filled = fill(GapFixtures.cook, answers: answers, seed: "persona-1", gaps: .kept)
 
         let line = try #require(GapFixtures.role("place", in: filled))
         #expect(line.pieces == [.text("Preparazione dei piatti presso "), .gap(GapFixtures.employer)],
@@ -81,8 +82,9 @@ struct GapTests {
 
     @Test("A line whose condition fails is left out, even when its only other lack is a slot with no answer")
     func failedConditionLeavesTheLineOut() {
-        let withoutTheFlag = fill(GapFixtures.cook, answers: GapFixtures.answers(), seed: "persona-1")
-        let withTheFlag = fill(GapFixtures.cook, answers: GapFixtures.answers(flags: ["haccp"]), seed: "persona-1")
+        let withoutTheFlag = fill(GapFixtures.cook, answers: GapFixtures.answers(), seed: "persona-1", gaps: .kept)
+        let withTheFlag = fill(
+            GapFixtures.cook, answers: GapFixtures.answers(flags: ["haccp"]), seed: "persona-1", gaps: .kept)
 
         #expect(GapFixtures.role("haccp", in: withoutTheFlag) == nil, "a flag the person did not set: not their line")
         #expect(GapFixtures.role("haccp", in: withTheFlag)?.pieces == [
@@ -94,7 +96,7 @@ struct GapTests {
     func numberGapKeepsItsNouns() throws {
         let answers = GapFixtures.answers(slots: ["employer": "Trattoria Invented"])
 
-        let filled = fill(GapFixtures.cook, answers: answers, seed: "persona-1")
+        let filled = fill(GapFixtures.cook, answers: answers, seed: "persona-1", gaps: .kept)
 
         let line = try #require(GapFixtures.role("both", in: filled))
         #expect(line.pieces == [
@@ -229,7 +231,7 @@ struct GapTests {
     func droppedGapsLeaveTheLineOut() {
         let answers = GapFixtures.answers(slots: ["years": "4"], flags: ["haccp"])
 
-        let kept = fill(GapFixtures.cook, answers: answers, seed: "persona-1")
+        let kept = fill(GapFixtures.cook, answers: answers, seed: "persona-1", gaps: .kept)
         let dropped = fill(GapFixtures.cook, answers: answers, seed: "persona-1", gaps: .dropped)
 
         #expect(kept.roles.map(\.id) == ["place", "both", "haccp", "plain"], "kept: every line, three with a gap")
@@ -240,7 +242,7 @@ struct GapTests {
     func droppedGapsKeepCompleteLines() {
         let answers = GapFixtures.answers(slots: ["years": "1", "employer": "Trattoria Invented"])
 
-        let kept = fill(GapFixtures.cook, answers: answers, seed: "persona-1")
+        let kept = fill(GapFixtures.cook, answers: answers, seed: "persona-1", gaps: .kept)
         let dropped = fill(GapFixtures.cook, answers: answers, seed: "persona-1", gaps: .dropped)
 
         #expect(dropped == kept, "no line misses an answer, so dropping gaps changes nothing")
