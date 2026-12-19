@@ -145,7 +145,7 @@ Measured on the first walks in the repository, on 18 December 2026 on a Mac mini
 - Each run of a piece spent about 75 s erasing and booting the two simulators, 3 to 5.5 minutes in its build step, and 6 to 8.5 minutes in its tests. After the first piece the build compiles nothing: its minutes are xcodebuild waiting for the simulators just erased (the same build took 18 s with the simulator shut down). Building before the erase does not save them, because the tests then wait as long: a runner changed that way took 667 s for piece 03 and 774 s for piece 10, against 685 s and 761 s.
 - The walk stops 324 times: on the iPhone 83 times at the usual text size and 91 at the large one, on the iPad 73 and 77 times (a large text needs more scroll stops). That makes 648 pictures, each stop in light and in dark.
 
-Before the walk came into the repository it took about 25 minutes at the usual text size, and 25 more at the large one. The tools are quick: on a Linux computer, the release build of `screen-walk` took 5 s, `compare` of two walks of 274 pictures 12 s with diff pictures and 7 s without, and `index` of a walk of 274 pictures 8.5 s. `Tools/ScreenWalk/selftest.sh` takes about 95 s.
+Before the walk came into the repository it took about 25 minutes at the usual text size, and 25 more at the large one. The tools are quick: on a Linux computer, the release build of `screen-walk` took 5 s, `compare` of two walks of 274 pictures 12 s with diff pictures and 7 s without, and `index` of a walk of 274 pictures 8.5 s. `Tools/ScreenWalk/selftest.sh` takes about 105 s, 11 s of them a slow build on purpose: its signal cases wait for the walk's tests however long the walk takes to reach them, as on a loaded machine.
 
 ## Merging
 

@@ -116,7 +116,9 @@ for wanted in "-project $FAKE_ROOT/PrestoCV.xcodeproj" "-scheme PrestoCV" "-test
     case " $* " in *" $wanted"*) ;; *) echo "stand-in xcodebuild: no '$wanted' in: $*" >&2; exit 4 ;; esac
 done
 case " $* " in
-    *" build-for-testing "*) [ "${FAKE_FAIL_BUILD:-}" != 1 ] || { echo "error: the build failed" >&2; exit 65; }; exit 0 ;;
+    # FAKE_BUILD_SECONDS=<n>: a build that takes n seconds, as on a loaded machine
+    *" build-for-testing "*) [ "${FAKE_FAIL_BUILD:-}" != 1 ] || { echo "error: the build failed" >&2; exit 65; }
+        sleep "${FAKE_BUILD_SECONDS:-0}"; exit 0 ;;
     *" test-without-building "*) ;;
     *) echo "stand-in xcodebuild: no action in: $*" >&2; exit 4 ;;
 esac
@@ -148,11 +150,17 @@ for method in $methods; do
     for tries in $(seq 1 400); do [ ! -e "$dir/$device/done-$full" ] || break; sleep 0.05; done
     if [ -e "$dir/$device/done-$full" ]; then echo "test saw done-$full" >> "$FAKE_LOG"; else echo "no answer for $full"; status=65; fi
     case " ${FAKE_FAIL_METHODS:-} " in *" $method "*) echo "$method failed"; status=65 ;; esac
-    if [ "${FAKE_HANG:-}" = 1 ]; then echo $$ > "$FAKE_STATE/hanging-$device"; sleep 60; fi
+    # A test that hangs leaves its pid in hanging-<device>, written whole (under another name, then renamed): a reader
+    # that sees the file sees the pid
+    if [ "${FAKE_HANG:-}" = 1 ]; then
+        echo $$ > "$FAKE_STATE/writing-$device" && mv "$FAKE_STATE/writing-$device" "$FAKE_STATE/hanging-$device"
+        sleep 60
+    fi
     # A test that ignores TERM, and says so: the runner has to KILL it, 2 s later. It leaves its process group.
     if [ "${FAKE_HANG:-}" = stubborn ]; then
         trap 'echo "stand-in test ignored TERM" >> "$FAKE_LOG"' TERM
-        ps -o pgid= -p $$ | tr -d ' ' > "$FAKE_STATE/hanging-$device"
+        ps -o pgid= -p $$ | tr -d ' ' > "$FAKE_STATE/writing-$device" \
+            && mv "$FAKE_STATE/writing-$device" "$FAKE_STATE/hanging-$device"
         while :; do sleep 0.1; done
     fi
 done
@@ -237,6 +245,25 @@ tests_run() {
         done
     done | sort
 }
+# while_walking <pid> <command...>: runs the command every 0.05 s until it succeeds (0), or until the walk <pid> has
+# ended or 120 s have gone by (1). The 120 s only guard against a hang: on a loaded machine the walk can take many times
+# as long to reach a step as when the machine is idle (over 10 s to its tests during a Linux check), so a case waits for
+# its step, however long that takes, and fails on its own line when the step never comes.
+while_walking() {
+    local pid="$1" began=$SECONDS; shift
+    while [ $((SECONDS - began)) -lt 120 ]; do
+        if "$@"; then return 0; fi
+        if ! kill -0 "$pid" 2>/dev/null; then "$@"; return; fi
+        sleep 0.05
+    done
+    return 1
+}
+# Both stand-in tests hang (FAKE_HANG), each having written its hanging- file
+both_tests_hang() { [ -e "$STATE/hanging-iphone" ] && [ -e "$STATE/hanging-ipad" ]; }
+# The walk's cleanup has begun: a stand-in test that ignores TERM got it
+cleanup_began() { grep -q "stand-in test ignored TERM" "$LOG"; }
+# walk_ended <pid>: the walk has ended
+walk_ended() { ! kill -0 "$1" 2>/dev/null; }
 
 # The pieces, as walk.sh lists them, and the test methods
 eval "$(sed -n '/^PIECES=(/,/^)/p' "$WALK")"
@@ -521,16 +548,19 @@ walk FAKE_FAIL_STATUS_BAR=1 -- --output "$T/clock" --pieces 01
 expect "a watcher that fails" "exit $RC, want 1" [ "$RC" = 1 ]
 expect "  fails its piece, and says which" "no such line" says "the watcher of the iPhone failed"
 
-# 20. A signal: the tests stop, the watchers end on finished, the shared folder goes, the simulators shut down
+# 20. A signal once the tests run: the tests stop, the watchers end on finished, the shared folder goes, the simulators
+#     shut down. The build takes 11 s, as on a loaded machine: the signal waits for the tests, however long they take.
 : > "$LOG"; rm -f "$STATE"/hanging-*
-FAKE_HANG=1 "$WALK" --output "$T/signal" --pieces 01 > "$T/signal.log" 2>&1 < /dev/null &
+FAKE_HANG=1 FAKE_BUILD_SECONDS=11 "$WALK" --output "$T/signal" --pieces 01 > "$T/signal.log" 2>&1 < /dev/null &
 walking=$!; LIVE="$LIVE $walking"
-for tries in $(seq 1 200); do [ ! -e "$STATE/hanging-iphone" ] || [ ! -e "$STATE/hanging-ipad" ] || break; sleep 0.05; done
+started=no; while_walking "$walking" both_tests_hang && started=yes
 hanging="$(cat "$STATE"/hanging-* 2>/dev/null | tr '\n' ' ')"
-kill -TERM "$walking"
+kill -TERM "$walking" 2>/dev/null
 RC=0; wait "$walking" || RC=$?
 OUT="$(cat "$T/signal.log")"
-expect "a walk stopped by a signal" "exit $RC, want 143 (the tests hung: ${hanging:-none})" eval '[ "$RC" = 143 ] && [ -n "$hanging" ]'
+expect "a walk stopped by a signal once its tests run" "the stand-in tests never started: the walk ended, or ran 120 s, first" \
+    [ "$started" = yes ]
+expect "  exits with the signal's code" "exit $RC, want 143" [ "$RC" = 143 ]
 expect "  stops the tests" "still running: $(for pid in $hanging; do kill -0 "$pid" 2>/dev/null && echo "$pid"; done)" \
     [ -z "$(for pid in $hanging; do kill -0 "$pid" 2>/dev/null && echo "$pid"; done)" ]
 expect "  ends the watchers on finished" "$(tail -n 1 "$T/signal/pieces/01/watcher-iphone.log" 2>&1)" \
@@ -545,13 +575,13 @@ expect "  and says why it ended" "no such line" says "stopped by a signal (exit 
 : > "$LOG"; rm -f "$STATE"/hanging-*
 FAKE_HANG=stubborn "$WALK" --output "$T/signals" --pieces 01 > "$T/signals.log" 2>&1 < /dev/null &
 walking=$!; LIVE="$LIVE $walking"
-for tries in $(seq 1 200); do [ ! -e "$STATE/hanging-iphone" ] || [ ! -e "$STATE/hanging-ipad" ] || break; sleep 0.05; done
+started=no; while_walking "$walking" both_tests_hang && started=yes
 groups="$(cat "$STATE"/hanging-* 2>/dev/null | tr '\n' ' ')"
-kill -TERM "$walking"
+kill -TERM "$walking" 2>/dev/null
 # The cleanup has begun once a test got its TERM. The second signal is HUP: a job started with & by a script ignores
 # INT from its start, and a trap cannot catch a signal ignored from the start.
-for tries in $(seq 1 200); do ! grep -q "stand-in test ignored TERM" "$LOG" || break; sleep 0.05; done
-kill -HUP "$walking"
+begun=no; while_walking "$walking" cleanup_began && begun=yes
+kill -HUP "$walking" 2>/dev/null
 RC=0; wait "$walking" || RC=$?
 OUT="$(cat "$T/signals.log")"
 # shut_down_after_the_signal <udid>: a shutdown of that simulator once the cleanup had begun
@@ -559,8 +589,10 @@ shut_down_after_the_signal() {
     awk -v want="xcrun simctl shutdown $1" 'index($0, "stand-in test ignored TERM") { begun = 1 }
         begun && $0 == want { found = 1 } END { exit !found }' "$LOG"
 }
-expect "a second signal during the cleanup" "exit $RC, want 143, the first signal's (the tests hung: ${groups:-none})" \
-    eval '[ "$RC" = 143 ] && [ -n "$groups" ]'
+expect "a second signal during the cleanup, once the tests run" \
+    "the stand-in tests never started: the walk ended, or ran 120 s, first" [ "$started" = yes ]
+expect "  and once the cleanup has begun" "no test got its TERM: the walk ended, or ran 120 s, first" [ "$begun" = yes ]
+expect "  exits with the first signal's code" "exit $RC, want 143" [ "$RC" = 143 ]
 expect "  does not cut it short: the tests are stopped" \
     "groups still running: $(for group in $groups; do kill -0 -- "-$group" 2>/dev/null && echo "$group"; done)" \
     [ -z "$(for group in $groups; do kill -0 -- "-$group" 2>/dev/null && echo "$group"; done)" ]
@@ -578,13 +610,13 @@ pkill -KILL -f "watcher.sh --watch $STATE/" 2>/dev/null
 FAKE_HANG_SHUTDOWN=1 SCREEN_WALK_TEST_SIMCTL_SECONDS=2 "$WALK" --output "$T/shutdown" --pieces 01 > "$T/shutdown.log" 2>&1 \
     < /dev/null &
 walking=$!; LIVE="$LIVE $walking"; began=$SECONDS
-for tries in $(seq 1 600); do kill -0 "$walking" 2>/dev/null || break; sleep 0.05; done
+ended=no; while_walking "$walking" walk_ended "$walking" && ended=yes
 took=$((SECONDS - began))
 kill -KILL "$walking" 2>/dev/null
 RC=0; wait "$walking" 2>/dev/null || RC=$?
 hung="$(tr '\n' ' ' < "$STATE/hung-shutdown" 2>/dev/null)"
-expect "a simulator that does not shut down" "exit $RC after $took s, want 0 within 30 s (the hung calls: ${hung:-none})" \
-    eval '[ "$RC" = 0 ] && [ -n "$hung" ]'
+expect "a simulator that does not shut down" "the walk still ran after $took s, and was killed" [ "$ended" = yes ]
+expect "  ends the walk with 0" "exit $RC (the hung calls: ${hung:-none})" eval '[ "$RC" = 0 ] && [ -n "$hung" ]'
 expect "  has each of its shutdown calls ended" \
     "still running: $(for pid in $hung; do kill -0 "$pid" 2>/dev/null && echo "$pid"; done)" \
     [ -z "$(for pid in $hung; do kill -0 "$pid" 2>/dev/null && echo "$pid"; done)" ]
