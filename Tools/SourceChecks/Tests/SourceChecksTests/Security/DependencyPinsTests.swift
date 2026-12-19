@@ -27,11 +27,20 @@ struct DependencyPinsTests {
         ),
     ]
 
-    /// The argument text of each `.package(` call of a manifest, up to its closing parenthesis.
+    /// Whether a file is a package manifest: `Package.swift`, or one for a tools version, `Package@swift-6.0.swift`.
+    static func isManifest(_ path: String) -> Bool {
+        let name = path.split(separator: "/").last.map(String.init) ?? path
+        return name == "Package.swift" || name.wholeMatch(of: /Package@swift-[0-9.]+\.swift/) != nil
+    }
+
+    /// The argument text of each `.package(` call of a manifest, up to its closing parenthesis. `PackageManifests` reads
+    /// the manifests of the packages the apps link and refuses every remote form; this reader takes every manifest of the
+    /// repository, the developer tools' too, and keeps the URL that the allowed list is checked against. A `.package(` in
+    /// a comment or a string is read as a call: a false failure, never a pass.
     static func packageCalls(in text: String) -> [String] {
         var calls: [String] = []
         var rest = text[...]
-        while let start = rest.range(of: ".package(") {
+        while let start = rest.firstMatch(of: /\.package\s*\(/)?.range {
             var depth = 1
             var index = start.upperBound
             while index < rest.endIndex, depth > 0 {
@@ -85,12 +94,26 @@ struct DependencyPinsTests {
         dependencies: [
             .package(path: "../DiagnosticLogging"),
             .package(url: "https://example.com/a.git", .upToNextMajor(from: "1.0.0")),
+            .package (url: "https://example.com/b.git", from: "2.0.0"),
         ],
         """
         #expect(Self.packageCalls(in: text) == [
             #"path: "../DiagnosticLogging""#,
             #"url: "https://example.com/a.git", .upToNextMajor(from: "1.0.0")"#,
+            #"url: "https://example.com/b.git", from: "2.0.0""#,
         ])
+    }
+
+    @Test("A manifest is Package.swift or one for a tools version, anywhere in the repository", arguments: [
+        ("Package.swift", true),
+        ("Tools/SourceChecks/Package.swift", true),
+        ("PrestoCVApp/Package@swift-6.0.swift", true),
+        ("Package@swift-5.swift", true),
+        ("PrestoCVApp/Package.resolved", false),
+        ("Docs/MyPackage.swift", false),
+    ])
+    func manifestNames(path: String, expected: Bool) {
+        #expect(Self.isManifest(path) == expected)
     }
 
     @Test("A folder, a URL, and any other form, which is refused", arguments: [
@@ -109,7 +132,7 @@ struct DependencyPinsTests {
 
     @Test("Every package from outside is an allowed one, in a manifest allowed to use it")
     func everyRemotePackageIsAllowed() throws {
-        let manifests = try Repository.trackedFiles().filter { $0 == "Package.swift" || $0.hasSuffix("/Package.swift") }
+        let manifests = try Repository.trackedFiles().filter(Self.isManifest)
         #expect(manifests.contains("PrestoCVApp/Package.swift"))
         var problems: [String] = []
         for manifest in manifests {
@@ -169,11 +192,11 @@ struct DependencyPinsTests {
         }
     }
 
-    @Test("The app's project file references no package from outside")
+    @Test("The app's project file names no address outside the repository, so it can reference no package from there")
     func projectFileHasNoRemotePackage() throws {
         let project = try Repository.text("PrestoCV.xcodeproj/project.xcproj")
-        for word in ["XCRemoteSwiftPackageReference", "repositoryURL", "https://"] {
-            #expect(!project.contains(word), "the project file holds \(word)")
+        for word in ["XCRemoteSwiftPackageReference", "repositoryURL", "https://", "http://", "git@"] {
+            #expect(!project.contains(word), "the project file holds \(word): a package from outside needs a review and this check")
         }
     }
 }
