@@ -7,7 +7,7 @@ import PrestoCVDomain
 ///
 /// The projects (#851) joined schema 2 as an optional key, as the draft block joined schema 1: absent when the CV has
 /// none, so a CV without projects is written as before, and a file written before them is read as it is. An empty
-/// list is refused, so that each CV has one stored form (ADR 0045, amended).
+/// list and a null are refused, so that each CV has one stored form (ADR 0045, amended).
 ///
 /// The envelope stays frozen: `schemaVersion` is a top-level integer, and so is the draft's `version`, which every
 /// later addition to the draft raises.
@@ -27,7 +27,7 @@ struct CVFileV2: Codable, Equatable {
     let languages: [Identified<CVFileV1.LanguageV1>]
     let certifications: [Identified<CVFileV1.CertificationV1>]
     let profiles: [Identified<CVFileV1.ProfileV1>]
-    /// Absent when the CV has no projects; never empty.
+    /// Absent when the CV has no projects; never empty, never null.
     let projects: [Identified<ProjectV2>]?
     let interests: [String]
     let design: CVFileV1.DesignV1?
@@ -81,6 +81,30 @@ struct CVFileV2: Codable, Equatable {
     struct OriginV2: Codable, Equatable { let field: String, entry: Int?, index: Int?, origin: CVFileV1.KindV1 }
 
     // MARK: Coding
+
+    /// As the synthesized decoding, but for `projects`: the synthesized one reads a null as an absent key, which would
+    /// give a CV without projects a second stored form. A present key must hold a list, so a null is not a CV file.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        id = try c.decode(UUID.self, forKey: .id)
+        revision = try c.decode(Int.self, forKey: .revision)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        title = try c.decode(String.self, forKey: .title)
+        personal = try c.decode(CVFileV1.PersonalV1.self, forKey: .personal)
+        experiences = try c.decode([Identified<CVFileV1.ExperienceV1>].self, forKey: .experiences)
+        education = try c.decode([Identified<CVFileV1.EducationV1>].self, forKey: .education)
+        skills = try c.decode([Identified<CVFileV1.SkillV1>].self, forKey: .skills)
+        languages = try c.decode([Identified<CVFileV1.LanguageV1>].self, forKey: .languages)
+        certifications = try c.decode([Identified<CVFileV1.CertificationV1>].self, forKey: .certifications)
+        profiles = try c.decode([Identified<CVFileV1.ProfileV1>].self, forKey: .profiles)
+        projects = try c.contains(.projects) ? c.decode([Identified<ProjectV2>].self, forKey: .projects) : nil
+        interests = try c.decode([String].self, forKey: .interests)
+        design = try c.decodeIfPresent(CVFileV1.DesignV1.self, forKey: .design)
+        language = try c.decodeIfPresent(String.self, forKey: .language)
+        draft = try c.decodeIfPresent(DraftV2.self, forKey: .draft)
+    }
 
     static func decode(_ data: Data) throws -> CVFileV2 {
         let decoder = JSONDecoder()

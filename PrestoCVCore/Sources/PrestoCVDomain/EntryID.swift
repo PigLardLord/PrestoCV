@@ -42,8 +42,8 @@ public struct EntryIDs: Sendable {
         highest = max(highest, id.number)
     }
 
-    /// Notes every id of `sections`, the projects' included.
-    public mutating func see(_ sections: CVSections) {
+    /// Notes every id of `sections`.
+    mutating func see(_ sections: CVSections) {
         sections.forEachEntry { see($0.id) }
     }
 

@@ -37,9 +37,11 @@ private func project(_ id: Int, _ values: [String: String] = [:]) -> String {
 private func many(_ count: Int) -> String { "[" + (0..<count).map { #""t\#($0)""# }.joined(separator: ",") + "]" }
 
 /// Schema-2 files whose projects are damaged, each with what reading it gives. A project is read as strictly as an
-/// entry of every other section: its keys required, its values in their canonical form, its id its own.
+/// entry of every other section: its keys required, its values in their canonical form, its id its own. No projects
+/// has one stored form, the key left out: an empty list or a null is damaged.
 let damagedProjects: [(projects: String, reason: String)] = [
     ("[]", "projects empty"),
+    ("null", "not a CV file"),
     ("[" + project(2).replacingOccurrences(of: #""id":2,"#, with: "") + "]", "not a CV file"),
     ("[\(project(0))]", "entry id"),
     ("[\(project(1))]", "entry id taken"),

@@ -72,6 +72,32 @@ struct EditorProjectsTests {
         #expect(written.sections.skills.map(\.id?.number) == [4])
     }
 
+    @Test("rows taken from another editor never take a project's id: the project keeps it through every autosave")
+    func rowsFromAnotherCVTakeNoProjectsID() async throws {
+        let world = Editing()
+        let onlyProject = try await world.editing.store.create(CV(id: world.editing.ids.next(),
+                                                                  sections: CVSections(projects: [projects[0]])))
+        let withSkill = try await world.editing.store.create(CV(id: world.editing.ids.next(),
+                                                                sections: CVSections(skills: [Skill(name: "Swift")])))
+        #expect(onlyProject.sections.projects.map(\.id?.number) == [1])
+        #expect(withSkill.sections.skills.map(\.id?.number) == [1])
+        let source = await world.editor(on: withSkill)
+        let destination = await world.editor(on: onlyProject)
+
+        destination.content.skills = source.content.skills
+        await world.passThePause(thenWrites: 1)
+        #expect(try lastWritten(world).sections.projects.map(\.id?.number) == [1])
+        #expect(try lastWritten(world).sections.skills.map(\.id?.number) == [2])
+
+        destination.addRow(to: .skills)
+        destination.content.skills[1].name = "Kotlin"
+        await world.passThePause(thenWrites: 2)
+        #expect(try lastWritten(world).sections.projects.map(\.id?.number) == [1])
+        #expect(try lastWritten(world).sections.skills.map(\.id?.number) == [2, 3])
+        await waitUntil("both writes stored") { (try? await world.editing.inStore(onlyProject.id).revision) == 3 }
+        #expect(try await world.editing.inStore(onlyProject.id).sections.projects == onlyProject.sections.projects)
+    }
+
     @Test("a copy saved after a conflict carries the projects, and so does the CV the editor gives the export")
     func copyAndExportCarryTheProjects() async throws {
         let world = Editing()

@@ -62,11 +62,11 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **A CV keeps projects.** A project is something the person built and can show: an app, a site, an open-source project. It has a name, a link, a period, a description and the technologies it was built with. The technologies follow the list rule of the interests: one line each, trimmed, none empty, no two equal ignoring case.
 - **A project is an entry.** It gets its id from the same numbering as every other entry. Projects are numbered last, after the profiles, so a CV without projects keeps the ids it had.
 - **No screen shows a project yet, and no design prints one** (#819 adds them). Until then:
-  - the editor keeps the projects of the CV it stands on, with their ids, through every write and copy;
+  - the editor keeps the projects of the CV it stands on, with their ids, through every write and copy: no row of the form, new or taken from another editor, keeps a project's id;
   - the export leaves the projects out;
   - no mark of the draft can name a project, and the import makes none;
   - a project over a limit makes the CV `cvTooLarge`, naming no field.
-- **In the file, `projects` is an optional key of schema 2.** It is absent when the CV has no projects, as the draft block joined schema 1 (#522), so a CV without projects is written byte for byte as before. An empty list is corrupt ("projects empty"), so each CV has one stored form.
+- **In the file, `projects` is an optional key of schema 2.** It is absent when the CV has no projects, as the draft block joined schema 1 (#522), so a CV without projects is written byte for byte as before. An empty list is corrupt ("projects empty"), and a null is not a CV file, so each CV has one stored form.
 - **A project is read as strictly as any other entry:**
   - its stored form is `{"id":…,"name":…,"link":…,"description":…,"start":…,"end":…,"current":…,"technologies":[…]}`;
   - only `link`, `start` and `end` may be absent;
