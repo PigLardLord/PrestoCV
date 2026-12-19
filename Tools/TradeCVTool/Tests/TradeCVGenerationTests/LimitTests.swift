@@ -106,7 +106,9 @@ struct LimitTests {
     @Test("a call whose worst case fits under the cap is made")
     func underTheCap() async {
         let model = ScriptedModel([.success(Fixture.reply(Fixture.cv()))])
-        let files = MemoryFiles(["ledger.jsonl": Data(Fixture.ledgerLine(costUSD: 4.9).utf8)])
+        // A cent under the cap with the worst case added, whatever the length of the rules the request sends.
+        let spent = 5 - Fixture.worstCase - 0.01
+        let files = MemoryFiles(["ledger.jsonl": Data(Fixture.ledgerLine(costUSD: spent).utf8)])
 
         let report = await Generation.run(Fixture.job(capUSD: 5), model: model, files: files)
 

@@ -55,12 +55,17 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 ///
 /// A line is printed only when the answers meet every condition it requires and answer every slot of the wording
 /// picked, and a blank answer (empty, or only spaces and line breaks) answers nothing; goals and qualities are only the
-/// person's own. The seed (one per person) picks among a line's wordings, so two people with the same answers read
-/// different CVs. A section prints at most `PrintLimits` lines: the core of the trade first, which the check keeps
-/// within the limit, so that no core line is ever left out (#507: a person with many answers lost lockout and
-/// preventive maintenance); then those that need an answer the person gave, in the form's order; then other lines in an
-/// order the seed picks. The kept lines print in the form's order. A norm is printed when the answers meet its
-/// requirements.
+/// person's own. A number slot, `{anni|anno|anni}`, prints the answer and the noun after it, in the singular after one.
+/// The seed (one per person) picks among a line's wordings, so two people with the same answers read different CVs. A
+/// person who gave a gender reads the gendered wordings of a line that has some they can fill, so that the trade is
+/// named in their gender; a person who gave none, or whose gendered wordings cannot be filled, reads the neutral
+/// ones. A section prints at most `PrintLimits` lines: the core of the trade first, which the check keeps within the
+/// limit, so that no core line is ever left out (#507: a person with many answers lost lockout and preventive
+/// maintenance); then one line that needs the person's own band, a duty of their level, which the check keeps a place
+/// for (#507: experienced and senior people lost theirs to answers and to lines anyone does); then those that need an
+/// answer the person gave, in the form's order; then the other duties of their level, in the form's order; then other
+/// lines in an order the seed picks. The kept lines print in the form's order. A
+/// norm is printed when the answers meet its requirements.
 ///
 /// A person who picked another trade than the CV's (`answers.trade != cv.trade`) is never given a CV of the wrong
 /// trade: they get no line of this CV, no summary and none of its norms, only their own goals and qualities, and the
@@ -105,32 +110,59 @@ struct Filler {
     let answers: TradeAnswers
     let seed: String
 
-    /// The lines the person can print, at most `limit` of them: first the core, then those that need an answer they
-    /// gave, then the other lines in the order of `KeepPick`; the kept lines stay in the order of the form.
+    /// The lines the person can print, at most `limit` of them: first the core, then one duty of their band, then those
+    /// that need an answer they gave, then the others of their band, then the other lines in the order of `KeepPick`; the kept lines stay in the
+    /// order of the form.
     func lines(_ lines: [Line], atMost limit: Int) -> [FilledLine] {
         let printable = lines.compactMap(printed)
         guard printable.count > limit else { return printable.map(\.filled) }
-        let core = printable.indices.filter { printable[$0].core }
-        let answered = printable.indices.filter { !printable[$0].core && printable[$0].answered }
+        let core = printable.indices.filter { printable[$0].keep == .core }
+        let ofTheBand = printable.indices.filter { printable[$0].ofTheBand }
+        // One place is kept for a duty of the person's level, so that answers never push out all of them (#507); a
+        // core line of the level already is one.
+        let reserved = core.contains(where: ofTheBand.contains) ? [] : ofTheBand.filter { !core.contains($0) }.prefix(1)
+        let answered = printable.indices.filter { printable[$0].keep == .answered }
+        let level = printable.indices.filter { printable[$0].keep == .level }
         let rank = { (index: Int) in (KeepPick.rank(seed: seed, line: printable[index].filled.id), index) }
-        let others = printable.indices.filter { !printable[$0].answered && !printable[$0].core }.sorted { rank($0) < rank($1) }
-        let kept = Set((core + answered + others).prefix(limit))
+        let others = printable.indices.filter { printable[$0].keep == .picked }.sorted { rank($0) < rank($1) }
+        var seen = Set<Int>()
+        let ordered = (core + reserved + answered + level + others).filter { seen.insert($0).inserted }
+        let kept = Set(ordered.prefix(limit))
         return printable.indices.filter(kept.contains).map { printable[$0].filled }
     }
 
-    /// A line as printed for the person, whether it needs an answer they gave (a flag, role or employer type they
-    /// stated, or a slot they filled), and whether it is the core of the trade; nil when they cannot print it.
-    private func printed(_ line: Line) -> (filled: FilledLine, answered: Bool, core: Bool)? {
+    /// Why a printable line is kept when a section has more than it prints, first to last.
+    private enum Keep {
+        /// The core of the trade.
+        case core
+        /// A line that needs an answer the person gave: a flag, role or employer type they stated, or a slot they
+        /// filled.
+        case answered
+        /// A line that needs the person's own band: a duty of their level.
+        case level
+        /// Any other line, kept in the order the seed picks.
+        case picked
+    }
+
+    /// A line as printed for the person and why it is kept; nil when they cannot print it.
+    private func printed(_ line: Line) -> (filled: FilledLine, keep: Keep, ofTheBand: Bool)? {
         guard line.requires.allSatisfy(isMet) else { return nil }
         let usable = line.forms.enumerated().compactMap { place, forms in
             wording(forms).flatMap { wording in
-                filled(wording).map { (place: place, text: $0, slotted: !SlotText.slots(of: wording).isEmpty) }
+                filled(wording).map {
+                    (place: place, text: $0, gendered: forms.isGendered, slotted: !SlotText.slots(of: wording).isEmpty)
+                }
             }
         }
-        guard !usable.isEmpty else { return nil }
-        let picked = usable[WordingPick.index(seed: seed, line: line.id, among: usable.count)]
+        let inTheirGender = usable.filter(\.gendered)
+        let readable = inTheirGender.isEmpty ? usable : inTheirGender
+        guard !readable.isEmpty else { return nil }
+        let picked = readable[WordingPick.index(seed: seed, line: line.id, among: readable.count)]
+        let filled = FilledLine(id: line.id, wording: picked.place, text: picked.text)
         let stated = line.requires.contains { !$0.negated && $0.kind != .band }
-        return (FilledLine(id: line.id, wording: picked.place, text: picked.text), stated || picked.slotted, line.core)
+        let ofTheBand = line.requires.contains { !$0.negated && $0.kind == .band }
+        let keep: Keep = line.core ? .core : stated || picked.slotted ? .answered : ofTheBand ? .level : .picked
+        return (filled, keep, ofTheBand)
     }
 
     func isMet(_ requirement: Requirement) -> Bool {
@@ -154,7 +186,8 @@ struct Filler {
         }
     }
 
-    /// The wording with each slot replaced by the person's answer, or nil when a slot has no answer or a blank one.
+    /// The wording with each slot replaced by the person's answer, a number slot followed by its noun, or nil when a
+    /// slot has no answer or a blank one.
     private func filled(_ wording: String) -> String? {
         guard let pieces = SlotText.pieces(of: wording) else { return nil }
         var text = ""
@@ -162,11 +195,20 @@ struct Filler {
             switch piece {
             case .text(let words): text += words
             case .slot(let name):
-                guard let value = answers.slots[name], !value.allSatisfy(\.isWhitespace) else { return nil }
+                guard let value = answer(name) else { return nil }
                 text += value
+            case .counted(let name, let one, let other):
+                guard let value = answer(name) else { return nil }
+                text += value + " " + SlotText.noun(after: value, one: one, other: other)
             }
         }
         return text
+    }
+
+    /// The person's answer to a slot, or nil when they gave none or a blank one.
+    private func answer(_ slot: String) -> String? {
+        guard let value = answers.slots[slot], !value.allSatisfy(\.isWhitespace) else { return nil }
+        return value
     }
 }
 

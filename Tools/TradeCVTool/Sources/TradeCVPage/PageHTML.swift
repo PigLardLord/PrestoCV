@@ -9,6 +9,9 @@ struct PageHTML {
     let leftOut: [(trade: String, errors: Int)]
     let verdicts: Bool
     let unplaced: Unplaced
+    /// Every CV of the market, those the check left out included: a trade is named on the page by the name its CV
+    /// shows, never by its id.
+    let marketCVs: [TradeCV]
 
     func document() -> String {
         var html = """
@@ -83,9 +86,12 @@ struct PageHTML {
             html += "<p class=\"warning\" lang=\"en\">Answers outside this trade's form: \(esc(outside.joined(separator: ", "))).</p>\n"
         }
         // In place of the CV, which has no line for them: a message that the answers do not fit, never an empty CV.
+        // Both trades are named as their CVs show them; a trade the market has no CV of is said to have none.
         if let picked = block.filled.anotherTrade {
-            html += "<p class=\"no-cv\" lang=\"en\">No CV: these answers are of another trade (\(esc(picked))) "
-                + "and do not fit this one (\(esc(cv.trade))).</p>\n"
+            let theirs = marketCVs.first { $0.trade == picked }.map { " (\(shownName(of: $0)))" }
+                ?? ", which has no CV of \(esc(market.rawValue)) yet,"
+            html += "<p class=\"no-cv\" lang=\"en\">No CV: these answers are of another trade\(theirs) "
+                + "and do not fit this one (\(shownName(of: cv))).</p>\n"
         }
         for part in block.sections where !part.lines.isEmpty {
             html += "<h3 lang=\"en\">\(esc(part.title))</h3>\n<ol>\n"
@@ -186,6 +192,11 @@ struct PageHTML {
     }
 
     private func esc(_ text: String) -> String { Escaping.html(text) }
+
+    /// The name a list of trades shows for the CV's trade, in the language of the CV.
+    private func shownName(of cv: TradeCV) -> String {
+        "<span lang=\"\(esc(cv.language))\">\(esc(cv.names.shown))</span>"
+    }
 
     // MARK: - Style and script
 

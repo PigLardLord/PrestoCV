@@ -119,13 +119,52 @@ struct PromptTests {
         #expect(Prompt.system.contains("{slot}"))
     }
 
-    @Test("the rules ask for three wordings of every summary sentence and role, a gendered pair as one, and a skill's short name")
+    @Test("the rules ask for three wordings for each reader of a line, one of a core line, and a skill's short name")
     func threeWordings() {
+        #expect(Prompt.system.contains("a pair that counts as one wording"))
         #expect(Prompt.system.contains(
-            "Every summary sentence and role line has exactly three wordings that say the same thing in different words"))
-        #expect(Prompt.system.contains("such a pair counts as one wording"))
+            "A person who gave a gender reads the pairs of a line that has some, a person who gave none the neutral "
+                + "wordings"))
+        #expect(Prompt.system.contains(
+            "Every summary sentence and role line that is not core has three different wordings for each reader"))
+        #expect(Prompt.system.contains("A core line has one wording for each reader"))
         #expect(Prompt.system.contains(#"A skill is {"id", "name", "requires", "core", "origin", "source"}"#))
-        #expect(!Prompt.system.contains("two or more wordings"), "the rule of two wordings is gone")
+        #expect(!Prompt.system.contains("exactly three wordings"), "the rule of three wordings for every line is gone")
+    }
+
+    @Test("the rules write the years with their noun in every band, and the first sentence in one pattern")
+    func yearsAndTheFirstSentence() {
+        #expect(Prompt.system.contains("{years|anno|anni}"))
+        #expect(Prompt.system.contains("{slot|one|other}"))
+        #expect(!Prompt.system.contains("in the experienced and senior bands only"), "a junior's one year has its noun")
+        #expect(Prompt.system.contains("its neutral wordings start from the years"))
+        #expect(Prompt.system.contains(#"no wording says "profile""#))
+    }
+
+    @Test("the rules keep the duties of a level and no tacked-on teamwork or padding")
+    func levelAndFiller() {
+        #expect(Prompt.system.contains("then the lines of the person's band"))
+        #expect(Prompt.system.contains("never a task anyone of the trade does"))
+        #expect(Prompt.system.contains("a teamwork phrase tacked onto a duty"))
+        #expect(Prompt.system.contains("the recipes of the house are followed, never proposed"))
+        #expect(Prompt.system.contains("lines enough for six to eight duties"))
+        #expect(Prompt.system.contains(#"padding ("of every kind:" before a list"#))
+    }
+
+    @Test("the rules put the duty of leading first at every level, and a senior's summary sums it up")
+    func leadingFirst() {
+        #expect(Prompt.system.contains("the duty of leading is the first duty at every level"))
+        #expect(Prompt.system.contains("A senior's summary sums it up"))
+        #expect(Prompt.system.contains("never reads a line of support or help in preparing"))
+        #expect(!Prompt.system.contains("Leading others is said once"), "leading is now a duty at every level")
+        #expect(Prompt.system.contains("So write the roles in this order: the duty of leading"))
+    }
+
+    @Test("the rules give each kind of workplace its line, in its own words and in the singular")
+    func workplaceLines() {
+        #expect(Prompt.system.contains("Each employer type of the vocabulary has its own line among the duties"))
+        #expect(Prompt.system.contains("in a hospital no machines and no production"))
+        #expect(Prompt.system.contains("never in the plural for one employer"))
     }
 
     @Test("the rules give the CV's purpose and reader, and the limits a filled CV prints")
@@ -145,14 +184,13 @@ struct PromptTests {
         #expect(Prompt.system.contains(
             "The first sentence of each band of the summary says the trade, the years and the kind of workplace"))
         #expect(!Prompt.system.contains("A senior trains others"), "training others needs a role, as leading does")
-        #expect(Prompt.system.contains("A role that leads others is said once, in the roles"))
     }
 
     @Test("a change of the rules is a new version: the rules are pinned with the version that names them")
     func versionNamesTheRules() {
-        #expect(Prompt.version == "trade-cv-4")
+        #expect(Prompt.version == "trade-cv-6")
         #expect(
-            SHA256.hex(Data(Prompt.system.utf8)) == "cc25e417e0bcdadf50ab38452e8fd788098f9781ff79eef66587e0dd9fa7a4e0",
+            SHA256.hex(Data(Prompt.system.utf8)) == "873f98015de814230038edb63def326535bd30e5759f65e760eaf7e74201e82a",
             "the rules changed: give them a new version, then pin their digest here")
     }
 

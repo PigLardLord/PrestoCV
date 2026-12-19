@@ -25,8 +25,9 @@ enum TradeFixtures {
     // MARK: Italian
 
     /// The bell polisher in Italian. Lines `r1`-`r4` are typical, with five wordings each; the `rc-` lines need an
-    /// answer; the `rg-` lines have gendered wordings. Every summary sentence and role has three wordings or more, as
-    /// the check asks; where a test pins the text printed for `persona-1`, that wording is the one its seed picks. The
+    /// answer; the `rg-` lines have gendered wordings. Every summary sentence and role has three wordings or more for
+    /// each reader, as the check asks; where a test pins the text printed for `persona-1`, that wording is the one its
+    /// seed picks. The
     /// twelve skills are short names, `k1` and `k2` the core, `k12` an acronym of the trade: more than a filled CV prints.
     static let italian = TradeCV(
         trade: "lucidatore di campane", market: .italy, language: "it",
@@ -104,13 +105,18 @@ enum TradeFixtures {
                     feminine: "Lucidatrice attenta alle patine antiche"),
             ]),
             line("rg-misto", [
+                .neutral("Cura delle patine originali"),
                 .neutral("Rispetto delle patine originali"),
+                .neutral("Tutela delle patine d'origine"),
+                .gendered(
+                    masculine: "Restauratore che conserva le patine d'origine",
+                    feminine: "Restauratrice che conserva le patine d'origine"),
                 .gendered(
                     masculine: "Restauratore rispettoso delle patine originali",
                     feminine: "Restauratrice rispettosa delle patine originali"),
                 .gendered(
-                    masculine: "Restauratore che conserva le patine d'origine",
-                    feminine: "Restauratrice che conserva le patine d'origine"),
+                    masculine: "Restauratore che tutela le patine",
+                    feminine: "Restauratrice che tutela le patine"),
             ]),
         ],
         skills: [
@@ -125,8 +131,8 @@ enum TradeFixtures {
 
     // MARK: French
 
-    /// The bell polisher in French: one line with gendered wordings only, one with a neutral wording beside them. Every
-    /// line has three wordings.
+    /// The bell polisher in French: one line with gendered wordings only, one with neutral wordings beside them. Every
+    /// line has three wordings for each reader.
     static let french = TradeCV(
         trade: "polisseur de cloches", market: .france, language: "fr",
         names: names("Polisseur/polisseuse de cloches", "polisseur", "polisseuse"),
@@ -150,7 +156,12 @@ enum TradeFixtures {
                     feminine: "Polisseuse attentive aux patines anciennes"),
             ]),
             line("rg-soin", [
+                .neutral("Respect des patines du bronze"),
+                .neutral("Préservation des patines d'origine"),
                 .neutral("Soin des patines d'origine"),
+                .gendered(
+                    masculine: "Restaurateur qui préserve les patines",
+                    feminine: "Restauratrice qui préserve les patines"),
                 .gendered(
                     masculine: "Restaurateur soucieux des patines d'origine",
                     feminine: "Restauratrice soucieuse des patines d'origine"),

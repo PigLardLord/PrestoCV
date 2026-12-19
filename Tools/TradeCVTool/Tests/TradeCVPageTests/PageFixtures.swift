@@ -7,11 +7,15 @@ import TradeCVs
 enum PageFixtures {
     static let trade = "maintenance-technician"
 
-    static func cvJSON(trade: String = PageFixtures.trade, roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1") -> Data {
+    static func cvJSON(
+        trade: String = PageFixtures.trade, shown: String? = nil,
+        roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1"
+    ) -> Data {
+        let shown = jsonText(shown ?? "Mestiere \(trade)")
         let roleText = jsonText(roleText), source = jsonText(source), trade = jsonText(trade)
         return Data("""
             {"schemaVersion": 2, "trade": "\(trade)", "market": "it-IT", "language": "it",
-             "names": {"shown": "Mestiere \(trade)", "aliases": ["manutentore", "manutentrice"]},
+             "names": {"shown": "\(shown)", "aliases": ["manutentore", "manutentrice"]},
              "vocabulary": {"slots": ["years", "employer"], "flags": ["plc"], "roles": ["team-lead"], "employerTypes": ["factory"],
                             "acronyms": ["PLC"]},
              "summary": [
@@ -57,9 +61,10 @@ enum PageFixtures {
     }
 
     static func cv(
-        trade: String = PageFixtures.trade, roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1"
+        trade: String = PageFixtures.trade, shown: String? = nil,
+        roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1"
     ) throws -> TradeCV {
-        try TradeCV.decoded(from: cvJSON(trade: trade, roleText: roleText, source: source))
+        try TradeCV.decoded(from: cvJSON(trade: trade, shown: shown, roleText: roleText, source: source))
     }
 
     static func list(entryURL: String = "https://example.org/N-1") -> NormList {
