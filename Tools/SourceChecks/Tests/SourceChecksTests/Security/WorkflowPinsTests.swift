@@ -5,23 +5,37 @@ import Testing
 
 /// The GitHub Actions workflows run code from other repositories (`uses:`). A tag such as `@v4` can be moved to other code
 /// by whoever controls that repository; a full commit hash cannot. The workflows also hold the repository's token. So every
-/// action is pinned to a commit, the token is read-only unless a job asks for more, and no workflow is started by an event
-/// that a fork controls and that runs with the repository's secrets.
+/// action is pinned to a commit, the token is read-only at the top of every workflow (a job that needs more says so
+/// itself), and a workflow starts only on the events listed here, none of which runs with the repository's secrets on code
+/// or text that a fork controls. Each reader fails closed: a form it does not read is a failure, never a pass.
 @Suite("The workflows")
 struct WorkflowPinsTests {
 
-    /// The value of each `uses:` line, with its line number.
+    /// The value of each `uses:` key, with its line number.
     struct Use: Equatable, CustomStringConvertible {
         let line: Int
         let value: String
 
-        var description: String { "line \(line): \(value)" }
+        var description: String { "line \(line): \(value.isEmpty ? "(no value on its line)" : value)" }
     }
 
+    /// A line without its YAML comment, which starts at a `#` at the start of the line or after a space.
+    static func withoutComment(_ line: Substring) -> Substring {
+        guard let match = line.firstMatch(of: /(?:^|\s)#/) else { return line }
+        return line[..<match.range.lowerBound]
+    }
+
+    static func lines(of text: String) -> [Substring] {
+        text.split(separator: "\n", omittingEmptySubsequences: false).map(withoutComment)
+    }
+
+    /// Every `uses:` key, in a block or a flow mapping. A value this cannot read (on the next line, say) is empty, and an
+    /// empty value is not pinned.
     static func uses(in text: String) -> [Use] {
-        text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().compactMap { index, line in
-            guard let match = line.firstMatch(of: /^\s*(?:-\s+)?uses:\s*["']?([^"'\s#]+)/) else { return nil }
-            return Use(line: index + 1, value: String(match.1))
+        Self.lines(of: text).enumerated().compactMap { index, line in
+            guard let key = line.firstMatch(of: /(?:^|[\s\{,])uses\s*:/) else { return nil }
+            let value = line[key.range.upperBound...].firstMatch(of: /^\s*["']?([^"'\s,\}]+)/).map { String($0.1) }
+            return Use(line: index + 1, value: value ?? "")
         }
     }
 
@@ -30,22 +44,78 @@ struct WorkflowPinsTests {
         value.hasPrefix("./") || value.wholeMatch(of: /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+@[0-9a-f]{40}/) != nil
     }
 
-    /// The triggers that run a workflow with the repository's token and secrets on code or text a fork controls.
-    static let forkTriggers = ["pull_request_target", "workflow_run", "issue_comment"]
-
-    static func triggers(in text: String) -> [String] {
-        forkTriggers.filter { text.range(of: $0) != nil }
+    /// The scopes of a workflow's top-level `permissions:` and their levels (`*` for `read-all` and `write-all`); nil when
+    /// it has none, or a form this does not read.
+    static func topLevelPermissions(in text: String) -> [String: String]? {
+        let lines = Self.lines(of: text)
+        guard let start = lines.firstIndex(where: { $0.hasPrefix("permissions:") }) else { return nil }
+        switch lines[start].dropFirst("permissions:".count).trimmingCharacters(in: .whitespaces) {
+        case "": break
+        case "{}": return [:]
+        case "read-all": return ["*": "read"]
+        case "write-all": return ["*": "write"]
+        default: return nil
+        }
+        var scopes: [String: String] = [:]
+        for line in lines[(start + 1)...] where !line.allSatisfy(\.isWhitespace) {
+            guard line.first == " " else { break }
+            guard let match = line.wholeMatch(of: /\s+([a-z-]+):\s*([a-z-]+)\s*/) else { return nil }
+            scopes[String(match.1)] = String(match.2)
+        }
+        return scopes
     }
 
+    /// The events a workflow may start on. A `pull_request` from a fork runs with a read-only token and no secrets; the
+    /// events left out (`pull_request_target`, `workflow_run`, `issue_comment`, `issues`, `discussion` and the rest) run
+    /// with the repository's token and secrets on code or text that anyone can write. Another event needs a review and a
+    /// place here.
+    static let allowedEvents: Set<String> = ["push", "pull_request", "workflow_dispatch", "schedule", "merge_group"]
+
+    /// The events of a workflow's top-level `on:` (a name, a list, or a block of keys or list items); nil when it has
+    /// none, or a form this does not read.
+    static func events(in text: String) -> Set<String>? {
+        let lines = Self.lines(of: text)
+        let keys = ["on:", "\"on\":", "'on':"]
+        guard let start = lines.firstIndex(where: { line in keys.contains { line.hasPrefix($0) } }),
+              let colon = lines[start].firstIndex(of: ":")
+        else { return nil }
+        let inline = lines[start][lines[start].index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        if !inline.isEmpty {
+            let list = inline.hasPrefix("[") && inline.hasSuffix("]") ? String(inline.dropFirst().dropLast()) : inline
+            let names = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard names.allSatisfy({ $0.wholeMatch(of: /[a-z_]+/) != nil }) else { return nil }
+            return Set(names)
+        }
+        var events: Set<String> = []
+        var depth: Int?
+        for line in lines[(start + 1)...] where !line.allSatisfy(\.isWhitespace) {
+            guard line.first == " " else { break }
+            let indent = line.prefix(while: { $0 == " " }).count
+            if depth == nil { depth = indent }
+            guard indent == depth else { continue }  // an event's own options
+            guard let match = line.wholeMatch(of: /\s*(?:-\s*)?([a-z_]+)\s*(?::.*)?/) else { return nil }
+            events.insert(String(match.1))
+        }
+        return events.isEmpty ? nil : events
+    }
+
+    /// The workflows, which hold `permissions:` and `on:`.
     static func workflows() throws -> [String] {
         try Repository.trackedFiles().filter {
             $0.hasPrefix(".github/workflows/") && ($0.hasSuffix(".yml") || $0.hasSuffix(".yaml"))
         }
     }
 
+    /// Every file that can hold `uses:`: the workflows and any action of the repository under `.github/`.
+    static func actionFiles() throws -> [String] {
+        try Repository.trackedFiles().filter {
+            $0.hasPrefix(".github/") && ($0.hasSuffix(".yml") || $0.hasSuffix(".yaml"))
+        }
+    }
+
     // MARK: Readers
 
-    @Test("The reader takes every uses line, in a list item or not, quoted or not, without its comment")
+    @Test("The reader takes every uses key, in a list item, a flow mapping or quotes, without its comment")
     func readerTakesEveryUse() {
         let text = """
         steps:
@@ -53,11 +123,17 @@ struct WorkflowPinsTests {
           - name: Cache
             uses: "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830" # v4.3.0
           - uses: ./local-action
+          - {name: Flow, uses: actions/setup@v1, with: {x: 1}}
+          # uses: actions/commented@v1
+          - uses:
+              actions/next-line@v1
         """
         #expect(Self.uses(in: text) == [
             Use(line: 2, value: "actions/checkout@v4"),
             Use(line: 4, value: "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830"),
             Use(line: 5, value: "./local-action"),
+            Use(line: 6, value: "actions/setup@v1"),
+            Use(line: 8, value: ""),
         ])
     }
 
@@ -71,38 +147,70 @@ struct WorkflowPinsTests {
         ("actions/checkout@11d5960a", false),
         ("actions/checkout@11D5960A326750D5838078E36CF38B85AF677262", false),
         ("docker://alpine:3", false),
+        ("", false),
     ])
     func pinnedForms(value: String, expected: Bool) {
         #expect(Self.isPinned(value) == expected)
     }
 
+    @Test("The permissions reader takes the top-level block and its shorthands, and nothing else", arguments: [
+        ("permissions:\n  contents: read # the checkout\njobs:\n  a:\n    permissions:\n      contents: write\n", ["contents": "read"]),
+        ("permissions:\n  contents: read\n  pull-requests: write\njobs: {}\n", ["contents": "read", "pull-requests": "write"]),
+        ("permissions: read-all\n", ["*": "read"]),
+        ("permissions: write-all\n", ["*": "write"]),
+        ("permissions: {}\n", [:]),
+        ("permissions: {contents: write}\n", nil),
+        ("jobs:\n  a:\n    permissions:\n      contents: read\n", nil),
+    ] as [(String, [String: String]?)])
+    func permissionsReader(text: String, expected: [String: String]?) {
+        #expect(Self.topLevelPermissions(in: text) == expected)
+    }
+
+    @Test("The events reader takes a name, a list, a block of keys or of items, and not the words elsewhere", arguments: [
+        ("on: push\n", ["push"]),
+        ("on: [push, pull_request_target]\n", ["push", "pull_request_target"]),
+        ("on:\n  workflow_dispatch:\n    inputs:\n      issues:\n        required: false\n  push:\n", ["workflow_dispatch", "push"]),
+        ("on:\n  - push\n  - workflow_run\n", ["push", "workflow_run"]),
+        ("# never pull_request_target\non:\n  push: # not issue_comment\njobs:\n  issue_comment:\n", ["push"]),
+        ("\"on\": schedule\n", ["schedule"]),
+        ("on: ${{ x }}\n", nil),
+        ("jobs:\n  a:\n", nil),
+    ] as [(String, Set<String>?)])
+    func eventsReader(text: String, expected: Set<String>?) {
+        #expect(Self.events(in: text) == expected)
+    }
+
     // MARK: The repository
 
-    @Test("Every action of every workflow is pinned to a commit")
+    @Test("Every action of every workflow and of every action file is pinned to a commit")
     func everyActionIsPinned() throws {
-        let workflows = try Self.workflows()
-        #expect(workflows.contains(".github/workflows/ci.yml"))
+        let files = try Self.actionFiles()
+        #expect(files.contains(".github/workflows/ci.yml"))
         var loose: [String] = []
-        for workflow in workflows {
-            let uses = Self.uses(in: try Repository.text(workflow))
-            loose += uses.filter { !Self.isPinned($0.value) }.map { "\(workflow) \($0)" }
+        for file in files {
+            let uses = Self.uses(in: try Repository.text(file))
+            loose += uses.filter { !Self.isPinned($0.value) }.map { "\(file) \($0)" }
         }
         #expect(loose.isEmpty, "not pinned to a commit: \(loose)")
     }
 
-    @Test("Every workflow gives its jobs a read-only token unless it says otherwise, at its top level")
+    @Test("Every workflow gives its jobs a read-only token at its top level; a job that needs more says so itself")
     func everyWorkflowLimitsItsToken() throws {
         for workflow in try Self.workflows() {
-            let text = try Repository.text(workflow)
-            #expect(text.contains(/(?m)^permissions:\s*\n\s+contents:\s*read\s*$/), "\(workflow)")
+            let scopes = Self.topLevelPermissions(in: try Repository.text(workflow))
+            #expect(scopes != nil, "\(workflow) has no top-level permissions block this check reads")
+            let wider = (scopes ?? [:]).filter { !["read", "none"].contains($0.value) }
+            #expect(wider.isEmpty, "\(workflow) gives every job \(wider)")
         }
     }
 
-    @Test("No workflow starts on an event that a fork controls")
-    func noWorkflowRunsOnAForkEvent() throws {
+    @Test("Every workflow starts only on the allowed events")
+    func everyWorkflowStartsOnAllowedEvents() throws {
         for workflow in try Self.workflows() {
-            let found = Self.triggers(in: try Repository.text(workflow))
-            #expect(found.isEmpty, "\(workflow) starts on \(found)")
+            let events = Self.events(in: try Repository.text(workflow))
+            #expect(events != nil, "\(workflow) has no top-level on: this check reads")
+            let other = (events ?? []).subtracting(Self.allowedEvents)
+            #expect(other.isEmpty, "\(workflow) starts on \(other.sorted())")
         }
     }
 }
