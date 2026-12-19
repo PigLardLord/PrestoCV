@@ -73,7 +73,7 @@ struct SecurityAreasTests {
         #expect(stale.isEmpty, "these patterns match no file: \(stale)")
     }
 
-    @Test("The list covers itself, the review policy, the dependencies, the workflows, the hooks and these tests", arguments: [
+    @Test("The list covers itself, the review policy, the dependencies, the workflows, the hooks, these tests and their file reader", arguments: [
         listPath,
         "docs/maintainers/reviews.md",
         "SECURITY.md",
@@ -82,6 +82,7 @@ struct SecurityAreasTests {
         ".github/workflows/ci.yml",
         ".githooks/pre-push.d/gitleaks",
         "Tools/SourceChecks/Tests/SourceChecksTests/Security/SecurityAreasTests.swift",
+        "Tools/SourceChecks/Tests/SourceChecksTests/Repository.swift",
     ])
     func listCoversItsOwnGuards(path: String) throws {
         let patterns = Self.patterns(in: try Repository.text(Self.listPath))

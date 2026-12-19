@@ -67,6 +67,7 @@ Tools/SourceChecks/pre-commit.sh
 Tools/SourceChecks/Sources/SecretScan/*
 Tools/SourceChecks/Sources/secret-scan/*
 Tools/SourceChecks/Tests/SourceChecksTests/Secrets/*
+Tools/SourceChecks/Tests/SourceChecksTests/Repository.swift
 Tools/SourceChecks/Tests/SourceChecksTests/Security/*
 docs/architecture/adr/0041-*
 docs/architecture/adr/0042-*
