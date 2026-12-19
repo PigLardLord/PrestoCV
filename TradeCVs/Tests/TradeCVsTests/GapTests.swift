@@ -26,9 +26,21 @@ enum GapFixtures {
         TradeFixtures.line("plain", TradeFixtures.neutral("Pulizia della cucina a fine servizio")),
     ])
 
-    static func answers(slots: [String: String] = [:], flags: Set<String> = []) -> TradeAnswers {
-        TradeFixtures.answers(trade: "cuoco", slots: slots, flags: flags)
+    static func answers(gender: Gender? = nil, slots: [String: String] = [:], flags: Set<String> = []) -> TradeAnswers {
+        TradeFixtures.answers(trade: "cuoco", gender: gender, slots: slots, flags: flags)
     }
+
+    /// Eight lines with no slot and no condition, as many as the roles print: each one prints whole for anyone.
+    static let whole = (1...8).map { TradeFixtures.line("w\($0)", TradeFixtures.neutral("Compito numero \($0)")) }
+
+    /// Seven lines that each need one of the flags `f1`-`f7`.
+    static let flagged = (1...7).map {
+        TradeFixtures.line(
+            "a\($0)", TradeFixtures.neutral("Compito numero \($0)"),
+            requires: [Requirement(.flag, "f\($0)", negated: false)])
+    }
+
+    static let seeds = (1...12).map { "persona-\($0)" }
 
     static func role(_ id: String, in filled: FilledCV) -> FilledLine? { filled.roles.first { $0.id == id } }
 }
@@ -93,23 +105,101 @@ struct GapTests {
         #expect(FilledLine.Piece.gap(GapFixtures.years).text.isEmpty, "a gap prints nothing")
     }
 
-    @Test("A gap is no answer the person gave: a line kept for an answer comes before a line that has only a gap")
+    @Test("A gap is no answer the person gave: among lines with a gap, one that holds an answer comes first")
     func aGapIsNoAnswer() {
-        let answered = (1...7).map {
-            TradeFixtures.line(
-                "a\($0)", TradeFixtures.neutral("Compito numero \($0)"),
-                requires: [Requirement(.flag, "f\($0)", negated: false)])
-        }
         let cv = GapFixtures.cv(roles: [
             TradeFixtures.line("gap-only", TradeFixtures.neutral("Servizio presso {employer}")),
             TradeFixtures.line("partly", TradeFixtures.neutral("Da {years|anno|anni} presso {employer}")),
-        ] + answered)
+        ] + GapFixtures.flagged)
         let answers = GapFixtures.answers(slots: ["years": "3"], flags: Set((1...7).map { "f\($0)" }))
 
-        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)").roles.map(\.id) }
+        let kept = GapFixtures.seeds.map { fill(cv, answers: answers, seed: $0, gaps: .kept).roles.map(\.id) }
 
         #expect(kept.allSatisfy { $0 == ["partly", "a1", "a2", "a3", "a4", "a5", "a6", "a7"] },
                 "eight places: the years' line and the seven flags'; the line with only a gap gives way: \(kept)")
+    }
+
+    @Test("A line with only a gap comes after every line the person can print whole, whatever the seed picks")
+    func gapOnlyComesAfterWholeLines() {
+        let gapOnly = TradeFixtures.line("gap-only", TradeFixtures.neutral("Servizio presso {employer}"))
+        let cv = GapFixtures.cv(roles: [gapOnly] + GapFixtures.whole)
+
+        let kept = GapFixtures.seeds.map { fill(cv, answers: GapFixtures.answers(), seed: $0, gaps: .kept) }
+        let dropped = GapFixtures.seeds.map { fill(cv, answers: GapFixtures.answers(), seed: $0, gaps: .dropped) }
+
+        #expect(kept.allSatisfy { $0.roles.map(\.id) == GapFixtures.whole.map(\.id) },
+                "eight places, eight whole lines: the line with a gap gives way: \(kept.map { $0.roles.map(\.id) })")
+        #expect(kept == dropped, "the whole lines kept are those printed with gaps dropped")
+    }
+
+    @Test("A line with an answer and a gap comes after every line the person can print whole, one with no slot too")
+    func answeredGapComesAfterWholeLines() {
+        let cv = GapFixtures.cv(
+            roles: [TradeFixtures.line("partly", TradeFixtures.neutral("Da {years|anno|anni} presso {employer}"))]
+                + GapFixtures.whole)
+        let answers = GapFixtures.answers(slots: ["years": "3"])
+
+        let kept = GapFixtures.seeds.map { fill(cv, answers: answers, seed: $0, gaps: .kept).roles.map(\.id) }
+
+        #expect(kept.allSatisfy { $0 == GapFixtures.whole.map(\.id) }, "an answer outranks no whole line: \(kept)")
+    }
+
+    @Test("A core line with no answer for its slot is kept in a full section before every other line, with its gap")
+    func coreLineKeepsItsGap() throws {
+        let cv = GapFixtures.cv(roles: GapFixtures.flagged + [
+            TradeFixtures.line("plain", TradeFixtures.neutral("Pulizia della cucina a fine servizio")),
+            TradeFixtures.line("core", TradeFixtures.neutral("Cucina presso {employer}"), core: true),
+        ])
+        let answers = GapFixtures.answers(flags: Set((1...7).map { "f\($0)" }))
+
+        let kept = GapFixtures.seeds.map { fill(cv, answers: answers, seed: $0, gaps: .kept) }
+
+        #expect(kept.allSatisfy { $0.roles.map(\.id) == GapFixtures.flagged.map(\.id) + ["core"] },
+                "nine lines, eight places: the core line stays and the line that needs no answer gives way")
+        let core = try #require(GapFixtures.role("core", in: kept[0]))
+        #expect(core.pieces == [.text("Cucina presso "), .gap(GapFixtures.employer)])
+    }
+
+    @Test("A line whose wordings are one with a gap and one whole reads the whole one, whatever the seed picks")
+    func wholeWordingBeforeAGap() {
+        let cv = GapFixtures.cv(
+            roles: [TradeFixtures.line("two", TradeFixtures.neutral("Cucina presso {employer}", "Cucina di linea"))])
+
+        let lines = GapFixtures.seeds.map {
+            GapFixtures.role("two", in: fill(cv, answers: GapFixtures.answers(), seed: $0, gaps: .kept))
+        }
+
+        #expect(lines.allSatisfy { $0?.wording == 1 && $0?.pieces == [.text("Cucina di linea")] }, "\(lines)")
+    }
+
+    @Test("A gendered wording with a gap gives way to a whole neutral one: the line reads as with gaps dropped")
+    func wholeNeutralBeforeGappedGendered() {
+        let cv = GapFixtures.cv(roles: [TradeFixtures.line("cook", [
+            .gendered(masculine: "Cuoco presso {employer}", feminine: "Cuoca presso {employer}"),
+            .neutral("Cucina di linea"),
+        ])])
+        let answers = GapFixtures.answers(gender: .feminine)
+
+        let kept = GapFixtures.seeds.map { fill(cv, answers: answers, seed: $0, gaps: .kept) }
+        let dropped = GapFixtures.seeds.map { fill(cv, answers: answers, seed: $0, gaps: .dropped) }
+
+        let neutral = FilledLine(id: "cook", wording: 1, pieces: [.text("Cucina di linea")])
+        #expect(kept.allSatisfy { $0.roles == [neutral] }, "the neutral wording, whole, not hers with a gap")
+        #expect(kept == dropped, "a line that prints whole reads the same whether gaps are kept or dropped")
+    }
+
+    @Test("With no whole wording, the person reads the wording of their gender, with its gap")
+    func gappedWordingInTheirGender() {
+        let cv = GapFixtures.cv(roles: [TradeFixtures.line("cook", [
+            .gendered(masculine: "Cuoco presso {employer}", feminine: "Cuoca presso {employer}"),
+            .neutral("Cucina presso {employer}"),
+        ])])
+
+        let answers = GapFixtures.answers(gender: .feminine)
+
+        let lines = GapFixtures.seeds.map { fill(cv, answers: answers, seed: $0, gaps: .kept).roles.first }
+
+        #expect(lines.allSatisfy { $0?.pieces == [.text("Cuoca presso "), .gap(GapFixtures.employer)] }, "\(lines)")
     }
 
     @Test("With gaps dropped, a line that misses an answer is left out; the other lines are filled as with gaps kept")

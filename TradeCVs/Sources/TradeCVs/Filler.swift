@@ -188,25 +188,36 @@ struct Filler {
     let seed: String
     let gaps: FilledCV.Gaps
 
-    /// The lines the person can print, at most `limit` of them: first the core, then one duty of their band, then those
-    /// that need an answer they gave, then the others of their band, then the other lines in the order of `KeepPick`; the kept lines stay in the
-    /// order of the form.
+    /// The lines the person can print, at most `limit` of them: first the core, then the lines they can print whole,
+    /// then those with a gap (#850). The last two groups are each kept in the same order: one duty of their band,
+    /// then the lines that need an answer they gave, then the others of their band, then the other lines in the order
+    /// of `KeepPick`. The kept lines stay in the order of the form.
     func lines(_ lines: [Line], atMost limit: Int) -> [FilledLine] {
         let printable = lines.compactMap(printed)
         guard printable.count > limit else { return printable.map(\.filled) }
         let core = printable.indices.filter { printable[$0].keep == .core }
-        let ofTheBand = printable.indices.filter { printable[$0].ofTheBand }
+        let others = printable.indices.filter { printable[$0].keep != .core }
+        // A line with a gap waits for an answer: it never takes the place of a line the person can print whole.
+        let whole = others.filter { !printable[$0].filled.hasGap }
+        let gapped = others.filter { printable[$0].filled.hasGap }
         // One place is kept for a duty of the person's level, so that answers never push out all of them (#507); a
         // core line of the level already is one.
-        let reserved = core.contains(where: ofTheBand.contains) ? [] : ofTheBand.filter { !core.contains($0) }.prefix(1)
-        let answered = printable.indices.filter { printable[$0].keep == .answered }
-        let level = printable.indices.filter { printable[$0].keep == .level }
-        let rank = { (index: Int) in (KeepPick.rank(seed: seed, line: printable[index].filled.id), index) }
-        let others = printable.indices.filter { printable[$0].keep == .picked }.sorted { rank($0) < rank($1) }
-        var seen = Set<Int>()
-        let ordered = (core + reserved + answered + level + others).filter { seen.insert($0).inserted }
+        let reserving = !core.contains { printable[$0].ofTheBand }
+        let ordered = core + [whole, gapped].flatMap { order($0, of: printable, reserving: reserving) }
         let kept = Set(ordered.prefix(limit))
         return printable.indices.filter(kept.contains).map { printable[$0].filled }
+    }
+
+    /// The lines at `indices` in the order they are kept: one duty of the person's band when `reserving`, then those
+    /// that need an answer they gave, then the others of their band, then the rest in the order of `KeepPick`.
+    private func order(_ indices: [Int], of printable: [Printable], reserving: Bool) -> [Int] {
+        let reserved = reserving ? Array(indices.filter { printable[$0].ofTheBand }.prefix(1)) : []
+        let answered = indices.filter { printable[$0].keep == .answered }
+        let level = indices.filter { printable[$0].keep == .level }
+        let rank = { (index: Int) in (KeepPick.rank(seed: seed, line: printable[index].filled.id), index) }
+        let picked = indices.filter { printable[$0].keep == .picked }.sorted { rank($0) < rank($1) }
+        var seen = Set<Int>()
+        return (reserved + answered + level + picked).filter { seen.insert($0).inserted }
     }
 
     /// Why a printable line is kept when a section has more than it prints, first to last.
@@ -222,8 +233,11 @@ struct Filler {
         case picked
     }
 
+    /// A line as filled for the person, why it is kept, and whether it needs their band.
+    private typealias Printable = (filled: FilledLine, keep: Keep, ofTheBand: Bool)
+
     /// A line as filled for the person and why it is kept; nil when they cannot have it.
-    private func printed(_ line: Line) -> (filled: FilledLine, keep: Keep, ofTheBand: Bool)? {
+    private func printed(_ line: Line) -> Printable? {
         guard line.requires.allSatisfy(isMet) else { return nil }
         let wordings = line.forms.enumerated().compactMap { place, forms in
             wording(forms).flatMap(pieces).map { (place: place, pieces: $0, gendered: forms.isGendered) }
@@ -286,6 +300,11 @@ struct Filler {
         guard let value = answers.slots[slot], !value.allSatisfy(\.isWhitespace) else { return nil }
         return value
     }
+}
+
+extension FilledLine {
+    /// Whether a slot of the line waits for an answer.
+    var hasGap: Bool { pieces.contains(where: \.isGap) }
 }
 
 extension FilledLine.Piece {
