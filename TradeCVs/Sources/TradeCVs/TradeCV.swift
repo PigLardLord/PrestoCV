@@ -88,12 +88,38 @@ public enum Origin: String, Sendable, Equatable {
 public struct TradeNames: Sendable, Equatable {
     /// The name a list of trades shows, which does not assume a gender, such as "Cuoco/a".
     public let shown: String
-    /// The trade's other names, its masculine and feminine forms among them, which a search finds it by.
+    /// The trade's name for a man and for a woman, such as "Cuoco" and "Cuoca", which heads the CV of a person who gave
+    /// a gender; nil where the language gives the trade one name for both.
+    public let gendered: GenderedName?
+    /// The trade's other names, which a search finds it by.
     public let aliases: [String]
 
-    public init(shown: String, aliases: [String]) {
+    public init(shown: String, gendered: GenderedName? = nil, aliases: [String]) {
         self.shown = shown
+        self.gendered = gendered
         self.aliases = aliases
+    }
+
+    /// The name a person's CV is headed by: the trade's name in their gender, or the shown name when they gave none or
+    /// the trade's name has no gender (#507: a recruiter searches the trade's name, and a CV that never named it was
+    /// never found).
+    public func title(for gender: Gender?) -> String {
+        switch (gender, gendered) {
+        case (.masculine, let names?): names.masculine
+        case (.feminine, let names?): names.feminine
+        case (nil, _), (_, nil): shown
+        }
+    }
+}
+
+/// The name of a trade for a man and for a woman.
+public struct GenderedName: Sendable, Equatable {
+    public let masculine: String
+    public let feminine: String
+
+    public init(masculine: String, feminine: String) {
+        self.masculine = masculine
+        self.feminine = feminine
     }
 }
 

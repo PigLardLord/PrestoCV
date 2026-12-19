@@ -240,7 +240,10 @@ struct LineCheck {
     /// The names of the trade: each a short name, with no fact. Each starts like a sentence, so its first capital is
     /// allowed.
     func faultsOfNames() -> [Fault] {
-        let named = [("names.shown", cv.names.shown)]
+        let gendered = cv.names.gendered.map {
+            [("names.masculine", $0.masculine), ("names.feminine", $0.feminine)]
+        } ?? []
+        let named = [("names.shown", cv.names.shown)] + gendered
             + cv.names.aliases.enumerated().map { ("names.aliases[\($0.offset)]", $0.element) }
         return named.flatMap { place, name in
             [

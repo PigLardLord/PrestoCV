@@ -206,10 +206,11 @@ extension TradeCV: Decodable {
 
 extension TradeNames: Decodable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case shown, aliases
+        case shown, masculine, feminine, aliases
     }
 
-    /// A blank name, and an alias that repeats the shown name or another alias (whatever the case), are refused.
+    /// A blank name, and an alias that repeats the shown name or another alias (whatever the case), are refused. The
+    /// name for a man and the name for a woman are given both, or both left out.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
         let shown = try container.decode(String.self, forKey: .shown)
@@ -217,6 +218,7 @@ extension TradeNames: Decodable {
         guard !shown.allSatisfy(\.isWhitespace) else {
             throw DecodingError.dataCorruptedError(forKey: .shown, in: container, debugDescription: "the shown name is blank")
         }
+        let gendered = try Self.gendered(in: container)
         var seen: Set<String> = [shown.lowercased()]
         for (index, alias) in aliases.enumerated() {
             let path = container.codingPath + [CodingKeys.aliases, AnyKey(index: index)]
@@ -228,7 +230,31 @@ extension TradeNames: Decodable {
                     codingPath: path, debugDescription: "\(FormError.shortened(alias)) is already a name of the trade"))
             }
         }
-        self.init(shown: shown, aliases: aliases)
+        self.init(shown: shown, gendered: gendered, aliases: aliases)
+    }
+
+    /// The name for a man and the name for a woman, or nil when both are left out: one without the other is refused at
+    /// the one left out, and a blank one where it is.
+    private static func gendered(in container: KeyedDecodingContainer<CodingKeys>) throws -> GenderedName? {
+        let masculine = try container.decodeIfPresent(String.self, forKey: .masculine)
+        let feminine = try container.decodeIfPresent(String.self, forKey: .feminine)
+        for (key, name) in [(CodingKeys.masculine, masculine), (.feminine, feminine)]
+        where name?.allSatisfy(\.isWhitespace) == true {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: container, debugDescription: "the \(key.stringValue) name is blank")
+        }
+        switch (masculine, feminine) {
+        case (let masculine?, let feminine?):
+            return GenderedName(masculine: masculine, feminine: feminine)
+        case (nil, nil):
+            return nil
+        case (.some, nil), (nil, .some):
+            let missing = masculine == nil ? CodingKeys.masculine : .feminine
+            let given = masculine == nil ? CodingKeys.feminine : .masculine
+            throw DecodingError.dataCorrupted(DecodingError.Context(
+                codingPath: container.codingPath + [missing],
+                debugDescription: "a \(given.stringValue) name needs its \(missing.stringValue) one beside it"))
+        }
     }
 }
 

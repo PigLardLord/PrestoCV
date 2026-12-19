@@ -139,6 +139,17 @@ struct PromptTests {
         #expect(!Prompt.system.contains("in the experienced and senior bands only"), "a junior's one year has its noun")
         #expect(Prompt.system.contains("its neutral wordings start from the years"))
         #expect(Prompt.system.contains(#"no wording says "profile""#))
+        #expect(Prompt.system.contains("with no level word (junior, senior): the years say it"))
+        #expect(
+            !Prompt.system.contains("with the level word of the market's ads"), "the years say the level, never a word")
+    }
+
+    @Test("the rules give the trade's name for a man and for a woman, which heads the CV")
+    func genderedNames() {
+        #expect(Prompt.system.contains(#""names": {"shown", "masculine", "feminine", "aliases"}"#))
+        #expect(Prompt.system.contains(#""masculine" and "feminine" head the CV ("Cuoco", "Cuoca")"#))
+        #expect(
+            !Prompt.system.contains("its masculine and feminine forms among them"), "the gendered names have keys")
     }
 
     @Test("the rules keep the duties of a level and no tacked-on teamwork or padding")
@@ -151,19 +162,26 @@ struct PromptTests {
         #expect(Prompt.system.contains(#"padding ("of every kind:" before a list"#))
     }
 
-    @Test("the rules put the duty of leading first at every level, and a senior's summary sums it up")
+    @Test("the rules put leading first for the experienced and seniors, and a junior's after the trade's duties")
     func leadingFirst() {
-        #expect(Prompt.system.contains("the duty of leading is the first duty at every level"))
+        #expect(Prompt.system.contains("the duty of leading is the first duty of the experienced and seniors"))
+        #expect(Prompt.system.contains("and a junior's comes after the trade's, in the words of the level"))
+        #expect(!Prompt.system.contains("the first duty at every level"), "a junior first does the work of the trade")
+        #expect(Prompt.system.contains("a junior coordinates helpers or the station, never a number of people"))
         #expect(Prompt.system.contains("A senior's summary sums it up"))
         #expect(Prompt.system.contains("never reads a line of support or help in preparing"))
-        #expect(!Prompt.system.contains("Leading others is said once"), "leading is now a duty at every level")
-        #expect(Prompt.system.contains("So write the roles in this order: the duty of leading"))
+        #expect(!Prompt.system.contains("Leading others is said once"), "leading is a duty at every level")
+        #expect(Prompt.system.contains(
+            "So write the roles in this order: the experienced and seniors' duty of leading, then the line of the"))
+        #expect(Prompt.system.contains("its specialities, a junior's duty of leading, and last hygiene"))
     }
 
-    @Test("the rules give each kind of workplace its line, in its own words and in the singular")
+    @Test("the rules give each kind of workplace its line, in its own words and in the singular, skills included")
     func workplaceLines() {
         #expect(Prompt.system.contains("Each employer type of the vocabulary has its own line among the duties"))
-        #expect(Prompt.system.contains("in a hospital no machines and no production"))
+        #expect(Prompt.system.contains("A line or a skill printed for a workplace holds only its words"))
+        #expect(Prompt.system.contains("in a hospital no machines, production or workshop tools"))
+        #expect(Prompt.system.contains("production needs its employer type, and with none the words hold anywhere"))
         #expect(Prompt.system.contains("never in the plural for one employer"))
     }
 
@@ -188,9 +206,9 @@ struct PromptTests {
 
     @Test("a change of the rules is a new version: the rules are pinned with the version that names them")
     func versionNamesTheRules() {
-        #expect(Prompt.version == "trade-cv-6")
+        #expect(Prompt.version == "trade-cv-7")
         #expect(
-            SHA256.hex(Data(Prompt.system.utf8)) == "873f98015de814230038edb63def326535bd30e5759f65e760eaf7e74201e82a",
+            SHA256.hex(Data(Prompt.system.utf8)) == "31d0a76d812f8a4fe4740e887b246519d2dc2fd8f203f288b8466fc82d9624c4",
             "the rules changed: give them a new version, then pin their digest here")
     }
 

@@ -91,6 +91,19 @@ struct RefusedForm: Sendable, CustomTestStringConvertible {
             name: "an alias that repeats the shown name in other capitals",
             json: FormSample.json(names: #"{"shown": "Piastrellista", "aliases": ["PIASTRELLISTA"]}"#), path: "names.aliases[0]"),
         RefusedForm(
+            name: "a masculine name without its feminine",
+            json: FormSample.json(names: #"{"shown": "Posatore/posatrice", "masculine": "Posatore", "aliases": []}"#),
+            path: "names.feminine"),
+        RefusedForm(
+            name: "a feminine name without its masculine",
+            json: FormSample.json(names: #"{"shown": "Posatore/posatrice", "feminine": "Posatrice", "aliases": []}"#),
+            path: "names.masculine"),
+        RefusedForm(
+            name: "a blank masculine name",
+            json: FormSample.json(
+                names: #"{"shown": "Posatore/posatrice", "masculine": " ", "feminine": "Posatrice", "aliases": []}"#),
+            path: "names.masculine"),
+        RefusedForm(
             name: "an acronym with a lowercase letter", json: FormSample.json(acronyms: #"["DPI", "Plc"]"#),
             path: "vocabulary.acronyms[1]"),
         RefusedForm(name: "an acronym of one letter", json: FormSample.json(acronyms: #"["D"]"#), path: "vocabulary.acronyms[0]"),
@@ -202,6 +215,19 @@ struct FormDecodingTests {
         #expect(cv.norms == [NormRef(
             list: "elenco-prova", id: "N-1", title: "Posa di piastrelle", name: "Norma N-1",
             requires: [Requirement(.flag, "patente", negated: false)])])
+    }
+
+    @Test("The names may give the trade's name for a man and for a woman, both or neither")
+    func genderedNames() throws {
+        let names = #"{"shown": "Posatore/posatrice", "masculine": "Posatore", "feminine": "Posatrice", "#
+            + #""aliases": ["piastrellista"]}"#
+        let both = try TradeCV.decoded(from: FormSample.json(names: names))
+        let neither = try TradeCV.decoded(from: FormSample.json())
+
+        #expect(both.names == TradeNames(
+            shown: "Posatore/posatrice", gendered: GenderedName(masculine: "Posatore", feminine: "Posatrice"),
+            aliases: ["piastrellista"]))
+        #expect(neither.names.gendered == nil, "a trade whose name has no gender, as in English, leaves both out")
     }
 
     @Test("A CV is read for each of the seven markets", arguments: Market.allCases)

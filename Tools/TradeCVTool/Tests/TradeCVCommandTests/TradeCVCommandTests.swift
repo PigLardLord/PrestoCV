@@ -206,6 +206,7 @@ struct TradeCVCommandTests {
               "qualities" : [
                 "Precisione"
               ],
+              "role" : "Piastrellista",
               "roles" : [
                 {
                   "id" : "r1",
@@ -228,10 +229,11 @@ struct TradeCVCommandTests {
                   "text" : "Lavora come piastrellista da 3 anni."
                 }
               ],
+              "title" : "Piastrellista",
               "trade" : "piastrellista"
             }
 
-            """, "the filled CV, in the wordings this seed picks")
+            """, "the filled CV, headed by the trade's name, in the wordings this seed picks")
     }
 }
 

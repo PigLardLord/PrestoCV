@@ -29,9 +29,13 @@ enum TradeFixtures {
     /// each reader, as the check asks; where a test pins the text printed for `persona-1`, that wording is the one its
     /// seed picks. The
     /// twelve skills are short names, `k1` and `k2` the core, `k12` an acronym of the trade: more than a filled CV prints.
+    /// The trade has a name for a man and one for a woman, which head the CV of a person who gave a gender.
     static let italian = TradeCV(
         trade: "lucidatore di campane", market: .italy, language: "it",
-        names: names("Lucidatore/lucidatrice di campane", "lucidatore", "lucidatrice", "campanaro"),
+        names: TradeNames(
+            shown: "Lucidatore/lucidatrice di campane",
+            gendered: GenderedName(masculine: "Lucidatore di campane", feminine: "Lucidatrice di campane"),
+            aliases: ["lucidatore", "lucidatrice", "campanaro"]),
         vocabulary: Vocabulary(
             slots: ["anni", "materiale"], flags: ["lavoroInQuota"], roles: ["caposquadra"],
             employerTypes: ["parrocchia", "fonderia"], acronyms: ["UV"]),
