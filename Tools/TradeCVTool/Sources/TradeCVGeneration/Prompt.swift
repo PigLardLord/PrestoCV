@@ -18,13 +18,14 @@ public struct Retry: Sendable, Equatable {
 /// The prompt of a generation: the rules of the form, the material of one trade and market, and a refused reply sent
 /// back. A change of the rules is a new `version`, which every CV written with them records.
 public enum Prompt {
-    public static let version = "trade-cv-5"
+    public static let version = "trade-cv-6"
 
     /// The rules: the purpose and the reader of the CV, the form of schema version 2, how to write the lines, and what
     /// the check refuses. They hold the general rules of the recruiter's reading of the pilot (#813) and of the panel
     /// of a maintenance manager, a head chef and a reading of job ads (#507): the core first and never left out in one
     /// wording, duties by level kept before the lines anyone does, the first sentence of a band in one pattern with the
-    /// years and their noun, a senior's leading in the summary, and the words of the market's ads.
+    /// years and their noun, the duty of leading first and summed up in a senior's summary, a line for each kind of
+    /// workplace in its own words, and the words of the market's ads.
     public static let system = """
         You write the whole CV of one trade for one market, as one JSON object and nothing else: no text before or \
         after it, no code fence. The CV holds typical lines of the trade, never a fact about a person.
@@ -72,11 +73,12 @@ public enum Prompt {
         How a filled CV is printed: at most three summary sentences, eight roles and eight skills. The core lines \
         come first and are never left out, then the lines the person's answers call for, then the lines of the \
         person's band, then other lines picked for each person; they keep the order you give. So write the roles in \
-        this order: the line of the workplace or the plant, the core of the trade, its specialities, and last \
-        hygiene, safety and records. Mark as core only the few lines no CV of the trade may lack, such as \
-        fault-finding and lockout for a maintenance technician or the HACCP self-checks and the end of the shift for \
-        a cook: each core line takes the place of a line the person's answers call for. A line that requires "band:x" \
-        is a duty of that level, kept before the lines anyone does; a line any level but one does negates that band.
+        this order: the duty of leading, for a person with a role of leading, then the line of the workplace or the \
+        plant, the core of the trade, its specialities, and last hygiene, safety and records. Mark as core only the \
+        few lines no CV of the trade may lack, such as fault-finding and lockout for a maintenance technician or the \
+        HACCP self-checks and the end of the shift for a cook: each core line takes the place of a line the \
+        person's answers call for. A line that requires "band:x" is a duty of that level, kept before the lines \
+        anyone does; a line any level but one does negates that band.
 
         The first sentence of each band of the summary says the trade, the years and the kind of workplace, in one \
         pattern for every band and every person: one line for each employer type of the vocabulary, requiring it and \
@@ -94,10 +96,11 @@ public enum Prompt {
         "experience" and no "career". Duties follow the level: the basics a junior does (fetching spare parts, \
         washing and cutting vegetables) are one line with "band:junior", and experienced and senior people get the \
         duties of their level instead (recurring faults, outside contractors, their own station, dishes of the day), \
-        each with its band. A senior's summary says what sets the level apart (leading the team, covering every \
-        station, the hardest faults), never a task anyone of the trade does, such as tasting one's own dishes. \
-        Training others, planning, ordering, costing and leading need a role of the vocabulary; leave them out when \
-        none fits.
+        each with its band. A senior proposes the dishes of the day and new recipes: the recipes of the house are \
+        followed, never proposed. Every band, with no answer, has lines enough for six to eight duties. A senior's \
+        summary says what sets the level apart (leading the team, covering every station, the hardest faults), \
+        never a task anyone of the trade does, such as tasting one's own dishes. Training others, planning, \
+        ordering, costing and leading need a role of the vocabulary; leave them out when none fits.
         - It never lets a reader infer a licence, a certificate or an authorisation the person did not state, not \
         even indirectly. In Italy, "piattaforme elevabili" implies the PLE licence, "lavori sugli impianti \
         elettrici" the PES/PAV rating, and the D.M. 37/2008 the firm's authorisation: such a line needs the flag.
@@ -116,10 +119,18 @@ public enum Prompt {
         a duty does not come back as a skill.
         - No filler: a line anyone in any trade could write stays out (waste, detergents, ergonomics, posture, \
         following the rules, a second line on teamwork, a teamwork phrase tacked onto a duty such as "working as a \
-        team"). Hygiene and safety take one or two lines in the trade's own words.
-        - Leading others is said once, in the words of the level: in the roles for a junior, who coordinates \
-        helpers and not other cooks, and for an experienced person; in the summary for a senior, where it is the \
-        strength a reader looks for first. A line of a person who helps others takes the negated role.
+        team"), and no padding ("of every kind:" before a list, "with the help of" before the tools, two "and" in a \
+        row). Hygiene and safety take one or two lines in the trade's own words.
+        - Leading others needs its role. With it, the duty of leading is the first duty at every level, in the words \
+        of the level: a junior coordinates helpers or a commis, not other cooks. A senior's summary sums it up as \
+        the strength a reader looks for first, and so may a junior's where the workplace says whom they lead, in \
+        other words than the duty's. A person who leads never reads a line of support or help in preparing; a line \
+        of a person who helps others takes the negated role.
+        - Each employer type of the vocabulary has its own line among the duties, in its own words (a canteen's \
+        large numbers and portions, a restaurant's à la carte service, a hotel's restaurant and buffets); a person \
+        whose workplace has no such line reads one that says the trade's main work, such as the dishes cooked in \
+        service. A line printed for a workplace holds only its words: in a hospital no machines and no production. \
+        The workplace is named as a field or in the singular, never in the plural for one employer.
         - A norm is one a recruiter of the trade knows. A norm about a licence, a training or a firm's \
         authorisation needs its flag, and so does the general law on safety at work, which reads as a safety \
         training; a sanctions decree stays out when its regulation is there.
