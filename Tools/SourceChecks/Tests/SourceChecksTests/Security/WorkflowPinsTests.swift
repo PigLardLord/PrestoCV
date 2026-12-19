@@ -19,10 +19,23 @@ struct WorkflowPinsTests {
         var description: String { "line \(line): \(value.isEmpty ? "(no value on its line)" : value)" }
     }
 
-    /// A line without its YAML comment, which starts at a `#` at the start of the line or after a space.
+    /// A line without its YAML comment, which starts at a `#` at the start of the line or after a space, outside quotes.
+    /// An apostrophe in a plain value opens a quote too, so a comment after it stays in the line: more is read, not less.
     static func withoutComment(_ line: Substring) -> Substring {
-        guard let match = line.firstMatch(of: /(?:^|\s)#/) else { return line }
-        return line[..<match.range.lowerBound]
+        var quote: Character?
+        var previous: Character = " "
+        for index in line.indices {
+            let character = line[index]
+            if let open = quote {
+                if character == open { quote = nil }
+            } else if character == "\"" || character == "'" {
+                quote = character
+            } else if character == "#", previous.isWhitespace {
+                return line[..<index]
+            }
+            previous = character
+        }
+        return line
     }
 
     static func lines(of text: String) -> [Substring] {
@@ -39,9 +52,10 @@ struct WorkflowPinsTests {
         }
     }
 
-    /// Whether a `uses:` value is pinned: an action of this repository (`./…`), or `owner/repo[/path]@<40 hex digits>`.
+    /// Whether a `uses:` value is pinned: an action of this repository under `.github/` (`./.github/…`, whose own `uses:`
+    /// this check reads too), or `owner/repo[/path]@<40 hex digits>`.
     static func isPinned(_ value: String) -> Bool {
-        value.hasPrefix("./") || value.wholeMatch(of: /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+@[0-9a-f]{40}/) != nil
+        value.hasPrefix("./.github/") || value.wholeMatch(of: /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+@[0-9a-f]{40}/) != nil
     }
 
     /// The scopes of a workflow's top-level `permissions:` and their levels (`*` for `read-all` and `write-all`); nil when
@@ -122,29 +136,33 @@ struct WorkflowPinsTests {
           - uses: actions/checkout@v4
           - name: Cache
             uses: "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830" # v4.3.0
-          - uses: ./local-action
+          - uses: ./.github/actions/build
           - {name: Flow, uses: actions/setup@v1, with: {x: 1}}
           # uses: actions/commented@v1
           - uses:
               actions/next-line@v1
           - "uses": actions/double@v1
           - {'uses': actions/single@v1}
+          - {name: "Build #1", uses: actions/hash@v1} # a comment
         """
         #expect(Self.uses(in: text) == [
             Use(line: 2, value: "actions/checkout@v4"),
             Use(line: 4, value: "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830"),
-            Use(line: 5, value: "./local-action"),
+            Use(line: 5, value: "./.github/actions/build"),
             Use(line: 6, value: "actions/setup@v1"),
             Use(line: 8, value: ""),
             Use(line: 10, value: "actions/double@v1"),
             Use(line: 11, value: "actions/single@v1"),
+            Use(line: 12, value: "actions/hash@v1"),
         ])
     }
 
-    @Test("Only a full commit hash or a local action is pinned", arguments: [
+    @Test("Only a full commit hash or a local action under .github is pinned", arguments: [
         ("actions/checkout@11d5960a326750d5838078e36cf38b85af677262", true),
         ("github/codeql-action/init@11d5960a326750d5838078e36cf38b85af677262", true),
-        ("./local-action", true),
+        ("./.github/actions/build", true),
+        ("./Tools/action", false),
+        ("./local-action", false),
         ("actions/checkout@v4", false),
         ("actions/checkout@v4.4.0", false),
         ("actions/checkout@main", false),
