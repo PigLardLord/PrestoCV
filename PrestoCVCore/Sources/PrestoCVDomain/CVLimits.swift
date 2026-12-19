@@ -15,13 +15,14 @@ public enum CVLimits {
     public static let maxEntriesPerSection = 200
 }
 
-/// The sections of a CV, in the order the save rule looks at them.
+/// The sections of a CV, in the order the save rule looks at them. The projects are not one yet: no screen shows them,
+/// so the save rule names no field or section of theirs (`SaveVerdict.cvTooLarge`, #851).
 public enum CVSection: String, Hashable, Sendable, CaseIterable {
     case experiences, education, skills, languages, certifications, profiles, interests
 }
 
 /// A free-text field of a CV, named in the refusal of a text that is too long. The e-mail, phone and web addresses
-/// have their own bounds in their value objects.
+/// have their own bounds in their value objects. The texts of a project are not named yet (`CVSection`).
 public enum CVTextField: String, Hashable, Sendable, CaseIterable {
     case title, fullName, professionalTitle, location, summary
     case experienceRole, experienceCompany, experienceLocation, experienceDescription

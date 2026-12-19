@@ -5,7 +5,7 @@ import PrestoCVCoreTestSupport
 /// Every field of a CV populated with a value of its own, so that a value found in the document can only come from its
 /// field. No two values of the whole CV are equal (`MirrorCompletenessTests` checks it) and no integer is 1, the document's
 /// schema version. The free text carries white space around it, which the mapper trims. The draft block marks two values
-/// as imported and keeps one text the import could not place: none of it is printed.
+/// as imported and keeps one text the import could not place: none of it is printed, nor is the project (#851).
 enum Fixtures {
     static let id = CVID(UUID(uuidString: "11111111-1111-1111-1111-111111111111")!)
 
@@ -49,6 +49,9 @@ enum Fixtures {
             certifications: [Certification(name: padded("Swift Certified"), issuer: padded("Apple"), issued: date(2021, 11), link: link("https://cert.example/one"),
                                            description: "Concurrency")],
             profiles: [ProfileLink(platform: padded("GitHub"), link: link("https://github.com/ada"))],
+            projects: [Project(name: padded("Engine Simulator"), link: link("https://example.org/engine"),
+                               period: period(date(2016, 10), .date(date(2017, 12))), description: "Runs the tables",
+                               technologies: ["Lisp", "Fortran"])],
             interests: ["Poetry", "Chess"]
         )
         var cv = CV(id: id, title: "My private list name", personal: personal, sections: sections, design: design, language: language)

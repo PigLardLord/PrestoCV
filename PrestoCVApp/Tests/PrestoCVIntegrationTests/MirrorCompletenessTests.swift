@@ -128,6 +128,7 @@ private let printed: Printed = [
 ]
 
 private let entryID = "the identity of the entry in its CV, which the draft's marks name (ADR 0045): not content"
+private let project = "a project: no design prints projects yet, the renderers learn them with the editor (#819)"
 
 /// The leaves of a CV that are deliberately not in the document, each with the reason.
 private let notPrinted: [String: String] = [
@@ -144,6 +145,12 @@ private let notPrinted: [String: String] = [
     "sections.experiences[].id.number": entryID, "sections.education[].id.number": entryID,
     "sections.skills[].id.number": entryID, "sections.languages[].id.number": entryID,
     "sections.certifications[].id.number": entryID, "sections.profiles[].id.number": entryID,
+    "sections.projects[].id.number": entryID, "sections.projects[].name": project,
+    "sections.projects[].link.value": project,
+    "sections.projects[].period.start.year": project, "sections.projects[].period.start.month": project,
+    "sections.projects[].period.end": project, "sections.projects[].period.end.date.year": project,
+    "sections.projects[].period.end.date.month": project, "sections.projects[].description": project,
+    "sections.projects[].technologies[]": project,
     "draft.origins": "which values the import wrote and the person has not confirmed: never printed",
     "draft.notPlaced[].text": "a text the import could not place, for the person to place or drop: never printed",
     "draft.notPlaced[].heading": "the heading the text had in the imported CV: never printed",
@@ -288,6 +295,22 @@ struct MirrorCompletenessTests {
         #expect(draftTexts.count == 2 && draftTexts.allSatisfy { text in !printedTexts.contains { $0.contains(text) } }, "\(draftTexts)")
     }
 
+    @Test("the projects never reach the document: the CV maps to the document it maps to without them")
+    func theProjectsAreNeverPrinted() throws {
+        let cv = Fixtures.fullCV()
+        let projects = cv.sections.projects
+        #expect(projects.count == 1)
+        var sections = cv.sections
+        sections.projects = []
+        let withoutProjects = CV(id: cv.id, title: cv.title, personal: cv.personal, sections: sections,
+                                 design: cv.design, language: cv.language)
+        #expect(mapped(cv) == mapped(withoutProjects))
+        let texts = projects.flatMap { [$0.name, $0.description] + $0.technologies + [$0.link?.value ?? ""] }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        let printed = leaves(mapped(cv)).map(\.value)
+        #expect(texts.count == 5 && texts.allSatisfy { text in !printed.contains { $0.contains(text) } }, "\(texts)")
+    }
+
     @Test("a leaf the tables do not know fails the check")
     func anUnknownLeafFails() {
         let cv = Fixtures.fullCV()
@@ -326,7 +349,8 @@ struct MirrorCompletenessTests {
 
     @Test("no value of the fixture is used twice, so a value found in the document can only come from its own field")
     func fixtureValuesAreUnique() {
-        let enumCases: Set = ["sections.languages[].proficiency", "sections.experiences[].period.end", "sections.education[].period.end"]
+        let enumCases: Set = ["sections.languages[].proficiency", "sections.experiences[].period.end",
+                              "sections.education[].period.end", "sections.projects[].period.end"]
         // An entry's id is a number the CV gives, which the document never prints
         let values = leaves(Fixtures.fullCV()).filter {
             ![absent, empty].contains($0.value) && !enumCases.contains(normalised($0.path))

@@ -1,7 +1,7 @@
-/// The lasting identity of an entry of a CV: a job, a study, a skill, a language, a certification or a profile. It
-/// stays with the entry through every edit of its values, a move, a save and a load, so what the CV keeps about an
-/// entry (the marks of its draft) follows the entry and never lands on another one (ADR 0045). It is a number the CV
-/// gives, unique among the entries the CV holds; it means nothing outside its CV, and it is never printed.
+/// The lasting identity of an entry of a CV: a job, a study, a skill, a language, a certification, a profile or a
+/// project. It stays with the entry through every edit of its values, a move, a save and a load, so what the CV keeps
+/// about an entry (the marks of its draft) follows the entry and never lands on another one (ADR 0045). It is a number
+/// the CV gives, unique among the entries the CV holds; it means nothing outside its CV, and it is never printed.
 ///
 /// An interest has none: it is one text, and the list keeps no two equal, so its text already tells it apart.
 public struct EntryID: Hashable, Sendable {
@@ -42,8 +42,8 @@ public struct EntryIDs: Sendable {
         highest = max(highest, id.number)
     }
 
-    /// Notes every id of `sections`.
-    mutating func see(_ sections: CVSections) {
+    /// Notes every id of `sections`, the projects' included.
+    public mutating func see(_ sections: CVSections) {
         sections.forEachEntry { see($0.id) }
     }
 
@@ -71,9 +71,11 @@ extension Skill: IdentifiedEntry {}
 extension LanguageSkill: IdentifiedEntry {}
 extension Certification: IdentifiedEntry {}
 extension ProfileLink: IdentifiedEntry {}
+extension Project: IdentifiedEntry {}
 
 extension CVSections {
-    /// The ids of the entries of `section`, in its order; none for the interests, which have no ids.
+    /// The ids of the entries of `section`, in its order; none for the interests, which have no ids. The projects are
+    /// no `CVSection` yet: no mark of the draft can name one (`EntryField`).
     package func ids(of section: CVSection) -> [EntryID?] {
         switch section {
         case .experiences: experiences.map(\.id)
@@ -86,15 +88,16 @@ extension CVSections {
         }
     }
 
-    /// Calls `body` with every entry that has an id, section by section in the order of `CVSection`.
+    /// Calls `body` with every entry that has an id, section by section in the order of `CVSection`, then the projects.
     func forEachEntry(_ body: (any IdentifiedEntry) -> Void) {
         experiences.forEach(body); education.forEach(body); skills.forEach(body)
-        languages.forEach(body); certifications.forEach(body); profiles.forEach(body)
+        languages.forEach(body); certifications.forEach(body); profiles.forEach(body); projects.forEach(body)
     }
 
     /// The same sections, each entry with an id no other entry has: an entry keeps its id unless an entry before it
     /// already has it, and an entry with none, or with one taken before it (a copy), gets a new one that no entry of
-    /// `old` or of these sections has. The order is that of `CVSection`, then that of each section.
+    /// `old` or of these sections has. The order is that of `CVSection`, then the projects, and that of each section:
+    /// a CV without projects is numbered as it was before they joined it (#851).
     func numbered(after old: CVSections) -> CVSections {
         var ids = EntryIDs(above: old)
         ids.see(self)
@@ -109,7 +112,7 @@ extension CVSections {
         }
         var result = self
         number(&result.experiences); number(&result.education); number(&result.skills)
-        number(&result.languages); number(&result.certifications); number(&result.profiles)
+        number(&result.languages); number(&result.certifications); number(&result.profiles); number(&result.projects)
         return result
     }
 }

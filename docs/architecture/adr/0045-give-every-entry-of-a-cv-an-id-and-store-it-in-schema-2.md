@@ -1,7 +1,8 @@
 # 0045. Give every entry of a CV an id, and store it in schema 2
 
-- **Status:** Accepted
+- **Status:** Accepted; amended 2026-12-19
 - **Date:** 2026-12-18
+- **Amended:** 2026-12-19: a CV keeps projects, stored under an optional `projects` key of schema 2, with no new schema version (#851) (Decision, "Projects in schema 2")
 - **Related:** issue #535 (this decision), #522 (the draft block), #507 (the coach, which needs it); [ADR 0009](0009-persisted-schema-v1.md) (amended by this one), [ADR 0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md); [R2](../rules.md#r2-pure-layers-read-no-ambient-state), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)
 
 ## Context
@@ -55,6 +56,37 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **1.1 and 1.1.1 do not open a schema-2 file.** They read the top-level `schemaVersion` first (the frozen envelope of ADR 0009). They see 2, a version newer than theirs, report the CV as needing an update (`upgradeRequired`), and leave the file as it is: no write, no quarantine, no deletion. Checked by running the reader of 1.1.1 on a file written by this change.
 - **1.0 and 1.0.1** never read the store of schema 1 or 2.
 - **Going back is not supported.** After a person updates, saves a CV, and then installs an older version again, that CV stays unreadable until they update again. Nothing is lost.
+
+### Projects in schema 2 (amended 2026-12-19, #851)
+
+- **A CV keeps projects.** A project is something the person built and can show: an app, a site, an open-source project. It has a name, a link, a period, a description and the technologies it was built with. The technologies follow the list rule of the interests: one line each, trimmed, none empty, no two equal ignoring case.
+- **A project is an entry.** It gets its id from the same numbering as every other entry. Projects are numbered last, after the profiles, so a CV without projects keeps the ids it had.
+- **No screen shows a project yet, and no design prints one** (#819 adds them). Until then:
+  - the editor keeps the projects of the CV it stands on, with their ids, through every write and copy;
+  - the export leaves the projects out;
+  - no mark of the draft can name a project, and the import makes none;
+  - a project over a limit makes the CV `cvTooLarge`, naming no field.
+- **In the file, `projects` is an optional key of schema 2.** It is absent when the CV has no projects, as the draft block joined schema 1 (#522), so a CV without projects is written byte for byte as before. An empty list is corrupt ("projects empty"), so each CV has one stored form.
+- **A project is read as strictly as any other entry:**
+  - its stored form is `{"id":…,"name":…,"link":…,"description":…,"start":…,"end":…,"current":…,"technologies":[…]}`;
+  - only `link`, `start` and `end` may be absent;
+  - a link not in its canonical form is corrupt ("project link");
+  - a period the one rule refuses is corrupt ("project period: …");
+  - a list of technologies not already in the form of the list rule is corrupt ("project technologies");
+  - the caps of every text and list apply ("size limits").
+- **A schema-2 file without the key opens, with no projects.** It is never rewritten on read; its next save writes it as before, since it holds no project.
+- **Why no schema 3.** Schema 2 has reached only the test builds, from PR 815 on; no App Store version writes it. A new version would buy nothing for the released apps: 1.1 and 1.1.1 already stop at schema 2. It would cost a third reader. It would also make every test build stop on files of this one. Requiring the key would send every schema-2 file the test builds wrote to the quarantine.
+- **The accepted cost.** A test build from before this change reads past the `projects` key. If it then saves a CV that has projects, it does not write them again, and they are lost. The risk is small:
+  - going back is not supported (above);
+  - no screen can make a project until #819;
+  - those builds are internal and short-lived.
+- **A key the reader does not know** is read past and not written again, at the top of the file and inside an entry, as before. ADR 0009's strict decoding requires the known keys; it does not refuse unknown ones. A test pins this.
+- **Checks:**
+  - a CV with projects keeps every value and id through a save, an open and the next save;
+  - a file of 1.1 and 1.1.1 opens with no projects and is saved in schema 2 without the key;
+  - the CV the test builds wrote in schema 2 is kept as a fixture, byte for byte: it opens with every value, id and mark, and a CV without projects is still written exactly so;
+  - every damaged project is corrupt, with its reason;
+  - the walks over the sections, each pinned by a test: the numbering, the save rule, the copy, the draft, the editor, the export and the import.
 
 ## Consequences
 

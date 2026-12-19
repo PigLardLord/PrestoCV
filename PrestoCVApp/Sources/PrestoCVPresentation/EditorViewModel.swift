@@ -80,8 +80,9 @@ public final class EditorViewModel {
     var metProblems = Set<FieldProblem>()
     /// The ids of the form's rows: every row this editor made has one no other row has had.
     @ObservationIgnored var rowIDs = RowIDs()
-    /// The ids of the entries the form's rows show: it has seen every id of every CV the form stood on, and gives a new
-    /// row or a copy one that no entry had.
+    /// The ids of the entries the form's rows show: it has seen every id of every CV the form stood on, those of the
+    /// entries the form does not show (the projects, #851) included, and gives a new row or a copy one that no entry
+    /// had.
     @ObservationIgnored var entryIDs = EntryIDs()
     /// The CV the form stands on: its identity, the sections, and the look and the language it was opened with.
     var base: CV?
@@ -253,6 +254,8 @@ public final class EditorViewModel {
         self.writer = writer
         self.writes = mineWrites
         base = cv
+        // A new row never takes the id of an entry the form does not show: that entry would be renumbered (#851)
+        entryIDs.see(cv.sections)
         restyled = nil
         choiceToStore = false
         given = cv

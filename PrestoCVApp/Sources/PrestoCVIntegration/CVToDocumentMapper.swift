@@ -7,8 +7,9 @@ import CVDocumentModel
 /// mirror-completeness test failing. Text is trimmed and a blank value is not printed. An experience, education entry or
 /// certification with some value prints what it has, even without a title; one whose fields are all blank is not printed.
 /// A skill or language with a blank name is not printed, whatever its level: a level alone does not say what it rates.
-/// The order of the entries is the order the person chose. Two things are deliberately not printed: the title of the CV
-/// (a private list name) and the design choice (the export workflow resolves it).
+/// The order of the entries is the order the person chose. Three things are deliberately not printed: the title of the
+/// CV (a private list name), the design choice (the export workflow resolves it), and the projects, which no design
+/// prints until the editor and the renderers learn them (#851, #819).
 public struct CVToDocumentMapper: Sendable {
     public init() {}
 
