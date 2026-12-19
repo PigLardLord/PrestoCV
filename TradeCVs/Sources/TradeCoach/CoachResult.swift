@@ -1,0 +1,195 @@
+import TradeCVs
+
+// MARK: - What the interview gives
+
+/// What the answers give: the trade's answers, which the filler fills the trade's CV with, and the person's own facts,
+/// which go word for word into the CV's fields.
+public struct CoachResult: Sendable, Equatable {
+    /// With no trade, `trade` is empty: it matches no form, so no trade's lines are filled from these answers.
+    public let answers: TradeAnswers
+    public let facts: PersonFacts
+}
+
+/// What the person said about themselves, as given.
+public struct PersonFacts: Sendable, Equatable {
+    public let name: String?
+    /// The role of the latest job: the trade's name the person picked, or their own words.
+    public let role: String?
+    /// The latest job first, then the earlier jobs in the order given.
+    public let jobs: [Job]
+    public let studies: [Study]
+    public let languages: [SpokenLanguage]
+    public let contacts: Contacts
+
+    public init(name: String?, role: String?, jobs: [Job], studies: [Study], languages: [SpokenLanguage], contacts: Contacts) {
+        self.name = name
+        self.role = role
+        self.jobs = jobs
+        self.studies = studies
+        self.languages = languages
+        self.contacts = contacts
+    }
+}
+
+/// A job, with only what the person gave.
+public struct Job: Sendable, Equatable {
+    public let role: String?
+    public let company: String?
+    public let city: String?
+    public let start: Int?
+    public let end: JobEnd
+
+    public init(role: String?, company: String?, city: String?, start: Int?, end: JobEnd) {
+        self.role = role
+        self.company = company
+        self.city = city
+        self.start = start
+        self.end = end
+    }
+
+    var isEmpty: Bool { role == nil && company == nil && city == nil && start == nil && end == .unknown }
+}
+
+/// How a job ends: still held, in a year, or ended in a year not given, which is never invented.
+public enum JobEnd: Sendable, Equatable {
+    case current
+    case year(Int)
+    case unknown
+}
+
+public struct Study: Sendable, Equatable {
+    public let degree: String?
+    public let school: String?
+    /// The year the studies ended.
+    public let year: Int?
+
+    public init(degree: String?, school: String?, year: Int?) {
+        self.degree = degree
+        self.school = school
+        self.year = year
+    }
+}
+
+/// A language with its name as the person picked it (the option's words) or wrote it, and its level unless skipped.
+public struct SpokenLanguage: Sendable, Equatable {
+    public let name: String
+    public let level: LanguageLevel?
+
+    public init(name: String, level: LanguageLevel?) {
+        self.name = name
+        self.level = level
+    }
+}
+
+public struct Contacts: Sendable, Equatable {
+    public let phone: String?
+    public let email: String?
+    /// The town where the person lives.
+    public let city: String?
+
+    public init(phone: String?, email: String?, city: String?) {
+        self.phone = phone
+        self.email = email
+        self.city = city
+    }
+}
+
+// MARK: - Reading the result from the answers
+
+extension CoachResult {
+    /// The result of the answers on the path; the answers off it are not read.
+    init(script: Script, book: AnswerBook, path: [Question]) {
+        let read = Reading(book: book, path: path)
+        let role = read.role(of: script.form)
+        let flags = path.compactMap { question in if case .flag(let token) = question.id, read[question.id] == .yes { token } else { nil } }
+        let roles = path.compactMap { question in if case .role(let token) = question.id, read[question.id] == .yes { token } else { nil } }
+        let employerType: [String] = if case .choice(.employerType(let token)) = read[.employerType] { [token] } else { [] }
+        answers = TradeAnswers(
+            trade: script.form?.trade ?? "", gender: read.gender, band: read.number(.years).map(Seniority.band(forYears:)),
+            slots: read.slots, flags: Set(flags), roles: Set(roles), employerTypes: Set(employerType),
+            goals: read.words(.goals).map { [$0] } ?? [], qualities: read.picks(.qualities).map(\.text))
+        facts = PersonFacts(
+            name: read.words(.name), role: role, jobs: read.jobs(role: role),
+            studies: [Study(degree: read.words(.degree), school: read.words(.school), year: read.number(.studyYear))]
+                .filter { $0.degree != nil || $0.school != nil || $0.year != nil },
+            languages: read.picks(.languages).map { pick in
+                let level: LanguageLevel? = if let language = pick.language, case .choice(.level(let level)) = read[.languageLevel(language)] {
+                    level
+                } else {
+                    nil
+                }
+                return SpokenLanguage(name: pick.text, level: level)
+            },
+            contacts: Contacts(phone: read.words(.phone), email: read.words(.email), city: read.words(.homeCity)))
+    }
+}
+
+/// The answers of the questions on a path.
+private struct Reading {
+    let book: AnswerBook
+    let path: [Question]
+    let ids: Set<QuestionID>
+
+    init(book: AnswerBook, path: [Question]) {
+        self.book = book
+        self.path = path
+        ids = Set(path.map(\.id))
+    }
+
+    subscript(id: QuestionID) -> Answer? {
+        ids.contains(id) ? book.answers[id] : nil
+    }
+
+    func words(_ id: QuestionID) -> String? { self[id]?.words }
+
+    func number(_ id: QuestionID) -> Int? { self[id]?.number }
+
+    func picks(_ id: QuestionID) -> [Pick] {
+        if case .picks(let picks) = self[id] { picks } else { [] }
+    }
+
+    /// The role as it reads in the CV: the trade's name picked, or the person's words.
+    func role(of form: TradeCV?) -> String? {
+        switch self[.roleForm] {
+        case .choice(.roleName(.masculine)): form?.names.gendered?.masculine
+        case .choice(.roleName(.feminine)): form?.names.gendered?.feminine
+        case .choice(.roleName(.shown)): form?.names.shown
+        case let answer?: answer.words
+        case nil: nil
+        }
+    }
+
+    /// The gender of the name picked for the role, or the one the person gave when the role is in their own words.
+    var gender: Gender? {
+        switch self[.roleForm] {
+        case .choice(.roleName(.masculine)): .masculine
+        case .choice(.roleName(.feminine)): .feminine
+        default: if case .choice(.gender(let gender)) = self[.gender] { gender } else { nil }
+        }
+    }
+
+    /// The slots answered: the generic ones and those of the trade, by the slot's name.
+    var slots: [String: String] {
+        var slots: [String: String] = [:]
+        slots[GenericSlot.name.rawValue] = words(.name)
+        slots[GenericSlot.years.rawValue] = words(.years)
+        slots[GenericSlot.employer.rawValue] = words(.employer)
+        for question in path {
+            if case .slot(let token) = question.id { slots[token] = words(question.id) }
+        }
+        return slots
+    }
+
+    /// The latest job, then the earlier jobs in the order given, each kept only when the person gave something of it.
+    func jobs(role: String?) -> [Job] {
+        let end: JobEnd = if self[.stillThere] == .yes { .current } else { number(.endYear).map(JobEnd.year) ?? .unknown }
+        let latest = Job(role: role, company: words(.employer), city: words(.jobCity), start: number(.startYear), end: end)
+        let earlier = (1...Script.maxEarlierJobs).filter { ids.contains(.earlierJob($0, .role)) }.map { block in
+            Job(
+                role: words(.earlierJob(block, .role)), company: words(.earlierJob(block, .company)),
+                city: words(.earlierJob(block, .city)), start: number(.earlierJob(block, .from)),
+                end: number(.earlierJob(block, .to)).map(JobEnd.year) ?? .unknown)
+        }
+        return ([latest] + earlier).filter { !$0.isEmpty }
+    }
+}
