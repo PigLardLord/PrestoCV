@@ -29,11 +29,11 @@ struct WorkflowPinsTests {
         text.split(separator: "\n", omittingEmptySubsequences: false).map(withoutComment)
     }
 
-    /// Every `uses:` key, in a block or a flow mapping. A value this cannot read (on the next line, say) is empty, and an
-    /// empty value is not pinned.
+    /// Every `uses:` key, quoted or not, in a block or a flow mapping. A value this cannot read (on the next line, say) is
+    /// empty, and an empty value is not pinned.
     static func uses(in text: String) -> [Use] {
         Self.lines(of: text).enumerated().compactMap { index, line in
-            guard let key = line.firstMatch(of: /(?:^|[\s\{,])uses\s*:/) else { return nil }
+            guard let key = line.firstMatch(of: /(?:^|[\s\{,])(?:uses|"uses"|'uses')\s*:/) else { return nil }
             let value = line[key.range.upperBound...].firstMatch(of: /^\s*["']?([^"'\s,\}]+)/).map { String($0.1) }
             return Use(line: index + 1, value: value ?? "")
         }
@@ -115,7 +115,7 @@ struct WorkflowPinsTests {
 
     // MARK: Readers
 
-    @Test("The reader takes every uses key, in a list item, a flow mapping or quotes, without its comment")
+    @Test("The reader takes every uses key, quoted or not, in a list item or a flow mapping, without its comment")
     func readerTakesEveryUse() {
         let text = """
         steps:
@@ -127,6 +127,8 @@ struct WorkflowPinsTests {
           # uses: actions/commented@v1
           - uses:
               actions/next-line@v1
+          - "uses": actions/double@v1
+          - {'uses': actions/single@v1}
         """
         #expect(Self.uses(in: text) == [
             Use(line: 2, value: "actions/checkout@v4"),
@@ -134,6 +136,8 @@ struct WorkflowPinsTests {
             Use(line: 5, value: "./local-action"),
             Use(line: 6, value: "actions/setup@v1"),
             Use(line: 8, value: ""),
+            Use(line: 10, value: "actions/double@v1"),
+            Use(line: 11, value: "actions/single@v1"),
         ])
     }
 
