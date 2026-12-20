@@ -16,7 +16,7 @@ enum Fixture {
             model: config.model, messages: Prompt.messages(material: inputs.material, retry: nil),
             maxTokens: Limits.generationOutputTokens)
     }
-    /// The worst case of a call that sends `body`: its bytes × 2 / 1,000,000 + 8,000 × 10 / 1,000,000.
+    /// The worst case of a call that sends `body`: its bytes × 2 / 1,000,000 + 14,000 × 10 / 1,000,000.
     static func worstCase(of body: Data) -> Double {
         (Double(body.count) * 2 + Double(Limits.generationOutputTokens) * 10) / 1_000_000
     }
