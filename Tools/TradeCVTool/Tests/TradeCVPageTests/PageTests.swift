@@ -33,6 +33,47 @@ struct PageTests {
         #expect(page.contains("<p class=\"names\" lang=\"en\">Trade maintenance-technician; also found as <span lang=\"it\">manutentore, manutentrice</span>.</p>"))
     }
 
+    @Test("A trade that names the job at a workplace shows each person's title and the name of their job")
+    func showsTheNameOfTheJob() throws {
+        let cv = try PageFixtures.cv(roleNames: """
+            {"factory": {"shown": "Tecnico/tecnica di linea", "masculine": "Tecnico di linea",
+                         "feminine": "Tecnica di linea"}}
+            """)
+        let page = try render(
+            people: [
+                PageFixtures.person("inv-a", gender: .feminine, employerTypes: ["factory"]),
+                PageFixtures.person("inv-b"),
+                PageFixtures.person("inv-c", employerTypes: ["factory"], picked: "cook"),
+            ],
+            cv: cv)
+        let title = "Title <span lang=\"it\">Mestiere maintenance-technician</span>"
+
+        #expect(page.contains(
+            "<p class=\"role\" lang=\"en\">\(title); job named <span lang=\"it\">Tecnica di linea</span> after the "
+                + "workplace.</p>"), "the job takes the workplace's name")
+        #expect(page.contains("<p class=\"role\" lang=\"en\">\(title); job named the same.</p>"), "no workplace given")
+        #expect(occurrences(of: "<p class=\"role\"", in: page) == 2, "a person of another trade has no title, no job")
+    }
+
+    @Test("The name of the job is escaped")
+    func escapesTheNameOfTheJob() throws {
+        let hostile = #"<img src=x onerror="a()"> & 'q'"#
+        let cv = try PageFixtures.cv(roleNames: #"{"factory": {"shown": "\#(PageFixtures.jsonText(hostile))"}}"#)
+
+        let page = try render(people: [PageFixtures.person("inv-a", employerTypes: ["factory"])], cv: cv)
+
+        #expect(!page.contains("<img") && !page.contains("onerror=\""))
+        #expect(page.contains(
+            "job named <span lang=\"it\">&lt;img src=x onerror=&quot;a()&quot;&gt; &amp; &#39;q&#39;</span>"))
+    }
+
+    @Test("A trade that names nothing per workplace shows no job name, as before")
+    func noJobNameWithoutTheMap() throws {
+        let page = try render(people: [PageFixtures.person("inv-a", employerTypes: ["factory"])])
+
+        #expect(!page.contains("class=\"role\""))
+    }
+
     @Test("A line whose slot the person did not answer is left out of the page, as the tool prints the CV")
     func lineWithAGapIsLeftOut() throws {
         let page = try render(people: [PageFixtures.person("inv-a", slots: ["years": "6"])])
