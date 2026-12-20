@@ -13,6 +13,8 @@ public struct BundledTradeForms: Sendable {
 
     /// The forms of the app's own bundle.
     public init() {
+        // The fallback is the path the folder would have: when the resource is missing, nothing is there, and the listing
+        // reports it as `no such folder` (and the checks over the forms fail on it) instead of the lookup trapping.
         root = Bundle.module.url(forResource: "Forms", withExtension: nil) ?? Bundle.module.bundleURL.appendingPathComponent("Forms")
     }
 
@@ -60,10 +62,32 @@ public struct BundledTradeForms: Sendable {
             // A folder of forms that is not there is the same fault for every market: said once.
             unreadable += listing.unreadable.filter { !unreadable.contains($0) }
         }
+        for entry in strayEntriesOfRoot() where !unreadable.contains(entry) { unreadable.append(entry) }
         return RawFormListing(forms: forms, unreadable: unreadable)
     }
 
     // MARK: Reading
+
+    /// The only files of the root that are not a market's folder.
+    private static let allowedInRoot: Set<String> = ["README.md", "approved.json"]
+
+    /// What is in the root and is neither a market's folder, by its exact name, nor one of the two allowed files: a
+    /// folder such as `it-it` would never be listed, approved or checked, so it is reported.
+    private func strayEntriesOfRoot() -> [BundledFormError] {
+        // A root that is not there is reported once by the listing of each market.
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isFolder), isFolder.boolValue else { return [] }
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(atPath: root.path)
+        } catch {
+            return [BundledFormError(file: root.lastPathComponent, reason: .unreadable(String(describing: error)))]
+        }
+        let markets = Set(Market.allCases.map(\.rawValue))
+        return names.filter { !markets.contains($0) && !Self.allowedInRoot.contains($0) }.sorted().map {
+            BundledFormError(file: $0, reason: .unreadable("not a market folder (nor README.md or approved.json)"))
+        }
+    }
 
     private func rawForms(in market: Market) -> RawFormListing {
         var isFolder: ObjCBool = false
@@ -82,12 +106,21 @@ public struct BundledTradeForms: Sendable {
         }
         var forms: [RawForm] = []
         var unreadable: [BundledFormError] = []
-        for url in urls.filter({ $0.pathExtension == "json" }).sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+        for url in urls.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
             let trade = url.deletingPathExtension().lastPathComponent
             let name = RawForm.name(market: market, trade: trade)
+            // Whatever is not a lowercase `.json` file is reported, never skipped: it ships in the bundle.
+            guard url.pathExtension == "json", !trade.isEmpty else {
+                unreadable.append(BundledFormError(
+                    file: market.rawValue + "/" + url.lastPathComponent, reason: .unreadable("not a form: the name does not end in .json")))
+                continue
+            }
             do {
                 // A folder or a link that is named like a form is not one.
-                guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { continue }
+                guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                    unreadable.append(BundledFormError(file: name, reason: .unreadable("not a form: not a regular file")))
+                    continue
+                }
                 forms.append(RawForm(market: market, trade: trade, data: try Self.read(url, named: name)))
             } catch let error as BundledFormError {
                 unreadable.append(error)

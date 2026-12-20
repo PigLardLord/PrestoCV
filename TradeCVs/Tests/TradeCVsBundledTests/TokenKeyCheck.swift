@@ -6,6 +6,9 @@ import TradeCoach
 /// whose state is not `translated`, is no text; a key that holds only variations (plurals) has none either.
 struct CatalogTexts: Equatable {
     let texts: [String: [String: String]]
+    /// The catalog's own languages, sorted: its source language and every language that has a localization of any key
+    /// (even an untranslated one). A form's key is required in each of them, whatever the coach's script lists.
+    let languages: [String]
 
     private struct File: Decodable {
         struct Entry: Decodable {
@@ -21,12 +24,14 @@ struct CatalogTexts: Equatable {
             let localizations: [String: Localization]?
         }
 
+        let sourceLanguage: String?
         let strings: [String: Entry]
     }
 
     /// Reads a catalog as Xcode writes it; throws for a file that is not one.
     init(catalog data: Data) throws {
         let file = try JSONDecoder().decode(File.self, from: data)
+        languages = Set(file.strings.values.flatMap { ($0.localizations ?? [:]).keys } + [file.sourceLanguage].compactMap { $0 }).sorted()
         texts = file.strings.mapValues { entry in
             (entry.localizations ?? [:]).compactMapValues { localization in
                 guard let unit = localization.stringUnit, unit.state ?? "translated" == "translated",
@@ -72,21 +77,12 @@ enum TokenKeyCheck {
         return keys
     }
 
-    /// The app's languages, sorted: the ones the coach offers for the languages of the person's CV, which are the app's.
-    static func languages(of form: TradeCV) -> [String] {
-        CoachSession(script: Script(form: form)).path.flatMap { question -> [String] in
-            guard question.id == .languages else { return [] }
-            return options(of: question.kind).compactMap { if case .language(let code) = $0 { code } else { nil } }
-        }.sorted()
-    }
-
     static func problems(of forms: [(file: String, form: TradeCV)], in catalog: CatalogTexts) -> [TokenProblem] {
         var problems: [TokenProblem] = []
         for (file, form) in forms.sorted(by: { $0.file < $1.file }) {
             problems += Script(form: form).unasked.map { .notAsked(file: file, token: $0) }
-            let languages = languages(of: form)
             for key in keys(of: form).uniqued {
-                problems += languages.filter { !catalog.has(key, in: $0) }.map { .noText(file: file, key: key, language: $0) }
+                problems += catalog.languages.filter { !catalog.has(key, in: $0) }.map { .noText(file: file, key: key, language: $0) }
             }
         }
         return problems

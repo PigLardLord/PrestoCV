@@ -16,8 +16,10 @@ struct TokenKeyTests {
     }
 
     /// A catalog with each key in the languages given, each with a text of its own.
-    func catalog(_ keys: [String: [String]], states: [String: String] = [:], blank: Set<String> = []) throws -> CatalogTexts {
-        let entries = keys.map { key, languages in
+    /// The catalog's languages are the ones its keys have (and its source language): `other.key` has all six, so that a
+    /// test's own keys are held to the six.
+    func catalog(_ keys: [String: [String]], states: [String: String] = [:], blank: Set<String> = [], filler: [String] = languages) throws -> CatalogTexts {
+        let entries = keys.merging(["other.key": filler]) { first, _ in first }.map { key, languages in
             let localizations = languages.map { language in
                 let value = blank.contains("\(key)/\(language)") ? " " : "\(key) in \(language)"
                 let state = states["\(key)/\(language)"] ?? "translated"
@@ -43,9 +45,19 @@ struct TokenKeyTests {
         #expect(!keys.contains { $0.hasPrefix("coach.question.") || $0.hasPrefix("coach.language.") })
     }
 
-    @Test("The languages are the app's six, as the coach offers them")
+    @Test("The required languages are the catalog's own: every language any key has, and its source language")
     func appLanguages() throws {
-        #expect(Set(TokenKeyCheck.languages(of: try form())) == Set(Self.languages))
+        #expect(try catalog([:]).languages == Self.languages)
+        #expect(try catalog([:], filler: ["en", "ja"]).languages == ["en", "ja"])
+        let onlySource = try CatalogTexts(catalog: Data(#"{"sourceLanguage": "en", "strings": {"a": {}}}"#.utf8))
+        #expect(onlySource.languages == ["en"])
+    }
+
+    @Test("A language that only some keys have in the catalog is required for every key of a form")
+    func languageOfSomeKeys() throws {
+        let form = try form(flags: ["haccp"])
+        let catalog = try catalog(["coach.flag.haccp": Self.languages], filler: Self.languages + ["nl"])
+        #expect(problems(form, catalog) == [.noText(file: "it-IT/cook.json", key: "coach.flag.haccp", language: "nl")])
     }
 
     @Test("A form whose every key has a text in every language passes")
@@ -89,7 +101,8 @@ struct TokenKeyTests {
     @Test("A key that has only plural variations has no text")
     func variationsOnly() throws {
         let form = try form(flags: ["haccp"])
-        let data = Data(#"{"strings": {"coach.flag.haccp": {"localizations": {"en": {"variations": {"plural": {}}}}}}}"#.utf8)
+        let others = Self.languages.map { #""\#($0)": {"stringUnit": {"state": "translated", "value": "x"}}"# }.joined(separator: ",")
+        let data = Data(#"{"strings": {"other.key": {"localizations": {\#(others)}}, "coach.flag.haccp": {"localizations": {"en": {"variations": {"plural": {}}}}}}}"#.utf8)
         #expect(problems(form, try CatalogTexts(catalog: data)).count == 6)
     }
 

@@ -62,12 +62,48 @@ struct BundledTradeFormsTests {
         #expect(reasons["it-IT/baker.json"] == .wrongMarket(found: .france))
     }
 
-    @Test("A file that is not a form, and a folder, in a market's folder are left alone")
-    func otherFilesIgnored() async throws {
-        let folder = try FormsFolder().form("cook").write("it-IT/notes.md", "notes").write("it-IT/old/cook.json", "{}")
-        let list = await BundledTradeForms(root: folder.root).trades(in: .italy)
-        #expect(list.trades.map(\.id) == ["cook"])
-        #expect(list.unreadable.isEmpty)
+    @Test("An entry of a market's folder that is not a lowercase .json file is reported, with the reason, and the forms still list", arguments: [
+        ("it-IT/cook.JSON", "name"),
+        ("it-IT/cook.json.bak", "name"),
+        ("it-IT/notes.md", "name"),
+        ("it-IT/old/cook.json", "folder"),
+    ])
+    func otherEntriesReported(name: String, why: String) async throws {
+        let folder = try FormsFolder().form("baker").write(name, "{}")
+        let forms = BundledTradeForms(root: folder.root)
+        let list = await forms.trades(in: .italy)
+        #expect(list.trades.map(\.id) == ["baker"])
+        let listing = await forms.rawForms()
+        #expect(listing.forms.map(\.trade) == ["baker"])
+        let entry = name.split(separator: "/").prefix(2).joined(separator: "/")
+        #expect(listing.unreadable.map(\.file) == [entry], "\(listing.unreadable)")
+        guard case .unreadable(let reason) = listing.unreadable.first?.reason else {
+            Issue.record("expected an unreadable entry")
+            return
+        }
+        #expect(reason.hasPrefix("not a form"), "\(reason)")
+    }
+
+    @Test("A folder named like a form is reported as not a form")
+    func folderNamedLikeForm() async throws {
+        let folder = try FormsFolder().form("baker").write("it-IT/cook.json/inner.txt", "x")
+        let listing = await BundledTradeForms(root: folder.root).rawForms()
+        #expect(listing.forms.map(\.trade) == ["baker"])
+        #expect(listing.unreadable.map(\.file) == ["it-IT/cook.json"])
+    }
+
+    @Test("A folder of the forms' root that is not a market's, in any case, is reported; README.md and approved.json are allowed")
+    func rootEntries() async throws {
+        let folder = try FormsFolder().form("cook").write("README.md", "r").write("approved.json", "{}")
+            .write("it-it/cook.json", FormFixture.json(trade: "cook")).write("extra.json", "{}").write("xx-XX/cook.json", "{}")
+        let listing = await BundledTradeForms(root: folder.root).rawForms()
+        #expect(listing.forms.map(\.file) == ["it-IT/cook.json"])
+        #expect(listing.unreadable.map(\.file) == ["extra.json", "it-it", "xx-XX"], "\(listing.unreadable)")
+        guard case .unreadable(let reason) = listing.unreadable.first(where: { $0.file == "xx-XX" })?.reason else {
+            Issue.record("expected an unreadable entry")
+            return
+        }
+        #expect(reason.contains("not a market folder"), "\(reason)")
     }
 
     @Test("The form of a trade is opened by its id and its market")

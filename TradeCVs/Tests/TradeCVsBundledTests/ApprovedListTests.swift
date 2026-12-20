@@ -95,7 +95,7 @@ struct ApprovedListTests {
     func foldersAreMarkets() throws {
         let root = BundledTradeForms().root
         let folders = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey])
-            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .filter { try $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true }
         for folder in folders {
             #expect(Market(rawValue: folder.lastPathComponent) != nil, "\(folder.lastPathComponent) is not a market")
         }
