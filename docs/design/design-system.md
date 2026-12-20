@@ -270,6 +270,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `cautionMark` | The mark of a CV in the list whose import left details out. | 3 | 2.31 | 7.62 | — | — | pending, #702 |
 | `chosenBadgeOnPage` | The circle that marks the chosen design on its sample page. | 3 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
 | `chosenTileRing` | The ring of the chosen tile in the look picker. | 3 | 4.18 | 2.16 | — | — | pending, #748 |
+| `dismissSymbolOnCard` | The X that hides a notice card, on its round backing. | 3 | 4.10 | 6.07 | — | — | passes |
 | `doneOnAccent` | The Done of a sheet's bar, which the system fills with the tint. | 4.5 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
 | `filledLabel` | The label of a preferred `ActionButton` and of the main button of a bar. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 | — | — | passes |
@@ -287,6 +288,11 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 
 A pending pair is known to fail; its issue fixes it, and the check fails the day the pair passes while it is still
 listed.
+
+A pair names at most one colour role (`role` in the data file), and every role is named by a pair. The pairs of a
+notice card name their roles by kind: the white symbol on a tile names `tileSymbol`, a tile on the card's ground names
+the tile's role, a tile on the plain ground names `plainCardGround`, and the X that hides a card names `cardGround`,
+on which its backing lies.
 
 How to read the cells:
 
