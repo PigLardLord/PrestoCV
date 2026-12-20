@@ -24,15 +24,25 @@ public enum SaveVerdict: Hashable, Sendable {
     case textTooLong(CVTextField)
     /// A section has more than `CVLimits.maxEntriesPerSection` entries.
     case tooManyEntries(CVSection)
-    /// All the texts together are above `CVLimits.maxTotalTextBytes`, or the draft's not-placed texts are above the
-    /// limits of one text or of one section (`CVLimits`): they are not printed, so no field is named for them.
+    /// All the texts together are above `CVLimits.maxTotalTextBytes`; or the texts and lists of the draft (the texts
+    /// not placed, the coach's lines), or the projects and their technologies, are above the limits of one text or of
+    /// one section (`CVLimits`): the draft is not printed, and no screen shows the projects yet (#851), so no field is
+    /// named for them.
     case cvTooLarge
+    /// The draft is one the store's reader refuses, by the reader's own check (`DraftBlock.check`, the reason): a mark,
+    /// a proposal or a record names an entry the CV lacks, a line is proposed, recorded or handled twice, or a record's
+    /// line is not in the content. No operation of the domain builds such a draft: this keeps a defect from writing a
+    /// CV that would not read back.
+    case draftNotValid(DraftError)
 }
 
 extension CV {
-    /// The save rule and the size limits, in this order: enough content, each text, each section, the draft's not-placed
-    /// texts, the whole CV. The first that fails is the reason. Text is never cut to fit. The draft is not content: it
-    /// never makes a CV savable, but its texts count in the limits.
+    /// The save rule and the size limits, in this order: enough content, each text, each section, the projects, the
+    /// draft's texts and lists, the draft's own check, the whole CV. The first that fails is the reason. Text is never
+    /// cut to fit. The draft is not content: it never makes a CV savable, but every text and list it stores counts in
+    /// the limits (`DraftBlock.storedTexts`, `storedCounts`), the same ones the store's reader caps, and it must pass
+    /// the check the reader runs on it (`DraftBlock.check`), so a draft saved always reads back. A project is content,
+    /// as an entry of any section is.
     public func saveCheck() -> SaveVerdict {
         guard hasEnoughContent else { return .notEnoughContent }
         let p = personal, s = sections
@@ -48,23 +58,34 @@ extension CV {
                                              (.certificationDescription, $0.description)] }
         texts += s.profiles.map { (CVTextField.profilePlatform, $0.platform) }
         texts += s.interests.map { (CVTextField.interest, $0) }
-        for (field, text) in texts where text.utf8.count > CVLimits.maxTextBytes || text.count > CVLimits.maxTextCharacters {
+        for (field, text) in texts where !CVLimits.fits(text) {
             return .textTooLong(field)
         }
         let sizes: [(CVSection, Int)] = [(.experiences, s.experiences.count), (.education, s.education.count), (.skills, s.skills.count),
                                          (.languages, s.languages.count), (.certifications, s.certifications.count),
                                          (.profiles, s.profiles.count), (.interests, s.interests.count)]
         if let (section, _) = sizes.first(where: { $0.1 > CVLimits.maxEntriesPerSection }) { return .tooManyEntries(section) }
-        let notPlaced = draft?.notPlaced ?? []
-        let draftTexts = notPlaced.map(\.text) + notPlaced.compactMap(\.heading)
-        if notPlaced.count > CVLimits.maxEntriesPerSection
-            || draftTexts.contains(where: { $0.utf8.count > CVLimits.maxTextBytes || $0.count > CVLimits.maxTextCharacters }) {
+        // No screen shows the projects yet, so a limit they pass names no field (#851)
+        let projectTexts = s.projects.flatMap { [$0.name, $0.description] + $0.technologies }
+        if s.projects.count > CVLimits.maxEntriesPerSection || !projectTexts.allSatisfy(CVLimits.fits)
+            || s.projects.contains(where: { $0.technologies.count > CVLimits.maxEntriesPerSection }) {
             return .cvTooLarge
         }
+        // Each list of the draft counts as a section, each of its texts as a text of the CV
+        let draftTexts = draft?.storedTexts ?? [], draftCounts = draft?.storedCounts ?? []
+        let draftTooLarge = draftCounts.contains(where: { $0 > CVLimits.maxEntriesPerSection })
+        if draftTooLarge || !draftTexts.allSatisfy(CVLimits.fits) {
+            return .cvTooLarge
+        }
+        // The reader's own check of the draft, the same function, so that no draft is written that it would refuse
+        if let draft {
+            do throws(DraftError) { try draft.check(in: p, s) } catch { return .draftNotValid(error) }
+        }
         // The addresses and the language tag count too: they are printed. Each has its own bound, so no field is named for them.
-        // The draft's texts count as well: they are stored with the CV.
+        // The texts of the projects and of the draft count as well: they are stored with the CV.
         let others = [p.email?.value, p.phone?.value, p.website?.value, language?.tag].compactMap { $0 }
-            + s.certifications.compactMap { $0.link?.value } + s.profiles.map { $0.link.value } + draftTexts
+            + s.certifications.compactMap { $0.link?.value } + s.profiles.map { $0.link.value }
+            + projectTexts + s.projects.compactMap { $0.link?.value } + draftTexts
         let total = texts.reduce(0) { $0 + $1.text.utf8.count } + others.reduce(0) { $0 + $1.utf8.count }
         return total > CVLimits.maxTotalTextBytes ? .cvTooLarge : .ok
     }

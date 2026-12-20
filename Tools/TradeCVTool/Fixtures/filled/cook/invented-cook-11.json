@@ -1,0 +1,105 @@
+{
+  "goals" : [
+
+  ],
+  "market" : "it-IT",
+  "norms" : [
+    {
+      "id" : "CELEX:32004R0852",
+      "list" : "EUR-Lex",
+      "name" : "Reg. (CE) 852/2004",
+      "requires" : [
+
+      ],
+      "title" : "Regolamento (CE) n. 852/2004 del Parlamento europeo e del Consiglio, del 29 aprile 2004, sull’igiene dei prodotti alimentari"
+    }
+  ],
+  "qualities" : [
+
+  ],
+  "role" : "Cuoca",
+  "roles" : [
+    {
+      "id" : "r4s",
+      "text" : "Organizzazione della brigata e divisione dei compiti per il turno."
+    },
+    {
+      "id" : "rh",
+      "text" : "Preparazioni per il ristorante e i buffet dell'albergo."
+    },
+    {
+      "id" : "r13",
+      "text" : "Disosso delle carni e sfilettatura del pesce."
+    },
+    {
+      "id" : "r10",
+      "text" : "Arrosti, grigliate, cotture al vapore e saltati in padella."
+    },
+    {
+      "id" : "r5",
+      "text" : "Controllo delle scorte e richiesta della merce per il proprio turno."
+    },
+    {
+      "id" : "r12p",
+      "text" : "Proposta dei piatti del giorno e di nuove ricette per il menù."
+    },
+    {
+      "id" : "r15",
+      "text" : "Applicazione delle procedure HACCP: conservazione degli alimenti, temperature di celle e abbattitore, rotazione FIFO e sanificazione della postazione."
+    },
+    {
+      "id" : "r16",
+      "text" : "A fine servizio: pulizia e riordino della postazione, conservazione dei semilavorati e lista della merce da riordinare."
+    }
+  ],
+  "skills" : [
+    {
+      "id" : "k1",
+      "text" : "Fondi e salse"
+    },
+    {
+      "id" : "k4",
+      "text" : "Forno combinato e abbattitore"
+    },
+    {
+      "id" : "k5",
+      "text" : "Friggitrice e affettatrice"
+    },
+    {
+      "id" : "k6",
+      "text" : "Allergeni e contaminazione crociata"
+    },
+    {
+      "id" : "k7",
+      "text" : "Grammature e porzioni"
+    },
+    {
+      "id" : "k13",
+      "text" : "Pasta fresca e impasti"
+    },
+    {
+      "id" : "k9",
+      "text" : "Attestato HACCP"
+    },
+    {
+      "id" : "k11",
+      "text" : "Patente di guida"
+    }
+  ],
+  "summary" : [
+    {
+      "id" : "ss1h",
+      "text" : "Cuoca con 18 anni di esperienza in cucine d'albergo."
+    },
+    {
+      "id" : "ss2",
+      "text" : "Primi, secondi e contorni in piena autonomia."
+    },
+    {
+      "id" : "ss3l",
+      "text" : "Esperienza nella guida della brigata."
+    }
+  ],
+  "title" : "Cuoca",
+  "trade" : "cook"
+}

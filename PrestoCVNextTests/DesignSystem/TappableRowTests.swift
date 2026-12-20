@@ -3,16 +3,17 @@ import Testing
 @testable import PrestoCV
 
 /// The rows and buttons of the design system that take a tap (#729, HIG: Buttons, Layout): each is at least as tall as
-/// the smallest tap target at every text size, the button laid over content is as wide too, and an action row takes
-/// the width of its column. `PageLinkRow` and the form of `ActionRow` with a sign are not measured for their height:
-/// the system's list gives each its row, and a renderer cannot lay out a list.
+/// the smallest tap target at every text size, the button laid over content and the one that hides a notice card are as
+/// wide too, and an action row takes the width of its column. `ListRow` is here too: the selection of its list takes
+/// the tap, and the row sets its own height (#694). `PageLinkRow` and the form of `ActionRow` with a sign are not
+/// measured for their height: the system's list gives each its row, and a renderer cannot lay out a list.
 @Suite("Tappable rows: never under the smallest tap target, at any text size")
 @MainActor
 struct TappableRowTests {
 
     #if os(iOS)
     /// The pieces measured, each with the name the failure shows: the rows of each kind, a value menu in each of its
-    /// forms, and the button laid over content.
+    /// forms, the button laid over content and the button that hides a notice card.
     private func pieces() throws -> [(name: String, view: AnyView)] {
         let page = try #require(URL(string: "https://example.com"), "The test builds the link's address")
         let rows: [(name: String, view: AnyView)] = [
@@ -25,6 +26,11 @@ struct TappableRowTests {
             (name: "LinkRow",
              view: AnyView(LinkRow("support.without", hint: "support.without.hint", destination: page))),
             (name: "OverlayIconButton", view: AnyView(Self.overlay)),
+            (name: "ListRow with a title alone", view: AnyView(ListRow("a", detail: "", note: nil, status: nil))),
+            (name: "ListRow with every line",
+             view: AnyView(ListRow("a", detail: "b", note: "list.delete.message",
+                                   status: StatusLine("list.row.incomplete", tone: .caution)))),
+            (name: "NoticeDismissButton", view: AnyView(Self.dismissal)),
         ]
         let menus = ValueMenuForm.allCases.map { form -> (name: String, view: AnyView) in
             let menu = ValueMenu("editor.field.level", selection: .constant(1), form: form) {
@@ -52,10 +58,24 @@ struct TappableRowTests {
         }
     }
 
+    /// The button that hides a notice card, as the notice of the files not opened shows it
+    private static var dismissal: NoticeDismissButton {
+        NoticeDismissButton(NoticeAction("list.hide") {})
+    }
+
     @Test("The button laid over content is as wide as the smallest tap target", arguments: DynamicTypeSize.allCases)
     func overlayButtonIsWideEnough(_ textSize: DynamicTypeSize) throws {
         let width = try laidOutSize(of: Self.overlay, at: textSize).width
         let message = "`OverlayIconButton` at `\(textSize)`: `\(width)` points wide; a tap target is at least "
+            + "`\(TapTarget.minimumHeight)`."
+
+        #expect(width >= TapTarget.minimumHeight, Comment(rawValue: message))
+    }
+
+    @Test("The button that hides a notice card is as wide as the smallest tap target", arguments: DynamicTypeSize.allCases)
+    func dismissButtonIsWideEnough(_ textSize: DynamicTypeSize) throws {
+        let width = try laidOutSize(of: Self.dismissal, at: textSize).width
+        let message = "`NoticeDismissButton` at `\(textSize)`: `\(width)` points wide; a tap target is at least "
             + "`\(TapTarget.minimumHeight)`."
 
         #expect(width >= TapTarget.minimumHeight, Comment(rawValue: message))

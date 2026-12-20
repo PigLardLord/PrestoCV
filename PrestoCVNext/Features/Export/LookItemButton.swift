@@ -59,7 +59,7 @@ struct LookItemButton: View {
             .overlay(alignment: .topTrailing) {
                 if item.isSelected && !textSize.isAccessibilitySize {
                     Image(symbol: .selectedBadge)
-                        .foregroundStyle(.white, .tint)
+                        .foregroundStyle(.accentInk, .tint)
                         .accessibilityHidden(true)
                 }
             }

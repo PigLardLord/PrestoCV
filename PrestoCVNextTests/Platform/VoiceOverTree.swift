@@ -5,9 +5,14 @@ import UIKit
 /// The tree SwiftUI builds for VoiceOver, read in the app the tests run in.
 @MainActor
 enum VoiceOverTree {
-    /// Turns the tree on and gives back how to put the setting back as it was. With no assistive technology on,
-    /// SwiftUI builds no tree, and a walk finds no element. The switch is the one VoiceOver turns on, in the
-    /// simulator's accessibility library; it is for tests only.
+    /// How many tests hold the tree on, and how the setting was before the first of them turned it on. Suites run at
+    /// the same time: a test that put the setting back while another one still walked would leave that one no tree.
+    private static var holders = 0
+    private static var wasOn = false
+
+    /// Turns the tree on and gives back how to let it go: once the last test that holds it lets it go, the setting is
+    /// put back as it was. With no assistive technology on, SwiftUI builds no tree, and a walk finds no element. The
+    /// switch is the one VoiceOver turns on, in the simulator's accessibility library; it is for tests only.
     static func turnOn() throws -> () -> Void {
         let root = ProcessInfo.processInfo.environment["IPHONE_SIMULATOR_ROOT"] ?? ""
         let library = try #require(dlopen(root + "/usr/lib/libAccessibility.dylib", RTLD_NOW), "The library opens")
@@ -16,10 +21,17 @@ enum VoiceOverTree {
         let isOn = try #require(dlsym(library, "_AXSApplicationAccessibilityEnabled"), "The library tells if it is on")
         typealias IsOn = @convention(c) () -> Bool
         typealias Turn = @convention(c) (Bool) -> Void
-        let wasOn = unsafeBitCast(isOn, to: IsOn.self)()
+        let wasOnNow = unsafeBitCast(isOn, to: IsOn.self)()
         let setOn = unsafeBitCast(turn, to: Turn.self)
-        setOn(true)
-        return { setOn(wasOn) }
+        if holders == 0 {
+            wasOn = wasOnNow
+            setOn(true)
+        }
+        holders += 1
+        return {
+            VoiceOverTree.holders -= 1
+            if VoiceOverTree.holders == 0 { setOn(VoiceOverTree.wasOn) }
+        }
     }
 
     /// The names of the elements VoiceOver reaches under `view`: a node hidden with its children is skipped, and an

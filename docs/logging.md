@@ -128,6 +128,7 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 |---|---|---|---|
 | `store.quarantined` | notice | `reason` (`noEnvelope`, `noDraftEnvelope`, `idMismatch`, `notACVFile`, `draft` or `invalid`) | The store found a CV file that does not read as one and set it aside in the quarantine. One line per file. |
 | `store.quarantineFailed` | error | `reason`, as above | The store found such a file and could not set it aside, so it is left where it is and reported at every listing. The line is written once per file and run, not at every listing, so that one file cannot fill the record. |
+| `store.writeRefused` | error | `reason` (`draft` or `invalid`: the reader refuses the file, as for `store.quarantined`; `notACVFile`; `tooLarge`: over the store's size cap; `differs`: it reads back as another CV; `noDates`: a CV never stored) | The store refused to write a CV because the file would not read back as that CV, and kept the version it had. The save rule refuses first everything the store cannot read, so this line is a defect of the app; the editor shows the save as `tooLarge`. |
 
 The reason is the group of the damage, never the text of the check that found it, which can name a value of the file. The events name no file and no path.
 
@@ -135,7 +136,7 @@ The reason is the group of the damage, never the text of the check that found it
 
 | Event | Level | Fields | When |
 |---|---|---|---|
-| `editor.saveFailed` | error | `step` (`text`, `look` or `language`), `error` (`unavailable`, `conflict`, `deletedElsewhere`, `tooLarge`, `cvTooLarge`, `textTooLong`, `tooManyEntries`, `notEnoughContent` or `other`) | A write of the open CV (its autosave, its look or its language) failed: the editor shows it as a status, and without this line nothing says the change was not stored. A write that is cancelled is no failure. |
+| `editor.saveFailed` | error | `step` (`text`, `look` or `language`), `error` (`unavailable`, `conflict`, `deletedElsewhere`, `tooLarge`, `cvTooLarge`, `textTooLong`, `tooManyEntries`, `notEnoughContent`, `draftNotValid` or `other`) | A write of the open CV (its autosave, its look or its language) failed: the editor shows it as a status, and without this line nothing says the change was not stored. A write that is cancelled is no failure. |
 | `editor.actionFailed` | error | `action` (`save`, `rename`, `duplicate` or `delete`), `error`, as above | A save, rename, copy or deletion the person asked for from the list or the editor failed. A load that fails logs nothing. |
 
 ### The trace store (category `trace`, TestFlight and Debug builds only)
