@@ -19,7 +19,7 @@ struct CoachSessionFileV1: Codable, Equatable {
     static let maxEntries = 1_000
     /// The most picks of one answer.
     static let maxPicks = 100
-    /// The longest question id and trade id.
+    /// The longest question id and trade id, but the level of a language written in the person's words.
     static let maxIDCharacters = 300
 
     let schemaVersion: Int
@@ -188,7 +188,7 @@ struct CoachSessionFileV1: Codable, Equatable {
               answers.count <= Self.maxEntries, skipped.count <= Self.maxEntries,
               Set(answers.map(\.question)).count == answers.count, Set(skipped).count == skipped.count,
               Set(answers.map(\.question)).isDisjoint(with: skipped),
-              (answers.map(\.question) + skipped).allSatisfy(Self.isID) else { throw .invalid }
+              (answers.map(\.question) + skipped).allSatisfy(Self.isQuestionID) else { throw .invalid }
         var read: [QuestionID: Answer] = [:]
         for entry in answers {
             let answer = try entry.answer.answer()
@@ -203,6 +203,14 @@ struct CoachSessionFileV1: Codable, Equatable {
 
     private static func isID(_ text: String) -> Bool {
         !text.isEmpty && text.count <= maxIDCharacters && !text.contains(where: \.isNewline)
+    }
+
+    /// Whether a question's id reads: the level of a language written in the person's words names it with those words,
+    /// which hold what any answer holds; every other id is short and on one line.
+    private static func isQuestionID(_ text: String) -> Bool {
+        guard text.hasPrefix(QuestionID.writtenLanguageLevel) else { return isID(text) }
+        let words = String(text.dropFirst(QuestionID.writtenLanguageLevel.count))
+        return !words.isEmpty && fits(words)
     }
 
     // MARK: From the session
@@ -307,7 +315,7 @@ extension QuestionID {
         case .studyYear: "studyYear"
         case .languages: "languages"
         case .languageLevel(.code(let code)): "languageLevel:code:" + code
-        case .languageLevel(.written(let words)): "languageLevel:written:" + words
+        case .languageLevel(.written(let words)): Self.writtenLanguageLevel + words
         case .qualities: "qualities"
         case .goals: "goals"
         case .gender: "gender"
@@ -316,6 +324,9 @@ extension QuestionID {
         case .homeCity: "homeCity"
         }
     }
+
+    /// The start of the id of a language's level, for a language written in the person's words.
+    static let writtenLanguageLevel = "languageLevel:written:"
 
     /// The id a stored one names, or nil for one this app does not know.
     init?(stored: String) {

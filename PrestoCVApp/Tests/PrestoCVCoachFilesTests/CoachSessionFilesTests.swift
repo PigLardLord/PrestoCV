@@ -278,6 +278,23 @@ struct CoachSessionFilesTests {
         #expect(entry.level == .error && entry.fields.first?.value == .token("invalid"))
     }
 
+    @Test("A language in the person's own words, as long as an answer may be and on two lines, is kept and read back")
+    func ownLanguageKept() async throws {
+        let world = World()
+        defer { world.remove() }
+        var pending = try fixtures.halfway(nil)
+        while case .asking(let question, _, _) = pending.session.state, question.id != .languages {
+            try pending.session.handle(.skip, thisYear: fixtures.thisYear)
+        }
+        let language = "Napoletano\n" + String(repeating: "a", count: AnswerLimits.maxCharacters - 11)
+        try pending.session.handle(.answer(.picks([.ownWords(language)])), thisYear: fixtures.thisYear)
+        try pending.session.handle(.answer(.choice(.level(.native))), thisYear: fixtures.thisYear)
+        try await world.store().save(pending)
+        let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
+        #expect(loaded == fixtures.asStored(pending))
+        #expect(loaded.session.answer(for: .languageLevel(.written(language))) == .choice(.level(.native)))
+    }
+
     @Test("The file keeps as many picks of one answer, and as long an answer, as the coach takes")
     func fileKeepsWhatTheCoachTakes() {
         #expect(CoachSessionFileV1.maxPicks == AnswerLimits.maxPicks)
