@@ -1,0 +1,93 @@
+{
+  "goals" : [
+    "Keep machines running safely"
+  ],
+  "market" : "it-IT",
+  "norms" : [
+
+  ],
+  "qualities" : [
+
+  ],
+  "role" : "Manutentore elettromeccanico",
+  "roles" : [
+    {
+      "id" : "r1f",
+      "text" : "Interventi su macchine e linee di produzione, organizzati con i capi reparto per limitare i fermi."
+    },
+    {
+      "id" : "r2",
+      "text" : "Ricerca guasti con schemi e manuali di macchina."
+    },
+    {
+      "id" : "r3",
+      "text" : "Sostituzione e cablaggio di sensori, finecorsa, relè e teleruttori."
+    },
+    {
+      "id" : "r4",
+      "text" : "Manutenzione preventiva programmata: lubrificazione e sostituzione di cuscinetti, guarnizioni e cinghie."
+    },
+    {
+      "id" : "r8f",
+      "text" : "Analisi dei guasti ricorrenti e proposte di modifica per ridurre i fermi di macchine e impianti."
+    },
+    {
+      "id" : "r5s",
+      "text" : "Sostituzione di motori e inverter, con controllo degli assorbimenti a fine montaggio."
+    },
+    {
+      "id" : "r9",
+      "text" : "Assistenza alle ditte esterne e ai costruttori durante installazioni e revisioni."
+    },
+    {
+      "id" : "r14",
+      "text" : "Rispetto delle procedure di messa in sicurezza: sezionamento, lucchettaggio, cartellinatura e verifica dell'assenza di tensione."
+    }
+  ],
+  "skills" : [
+    {
+      "id" : "k1",
+      "text" : "Lettura di schemi elettrici e pneumatici"
+    },
+    {
+      "id" : "k2",
+      "text" : "Pneumatica e oleodinamica"
+    },
+    {
+      "id" : "k3",
+      "text" : "Impianti elettrici e quadri BT"
+    },
+    {
+      "id" : "k4",
+      "text" : "Multimetro e pinza amperometrica"
+    },
+    {
+      "id" : "k5",
+      "text" : "Lettura del disegno meccanico"
+    },
+    {
+      "id" : "k6",
+      "text" : "Calibro e micrometro"
+    },
+    {
+      "id" : "k9",
+      "text" : "Motori elettrici e azionamenti con inverter"
+    }
+  ],
+  "summary" : [
+    {
+      "id" : "ss1f",
+      "text" : "Manutentore elettromeccanico con 22 anni di esperienza nella manutenzione industriale."
+    },
+    {
+      "id" : "ss2",
+      "text" : "Ricerca in autonomia di guasti elettrici e meccanici complessi."
+    },
+    {
+      "id" : "ss3k",
+      "text" : "Manutenzione ordinaria, straordinaria, preventiva e correttiva."
+    }
+  ],
+  "title" : "Manutentore elettromeccanico",
+  "trade" : "maintenance-technician"
+}

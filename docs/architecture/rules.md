@@ -194,7 +194,7 @@ A platform-only target wraps **every file** entirely in its platform condition. 
 ([ADR 0009](adr/0009-persisted-schema-v1.md), [ADR 0045](adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md))
 
 - **DTO, not the domain.** What is written to disk is a DTO, separate from the domain type. Its envelope is frozen: `schemaVersion` is a top-level integer in every future version, and so is the `version` of the optional draft block (#522), which every addition to the draft raises.
-- **Strict decoding.** Required fields are required. The revision is bounded. Periods pass `Period.make`. Text and list sizes are capped. Every entry has an id, in bounds and unique in the CV (schema 2, [ADR 0045](adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). A draft block is never empty; each of its marks names a known field, a known origin and a place the CV has, once; each not-placed text is stored as the text rule leaves it.
+- **Strict decoding.** Required fields are required. The revision is bounded. Periods pass `Period.make`. Text and list sizes are capped. Every entry has an id, in bounds and unique in the CV (schema 2, [ADR 0045](adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). An optional list, such as the projects, is absent when empty, never stored empty or null. A draft block is never empty; each of its marks names a known field, a known origin and a place the CV has, once; each not-placed text is stored as the text rule leaves it.
 - **Every failure has its own outcome:**
   - a file from a newer schema, or with a newer draft version, is left untouched and reported (`upgradeRequired`);
   - an I/O failure or a symbolic link is left untouched and reported (`unreadable`);
