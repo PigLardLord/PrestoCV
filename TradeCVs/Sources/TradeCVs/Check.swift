@@ -154,6 +154,8 @@ public struct Fault: Sendable, Equatable {
         /// A summary sentence or a role whose wording holds a second sentence: the filler's caps count lines, so each
         /// line is one sentence.
         case notOneSentence
+        /// A name of the job at a workplace that is the trade's own name for every reader: it changes nothing (#858).
+        case sameAsTheTrade
     }
 
     public let kind: Kind
@@ -175,13 +177,14 @@ public struct Fault: Sendable, Equatable {
 
 /// The faults of a trade's CV against the norm lists of the markets. Pure.
 ///
-/// The names of the trade are checked for facts and length; each line for its tokens, its wordings and the facts it
+/// The names of the trade are checked for facts and length; then the names of the job at each workplace, as the
+/// trade's and against the vocabulary and the trade's names; each line for its tokens, its wordings and the facts it
 /// states; then every two lines printed together for repeated words; then the core lines of each section against what
 /// the section prints; then each norm against its market's list and the vocabulary.
 public func faults(of cv: TradeCV, norms: [NormList]) -> [Fault] {
     let check = LineCheck(cv: cv)
     let lines = PlacedLine.all(of: cv)
-    let faultsOfNames = check.faultsOfNames()
+    let faultsOfNames = check.faultsOfNames() + check.faultsOfRoleNames()
     let faultsOfEachLine = lines.flatMap(check.faults)
     let faultsOfRepeats = RepeatCheck.faults(among: lines)
     let faultsOfCore = CoreCheck.faults(of: cv)
@@ -245,12 +248,36 @@ struct LineCheck {
         } ?? []
         let named = [("names.shown", cv.names.shown)] + gendered
             + cv.names.aliases.enumerated().map { ("names.aliases[\($0.offset)]", $0.element) }
-        return named.flatMap { place, name in
-            [
-                ShortName.problem(of: name).map { Fault(kind: .notAShortName, place: place, reason: $0) },
-                fact(in: name).map { Fault(kind: .statesAFact, place: place, reason: $0) },
-            ].compactMap { $0 }
+        return named.flatMap(faults(at:name:))
+    }
+
+    /// The names of the job at each workplace, by employer type in order (#858): the employer type is one of the
+    /// vocabulary's; each name is short and states no fact, as the trade's names; and the names differ from the
+    /// trade's for at least one reader, or they would change nothing.
+    func faultsOfRoleNames() -> [Fault] {
+        cv.roleNames.sorted { $0.key < $1.key }.flatMap { type, role in
+            let place = "roleNames.\(type)"
+            let undeclared = cv.vocabulary.employerTypes.contains(type) ? nil : Fault(
+                kind: .undeclaredToken, place: place, reason: "the employer type \(type) is not in the vocabulary")
+            let gendered = role.gendered.map {
+                [(place + ".masculine", $0.masculine), (place + ".feminine", $0.feminine)]
+            } ?? []
+            let names = ([(place + ".shown", role.shown)] + gendered).flatMap(faults(at:name:))
+            let readers: [Gender?] = [nil] + Gender.allCases.map { $0 }
+            let same = !readers.allSatisfy { role.name(for: $0) == cv.names.title(for: $0) } ? nil : Fault(
+                kind: .sameAsTheTrade, place: place,
+                reason: "the job is named as the trade for every reader, which changes nothing: leave the employer "
+                    + "type out of roleNames")
+            return [undeclared].compactMap { $0 } + names + [same].compactMap { $0 }
         }
+    }
+
+    /// A name shown on its own starts like a sentence, so its first capital is allowed: it is short and states no fact.
+    private func faults(at place: String, name: String) -> [Fault] {
+        [
+            ShortName.problem(of: name).map { Fault(kind: .notAShortName, place: place, reason: $0) },
+            fact(in: name).map { Fault(kind: .statesAFact, place: place, reason: $0) },
+        ].compactMap { $0 }
     }
 
     /// The fewest different wordings of a summary sentence or a role for each of its readers: the seed of each person

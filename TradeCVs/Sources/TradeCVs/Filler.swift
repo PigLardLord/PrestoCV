@@ -7,8 +7,9 @@ public struct FilledCV: Sendable, Equatable, Encodable {
     /// The professional title the CV is headed by: the trade's name in the person's gender, or its shown name (#507);
     /// nil for a person of another trade.
     public let title: String?
-    /// The person's role in the job whose duties `roles` lists: the trade's name, as the title, until the person names
-    /// their own role in each job; nil for a person of another trade.
+    /// The name of the person's job, whose duties `roles` lists: the name the trade gives the one workplace the person
+    /// gave, in their gender, where the market names the job there otherwise (`TradeCV.roleNames`, #858); else the
+    /// trade's name, as the title. Nil for a person of another trade.
     public let role: String?
     public let summary: [FilledLine]
     public let roles: [FilledLine]
@@ -147,7 +148,11 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// answer the person gave, in the form's order; then the other duties of their level, in the form's order; then other
 /// lines in an order the seed picks. The kept lines print in the form's order. A
 /// norm is printed when the answers meet its requirements. The CV is headed by the trade's name in the person's gender,
-/// or by its shown name when they gave none (`TradeNames.title(for:)`), and the job names the same as its role.
+/// or by its shown name when they gave none (`TradeNames.title(for:)`), whatever the workplace: the title is the trade
+/// and its qualification. The job is named the same, unless the person gave exactly one employer type and the trade
+/// names the job there otherwise (`TradeCV.roleNames`): then the job takes that name, in the person's gender (#858).
+/// With several employer types, even one outside the form, the job keeps the trade's name: it lists the duties of
+/// every workplace.
 ///
 /// A person who picked another trade than the CV's (`answers.trade != cv.trade`) is never given a CV of the wrong
 /// trade: they get no title, role or line of this CV, no summary and none of its norms, only their own goals and
@@ -165,11 +170,21 @@ public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String, gaps: Fille
     let sentences = SummaryBands.sentences(of: answers.band, in: cv.summary)
     let title = cv.names.title(for: answers.gender)
     return FilledCV(
-        trade: cv.trade, market: cv.market, title: title, role: title,
+        trade: cv.trade, market: cv.market, title: title, role: cv.roleName(for: answers) ?? title,
         summary: filler.lines(sentences, atMost: PrintLimits.summary),
         roles: filler.lines(cv.roles, atMost: PrintLimits.roles), skills: filler.lines(cv.skills, atMost: PrintLimits.skills),
         norms: cv.norms.filter { $0.requires.allSatisfy(filler.isMet) }, goals: answers.goals, qualities: answers.qualities,
         anotherTrade: nil)
+}
+
+extension TradeCV {
+    /// The name the trade gives the job at the one workplace the person gave, in their gender; nil when they gave
+    /// none, several (one job lists the duties of all of them) or one the trade names nothing at.
+    func roleName(for answers: TradeAnswers) -> String? {
+        guard answers.employerTypes.count == 1, let type = answers.employerTypes.first, let name = roleNames[type]
+        else { return nil }
+        return name.name(for: answers.gender)
+    }
 }
 
 /// The most lines a filled CV prints in each section, from the recruiter's reading of the pilot (#813): a reader takes

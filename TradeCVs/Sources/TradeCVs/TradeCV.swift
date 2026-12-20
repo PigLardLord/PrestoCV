@@ -15,6 +15,10 @@ public struct TradeCV: Sendable, Equatable {
     public let language: String
     /// The names of the trade in the market: the one a list of trades shows, and the others a search finds it by.
     public let names: TradeNames
+    /// The name of the person's job at each employer type of the vocabulary where the market names that job otherwise
+    /// than the trade, such as a babysitter for a nido educator who works for a family (#858); empty for a trade whose
+    /// job has the trade's name wherever it is done. It names the job, never the CV: the title stays the trade's.
+    public let roleNames: [String: RoleName]
     public let vocabulary: Vocabulary
     /// One entry for each band of seniority.
     public let summary: [SummaryBand]
@@ -27,13 +31,15 @@ public struct TradeCV: Sendable, Equatable {
     public let provenance: Provenance
 
     public init(
-        trade: String, market: Market, language: String, names: TradeNames, vocabulary: Vocabulary,
-        summary: [SummaryBand], roles: [Line], skills: [Line], norms: [NormRef], provenance: Provenance
+        trade: String, market: Market, language: String, names: TradeNames, roleNames: [String: RoleName] = [:],
+        vocabulary: Vocabulary, summary: [SummaryBand], roles: [Line], skills: [Line], norms: [NormRef],
+        provenance: Provenance
     ) {
         self.trade = trade
         self.market = market
         self.language = language
         self.names = names
+        self.roleNames = roleNames
         self.vocabulary = vocabulary
         self.summary = summary
         self.roles = roles
@@ -104,15 +110,29 @@ public struct TradeNames: Sendable, Equatable {
     /// the trade's name has no gender (#507: a recruiter searches the trade's name, and a CV that never named it was
     /// never found).
     public func title(for gender: Gender?) -> String {
-        switch (gender, gendered) {
-        case (.masculine, let names?): names.masculine
-        case (.feminine, let names?): names.feminine
-        case (nil, _), (_, nil): shown
-        }
+        GenderedName.name(of: gendered, shown: shown, for: gender)
     }
 }
 
-/// The name of a trade for a man and for a woman.
+/// The name of a person's job at one kind of workplace, written as the trade's names are: the name a list shows, which
+/// does not assume a gender, and, where the language gives the job a gender, the name for a man and for a woman (#858).
+public struct RoleName: Sendable, Equatable {
+    public let shown: String
+    /// The job's name for a man and for a woman; nil where the language gives the job one name for both.
+    public let gendered: GenderedName?
+
+    public init(shown: String, gendered: GenderedName? = nil) {
+        self.shown = shown
+        self.gendered = gendered
+    }
+
+    /// The job's name in the person's gender, or the shown name when they gave none or the job's name has no gender.
+    public func name(for gender: Gender?) -> String {
+        GenderedName.name(of: gendered, shown: shown, for: gender)
+    }
+}
+
+/// The name of a trade, or of a job, for a man and for a woman.
 public struct GenderedName: Sendable, Equatable {
     public let masculine: String
     public let feminine: String
@@ -120,6 +140,15 @@ public struct GenderedName: Sendable, Equatable {
     public init(masculine: String, feminine: String) {
         self.masculine = masculine
         self.feminine = feminine
+    }
+
+    /// The name in `gender`, or `shown` when the person gave no gender or the name has none.
+    static func name(of gendered: GenderedName?, shown: String, for gender: Gender?) -> String {
+        switch (gender, gendered) {
+        case (.masculine, let names?): names.masculine
+        case (.feminine, let names?): names.feminine
+        case (nil, _), (_, nil): shown
+        }
     }
 }
 
