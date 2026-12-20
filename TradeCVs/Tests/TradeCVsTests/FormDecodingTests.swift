@@ -279,7 +279,36 @@ struct FormDecodingTests {
         #expect(cv.market == market, "the market of the form is the one written")
     }
 
-    @Test("A requirement that is not written as flag:x, role:x, had:type or band:b is refused without echoing a long value")
+    @Test("A line may need the person's one workplace, negated or not, and is written back as it was read (#864)")
+    func onlyWorkplaceRoundTrip() throws {
+        let written = ["only:impresa", "!only:impresa"]
+        let json = FormSample.json(role: """
+            {"id": "r1", "forms": [{"neutral": "Posa"}], "requires": ["only:impresa", "!only:impresa"],
+             "origin": "ESCO", "source": "esco"}
+            """)
+
+        let role = try #require(try TradeCV.decoded(from: json).roles.first)
+        let encoded = try JSONDecoder().decode([String].self, from: JSONEncoder().encode(role.requires))
+
+        #expect(role.requires.map(\.written) == written, "read as written, the negation kept")
+        #expect(encoded == written, "written back in the same spelling")
+    }
+
+    @Test("A workplace condition spelt otherwise is refused, and the reason names the kinds the form has",
+          arguments: ["Only:impresa", "only-impresa", "solo:impresa", "only:"])
+    func refusesAnotherSpellingOfOnly(spelling: String) {
+        let json = FormSample.json(role: """
+            {"id": "r1", "forms": [{"neutral": "Posa"}], "requires": ["\(spelling)"], "origin": "ESCO",
+             "source": "esco"}
+            """)
+
+        let error = #expect(throws: FormError.self) { try TradeCV.decoded(from: json) }
+
+        #expect(error?.path == "roles[0].requires[0]")
+        #expect(error?.reason == "\(spelling) is not flag:x, role:x, had:type, only:type or band:b")
+    }
+
+    @Test("A requirement that is not written as one of the kinds is refused without echoing a long value")
     func truncatesTheValueItEchoes() {
         let long = String(repeating: "x", count: 100)
         let json = FormSample.json(role: """
@@ -289,9 +318,8 @@ struct FormDecodingTests {
         let error = #expect(throws: FormError.self) { try TradeCV.decoded(from: json) }
 
         #expect(error?.path == "roles[0].requires[0]")
-        #expect(
-            error?.reason == "\(String(repeating: "x", count: 40))… is not flag:x, role:x, had:type or band:b",
-            "40 characters and an ellipsis")
+        let cut = String(repeating: "x", count: 40) + "…"
+        #expect(error?.reason == "\(cut) is not flag:x, role:x, had:type, only:type or band:b", "cut, with an ellipsis")
     }
 
     @Test("A value the form quotes in a reason or a path is cut to 40 characters and an ellipsis")

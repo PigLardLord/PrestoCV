@@ -361,6 +361,23 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                 "r2", CheckSample.three(.neutral("Guida del furgone per {anni} anni")),
                 requires: [Requirement(.flag, "patente", negated: true), Requirement(.had, "impresa", negated: false),
                            Requirement(.role, "capocantiere", negated: false)])), kinds: []),
+        CheckRow(
+            "refused: a condition on the one workplace, an employer type the vocabulary does not declare",
+            CheckSample.cv(adding: TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Posa di cordoli stradali")),
+                requires: [Requirement(.only, "cantiere", negated: true)])), kinds: [.undeclaredToken]),
+        CheckRow(
+            "kept: a condition on the one workplace, a declared employer type",
+            CheckSample.cv(adding: TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Posa di cordoli stradali")),
+                requires: [Requirement(.only, "impresa", negated: false)])), kinds: []),
+        CheckRow(
+            "kept: a line on the one workplace and a line on its negation that share words, as no person gets both",
+            CheckSample.cv(roles: [CheckSample.role, TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Posa di cordoli stradali")),
+                requires: [Requirement(.only, "impresa", negated: false)]), TradeFixtures.line(
+                "r3", CheckSample.three(.neutral("Rasatura di intonaci interni")),
+                requires: [Requirement(.only, "impresa", negated: true)])]), kinds: []),
         // The wordings of a line
         CheckRow(
             "refused: a summary sentence with one wording", CheckSample.cv(summary: [

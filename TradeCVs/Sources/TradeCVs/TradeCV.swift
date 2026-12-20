@@ -231,8 +231,8 @@ public enum Forms: Sendable, Equatable {
     }
 }
 
-/// What an answer must state for a line to be printed: `flag:x`, `role:x`, `had:type` or `band:b`, negated by a leading
-/// `!`.
+/// What an answer must state for a line to be printed: `flag:x`, `role:x`, `had:type`, `only:type` or `band:b`, negated
+/// by a leading `!`.
 public struct Requirement: Sendable, Equatable {
     public enum Kind: String, Sendable, Equatable, CaseIterable {
         /// A flag the person set, such as holding a driving licence.
@@ -241,6 +241,10 @@ public struct Requirement: Sendable, Equatable {
         case role
         /// A type of employer the person had.
         case had
+        /// The person's one workplace: met when the employer types they gave are exactly this one (#864). `!only:type`
+        /// is met by everyone else, a person with no workplace included, so that it leaves out of the general duties
+        /// only a person whose single workplace narrows the work, such as a tyre shop for a mechanic.
+        case only
         /// The person's band of seniority: `band:junior`, `band:experienced` or `band:senior`. A person with no band
         /// meets no band requirement, negated or not, so that `!band:junior` never reaches a person whose years are
         /// unknown.

@@ -391,7 +391,7 @@ extension Forms: Decodable {
 }
 
 extension Requirement: Decodable {
-    /// `flag:x`, `role:x`, `had:type` or `band:b`, with a leading `!` when negated.
+    /// `flag:x`, `role:x`, `had:type`, `only:type` or `band:b`, with a leading `!` when negated.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         let written = try container.decode(String.self)
@@ -400,8 +400,9 @@ extension Requirement: Decodable {
         guard let colon = body.firstIndex(of: ":"), let kind = Kind(rawValue: String(body[..<colon])),
               body.index(after: colon) < body.endIndex
         else {
+            let kinds = "flag:x, role:x, had:type, only:type or band:b"
             throw DecodingError.dataCorruptedError(
-                in: container, debugDescription: "\(FormError.shortened(written)) is not flag:x, role:x, had:type or band:b")
+                in: container, debugDescription: "\(FormError.shortened(written)) is not \(kinds)")
         }
         self.init(kind, String(body[body.index(after: colon)...]), negated: negated)
     }

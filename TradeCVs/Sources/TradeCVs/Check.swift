@@ -367,7 +367,7 @@ struct LineCheck {
         switch kind {
         case .flag: cv.vocabulary.flags
         case .role: cv.vocabulary.roles
-        case .had: cv.vocabulary.employerTypes
+        case .had, .only: cv.vocabulary.employerTypes
         case .band: Band.allCases.map(\.rawValue)
         }
     }
