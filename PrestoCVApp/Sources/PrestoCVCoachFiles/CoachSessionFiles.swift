@@ -131,10 +131,18 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
 
     // MARK: ErasableStore
 
-    /// Removes the session's file whatever it holds, and every copy in the quarantine.
+    /// Removes the session's file whatever it holds, and every copy in the quarantine. A link or a file in place of the
+    /// quarantine is removed as itself: what a link points to is never touched.
     public func eraseAll() async -> EraseAllReport {
         var report = EraseAllReport(erased: 0)
         erase(file, into: &report, counted: true)
+        switch Self.isRealDirectory(quarantine) {
+        case nil: return report
+        case false?:
+            erase(quarantine, into: &report, counted: true)
+            return report
+        case true?: break
+        }
         let copies: [URL]
         do {
             copies = try FileManager.default.contentsOfDirectory(at: quarantine, includingPropertiesForKeys: nil)
@@ -185,11 +193,13 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         }
     }
 
-    /// Moves the damaged file into the quarantine under a name no copy has. True when it moved.
+    /// Moves the damaged file into the quarantine under a name no copy has. True when it moved. The quarantine must be
+    /// a real folder of the store: a link in its place could lead the person's answers anywhere.
     private func setAside(because invalid: CoachSessionFileV1.Invalid) -> Bool {
         let reason = Self.reason(invalid)
         do {
             try FileManager.default.createDirectory(at: quarantine, withIntermediateDirectories: true)
+            guard Self.isRealDirectory(quarantine) == true else { throw CocoaError(.fileWriteUnknown) }
             let taken = Set(try FileManager.default.contentsOfDirectory(atPath: quarantine.path))
             let number = (1...).first { !taken.contains("\($0)~\(Self.fileName)") } ?? 1
             let copy = quarantine.appendingPathComponent("\(number)~\(Self.fileName)")
@@ -214,6 +224,13 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         case .notACoachFile: "notACoachFile"
         case .invalid: "invalid"
         }
+    }
+
+    /// Whether `url` is a real folder, not a link to one; nil when nothing is there.
+    static func isRealDirectory(_ url: URL) -> Bool? {
+        var status = stat()
+        guard lstat(url.path, &status) == 0 else { return errno == ENOENT ? nil : false }
+        return (status.st_mode & S_IFMT) == S_IFDIR
     }
 
     private static func isGone(_ error: any Error) -> Bool {

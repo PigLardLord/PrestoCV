@@ -130,7 +130,26 @@ struct World {
         ((try? FileManager.default.contentsOfDirectory(atPath: quarantine.path)) ?? []).sorted()
     }
 
-    func remove() { try? FileManager.default.removeItem(at: folder) }
+    func remove() {
+        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.removeItem(at: elsewhere)
+    }
+
+    /// A folder beside the store's, which a link in the store may point to.
+    var elsewhere: URL { folder.appendingPathExtension("elsewhere") }
+
+    /// A link in place of the quarantine, to a folder outside the store that holds one file of its own.
+    func linkQuarantineElsewhere() throws {
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        try Data("not the coach's".utf8).write(to: elsewhere.appendingPathComponent("keep.txt"))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: quarantine, withDestinationURL: elsewhere)
+    }
+
+    /// The names in the folder outside the store.
+    func elsewhereNames() -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: elsewhere.path)) ?? []).sorted()
+    }
 
     /// A file of schema 1 written by hand, with `answers` as its answers' JSON and `extra` added at the top level.
     static func file(trade: String? = "cook", answers: String, skipped: String = "[]", extra: String = "") -> String {
@@ -248,6 +267,46 @@ struct CoachSessionFilesTests {
         try world.write("second")
         _ = try? await store.load(thisYear: 2026)
         #expect(world.quarantined().count == 2)
+    }
+
+    @Test("A link in place of the quarantine is not used: a damaged file stays, and the linked folder is untouched")
+    func quarantineLinkNotFollowed() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.linkQuarantineElsewhere()
+        try world.write("damaged")
+        let store = try world.store()
+        await #expect(throws: CoachSessionFailure.corrupt(quarantined: false)) { try await store.load(thisYear: 2026) }
+        #expect(world.bytes() == Data("damaged".utf8), "the damaged file stays where it is")
+        #expect(world.elsewhereNames() == ["keep.txt"])
+        #expect(world.logger.entry("coach.session.quarantineFailed") != nil)
+    }
+
+    @Test("Erase everything removes a link in place of the quarantine as a link, and not what it points to")
+    func eraseRemovesTheQuarantineLink() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.linkQuarantineElsewhere()
+        let store = try world.store()
+        try await store.save(try fixtures.halfway(nil))
+        let report = await store.eraseAll()
+        #expect(report.remaining.isEmpty)
+        #expect(world.bytes() == nil)
+        #expect(world.elsewhereNames() == ["keep.txt"], "the folder the link points to keeps its files")
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: world.quarantine.path)) == nil)
+    }
+
+    @Test("A file in place of the quarantine is no quarantine: a damaged file stays, and erasing removes that file")
+    func quarantineThatIsAFile() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write("damaged")
+        try Data("a file".utf8).write(to: world.quarantine)
+        let store = try world.store()
+        await #expect(throws: CoachSessionFailure.corrupt(quarantined: false)) { try await store.load(thisYear: 2026) }
+        #expect(world.bytes() == Data("damaged".utf8))
+        #expect(await store.eraseAll().remaining.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: world.quarantine.path))
     }
 
     @Test("A file over the size cap is too large: it is not read, and it is left as it is")
