@@ -12,4 +12,11 @@ extension ShapeStyle where Self == Color {
     static var statusCaution: Color { .orange }
     /// The fill of a swipe action that removes what the person made. The system draws its symbol in white.
     static var destructiveFill: Color { .red }
+    /// The fill of a swipe action that does not remove, such as Duplicate in the CV list. The system draws its symbol
+    /// in white, so the fill is one deep teal in every appearance: white on the bright accent of dark mode reaches
+    /// about 1.8:1.
+    static var swipeFill: Color { Color(ColorResource(name: "SwipeActionColor", bundle: .main)) }
+    /// The ink on the accent, such as the tick on the circle that marks the chosen design: white in light mode, and a
+    /// deep ink in dark mode, where the accent is bright.
+    static var accentInk: Color { Color(ColorResource(name: "OnAccentColor", bundle: .main)) }
 }

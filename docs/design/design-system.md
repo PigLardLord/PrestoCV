@@ -157,11 +157,13 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 
 | Role | Colour set or system colour | Light | Dark | Light with more contrast | Dark with more contrast | First user |
 |---|---|---|---|---|---|---|
+| `accentInk` | `OnAccentColor` | `#FFFFFF` | `#00201C` | — | — | `PrestoCVNext/Features/Export/LookItemButton.swift` |
 | `destructiveFill` | the system's red | — | — | — | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `filledControl` | `FilledControlFill` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Platform/EditRowsButton.swift` |
 | `pasteButton` | `PasteButtonFill` | `#6C6C74` | `#3A3A3C` | — | — | `PrestoCVNext/DesignSystem/Surfaces.swift` |
 | `statusCaution` | the system's orange | — | — | — | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `statusProblem` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/FieldNote.swift` |
+| `swipeFill` | `SwipeActionColor` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 
 A hex cell is the value the app shows in that appearance. A colour set with one value shows it in every appearance, so
 its row holds that value four times: the set has one value on purpose, and `oneValue` of
@@ -170,6 +172,8 @@ for more contrast, and in the row of a colour that the system chooses.
 
 What each role marks:
 
+- `accentInk`: the ink on the accent: the tick in the circle that marks the chosen design in the look picker. White in
+  light, and a deep ink in dark, where the accent is bright and white on it reaches about 1.8:1.
 - `destructiveFill`: the fill of a swipe action that removes what the person made. The system draws its symbol in
   white.
 - `filledControl`: the fill of a filled control: the main button of a bar and the preferred `ActionButton`. It is one
@@ -179,6 +183,8 @@ What each role marks:
 - `statusCaution`: the mark of something that works and lacks a part, such as a CV whose import left details out.
 - `statusProblem`: the mark of something that went wrong: a field that cannot be read, a share that did not go
   through.
+- `swipeFill`: the fill of a swipe action that does not remove, such as Duplicate in the CV list. It is one deep value
+  in every appearance, so that the system's white symbol reads on it.
 
 A screen may write these without a role: the system's own styles (`.primary`, `.secondary`, `.tertiary`, `.tint`,
 `.background`, `.bar`), `Color.primary`, `Color.secondary` and `Color.clear`. The accent is the colour set
@@ -192,9 +198,9 @@ Every colour set of `PrestoCV/Assets.xcassets` has a role that reads it, or an e
 each set that has such an entry, and no other (`LedgerTests`): the pull request that gives a set its role also
 removes its bullet.
 
-- `AccentPressedColor`: no code of the app reads it. #704 gives it a role or deletes it.
-- `OnAccentColor`: no code of the app reads it. #704 gives it a role or deletes it.
-- `SwipeActionColor`: no code of the app reads it. #704 gives it a role or deletes it.
+- `AccentPressedColor`: no code of the app reads it. It is the deep teal that #730 proposes for the labels of bordered
+  buttons, and #730 gives it a role or deletes it. Its entry in `docs/design/look-pending.json` keeps #704, the issue
+  that listed it: the pending list is compared for each family and issue, so the entry cannot move to #730.
 
 ## Symbols
 
@@ -254,6 +260,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 3.76 | 8.49 | — | — | pending, #730 |
 | `cautionMark` | The mark of a CV in the list whose import left details out. | 3 | 2.31 | 7.62 | — | — | pending, #702 |
 | `chosenBadgeOnPage` | The circle that marks the chosen design on its sample page. | 3 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
+| `chosenBadgeTick` | The tick in the circle that marks the chosen design in the look picker. | 3 | 4.55 | 9.66 | — | — | passes |
 | `chosenTileRing` | The ring of the chosen tile in the look picker. | 3 | 4.18 | 2.16 | — | — | pending, #748 |
 | `doneOnAccent` | The Done of a sheet's bar, which the system fills with the tint. | 4.5 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
 | `filledLabel` | The label of a preferred `ActionButton` and of the main button of a bar. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
@@ -262,7 +269,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `removalBorderedLabel` | The label of a destructive `ActionButton`, as in the notice of a conflict in the editor. | 4.5 | 2.66 | 4.40 | — | — | pending, #730 |
 | `removalRowWords` | The red words of a row that removes: the row that removes an entry, and the row that clears the record on the support page. | 4.5 | 3.57 | 4.96 | — | — | pending, #730 |
 | `removalSwipeSymbol` | The symbol of a swipe action that removes. | 3 | 3.57 | 3.43 | — | — | passes |
-| `whiteOnAccent` | The symbol of a swipe action in the accent, and the tick of a chosen tile in the look picker. | 3 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #704 |
+| `swipeSymbol` | The symbol of a swipe action that does not remove, such as Duplicate in the CV list. | 3 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 
 A pending pair is known to fail; its issue fixes it, and the check fails the day the pair passes while it is still
 listed.
@@ -614,7 +621,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 
 | Piece | Kind | Owner | Status | File | What it replaces |
 |---|---|---|---|---|---|
-| `accentInk` | colour role | #704 | planned | — | The ink on the accent: the colour set `OnAccentColor`, and the white tick on the tint in the look picker. |
+| `accentInk` | colour role | #704 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | The ink on the accent: the colour set `OnAccentColor`, and the white tick on the tint in the look picker. |
 | `accentWash` | colour role | #694 | planned | — | Nothing today. Needed also by #711. |
 | `AddChip` | a case of `Chip` | #710 | planned | — | Nothing today. |
 | `AddRowButton` | component | #696 | planned | — | The row that adds an entry in the editor (`PrestoCVNext/Features/Editor/RowsSection.swift`). #696 adds the form of `ActionRow` that this row needs, or this component if the approved design is not a plain row; in the first case this row goes. |
@@ -677,7 +684,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `StageTile` | component | #706 | planned | — | Nothing today. |
 | `StageTracker` | component | #707 | planned | — | Nothing today. |
 | `StateMarkRow` | component | #720 | planned | — | Nothing today. Needed also by #715. |
-| `swipeFill` | colour role | #704 | planned | — | The accent as the fill of a swipe action in the CV list (`PrestoCVNext/Features/CVList/CVRowView.swift`), and the colour set `SwipeActionColor`. |
+| `swipeFill` | colour role | #704 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | The accent as the fill of a swipe action in the CV list (`PrestoCVNext/Features/CVList/CVRowView.swift`), and the colour set `SwipeActionColor`. |
 | `SymbolTile` | component | #702 | planned | — | Nothing today. The notice is its first user. A row shows a tile only when its screen names a tile colour; that form of a row lands with its first user, so no screen changes its look before its own ticket. #702 also owns the button that dismisses a notice card. Needed also by #694, #695, #696, #699, #700, #701, #706. |
 | `TagLabel` | component | #715 | planned | — | Nothing today. Needed also by #716. |
 | `TileColour` | the colours of `SymbolTile` | #702 | planned | — | Nothing today. |
