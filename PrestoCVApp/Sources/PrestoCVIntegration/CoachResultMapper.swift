@@ -26,7 +26,11 @@ public struct CoachResultMapper: Sendable {
 
     /// The CV of `result`. `form` is the trade's form the session ran over, nil for a person whose trade is not in the
     /// list; `seed` is the id the session gave the CV when it started.
-    public func cv(from result: CoachResult, form: TradeForm?, seed: CVID) -> CV {
+    ///
+    /// Throws the reason the CV refused the draft made for it (`CV.setDraft(_:)`): the marks and places come from the
+    /// CV's own entries and each line is proposed once, so no input is known to do it, but a CV without its draft would
+    /// lose the proposals and the marks of the answers, so the caller keeps the session and makes no CV.
+    public func cv(from result: CoachResult, form: TradeForm?, seed: CVID) throws(DraftError) -> CV {
         var kept = KeptAnswers()
         let facts = result.facts
         var sections = CVSections()
@@ -58,12 +62,7 @@ public struct CoachResultMapper: Sendable {
         // job is first, and a duty of the trade the person does now would sit under work they did before.
         let latestJob = facts.latestJob == nil ? nil : cv.sections.experiences.first?.id
         let proposals = form.map { Self.proposals(of: result, over: $0, seed: seed, latestJob: latestJob) }
-        do {
-            try cv.setDraft(DraftBlock(origins: Self.answered(cv), notPlaced: kept.beside, proposals: proposals ?? []))
-        } catch {
-            // The marks and places are made from the CV's own entries, and each line is proposed once
-            assertionFailure("a draft the CV refuses: \(error)")
-        }
+        try cv.setDraft(DraftBlock(origins: Self.answered(cv), notPlaced: kept.beside, proposals: proposals ?? []))
         return cv
     }
 

@@ -39,11 +39,12 @@ struct CoachLineWordingTests {
                                   .employer: .text("Rossi Srl")],
                         seed: CVID(UUID(uuidString: String(format: "C0AC4000-0000-4000-8000-%012d", seed)) ?? UUID()))
                     let result = try person.result()
-                    let cv = CoachResultMapper().cv(from: result, form: form, seed: person.seed)
+                    let cv = try CoachResultMapper().cv(from: result, form: form, seed: person.seed)
                     let filled = fill(form.cv, answers: result.answers, seed: person.seed.raw.uuidString, gaps: .kept)
                     let texts = Dictionary((filled.summary + filled.roles + filled.skills).map { ($0.id, $0.text) },
                                            uniquingKeysWith: { first, _ in first })
-                    for proposal in cv.draft?.proposals ?? [] {
+                    let draft = try #require(cv.draft, "\(person.name): every form's answers make a draft")
+                    for proposal in draft.proposals {
                         guard let text = proposal.text else { continue }
                         #expect(text == texts[proposal.line.id.value], "\(person.name): \(proposal.line.id.value)")
                         compared += 1

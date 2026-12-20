@@ -9,7 +9,7 @@ import TradeCoach
 /// The finished session of `person`, and the CV the coach makes of it.
 private func coached(_ person: CoachedPerson) throws -> (result: CoachResult, cv: CV) {
     let result = try person.result()
-    return (result, CoachResultMapper().cv(from: result, form: person.form, seed: person.seed))
+    return (result, try CoachResultMapper().cv(from: result, form: person.form, seed: person.seed))
 }
 
 /// Every text of the document the export prints from the CV.
@@ -190,7 +190,7 @@ struct CoachResultMapperTests {
     func anotherTrade() throws {
         let person = try CoachedPerson.bricklayer()
         let result = try person.result()
-        let cv = CoachResultMapper().cv(from: result, form: try CoachForms.childcare(), seed: person.seed)
+        let cv = try CoachResultMapper().cv(from: result, form: try CoachForms.childcare(), seed: person.seed)
         #expect(cv.draft?.proposals.isEmpty ?? true)
         #expect(cv.personal.fullName == "Giuseppe Esposito")
     }

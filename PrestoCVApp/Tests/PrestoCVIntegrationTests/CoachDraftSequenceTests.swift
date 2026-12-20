@@ -22,7 +22,7 @@ struct CoachDraftSequenceTests {
     func coachedCVReadsBack(person: CoachedPerson) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("coach-cv-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let cv = CoachResultMapper().cv(from: try person.result(), form: person.form, seed: person.seed)
+        let cv = try CoachResultMapper().cv(from: try person.result(), form: person.form, seed: person.seed)
         let saved = try await SaveCV(repository: store(folder))(cv)
         let loaded = try await store(folder).load(cv.id)
         #expect(loaded == saved)
@@ -34,7 +34,7 @@ struct CoachDraftSequenceTests {
     @Test("Random steps from the coach's CV (confirm, unconfirm, fill, remove, restore, edit) save and read back",
           arguments: try CoachedPerson.everyone())
     func sequencesReadBack(person: CoachedPerson) async throws {
-        let start = CoachResultMapper().cv(from: try person.result(), form: person.form, seed: person.seed)
+        let start = try CoachResultMapper().cv(from: try person.result(), form: person.form, seed: person.seed)
         for index in 0..<Self.sequencesPerPerson {
             try await run(from: start, seed: UInt64(index), person: person.name)
         }
