@@ -141,6 +141,39 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(wait(for: NSPredicate(format: "label == %@", saved), status), status.label)
     }
 
+    /// A date is one row (#698): its name at the leading edge, and its month and its year together on the same line at
+    /// the trailing side, for the start and the end of a period and for the date a certification was issued.
+    @MainActor
+    func testADateIsOneRow() throws {
+        let app = try launchWithAJob(largestText: false)
+        type("2019", in: start, app)
+        checkOneRow(start, named: "The start", beside: "editor.field.experienceRole", app)
+        checkOneRow(end, named: "The end", beside: "editor.field.experienceRole", app)
+
+        addRow(to: "certifications", typing: "Rigging", in: app)
+        checkOneRow(issued, named: "The date issued", beside: "editor.field.certificationName", app)
+    }
+
+    /// The month and the year of `date` sit on one line at the trailing side of the entry's rows, the year at the far
+    /// side in the person's language here (English: month first). A line field of the same entry gives the row's width.
+    @MainActor
+    private func checkOneRow(_ date: String, named name: String, beside line: String, _ app: XCUIApplication) {
+        let month = app.buttons.matching(identifier: date).firstMatch
+        let year = app.textFields[date]
+        app.scrollForm(until: year, named: "\(name)'s year")
+        let field = app.textFields[line]
+        XCTAssertTrue(field.exists, "\(name): the line \(line) gives the row's width")
+        let row = field.frame
+        XCTAssertLessThan(
+            abs(month.frame.midY - year.frame.midY), 2, "\(name): month \(month.frame), year \(year.frame)"
+        )
+        XCTAssertLessThanOrEqual(month.frame.maxX, year.frame.minX + 0.5, "\(name): the month stands before the year")
+        XCTAssertGreaterThan(
+            month.frame.minX, row.minX + row.width / 3, "\(name): the month is at the trailing side of \(row)"
+        )
+        XCTAssertGreaterThan(year.frame.maxX, row.maxX - 16, "\(name): the year ends at the far side of \(row)")
+    }
+
     @MainActor
     func testCurrentlyHereHidesTheEnd() throws {
         let app = try launchWithAJob(largestText: false)

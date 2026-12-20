@@ -4,8 +4,6 @@ import SwiftUI
 enum ValueMenuForm: CaseIterable {
     /// The name in front and the value in the tint, as the system draws a menu in a form
     case nameShown
-    /// The name is not on screen, because a label above the menu says it. VoiceOver still reads the name.
-    case nameHidden
     /// The value is the person's own word and not an action: it shows in grey, and the menu still opens on a tap
     case quietValue
 }
@@ -50,9 +48,6 @@ struct ValueMenu<Value: Hashable, Choices: View>: View {
         switch form {
         case .nameShown:
             menu
-        case .nameHidden:
-            menu
-                .labelsHidden()
         case .quietValue:
             menu
                 .tint(Color.secondary)
