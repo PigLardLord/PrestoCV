@@ -36,7 +36,7 @@ private struct World {
         let report = try await ImportLegacyStore(source: directoryStore, target: repository, removingVerifiedSources: false).run()
         #expect(report.imported == [idA])
     }
-    func erase(_ fault: Faulty.Fault) async throws(MaintenanceError) -> EraseEverythingOutcome {
+    func erase(_ fault: Faulty.Fault) async throws -> EraseEverythingOutcome {
         try await EraseEverything(maintenance: repository, legacy: Faulty(inner: directoryStore, fault: fault),
                                   others: [])()
     }
@@ -78,7 +78,10 @@ struct EraseEverythingLegacyTests {
     @Test("a listing that throws still erases the store, keeps the ledger and throws; a later import does not bring the CV back")
     func listingThrows() async throws {
         let w = try world(); try await w.importKeepingSource()
-        await #expect(throws: MaintenanceError.unavailable) { _ = try await w.erase(.listingThrows) }
+        let ledger = RemainingItem(kind: .ledger, name: FileCVRepository.legacyLedgerName)
+        await #expect(throws: EraseEverythingFailure(reason: .unavailable, erased: 1, remaining: [ledger])) {
+            _ = try await w.erase(.listingThrows)
+        }
         #expect(!FileManager.default.fileExists(atPath: w.store.appendingPathComponent(fileNameOf(idA)).path))
         #expect(FileManager.default.fileExists(atPath: w.ledger.path))
         _ = try await w.importAgain()

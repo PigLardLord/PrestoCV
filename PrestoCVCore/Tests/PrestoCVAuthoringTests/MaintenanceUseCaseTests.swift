@@ -47,7 +47,7 @@ struct MaintenanceUseCaseTests {
         await #expect(throws: expected) { _ = try await RestoreQuarantinedCV(maintenance: store)(quarantined: "x") }
         await #expect(throws: expected) { try await EraseCV(maintenance: store)(someID) }
         await #expect(throws: expected) { _ = try await PurgeExpiredQuarantine(maintenance: store, time: FixedTimeSource(Date()))() }
-        await #expect(throws: expected) {
+        await #expect(throws: EraseEverythingFailure(reason: expected, erased: 0, remaining: [])) {
             _ = try await EraseEverything(maintenance: store, legacy: NoLegacy(), others: [])()
         }
     }
@@ -83,14 +83,17 @@ struct MaintenanceUseCaseTests {
         #expect(await stuck.calls == 1)
     }
 
-    @Test("a store of the CVs that fails does not keep the other stores from being emptied")
+    @Test("a store of the CVs that fails still empties the other stores, and its failure names what they kept")
     func otherStoresDespiteFailure() async {
         let other = OtherStore(report: EraseAllReport(erased: 1))
-        await #expect(throws: MaintenanceError.unavailable) {
-            let failing = Failing(error: .storeUnavailable(.cannotList))
-            _ = try await EraseEverything(maintenance: failing, legacy: NoLegacy(), others: [other])()
+        let left = RemainingItem(kind: .coachSession, name: "session.json")
+        let stuck = OtherStore(report: EraseAllReport(erased: 0, remaining: [left]))
+        let failing = Failing(error: .storeUnavailable(.cannotList))
+        await #expect(throws: EraseEverythingFailure(reason: .unavailable, erased: 1, remaining: [left])) {
+            _ = try await EraseEverything(maintenance: failing, legacy: NoLegacy(), others: [other, stuck])()
         }
         #expect(await other.calls == 1)
+        #expect(await stuck.calls == 1)
     }
 }
 
