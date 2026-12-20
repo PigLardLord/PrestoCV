@@ -18,7 +18,9 @@
     "FilledControlFill": "One deep value in every appearance, so that the system's white label reads on it.",
     "ProblemTileFill": "A tile keeps its colour in dark, as the tiles of the system's Settings do; the white symbol reads on it in every appearance.",
     "WarningTileFill": "A tile keeps its colour in dark, as the tiles of the system's Settings do; the white symbol reads on it in every appearance.",
-    "SwipeActionColor": "One deep value in every appearance, so that the system's white symbol reads on it."
+    "SwipeActionColor": "One deep value in every appearance, so that the system's white symbol reads on it.",
+    "AzureTileFill": "A tile keeps its colour in dark, as the tiles of the system's Settings do; the white symbol reads on it in every appearance.",
+    "GreyTileFill": "A tile keeps its colour in dark, as the tiles of the system's Settings do; the white symbol reads on it in every appearance."
   },
   "pairs": [
     { "name": "filledLabel", "foreground": "white", "background": "FilledControlFill", "floor": 4.5, "role": "filledControl",
@@ -50,7 +52,19 @@
     { "name": "warningTileOnPlainCard", "foreground": "WarningTileFill", "background": "plainCard", "floor": 3, "role": "plainCardGround",
       "where": "the orange tile on a notice card that stands on the plain ground of a screen alone, such as the empty list" },
     { "name": "dismissSymbolOnCard", "foreground": "dismissSymbol", "background": "dismissBacking", "floor": 3, "role": "cardGround",
-      "where": "the X that hides a notice card, on its round backing on the card's ground (NoticeDismissButton.swift)" }
+      "where": "the X that hides a notice card, on its round backing on the card's ground (NoticeDismissButton.swift)" },
+    { "name": "whiteOnAzureTile", "foreground": "white", "background": "AzureTileFill", "floor": 3, "role": "tileSymbol",
+      "where": "the symbol on the azure tile of a row, such as the scan among the ways to start" },
+    { "name": "whiteOnGreyTile", "foreground": "white", "background": "GreyTileFill", "floor": 3, "role": "tileSymbol",
+      "where": "the symbol on the grey tile of a row, such as the blank CV among the ways to start" },
+    { "name": "azureTileOnPlainCard", "foreground": "AzureTileFill", "background": "plainCard", "floor": 3, "role": "azureTile",
+      "where": "the azure tile of a row in a card on the plain ground of a screen alone, such as the ways to start" },
+    { "name": "greyTileOnPlainCard", "foreground": "GreyTileFill", "background": "plainCard", "floor": 3, "role": "greyTile",
+      "where": "the grey tile of a row in a card on the plain ground of a screen alone, such as the ways to start" },
+    { "name": "accentTileOnPlainCard", "foreground": "FilledControlFill", "background": "plainCard", "floor": 3, "role": "plainCardGround",
+      "where": "the accent tile of a row in a card on the plain ground of a screen alone, such as the import among the ways to start" },
+    { "name": "whiteOnBrand", "foreground": "white", "background": "BrandFill", "floor": 4.5, "role": "brand",
+      "where": "the words of the welcome on the brand's green (FirstRunHeader.swift)" }
   ],
   "pending": [
     { "name": "cautionMark", "foreground": "systemOrange", "background": "row", "floor": 3, "role": "statusCaution", "issue": 702,

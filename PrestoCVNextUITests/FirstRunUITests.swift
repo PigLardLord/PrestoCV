@@ -252,4 +252,29 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["start.blank"].exists)
     }
+
+    /// "+" opens the ways to start at half height on an iPhone, with an X at the leading side of the bar that reads
+    /// "Close" and closes the sheet (#695).
+    @MainActor
+    func testNewCVOpensAtHalfHeightWithAnX() throws {
+        let app = try launch(seeded: true)
+        let add = app.buttons["shell.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+
+        add.tap()
+        let close = app.buttons["start.cancel"]
+        XCTAssertTrue(close.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["start.blank"].waitForExistence(timeout: 30))
+        let sheet = element("start.sheet", in: app).frame
+        XCTAssertEqual(close.label, "Close", "The X reads its words")
+        XCTAssertLessThan(close.frame.midX, sheet.midX, "The X stands at the leading side of the bar")
+        if isCompact(app) {
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(close.frame.minY, window.height / 3, "The sheet opens at half height: its bar is low")
+        }
+
+        close.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["start.blank"].exists)
+    }
 }

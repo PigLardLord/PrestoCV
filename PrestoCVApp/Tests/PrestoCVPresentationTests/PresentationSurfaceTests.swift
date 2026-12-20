@@ -60,6 +60,7 @@ func useEveryPublicMember(of firstRun: FirstRunViewModel) async {
     let _: FirstRunState = firstRun.state
     for entry in firstRun.entries as [StartEntry] {
         let _: String = entry.id
+        let _: StartRow? = entry.row
         var choices: [StartChoice] = []
         switch entry {
         case .importCV: choices = [.importCV]

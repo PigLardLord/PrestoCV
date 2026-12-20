@@ -158,9 +158,12 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | Role | Colour set or system colour | Light | Dark | Light with more contrast | Dark with more contrast | First user |
 |---|---|---|---|---|---|---|
 | `accentInk` | `OnAccentColor` | `#FFFFFF` | `#00201C` | — | — | `PrestoCVNext/Features/Export/LookItemButton.swift` |
+| `azureTile` | `AzureTileFill` | `#0071E3` | `#0071E3` | `#0071E3` | `#0071E3` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
+| `brand` | `BrandFill` | `#0E3B34` | `#0A2925` | — | — | `PrestoCVNext/DesignSystem/FirstRunHeader.swift` |
 | `cardGround` | the system's ground of a row of a grouped list | — | — | — | — | `PrestoCVNext/DesignSystem/Card.swift` |
 | `destructiveFill` | the system's red | — | — | — | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `filledControl` | `FilledControlFill` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Platform/EditRowsButton.swift` |
+| `greyTile` | `GreyTileFill` | `#7C7C80` | `#7C7C80` | `#7C7C80` | `#7C7C80` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `pasteButton` | `PasteButtonFill` | `#6C6C74` | `#3A3A3C` | — | — | `PrestoCVNext/DesignSystem/Surfaces.swift` |
 | `plainCardGround` | the system's raised grey on a plain ground | — | — | — | — | `PrestoCVNext/DesignSystem/Card.swift` |
 | `problemTile` | `ProblemTileFill` | `#FF383C` | `#FF383C` | `#FF383C` | `#FF383C` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
@@ -179,6 +182,10 @@ What each role marks:
 
 - `accentInk`: the ink on the accent: the tick in the circle that marks the chosen design in the look picker. White in
   light, and a deep ink in dark, where the accent is bright and white on it reaches about 1.8:1.
+- `azureTile`: the tile of a row in azure, such as the scan among the ways to start: a deep azure, deeper than the
+  system's blue, in every appearance, on which the white symbol reads. The colours of a row's tile tell its rows apart,
+  as the tiles of the system's Settings do, so their roles are named for their hue.
+- `brand`: the ground of the welcome of the first run, the deep green of the brand, on which white words read.
 - `cardGround`: the ground of a card that stands on the grey of a grouped list or form, such as a notice: the ground
   of the list's own rows, white or the system's dark grey, lighter in a sheet. A card in a section of its own reads
   as that section.
@@ -186,6 +193,8 @@ What each role marks:
   white.
 - `filledControl`: the fill of a filled control: the main button of a bar and the preferred `ActionButton`. It is one
   deep value in every appearance, so that the system's white label reads on it.
+- `greyTile`: the tile of a row in grey, such as the blank CV among the ways to start, in every appearance, on which
+  the white symbol reads.
 - `pasteButton`: the fill of the system's paste button, a second action beside a main one in a bar: a quiet grey, on
   which the system's white words read.
 - `plainCardGround`: the ground of a card that stands on the plain ground of a screen alone, such as a notice of the
@@ -197,7 +206,8 @@ What each role marks:
   through.
 - `swipeFill`: the fill of a swipe action that does not remove, such as Duplicate in the CV list. It is one deep value
   in every appearance, so that the system's white symbol reads on it.
-- `tileSymbol`: the symbol on a tile, white on every tile colour.
+- `tileSymbol`: the symbol on a tile, white on every tile colour; also the white words of the welcome on the brand's
+  green, and the lines of its covers.
 - `warningTile`: the tile of a notice of something that works and lacks a part: a deeper orange than the system's, in
   every appearance, on which the white symbol reads (the system's orange reaches 2.31:1).
 
@@ -234,13 +244,14 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 | `copied` | `checkmark` | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
 | `copy` | `doc.on.doc` | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
 | `delete` | `trash` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
-| `document` | `doc.text` | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
+| `document` | `doc.text` | `PrestoCVNext/Features/Shell/DetailPlaceholderView.swift` |
 | `done` | `checkmark.circle.fill` | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `duplicate` | `plus.square.on.square` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
-| `example` | `doc.text.image` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `example` | `doc.richtext` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `expand` | `arrow.up.left.and.arrow.down.right` | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `export` | `square.and.arrow.up` | `PrestoCVNext/Features/Editor/EditorView.swift` |
 | `file` | `doc` | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `importCV` | `doc.on.clipboard` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `missingDocument` | `doc.questionmark` | `PrestoCVNext/Features/Editor/EditorView.swift` |
 | `moveDown` | `arrow.down` | `PrestoCVNext/Features/Editor/RowsSection.swift` |
 | `moveUp` | `arrow.up` | `PrestoCVNext/Features/Editor/RowsSection.swift` |
@@ -271,6 +282,8 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `accentTextOnKeyboardBar` | The Done of the keyboard bar in the editor. | 4.5 | 4.28 | 8.33 | — | — | pending, #748 |
 | `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet, the links of the settings and the rows of the tip jar. | 4.5 | 4.55 | 7.84 | — | — | passes |
 | `accentTextOnRow` | Text in the tint on a row, such as the row that adds an entry in the editor, "Change" on the export sheet, and the tick of the chosen item in the look picker at the largest text sizes. | 4.5 | 4.55 | 9.57 | — | — | passes |
+| `accentTileOnPlainCard` | The accent tile of a row in a card on the plain ground of a screen alone, such as the import among the ways to start. | 3 | 4.08 | 3.74 | — | — | passes |
+| `azureTileOnPlainCard` | The azure tile of a row in a card on the plain ground of a screen alone, such as the scan among the ways to start. | 3 | 4.21 | 3.62 | — | — | passes |
 | `borderedLabelOnGround` | The label of a standard `ActionButton` on the ground of a form, as in a notice of the editor. | 4.5 | 3.40 | 8.49 | — | — | pending, #730 |
 | `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 3.76 | 8.49 | — | — | pending, #730 |
 | `cautionMark` | The mark of a CV in the list whose import left details out. | 3 | 2.31 | 7.62 | — | — | pending, #702 |
@@ -280,6 +293,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `dismissSymbolOnCard` | The X that hides a notice card, on its round backing. | 3 | 4.10 | 6.07 | — | — | passes |
 | `doneOnAccent` | The Done of a sheet's bar, which the system fills with the tint. | 4.5 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
 | `filledLabel` | The label of a preferred `ActionButton` and of the main button of a bar. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
+| `greyTileOnPlainCard` | The grey tile of a row in a card on the plain ground of a screen alone, such as the blank CV among the ways to start. | 3 | 3.73 | 4.09 | — | — | passes |
 | `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 | — | — | passes |
 | `problemMark` | The mark of a note under a field and of a share that failed. | 3 | 3.57 | 4.96 | — | — | passes |
 | `problemTileOnCard` | The red tile of a notice card on the grey of a list or a form. | 3 | 3.57 | 4.77 | — | — | passes |
@@ -290,6 +304,9 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `swipeSymbol` | The symbol of a swipe action that does not remove, such as Duplicate in the CV list. | 3 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `warningTileOnCard` | The orange tile of a notice card on the grey of a list or a form. | 3 | 3.53 | 4.82 | — | — | passes |
 | `warningTileOnPlainCard` | The orange tile of a notice card on the plain ground of a screen alone, such as the empty list. | 3 | 3.16 | 4.82 | — | — | passes |
+| `whiteOnAzureTile` | The white symbol on the azure tile of a row. | 3 | 4.70 | 4.70 | 4.70 | 4.70 | passes |
+| `whiteOnBrand` | The words of the welcome on the brand's green. | 4.5 | 12.40 | 15.48 | — | — | passes |
+| `whiteOnGreyTile` | The white symbol on the grey tile of a row. | 3 | 4.16 | 4.16 | 4.16 | 4.16 | passes |
 | `whiteOnProblemTile` | The white symbol on the tile of a notice of something that went wrong. | 3 | 3.57 | 3.57 | 3.57 | 3.57 | passes |
 | `whiteOnWarningTile` | The white symbol on the tile of a notice of something that works and lacks a part. | 3 | 3.53 | 3.53 | 3.53 | 3.53 | passes |
 
@@ -349,7 +366,6 @@ other than 0 and 1: it names a token. The row of an enum says what its tokens me
 | `CornerRadius.page` | 4 | A small page, such as a design's sample in the look picker. | `PrestoCVNext/Features/Export/LookSample.swift` |
 | `CornerRadius.tile` | 8 | A symbol tile at the head of a notice card. | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `IconSize` | — | The size of the symbol that opens a screen, at the default text size. | `PrestoCVNext/DesignSystem/Glyph.swift` |
-| `IconSize.hero` | 64 | The welcome of the first run. | `PrestoCVNext/DesignSystem/Glyph.swift` |
 | `IconSize.state` | 48 | A state screen: empty, failed. | `PrestoCVNext/DesignSystem/Glyph.swift` |
 | `ImportBoxHeight` | — | The height of the box that holds the text of a CV to import, at the default text size. It grows with the text size. | `PrestoCVNext/Features/Import/ImportView.swift` |
 | `ImportBoxHeight.compact` | 220 | A narrow screen, such as an iPhone held upright. | `PrestoCVNext/Features/Import/ImportView.swift` |
@@ -390,6 +406,7 @@ other than 0 and 1: it names a token. The row of an enum says what its tokens me
 | `TapTarget.minimumHeight` | 44 | The smallest height of a control. A control that is a symbol alone takes it as its width too. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `TileSide` | — | The side of a symbol tile at the default text size. The tile grows with the text. | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `TileSide.notice` | 30 | A tile at the head of a notice card, and the round backing of the card's dismiss button, which stands level with it. | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
+| `TileSide.row` | 32 | A tile at the head of a row, such as a way to start a CV. | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 
 ## Motion and surfaces
 
@@ -402,6 +419,7 @@ a shadow, glass, a material, or the ground and the corner of a card.
 | `card()` | `padding(Spacing.medium)`, as wide as its column, on `cardGround` in a rectangle of `CornerRadius.card` with continuous corners; on the plain ground of a screen alone (`screenColumn(.standalone)`), on `plainCardGround`. In a list it fills its row, edge to edge (`listRowInsets`). A card, such as a notice. | `PrestoCVNext/DesignSystem/InlineNotice.swift` |
 | `Motion` | An enum with one case for each animation of the app. | `PrestoCVNext/DesignSystem/Motion.swift` |
 | `motion(_:value:)` | `animation(_:value:)` with the animation of the case. When the person asked for less motion, the change shows at once. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
+| `Motion.fan` | `.spring(duration: 0.7, bounce: 0.3)`. The covers of the welcome, which open like a fan once, with a small overshoot. | `PrestoCVNext/DesignSystem/FirstRunHeader.swift` |
 | `Motion.quick` | `.easeInOut(duration: 0.2)`. A small change of state in place, such as a preview that dims while it is made again. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `pageShadow()` | `shadow(color: .black.opacity(0.15), radius: 12, y: 8)`. The shadow of a page that lies on the screen, such as the preview of the PDF. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `pasteButtonDress()` | `labelStyle(.titleAndIcon)`, `tint(.pasteButton)`, `buttonBorderShape(.action)`, `controlSize(.extraLarge)` and a smallest height of `TapTarget.minimumHeight`. The dress of the system's paste button, which takes no button style: its tint is its fill, under white words. The control itself stays in `Platform`: only the system's own button reads the clipboard without a question. | `PrestoCVNext/Platform/PasteImportButton.swift` |
@@ -414,22 +432,23 @@ screen that uses it.
 
 | Component | What it is for | What it guarantees for accessibility | First user |
 |---|---|---|---|
-| `ActionButton` | The one button with a bezel, in the content of a screen or a notice, in the look of its emphasis. Its wide form is as wide as its column. | It is never under the smallest tap target and it grows with the text. The label of a filled button is white on a fill on which white reads. | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `ActionButton` | The one button with a bezel, in the content of a screen or a notice, in the look of its emphasis. Its wide form is as wide as its column. | It is never under the smallest tap target and it grows with the text. The label of a filled button is white on a fill on which white reads. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
 | `ActionRow` | A row that acts when the person taps it: it copies, shares, clears, buys, or opens a sheet. The caller gives the words, or the words with a symbol role, and the action. | It takes the width it is given, it is at least a tap target tall, and a tap anywhere on it counts. | `PrestoCVNext/Features/Settings/SupportView.swift` |
 | `ButtonEmphasis` | How a button stands among the others of its notice or screen. | — | `PrestoCVNext/Features/Editor/ActionEmphasisLook.swift` |
 | `ButtonEmphasis.destructive` | A way that drops what the person made: bordered, in the system's red. | It is never filled. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
 | `ButtonEmphasis.preferred` | The way to take, the one that keeps the person's work: filled. One per notice or screen at most. | — | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `ButtonEmphasis.standard` | Another way, which drops nothing: bordered. | — | `PrestoCVNext/Features/Import/ImportingOverlay.swift` |
+| `ChoiceRow` | One way to start among others: a tile with its symbol, its title over a line that says what it does, and a chevron. The caller gives the words, the symbol role, a case of `TileColour` and the action. | It is an `ActionRow`: at least a tap target tall, and a tap anywhere on it counts. Its texts read as text, never in the tint, and VoiceOver reads it as one button, title first. The tile keeps its symbol at every text size. | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `EmptyStateView` | A screen or a column that has nothing to show yet: a symbol, a title, a message that says what to do, and the actions it offers. | It scrolls, so it stays usable at the largest text size. Its symbol grows with the text, and VoiceOver skips the symbol. | `PrestoCVNext/Features/Editor/EditorView.swift` |
 | `ErrorStateView` | A screen for something that went wrong: a symbol, a title, a message, the code that names the failure and the action that tries again. | VoiceOver focus moves to the title when it appears. It scrolls at the largest text size. | `PrestoCVNext/App/CompositionFailedView.swift` |
 | `FieldFocus` | The two focuses a field of a form answers to, by one name: the keyboard's and VoiceOver's. | A form can move VoiceOver to a field by its name. | `PrestoCVNext/Features/Editor/CertificationsSection.swift` |
 | `FieldLabel` | The label above a field. | It is for the eye only: the field carries the label for VoiceOver. A tap on it goes through to the field. | `PrestoCVNext/Features/Editor/DateFields.swift` |
 | `FieldNote` | A note under a field about the text in it: a warning symbol and what to do. | The field carries the note's words for VoiceOver, so they are read once. A symbol and words carry the meaning, never the colour alone. The note takes the height its lines need. | `PrestoCVNext/Features/Editor/DateFields.swift` |
+| `FirstRunHeader` | The welcome of the first run on the brand's green, with three CV covers that open like a fan once, and the ways to start under it. The caller gives the welcome's words and the ways. | At the accessibility text sizes and in compact height the ways come first and the welcome follows without its covers, so that each way can be tapped without scrolling. The covers are hidden from VoiceOver, and with Reduce Motion they are open from the start. | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
 | `focusingOnTap(_:as:)` | Moves the focus to a labeled field on a tap anywhere in it that its text input does not take itself. | The whole field, with its label, is the tap area. The tap area is hidden from VoiceOver. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
 | `footerTextStyle()` | The look of a note under a list or a group of controls: small and secondary. | It follows the text size. It is not for the label of a button: a hierarchical style takes the button's tint there. | `PrestoCVNext/Features/Editor/SaveStatusLine.swift` |
-| `Glyph` | A large symbol that opens a screen or stands where content will be. | It grows with the person's text size, and VoiceOver skips it: the words beside it say what it shows. | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
+| `Glyph` | A large symbol that opens a screen or stands where content will be. | It grows with the person's text size, and VoiceOver skips it: the words beside it say what it shows. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `Glyph.Size` | How large a glyph is at the default text size. | — | `PrestoCVNext/DesignSystem/Glyph.swift` |
-| `Glyph.Size.hero` | The welcome of the first run (`IconSize.hero`). | — | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
 | `Glyph.Size.state` | A state screen: empty, failed, not ready yet (`IconSize.state`). | — | `PrestoCVNext/DesignSystem/EmptyStateView.swift` |
 | `InlineNotice` | A message that stands among the content it is about, drawn as a card: a tile in the colour of its tone at its head, the message, the actions it offers, and the button that hides it when it can be hidden. | VoiceOver reads the tone's word in place of the tile, then the message and each button as elements of their own, inside one container, and the button that hides it last. At the accessibility text sizes the tile and that button stand above the message, so that the words take the whole width. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `KeyboardDoneBar` | The bar with the button that puts the keyboard away. | The button is at least a tap target tall. | `PrestoCVNext/Features/Import/ImportView.swift` |
@@ -456,6 +475,7 @@ screen that uses it.
 | `SheetBarButton` | What the one button of a sheet's bar does. It decides the place of the button and whether it shows a symbol. | — | `PrestoCVNext/DesignSystem/SheetBar.swift` |
 | `SheetBarButton.cancel` | The sheet leaves and drops what was begun: words, at the place of a cancel. | — | `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift` |
 | `SheetBarButton.close` | The sheet closes and nothing is dropped: words, at the place of a confirmation. | — | `PrestoCVNext/Features/Settings/SettingsView.swift` |
+| `SheetBarButton.closeMark` | The sheet closes and nothing was begun in it: an X at the place of a cancel, whose words VoiceOver reads. | VoiceOver reads the words, and Voice Control takes them. | `PrestoCVNext/Features/Shell/NewCVSheet.swift` |
 | `SheetBarButton.done` | The work of the sheet is done: words with the symbol that confirms, at the place of a confirmation. | — | `PrestoCVNext/Features/Export/LookLine.swift` |
 | `sheetDetents()` | The heights of a sheet that opens at half the screen and may grow to all of it. | At the accessibility text sizes the sheet opens at full height. | `PrestoCVNext/Features/Export/LookLine.swift` |
 | `sheetTitleBar(_:button:words:actionIdentifier:action:)` | The bar of a sheet: the title, small, and its one button. A case of `SheetBarButton` says what the button does: it leaves, it is done, or it closes. | The button stands at the place the system gives to a cancel or to a confirmation. | `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift` |
@@ -470,10 +490,15 @@ screen that uses it.
 | `SymbolTile` | A symbol in white on a small square of colour with round corners, such as the one at the head of a notice card. The caller gives the symbol role, a case of `TileColour` and a case of `TileSize`. | VoiceOver skips it: the view that shows it gives the words its colour stands for when no word on screen says them. It grows with the text up to the largest of the regular text sizes. | `PrestoCVNext/DesignSystem/InlineNotice.swift` |
 | `TickRow` | A row that picks one thing among several, with a tick at the far side when it is the chosen one. | The whole row takes the tap. VoiceOver reads it as one element, and the chosen row has the selected trait. | `PrestoCVNext/Features/Settings/DiagnosticsView.swift` |
 | `TileColour` | The colour under the symbol of a tile: a colour role on which the white symbol reaches 3:1 in every appearance. | — | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
+| `TileColour.accent` | The app's accent on a row: `filledControl`. | — | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `TileColour.azure` | A deep azure on a row: `azureTile`. | — | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `TileColour.grey` | A grey on a row, for a way that brings nothing of its own: `greyTile`. | — | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `TileColour.orange` | The orange of the warning tile on a row: `warningTile`. | — | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `TileColour.problem` | Something went wrong: `problemTile`. | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `TileColour.warning` | It works, and a part is missing: `warningTile`. | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `TileSize` | How large a tile is at the default text size. | — | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `TileSize.notice` | At the head of a notice card, level with the first line of its words (`TileSide.notice`). | — | `PrestoCVNext/DesignSystem/InlineNotice.swift` |
+| `TileSize.row` | At the head of a row, such as a way to start a CV (`TileSide.row`). | — | `PrestoCVNext/DesignSystem/ChoiceRow.swift` |
 | `Tone` | What a status line or a notice says about the thing it stands by. A tone gives the mark its symbol and its colour, and a notice its tile and the word VoiceOver reads for it. | The words say the same as the mark, so the colour is never the only sign. | `PrestoCVNext/DesignSystem/StatusLine.swift` |
 | `Tone.caution` | It works, and a part is missing. | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `Tone.done` | A piece of work went through. | — | `PrestoCVNext/Features/Export/ShareOutcomeLine.swift` |
@@ -546,12 +571,14 @@ matches it. Every other form joins that list, as one line, by name.
 | a menu that carries its chosen value | `ValueMenu` with a case of `ValueMenuForm` | planned: the menu of the headings language (#699) |
 | a row that opens and closes what is under it | | planned: with the support page (#701). Until then it stays as it is, listed as pending |
 | a list row with a tile in front and something at its far side | | planned: `ListRow` (#694), with its form with a leading piece: a tile, or a thumbnail of a page. #702 uses that form for the rows of the licences. Until then such a row stays as it is, listed as pending |
+| one way to start among others: a tile, a title over a line, a chevron | `ChoiceRow` with a case of `TileColour` | |
+| the welcome of the first run, with the ways to start under it | `FirstRunHeader` | |
 | a button with a bezel | `ActionButton` with its emphasis; its wide form for one as wide as its column | |
 | the main action of a bar | a `Button` with words, and `prominentBarButton()` | |
 | a button in a bar, a menu, an alert, a question or a swipe action | a `Button` with words, or with words and a symbol role: the system draws it | |
 | a symbol alone as a button over content | `OverlayIconButton` | |
 | a quiet or a small button of the approved designs | | planned: `QuietCapsuleButton` (#694), `ProminentCapsuleButton` (#706), `MiniButton` (#720), `BottomButton` (#699), `CopyPill` (#700), `PriceCapsule` (#701) |
-| the bar of a sheet | `sheetTitleBar` with a case of `SheetBarButton`: it leaves, it is done, or it closes | planned: `closeMark`, a close button drawn as an X at the leading side of the bar, as a case of `SheetBarButton` (#695, for the sheet of a new CV; #699 and #701 use it). #695 changes `PrestoCVNext/DesignSystem/SheetBar.swift` and writes no bar in its screen. Until then a sheet that closes shows words |
+| the bar of a sheet | `sheetTitleBar` with a case of `SheetBarButton`: it leaves, it is done, it closes with words, or it closes with an X (`closeMark`) | |
 | the heights of a sheet | `sheetDetents()` | |
 | two pieces side by side, one under the other at the largest text sizes | `SideBySide` with a case of `SideBySidePieces`; for a name and its value, `NameAndValue` | |
 | a field with its label, a field of several lines | `LabeledField`, `ParagraphField` | planned: the form of `ParagraphField` with a placeholder, for the text box of the import (#700) |
@@ -673,21 +700,21 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `borderedLabel` | colour role | #730 | planned | — | The accent label of a bordered `ActionButton`, if deeper labels are chosen. |
 | `borderedRemovalLabel` | colour role | #730 | planned | — | The red label of a bordered `ActionButton` that removes, and the red words of a row that removes, if deeper labels are chosen. |
 | `BottomButton` | component | #699 | planned | — | The large button at the bottom of a sheet. Needed also by #707, #717. |
-| `brand` | colour role | #695 | planned | — | Nothing today. |
+| `brand` | colour role | #695 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | Nothing today. The welcome of the first run is its first user. |
 | `CalendarLeaf` | component | #706 | planned | — | Nothing today. |
 | `card()` | modifier | #702 | landed | `PrestoCVNext/DesignSystem/Card.swift` | The frame of a notice, which was a plain block. The notice is its first user. Needed also by #694, #695, #699, #700, #701. |
 | `ChatBubble` | component | #719 | planned | — | Nothing today. |
 | `ChatInputBar` | component | #719 | planned | — | Nothing today. |
 | `ChecklistRow` | component | #713 | planned | — | Nothing today. |
 | `Chip` | component | #697 | planned | — | Nothing today. Its later cases belong to #710 and #720. |
-| `ChoiceRow` | component | #695 | planned | — | The private `ChoiceButton` of the ways to start (`PrestoCVNext/Features/FirstRun/StartChoicesView.swift`). Needed also by #718. |
-| `closeMark` | a case of `SheetBarButton` | #695 | planned | — | A close button drawn as an X, at the leading side of a sheet's bar. #695 adds the case in `PrestoCVNext/DesignSystem/SheetBar.swift`, with the sheet of a new CV as its first user, and writes no bar in a screen. Needed also by #699, #701. |
+| `ChoiceRow` | component | #695 | landed | `PrestoCVNext/DesignSystem/ChoiceRow.swift` | The private `ChoiceButton` of the ways to start (`PrestoCVNext/Features/FirstRun/StartChoicesView.swift`). Needed also by #718. |
+| `closeMark` | a case of `SheetBarButton` | #695 | landed | `PrestoCVNext/DesignSystem/SheetBar.swift` | A close button drawn as an X, at the leading side of a sheet's bar. #695 adds the case in `PrestoCVNext/DesignSystem/SheetBar.swift`, with the sheet of a new CV as its first user, and writes no bar in a screen. Needed also by #699, #701. |
 | `CopyPill` | component | #700 | planned | — | The row that copies in the import review (`PrestoCVNext/Features/Import/ImportReviewSheet.swift`), an `ActionRow` today. #700 also adds the form of `ParagraphField` with a placeholder, for the text box of the import (`PrestoCVNext/Features/Import/ImportView.swift`). |
 | `CountStrip` | component | #706 | planned | — | Nothing today. |
 | `CVPageThumbnail` | component | #694 | planned | — | Nothing today. Needed also by #696, #700, #706. It lands in the main pull request of #694. |
 | `DocumentRow` | component | #707 | planned | — | Nothing today. |
 | `Eyebrow` | component | #706 | planned | — | Nothing today. |
-| `FirstRunHeader` | component | #695 | planned | — | The welcome of the first run, with its motion (a case of `Motion`). |
+| `FirstRunHeader` | component | #695 | landed | `PrestoCVNext/DesignSystem/FirstRunHeader.swift` | The welcome of the first run, with its motion (`Motion.fan`), and the hero symbol it showed. |
 | `FlowLayout` | layout | #697 | planned | — | Nothing today. |
 | `HapticCue` | role | #694 | planned | — | The one haptic of today, written in a screen with the system's own success value (`PrestoCVNext/Features/Settings/TipJarView.swift`). Needed also by #696, #697, #698, #699, #701. |
 | `information` | a case of `Tone` | #702 | planned | — | Nothing today. |
@@ -727,9 +754,9 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `swipeFill` | colour role | #704 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | The accent as the fill of a swipe action in the CV list (`PrestoCVNext/Features/CVList/CVRowView.swift`), and the colour set `SwipeActionColor`. |
 | `SymbolTile` | component | #702 | landed | `PrestoCVNext/DesignSystem/SymbolTile.swift` | Nothing today. The notice is its first user. A row shows a tile only when its screen names a tile colour; that form of a row lands with its first user, so no screen changes its look before its own ticket. #702 also owns the button that dismisses a notice card, `NoticeDismissButton`, landed with it. Needed also by #694, #695, #696, #699, #700, #701, #706. |
 | `TagLabel` | component | #715 | planned | — | Nothing today. Needed also by #716. |
-| `TileColour` | the colours of `SymbolTile` | #702 | landed | `PrestoCVNext/DesignSystem/SymbolTile.swift` | Nothing today. Its first cases are the problem's red and the warning's orange of a notice; a row's colours land with the row. |
+| `TileColour` | the colours of `SymbolTile` | #702 | landed | `PrestoCVNext/DesignSystem/SymbolTile.swift` | Nothing today. Its first cases are the problem's red and the warning's orange of a notice; a row's colours land with the row: #695 added `accent`, `azure`, `orange` and `grey` for the ways to start. |
 | `TiledSectionHeader` | component | #696 | planned | — | A section header with a tile and a count. Needed also by #697. |
-| `TileSize` | the sizes of `SymbolTile` | #702 | landed | `PrestoCVNext/DesignSystem/SymbolTile.swift` | Nothing today. Its first case is the tile of a notice; the small tile of a section header lands with #696. |
+| `TileSize` | the sizes of `SymbolTile` | #702 | landed | `PrestoCVNext/DesignSystem/SymbolTile.swift` | Nothing today. Its first case is the tile of a notice; #695 added `row`, the tile of a way to start; the small tile of a section header lands with #696. |
 | `TwoActionNotice` | component | #708 | planned | — | Nothing today. |
 | `WashSelection` | modifier | #711 | planned | — | Nothing today. |
 
@@ -1125,9 +1152,8 @@ list sizes a `PageLinkRow`).
 
 What it does not reach yet: the rows that are still listed as pending under `systemControl`, `tapTarget` or `label`.
 After the work on rows and buttons these are in `PrestoCVNext/Features/CVList/CVRowView.swift`,
-`PrestoCVNext/Features/FirstRun/ExamplesSheet.swift`, `PrestoCVNext/Features/FirstRun/StartChoicesView.swift`,
-`PrestoCVNext/Features/Settings/LicencesView.swift`, `PrestoCVNext/Features/Settings/DiagnosticsView.swift`,
-`PrestoCVNext/Features/Settings/SupportView.swift`, `PrestoCVNext/Features/Shell/LegacyImportReportView.swift`,
+`PrestoCVNext/Features/FirstRun/ExamplesSheet.swift`, `PrestoCVNext/Features/Settings/LicencesView.swift`,
+`PrestoCVNext/Features/Settings/DiagnosticsView.swift`, `PrestoCVNext/Features/Settings/SupportView.swift`, `PrestoCVNext/Features/Shell/LegacyImportReportView.swift`,
 `PrestoCVNext/Features/Editor/RowsSection.swift`, `PrestoCVNext/Features/Editor/EntryPage.swift`, the look picker
 (`PrestoCVNext/Features/Export/LookItemButton.swift`, `PrestoCVNext/Features/Export/LookLine.swift`,
 `PrestoCVNext/Features/Export/HeadingsLanguageLine.swift`) and the import (`PrestoCVNext/Features/Import/ImportView.swift`,
@@ -1164,7 +1190,6 @@ that moves it:
 - the rows that wait for `ListRow`: `PrestoCVNext/Features/CVList/CVRowView.swift`,
   `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift`, `PrestoCVNext/Features/Settings/LicencesView.swift`,
   `PrestoCVNext/Features/Settings/DiagnosticsView.swift`, `PrestoCVNext/Features/Shell/LegacyImportReportView.swift`;
-- the ways to start: `PrestoCVNext/Features/FirstRun/StartChoicesView.swift`;
 - the row that adds an entry and the row that removes one: `PrestoCVNext/Features/Editor/RowsSection.swift`,
   `PrestoCVNext/Features/Editor/EntryPage.swift`;
 - the look picker: `PrestoCVNext/Features/Export/LookItemButton.swift`, `PrestoCVNext/Features/Export/LookLine.swift`

@@ -279,6 +279,37 @@ struct FirstRunViewModelTests {
         #expect(firstRun.entries.count == 3)
     }
 
+    @Test("each way to start is a row of its kind, in the order of the entries: import, scan, examples, blank")
+    func theRowsComeInTheirOrder() async {
+        let world = Browsing()
+        samples(world, ["Nurse"])
+        let firstRun = world.firstRun(offersScan: true)
+        await firstRun.load()
+
+        #expect(firstRun.entries.map(\.row) == [.importCV, .scan, .examples, .blank])
+    }
+
+    @Test("where no camera scans, no row is the scan")
+    func noScanRowWithoutACamera() async {
+        let world = Browsing()
+        samples(world, ["Nurse"])
+        let firstRun = world.firstRun(offersScan: false)
+        await firstRun.load()
+
+        #expect(firstRun.entries.compactMap(\.row) == [.importCV, .examples, .blank])
+    }
+
+    @Test("the reason the examples are missing stays a line: it is no row")
+    func theExamplesIssueIsNoRow() async {
+        let world = Browsing()
+        world.browsing.samplesError.withLock { $0 = .unavailable }
+        let firstRun = world.firstRun(offersScan: true)
+        await firstRun.load()
+
+        #expect(firstRun.entries.map(\.row) == [.importCV, .scan, nil, .blank])
+        #expect(StartEntry.examplesIssue(.failed).row == nil)
+    }
+
     @Test("a cancelled load is no failure")
     func cancelledLoadIsNoFailure() async {
         let world = Browsing()

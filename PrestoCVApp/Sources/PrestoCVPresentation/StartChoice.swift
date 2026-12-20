@@ -33,6 +33,26 @@ public enum StartEntry: Hashable, Sendable, Identifiable {
         case .blank: "blank"
         }
     }
+
+    /// The kind of row the entry is, which the screen dresses with its symbol and colour; nil for the reason the
+    /// examples are missing, which stays a line of text.
+    public var row: StartRow? {
+        switch self {
+        case .importCV: .importCV
+        case .scan: .scan
+        case .examples: .examples
+        case .examplesIssue: nil
+        case .blank: .blank
+        }
+    }
+}
+
+/// The kind of row of a way to start: the screen gives each kind its symbol, its tile and its words.
+public enum StartRow: Hashable, Sendable {
+    case importCV
+    case scan
+    case examples
+    case blank
 }
 
 /// An example CV the person can start from. Its title and summary are the example's own text.
