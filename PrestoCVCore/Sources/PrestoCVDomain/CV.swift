@@ -84,16 +84,25 @@ public struct CV: Hashable, Sendable {
     public var openProposals: ProposalCounts { draft?.openProposals ?? .none }
 
     /// Writes the proposed line `id` into the content (the last line of the summary or of its job's description, or a new
-    /// skill) and records it. A line confirmed already is written once: confirming it again changes nothing.
+    /// skill) and records it. A line confirmed already is written once: confirming it again changes nothing. A line its
+    /// place already holds, written by the person, is not written again and leaves no record: the line is handled, so
+    /// taking a confirmation back never removes the person's own line. A line that would break the limits of one text,
+    /// itself or the summary or description it would end, is refused (`lineTooLong`): the CV could not be saved.
     public mutating func confirm(line id: LineID) throws(ProposalError) {
-        guard let record = try coachDraft().record(confirming: id) else { return }
+        let block = try coachDraft()
+        guard let record = try block.record(confirming: id) else { return }
+        if record.isHeld(by: personal, sections) {
+            draft = block.handling(record)
+            return
+        }
+        guard canTake(record) else { throw .lineTooLong }
         try write(record)
         draft = (draft ?? DraftBlock(origins: [:], notPlaced: [])).confirming(record)
     }
 
     /// Removes the confirmed line `id` from the content and proposes it again, as it was confirmed. A record goes when the
-    /// person edits its line, so after an edit there is nothing to take back (`unknownLine`); a line that waits is left
-    /// as it is.
+    /// person edits or deletes its line, which is then handled, so after an edit there is nothing to take back
+    /// (`unknownLine`); a line that waits is left as it is.
     public mutating func unconfirm(line id: LineID) throws(ProposalError) {
         guard let record = try coachDraft().record(takingBack: id) else { return }
         erase(record)
@@ -101,7 +110,8 @@ public struct CV: Hashable, Sendable {
     }
 
     /// Puts the person's `answer` in the slot `token` of the proposed line `id`, as one line without the white space
-    /// around it; a blank answer leaves a gap again, and one longer than any text of the CV is refused.
+    /// around it; a blank answer leaves a gap again, and one longer than any text of the CV, in characters or in bytes,
+    /// is refused.
     public mutating func fillGap(_ token: String, inLine id: LineID, with answer: String) throws(ProposalError) {
         draft = try coachDraft().answering(token, ofLine: id, with: answer)
     }

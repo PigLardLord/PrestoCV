@@ -1,7 +1,8 @@
 /// The coach's proposed lines and the records of the lines the person confirmed (ADR 0036, #871): a line of a trade's CV
 /// waits beside the content as a proposal, and enters the content only when the person confirms it. A confirmed line
-/// leaves the proposals for the records, which keep it while that exact line is still in the content; nothing else of
-/// a proposal is ever content, so nothing of it is printed. The rules are here, not in a view model (R5).
+/// leaves the proposals for the records, which keep it while that exact line is still in the content, and then for the
+/// handled lines, which the coach never proposes again; nothing else of a proposal is ever content, so nothing of it is
+/// printed. The rules are here, not in a view model (R5).
 
 // MARK: - Where a line comes from
 
@@ -78,10 +79,13 @@ public enum LineSlot: Hashable, Sendable {
         }
     }
 
-    var isValid: Bool {
+    var isValid: Bool { storedTexts.allSatisfy(LineID.isShortLine) }
+
+    /// The texts the slot stores: its token, and the nouns of a number.
+    var storedTexts: [String] {
         switch self {
-        case .plain(let token): LineID.isShortLine(token)
-        case .counted(let token, let one, let other): [token, one, other].allSatisfy(LineID.isShortLine)
+        case .plain(let token): [token]
+        case .counted(let token, let one, let other): [token, one, other]
         }
     }
 }
@@ -121,6 +125,15 @@ public enum ProposalPiece: Hashable, Sendable {
     /// Whether the piece puts something visible in the line: a slot, or words that are not only white space.
     var printsSomething: Bool {
         if case .text(let words) = self { !words.allSatisfy(\.isWhitespace) } else { true }
+    }
+
+    /// The texts the piece stores: its words, or its slot's and the answer in it.
+    var storedTexts: [String] {
+        switch self {
+        case .text(let words): [words]
+        case .answer(let slot, let value): slot.storedTexts + [value]
+        case .gap(let slot): slot.storedTexts
+        }
     }
 }
 
@@ -165,6 +178,9 @@ public struct LineProposal: Hashable, Sendable {
     /// Whether a gap waits for an answer: then the line cannot be confirmed.
     public var hasEmptyGap: Bool { pieces.contains { $0.printed == nil } }
 
+    /// The texts the proposal stores: its line's id and source, its form's hash, and the texts of its pieces.
+    var storedTexts: [String] { [line.id.value, line.source, form.hex] + pieces.flatMap(\.storedTexts) }
+
     /// The line as it prints, its words and answers in order; nil while a gap waits for an answer.
     public var text: String? {
         var text = ""
@@ -176,12 +192,12 @@ public struct LineProposal: Hashable, Sendable {
     }
 
     /// The proposal with `answer` in every slot named `token`, or with a gap there when the answer is blank. The answer
-    /// is one line, without the white space around it.
+    /// is one line, without the white space around it, within the limits of one text in bytes and in characters.
     func answering(_ token: String, with answer: String) throws(ProposalError) -> LineProposal {
         guard pieces.contains(where: { $0.slot?.token == token }) else { throw .unknownSlot }
         let cleaned = TextRules.singleLine(answer)
         let trimmed = String(cleaned.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
-        guard trimmed.count <= CVLimits.maxTextCharacters else { throw .answerTooLong }
+        guard CVLimits.fits(trimmed) else { throw .answerTooLong }
         var result = self
         result.pieces = pieces.map { piece in
             guard let slot = piece.slot, slot.token == token else { return piece }
@@ -201,15 +217,25 @@ public struct LineProposal: Hashable, Sendable {
 
 /// The record of a line the person confirmed: the proposal as they confirmed it, every gap answered, and the text
 /// written into the content. It is valid while that exact line is still at its place, and goes when it is not: an edit
-/// of the line makes it the person's own (ADR 0036). Taking the confirmation back proposes the line again.
+/// of the line makes it the person's own (ADR 0036), and the line is handled. Taking the confirmation back proposes the
+/// line again.
 public struct ConfirmedLine: Hashable, Sendable {
     public let proposal: LineProposal
     /// Exactly the text written: a line of the summary or of the job's description, or the name of a skill.
     public let text: String
 
-    /// Nil while a gap of the proposal waits for an answer. Only `CV.confirm` and the store's reader make one.
+    /// Nil while a gap of the proposal waits for an answer; the text is the one the line prints (`CV.confirm`).
     package init?(confirming proposal: LineProposal) {
         guard let text = proposal.text else { return nil }
+        self.proposal = proposal.with(.open); self.text = text
+    }
+
+    /// A record as the store keeps it: nil while a gap of the proposal waits for an answer, or when `text` is not one
+    /// line as the text rule leaves it, or blank. The text is what was written, never compared with what the line
+    /// prints now: a later change of that rule (`LineSlot.printed`) leaves every stored record as it is. Only the
+    /// store's reader makes one; whether the content holds the text is `CV.setDraft`'s check.
+    package init?(proposal: LineProposal, written text: String) {
+        guard !proposal.hasEmptyGap, LineID.isLine(text, upTo: CVLimits.maxTextCharacters) else { return nil }
         self.proposal = proposal.with(.open); self.text = text
     }
 
@@ -240,10 +266,13 @@ public enum ProposalError: Error, Equatable, Sendable {
     case confirmed
     /// The line has no slot with this token.
     case unknownSlot
-    /// The answer is longer than any text of the CV may be (`CVLimits.maxTextCharacters`).
+    /// The answer is longer than any text of the CV may be, in characters or in UTF-8 bytes (`CVLimits`).
     case answerTooLong
     /// The line's place is not in the CV; a CV never holds such a proposal (`CV.setDraft`, `CV.setSections`).
     case placeMissing
+    /// The line, or the summary or description it would end, would be longer than any text of the CV may be, in
+    /// characters or in UTF-8 bytes (`CVLimits`), so the CV could not be saved.
+    case lineTooLong
 }
 
 /// How many lines of the coach wait, and how the person answered the others: for the coach's card and the notice
@@ -287,6 +316,13 @@ extension DraftBlock {
         changing(proposals: proposals.filter { $0.line.id != record.line.id }, records: records + [record])
     }
 
+    /// The block with the line of `record` handled and its proposal no longer waiting: the content holds the line
+    /// already, written by the person, so nothing is written or recorded.
+    func handling(_ record: ConfirmedLine) -> DraftBlock {
+        changing(proposals: proposals.filter { $0.line.id != record.line.id }, records: records,
+                 handled: handled + [record.line.id])
+    }
+
     /// The record that taking back `id` removes; nil when the line waits, so there is nothing to take back.
     func record(takingBack id: LineID) throws(ProposalError) -> ConfirmedLine? {
         if let record = records.first(where: { $0.line.id == id }) { return record }
@@ -324,22 +360,24 @@ extension DraftBlock {
     }
 
     /// What the block keeps of the coach's lines when the content becomes `personal` and `sections`: a proposal while
-    /// its entry is there, a record while its line is (the edited line is the person's own, and the coach no longer
-    /// follows it). A block with nothing left is none.
+    /// its entry is there, a record while its line is. A line edited or deleted, alone or with its job, is the person's
+    /// own: its record goes and its line is handled, so the coach never proposes it again. A block with nothing left is
+    /// none.
     func held(by personal: PersonalDetails, _ sections: CVSections) -> DraftBlock? {
+        let gone = records.filter { !$0.isHeld(by: personal, sections) }.map(\.line.id)
         let block = changing(proposals: proposals.filter { $0.place.isInside(sections) },
-                             records: records.filter { $0.isHeld(by: personal, sections) })
+                             records: records.filter { !gone.contains($0.line.id) }, handled: handled + gone)
         return block.isEmpty ? nil : block
     }
 
-    /// Refuses a block that names an entry the CV lacks, holds a line twice, or records a line the content does not hold.
+    /// Refuses a block that names an entry the CV lacks, holds a line twice (proposed, recorded or handled), or records
+    /// a line the content does not hold.
     func check(in personal: PersonalDetails, _ sections: CVSections) throws(DraftError) {
         guard origins.keys.allSatisfy({ $0.isInside(sections) }), proposals.allSatisfy({ $0.place.isInside(sections) }),
               records.allSatisfy({ $0.place.isInside(sections) }) else { throw .placeOutsideSections }
         var lines = Set<LineID>()
-        guard (proposals.map(\.line.id) + records.map(\.line.id)).allSatisfy({ lines.insert($0).inserted }) else {
-            throw .lineTwice
-        }
+        let ids = proposals.map(\.line.id) + records.map(\.line.id) + handled
+        guard ids.allSatisfy({ lines.insert($0).inserted }) else { throw .lineTwice }
         guard records.allSatisfy({ $0.isHeld(by: personal, sections) }) else { throw .recordNotHeld }
     }
 }
@@ -356,6 +394,19 @@ extension ProposalPlace {
 // MARK: - The content
 
 extension CV {
+    /// Whether the line of `record`, and the summary or the description it would end, are within the limits of one text
+    /// (`CVLimits`): the line is stored twice, in the content and in its record, and the save rule counts both.
+    func canTake(_ record: ConfirmedLine) -> Bool {
+        guard CVLimits.fits(record.text) else { return false }
+        switch record.place {
+        case .summary: return CVLimits.fits(TextLines.appending(record.text, to: personal.summary))
+        case .experience(let id):
+            guard let job = sections.experiences.first(where: { $0.id == id }) else { return true }
+            return CVLimits.fits(TextLines.appending(record.text, to: job.description))
+        case .skills: return true
+        }
+    }
+
     /// Writes the line of `record` at its place: the last line of the summary or of the job's description, or a new skill.
     /// It goes through the setters, so the draft follows (an import mark on a text that gains the line goes).
     mutating func write(_ record: ConfirmedLine) throws(ProposalError) {

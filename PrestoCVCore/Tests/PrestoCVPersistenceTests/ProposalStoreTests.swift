@@ -40,9 +40,9 @@ private func coachedCV() throws -> CV {
 // MARK: Stored drafts of version 2
 
 /// A schema-2 file whose summary and job (id 7) hold the lines the default record and proposal name, and `draft`.
-private func coachFile(draft: String) -> String {
+private func coachFile(draft: String, summary: String = #"Cuoca.\nLavoro in cucina da 10 anni."#) -> String {
     let job = #"{"id":7,"role":"Cuoca","company":"Trattoria","location":"","description":"Primi piatti.","current":false}"#
-    return fileJSON(version: 2, personal: personal("summary", #""Cuoca.\nLavoro in cucina da 10 anni.""#),
+    return fileJSON(version: 2, personal: personal("summary", #""\#(summary)""#),
                     sections: ["experiences": "[\(job)]", "skills": #"[{"id":8,"name":"HACCP"}]"#],
                     extra: #","draft":\#(draft)"#)
 }
@@ -61,9 +61,11 @@ private func record(line: String = "sj1", place: String = #""place":"summary""#,
     #"{"line":"\#(line)","source":"model","form":"\#(hash)",\#(place),"pieces":\#(pieces),"label":"answers","text":"\#(text)"}"#
 }
 
-private func lines(proposals: [String] = [stored()], records: [String] = [record()], origins: [String] = []) -> String {
+private func lines(proposals: [String] = [stored()], records: [String] = [record()], origins: [String] = [],
+                   handled: [String] = []) -> String {
     #"{"version":2,"origins":[\#(origins.joined(separator: ","))],"notPlaced":[],"#
-        + #""proposals":[\#(proposals.joined(separator: ","))],"records":[\#(records.joined(separator: ","))]}"#
+        + #""proposals":[\#(proposals.joined(separator: ","))],"records":[\#(records.joined(separator: ","))],"#
+        + #""handled":[\#(handled.joined(separator: ","))]}"#
 }
 
 private func mark(_ origin: String) -> String { #"{"field":"personal.fullName","origin":\#(origin)}"# }
@@ -103,6 +105,12 @@ let corruptLines: [(draft: String, reason: String)] = [
     (lines(origins: [mark(#"{"kind":"imported","line":"r1"}"#)]), "draft origin"),
     (lines(origins: [mark(#"{"kind":"answered","source":"model"}"#)]), "draft origin"),
     (lines(origins: [mark(#"{"kind":"fitted"}"#)]), "draft origin"),
+    (lines(handled: [#""""#]), "draft handled line"),
+    (lines(handled: [#""r\nr""#]), "draft handled line"),
+    (lines(handled: [#""r7""#, #""r7""#]), "draft duplicate line"),
+    (lines(handled: [#""sj1""#]), "draft duplicate line"),
+    (lines(records: [record(text: #"Lavoro\tin cucina"#)]), "draft record"),
+    (lines(proposals: [], records: [], handled: (0...500).map { #""h\#($0)""# }), "size limits"),
     (lines(proposals: (0...500).map { stored(line: "r\($0)") }), "size limits"),
     (lines(proposals: [stored(pieces: #"[{"text":"\#(String(repeating: "x", count: 10_001))"}]"#)]), "size limits"),
     (lines(proposals: [], records: []), "draft empty"),
@@ -136,7 +144,8 @@ struct ProposalStoreTests {
         try cv.confirm(line: LineID("sj1")!)
         let stored = cv.stored(revision: 1, at: Date(timeIntervalSince1970: 0))
         let data = try CVFileV2(stored, createdAt: Date(timeIntervalSince1970: 0), updatedAt: Date(timeIntervalSince1970: 0)).encoded()
-        let expected = #""draft":{"notPlaced":[],"origins":[{"entry":1,"field":"experiences.role","origin":{"kind":"answered"}}],"#
+        let expected = #""draft":{"handled":[],"notPlaced":[],"#
+            + #""origins":[{"entry":1,"field":"experiences.role","origin":{"kind":"answered"}}],"#
             + #""proposals":[{"entry":1,"form":"\#(hash)","label":"trade","line":"r1","#
             + #""pieces":[{"text":"Capo partita da "},{"one":"anno","other":"anni","slot":"years"},{"text":"."}],"#
             + #""place":"experiences","source":"model","state":"open"}],"#
@@ -164,11 +173,12 @@ struct ProposalStoreTests {
         #expect(throws: CVFileV1.Invalid(reason: reason)) { try decodeV2(coachFile(draft: draft)) }
     }
 
-    @Test("a draft of version 2 without its proposals or its records, or with either null, is not a CV file")
+    @Test("a draft of version 2 without its proposals, records or handled lines, or with one of them null, is not a CV file")
     func requiredLists() throws {
-        let missing = [#"{"version":2,"origins":[],"notPlaced":[{"text":"Chess"}],"records":[]}"#,
-                       #"{"version":2,"origins":[],"notPlaced":[{"text":"Chess"}],"proposals":[]}"#,
-                       #"{"version":2,"origins":[],"notPlaced":[{"text":"Chess"}],"proposals":null,"records":[]}"#]
+        let start = #"{"version":2,"origins":[],"notPlaced":[{"text":"Chess"}],"#
+        let missing = [#""records":[],"handled":[]}"#, #""proposals":[],"handled":[]}"#, #""proposals":[],"records":[]}"#,
+                       #""proposals":null,"records":[],"handled":[]}"#, #""proposals":[],"records":[],"handled":null}"#]
+            .map { start + $0 }
         for draft in missing {
             #expect(try read(coachFile(draft: draft)) == .failure(.corrupt("not a CV file")), "\(draft)")
         }
@@ -178,9 +188,11 @@ struct ProposalStoreTests {
     func version1Draft() throws {
         let answered = #"{"version":1,"origins":[\#(mark(#"{"kind":"answered"}"#))],"notPlaced":[]}"#
         #expect(throws: CVFileV1.Invalid(reason: "draft origin")) { try decodeV2(coachFile(draft: answered)) }
-        let withLists = #"{"version":1,"origins":[],"notPlaced":[{"text":"Chess"}],"proposals":[{"line":1}],"records":7}"#
+        let withLists = #"{"version":1,"origins":[],"notPlaced":[{"text":"Chess"}],"#
+            + #""proposals":[{"line":1}],"records":7,"handled":"r1"}"#
         let cv = try decodeV2(coachFile(draft: withLists))
-        #expect(cv.draft?.proposals.isEmpty == true && cv.draft?.records.isEmpty == true && cv.draft?.notPlaced.count == 1)
+        #expect(cv.draft?.proposals.isEmpty == true && cv.draft?.records.isEmpty == true)
+        #expect(cv.draft?.handled.isEmpty == true && cv.draft?.notPlaced.count == 1)
     }
 
     @Test("a file with an unknown draft version is upgradeRequired: listed, never decoded, the same after list, load, update, delete")
@@ -200,6 +212,120 @@ struct ProposalStoreTests {
         #expect(try String(contentsOf: file, encoding: .utf8) == newer)
     }
 
+    @Test("a record keeps the text that was written: the reader never compares it with what its line would print today")
+    func recordKeepsTheWrittenText() throws {
+        let written = "Lavoro in cucina da dieci anni."
+        let file = coachFile(draft: lines(proposals: [], records: [record(text: written)]), summary: "Cuoca.\\n" + written)
+        var cv = try decodeV2(file)
+        let record = try #require(cv.draft?.records.first)
+        #expect(record.text == written && record.proposal.text == "Lavoro in cucina da 10 anni.")
+        try cv.unconfirm(line: LineID("sj1")!)
+        #expect(cv.personal.summary == "Cuoca.")
+    }
+
+    @Test("a record whose text is blank, though a blank line of the summary holds it, is corrupt")
+    func blankRecordText() {
+        for text in ["", " "] {
+            let file = coachFile(draft: lines(proposals: [], records: [record(text: text)]),
+                                 summary: "Cuoca.\\n\(text)\\nCuoca.")
+            #expect(throws: CVFileV1.Invalid(reason: "draft record"), "'\(text)'") { try decodeV2(file) }
+        }
+    }
+
+    @Test("the coach's two origins, kept for the values the coach will write, have a stored form of their own")
+    func coachOrigins() throws {
+        var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada"),
+                    sections: CVSections(experiences: [Experience(role: "Cuoca", company: "Trattoria")]))
+        let job = try #require(cv.sections.experiences.first?.id)
+        let marks: [ValuePlace: ValueOrigin] = [.entry(.experienceRole, job): .answered,
+                                                .entry(.experienceCompany, job): .trade(line("k1"))]
+        try cv.setDraft(DraftBlock(origins: marks, notPlaced: []))
+        let stored = cv.stored(revision: 1, at: Date(timeIntervalSince1970: 0))
+        let data = try CVFileV2(stored, createdAt: Date(timeIntervalSince1970: 0), updatedAt: Date(timeIntervalSince1970: 0)).encoded()
+        let written = String(decoding: data, as: UTF8.self)
+        let expected = #""origins":[{"entry":1,"field":"experiences.company","#
+            + #""origin":{"kind":"trade","line":"k1","source":"model"}},"#
+            + #"{"entry":1,"field":"experiences.role","origin":{"kind":"answered"}}]"#
+        #expect(written.contains(expected), "\(written)")
+        #expect(try decodeV2(written).draft == cv.draft)
+    }
+
+    @Test("handled lines survive a save and a load, and a handled line is never also proposed or recorded")
+    func handledLines() async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        var cv = try coachedCV()
+        var sections = cv.sections
+        sections.skills.removeLast()
+        cv.setSections(sections)
+        #expect(cv.draft?.handled == [LineID("k3")!])
+        let r = repo(dir)
+        _ = try await r.create(cv)
+        #expect(try await r.load(cv.id).draft == cv.draft)
+        let file = lines(proposals: [stored()], records: [record()], handled: [#""k3""#, #""r1""#])
+        #expect(throws: CVFileV1.Invalid(reason: "draft duplicate line")) { try decodeV2(coachFile(draft: file)) }
+    }
+
+    @Test("a draft with more proposals, records, handled lines or pieces of a line than a section may hold is not saved",
+          arguments: DraftSize.allCases, [CVLimits.maxEntriesPerSection + 1, CVFileV1.maxItems + 1])
+    func tooManyLines(size: DraftSize, count: Int) async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let cv = try sized(size, count)
+        #expect(cv.saveCheck() == .cvTooLarge)
+        await #expect(throws: AuthoringError.cvTooLarge) { _ = try await SaveCV(repository: repo(dir))(cv) }
+        #expect(try await repo(dir).list().cvs.isEmpty)
+    }
+
+    @Test("a word of a line over the byte limit of one text, or the draft's texts together over the CV's, are not saved")
+    func tooLongLines() async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let wide = String(repeating: "é", count: CVLimits.maxTextBytes / 2 + 1)        // within the characters read
+        let full = String(repeating: "a", count: CVLimits.maxTextCharacters)
+        let over = CVLimits.maxTotalTextBytes / full.utf8.count + 1
+        let cases = [
+            try withDraft(proposals: [proposal("r1", .summary, [.text(wide)])]),
+            try withDraft(proposals: [proposal("r1", .summary, [.text("Da "), .answer(years, wide)])]),
+            try withDraft(proposals: (0..<over).map { proposal("r\($0)", .summary, [.text(full)]) }),
+        ]
+        for cv in cases {
+            #expect(cv.saveCheck() == .cvTooLarge)
+            await #expect(throws: AuthoringError.cvTooLarge) { _ = try await SaveCV(repository: repo(dir))(cv) }
+        }
+        #expect(try await repo(dir).list().cvs.isEmpty)
+    }
+
+    @Test("every draft at the limits the save rule takes is saved and reads back as it was",
+          arguments: DraftSize.allCases)
+    func atTheLimitsReadsBack(size: DraftSize) async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let cv = try sized(size, CVLimits.maxEntriesPerSection)
+        #expect(cv.saveCheck() == .ok)
+        let saved = try await SaveCV(repository: repo(dir))(cv)
+        #expect(try await repo(dir).load(cv.id) == saved)
+    }
+
+    @Test("a word at the byte limit of one text, and texts together within the CV's limit, are saved and read back")
+    func longestLinesReadBack() async throws {
+        let twoByte = CVLimits.maxTextBytes - CVLimits.maxTextCharacters
+        let widest = String(repeating: "a", count: CVLimits.maxTextCharacters - twoByte)
+            + String(repeating: "é", count: twoByte)
+        #expect(widest.utf8.count == CVLimits.maxTextBytes && widest.count == CVLimits.maxTextCharacters)
+        let full = String(repeating: "a", count: CVLimits.maxTextCharacters)
+        let cases = [
+            try withDraft(proposals: [proposal("r1", .summary, [.text(widest)])]),
+            try withDraft(proposals: [proposal("r1", .summary, [.answer(years, widest)])]),
+            try withDraft(proposals: (0..<CVLimits.maxTotalTextBytes / full.utf8.count).map {
+                proposal("r\($0)", .summary, [.text(full)])
+            }),
+            try coachedCV(),
+        ]
+        for cv in cases {
+            let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+            #expect(cv.saveCheck() == .ok)
+            let saved = try await SaveCV(repository: repo(dir))(cv)
+            #expect(try await repo(dir).load(cv.id) == saved)
+        }
+    }
+
     @Test("the coach's lines fit the store's limits: a CV with them is refused only as any other text that does not fit")
     func oversizedLine() async throws {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
@@ -211,6 +337,35 @@ struct ProposalStoreTests {
         try cv.setDraft(draft.adding(long))
         await #expect(throws: RepositoryError.wouldNotReadBack(file: fileName(id1))) { _ = try await r.update(cv) }
         #expect(try await r.load(id1) == v1)
+    }
+}
+
+// MARK: Drafts by size
+
+/// A list of the draft that the size limits count.
+enum DraftSize: String, CaseIterable, Sendable {
+    case proposals, records, handled, pieces
+}
+
+/// Ada's CV with `proposals` and `records`: the summary holds a line for each record, "Riga 0." on.
+private func withDraft(proposals: [LineProposal] = [], records: Int = 0, handled: Int = 0) throws -> CV {
+    let summary = (0..<records).map { "Riga \($0)." }
+    var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada", summary: summary.joined(separator: "\n")))
+    let confirmed = try summary.indices.map { index in
+        try #require(ConfirmedLine(confirming: proposal("c\(index)", .summary, [.text(summary[index])])))
+    }
+    try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], proposals: proposals, records: confirmed,
+                               handled: (0..<handled).map { LineID("h\($0)")! }))
+    return cv
+}
+
+/// Ada's CV whose draft has `count` items in the list `size`: proposals, records, handled lines, or pieces of one line.
+private func sized(_ size: DraftSize, _ count: Int) throws -> CV {
+    switch size {
+    case .proposals: try withDraft(proposals: (0..<count).map { proposal("r\($0)", .summary, [.text("Riga \($0).")]) })
+    case .records: try withDraft(records: count)
+    case .handled: try withDraft(handled: count)
+    case .pieces: try withDraft(proposals: [proposal("r1", .summary, Array(repeating: .text("a"), count: count))])
     }
 }
 

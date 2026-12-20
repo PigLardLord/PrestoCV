@@ -12,7 +12,11 @@ import PrestoCVDomain
 /// later addition to the draft raises (`StoredCVFile` reads both before decoding).
 struct CVFileV1: Decodable, Equatable {
     static let version = 1
-    static let maxText = 10_000, maxItems = 500
+    /// The caps of every file, in either schema: a text within the characters of one text of a CV, the save rule's
+    /// own number (`CVLimits.maxTextCharacters`), and a list within 500 items, above every limit of a section or of a
+    /// list of the draft (`CVLimits.maxEntriesPerSection`). So every CV the save rule takes reads back, and a file
+    /// above the save limits but within these still opens (R6).
+    static let maxText = CVLimits.maxTextCharacters, maxItems = 500
 
     let schemaVersion: Int
     let id: UUID

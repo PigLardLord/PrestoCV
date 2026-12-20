@@ -90,22 +90,26 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 
 ### The draft block, version 2 (amended 2026-12-20, #871)
 
-- **The draft keeps the coach's lines** (ADR 0036). Version 2 of the draft block adds two lists beside the marks and the texts not placed:
+- **The draft keeps the coach's lines** (ADR 0036). Version 2 of the draft block adds three lists beside the marks and the texts not placed:
   - `proposals`: the lines the coach proposes, open or removed. Each has its line id, its source, the SHA-256 of its form (the proposed ADR 0046, section 7), its place (`summary`, `skills`, or `experiences` with the job's `entry`), its pieces, its label (`answers`, `trade`) and its state (`open`, `removed`);
   - `records`: the lines the person confirmed, each with the values of its proposal but the state, and the exact `text` written into the content;
+  - `handled`: the ids of the lines the coach never proposes again for this CV: a confirmed line the person then edited or deleted (its record goes), and a line the person already had at its place when confirming it, which writes nothing and leaves no record, so taking a confirmation back never removes the person's own line;
   - a piece is `{"text":…}`, or a slot `{"slot":…}`, with `one` and `other` for a number, and an `answer` once the person gave one. A slot without an answer is a gap: stored, never printed;
-  - a mark's origin is `{"kind":"imported"}`, `{"kind":"answered"}`, or `{"kind":"trade","line":…,"source":…}`.
-- **Strict, as ADR 0009 asks.** Both lists are required in version 2: missing or null is "not a CV file". Then:
+  - a mark's origin is `{"kind":"imported"}`, `{"kind":"answered"}`, or `{"kind":"trade","line":…,"source":…}`. Nothing writes `answered` or `trade` yet: they are reserved for the coach's integration (story A6 of #507), which marks the values it writes from the person's answers and from a trade's lines, so that it needs no new draft version.
+- **Strict, as ADR 0009 asks.** The three lists are required in version 2: missing or null is "not a CV file". Then:
   - a value its value object refuses (a line id or a source that is not one line, a hash that is not 64 lowercase hexadecimal digits, an unknown label or state, a piece of no known shape) is "draft proposal";
   - a place the CV does not have, or an entry where none is due or missing where one is, is "draft place";
-  - a line held twice, among the proposals and the records, is "draft duplicate line";
-  - a record whose line has a gap, whose text is not what its line prints, or whose line the content does not hold at its place, is "draft record";
+  - a handled id that is not one line is "draft handled line";
+  - a line held twice, among the proposals, the records and the handled lines, is "draft duplicate line";
+  - a record whose line has a gap, whose text is not one line or is blank, or whose text the content does not hold at its place, is "draft record". The stored text is what was written: it is never compared with what the line would print today, so a later change of that rule leaves every stored record as it is;
   - an unknown origin, or an origin with values it does not take, is "draft origin"; the caps apply ("size limits").
+- **One list of the draft's sizes.** The texts and lists the draft stores are listed once, in the domain (`DraftBlock.storedTexts`, `storedCounts`). The save rule counts them in the limits of one text, of one section and of the whole CV (`CVLimits`), and the reader caps the same list ("size limits"), whose text cap is the save rule's own number and whose list cap is above it. So every draft the save rule takes reads back, and a CV is never saved only to be quarantined.
 - **A proposal under a job the CV does not have is refused, not dropped.** The domain drops a job's proposals with the job, as it drops its marks, so this app never writes one. A file that holds one is damaged; the quarantine keeps the rule of ADR 0009, never a silent repair.
 - **Version 1 is still read.** A draft of version 1 (1.1, 1.1.1, and the test builds before this change) opens with every mark and text. It knows only the import's origin, and reads past keys named like the new lists, as the reader of 1.1.1 does. The next save writes version 2. A schema-1 file holds a draft of version 1 only.
 - **A newer version is left alone.** This build reads versions 1 and 2. A draft of version 3 in schema 2, or of version 2 in schema 1, is `upgradeRequired`: never decoded, written or quarantined. The test builds before this change meet a draft of version 2 in the same way.
 - **Checks:**
-  - a CV with proposals, records and both new origins keeps them through a save, an open and the next save;
+  - a CV with proposals, records, handled lines and both new origins keeps them through a save, an open and the next save;
+  - a draft over a limit is refused at save, and a draft at the limits the save rule takes reads back;
   - the written form is pinned byte for byte;
   - every damaged value is corrupt, with its reason;
   - both released forms of version 1 open and are written back as version 2, their marks and texts unchanged;

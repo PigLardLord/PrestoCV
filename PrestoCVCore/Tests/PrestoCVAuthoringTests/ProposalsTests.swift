@@ -58,6 +58,7 @@ struct ProposalsTests {
         sections.experiences = []
         cv.setSections(sections)
         #expect(ids(cv.draft?.proposals) == ["sj1", "k3"])
+        #expect(cv.draft?.handled.isEmpty == true)
     }
 
     // MARK: Confirm
@@ -127,6 +128,41 @@ struct ProposalsTests {
         #expect(cv == before)
     }
 
+    @Test("an answer over the byte limit of one text is refused with answerTooLong, though within the characters")
+    func multiByteAnswer() throws {
+        var cv = try coached()
+        let wide = String(repeating: "é", count: CVLimits.maxTextBytes / 2 + 1)
+        #expect(wide.count < CVLimits.maxTextCharacters && wide.utf8.count > CVLimits.maxTextBytes)
+        let before = cv
+        #expect(throws: ProposalError.answerTooLong) { try cv.fillGap("years", inLine: lineID("r9"), with: wide) }
+        #expect(cv == before)
+    }
+
+    @Test("a line that, alone or with the text it ends, breaks a limit of one text is refused: lineTooLong, nothing changed")
+    func lineTooLong() throws {
+        var cv = try coached()
+        let job = try #require(cv.sections.experiences.first?.id)
+        var sections = cv.sections
+        sections.experiences[0].description = String(repeating: "è", count: 4_000)          // 8,000 bytes
+        cv.setSections(sections)
+        let wide = String(repeating: "é", count: CVLimits.maxTextBytes / 2 + 1)            // one text, over the bytes
+        let draft = try #require(cv.draft)
+        try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], proposals: draft.proposals + [
+            proposal("w1", at: .skills, [.text("Lingua: "), .answer(.plain("language"), wide)], label: .fromAnswers),
+            proposal("w2", at: .summary, [.text(String(repeating: "a", count: CVLimits.maxTextCharacters - 20))]),
+            proposal("w3", at: .experience(job),
+                     [.text("Cucina "), .answer(.plain("cuisine"), String(repeating: "é", count: 4_200))],
+                     label: .fromAnswers),
+        ]))
+        let before = cv
+        for id in ["w1", "w2", "w3"] {
+            #expect(throws: ProposalError.lineTooLong, "\(id)") { try cv.confirm(line: lineID(id)) }
+            #expect(cv == before, "\(id)")
+        }
+        try cv.confirm(line: lineID("k3"))
+        #expect(cv.sections.skills.map(\.name) == ["HACCP", "Gestione delle scorte"])
+    }
+
     @Test("confirm twice writes the line once and keeps one record")
     func confirmTwice() throws {
         var cv = try coached()
@@ -166,29 +202,46 @@ struct ProposalsTests {
         #expect(cv.openProposals == ProposalCounts(open: 3, waitingForAnswer: 1, confirmed: 1, removed: 0))
     }
 
-    @Test("unconfirm of a skill removes the skill it added, not one the person typed with the same name")
-    func unconfirmSkill() throws {
+    @Test("confirming a skill the person has writes nothing and keeps the line handled: unconfirm never takes their skill")
+    func confirmASkillThePersonHas() throws {
         var cv = try coached()
         var sections = cv.sections
         sections.skills.append(Skill(name: "Gestione delle scorte", level: SkillLevel(4)))
         cv.setSections(sections)
+        let own = cv.sections
         try cv.confirm(line: lineID("k3"))
-        try cv.unconfirm(line: lineID("k3"))
-        #expect(cv.sections.skills.map(\.name) == ["HACCP", "Gestione delle scorte"] && cv.sections.skills[1].level == SkillLevel(4))
+        #expect(cv.sections == own)
+        #expect(cv.draft?.records.isEmpty == true && cv.draft?.handled == [lineID("k3")])
+        #expect(ids(cv.draft?.proposals) == ["r1", "sj1", "r9"])
+        #expect(throws: ProposalError.unknownLine) { try cv.unconfirm(line: lineID("k3")) }
+        #expect(cv.sections == own)
     }
 
-    @Test("unconfirm of a duty removes the line it wrote where it is now: the same line typed above it, and a line typed after it, stay")
-    func unconfirmDutyAmongOtherLines() throws {
+    @Test("confirming a duty its job holds writes nothing and keeps the line handled, also once the person deletes it")
+    func confirmADutyThePersonHas() throws {
         var cv = try coached()
         var sections = cv.sections
         sections.experiences[0].description = "Preparazione dei pasti secondo il menù.\nPrimi piatti."
         cv.setSections(sections)
         try cv.confirm(line: lineID("r1"))
+        #expect(cv.sections.experiences[0].description == "Preparazione dei pasti secondo il menù.\nPrimi piatti.")
+        #expect(cv.draft?.records.isEmpty == true && cv.draft?.handled == [lineID("r1")])
         sections = cv.sections
+        sections.experiences[0].description = "Primi piatti."
+        cv.setSections(sections)
+        #expect(throws: ProposalError.unknownLine) { try cv.unconfirm(line: lineID("r1")) }
+        #expect(cv.sections.experiences[0].description == "Primi piatti." && cv.draft?.handled == [lineID("r1")])
+    }
+
+    @Test("unconfirm of a duty removes the line it wrote where it is now: a line typed after it stays")
+    func unconfirmDutyAmongOtherLines() throws {
+        var cv = try coached()
+        try cv.confirm(line: lineID("r1"))
+        var sections = cv.sections
         sections.experiences[0].description += "\nDolci."
         cv.setSections(sections)
         try cv.unconfirm(line: lineID("r1"))
-        #expect(cv.sections.experiences[0].description == "Preparazione dei pasti secondo il menù.\nPrimi piatti.\nDolci.")
+        #expect(cv.sections.experiences[0].description == "Primi piatti.\nDolci.")
     }
 
     @Test("unconfirm after the person edited the line removes nothing: the edit made it the person's own line")
@@ -200,8 +253,39 @@ struct ProposalsTests {
         cv.setSections(sections)
         let edited = cv
         #expect(throws: ProposalError.unknownLine) { try cv.unconfirm(line: lineID("r1")) }
+        #expect(throws: ProposalError.unknownLine) { try cv.confirm(line: lineID("r1")) }
         #expect(cv == edited)
         #expect(cv.draft?.records.isEmpty == true && !ids(cv.draft?.proposals).contains("r1"))
+    }
+
+    @Test("an edited confirmed line stays handled: the coach can never propose it again for this CV")
+    func editedLineIsHandled() throws {
+        var cv = try coached()
+        try cv.confirm(line: lineID("r1"))
+        var sections = cv.sections
+        sections.experiences[0].description = "Primi piatti.\nPreparazione dei pasti."
+        cv.setSections(sections)
+        #expect(cv.draft?.handled == [lineID("r1")])
+        let draft = try #require(cv.draft)
+        let again = proposal("r1", at: .summary, [.text("Preparazione dei pasti secondo il menù.")])
+        #expect(throws: DraftError.lineTwice) {
+            try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], proposals: draft.proposals + [again],
+                                       handled: draft.handled))
+        }
+    }
+
+    @Test("a deleted confirmed line, alone or with its job, stays handled; the other records stay")
+    func deletedLineIsHandled() throws {
+        var cv = try coached()
+        for id in ["k3", "r1", "sj1"] { try cv.confirm(line: lineID(id)) }
+        var sections = cv.sections
+        sections.skills.removeLast()
+        cv.setSections(sections)
+        #expect(cv.draft?.handled == [lineID("k3")])
+        sections = cv.sections
+        sections.experiences = []
+        cv.setSections(sections)
+        #expect(cv.draft?.handled == [lineID("k3"), lineID("r1")] && cv.draft?.records.map(\.line.id.value) == ["sj1"])
     }
 
     @Test("editing a confirmed line drops only its record: the other records and the proposals stay")
@@ -298,7 +382,7 @@ struct ProposalsTests {
         edited.setSections(sections)
         let held = stored.holding(contentOf: edited)
         #expect(held.draft?.records.map(\.line.id.value) == ["r1"])
-        #expect(ids(held.draft?.proposals) == ["sj1", "r9"])
+        #expect(ids(held.draft?.proposals) == ["sj1", "r9"] && held.draft?.handled == [lineID("k3")])
     }
 
     @Test("a CV with only proposals has a draft, and a copy keeps it")
@@ -323,6 +407,12 @@ struct ProposalsTests {
         #expect(throws: DraftError.recordNotHeld) { try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], records: [record])) }
         #expect(throws: DraftError.lineTwice) {
             try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], proposals: [r1], records: [record]))
+        }
+        #expect(throws: DraftError.lineTwice) {
+            try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], proposals: [r1], handled: [lineID("r1")]))
+        }
+        #expect(throws: DraftError.lineTwice) {
+            try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], handled: [lineID("r7"), lineID("r7")]))
         }
         #expect(cv == before)
     }

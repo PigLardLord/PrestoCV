@@ -14,8 +14,8 @@ private let years = LineSlot.counted("years", one: "anno", other: "anni")
 /// The lines the person confirmed: written into the job's description and the skills, so they print.
 private let confirmedLines = ["Preparazione dei pasti del giorno.", "Gestione delle scorte"]
 /// The words of every line that waits or was removed, and the slot's token and nouns: none of them may print. (The fake
-/// renderer prints the stylesheet too, so a brace or a bracket is no sign of a placeholder here: `documentIgnoresTheDraft`
-/// shows that nothing of the draft reaches the document.)
+/// renderer prints the stylesheet too, so a brace or a bracket is no sign of a placeholder here;
+/// `MirrorCompletenessTests` checks every text of the draft against the document.)
 private let waitingWords = ["Capo partita", "Lavoro in cucina", "Uso del forno a vapore", "Pulizia della cella", "years", "anno", "anni"]
 
 private func proposal(_ id: String, _ place: ProposalPlace, _ pieces: [ProposalPiece], label: ProposalLabel = .typicalOfTheTrade,
@@ -76,15 +76,5 @@ struct ProposalsExportTests {
         for words in waitingWords {
             #expect(!pdf.contains(words), "\(words) is in the PDF")
         }
-    }
-
-    @Test("the document does not depend on the draft: the CV maps to the document of its content alone, in every language",
-          arguments: catalogLanguages)
-    func documentIgnoresTheDraft(tag: String) throws {
-        let cv = try coachedCV()
-        let content = CV(id: cv.id, title: cv.title, personal: cv.personal, sections: cv.sections, design: cv.design, language: cv.language)
-        let language = try #require(DocumentLanguage(tag))
-        #expect(content.draft == nil)
-        #expect(CVToDocumentMapper().map(cv, language: language) == CVToDocumentMapper().map(content, language: language))
     }
 }

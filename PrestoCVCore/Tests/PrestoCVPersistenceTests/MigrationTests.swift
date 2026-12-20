@@ -243,9 +243,11 @@ struct MigrationTests {
         let created = try #require(cv.createdAt), updated = try #require(cv.updatedAt)
         let data = try CVFileV2(cv, createdAt: created, updatedAt: updated).encoded()
         // The draft is written in its version 2 since #871, its marks and texts byte for byte as before.
-        let before = ReleasedFixtures.schema2BeforeProjects, old = #""version":1},"education""#
-        #expect(before.components(separatedBy: old).count == 2)
+        let before = ReleasedFixtures.schema2BeforeProjects
+        let old = #""version":1},"education""#, start = #""draft":{"notPlaced""#
+        #expect(before.components(separatedBy: old).count == 2 && before.components(separatedBy: start).count == 2)
         let expected = before.replacingOccurrences(of: old, with: #""proposals":[],"records":[],"version":2},"education""#)
+            .replacingOccurrences(of: start, with: #""draft":{"handled":[],"notPlaced""#)
         #expect(String(decoding: data, as: UTF8.self) == expected)
     }
 

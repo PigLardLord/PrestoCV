@@ -10,9 +10,9 @@ import PrestoCVDomain
 /// list and a null are refused, so that each CV has one stored form (ADR 0045, amended).
 ///
 /// The envelope stays frozen: `schemaVersion` is a top-level integer, and so is the draft's `version`, which every
-/// later addition to the draft raises. The draft is written in version 2, with the coach's proposals and the records of
-/// confirmed lines (#871); a draft of version 1, as 1.1, 1.1.1 and the test builds before it wrote, is read and written
-/// back as version 2 at the next save.
+/// later addition to the draft raises. The draft is written in version 2, with the coach's proposals, the records of
+/// confirmed lines and the handled lines (#871); a draft of version 1, as 1.1, 1.1.1 and the test builds before it
+/// wrote, is read and written back as version 2 at the next save.
 struct CVFileV2: Codable, Equatable {
     static let version = 2
     typealias Invalid = CVFileV1.Invalid
@@ -71,7 +71,7 @@ struct CVFileV2: Codable, Equatable {
 
     /// The draft block (`DraftBlock`), version 2 since the coach's lines (#871). Its arrays are required; a key this
     /// version does not know is read past and not written again, so a new field needs a new version. Version 1 has no
-    /// proposals or records: keys of those names in it are read past, as the reader of 1.1.1 read them.
+    /// proposals, records or handled lines: keys of those names in it are read past, as the reader of 1.1.1 read them.
     struct DraftV2: Codable, Equatable {
         static let supportedVersion = 2
         let version: Int
@@ -79,11 +79,13 @@ struct CVFileV2: Codable, Equatable {
         let notPlaced: [CVFileV1.NotPlacedV1]
         let proposals: [ProposalV2]
         let records: [RecordV2]
+        /// The ids of the lines the coach never proposes again for this CV (`DraftBlock.handled`).
+        let handled: [String]
 
         init(version: Int, origins: [OriginV2], notPlaced: [CVFileV1.NotPlacedV1], proposals: [ProposalV2],
-             records: [RecordV2]) {
+             records: [RecordV2], handled: [String]) {
             self.version = version; self.origins = origins; self.notPlaced = notPlaced
-            self.proposals = proposals; self.records = records
+            self.proposals = proposals; self.records = records; self.handled = handled
         }
 
         init(from decoder: any Decoder) throws {
@@ -94,6 +96,7 @@ struct CVFileV2: Codable, Equatable {
             let hasLines = version >= 2
             proposals = hasLines ? try c.decode([ProposalV2].self, forKey: .proposals) : []
             records = hasLines ? try c.decode([RecordV2].self, forKey: .records) : []
+            handled = hasLines ? try c.decode([String].self, forKey: .handled) : []
         }
     }
     /// A marked value: `field` names it (`personal.fullName`, `experiences.role`, `interests`). `entry` is the id of
@@ -213,7 +216,8 @@ struct CVFileV2: Codable, Equatable {
             func order(_ o: OriginV2) -> (String, Int, Int) { (o.field, o.entry ?? -1, o.index ?? -1) }
             return DraftV2(version: DraftV2.supportedVersion, origins: origins.sorted { order($0) < order($1) },
                            notPlaced: block.notPlaced.map { V1.NotPlacedV1(text: $0.text, heading: $0.heading) },
-                           proposals: block.proposals.map(ProposalV2.init), records: block.records.map(RecordV2.init))
+                           proposals: block.proposals.map(ProposalV2.init), records: block.records.map(RecordV2.init),
+                           handled: block.handled.map(\.value))
         }
     }
 
@@ -259,7 +263,6 @@ struct CVFileV2: Codable, Equatable {
             skills: skills.map(\.body), languages: languages.map(\.body), certifications: certifications.map(\.body),
             profiles: profiles.map(\.body), interests: interests, design: design, language: language, draft: nil
         ).toDomain()
-        try checkDraftSizes()
         var sections = content.sections
         sections.projects = try readProjects()
         var seen = Set<EntryID>()
@@ -273,7 +276,13 @@ struct CVFileV2: Codable, Equatable {
         var cv = CV(id: content.id, revision: content.revision, createdAt: content.createdAt,
                     updatedAt: content.updatedAt, title: content.title, personal: content.personal, sections: sections,
                     design: content.design, language: content.language)
-        if let draft { try CVFileV1.setDraft(try draft.toDomain(interests: interests), of: &cv) }
+        if let draft {
+            let block = try draft.toDomain(interests: interests)
+            // The caps of every text and list of the file, on the very texts and lists the save rule counts, so that
+            // every draft saved within the save limits reads back
+            try CVFileV1.checkCaps(texts: block.storedTexts, counts: block.storedCounts)
+            try CVFileV1.setDraft(block, of: &cv)
+        }
         return cv
     }
 
@@ -307,31 +316,17 @@ struct CVFileV2: Codable, Equatable {
                            technologies: p.technologies)
         }
     }
-
-    /// The texts of the draft within the caps of every text and list of the file: the texts not placed, and every text
-    /// of the coach's lines.
-    private func checkDraftSizes() throws(Invalid) {
-        let notPlaced = draft?.notPlaced ?? [], proposals = draft?.proposals ?? [], records = draft?.records ?? []
-        let origins = (draft?.origins ?? []).flatMap { [$0.origin.line, $0.origin.source].compactMap { $0 } }
-        let pieces = proposals.flatMap(\.pieces) + records.flatMap(\.pieces)
-        var texts = notPlaced.flatMap { [$0.text] + [$0.heading].compactMap { $0 } } + origins
-        texts += proposals.flatMap { [$0.line, $0.source, $0.form, $0.place, $0.label, $0.state] }
-        texts += records.flatMap { [$0.line, $0.source, $0.form, $0.place, $0.label, $0.text] }
-        texts += pieces.flatMap { [$0.text, $0.slot, $0.one, $0.other, $0.answer].compactMap { $0 } }
-        let counts = [notPlaced.count, proposals.count, records.count] + proposals.map(\.pieces.count) + records.map(\.pieces.count)
-        try CVFileV1.checkCaps(texts: texts, counts: counts)
-    }
 }
 
 extension CVFileV2.DraftV2 {
     /// The block as the domain holds it, checked value by value: the marks and the texts not placed as version 1 checks
-    /// them, then each proposal and each record. Whether each entry it names is in the CV, each line once and each
-    /// record's line in the content is the domain's check (`CV.setDraft`).
+    /// them, then each proposal, each record and each handled line. Whether each entry it names is in the CV, each line
+    /// once and each record's text in the content is the domain's check (`CV.setDraft`).
     func toDomain(interests: [String]) throws(CVFileV1.Invalid) -> DraftBlock {
         let version = version
         let block = try CVFileV1.block(
             version: version, supported: 1...Self.supportedVersion, origins: origins, notPlaced: notPlaced,
-            holdsLines: !proposals.isEmpty || !records.isEmpty,
+            holdsLines: !proposals.isEmpty || !records.isEmpty || !handled.isEmpty,
             origin: { record throws(CVFileV1.Invalid) in try Self.origin(record.origin, version: version) },
             place: { record throws(CVFileV1.Invalid) in try Self.place(record, interests: interests) })
         var lines: [LineProposal] = []
@@ -344,13 +339,19 @@ extension CVFileV2.DraftV2 {
         for stored in records {
             let proposal = try Self.proposal(line: stored.line, source: stored.source, form: stored.form, place: stored.place,
                                              entry: stored.entry, pieces: stored.pieces, label: stored.label, state: .open)
-            // A record holds the text its line prints, every gap answered.
-            guard let record = ConfirmedLine(confirming: proposal), record.text == stored.text else {
+            // The stored text is what was written: one line, its gaps answered, never compared with what it prints now
+            guard let record = ConfirmedLine(proposal: proposal, written: stored.text) else {
                 throw CVFileV1.Invalid(reason: "draft record")
             }
             confirmed.append(record)
         }
-        return DraftBlock(origins: block.marks, notPlaced: block.notPlaced, proposals: lines, records: confirmed)
+        var handledLines: [LineID] = []
+        for stored in handled {
+            guard let id = LineID(stored) else { throw CVFileV1.Invalid(reason: "draft handled line") }
+            handledLines.append(id)
+        }
+        return DraftBlock(origins: block.marks, notPlaced: block.notPlaced, proposals: lines, records: confirmed,
+                          handled: handledLines)
     }
 
     /// A stored origin: version 1 knows the import's only, version 2 also the coach's, each with only its own values.

@@ -231,7 +231,7 @@ struct DraftStoreTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         // Schema 1 holds a draft of version 1; schema 2 the version this build writes, with the coach's lists.
         let place = schema == 1 ? #""entry":1"# : #""index":1"#
-        let lists = schema == 1 ? "" : #""proposals":[],"records":[],"#
+        let lists = schema == 1 ? "" : #""proposals":[],"records":[],"handled":[],"#
         let draft = #"{"version":\#(schema),"origins":[{"field":"interests",\#(place),"#
             + #""origin":{"kind":"imported","fitted":true}}],"#
             + #""notPlaced":[],\#(lists)"slots":[{"kind":"employer"}]}"#
@@ -244,7 +244,7 @@ struct DraftStoreTests {
         _ = try await r.update(cv)
         let written = try String(contentsOf: dir.appendingPathComponent(fileName(id1)), encoding: .utf8)
         #expect(!written.contains("slots") && !written.contains("future") && !written.contains("fitted"))
-        let rewritten = #""draft":{"notPlaced":[],"origins":[{"field":"interests","index":1,"#
+        let rewritten = #""draft":{"handled":[],"notPlaced":[],"origins":[{"field":"interests","index":1,"#
             + #""origin":{"kind":"imported"}}],"proposals":[],"records":[],"version":2}"#
         #expect(written.contains(rewritten))
     }
