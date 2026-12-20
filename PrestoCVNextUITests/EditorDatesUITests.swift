@@ -106,7 +106,9 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
             let letter = app.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", "a")).firstMatch
             XCTAssertFalse(letter.exists, "The year takes the number pad, which has no letters")
         }
-        let typed = field.value as? String ?? ""
+        // An empty field gives its grey prompt as its value
+        let shown = field.value as? String ?? ""
+        let typed = shown == field.placeholderValue ? "" : shown
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + year)
         putKeyboardAway(in: app)
     }
@@ -189,7 +191,9 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
 
         flip(toggle)
         XCTAssertTrue(app.textFields[end].waitForExistence(timeout: 30), "The end comes back")
-        XCTAssertEqual(app.textFields[end].value as? String ?? "", "", "The switch cleared the end")
+        // XCUITest gives an empty field's grey prompt as its value
+        let endYear = app.textFields[end]
+        XCTAssertEqual(endYear.value as? String, endYear.placeholderValue, "The switch cleared the end")
     }
 
     /// The problem is named in the status line, which a UI test can read: the note under the period is for the eye, and
