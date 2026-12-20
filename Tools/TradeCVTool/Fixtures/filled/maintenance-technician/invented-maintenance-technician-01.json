@@ -1,0 +1,93 @@
+{
+  "goals" : [
+
+  ],
+  "market" : "it-IT",
+  "norms" : [
+
+  ],
+  "qualities" : [
+
+  ],
+  "role" : "Manutentore elettromeccanico",
+  "roles" : [
+    {
+      "id" : "r1",
+      "text" : "Manutenzione di quadri elettrici, UTA e illuminazione di emergenza in ospedale, con interventi concordati con i reparti."
+    },
+    {
+      "id" : "r2p",
+      "text" : "Ricerca guasti con schemi e manuali, anche sugli impianti comandati da PLC: verifica di sensori, attuatori, ingressi e uscite."
+    },
+    {
+      "id" : "r3",
+      "text" : "Sostituzione e cablaggio di sensori, finecorsa, relè e teleruttori."
+    },
+    {
+      "id" : "r4",
+      "text" : "Manutenzione preventiva programmata: lubrificazione e sostituzione di cuscinetti, guarnizioni e cinghie."
+    },
+    {
+      "id" : "r10",
+      "text" : "Prelievo dei ricambi a magazzino e segnalazione di quelli da riordinare."
+    },
+    {
+      "id" : "r11",
+      "text" : "Reperibilità per gli interventi urgenti fuori dall'orario di lavoro."
+    },
+    {
+      "id" : "r13",
+      "text" : "Compilazione dei rapportini di intervento, con attività svolte, tempi e materiali impiegati."
+    },
+    {
+      "id" : "r14",
+      "text" : "Rispetto delle procedure di messa in sicurezza: sezionamento, lucchettaggio, cartellinatura e verifica dell'assenza di tensione."
+    }
+  ],
+  "skills" : [
+    {
+      "id" : "k1h",
+      "text" : "Lettura di schemi elettrici e di impianto"
+    },
+    {
+      "id" : "k2h",
+      "text" : "Impianti meccanici (UTA e pompe)"
+    },
+    {
+      "id" : "k3h",
+      "text" : "Quadri elettrici BT e circuiti di comando"
+    },
+    {
+      "id" : "k4",
+      "text" : "Multimetro e pinza amperometrica"
+    },
+    {
+      "id" : "k5",
+      "text" : "Lettura del disegno meccanico"
+    },
+    {
+      "id" : "k7j",
+      "text" : "Controllo degli ingressi e delle uscite del PLC"
+    },
+    {
+      "id" : "k8",
+      "text" : "Patente di guida"
+    }
+  ],
+  "summary" : [
+    {
+      "id" : "sj1h",
+      "text" : "Manutentore elettromeccanico con 1 anno di esperienza in ambito ospedaliero."
+    },
+    {
+      "id" : "sj2",
+      "text" : "Piccole riparazioni elettriche e meccaniche e interventi di manutenzione ordinaria, preventiva e correttiva."
+    },
+    {
+      "id" : "sj3",
+      "text" : "Lavoro in affiancamento ai manutentori più esperti."
+    }
+  ],
+  "title" : "Manutentore elettromeccanico",
+  "trade" : "maintenance-technician"
+}

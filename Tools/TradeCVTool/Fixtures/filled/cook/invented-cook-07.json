@@ -1,0 +1,105 @@
+{
+  "goals" : [
+
+  ],
+  "market" : "it-IT",
+  "norms" : [
+    {
+      "id" : "CELEX:32004R0852",
+      "list" : "EUR-Lex",
+      "name" : "Reg. (CE) 852/2004",
+      "requires" : [
+
+      ],
+      "title" : "Regolamento (CE) n. 852/2004 del Parlamento europeo e del Consiglio, del 29 aprile 2004, sull’igiene dei prodotti alimentari"
+    }
+  ],
+  "qualities" : [
+
+  ],
+  "role" : "Cuoco",
+  "roles" : [
+    {
+      "id" : "r4m",
+      "text" : "Guida dei colleghi durante il turno, con assegnazione dei compiti."
+    },
+    {
+      "id" : "r1",
+      "text" : "Preparazione dei pasti in grandi quantità secondo il menù e le diete previste."
+    },
+    {
+      "id" : "r2",
+      "text" : "Distribuzione dei pasti porzionati nel rispetto delle grammature."
+    },
+    {
+      "id" : "r7",
+      "text" : "Mise en place completa di carni, pesce e verdure per il servizio."
+    },
+    {
+      "id" : "r10",
+      "text" : "Arrosti, grigliate, cotture al vapore e saltati in padella."
+    },
+    {
+      "id" : "r5",
+      "text" : "Controllo delle scorte e richiesta della merce per il proprio turno."
+    },
+    {
+      "id" : "r15",
+      "text" : "Applicazione delle procedure HACCP: conservazione degli alimenti, temperature di celle e abbattitore, rotazione FIFO e sanificazione della postazione."
+    },
+    {
+      "id" : "r16",
+      "text" : "A fine servizio: pulizia e riordino della postazione, conservazione dei semilavorati e lista della merce da riordinare."
+    }
+  ],
+  "skills" : [
+    {
+      "id" : "k1",
+      "text" : "Fondi e salse"
+    },
+    {
+      "id" : "k2",
+      "text" : "Brodi e zuppe"
+    },
+    {
+      "id" : "k4",
+      "text" : "Forno combinato e abbattitore"
+    },
+    {
+      "id" : "k6",
+      "text" : "Allergeni e contaminazione crociata"
+    },
+    {
+      "id" : "k8",
+      "text" : "Impasti di base"
+    },
+    {
+      "id" : "k9",
+      "text" : "Attestato HACCP"
+    },
+    {
+      "id" : "k10",
+      "text" : "Rigenerazione dei pasti"
+    },
+    {
+      "id" : "k11",
+      "text" : "Patente di guida"
+    }
+  ],
+  "summary" : [
+    {
+      "id" : "se1c",
+      "text" : "Cuoco con 9 anni di esperienza nella ristorazione collettiva."
+    },
+    {
+      "id" : "se2c",
+      "text" : "Gestione autonoma del proprio reparto, dalle preparazioni alla cottura."
+    },
+    {
+      "id" : "se3",
+      "text" : "Buona mano su primi, secondi e contorni."
+    }
+  ],
+  "title" : "Cuoco",
+  "trade" : "cook"
+}

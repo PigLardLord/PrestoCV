@@ -1,0 +1,93 @@
+{
+  "goals" : [
+
+  ],
+  "market" : "it-IT",
+  "norms" : [
+
+  ],
+  "qualities" : [
+
+  ],
+  "role" : "Manutentore/manutentrice elettromeccanico/a",
+  "roles" : [
+    {
+      "id" : "r1",
+      "text" : "Interventi su quadri elettrici, UTA e illuminazione di emergenza in ospedale, organizzati con i reparti per non interrompere l'assistenza."
+    },
+    {
+      "id" : "r2p",
+      "text" : "Ricerca guasti con schemi e manuali, anche sugli impianti comandati da PLC: verifica di sensori, attuatori, ingressi e uscite."
+    },
+    {
+      "id" : "r3",
+      "text" : "Sostituzione e cablaggio di sensori, finecorsa, relè e teleruttori."
+    },
+    {
+      "id" : "r4",
+      "text" : "Manutenzione preventiva programmata: lubrificazione e sostituzione di cuscinetti, guarnizioni e cinghie."
+    },
+    {
+      "id" : "r8",
+      "text" : "Analisi dei guasti ricorrenti e proposte di modifica per ridurre i disservizi ai reparti."
+    },
+    {
+      "id" : "r5s",
+      "text" : "Sostituzione di motori e inverter, con controllo degli assorbimenti a fine montaggio."
+    },
+    {
+      "id" : "r11",
+      "text" : "Pronto intervento sui guasti urgenti nei turni di reperibilità."
+    },
+    {
+      "id" : "r14",
+      "text" : "Rispetto delle procedure di messa in sicurezza: sezionamento, lucchettaggio, cartellinatura e verifica dell'assenza di tensione."
+    }
+  ],
+  "skills" : [
+    {
+      "id" : "k1h",
+      "text" : "Lettura di schemi elettrici e di impianto"
+    },
+    {
+      "id" : "k2h",
+      "text" : "Impianti meccanici (UTA e pompe)"
+    },
+    {
+      "id" : "k3h",
+      "text" : "Quadri elettrici BT e circuiti di comando"
+    },
+    {
+      "id" : "k4",
+      "text" : "Multimetro e pinza amperometrica"
+    },
+    {
+      "id" : "k5",
+      "text" : "Lettura del disegno meccanico"
+    },
+    {
+      "id" : "k7h",
+      "text" : "PLC e automazione"
+    },
+    {
+      "id" : "k9",
+      "text" : "Motori elettrici e azionamenti con inverter"
+    }
+  ],
+  "summary" : [
+    {
+      "id" : "ss1h",
+      "text" : "15 anni di esperienza nella manutenzione elettromeccanica ospedaliera."
+    },
+    {
+      "id" : "ss2",
+      "text" : "Ricerca e risoluzione in autonomia di guasti elettrici e meccanici complessi."
+    },
+    {
+      "id" : "ss3k",
+      "text" : "Manutenzione ordinaria, straordinaria, preventiva e correttiva."
+    }
+  ],
+  "title" : "Manutentore/manutentrice elettromeccanico/a",
+  "trade" : "maintenance-technician"
+}
