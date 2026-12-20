@@ -22,11 +22,22 @@ struct NoticeToneTests {
         #expect(notice.tone == expected)
     }
 
-    @Test("Every status that holds the person in the editor raises a problem; a status with no notice names no tone")
-    func editorNoticeTone() {
-        for status in everySaveStatus() {
-            #expect(status.noticeTone == (status.blocksLeaving ? .problem : nil), "\(status)")
-        }
+    @Test("A status that holds the person in the editor raises a problem; a status with no notice names no tone",
+          arguments: [
+        (SaveStatus.conflict, NoticeTone?.some(.problem)),
+        (.deletedElsewhere, .problem),
+        (.failed, .problem),
+        (.tooLarge, .problem),
+        (.textTooLong(.summary), .problem),
+        (.tooManyEntries(.skills), .problem),
+        (.saved, nil),
+        (.pending, nil),
+        (.saving, nil),
+        (.notEnoughContent, nil),
+        (.unreadable(.email), nil),
+    ])
+    func editorNoticeTone(_ status: SaveStatus, _ expected: NoticeTone?) {
+        #expect(status.noticeTone == expected)
     }
 
     @Test("The notice of a kept editor is a problem, whatever kept its text: the text is not stored")
