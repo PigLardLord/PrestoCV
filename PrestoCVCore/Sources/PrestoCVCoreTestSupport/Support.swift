@@ -158,7 +158,8 @@ extension CVSections {
 
 /// A CV with every field populated, so completeness tests (mappers, persistence) see every leaf, a project's too.
 /// Its draft marks some values as imported, in the person's details and in two sections, and keeps one text the
-/// import could not place.
+/// import could not place; it holds two of the coach's lines, one open under the job with a gap and one removed from
+/// the summary with an answer, the record of the job's description as a confirmed line, and a handled line.
 public enum FixtureCV {
     public static func full(id: CVID = CVID(UUID(uuidString: "11111111-1111-1111-1111-111111111111")!)) -> CV {
         func link(_ s: String) -> WebLink { WebLink(s)! }
@@ -189,8 +190,24 @@ public enum FixtureCV {
         let marked: [ValuePlace] = [.personal(.fullName), .personal(.professionalTitle), .personal(.email), .personal(.summary),
                                     s.place(.experienceRole, at: 0), s.place(.experienceCompany, at: 0),
                                     s.place(.skillName, at: 0), s.place(.skillName, at: 1), .interest("Running")]
+        let job = s.experiences[0].id!
+        func form(_ digit: Character) -> FormHash { FormHash(String(repeating: digit, count: 64))! }
+        func line(_ id: String, _ source: String) -> TradeLine { TradeLine(id: LineID(id)!, source: source)! }
+        let proposals = [
+            LineProposal(line: line("r2", "https://www.onetonline.org/link/summary/15-1252.00"), form: form("a"),
+                         place: .experience(job),
+                         pieces: [.text("Restored "), .gap(.counted("count", one: "engine", other: "engines"))],
+                         label: .typicalOfTheTrade)!,
+            LineProposal(line: line("sj1", "model"), form: form("b"), place: .summary,
+                         pieces: [.text("Mentored by "), .answer(.plain("mentor"), "Mary Somerville")], label: .fromAnswers,
+                         state: .removed)!,
+        ]
+        let confirmed = LineProposal(line: line("k1", "http://data.europa.eu/esco/skill/21e30d3e"), form: form("c"),
+                                     place: .experience(job), pieces: [.text("Engines")], label: .typicalOfTheTrade)!
         try! cv.setDraft(DraftBlock(origins: Dictionary(uniqueKeysWithValues: marked.map { ($0, .imported) }),
-                                    notPlaced: [NotPlacedText(text: "Volunteer at the chess club", heading: "Other")!]))
+                                    notPlaced: [NotPlacedText(text: "Volunteer at the chess club", heading: "Other")!],
+                                    proposals: proposals, records: [ConfirmedLine(confirming: confirmed)!],
+                                    handled: [LineID("r7")!]))
         return cv
     }
 }

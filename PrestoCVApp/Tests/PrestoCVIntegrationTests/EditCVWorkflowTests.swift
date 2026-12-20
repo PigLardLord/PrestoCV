@@ -124,6 +124,7 @@ struct EditCVWorkflowTests {
         (.textTooLong(.fullName), .textTooLong(.fullName)),
         (.tooManyEntries(.skills), .tooManyEntries(.skills)),
         (.cvTooLarge, .cvTooLarge),
+        (.draftNotValid, .draftNotValid),
     ]
 
     @Test("every error of a use case has its failure for the app", arguments: mapping)
