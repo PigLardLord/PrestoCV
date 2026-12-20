@@ -1,0 +1,89 @@
+{
+  "goals" : [
+    "Keep machines running safely"
+  ],
+  "market" : "it-IT",
+  "norms" : [
+
+  ],
+  "qualities" : [
+
+  ],
+  "role" : "Manutentore/manutentrice elettromeccanico/a",
+  "roles" : [
+    {
+      "id" : "r1f",
+      "text" : "Manutenzione elettrica e meccanica delle linee di produzione, con interventi concordati con i capi turno."
+    },
+    {
+      "id" : "r2",
+      "text" : "Ricerca guasti con schemi e manuali di macchina."
+    },
+    {
+      "id" : "r3",
+      "text" : "Sostituzione e cablaggio di sensori, finecorsa, relè e teleruttori."
+    },
+    {
+      "id" : "r4",
+      "text" : "Manutenzione preventiva programmata: lubrificazione e sostituzione di cuscinetti, guarnizioni e cinghie."
+    },
+    {
+      "id" : "r5e",
+      "text" : "Montaggio di motori e inverter nuovi, con misura degli assorbimenti."
+    },
+    {
+      "id" : "r6",
+      "text" : "Allineamento di motori, giunti e pulegge dopo il montaggio."
+    },
+    {
+      "id" : "r5p",
+      "text" : "Smontaggio e rimontaggio di cilindri, elettrovalvole e raccordi pneumatici e oleodinamici."
+    },
+    {
+      "id" : "r14",
+      "text" : "Rispetto delle procedure di messa in sicurezza: sezionamento, lucchettaggio, cartellinatura e verifica dell'assenza di tensione."
+    }
+  ],
+  "skills" : [
+    {
+      "id" : "k1",
+      "text" : "Lettura di schemi elettrici e pneumatici"
+    },
+    {
+      "id" : "k2",
+      "text" : "Pneumatica e oleodinamica"
+    },
+    {
+      "id" : "k3",
+      "text" : "Impianti elettrici e quadri BT"
+    },
+    {
+      "id" : "k4",
+      "text" : "Multimetro e pinza amperometrica"
+    },
+    {
+      "id" : "k5",
+      "text" : "Lettura del disegno meccanico"
+    },
+    {
+      "id" : "k6",
+      "text" : "Calibro e micrometro"
+    },
+    {
+      "id" : "k9",
+      "text" : "Motori elettrici e azionamenti con inverter"
+    }
+  ],
+  "summary" : [
+    {
+      "id" : "se1f",
+      "text" : "7 anni di lavoro nella manutenzione elettromeccanica di impianti industriali."
+    },
+    {
+      "id" : "se2",
+      "text" : "Manutenzione ordinaria, straordinaria, preventiva e correttiva svolta in autonomia."
+    }
+  ],
+  "title" : "Manutentore/manutentrice elettromeccanico/a",
+  "trade" : "maintenance-technician"
+}
