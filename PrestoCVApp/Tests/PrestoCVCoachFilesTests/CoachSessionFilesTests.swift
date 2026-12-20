@@ -168,6 +168,33 @@ struct World {
         ((try? FileManager.default.contentsOfDirectory(atPath: elsewhere.path)) ?? []).sorted()
     }
 
+    /// A link in place of the coach's folder, to a folder outside the store laid out as the store's own: a session's
+    /// file holding `kept`, and in its quarantine a copy older than the retention, which a purge would remove.
+    func linkFolderElsewhere(holding kept: String) throws {
+        let quarantine = elsewhere.appendingPathComponent("Quarantine", isDirectory: true)
+        try FileManager.default.createDirectory(at: quarantine, withIntermediateDirectories: true)
+        try Data(kept.utf8).write(to: elsewhere.appendingPathComponent("session.json"))
+        let copy = quarantine.appendingPathComponent("1~session.json")
+        try Data("an old damaged copy".utf8).write(to: copy)
+        let expired = Self.start.addingTimeInterval(-QuarantineRetention.seconds - 86_400)
+        try FileManager.default.setAttributes([.modificationDate: expired], ofItemAtPath: copy.path)
+        try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: elsewhere)
+    }
+
+    /// Every entry under the folder outside the store, by its path there: a file with its text, a folder as such.
+    func elsewhereEntries() -> [String: String] {
+        var entries: [String: String] = [:]
+        let walk = FileManager.default.enumerator(atPath: elsewhere.path)
+        while let path = walk?.nextObject() as? String {
+            let url = elsewhere.appendingPathComponent(path)
+            var isFolder: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { continue }
+            entries[path] = isFolder.boolValue
+                ? "a folder" : String(decoding: FileManager.default.contents(atPath: url.path) ?? Data(), as: UTF8.self)
+        }
+        return entries
+    }
+
     /// A file of schema 1 written by hand, with `answers` as its answers' JSON and `extra` added at the top level.
     static func file(trade: String? = "cook", answers: String, skipped: String = "[]", extra: String = "") -> String {
         """
@@ -345,13 +372,48 @@ struct CoachSessionFilesTests {
     func eraseRemovesAFolderLink() async throws {
         let world = World()
         defer { world.remove() }
-        try FileManager.default.createDirectory(at: world.elsewhere, withIntermediateDirectories: true)
-        try Data("not the coach's".utf8).write(to: world.elsewhere.appendingPathComponent("keep.txt"))
-        try FileManager.default.createSymbolicLink(at: world.folder, withDestinationURL: world.elsewhere)
-        let report = await world.store(forms: [:]).eraseAll()
-        #expect(report.remaining.isEmpty)
-        #expect(world.elsewhereNames() == ["keep.txt"])
+        try world.linkFolderElsewhere(holding: World.file(answers: "[]"))
+        let before = world.elsewhereEntries()
+        let store = try world.store()
+        let report = await store.eraseAll()
+        #expect(report.remaining.isEmpty, "nothing of the person's is left in the store's own folder")
+        #expect(world.elsewhereEntries() == before, "the folder the link points to is not the store's")
+        #expect(!FileManager.default.fileExists(atPath: world.folder.path))
         #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: world.folder.path)) == nil)
+        #expect(try await store.load(thisYear: fixtures.thisYear) == nil)
+    }
+
+    @Test("A link in place of the coach's folder fails load, save and remove as unreadable; its target is untouched",
+          arguments: [World.file(answers: #"[{"question": "name", "answer": {"kind": "text", "text": "Anna"}}]"#),
+                      "damaged"])
+    func folderLinkNotFollowed(kept: String) async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.linkFolderElsewhere(holding: kept)
+        let before = world.elsewhereEntries()
+        let store = try world.store()
+        await #expect(throws: CoachSessionFailure.unreadable) { try await store.load(thisYear: fixtures.thisYear) }
+        await #expect(throws: CoachSessionFailure.unreadable) { try await store.save(try fixtures.halfway(nil)) }
+        await #expect(throws: CoachSessionFailure.unreadable) { try await store.remove() }
+        #expect(world.elsewhereEntries() == before, "nothing through the link is purged, moved, written or removed")
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: world.folder.path) == world.elsewhere.path)
+        let refused = world.logger.entries("coach.session.folderRefused")
+        #expect(refused.map(\.level) == [.error, .error, .error])
+        #expect(refused.map { $0.value("of") } == [.token("load"), .token("save"), .token("remove")])
+    }
+
+    @Test("A file in place of the coach's folder fails load, save and remove as unreadable; erasing removes it")
+    func folderThatIsAFile() async throws {
+        let world = World()
+        defer { world.remove() }
+        try Data("a file".utf8).write(to: world.folder)
+        let store = try world.store()
+        await #expect(throws: CoachSessionFailure.unreadable) { try await store.load(thisYear: fixtures.thisYear) }
+        await #expect(throws: CoachSessionFailure.unreadable) { try await store.save(try fixtures.halfway(nil)) }
+        await #expect(throws: CoachSessionFailure.unreadable) { try await store.remove() }
+        #expect(FileManager.default.contents(atPath: world.folder.path) == Data("a file".utf8))
+        #expect(await store.eraseAll() == EraseAllReport(erased: 1))
+        #expect(!FileManager.default.fileExists(atPath: world.folder.path))
     }
 
     @Test("A quarantine that cannot be listed stays named in the report, and the log says so")

@@ -19,19 +19,25 @@ extension LogCategory {
 /// The adapter of `CoachSessionStore`: the session the person closed halfway, in one file, `<folder>/session.json`, of
 /// schema 1 (`CoachSessionFileV1`), with every outcome of R12.
 ///
+/// - The store owns two folders, `<folder>` and `<folder>/Quarantine/`, and reaches a path of its own only through
+///   `folders(through:)`, which checks each of them from the store's own folder down, without following a link: each
+///   must be a real folder, or not be there. A link or anything but a folder in place of one is never gone through:
+///   with one in place of `<folder>`, a load, a save and a removal fail as `unreadable` and touch nothing; with one in
+///   place of the quarantine, a damaged file stays where it is and nothing is purged. A folder the store makes is
+///   checked again once made.
 /// - A read opens the file once, without following a link or blocking, and reads it through that descriptor within the
 ///   size cap. A link, or anything but a regular file, is `unreadable` and left as it is; a file over the cap is
 ///   `tooLarge` and not read; a newer schema is `upgradeRequired` and left as it is. Only a file of schema 1 that does
 ///   not decode is corrupt: it goes to `<folder>/Quarantine/` with its bytes, as `<n>~session.json`, where a copy can
 ///   be restored from, and the log says why. The quarantine keeps a copy `QuarantineRetention.days` from when it
-///   entered, and at most `maxQuarantined` copies: the purge runs when the coach opens and when a copy enters. A link
-///   or a file in its place is no quarantine, and a damaged file then stays where it is.
+///   entered, and at most `maxQuarantined` copies: the purge runs when the coach opens and when a copy enters.
 /// - A save writes nothing that could not be read back: it encodes, checks the cap and decodes through the same strict
 ///   path as a read, and refuses the session (`wouldNotReadBack`) when the file would differ. It writes atomically, on
 ///   iOS with complete protection. It replaces only a session of this schema, or none: a file left as it is by a read
 ///   is left as it is by a save and by a removal too, and a corrupt one goes to the quarantine first.
 /// - Times are kept in whole seconds.
-/// - "Erase everything" empties it, the quarantine included (`ErasableStore`).
+/// - "Erase everything" empties it, the quarantine included, and removes a link in place of `<folder>` as a link
+///   (`ErasableStore`).
 /// - A session is resumed over the form its trade has now (`TradeForms`): a trade no longer bundled resumes as "Il mio
 ///   mestiere non c'è", and an answer to a question no longer asked is ignored. A form that is there and does not read
 ///   makes the load `unreadable`, and the file is left as it is.
@@ -52,6 +58,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     }
 
     private static let fileName = "session.json"
+    private static let quarantineName = "Quarantine"
 
     /// The most copies the quarantine keeps: a file damaged again and again never fills the device.
     static let maxQuarantined = 5
@@ -60,9 +67,6 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     private let forms: any TradeForms
     private let logger: any DiagnosticLogger
     private let clock: any TimeSource
-
-    private var file: URL { folder.appendingPathComponent(Self.fileName, isDirectory: false) }
-    private var quarantine: URL { folder.appendingPathComponent("Quarantine", isDirectory: true) }
 
     /// - Parameters:
     ///   - folder: the store's own folder, which it makes at its first write.
@@ -78,8 +82,9 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     // MARK: CoachSessionStore
 
     public func load(thisYear: Int) async throws(CoachSessionFailure) -> PendingCoachSession? {
+        guard let folder = try ownFolder(for: "load") else { return nil }
         purgeQuarantine()
-        guard let contents = try readKept() else { return nil }
+        guard let contents = try readKept(in: folder) else { return nil }
         var form: TradeForm?
         if let trade = contents.trade {
             do throws(TradeFormFailure) {
@@ -102,7 +107,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     }
 
     public func save(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {
-        _ = try keptForWrite()
+        if let kept = try ownFolder(for: "save") { _ = try keptForWrite(in: kept) }
         let dto = CoachSessionFileV1(pending)
         let data: Data
         do {
@@ -118,9 +123,18 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
             throw refusing(Self.reason(error))
         }
         guard readBack == dto else { throw refusing("differs") }
+        let made: URL
+        do throws(FolderRefusal) {
+            made = try madeFolders(through: .coach)
+        } catch .foreign {
+            logger.error(.coach, "coach.session.folderRefused", .token("of", "save"))
+            throw .unreadable
+        } catch {
+            logger.error(.coach, "coach.session.notWritten", .token("of", "save"))
+            throw .writeFailed
+        }
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try data.write(to: file, options: Self.writingOptions)
+            try data.write(to: Self.file(in: made), options: Self.writingOptions)
         } catch {
             logger.error(.coach, "coach.session.notWritten", .token("of", "save"))
             throw .writeFailed
@@ -128,9 +142,9 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     }
 
     public func remove() async throws(CoachSessionFailure) {
-        guard try keptForWrite() else { return }
+        guard let folder = try ownFolder(for: "remove"), try keptForWrite(in: folder) else { return }
         do {
-            try FileManager.default.removeItem(at: file)
+            try FileManager.default.removeItem(at: Self.file(in: folder))
         } catch {
             guard !Self.isGone(error) else { return }
             logger.error(.coach, "coach.session.notWritten", .token("of", "remove"))
@@ -146,10 +160,10 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     /// are not.
     public func eraseAll() async -> EraseAllReport {
         var report = EraseAllReport(erased: 0)
-        switch Self.isRealDirectory(folder) {
-        case nil: break
-        case false?: erase(folder, into: &report, counted: true)
-        case true?: eraseEntries(of: folder, into: &report)
+        switch folders(through: .coach) {
+        case .absent: break
+        case .foreign(let entry): erase(entry, into: &report, counted: true)
+        case .real(let folder): eraseEntries(of: folder, into: &report)
         }
         return report
     }
@@ -168,7 +182,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         }
         for name in names.sorted() {
             let entry = directory.appendingPathComponent(name)
-            guard Self.isRealDirectory(entry) == true else {
+            guard Self.kind(at: entry) == .folder else {
                 erase(entry, into: &report, counted: true)
                 continue
             }
@@ -191,38 +205,40 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
 
     // MARK: Reading
 
-    /// What the file holds now: nil when there is none. A file this store must leave as it is throws; a corrupt one
-    /// goes to the quarantine first.
-    private func readKept() throws(CoachSessionFailure) -> CoachSessionFileV1.Contents? {
+    /// What the file in the store's own `folder` holds now: nil when there is none. A file this store must leave as it
+    /// is throws; a corrupt one goes to the quarantine first.
+    private func readKept(in folder: URL) throws(CoachSessionFailure) -> CoachSessionFileV1.Contents? {
+        let file = Self.file(in: folder)
         switch StoredCoachFile.read(file, maxBytes: Self.maxBytes) {
         case .absent: return nil
         case .unreadable: throw .unreadable
         case .tooLarge: throw .tooLarge
         case .newer(let version): throw .upgradeRequired(version: version)
-        case .corrupt(let invalid): throw .corrupt(quarantined: setAside(because: invalid))
+        case .corrupt(let invalid): throw .corrupt(quarantined: setAside(file, because: invalid))
         case .session(let contents): return contents
         }
     }
 
-    /// Whether a session of this schema is kept, which a write may replace or remove. A damaged file goes to the
-    /// quarantine first, and then none is kept; a file the store must leave as it is, or a damaged one that could not
-    /// be set aside, throws.
-    private func keptForWrite() throws(CoachSessionFailure) -> Bool {
+    /// Whether a session of this schema is kept in the store's own `folder`, which a write may replace or remove. A
+    /// damaged file goes to the quarantine first, and then none is kept; a file the store must leave as it is, or a
+    /// damaged one that could not be set aside, throws.
+    private func keptForWrite(in folder: URL) throws(CoachSessionFailure) -> Bool {
         do throws(CoachSessionFailure) {
-            return try readKept() != nil
+            return try readKept(in: folder) != nil
         } catch {
             guard error == .corrupt(quarantined: true) else { throw error }
             return false
         }
     }
 
-    /// Moves the damaged file into the quarantine under a name no copy has. True when it moved. The quarantine must be
-    /// a real folder of the store: a link in its place could lead the person's answers anywhere.
-    private func setAside(because invalid: CoachSessionFileV1.Invalid) -> Bool {
+    private static func file(in folder: URL) -> URL { folder.appendingPathComponent(fileName, isDirectory: false) }
+
+    /// Moves the damaged `file` into the quarantine under a name no copy has. True when it moved. The quarantine must
+    /// be a real folder of the store: a link in its place could lead the person's answers anywhere.
+    private func setAside(_ file: URL, because invalid: CoachSessionFileV1.Invalid) -> Bool {
         let reason = Self.reason(invalid)
         do {
-            try FileManager.default.createDirectory(at: quarantine, withIntermediateDirectories: true)
-            guard Self.isRealDirectory(quarantine) == true else { throw CocoaError(.fileWriteUnknown) }
+            let quarantine = try madeFolders(through: .quarantine)
             let taken = Set(try FileManager.default.contentsOfDirectory(atPath: quarantine.path))
             let number = (1...).first { !taken.contains("\($0)~\(Self.fileName)") } ?? 1
             let copy = quarantine.appendingPathComponent("\(number)~\(Self.fileName)")
@@ -242,7 +258,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     /// the oldest beyond `maxQuarantined`. A copy that cannot be removed stays and is logged: the purge never fails
     /// what the store was doing.
     private func purgeQuarantine() {
-        guard Self.isRealDirectory(quarantine) == true else { return }
+        guard case .real(let quarantine) = folders(through: .quarantine) else { return }
         let names: [String]
         do {
             names = try FileManager.default.contentsOfDirectory(atPath: quarantine.path)
@@ -291,11 +307,95 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         }
     }
 
-    /// Whether `url` is a real folder, not a link to one; nil when nothing is there.
-    static func isRealDirectory(_ url: URL) -> Bool? {
+    // MARK: The folders the store owns
+
+    /// A folder the store owns.
+    enum OwnedFolder {
+        /// The store's own folder, which holds the session's file.
+        case coach
+        /// The quarantine inside it, which holds the copies of damaged files.
+        case quarantine
+    }
+
+    /// Where the folders the store owns stand, from its own folder down to the one an operation uses.
+    enum Folders: Equatable {
+        /// Each is a real folder: the deepest is at this URL.
+        case real(URL)
+        /// One is not there, so neither is any below it.
+        case absent
+        /// The entry at this URL, in place of one of them, is a link or not a folder: the store never goes through it.
+        case foreign(URL)
+    }
+
+    /// Why a folder of the store was not made.
+    private enum FolderRefusal: Error {
+        /// A link or anything but a folder is in its place, or in place of a folder above it.
+        case foreign
+        case notMade
+    }
+
+    /// The folders the store owns from its own folder down to `deepest`, in that order.
+    private func chain(through deepest: OwnedFolder) -> [URL] {
+        switch deepest {
+        case .coach: [folder]
+        case .quarantine: [folder, folder.appendingPathComponent(Self.quarantineName, isDirectory: true)]
+        }
+    }
+
+    /// Checks every folder the store owns from its own folder down to `deepest`, without following a link, and stops
+    /// at the first that is not there or is not a real folder. Every operation of the store starts here: it is the one
+    /// way the store reaches a path of its own.
+    func folders(through deepest: OwnedFolder) -> Folders {
+        var reached = folder
+        for url in chain(through: deepest) {
+            switch Self.kind(at: url) {
+            case .folder: reached = url
+            case .absent: return .absent
+            case .other: return .foreign(url)
+            }
+        }
+        return .real(reached)
+    }
+
+    /// The folder `deepest`, made with each folder above it that is not there. Each is checked as `folders(through:)`
+    /// checks it, before it is made and again once made, so a link that took its place meanwhile is not gone through
+    /// either.
+    private func madeFolders(through deepest: OwnedFolder) throws(FolderRefusal) -> URL {
+        var reached = folder
+        for url in chain(through: deepest) {
+            if Self.kind(at: url) == .absent {
+                do {
+                    // The folders above the store's own are the app's, made as they are missing
+                    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                } catch {
+                    guard Self.kind(at: url) != .absent else { throw .notMade }
+                }
+            }
+            guard Self.kind(at: url) == .folder else { throw .foreign }
+            reached = url
+        }
+        return reached
+    }
+
+    /// The store's own folder when it is a real one, nil when it is not there. A link or anything but a folder in its
+    /// place fails `operation` as unreadable, and the log says so.
+    private func ownFolder(for operation: StaticString) throws(CoachSessionFailure) -> URL? {
+        switch folders(through: .coach) {
+        case .real(let folder): return folder
+        case .absent: return nil
+        case .foreign:
+            logger.error(.coach, "coach.session.folderRefused", .token("of", operation))
+            throw .unreadable
+        }
+    }
+
+    /// What is at a path, as `lstat` sees it: a link is never followed.
+    enum PathKind { case folder, absent, other }
+
+    static func kind(at url: URL) -> PathKind {
         var status = stat()
-        guard lstat(url.path, &status) == 0 else { return errno == ENOENT ? nil : false }
-        return (status.st_mode & S_IFMT) == S_IFDIR
+        guard lstat(url.path, &status) == 0 else { return errno == ENOENT ? .absent : .other }
+        return (status.st_mode & S_IFMT) == S_IFDIR ? .folder : .other
     }
 
     private static func isGone(_ error: any Error) -> Bool {
