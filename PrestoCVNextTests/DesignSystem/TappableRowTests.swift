@@ -4,8 +4,9 @@ import Testing
 
 /// The rows and buttons of the design system that take a tap (#729, HIG: Buttons, Layout): each is at least as tall as
 /// the smallest tap target at every text size, the button laid over content and the one that hides a notice card are as
-/// wide too, and an action row takes the width of its column. `PageLinkRow` is not here: the system's list gives it its row, and a renderer cannot lay
-/// out a list.
+/// wide too, and an action row takes the width of its column. `ListRow` is here too: the selection of its list takes
+/// the tap, and the row sets its own height (#694). `PageLinkRow` is not here: the system's list gives it its row, and
+/// a renderer cannot lay out a list.
 @Suite("Tappable rows: never under the smallest tap target, at any text size")
 @MainActor
 struct TappableRowTests {
@@ -25,6 +26,10 @@ struct TappableRowTests {
             (name: "LinkRow",
              view: AnyView(LinkRow("support.without", hint: "support.without.hint", destination: page))),
             (name: "OverlayIconButton", view: AnyView(Self.overlay)),
+            (name: "ListRow with a title alone", view: AnyView(ListRow("a", detail: "", note: nil, status: nil))),
+            (name: "ListRow with every line",
+             view: AnyView(ListRow("a", detail: "b", note: "list.delete.message",
+                                   status: StatusLine("list.row.incomplete", tone: .caution)))),
             (name: "NoticeDismissButton", view: AnyView(Self.dismissal)),
         ]
         let menus = ValueMenuForm.allCases.map { form -> (name: String, view: AnyView) in
