@@ -48,6 +48,7 @@ struct SupportEventsTests {
         (EditFailure.unavailable, "unavailable"), (.conflict(storedRevision: 3), "conflict"), (.deletedElsewhere, "deletedElsewhere"),
         (.tooLarge, "tooLarge"), (.cvTooLarge, "cvTooLarge"), (.textTooLong(.summary), "textTooLong"),
         (.notEnoughContent, "notEnoughContent"), (.tooManyEntries(.experiences), "tooManyEntries"),
+        (.draftNotValid, "draftNotValid"),
     ])
     func writeFailed(failure: EditFailure, code: String) async throws {
         let logger = RecordingLogger()

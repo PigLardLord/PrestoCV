@@ -34,6 +34,16 @@ private func coached() throws -> CV {
 
 private func ids(_ proposals: [LineProposal]?) -> [String] { (proposals ?? []).map(\.line.id.value) }
 
+/// Expects the CV's draft to be one the store's reader takes, as `setDraft` checks it (`DraftBlock.check`), and the CV
+/// one the save rule takes.
+private func expectValidDraft(_ cv: CV, sourceLocation: SourceLocation = #_sourceLocation) {
+    var copy = cv
+    #expect(throws: Never.self, sourceLocation: sourceLocation) {
+        try copy.setDraft(cv.draft ?? DraftBlock(origins: [:], notPlaced: []))
+    }
+    #expect(cv.saveCheck() == .ok, sourceLocation: sourceLocation)
+}
+
 @Suite("ADR 0036 · the coach's proposed lines, and the records of the lines the person confirmed")
 struct ProposalsTests {
     // MARK: Anchoring
@@ -200,6 +210,35 @@ struct ProposalsTests {
         let back = try #require(cv.draft?.proposals.first { $0.line.id == lineID("sj1") })
         #expect(back == before.draft?.proposals.first { $0.line.id == lineID("sj1") })
         #expect(cv.openProposals == ProposalCounts(open: 3, waitingForAnswer: 1, confirmed: 1, removed: 0))
+    }
+
+    @Test("unconfirm proposes the line again and never leaves it handled, so confirming it again is a valid draft too",
+          arguments: ["r1", "sj1", "k3"])
+    func unconfirmLeavesTheLineUnhandled(id: String) throws {
+        var cv = try coached()
+        try cv.confirm(line: lineID(id))
+        try cv.unconfirm(line: lineID(id))
+        #expect(cv.draft?.handled == [])
+        let waiting = ids(cv.draft?.proposals)
+        #expect(waiting.contains(id))
+        expectValidDraft(cv)
+        try cv.confirm(line: lineID(id))
+        #expect(cv.draft?.handled == [] && cv.draft?.records.map(\.line.id.value) == [id])
+        expectValidDraft(cv)
+    }
+
+    @Test("unconfirm keeps what taking its line out did to another record: one of the same text there is handled")
+    func unconfirmKeepsAnotherRecordHandled() throws {
+        var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada", summary: "Cuoca.\nLavoro in cucina."))
+        let first = proposal("sj1", at: .summary, [.text("Lavoro in cucina.")])
+        let second = proposal("sj2", at: .summary, [.text("Lavoro in cucina.")])
+        let records = try [first, second].map { try #require(ConfirmedLine(confirming: $0)) }
+        try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], records: records))
+        try cv.unconfirm(line: lineID("sj1"))
+        #expect(cv.personal.summary == "Cuoca.")
+        #expect(ids(cv.draft?.proposals) == ["sj1"] && cv.draft?.records.isEmpty == true)
+        #expect(cv.draft?.handled == [lineID("sj2")])
+        expectValidDraft(cv)
     }
 
     @Test("confirming a skill the person has writes nothing and keeps the line handled: unconfirm never takes their skill")
@@ -394,6 +433,28 @@ struct ProposalsTests {
     }
 
     // MARK: Checks
+
+    @Test("the save rule refuses a draft the store's reader would refuse, with the reason the reader's check gives")
+    func saveRuleRunsTheReadersCheck() throws {
+        let base = try coached()
+        let r1 = proposal("r1", at: .summary, [.text("Preparazione dei pasti.")])
+        let underNoJob = proposal("r2", at: .experience(try #require(EntryID(99))), [.text("Porzionatura dei pasti.")])
+        let record = try #require(ConfirmedLine(confirming: r1))
+        let cases: [(DraftBlock, DraftError)] = [
+            (DraftBlock(origins: [:], notPlaced: [], proposals: [underNoJob]), .placeOutsideSections),
+            (DraftBlock(origins: [:], notPlaced: [], proposals: [r1], handled: [lineID("r1")]), .lineTwice),
+            (DraftBlock(origins: [:], notPlaced: [], records: [record]), .recordNotHeld),
+        ]
+        for (draft, reason) in cases {
+            // A draft taken as it is, as only a defect of the domain could build it
+            let cv = CV(id: base.id, revision: 0, createdAt: nil, updatedAt: nil, title: base.title,
+                        personal: base.personal, sections: base.sections, design: nil, language: nil, draft: draft)
+            #expect(cv.saveCheck() == .draftNotValid(reason), "\(reason)")
+            #expect(!cv.canBeSaved, "\(reason)")
+            var read = cv
+            #expect(throws: reason) { try read.setDraft(draft) }
+        }
+    }
 
     @Test("setDraft refuses a proposal under an entry the CV lacks, a line twice, or a record whose line the CV does not hold")
     func setDraftChecks() throws {

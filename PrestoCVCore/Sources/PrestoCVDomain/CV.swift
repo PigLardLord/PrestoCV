@@ -100,9 +100,10 @@ public struct CV: Hashable, Sendable {
         draft = (draft ?? DraftBlock(origins: [:], notPlaced: [])).confirming(record)
     }
 
-    /// Removes the confirmed line `id` from the content and proposes it again, as it was confirmed. A record goes when the
-    /// person edits or deletes its line, which is then handled, so after an edit there is nothing to take back
-    /// (`unknownLine`); a line that waits is left as it is.
+    /// Removes the confirmed line `id` from the content and proposes it again, as it was confirmed, and not handled. A
+    /// record goes when the person edits or deletes its line, which is then handled, so after an edit there is nothing
+    /// to take back (`unknownLine`); a line that waits is left as it is. Another record whose line went with this one,
+    /// the same text at the same place, is handled.
     public mutating func unconfirm(line id: LineID) throws(ProposalError) {
         guard let record = try coachDraft().record(takingBack: id) else { return }
         erase(record)

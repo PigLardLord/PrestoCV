@@ -203,7 +203,7 @@ A platform-only target wraps **every file** entirely in its platform condition. 
   - a failed quarantine is reported, and the listing continues.
 - **Writes.**
   - Writes are atomic, with `complete` file protection on Apple platforms.
-  - **Nothing is written that could not be read back.** Before replacing a file, the repository encodes it, checks the size cap, and decodes it through the same strict path as a read. A failure is a typed `wouldNotReadBack` error, and the previous version stays.
+  - **Nothing is written that could not be read back.** Before replacing a file, the repository encodes it, checks the size cap, and decodes it through the same strict path as a read. A failure is a typed `wouldNotReadBack` error, the previous version stays, and the store logs the refusal with its reason.
   - Timestamps are stored with whole-second precision.
   - Create, update and delete are conditional on the revision, under an exclusive lock on the store (`flock`), so no update is lost across repository instances or processes. The wait for the lock suspends and is bounded: a lock held elsewhere until the deadline is `storeUnavailable(.lockTimeout)` (ADR 0009).
   - Timestamps are assigned by the repository through the injected `TimeSource`. Listing is ordered by last change.

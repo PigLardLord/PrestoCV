@@ -330,9 +330,13 @@ extension DraftBlock {
         return nil
     }
 
-    /// The block without `record`, and its proposal open again, last.
+    /// The block without `record`, and its proposal open again, last. The line waits again, so it is not handled
+    /// either: taking the line out of the content hands every record it held to the handled lines (`held(by:_:)`), this
+    /// one among them, and only the others stay there.
     func takingBack(_ record: ConfirmedLine) -> DraftBlock {
-        changing(proposals: proposals + [record.proposal], records: records.filter { $0.line.id != record.line.id })
+        let id = record.line.id
+        return changing(proposals: proposals + [record.proposal], records: records.filter { $0.line.id != id },
+                        handled: handled.filter { $0 != id })
     }
 
     /// The block with `answer` in the slot `token` of the line `id` (a blank answer empties it again).
@@ -371,7 +375,8 @@ extension DraftBlock {
     }
 
     /// Refuses a block that names an entry the CV lacks, holds a line twice (proposed, recorded or handled), or records
-    /// a line the content does not hold.
+    /// a line the content does not hold. The one check of a draft: the store's reader runs it on every draft it reads
+    /// (`CV.setDraft`), and the save rule on every draft it lets be written (`CV.saveCheck`).
     func check(in personal: PersonalDetails, _ sections: CVSections) throws(DraftError) {
         guard origins.keys.allSatisfy({ $0.isInside(sections) }), proposals.allSatisfy({ $0.place.isInside(sections) }),
               records.allSatisfy({ $0.place.isInside(sections) }) else { throw .placeOutsideSections }

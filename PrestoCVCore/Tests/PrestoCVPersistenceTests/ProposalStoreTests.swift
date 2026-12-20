@@ -132,6 +132,43 @@ struct ProposalStoreTests {
         #expect(back.openProposals == ProposalCounts(open: 1, waitingForAnswer: 1, confirmed: 3, removed: 1))
     }
 
+    @Test("a confirmed line taken back is saved and reads back as it was: a summary sentence, a duty and a skill",
+          arguments: ["sj1", "r4", "k3"])
+    func unconfirmedLineReadsBack(id: String) async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let line = try #require(LineID(id))
+        var cv = try await SaveCV(repository: repo(dir))(try coachedCV())
+        try cv.unconfirm(line: line)
+        let saved = try await SaveCV(repository: repo(dir))(cv)
+        #expect(try await repo(dir).load(cv.id) == saved)
+        #expect(saved.draft?.proposals.contains { $0.line.id == line } == true)
+        #expect(saved.draft?.handled.contains(line) == false)
+    }
+
+    @Test("a line confirmed again once taken back is saved and reads back: a summary sentence, a duty and a skill",
+          arguments: ["sj1", "r4", "k3"])
+    func reconfirmedLineReadsBack(id: String) async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let line = try #require(LineID(id))
+        var cv = try coachedCV()
+        try cv.unconfirm(line: line)
+        try cv.confirm(line: line)
+        let saved = try await SaveCV(repository: repo(dir))(cv)
+        #expect(try await repo(dir).load(cv.id) == saved)
+        #expect(saved.draft?.records.contains { $0.line.id == line } == true)
+        #expect(saved.draft?.handled.contains(line) == false)
+    }
+
+    @Test("a draft the reader would refuse is never written: the save rule refuses it, and so does the store")
+    func invalidDraftIsNeverWritten() async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let cv = lineTwice()
+        await #expect(throws: AuthoringError.draftNotValid) { _ = try await SaveCV(repository: repo(dir))(cv) }
+        let refused = RepositoryError.wouldNotReadBack(file: fileName(id1))
+        await #expect(throws: refused) { _ = try await repo(dir).create(cv) }
+        #expect(try await repo(dir).list() == CVListing(cvs: [], issues: []))
+    }
+
     @Test("the draft is written in version 2, with its keys sorted: the same draft is always the same bytes")
     func writtenForm() throws {
         var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada", summary: "Cuoca."),
@@ -338,6 +375,24 @@ struct ProposalStoreTests {
         await #expect(throws: RepositoryError.wouldNotReadBack(file: fileName(id1))) { _ = try await r.update(cv) }
         #expect(try await r.load(id1) == v1)
     }
+}
+
+/// Ada's CV whose draft proposes a line it also holds as handled: a draft no operation of the domain builds, taken as
+/// it is, as only a defect could.
+func lineTwice(fullName: String = "Ada") -> CV {
+    let twice = proposal("r1", .summary, [.text("Preparazione dei pasti.")])
+    return CV(id: id1, revision: 0, createdAt: nil, updatedAt: nil, title: "",
+              personal: PersonalDetails(fullName: fullName), sections: CVSections(), design: nil, language: nil,
+              draft: DraftBlock(origins: [:], notPlaced: [], proposals: [twice], handled: [twice.line.id]))
+}
+
+/// Ada's CV whose draft proposes a line longer than the reader's cap of one text, as the save rule would refuse it.
+func overTheCap(fullName: String = "Ada") throws -> CV {
+    var cv = CV(id: id1, personal: PersonalDetails(fullName: fullName))
+    try cv.setDraft(DraftBlock(origins: [:], notPlaced: [], proposals: [
+        proposal("r1", .summary, [.text(String(repeating: "x", count: CVFileV1.maxText + 1))]),
+    ]))
+    return cv
 }
 
 // MARK: Drafts by size

@@ -15,4 +15,7 @@ public enum EditFailure: Error, Equatable, Sendable {
     case textTooLong(CVTextField), tooManyEntries(CVSection), cvTooLarge
     /// The store cannot be used.
     case unavailable
+    /// The CV's draft is one the store could not read back (`SaveVerdict.draftNotValid`): a defect of the app, never
+    /// something the person wrote. Nothing is stored.
+    case draftNotValid
 }
