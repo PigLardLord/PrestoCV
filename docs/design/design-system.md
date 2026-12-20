@@ -134,13 +134,13 @@ size.
 | Role | Value | What it is for | First user |
 |---|---|---|---|
 | `barAction()` | `fontWeight(.semibold)` | The word on the bar above the keyboard that puts the keyboard away. It keeps the font of its place. | `PrestoCVNext/DesignSystem/KeyboardDoneBar.swift` |
-| `bodyText` | `.body` | Running text that a screen sets by name, such as the person's own value in a row of the import review. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `bodyText` | `.body` | Running text that a screen sets by name, such as the person's own value in a row of the import review. | `PrestoCVNext/DesignSystem/ListRow.swift` |
 | `code` | `.footnote.monospaced()` | Text a person may read out or copy letter by letter: an error code, a file for support. | `PrestoCVNext/Features/Settings/DiagnosticsView.swift` |
 | `detail` | `.subheadline` | The line under a title: a detail, the second line of a row, the label over a field. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `figure()` | `monospacedDigit()` | A number whose digits must not shift as it changes or lines up with others, such as a price. It keeps the font of its place. | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `groupLabel` | `.subheadline.weight(.semibold)` | The label of a group of choices. | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `lead` | `.headline` | The first line of a block: the name on a notice, the title over a detail line. | `PrestoCVNext/Features/CVList/CVListView.swift` |
-| `note` | `.footnote` | Small print: a footer, a note under a field, the last line of a row. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `note` | `.footnote` | Small print: a footer, a note under a field, the last line of a row. | `PrestoCVNext/DesignSystem/ListRow.swift` |
 | `noteStrong` | `.footnote.weight(.semibold)` | Small print that must stand out: a small label over a value, a small symbol. | `PrestoCVNext/DesignSystem/OverlayIconButton.swift` |
 | `screenTitle` | `.title2.bold()` | The title of a screen that has no title in its bar, such as an empty state. | `PrestoCVNext/DesignSystem/ScreenTitle.swift` |
 | `sectionTitle` | `.title3.bold()` | The heading of a part of a long page. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
@@ -350,8 +350,8 @@ other than 0 and 1: it names a token. The row of an enum says what its tokens me
 | `Swatch` | — | The round sample of a colour in the look picker. | `PrestoCVNext/Features/Export/LookSample.swift` |
 | `Swatch.diameter` | 44 | The width of the sample, as wide as a tap target. | `PrestoCVNext/Features/Export/LookSample.swift` |
 | `Swatch.ringRadius` | `diameter / 2 + SelectionRing.outset` (27) | The corner of the ring around a chosen colour, which is round as its sample. | `PrestoCVNext/Features/Export/LookItemButton.swift` |
-| `TapTarget` | — | The size a control needs to be easy to tap. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
-| `TapTarget.minimumHeight` | 44 | The smallest height of a control. A control that is a symbol alone takes it as its width too. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `TapTarget` | — | The size a control needs to be easy to tap. | `PrestoCVNext/DesignSystem/ListRow.swift` |
+| `TapTarget.minimumHeight` | 44 | The smallest height of a control. A control that is a symbol alone takes it as its width too. | `PrestoCVNext/DesignSystem/ListRow.swift` |
 
 ## Motion and surfaces
 
@@ -395,6 +395,7 @@ screen that uses it.
 | `KeyboardDoneBar` | The bar with the button that puts the keyboard away. | The button is at least a tap target tall. | `PrestoCVNext/Features/Import/ImportView.swift` |
 | `LabeledField` | A field for a line of text under its label, with the note about its text under it. | VoiceOver reads the label as the field's name, and the note with the field. The field is at least a tap target tall. At the accessibility text sizes the line wraps, so the whole text can be read. | `PrestoCVNext/Features/Editor/DateFields.swift` |
 | `LinkRow` | A row that leaves the app: its words and an arrow, where a row that stays in the app has a chevron. | The whole row takes the tap, it is at least a tap target tall, and VoiceOver skips the arrow and reads the hint. | `PrestoCVNext/Features/Settings/SettingsView.swift` |
+| `ListRow` | A row of a list whose selection takes the tap: a title over a line of detail, then a note in small print and the line of a status, each when the screen gives one. The screen gives the words; the actions, the menu, the swipes and the accessibility identifier stay with it. | It takes the width it is given and it is at least a tap target tall. VoiceOver reads it as one element, the title first. A detail that is empty takes no line. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `LoadingView` | A screen that waits: a progress indicator and what it waits for. | The indicator and the text are one element for VoiceOver, and VoiceOver focus moves to it when it appears. | `PrestoCVNext/App/RootView.swift` |
 | `NameAndValue` | A name and, at the far side of the line, its value. | At the accessibility text sizes the value goes under the name, so a long one is never cut. | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `NamedValueRow` | A row that shows a name and its value, such as the version of the app. It takes no tap. | VoiceOver reads the name and the value as one element. The person can select the value. | `PrestoCVNext/Features/Settings/SettingsView.swift` |
@@ -498,7 +499,8 @@ matches it. Every other form joins that list, as one line, by name.
 | a switch | `SwitchRow` | planned: the height of the switch of the import support sheet (#700). In a form, `SwitchRow` is 22 points taller than a switch of the system. Until then it stays as it is, listed as pending |
 | a menu that carries its chosen value | `ValueMenu` with a case of `ValueMenuForm` | planned: the menu of the headings language (#699) |
 | a row that opens and closes what is under it | | planned: with the support page (#701). Until then it stays as it is, listed as pending |
-| a list row with a tile in front and something at its far side | | planned: `ListRow` (#694), with its form with a leading piece: a tile, or a thumbnail of a page. #702 uses that form for the rows of the licences. Until then such a row stays as it is, listed as pending |
+| a row of a list whose selection takes the tap: a title over a line of detail | `ListRow` | |
+| a list row with a tile in front and something at its far side | | planned: the form of `ListRow` with a leading piece, a tile or a thumbnail of a page (#694). #702 uses that form for the rows of the licences. Until then such a row stays as it is, listed as pending |
 | a button with a bezel | `ActionButton` with its emphasis; its wide form for one as wide as its column | |
 | the main action of a bar | a `Button` with words, and `prominentBarButton()` | |
 | a button in a bar, a menu, an alert, a question or a swipe action | a `Button` with words, or with words and a symbol role: the system draws it | |
@@ -541,7 +543,8 @@ Fixed words come in as a key or a string resource, and the component builds the 
 - A row that takes no tap and is built from stacks in a screen. The checks read controls, tap targets and labels; a
   row of plain text is none of them. If the same layout stands in a second screen, it moves to the folder.
 - A second copy of such a row, or of any layout: two screens that write the same stack with the same gaps.
-- A row under a list with a selection, where the list takes the tap and the screen writes no control.
+- A row under a list with a selection, where the list takes the tap and the screen writes no control: such a row is
+  `ListRow`.
 - An open slot of the folder (a view that takes any content, such as `SideBySide` or `NameAndValue`), used outside a
   label to build a row in a screen.
 - A view from another file or from a parameter that stands inside a choice or a group of a label
@@ -649,7 +652,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `LargeTile` | component | #718 | planned | — | Nothing today. |
 | `LetterPage` | component | #717 | planned | — | Nothing today. |
 | `LetterThumbnail` | component | #707 | planned | — | Nothing today. Needed also by #709, #710. It is not `LetterPage`. |
-| `ListRow` | component | #694 | planned | — | The rows "a title over a line of detail" that screens build: the CV list, the examples, the licences, the diagnostics, the report of the old app's CVs, with their tap targets and their built labels. The row lands in the first pull request of #694, as the CV list reads today. Its form with a leading piece, one form with two named cases (a tile, a thumbnail of a page), lands in the main pull request of #694; #702 uses it for the licences, the diagnostics and the report of the old app's CVs. Needed also by #695, #696, #700, #701, #702. |
+| `ListRow` | component | #694 | landed | `PrestoCVNext/DesignSystem/ListRow.swift` | The rows "a title over a line of detail" that screens build: the CV list, the examples, the licences, the diagnostics, the report of the old app's CVs, with their tap targets and their built labels. The row landed in the first pull request of #694, as the CV list reads today, with the CV list as its first user. Its form with a leading piece, one form with two named cases (a tile, a thumbnail of a page), lands in the main pull request of #694; #702 uses it for the licences, the diagnostics and the report of the old app's CVs. Needed also by #695, #696, #700, #701, #702. |
 | `LockedFootnote` | component | #694 | planned | — | The privacy footer of the list. Needed also by #708, #709, #710. |
 | `LookCard` | component | #699 | planned | — | `LookItemButton` and `LookSample` of the look picker. The pull request that rebuilds the look line removes the last user of `SideBySidePieces.textRun`, and the case with it. Needed also by #703. |
 | `MiniButton` | component | #720 | planned | — | Nothing today. Needed also by #715. |
@@ -753,6 +756,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 |---|---|
 | `ActionButtonTests` | a button with a bezel is never under the smallest tap target, at every text size |
 | `PageRowColourTests` | the texts of a page row are drawn as text, not in the tint |
+| `ListRowColourTests` | the texts of a list row are drawn as text in a list of the sidebar style, in light and in dark |
 | `WholeWordsTextSizeTests`, `WordFitTests` | a text never breaks inside a word |
 | `ReadableMarginsTests` | the margins that centre a readable column |
 | `FieldNoteInFormTests` | a note under a field keeps the height its lines need |
@@ -760,7 +764,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `GlyphTests` | a glyph has its size at the default text size and grows with the text |
 | `StatusLineTests` | a status line shows its mark in colour and its words, in the grey the CV list drew, in a sidebar list as on a page |
 | `ToneTests` | no two tones show the same symbol, beyond the pairs an issue will part |
-| `TappableRowTests` | the rows that take a tap and set their own height, the value menu in each form and the button laid over content are at least a tap target tall at every text size; with `ActionButtonTests`, which measures `ActionButton`, it measures every piece that takes a tap and sets its own height, except the pieces listed under "Pieces whose height no Mac test measures"; the system's list sizes a `PageLinkRow` |
+| `TappableRowTests` | the rows that take a tap and set their own height (a `ListRow` too, whose list takes the tap), the value menu in each form and the button laid over content are at least a tap target tall at every text size; with `ActionButtonTests`, which measures `ActionButton`, it measures every piece that takes a tap and sets its own height, except the pieces listed under "Pieces whose height no Mac test measures"; the system's list sizes a `PageLinkRow` |
 | `SideBySideTests` | pieces stand side by side at the default text size, and one under the other at an accessibility size |
 
 The checks read text, and they have limits. They cannot follow a value through a local constant. They cannot see one
@@ -1052,7 +1056,7 @@ and the folder draws it: a row shows a tile only when its screen names a tile co
 
 | Edit | Where |
 |---|---|
-| the form of a row that takes a symbol role and a tile colour | the row components: `PrestoCVNext/DesignSystem/ActionRow.swift`, `PrestoCVNext/DesignSystem/TickRow.swift`, `PrestoCVNext/DesignSystem/LinkRow.swift`, `PrestoCVNext/DesignSystem/PageLinkRow.swift`, and `ListRow` when it exists. The form lands with its first user |
+| the form of a row that takes a symbol role and a tile colour | the row components: `PrestoCVNext/DesignSystem/ActionRow.swift`, `PrestoCVNext/DesignSystem/TickRow.swift`, `PrestoCVNext/DesignSystem/LinkRow.swift`, `PrestoCVNext/DesignSystem/PageLinkRow.swift`, `PrestoCVNext/DesignSystem/ListRow.swift`. The form lands with its first user |
 | each row that gets a tile: its symbol role, if it has none, and its tile colour | the screen's file: one line for each row |
 | a symbol that has no role yet | one case in `PrestoCVNext/DesignSystem/Symbols.swift`, and its row in the table of symbols |
 | the colours of a tile and its sizes | `TileColour` and `TileSize` in the folder; a colour set for each colour of our own |
@@ -1075,11 +1079,11 @@ an image, a shape or a frame in a label fails). `FirstUserTests` (the form and t
 list sizes a `PageLinkRow`).
 
 What it does not reach yet: the rows that are still listed as pending under `systemControl`, `tapTarget` or `label`.
-After the work on rows and buttons these are in `PrestoCVNext/Features/CVList/CVRowView.swift`,
-`PrestoCVNext/Features/FirstRun/ExamplesSheet.swift`, `PrestoCVNext/Features/FirstRun/StartChoicesView.swift`,
-`PrestoCVNext/Features/Settings/LicencesView.swift`, `PrestoCVNext/Features/Settings/DiagnosticsView.swift`,
-`PrestoCVNext/Features/Settings/SupportView.swift`, `PrestoCVNext/Features/Shell/LegacyImportReportView.swift`,
-`PrestoCVNext/Features/Editor/RowsSection.swift`, `PrestoCVNext/Features/Editor/EntryPage.swift`, the look picker
+After the work on rows and buttons these are in `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift`,
+`PrestoCVNext/Features/FirstRun/StartChoicesView.swift`, `PrestoCVNext/Features/Settings/LicencesView.swift`,
+`PrestoCVNext/Features/Settings/DiagnosticsView.swift`, `PrestoCVNext/Features/Settings/SupportView.swift`,
+`PrestoCVNext/Features/Shell/LegacyImportReportView.swift`, `PrestoCVNext/Features/Editor/RowsSection.swift`,
+`PrestoCVNext/Features/Editor/EntryPage.swift`, the look picker
 (`PrestoCVNext/Features/Export/LookItemButton.swift`, `PrestoCVNext/Features/Export/LookLine.swift`,
 `PrestoCVNext/Features/Export/HeadingsLanguageLine.swift`) and the import (`PrestoCVNext/Features/Import/ImportView.swift`,
 `PrestoCVNext/Features/Import/LinkedInGuide.swift`, `PrestoCVNext/Features/Import/ImportSupportSheet.swift`). The
@@ -1093,7 +1097,7 @@ pending list is the list to read: each entry names the ticket that moves its row
 | the fill under a filled button's white label | `PrestoCV/Assets.xcassets/FilledControlFill.colorset/Contents.json` |
 | the main action of a bar | `prominentBarButton()` in `PrestoCVNext/DesignSystem/Surfaces.swift` |
 | the system's paste button: its label style, its tint, its shape, its size, its smallest height | `pasteButtonDress()` in `PrestoCVNext/DesignSystem/Surfaces.swift`; its fill in `PrestoCV/Assets.xcassets/PasteButtonFill.colorset/Contents.json` |
-| a row that acts, picks, leaves the app, shows a value, opens a page; a switch | the body of `PrestoCVNext/DesignSystem/ActionRow.swift`, `PrestoCVNext/DesignSystem/TickRow.swift`, `PrestoCVNext/DesignSystem/LinkRow.swift`, `PrestoCVNext/DesignSystem/NamedValueRow.swift`, `PrestoCVNext/DesignSystem/PageRow.swift`, `PrestoCVNext/DesignSystem/PageLinkRow.swift`, `PrestoCVNext/DesignSystem/SwitchRow.swift` |
+| a row that acts, picks, leaves the app, shows a value, opens a page, stands in a list with a selection; a switch | the body of `PrestoCVNext/DesignSystem/ActionRow.swift`, `PrestoCVNext/DesignSystem/ListRow.swift`, `PrestoCVNext/DesignSystem/TickRow.swift`, `PrestoCVNext/DesignSystem/LinkRow.swift`, `PrestoCVNext/DesignSystem/NamedValueRow.swift`, `PrestoCVNext/DesignSystem/PageRow.swift`, `PrestoCVNext/DesignSystem/PageLinkRow.swift`, `PrestoCVNext/DesignSystem/SwitchRow.swift` |
 | the smallest height of everything that takes a tap | `TapTarget.minimumHeight` in `PrestoCVNext/DesignSystem/Tokens.swift` |
 | the tick, the arrow and the chevron of a row | the roles `selected`, `opensOutside` and `opensPage` in `PrestoCVNext/DesignSystem/Symbols.swift` |
 | a menu that carries its value: its style, its smallest height, whether its name shows, the colour of a quiet value | `PrestoCVNext/DesignSystem/ValueMenu.swift` |
@@ -1112,9 +1116,9 @@ accessibility size.
 What it does not reach yet, by file. Each line is a pending entry of `docs/design/look-pending.json`, with the ticket
 that moves it:
 
-- the rows that wait for `ListRow`: `PrestoCVNext/Features/CVList/CVRowView.swift`,
-  `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift`, `PrestoCVNext/Features/Settings/LicencesView.swift`,
-  `PrestoCVNext/Features/Settings/DiagnosticsView.swift`, `PrestoCVNext/Features/Shell/LegacyImportReportView.swift`;
+- the rows that wait for `ListRow`: `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift`,
+  `PrestoCVNext/Features/Settings/LicencesView.swift`, `PrestoCVNext/Features/Settings/DiagnosticsView.swift`,
+  `PrestoCVNext/Features/Shell/LegacyImportReportView.swift`;
 - the ways to start: `PrestoCVNext/Features/FirstRun/StartChoicesView.swift`;
 - the row that adds an entry and the row that removes one: `PrestoCVNext/Features/Editor/RowsSection.swift`,
   `PrestoCVNext/Features/Editor/EntryPage.swift`;
@@ -1136,7 +1140,7 @@ See "What the system decides".
 
 ### Cards in place of rows
 
-This recipe works once `ListRow`, `rowDress(_:)` and `card()` of the ledger are in the folder.
+This recipe works once `rowDress(_:)` and `card()` of the ledger are in the folder beside `ListRow`.
 
 | Edit | Where |
 |---|---|

@@ -4,7 +4,7 @@ import Testing
 import UIKit
 
 // The pixels of a view drawn in a window of the test's own, in one appearance: the tests of the colours of the design
-// system read them (`PageRowColourTests`, `StatusLineTests`, `ExamplesRowColourTests`).
+// system read them (`PageRowColourTests`, `StatusLineTests`, `ExamplesRowColourTests`, `ListRowColourTests`).
 
 extension UIUserInterfaceStyle {
     var name: String { self == .dark ? "dark mode" : "light mode" }

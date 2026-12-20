@@ -6,7 +6,6 @@
     { "file": "PrestoCV/Assets.xcassets/SwipeActionColor.colorset", "family": "colourSet", "hits": 1, "issue": 704 },
     { "file": "PrestoCVNext/DesignSystem/Tone.swift", "family": "tone", "hits": 1, "issue": 702 },
     { "file": "PrestoCVNext/Features/CVList/CVRowView.swift", "family": "colour", "hits": 1, "issue": 704 },
-    { "file": "PrestoCVNext/Features/CVList/CVRowView.swift", "family": "tapTarget", "hits": 1, "issue": 694 },
     { "file": "PrestoCVNext/Features/Editor/EntryPage.swift", "family": "systemControl", "hits": 1, "issue": 698 },
     { "file": "PrestoCVNext/Features/Editor/EntryPage.swift", "family": "tapTarget", "hits": 1, "issue": 698 },
     { "file": "PrestoCVNext/Features/Editor/RowsSection.swift", "family": "systemControl", "hits": 1, "issue": 696 },
