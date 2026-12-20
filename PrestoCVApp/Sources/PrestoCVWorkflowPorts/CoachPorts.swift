@@ -82,7 +82,8 @@ public protocol CoachSessionStore: Sendable {
     /// The session kept, resumed over the form its trade has now
     /// (`CoachSession.init(script:answers:skipped:thisYear:)`), or nil when none is kept. A trade whose form is no
     /// longer bundled resumes as no trade, with the answers its questions still take; an answer to a question the
-    /// session no longer asks is ignored.
+    /// session no longer asks is ignored. A trade whose form is there and does not read is `unreadable`: the session
+    /// stays as it was kept.
     func load(thisYear: Int) async throws(CoachSessionFailure) -> PendingCoachSession?
     /// Keeps the session in place of the one kept before.
     func save(_ pending: PendingCoachSession) async throws(CoachSessionFailure)

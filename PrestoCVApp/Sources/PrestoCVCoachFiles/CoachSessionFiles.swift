@@ -31,7 +31,8 @@ extension LogCategory {
 /// - Times are kept in whole seconds.
 /// - "Erase everything" empties it, the quarantine included (`ErasableStore`).
 /// - A session is resumed over the form its trade has now (`TradeForms`): a trade no longer bundled resumes as "Il mio
-///   mestiere non c'è", and an answer to a question no longer asked is ignored.
+///   mestiere non c'è", and an answer to a question no longer asked is ignored. A form that is there and does not read
+///   makes the load `unreadable`, and the file is left as it is.
 ///
 /// The composition makes one store for the app, and the actor serves its calls one at a time. The log names a kind of
 /// failure only, never a value of the file, which holds the person's answers.
@@ -74,8 +75,14 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         if let trade = contents.trade {
             do throws(TradeFormFailure) {
                 form = try await forms.form(of: trade, in: contents.market)
+            } catch .missing {
+                // A trade no longer bundled: no trade, with the answers its questions still take
+                logger.notice(.coach, "coach.session.tradeMissing")
             } catch {
-                form = nil   // a trade no longer bundled, or whose form does not read: no trade, with the answers kept
+                // A form there that does not read now may read later: resuming without it would write the trade off
+                // at the next save, with the answers to its questions
+                logger.error(.coach, "coach.session.formUnreadable")
+                throw .unreadable
             }
         }
         let script = form.map { Script(form: $0.cv) } ?? Script.withoutForm(searchedFor: "")

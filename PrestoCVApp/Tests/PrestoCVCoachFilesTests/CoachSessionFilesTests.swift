@@ -91,6 +91,15 @@ struct FormsOnHand: TradeForms {
     }
 }
 
+/// Forms that fail to open, each with the same failure.
+struct FormsThatFail: TradeForms {
+    let failure: TradeFormFailure
+
+    func trades(in market: Market) async -> [TradeEntry] { [] }
+
+    func form(of trade: String, in market: Market) async throws(TradeFormFailure) -> TradeForm { throw failure }
+}
+
 /// A store's folder in the temporary folder, its store and its log.
 struct World {
     let folder = FileManager.default.temporaryDirectory
@@ -105,6 +114,10 @@ struct World {
     }
 
     func store() throws -> CoachSessionFiles { store(forms: ["cook": try CoachFileFixtures.cookForm()]) }
+
+    func store(over forms: any TradeForms) -> CoachSessionFiles {
+        CoachSessionFiles(folder: folder, forms: forms, logger: logger)
+    }
 
     func write(_ text: String) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -330,6 +343,34 @@ struct CoachSessionFilesTests {
         #expect(loaded.seed == fixtures.seed)
         guard case .asking(let question, _, _) = loaded.session.state else { Issue.record("nothing asked"); return }
         #expect(question.id == .roleForm)
+        let entry = try #require(world.logger.entry("coach.session.tradeMissing"))
+        #expect(entry.level == .notice && entry.fields.isEmpty, "the trade is not named: it says what the person does")
+    }
+
+    @Test("A trade whose form is there and does not read fails the load as unreadable, and leaves the file as it is")
+    func formUnreadable() async throws {
+        let world = World()
+        defer { world.remove() }
+        try await world.store().save(try fixtures.halfway(fixtures.cookForm()))
+        let before = world.bytes()
+        let store = world.store(over: FormsThatFail(failure: .unreadable))
+        await #expect(throws: CoachSessionFailure.unreadable) { try await store.load(thisYear: fixtures.thisYear) }
+        #expect(world.bytes() == before, "the trade and its answers are still in the file")
+        #expect(world.quarantined().isEmpty)
+        #expect(world.logger.entry("coach.session.formUnreadable")?.level == .error)
+        let loaded = try await world.store().load(thisYear: fixtures.thisYear)
+        #expect(loaded?.form?.cv.trade == "cook", "once the form reads again, the session resumes over it")
+    }
+
+    @Test("A trade no longer bundled, from forms that say so, resumes as no trade with its answers")
+    func formMissing() async throws {
+        let world = World()
+        defer { world.remove() }
+        try await world.store().save(try fixtures.halfway(fixtures.cookForm()))
+        let loaded = try #require(try await world.store(over: FormsThatFail(failure: .missing))
+            .load(thisYear: fixtures.thisYear))
+        #expect(loaded.form == nil)
+        #expect(loaded.session.answer(for: .employer) == .text("Trattoria da Ada"))
     }
 
     @Test("Removing the session leaves none; removing none is no failure")

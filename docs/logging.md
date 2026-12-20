@@ -207,6 +207,8 @@ The coach keeps a session closed halfway in a file of its own on the device, and
 | `coach.session.quarantineFailed` | error | `reason`, as above | The session file could not be read as a session, nor moved aside; it stays where it is. |
 | `coach.session.writeRefused` | error | `reason`, as above, or `tooLarge` (over the cap) or `differs` (read back as another session) | A session was not saved, as what would be written does not read back the same. |
 | `coach.session.notWritten` | error | `of` (`save`, `remove` or `erase`) | The session file could not be written, removed, or removed by Erase everything. |
+| `coach.session.tradeMissing` | notice | none | The session's trade is no longer in the app's bundle: it resumes as "my trade is not listed", with the answers its questions still take. |
+| `coach.session.formUnreadable` | error | none | The form of the session's trade is in the app's bundle and does not read: the session is not resumed, and its file is left as it is. |
 | `coach.forms.unreadable` | error | `forms` (count) | Listing a market's trades, the app's bundle held forms that do not read; they are left out of the list. |
 
 The events carry a reason, a kind of step or a count: never an answer, a trade or a path.
