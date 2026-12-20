@@ -71,6 +71,31 @@ struct ResumeTests {
         #expect(again.asked?.id == .earlierJob(1, .from))
     }
 
+    @Test("An answer a changed answer hid is dropped on resume, while a live session keeps it until it finishes")
+    func hiddenAnswerDropped() throws {
+        var live = CoachSession(CoachFixtures.maintenance)
+        try live.walk(until: .degree) { question in
+            switch question.id {
+            case .stillThere: .no
+            case .endYear: .text("2019")
+            default: ResultTests.maintenanceAnswers[question.id] ?? plainReply(question)
+            }
+        }
+        try live.handle(.edit(.stillThere), thisYear: thisYear)
+        try live.answer(.yes)
+        #expect(live.answer(for: .endYear) == .text("2019"), "the end year is hidden, not lost")
+        var again = resumed(live)
+        #expect(again.answer(for: .endYear) == nil, "only the answers on the path are resumed")
+        #expect(again.asked?.id == .degree)
+        // Ci lavori ancora back to No: the live session shows its end year again, the resumed one asks it
+        try live.handle(.edit(.stillThere), thisYear: thisYear)
+        try live.answer(.no)
+        try again.handle(.edit(.stillThere), thisYear: thisYear)
+        try again.answer(.no)
+        #expect(live.asked?.id == .degree)
+        #expect(again.asked?.id == .endYear)
+    }
+
     @Test("A saved answer longer than one text of the CV is dropped and asked again")
     func limitsChecked() throws {
         let session = try halfway()

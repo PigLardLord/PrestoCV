@@ -87,7 +87,10 @@ public struct CoachSession: Sendable, Equatable {
     /// takes its saved answer, else its skip, in the order of the path, so that a condition sees the answers before it,
     /// and an answer goes through the checks it went through when given (`handle(_:thisYear:)`). An answer its question
     /// no longer takes, and one to a question the script does not ask, are dropped as if never given: a question on the
-    /// path is then asked again. The session is not editing, and its result shows once every question is settled.
+    /// path is then asked again. Only the answers on the path are taken: one that a changed answer hid (the end year
+    /// once "Ci lavori ancora?" turned to yes), which a live session keeps until it finishes, is dropped, and its
+    /// question is asked again if the path brings it back. The session is not editing, and its result shows once every
+    /// question is settled.
     public init(script: Script, answers: [QuestionID: Answer], skipped: Set<QuestionID>, thisYear: Int) {
         self.script = script
         var tried: Set<QuestionID> = []
