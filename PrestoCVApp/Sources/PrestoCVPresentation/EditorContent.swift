@@ -69,13 +69,16 @@ struct RowIDs {
 
 extension EditorContent {
     /// The form with an entry id on every row of an entry, the step after `RowIDs.unique` of every entry of rows into
-    /// the form: a row keeps its id unless a row before it, in any section, has it (a copy); a new row or a copy gets a
-    /// new one from `ids`, which never gives an id it has seen, so the id of a row never changes while the form has it.
-    func identifyingEntries(with ids: inout EntryIDs) -> EditorContent {
+    /// the form: a row keeps its id unless a row before it, in any section, has it (a copy), or it is `reserved`: the
+    /// id of an entry of the CV the form does not show (`idsNotShown(in:)`), which must never move (#851). A new row, a
+    /// copy or a row on a reserved id gets a new one from `ids`, which never gives an id it has seen, so the id of a
+    /// row never changes while the form has it.
+    func identifyingEntries(with ids: inout EntryIDs, reserving reserved: [EntryID]) -> EditorContent {
         var result = self
         func see<Row: EntryRow>(_ rows: [Row]) { for row in rows { ids.see(row.entryID) } }
         see(experiences); see(education); see(skills); see(languages); see(certifications); see(profiles)
-        var taken = Set<EntryID>()
+        reserved.forEach { ids.see($0) }
+        var taken = Set(reserved)
         func settle<Row: EntryRow>(_ rows: inout [Row]) {
             for index in rows.indices {
                 if let id = rows[index].entryID, taken.insert(id).inserted { continue }

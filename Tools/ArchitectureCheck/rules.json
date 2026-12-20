@@ -1660,6 +1660,35 @@
    ]
   },
   {
+   "name": "TradeCVsBundled",
+   "path": "TradeCVs/Sources/TradeCVsBundled",
+   "allowedImports": [
+    "Foundation",
+    "TradeCVs"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17"
+   ]
+  },
+  {
+   "name": "TradeCVsBundledTests",
+   "path": "TradeCVs/Tests/TradeCVsBundledTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "TradeCVs",
+    "TradeCoach",
+    "TradeCVsBundled"
+   ],
+   "rules": []
+  },
+  {
    "name": "CVGeneratorAI",
    "path": "CVGeneratorAI/Sources/CVGeneratorAI",
    "kind": "legacy",

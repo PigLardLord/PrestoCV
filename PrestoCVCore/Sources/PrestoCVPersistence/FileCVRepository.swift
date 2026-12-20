@@ -141,7 +141,8 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
 
     /// Writes only what this repository will be able to read back: the encoded file must be within the size
     /// cap and must decode, through the same strict path as a read, to the same CV. Otherwise nothing is
-    /// written and the previous version stays (the writer accepted what the reader rejects).
+    /// written and the previous version stays (the writer accepted what the reader rejects), and the refusal is logged
+    /// with its reason (`refusing(_:because:)`).
     ///
     /// A failure keeps the error it came from, as a domain and a code (R7); the text the user sees does not depend on it.
     func write(_ cv: CV) throws(RepositoryError) { try write(cv, to: url(cv.id)) }
@@ -149,17 +150,31 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
     /// The same checks, for a file other than the CV's own (the staged copy of an adoption).
     func write(_ cv: CV, to target: URL) throws(RepositoryError) {
         let name = target.lastPathComponent
-        // `stored(revision:at:)` sets both dates, and a read always returns them, so a CV without them would not read back.
-        guard let createdAt = cv.createdAt, let updatedAt = cv.updatedAt else { throw .wouldNotReadBack(file: name) }
+        // `stored(revision:at:)` sets both dates, and a read always returns them: a CV without them would not read back
+        guard let createdAt = cv.createdAt, let updatedAt = cv.updatedAt else {
+            throw refusing(name, because: "noDates")
+        }
         let data: Data
         do { data = try CVFileV2(cv, createdAt: createdAt, updatedAt: updatedAt).encoded() } catch {
             throw .writeFailed(file: name, cause: FailureCause(error))
         }
-        guard data.count <= maxFileBytes else { throw .wouldNotReadBack(file: name) }
-        do {
-            guard try CVFileV2.decode(data).toDomain() == cv else { throw RepositoryError.wouldNotReadBack(file: name) }
-        } catch { throw .wouldNotReadBack(file: name) }
+        guard data.count <= maxFileBytes else { throw refusing(name, because: "tooLarge") }
+        // Read as `StoredCVFile` reads a file of schema 2, with the reason it would give
+        let readBack: CV
+        do { readBack = try CVFileV2.decode(data).toDomain() }
+        catch let invalid as CVFileV1.Invalid { throw refusing(name, because: CorruptReason(invalid.reason).token) }
+        catch { throw refusing(name, because: CorruptReason("not a CV file").token) }
+        guard readBack == cv else { throw refusing(name, because: "differs") }
         do { try data.write(to: target, options: writeOptions) } catch { throw .writeFailed(file: name, cause: FailureCause(error)) }
+    }
+
+    /// The error of a write refused because its file would not read back, logged with the reason as a word chosen in
+    /// code: the save rule lets through only what the store can read, so a refusal is a defect of the app, and without
+    /// the line the support file would show only the editor's code for it. The line names no file and no word of the
+    /// CV.
+    private func refusing(_ name: String, because reason: StaticString) -> RepositoryError {
+        logger.error(.store, "store.writeRefused", .token("reason", reason))
+        return .wouldNotReadBack(file: name)
     }
 
     /// Timestamps are stored with whole-second precision (ISO 8601), so they are normalised before use;

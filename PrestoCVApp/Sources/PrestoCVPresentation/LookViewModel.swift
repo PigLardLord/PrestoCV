@@ -146,7 +146,8 @@ extension LookStatus {
         switch failure {
         case .deletedElsewhere: self = .missing
         case .conflict: self = .conflict
-        case .tooLarge, .notEnoughContent, .textTooLong, .tooManyEntries, .cvTooLarge, .unavailable: self = .failed
+        case .tooLarge, .notEnoughContent, .textTooLong, .tooManyEntries, .cvTooLarge, .unavailable, .draftNotValid:
+            self = .failed
         }
     }
 }

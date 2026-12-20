@@ -216,6 +216,12 @@ struct ImportMirrorCompletenessTests {
         #expect(Set(mapped.keys).union(reported.keys).subtracting(inventory) == [], "a table names a field ImportedCV has not")
     }
 
+    @Test("the import makes no project: an imported CV, filled in every field the import reads, holds none (#851)")
+    func theImportMakesNoProject() {
+        #expect(outcome.cv.sections.projects.isEmpty)
+        #expect(!outcome.cv.sections.experiences.isEmpty && !outcome.cv.sections.profiles.isEmpty)
+    }
+
     @Test("a leaf the tables do not know is found")
     func aLeafTheTablesDoNotKnowFails() {
         #expect(unknown(["person.name", "person.pronouns"]) == ["person.pronouns"])

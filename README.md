@@ -31,7 +31,7 @@ The code is being rebuilt on a target architecture that is enforced mechanically
 |---|---|
 | `docs/product/` | The product vision: for whom PrestoCV is, its principles (including scaling with use and paying with revenue), the business model and the release plan. |
 | `docs/architecture/` | The target architecture: overview and migration strategy, rules R1–R18, modules and allowed imports, glossary, ADRs. |
-| `docs/maintainers/` | How the maintainer works: how pull requests are reviewed. |
+| `docs/maintainers/` | How the maintainer works: how pull requests are reviewed, and how the trade CVs' recovery key is made and used. |
 | `PrestoCV/` | The app's `Info.plist`, icon `PrestoCV/PrestoCV.icon` ([docs/design/app-icon.md](docs/design/app-icon.md)), asset catalog, privacy manifest and sample CVs. |
 | `PrestoCVCore/`, `CVPDFExporter/`, `CVGeneratorAI/` | The packages of the three contexts: CV Authoring, the design catalog and document rendering, and AI Drafting. Each holds its legacy targets, being replaced, and the new targets that replace them. |
 | [`PrestoCVCore/Sources/BoundedZip/`](PrestoCVCore/Sources/BoundedZip/README.md) | The reader of the entries a caller wants from a ZIP archive, in memory and within bounds, with no dependency; its README says what it reads and what it refuses. |

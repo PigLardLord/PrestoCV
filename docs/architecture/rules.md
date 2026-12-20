@@ -194,7 +194,7 @@ A platform-only target wraps **every file** entirely in its platform condition. 
 ([ADR 0009](adr/0009-persisted-schema-v1.md), [ADR 0045](adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md))
 
 - **DTO, not the domain.** What is written to disk is a DTO, separate from the domain type. Its envelope is frozen: `schemaVersion` is a top-level integer in every future version, and so is the `version` of the optional draft block (#522), which every addition to the draft raises.
-- **Strict decoding.** Required fields are required. The revision is bounded. Periods pass `Period.make`. Text and list sizes are capped. Every entry has an id, in bounds and unique in the CV (schema 2, [ADR 0045](adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). A draft block is never empty; each of its marks names a known field, a known origin and a place the CV has, once; each not-placed text is stored as the text rule leaves it.
+- **Strict decoding.** Required fields are required. The revision is bounded. Periods pass `Period.make`. Text and list sizes are capped. Every entry has an id, in bounds and unique in the CV (schema 2, [ADR 0045](adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). An optional list, such as the projects, is absent when empty, never stored empty or null. A draft block is never empty; each of its marks names a known field, a known origin and a place the CV has, once; each not-placed text is stored as the text rule leaves it; each of the coach's lines (draft version 2, #871) names a place the CV has, each line once among the proposals, records and handled lines, and a record's text is the one line that was written, which the content holds. The reader caps the draft's texts and lists as the save rule counts them, from one list, so every draft saved reads back.
 - **Every failure has its own outcome:**
   - a file from a newer schema, or with a newer draft version, is left untouched and reported (`upgradeRequired`);
   - an I/O failure or a symbolic link is left untouched and reported (`unreadable`);
@@ -203,7 +203,7 @@ A platform-only target wraps **every file** entirely in its platform condition. 
   - a failed quarantine is reported, and the listing continues.
 - **Writes.**
   - Writes are atomic, with `complete` file protection on Apple platforms.
-  - **Nothing is written that could not be read back.** Before replacing a file, the repository encodes it, checks the size cap, and decodes it through the same strict path as a read. A failure is a typed `wouldNotReadBack` error, and the previous version stays.
+  - **Nothing is written that could not be read back.** Before replacing a file, the repository encodes it, checks the size cap, and decodes it through the same strict path as a read. A failure is a typed `wouldNotReadBack` error, the previous version stays, and the store logs the refusal with its reason.
   - Timestamps are stored with whole-second precision.
   - Create, update and delete are conditional on the revision, under an exclusive lock on the store (`flock`), so no update is lost across repository instances or processes. The wait for the lock suspends and is bounded: a lock held elsewhere until the deadline is `storeUnavailable(.lockTimeout)` (ADR 0009).
   - Timestamps are assigned by the repository through the injected `TimeSource`. Listing is ordered by last change.

@@ -5,8 +5,14 @@ import PrestoCVDomain
 /// the draft naming an entry by its id (ADR 0045, R12). It is what the app writes. Its values are stored and checked as
 /// in schema 1; an id must lie between 1 and `EntryID.maxNumber`, and no two entries of the CV share one.
 ///
+/// The projects (#851) joined schema 2 as an optional key, as the draft block joined schema 1: absent when the CV has
+/// none, so a CV without projects is written as before, and a file written before them is read as it is. An empty
+/// list and a null are refused, so that each CV has one stored form (ADR 0045, amended).
+///
 /// The envelope stays frozen: `schemaVersion` is a top-level integer, and so is the draft's `version`, which every
-/// later addition to the draft raises.
+/// later addition to the draft raises. The draft is written in version 2, with the coach's proposals, the records of
+/// confirmed lines and the handled lines (#871); a draft of version 1, as 1.1, 1.1.1 and the test builds before it
+/// wrote, is read and written back as version 2 at the next save.
 struct CVFileV2: Codable, Equatable {
     static let version = 2
     typealias Invalid = CVFileV1.Invalid
@@ -23,6 +29,8 @@ struct CVFileV2: Codable, Equatable {
     let languages: [Identified<CVFileV1.LanguageV1>]
     let certifications: [Identified<CVFileV1.CertificationV1>]
     let profiles: [Identified<CVFileV1.ProfileV1>]
+    /// Absent when the CV has no projects; never empty, never null.
+    let projects: [Identified<ProjectV2>]?
     let interests: [String]
     let design: CVFileV1.DesignV1?
     let language: String?
@@ -50,20 +58,98 @@ struct CVFileV2: Codable, Equatable {
         }
     }
 
-    /// The draft block (`DraftBlock`). Its arrays are required; a key this version does not know is read past and not
-    /// written again, so a new field needs a new version.
+    /// A project (`Project`). Its period is stored as an experience's is, and its technologies as the interests are:
+    /// each already in the form the list rule leaves it.
+    struct ProjectV2: Codable, Equatable {
+        let name: String
+        let link: String?
+        let description: String
+        let start: CVFileV1.DateV1?, end: CVFileV1.DateV1?
+        let current: Bool
+        let technologies: [String]
+    }
+
+    /// The draft block (`DraftBlock`), version 2 since the coach's lines (#871). Its arrays are required; a key this
+    /// version does not know is read past and not written again, so a new field needs a new version. Version 1 has no
+    /// proposals, records or handled lines: keys of those names in it are read past, as the reader of 1.1.1 read them.
     struct DraftV2: Codable, Equatable {
-        static let supportedVersion = 1
+        static let supportedVersion = 2
         let version: Int
         let origins: [OriginV2]
         let notPlaced: [CVFileV1.NotPlacedV1]
+        let proposals: [ProposalV2]
+        let records: [RecordV2]
+        /// The ids of the lines the coach never proposes again for this CV (`DraftBlock.handled`).
+        let handled: [String]
+
+        init(version: Int, origins: [OriginV2], notPlaced: [CVFileV1.NotPlacedV1], proposals: [ProposalV2],
+             records: [RecordV2], handled: [String]) {
+            self.version = version; self.origins = origins; self.notPlaced = notPlaced
+            self.proposals = proposals; self.records = records; self.handled = handled
+        }
+
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            version = try c.decode(Int.self, forKey: .version)
+            origins = try c.decode([OriginV2].self, forKey: .origins)
+            notPlaced = try c.decode([CVFileV1.NotPlacedV1].self, forKey: .notPlaced)
+            let hasLines = version >= 2
+            proposals = hasLines ? try c.decode([ProposalV2].self, forKey: .proposals) : []
+            records = hasLines ? try c.decode([RecordV2].self, forKey: .records) : []
+            handled = hasLines ? try c.decode([String].self, forKey: .handled) : []
+        }
     }
     /// A marked value: `field` names it (`personal.fullName`, `experiences.role`, `interests`). `entry` is the id of
     /// the entry for a value of a section, `index` the position of an interest in its list; a detail of the person has
     /// neither.
-    struct OriginV2: Codable, Equatable { let field: String, entry: Int?, index: Int?, origin: CVFileV1.KindV1 }
+    struct OriginV2: Codable, Equatable { let field: String, entry: Int?, index: Int?, origin: KindV2 }
+    /// An origin: `imported` and `answered` alone, `trade` with the line's id and source. Version 1 knows `imported` only,
+    /// and reads past any other key.
+    struct KindV2: Codable, Equatable { let kind: String, line: String?, source: String? }
+
+    /// A line the coach proposes (`LineProposal`): the line, its source and its form's hash, its place (`summary`,
+    /// `skills`, or `experiences` with the job's `entry`), its pieces, its label (`answers`, `trade`) and its state
+    /// (`open`, `removed`).
+    struct ProposalV2: Codable, Equatable {
+        let line: String, source: String, form: String, place: String, entry: Int?
+        let pieces: [PieceV2]
+        let label: String, state: String
+    }
+    /// A confirmed line (`ConfirmedLine`): the proposal as confirmed, without a state, and the text written.
+    struct RecordV2: Codable, Equatable {
+        let line: String, source: String, form: String, place: String, entry: Int?
+        let pieces: [PieceV2]
+        let label: String, text: String
+    }
+    /// A piece of a line: `text`, or a `slot` (with `one` and `other` for a number) that holds an `answer` or, without
+    /// one, is a gap.
+    struct PieceV2: Codable, Equatable { let text: String?, slot: String?, one: String?, other: String?, answer: String? }
 
     // MARK: Coding
+
+    /// As the synthesized decoding, but for `projects`: the synthesized one reads a null as an absent key, which would
+    /// give a CV without projects a second stored form. A present key must hold a list, so a null is not a CV file.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        id = try c.decode(UUID.self, forKey: .id)
+        revision = try c.decode(Int.self, forKey: .revision)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        title = try c.decode(String.self, forKey: .title)
+        personal = try c.decode(CVFileV1.PersonalV1.self, forKey: .personal)
+        experiences = try c.decode([Identified<CVFileV1.ExperienceV1>].self, forKey: .experiences)
+        education = try c.decode([Identified<CVFileV1.EducationV1>].self, forKey: .education)
+        skills = try c.decode([Identified<CVFileV1.SkillV1>].self, forKey: .skills)
+        languages = try c.decode([Identified<CVFileV1.LanguageV1>].self, forKey: .languages)
+        certifications = try c.decode([Identified<CVFileV1.CertificationV1>].self, forKey: .certifications)
+        profiles = try c.decode([Identified<CVFileV1.ProfileV1>].self, forKey: .profiles)
+        projects = try c.contains(.projects) ? c.decode([Identified<ProjectV2>].self, forKey: .projects) : nil
+        interests = try c.decode([String].self, forKey: .interests)
+        design = try c.decodeIfPresent(CVFileV1.DesignV1.self, forKey: .design)
+        language = try c.decodeIfPresent(String.self, forKey: .language)
+        draft = try c.decodeIfPresent(DraftV2.self, forKey: .draft)
+    }
 
     static func decode(_ data: Data) throws -> CVFileV2 {
         let decoder = JSONDecoder()
@@ -113,17 +199,33 @@ struct CVFileV2: Codable, Equatable {
                                              issued: $0.issued.map(Self.stored), link: $0.link?.value))
         }
         profiles = s.profiles.map { stored($0.id, V1.ProfileV1(platform: $0.platform, link: $0.link.value)) }
+        let projects = s.projects.map { p in
+            let (start, end, current) = Self.stored(p.period)
+            return stored(p.id, ProjectV2(name: p.name, link: p.link?.value, description: p.description, start: start,
+                                          end: end, current: current, technologies: p.technologies))
+        }
+        self.projects = projects.isEmpty ? nil : projects
         interests = s.interests
         design = cv.design.map { V1.DesignV1(design: $0.design, palette: $0.palette, fonts: $0.fonts) }
         language = cv.language?.tag
         draft = cv.draft.map { block in
             let origins = block.origins.map { place, origin in
                 let (field, entry, index) = Self.stored(place, interests: s.interests)
-                return OriginV2(field: field, entry: entry, index: index, origin: V1.KindV1(kind: V1.kind(origin)))
+                return OriginV2(field: field, entry: entry, index: index, origin: Self.stored(origin))
             }
             func order(_ o: OriginV2) -> (String, Int, Int) { (o.field, o.entry ?? -1, o.index ?? -1) }
             return DraftV2(version: DraftV2.supportedVersion, origins: origins.sorted { order($0) < order($1) },
-                           notPlaced: block.notPlaced.map { V1.NotPlacedV1(text: $0.text, heading: $0.heading) })
+                           notPlaced: block.notPlaced.map { V1.NotPlacedV1(text: $0.text, heading: $0.heading) },
+                           proposals: block.proposals.map(ProposalV2.init), records: block.records.map(RecordV2.init),
+                           handled: block.handled.map(\.value))
+        }
+    }
+
+    static func stored(_ origin: ValueOrigin) -> KindV2 {
+        switch origin {
+        case .imported: KindV2(kind: "imported", line: nil, source: nil)
+        case .answered: KindV2(kind: "answered", line: nil, source: nil)
+        case .trade(let line): KindV2(kind: "trade", line: line.id.value, source: line.source)
         }
     }
 
@@ -161,8 +263,8 @@ struct CVFileV2: Codable, Equatable {
             skills: skills.map(\.body), languages: languages.map(\.body), certifications: certifications.map(\.body),
             profiles: profiles.map(\.body), interests: interests, design: design, language: language, draft: nil
         ).toDomain()
-        try checkNotPlacedSizes()
         var sections = content.sections
+        sections.projects = try readProjects()
         var seen = Set<EntryID>()
         try Self.identify(&sections.experiences, by: experiences, seen: &seen)
         try Self.identify(&sections.education, by: education, seen: &seen)
@@ -170,10 +272,17 @@ struct CVFileV2: Codable, Equatable {
         try Self.identify(&sections.languages, by: languages, seen: &seen)
         try Self.identify(&sections.certifications, by: certifications, seen: &seen)
         try Self.identify(&sections.profiles, by: profiles, seen: &seen)
+        try Self.identify(&sections.projects, by: projects ?? [], seen: &seen)
         var cv = CV(id: content.id, revision: content.revision, createdAt: content.createdAt,
                     updatedAt: content.updatedAt, title: content.title, personal: content.personal, sections: sections,
                     design: content.design, language: content.language)
-        if let draft { try CVFileV1.setDraft(try draft.toDomain(interests: interests), of: &cv) }
+        if let draft {
+            let block = try draft.toDomain(interests: interests)
+            // The caps of every text and list of the file, on the very texts and lists the save rule counts, so that
+            // every draft saved within the save limits reads back
+            try CVFileV1.checkCaps(texts: block.storedTexts, counts: block.storedCounts)
+            try CVFileV1.setDraft(block, of: &cv)
+        }
         return cv
     }
 
@@ -187,25 +296,114 @@ struct CVFileV2: Codable, Equatable {
         }
     }
 
-    /// The texts of the draft within the caps of every text and list of the file.
-    private func checkNotPlacedSizes() throws(Invalid) {
-        let notPlaced = draft?.notPlaced ?? []
-        let texts = notPlaced.flatMap { [$0.text] + [$0.heading].compactMap { $0 } }
-        guard texts.allSatisfy({ $0.count <= CVFileV1.maxText }), notPlaced.count <= CVFileV1.maxItems else {
-            throw Invalid(reason: "size limits")
+    /// The projects of the file, each value in the form its value object gives it, within the caps of every text and
+    /// list of the file; none when the key is absent. Their ids are given by `identify`.
+    private func readProjects() throws(Invalid) -> [Project] {
+        guard let projects else { return [] }
+        guard !projects.isEmpty else { throw Invalid(reason: "projects empty") }
+        let bodies = projects.map(\.body)
+        try CVFileV1.checkCaps(
+            texts: bodies.flatMap { [$0.name, $0.description] + [$0.link].compactMap { $0 } + $0.technologies },
+            counts: [bodies.count] + bodies.map(\.technologies.count))
+        return try bodies.map { p throws(Invalid) in
+            let link = try CVFileV1.canonical(p.link, WebLink.init, \.value, "project link")
+            let period = try CVFileV1.period(p.start, p.end, p.current, "project")
+            // A stored list must already follow the list rule, as the interests (`CVFileV1`)
+            guard CVSections.canonicalInterests(p.technologies, cleaningText: false) == p.technologies else {
+                throw Invalid(reason: "project technologies")
+            }
+            return Project(name: p.name, link: link, period: period, description: p.description,
+                           technologies: p.technologies)
         }
     }
 }
 
 extension CVFileV2.DraftV2 {
-    /// The block as the domain holds it, checked value by value; whether each entry it names is in the CV is the
-    /// domain's check (`CV.setDraft`).
+    /// The block as the domain holds it, checked value by value: the marks and the texts not placed as version 1 checks
+    /// them, then each proposal, each record and each handled line. Whether each entry it names is in the CV, each line
+    /// once and each record's text in the content is the domain's check (`CV.setDraft`).
     func toDomain(interests: [String]) throws(CVFileV1.Invalid) -> DraftBlock {
-        let block = try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins,
-                                       notPlaced: notPlaced, kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
-            try Self.place(record, interests: interests)
+        let version = version
+        let block = try CVFileV1.block(
+            version: version, supported: 1...Self.supportedVersion, origins: origins, notPlaced: notPlaced,
+            holdsLines: !proposals.isEmpty || !records.isEmpty || !handled.isEmpty,
+            origin: { record throws(CVFileV1.Invalid) in try Self.origin(record.origin, version: version) },
+            place: { record throws(CVFileV1.Invalid) in try Self.place(record, interests: interests) })
+        var lines: [LineProposal] = []
+        for stored in proposals {
+            guard let state = Self.states[stored.state] else { throw CVFileV1.Invalid(reason: "draft proposal") }
+            lines.append(try Self.proposal(line: stored.line, source: stored.source, form: stored.form, place: stored.place,
+                                           entry: stored.entry, pieces: stored.pieces, label: stored.label, state: state))
         }
-        return DraftBlock(origins: block.marks, notPlaced: block.notPlaced)
+        var confirmed: [ConfirmedLine] = []
+        for stored in records {
+            let proposal = try Self.proposal(line: stored.line, source: stored.source, form: stored.form, place: stored.place,
+                                             entry: stored.entry, pieces: stored.pieces, label: stored.label, state: .open)
+            // The stored text is what was written: one line, its gaps answered, never compared with what it prints now
+            guard let record = ConfirmedLine(proposal: proposal, written: stored.text) else {
+                throw CVFileV1.Invalid(reason: "draft record")
+            }
+            confirmed.append(record)
+        }
+        var handledLines: [LineID] = []
+        for stored in handled {
+            guard let id = LineID(stored) else { throw CVFileV1.Invalid(reason: "draft handled line") }
+            handledLines.append(id)
+        }
+        return DraftBlock(origins: block.marks, notPlaced: block.notPlaced, proposals: lines, records: confirmed,
+                          handled: handledLines)
+    }
+
+    /// A stored origin: version 1 knows the import's only, version 2 also the coach's, each with only its own values.
+    private static func origin(_ stored: CVFileV2.KindV2, version: Int) throws(CVFileV1.Invalid) -> ValueOrigin {
+        let invalid = CVFileV1.Invalid(reason: "draft origin")
+        if version == 1 {
+            guard let origin = CVFileV1.origin(stored.kind) else { throw invalid }
+            return origin
+        }
+        switch (stored.kind, stored.line, stored.source) {
+        case ("imported", nil, nil): return .imported
+        case ("answered", nil, nil): return .answered
+        case ("trade", let line?, let source?):
+            guard let id = LineID(line), let tradeLine = TradeLine(id: id, source: source) else { throw invalid }
+            return .trade(tradeLine)
+        default: throw invalid
+        }
+    }
+
+    static let labels: [String: ProposalLabel] = ["answers": .fromAnswers, "trade": .typicalOfTheTrade]
+    static let states: [String: ProposalState] = ["open": .open, "removed": .removed]
+
+    /// A stored line of the coach, each value as its value object makes it: a line, a source or a hash it refuses, a
+    /// label it does not know or a piece of no known shape is "draft proposal"; a place it does not know, or an entry
+    /// where none is due or missing where one is, is "draft place".
+    private static func proposal(line: String, source: String, form: String, place: String, entry: Int?,
+                                 pieces: [CVFileV2.PieceV2], label: String, state: ProposalState) throws(CVFileV1.Invalid)
+        -> LineProposal {
+        let invalid = CVFileV1.Invalid(reason: "draft proposal")
+        guard let id = LineID(line), let tradeLine = TradeLine(id: id, source: source), let hash = FormHash(form),
+              let label = labels[label] else { throw invalid }
+        var domainPieces: [ProposalPiece] = []
+        for piece in pieces {
+            guard let domainPiece = piece.toDomain() else { throw invalid }
+            domainPieces.append(domainPiece)
+        }
+        let place = try Self.place(place, entry: entry)
+        guard let proposal = LineProposal(line: tradeLine, form: hash, place: place, pieces: domainPieces, label: label,
+                                          state: state) else { throw invalid }
+        return proposal
+    }
+
+    /// A stored place of a line: the summary and the skills have no entry, a job has its id.
+    private static func place(_ name: String, entry: Int?) throws(CVFileV1.Invalid) -> ProposalPlace {
+        switch (name, entry) {
+        case ("summary", nil): return .summary
+        case ("skills", nil): return .skills
+        case ("experiences", let number?):
+            guard let id = EntryID(number) else { throw CVFileV1.Invalid(reason: "draft place") }
+            return .experience(id)
+        default: throw CVFileV1.Invalid(reason: "draft place")
+        }
     }
 
     /// A stored mark as a place: a detail of the person has neither an entry nor a position, a value of an entry has
@@ -227,5 +425,80 @@ extension CVFileV2.DraftV2 {
             throw Invalid(reason: "draft place")
         }
         return .interest(interests[index])
+    }
+}
+
+// MARK: The coach's lines
+
+extension CVFileV2.ProposalV2 {
+    init(_ proposal: LineProposal) {
+        let (place, entry) = CVFileV2.stored(proposal.place)
+        self.init(line: proposal.line.id.value, source: proposal.line.source, form: proposal.form.hex, place: place,
+                  entry: entry, pieces: proposal.pieces.map(CVFileV2.PieceV2.init), label: CVFileV2.stored(proposal.label),
+                  state: proposal.state == .open ? "open" : "removed")
+    }
+}
+
+extension CVFileV2.RecordV2 {
+    init(_ record: ConfirmedLine) {
+        let proposal = record.proposal
+        let (place, entry) = CVFileV2.stored(proposal.place)
+        self.init(line: proposal.line.id.value, source: proposal.line.source, form: proposal.form.hex, place: place,
+                  entry: entry, pieces: proposal.pieces.map(CVFileV2.PieceV2.init), label: CVFileV2.stored(proposal.label),
+                  text: record.text)
+    }
+}
+
+extension CVFileV2.PieceV2 {
+    init(_ piece: ProposalPiece) {
+        switch piece {
+        case .text(let words): self.init(text: words, slot: nil, one: nil, other: nil, answer: nil)
+        case .gap(let slot): self.init(slot, answer: nil)
+        case .answer(let slot, let value): self.init(slot, answer: value)
+        }
+    }
+
+    private init(_ slot: LineSlot, answer: String?) {
+        switch slot {
+        case .plain(let token): self.init(text: nil, slot: token, one: nil, other: nil, answer: answer)
+        case .counted(let token, let one, let other): self.init(text: nil, slot: token, one: one, other: other, answer: answer)
+        }
+    }
+
+    /// The piece: words alone, or a slot with both nouns or neither and an answer or none; nil for any other shape.
+    func toDomain() -> ProposalPiece? {
+        switch (text, slot) {
+        case (let words?, nil):
+            guard one == nil, other == nil, answer == nil else { return nil }
+            return .text(words)
+        case (nil, let token?):
+            let slot: LineSlot
+            switch (one, other) {
+            case (nil, nil): slot = .plain(token)
+            case (let one?, let other?): slot = .counted(token, one: one, other: other)
+            default: return nil
+            }
+            return answer.map { .answer(slot, $0) } ?? .gap(slot)
+        default:
+            return nil
+        }
+    }
+}
+
+extension CVFileV2 {
+    /// A place of a line as stored: its name, and the job's id for a line of a job.
+    static func stored(_ place: ProposalPlace) -> (place: String, entry: Int?) {
+        switch place {
+        case .summary: ("summary", nil)
+        case .experience(let id): ("experiences", id.number)
+        case .skills: ("skills", nil)
+        }
+    }
+
+    static func stored(_ label: ProposalLabel) -> String {
+        switch label {
+        case .fromAnswers: "answers"
+        case .typicalOfTheTrade: "trade"
+        }
     }
 }

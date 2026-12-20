@@ -9,7 +9,8 @@ extension ImportedDraft {
     init(_ outcome: ImportOutcome, from source: ImportSource) {
         let saving: SaveStatus? = switch outcome.saving {
         case .ok: nil
-        case .notEnoughContent, .textTooLong, .tooManyEntries, .cvTooLarge: SaveStatus(waiting: outcome.saving)
+        case .notEnoughContent, .textTooLong, .tooManyEntries, .cvTooLarge, .draftNotValid:
+            SaveStatus(waiting: outcome.saving)
         }
         self.init(start: .draft(CVDraft(cv: outcome.cv)),
                   review: ImportReview(entries: outcome.review.map(ReviewEntry.init), notImported: outcome.notImported,
