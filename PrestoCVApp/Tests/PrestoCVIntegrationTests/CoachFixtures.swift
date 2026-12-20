@@ -29,6 +29,13 @@ enum CoachForms {
         TradeForm(cv: polisher, hash: try #require(FormHash(String(repeating: "f", count: 64))))
     }
 
+    static func stonemason() throws -> TradeForm {
+        TradeForm(cv: scalpellino, hash: try #require(FormHash(String(repeating: "5", count: 64))))
+    }
+
+    /// The tokens of the stonemason's form: a slot of the trade's own, `pietre`, which no bundled trade has yet.
+    static let stonemasonTokens = TokenKinds(flags: [:], slots: ["pietre": .text])
+
     private static func line(_ id: String, _ forms: [Forms], core: Bool = false) -> Line {
         Line(id: id, forms: forms, requires: [], core: core, origin: .written, source: "fixture:\(id)")
     }
@@ -61,6 +68,26 @@ enum CoachForms {
         ],
         skills: [line("k1", [.neutral("Pâtes abrasives")], core: true), line("k2", [.neutral("Alliages de cloches")])],
         norms: [], provenance: Provenance(promptVersion: "fixture-1", date: "2026-12-20", inputsHash: "0"))
+
+    /// The stonemason in Italian: a slot of the trade's own, `{pietre}`, only in a duty, and in every band three core
+    /// sentences that fill the summary, so that its fourth line, the only one with `{years}`, is never kept.
+    static let scalpellino = TradeCV(
+        trade: "scalpellino", market: .italy, language: "it",
+        names: TradeNames(shown: "Scalpellino/a",
+                          gendered: GenderedName(masculine: "Scalpellino", feminine: "Scalpellina"), aliases: []),
+        vocabulary: Vocabulary(slots: ["years", "pietre"], flags: [], roles: [], employerTypes: [], acronyms: []),
+        summary: Band.allCases.map { band in
+            SummaryBand(band: band, sentences: [
+                line("s-mano", [.neutral("Lavora la pietra a mano.")], core: true),
+                line("s-soglie", [.neutral("Rifinisce soglie e gradini.")], core: true),
+                line("s-disegni", [.neutral("Legge i disegni di cantiere.")], core: true),
+                line("s-anni", [.neutral("Nel mestiere da {years|anno|anni}.")]),
+            ])
+        },
+        roles: [line("r-pietre", [.neutral("Lavorazione di {pietre}")]),
+                line("r-posa", [.neutral("Posa di soglie e davanzali")])],
+        skills: [line("k-scalpello", [.neutral("Scalpello e mazzuolo")], core: true)],
+        norms: [], provenance: Provenance(promptVersion: "fixture-1", date: "2026-12-20", inputsHash: "0"))
 }
 
 // MARK: - People who finished the coach
@@ -72,14 +99,19 @@ struct CoachedPerson: CustomTestStringConvertible {
     let form: TradeForm?
     let answers: [QuestionID: Answer]
     let seed: CVID
+    /// The tokens the coach asks about: those of the bundled trades, unless the form has one of its own.
+    var tokens: TokenKinds = .standard
 
     var testDescription: String { name }
+
+    /// The questions the person is asked.
+    var script: Script { form.map { Script(form: $0.cv, kinds: tokens) } ?? Script.withoutForm(searchedFor: "") }
 
     static let thisYear = 2026
 
     /// The result of the session that answers each question asked with the person's answer, and skips the others.
     func result() throws -> CoachResult {
-        var session = CoachSession(script: form.map { Script(form: $0.cv) } ?? Script.withoutForm(searchedFor: ""))
+        var session = CoachSession(script: script)
         for _ in 0..<200 {
             switch session.state {
             case .asking(let question, _, _):
@@ -202,7 +234,25 @@ struct CoachedPerson: CustomTestStringConvertible {
         ], seed: seed(4))
     }
 
+    /// A stonemason still at the first firm, who names the stones worked: a question of the trade's own.
+    static func stonemason() throws -> CoachedPerson {
+        CoachedPerson(name: "stonemason", market: .italy, form: try CoachForms.stonemason(), answers: [
+            .name: .text("Rocco Bianco"),
+            .roleForm: .choice(.roleName(.masculine)),
+            .years: .text("14"),
+            .employer: .text("Marmi Fratelli Leo"),
+            .jobCity: .text("Trani"),
+            .startYear: .text("2012"),
+            .stillThere: .yes,
+            .slot("pietre"): .text("pietra di Trani e travertino"),
+            .earlierJobs: .no,
+            .languages: .picks([.option(.language("it"), label: "Italiano")]),
+            .languageLevel(.code("it")): .choice(.level(.native)),
+            .phone: .text("+39 340 7654321"),
+        ], seed: seed(5), tokens: CoachForms.stonemasonTokens)
+    }
+
     static func everyone() throws -> [CoachedPerson] {
-        [try bricklayer(), try childcare(), try french(), noTrade()]
+        [try bricklayer(), try childcare(), try french(), noTrade(), try stonemason()]
     }
 }

@@ -186,6 +186,38 @@ struct CoachResultMapperTests {
         #expect(proposals.contains { $0.place == .summary } && proposals.contains { $0.place == .skills })
     }
 
+    @Test("An answer to a question of the trade, with every question of the latest job skipped, is kept beside the CV")
+    func tradeSlotWithNoLatestJob() throws {
+        let stonemason = try CoachedPerson.stonemason()
+        let latestJob: Set<QuestionID> = [.roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear]
+        let answers = stonemason.answers.filter { !latestJob.contains($0.key) }
+        let person = CoachedPerson(name: "stonemason with no latest job", market: stonemason.market,
+                                   form: stonemason.form, answers: answers, seed: stonemason.seed,
+                                   tokens: stonemason.tokens)
+        let (result, cv) = try coached(person)
+        #expect(result.facts.latestJob == nil && result.answers.slots["pietre"] == "pietra di Trani e travertino")
+        let draft = try #require(cv.draft)
+        #expect(!draft.proposals.contains { if case .experience = $0.place { true } else { false } },
+                "the duty that holds the answer waits for the latest job")
+        #expect(draft.notPlaced.map(\.text) == ["14", "pietra di Trani e travertino"],
+                "the years and the stones, which no field and no proposal holds")
+        #expect(cv.saveCheck() == .ok)
+    }
+
+    @Test("An answer whose only line the filler leaves out is kept beside the CV; one a proposal holds is not")
+    func answerOfALineLeftOut() throws {
+        let (_, cv) = try coached(try CoachedPerson.stonemason())
+        let draft = try #require(cv.draft)
+        let summary = draft.proposals.filter { $0.place == .summary }.map(\.line.id.value)
+        #expect(summary == ["s-mano", "s-soglie", "s-disegni"], "three core lines fill the summary, not the years'")
+        let inProposals = draft.proposals.flatMap(\.pieces).compactMap { piece -> String? in
+            if case .answer(_, let value) = piece { value } else { nil }
+        }
+        #expect(inProposals == ["pietra di Trani e travertino"])
+        #expect(draft.notPlaced.map(\.text) == ["14"], "the years, which no field and no proposal holds")
+        #expect(cv.saveCheck() == .ok)
+    }
+
     @Test("A result of another trade than the form's gets no line of the form")
     func anotherTrade() throws {
         let person = try CoachedPerson.bricklayer()

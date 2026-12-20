@@ -8,9 +8,13 @@ import TradeCoach
 ///
 /// - **The answers go word for word into their fields**, each marked `answered` in the draft: the name, the role as the
 ///   title, the contacts, the goal as the summary, the jobs (the latest first) with their periods, the studies, the
-///   languages with their levels, and the qualities as skills. An answer a field of the CV cannot hold (an email or a
-///   phone its rule refuses, a language with no level, a year no period can hold) is kept beside the CV, among the
-///   texts not placed, never dropped.
+///   languages with their levels, and the qualities as skills.
+/// - **No answer is lost:** once the fields and the proposals are made, every answer of the session that none of them
+///   holds word for word (as a field of one line reads it, `TextRules.singleLine`) is kept beside the CV, once, among
+///   the texts not placed: an answer a field cannot hold (an email or a phone its rule refuses, a language with no
+///   level, a year no period can hold), and one only a line of the trade holds when no proposal holds that line (the
+///   years in the trade, an answer to a question of the trade, when the filler keeps none of their lines or the
+///   duties wait for a latest job the person did not give).
 /// - **The trade's lines are proposals, never content:** the form filled with the person's answers, its gaps kept
 ///   (`fill(_:answers:seed:gaps:)`), each line open under its place (the summary, the latest job, the skills) with its
 ///   line id, its source and the form's hash. A line that holds an answer is labelled as such and comes first; each
@@ -18,10 +22,10 @@ import TradeCoach
 ///   proposed, and never under an earlier job.
 /// - **The CV's id is the session's seed**, which picks the lines' wordings, so a resumed session proposes the same
 ///   lines.
-/// - **The CV is one the save rule takes**, as the coach keeps every answer within the CV's limits (`AnswerLimits`),
-///   with one exception: a session that gave the CV no content (every question skipped, or only the years and the
-///   trade's questions answered) makes a CV `saveCheck()` refuses as `notEnoughContent`. For the caller that means
-///   nothing to save yet, not a failure.
+/// - **The CV is one the save rule takes**, as the coach keeps every answer within the CV's limits (`AnswerLimits`) and
+///   an answer beside the CV is written there once and in no field, with one exception: a session that gave the CV no
+///   content (every question skipped, or only the years and the trade's questions answered) makes a CV `saveCheck()`
+///   refuses as `notEnoughContent`. For the caller that means nothing to save yet, not a failure.
 ///
 /// Nothing here prints: the export reads only the content (`CVToDocumentMapper`), so an open proposal or a gap never
 /// reaches the PDF.
@@ -65,9 +69,52 @@ public struct CoachResultMapper: Sendable {
         // The duties go under the job the latest job's questions built, the first of the jobs: with none, an earlier
         // job is first, and a duty of the trade the person does now would sit under work they did before.
         let latestJob = facts.latestJob == nil ? nil : cv.sections.experiences.first?.id
-        let proposals = form.map { Self.proposals(of: result, over: $0, seed: seed, latestJob: latestJob) }
-        try cv.setDraft(DraftBlock(origins: Self.answered(cv), notPlaced: kept.beside, proposals: proposals ?? []))
+        let proposals = form.map { Self.proposals(of: result, over: $0, seed: seed, latestJob: latestJob) } ?? []
+        // Last, whatever left an answer out of the fields and the proposals, it is kept beside the CV
+        kept.besideUnless(heldIn: Self.held(in: cv, proposals: proposals), Self.words(of: result))
+        try cv.setDraft(DraftBlock(origins: Self.answered(cv), notPlaced: kept.beside, proposals: proposals))
         return cv
+    }
+
+    // MARK: Every answer kept
+
+    /// Every text of the session, in the order of the questions: the person's words, and the numbers and years as
+    /// digits. The answers to the slots are among them: the years in the trade, which no field holds, and the answers
+    /// to the questions of the trade.
+    private static func words(of result: CoachResult) -> [String] {
+        let facts = result.facts, slots = result.answers.slots
+        let generic = GenericSlot.allCases.map(\.rawValue)
+        var words = [facts.name, facts.role].compactMap { $0 } + generic.compactMap { slots[$0] }
+        words += slots.keys.filter { !generic.contains($0) }.sorted().compactMap { slots[$0] }
+        for job in facts.jobs {
+            words += [job.role, job.company, job.city, job.start.map { String($0) }].compactMap { $0 }
+            if case .year(let year) = job.end { words.append(String(year)) }
+        }
+        for study in facts.studies {
+            words += [study.degree, study.school, study.year.map { String($0) }].compactMap { $0 }
+        }
+        words += facts.languages.map(\.name) + result.answers.qualities + result.answers.goals
+        return words + [facts.contacts.phone, facts.contacts.email, facts.contacts.city].compactMap { $0 }
+    }
+
+    /// Every text the CV holds of the session, as a field of one line reads it: the texts of the fields the mapper
+    /// writes, the years of their periods, and the answers in the proposals.
+    private static func held(in cv: CV, proposals: [LineProposal]) -> Set<String> {
+        let personal = cv.personal, sections = cv.sections
+        func years(_ period: Period?) -> [String] {
+            guard let period else { return [] }
+            let end: [String] = if case .date(let date) = period.end { [String(date.year)] } else { [] }
+            return [String(period.start.year)] + end
+        }
+        var texts = [personal.fullName, personal.professionalTitle, personal.location, personal.summary]
+            + [personal.email?.value, personal.phone?.value].compactMap { $0 }
+        texts += sections.experiences.flatMap { [$0.role, $0.company, $0.location] + years($0.period) }
+        texts += sections.education.flatMap { [$0.degree, $0.school] + years($0.period) }
+        texts += sections.languages.map(\.language) + sections.skills.map(\.name)
+        texts += proposals.flatMap(\.pieces).compactMap { piece in
+            if case .answer(_, let value) = piece { value } else { nil }
+        }
+        return Set(texts.map(TextRules.singleLine))
     }
 
     // MARK: The answers
@@ -137,6 +184,13 @@ private struct KeptAnswers {
 
     mutating func beside(_ text: String) {
         if let kept = NotPlacedText(text: text, heading: nil) { beside.append(kept) }
+    }
+
+    /// Keeps beside the CV each of `answers` that neither `held` nor the texts already beside it hold word for word
+    /// (`TextRules.singleLine`), once, in their order.
+    mutating func besideUnless(heldIn held: Set<String>, _ answers: [String]) {
+        var held = held.union(beside.map { TextRules.singleLine($0.text) })
+        for answer in answers where held.insert(TextRules.singleLine(answer)).inserted { beside(answer) }
     }
 
     /// The answer as the field's value, or nil with the answer kept beside the CV when the field's rule refuses it.

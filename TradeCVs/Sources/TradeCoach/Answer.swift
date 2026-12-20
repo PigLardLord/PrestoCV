@@ -77,7 +77,8 @@ public enum AnswerLimits {
     /// The UTF-8 bytes of one answer's words, or of one item of a pick: `CVLimits.maxTextBytes`.
     public static let maxBytes = 16_384
     /// The UTF-8 bytes of the words of all the answers kept together: a quarter of `CVLimits.maxTotalTextBytes`. The
-    /// role is written twice (the title and the latest job), and the rest is left to the trade's lines.
+    /// role is written twice (the title and the latest job), an answer no field or proposal holds once beside the CV
+    /// and in no field, and the rest is left to the trade's lines.
     public static let maxAllWordsBytes = 65_536
     /// The items of a multiple pick, whatever its own maximum: the picks the session's file keeps of one answer.
     public static let maxPicks = 100
