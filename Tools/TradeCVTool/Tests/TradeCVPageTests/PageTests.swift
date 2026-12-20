@@ -90,6 +90,24 @@ struct PageTests {
         #expect(row.contains("Typical of the trade, from written: pilot."), "a band is no answer the person gave")
     }
 
+    @Test("A line that needs the person's one workplace is their answer; one that leaves that workplace out is not")
+    func onlyWorkplaceLines() throws {
+        let form = String(decoding: PageFixtures.cvJSON(), as: UTF8.self)
+        let flag = #""requires": ["flag:plc"]"#, band = #""requires": ["band:senior"]"#
+        try #require(occurrences(of: flag, in: form) == 1 && occurrences(of: band, in: form) == 1)
+        let cv = try TradeCV.decoded(from: Data(form
+            .replacingOccurrences(of: flag, with: #""requires": ["only:factory"]"#)
+            .replacingOccurrences(of: band, with: #""requires": ["!only:factory"]"#).utf8))
+        let people = [PageFixtures.person("inv-a", employerTypes: ["factory"]), PageFixtures.person("inv-b")]
+
+        let rows = try render(people: people, cv: cv).components(separatedBy: "<li class=\"line\"")
+
+        let only = try #require(rows.first { $0.contains("data-line=\"r3\"") }, "the factory alone: its line")
+        let others = try #require(rows.first { $0.contains("data-line=\"r5\"") }, "no workplace: the other line")
+        #expect(only.contains("From the person's answer."), "the one workplace is an answer the person gave")
+        #expect(others.contains("Typical of the trade, from written: pilot."), "not having only it is no answer")
+    }
+
     @Test("A line that needs a flag says so and still shows the entry its origin names, a source link with no referrer")
     func answerLineKeepsItsSource() throws {
         let page = try render(people: [PageFixtures.person("inv-a", flags: ["plc"])])
