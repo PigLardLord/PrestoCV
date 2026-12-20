@@ -24,15 +24,17 @@ public enum SaveVerdict: Hashable, Sendable {
     case textTooLong(CVTextField)
     /// A section has more than `CVLimits.maxEntriesPerSection` entries.
     case tooManyEntries(CVSection)
-    /// All the texts together are above `CVLimits.maxTotalTextBytes`, or the draft's not-placed texts are above the
-    /// limits of one text or of one section (`CVLimits`): they are not printed, so no field is named for them.
+    /// All the texts together are above `CVLimits.maxTotalTextBytes`; or the draft's not-placed texts, or the projects
+    /// and their technologies, are above the limits of one text or of one section (`CVLimits`): the draft is not
+    /// printed, and no screen shows the projects yet (#851), so no field is named for them.
     case cvTooLarge
 }
 
 extension CV {
-    /// The save rule and the size limits, in this order: enough content, each text, each section, the draft's not-placed
-    /// texts, the whole CV. The first that fails is the reason. Text is never cut to fit. The draft is not content: it
-    /// never makes a CV savable, but its texts count in the limits.
+    /// The save rule and the size limits, in this order: enough content, each text, each section, the projects, the
+    /// draft's not-placed texts, the whole CV. The first that fails is the reason. Text is never cut to fit. The draft
+    /// is not content: it never makes a CV savable, but its texts count in the limits. A project is content, as an
+    /// entry of any section is.
     public func saveCheck() -> SaveVerdict {
         guard hasEnoughContent else { return .notEnoughContent }
         let p = personal, s = sections
@@ -55,16 +57,25 @@ extension CV {
                                          (.languages, s.languages.count), (.certifications, s.certifications.count),
                                          (.profiles, s.profiles.count), (.interests, s.interests.count)]
         if let (section, _) = sizes.first(where: { $0.1 > CVLimits.maxEntriesPerSection }) { return .tooManyEntries(section) }
+        func isTooLong(_ text: String) -> Bool {
+            text.utf8.count > CVLimits.maxTextBytes || text.count > CVLimits.maxTextCharacters
+        }
+        // No screen shows the projects yet, so a limit they pass names no field (#851)
+        let projectTexts = s.projects.flatMap { [$0.name, $0.description] + $0.technologies }
+        if s.projects.count > CVLimits.maxEntriesPerSection || projectTexts.contains(where: isTooLong)
+            || s.projects.contains(where: { $0.technologies.count > CVLimits.maxEntriesPerSection }) {
+            return .cvTooLarge
+        }
         let notPlaced = draft?.notPlaced ?? []
         let draftTexts = notPlaced.map(\.text) + notPlaced.compactMap(\.heading)
-        if notPlaced.count > CVLimits.maxEntriesPerSection
-            || draftTexts.contains(where: { $0.utf8.count > CVLimits.maxTextBytes || $0.count > CVLimits.maxTextCharacters }) {
+        if notPlaced.count > CVLimits.maxEntriesPerSection || draftTexts.contains(where: isTooLong) {
             return .cvTooLarge
         }
         // The addresses and the language tag count too: they are printed. Each has its own bound, so no field is named for them.
-        // The draft's texts count as well: they are stored with the CV.
+        // The texts of the projects and of the draft count as well: they are stored with the CV.
         let others = [p.email?.value, p.phone?.value, p.website?.value, language?.tag].compactMap { $0 }
-            + s.certifications.compactMap { $0.link?.value } + s.profiles.map { $0.link.value } + draftTexts
+            + s.certifications.compactMap { $0.link?.value } + s.profiles.map { $0.link.value }
+            + projectTexts + s.projects.compactMap { $0.link?.value } + draftTexts
         let total = texts.reduce(0) { $0 + $1.text.utf8.count } + others.reduce(0) { $0 + $1.utf8.count }
         return total > CVLimits.maxTotalTextBytes ? .cvTooLarge : .ok
     }

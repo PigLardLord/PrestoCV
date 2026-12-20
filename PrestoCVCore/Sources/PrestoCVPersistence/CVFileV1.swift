@@ -148,15 +148,17 @@ struct CVFileV1: Decodable, Equatable {
         }
     }
 
-    /// A stored value is exactly what its value object produces from it.
-    private static func canonical<T>(_ raw: String?, _ make: (String) -> T?, _ value: (T) -> String, _ field: String) throws(Invalid) -> T? {
+    /// A stored value is exactly what its value object produces from it. Schema 2 reads its projects with it too.
+    static func canonical<T>(_ raw: String?, _ make: (String) -> T?, _ value: (T) -> String,
+                             _ field: String) throws(Invalid) -> T? {
         guard let raw else { return nil }
         guard let parsed = make(raw), value(parsed) == raw else { throw Invalid(reason: field) }
         return parsed
     }
 
-    /// `Period.make` is the one period rule; every stored combination is a period, no period, or corrupt.
-    private static func period(_ start: DateV1?, _ end: DateV1?, _ current: Bool, _ field: String) throws(Invalid) -> Period? {
+    /// `Period.make` is the one period rule; every stored combination is a period, no period, or corrupt. Schema 2
+    /// reads its projects with it too.
+    static func period(_ start: DateV1?, _ end: DateV1?, _ current: Bool, _ field: String) throws(Invalid) -> Period? {
         do throws(PeriodError) {
             return try Period.make(start: start.map { ($0.year, $0.month) }, end: end.map { ($0.year, $0.month) }, current: current)
         } catch {
@@ -177,7 +179,13 @@ struct CVFileV1: Decodable, Equatable {
         texts += (draft?.notPlaced ?? []).flatMap { [$0.text] + [$0.heading].compactMap { $0 } }
         let counts = [experiences.count, education.count, skills.count, languages.count, certifications.count, profiles.count, interests.count,
                       draft?.notPlaced.count ?? 0]
-        guard texts.allSatisfy({ $0.count <= Self.maxText }), counts.allSatisfy({ $0 <= Self.maxItems }) else {
+        try Self.checkCaps(texts: texts, counts: counts)
+    }
+
+    /// Every text within `maxText` characters and every list within `maxItems` items, or the file is corrupt: the
+    /// caps of every file, in either schema.
+    static func checkCaps(texts: [String], counts: [Int]) throws(Invalid) {
+        guard texts.allSatisfy({ $0.count <= maxText }), counts.allSatisfy({ $0 <= maxItems }) else {
             throw Invalid(reason: "size limits")
         }
     }

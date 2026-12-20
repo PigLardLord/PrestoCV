@@ -80,8 +80,9 @@ public final class EditorViewModel {
     var metProblems = Set<FieldProblem>()
     /// The ids of the form's rows: every row this editor made has one no other row has had.
     @ObservationIgnored var rowIDs = RowIDs()
-    /// The ids of the entries the form's rows show: it has seen every id of every CV the form stood on, and gives a new
-    /// row or a copy one that no entry had.
+    /// The ids of the entries the form's rows show: it has seen every id of every CV the form stood on, those of the
+    /// entries the form does not show (the projects, #851) included, and gives a new row or a copy one that no entry
+    /// had (`admit`).
     @ObservationIgnored var entryIDs = EntryIDs()
     /// The CV the form stands on: its identity, the sections, and the look and the language it was opened with.
     var base: CV?
@@ -184,7 +185,7 @@ public final class EditorViewModel {
 
     private func open(_ cv: CV, unchangedFrom unchanged: CV?, stored: CV?) {
         guard autosave == nil else { return }
-        form = admit(EditorContent(cv, ids: &rowIDs))
+        form = admit(EditorContent(cv, ids: &rowIDs), standingOn: cv)
         pendingRemoval = nil
         openedEntry = nil
         standOn(cv, unchangedFrom: unchanged, writer: editing.autosaveWriter(startingFrom: stored), isStored: stored != nil)
@@ -194,7 +195,7 @@ public final class EditorViewModel {
     // MARK: - Editing
 
     func edit(_ content: EditorContent) {
-        let admitted = admit(content)
+        let admitted = admit(content, standingOn: base)
         if admitted != form { formEdits += 1 }
         if admitted.title != form.title { titleEdits += 1 }
         form = admitted
@@ -205,11 +206,13 @@ public final class EditorViewModel {
     /// `content` with unique row ids and entry ids, the one place every entry of rows into the form passes through.
     /// The row waiting for its removal is named by its id: if that id arrives on more than one row, or on none, the
     /// rows cannot be told apart, so the request is withdrawn and nothing is removed. The row open on its page is named
-    /// by its id too: the page closes when its row goes, leaves its section, or cannot be told apart from another.
-    func admit(_ content: EditorContent) -> EditorContent {
+    /// by its id too: the page closes when its row goes, leaves its section, or cannot be told apart from another. No
+    /// row takes the id of an entry of `cv`, the CV the form stands on, that the form does not show (#851).
+    func admit(_ content: EditorContent, standingOn cv: CV?) -> EditorContent {
         if let request = pendingRemoval, content.rowCount(withID: request.row) != 1 { pendingRemoval = nil }
         if let entry = openedEntry, !content.holdsOnce(entry) { openedEntry = nil }
-        return rowIDs.unique(content).identifyingEntries(with: &entryIDs)
+        return rowIDs.unique(content)
+            .identifyingEntries(with: &entryIDs, reserving: cv.map(EditorContent.idsNotShown) ?? [])
     }
 
     /// Gives the autosave the CV the form shows, unless a replacement runs: it is given once that ends.
