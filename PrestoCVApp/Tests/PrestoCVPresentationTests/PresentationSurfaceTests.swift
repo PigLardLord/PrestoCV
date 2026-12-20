@@ -69,6 +69,7 @@ func useEveryPublicMember(of firstRun: FirstRunViewModel) async {
             for example in examples {
                 let _: String = example.title
                 let _: String = example.summary
+                let _: String = example.lead
                 choices.append(.example(example))
             }
         case .examplesIssue(let issue): let _: ExamplesIssue = issue

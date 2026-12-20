@@ -61,6 +61,31 @@ public struct ExampleChoice: Hashable, Sendable {
     /// The example's own summary, which tells two examples apart.
     public let summary: String
     let id: CVID
+
+    /// The first sentence of the summary, which the row of the example shows: it tells two examples apart in a line or
+    /// two. A sentence ends at a full stop, a question mark or an exclamation mark followed by a space or a line break,
+    /// so the point of "4.5" or of a web address ends none. A summary of one sentence is its own lead.
+    public var lead: String {
+        let text = Array(summary.trimmingWhitespace())
+        for (index, character) in text.enumerated() where Self.sentenceEnds.contains(character) {
+            let next = index + 1
+            if next < text.count, text[next].isWhitespace {
+                return String(text[...index])
+            }
+        }
+        return String(text)
+    }
+
+    private static let sentenceEnds: Set<Character> = [".", "?", "!"]
+}
+
+private extension String {
+    /// The text without the spaces and line breaks around it.
+    func trimmingWhitespace() -> Substring {
+        let start = firstIndex { !$0.isWhitespace } ?? endIndex
+        let end = lastIndex { !$0.isWhitespace }.map(index(after:)) ?? start
+        return self[start..<end]
+    }
 }
 
 /// Where a choice leads: a draft for the editor, or the import flow, which this view model does not run.

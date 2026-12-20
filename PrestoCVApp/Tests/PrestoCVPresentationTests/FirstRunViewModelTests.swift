@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import PrestoCVApplication
 import PrestoCVDomain
@@ -321,5 +322,31 @@ struct FirstRunViewModelTests {
         await loading.value
 
         #expect(firstRun.state != .failed)
+    }
+
+    // MARK: The lead of an example
+
+    /// An example with this summary.
+    private func example(_ summary: String) -> ExampleChoice {
+        ExampleChoice(title: "Nurse", summary: summary, id: CVID(UUID(uuidString: "00000000-0000-0000-0000-000000000695")!))
+    }
+
+    @Test("an example's row shows the first sentence of its summary, which tells two examples apart")
+    func theLeadIsTheFirstSentence() {
+        #expect(example("Ward nurse with 10+ years of night shifts. Trained new staff. Led audits.").lead == "Ward nurse with 10+ years of night shifts.")
+    }
+
+    @Test("a summary of one sentence, or one without a full stop, is its own lead, without the spaces around it")
+    func aSummaryOfOneSentenceIsItsLead() {
+        #expect(example("  Electrician on building sites.\n").lead == "Electrician on building sites.")
+        #expect(example("Electrician, 5 years").lead == "Electrician, 5 years")
+        #expect(example("").lead == "")
+    }
+
+    @Test("a full stop inside a number or a name ends no sentence, and a question or an exclamation ends one")
+    func onlyASentenceEndEndsTheLead() {
+        #expect(example("Rated 4.5 by clients.example.com users. More.").lead == "Rated 4.5 by clients.example.com users.")
+        #expect(example("Need a welder? Ten years on ships.").lead == "Need a welder?")
+        #expect(example("Builder!\nTwenty sites.").lead == "Builder!")
     }
 }
