@@ -217,13 +217,13 @@ struct PlacedLine {
     }
 
     /// Whether one person can get both lines: no condition of one is the negation of a condition of the other, and
-    /// the two do not need two different bands, since a person has one.
+    /// the two do not need two different bands, since a person has one, or two different one workplaces (`only:`).
     func isPrinted(with other: PlacedLine) -> Bool {
         !conditions.contains { mine in
             other.conditions.contains { theirs in
                 guard mine.kind == theirs.kind else { return false }
                 if mine.token == theirs.token { return mine.negated != theirs.negated }
-                return mine.kind == .band && !mine.negated && !theirs.negated
+                return (mine.kind == .band || mine.kind == .only) && !mine.negated && !theirs.negated
             }
         }
     }
