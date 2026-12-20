@@ -109,14 +109,24 @@ struct World {
     var file: URL { folder.appendingPathComponent("session.json") }
     var quarantine: URL { folder.appendingPathComponent("Quarantine", isDirectory: true) }
 
+    /// The instant every store of a test says, unless the test gives it another.
+    static let start = Date(timeIntervalSince1970: 1_780_000_000)
+
     func store(forms: [String: TradeForm]) -> CoachSessionFiles {
-        CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: forms), logger: logger)
+        CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: forms), logger: logger,
+                          clock: FixedTimeSource(Self.start))
     }
 
     func store() throws -> CoachSessionFiles { store(forms: ["cook": try CoachFileFixtures.cookForm()]) }
 
+    /// A store whose clock says `now`.
+    func store(at now: Date) throws -> CoachSessionFiles {
+        CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: ["cook": try CoachFileFixtures.cookForm()]),
+                          logger: logger, clock: FixedTimeSource(now))
+    }
+
     func store(over forms: any TradeForms) -> CoachSessionFiles {
-        CoachSessionFiles(folder: folder, forms: forms, logger: logger)
+        CoachSessionFiles(folder: folder, forms: forms, logger: logger, clock: FixedTimeSource(Self.start))
     }
 
     func write(_ text: String) throws {
@@ -128,6 +138,13 @@ struct World {
 
     func quarantined() -> [String] {
         ((try? FileManager.default.contentsOfDirectory(atPath: quarantine.path)) ?? []).sorted()
+    }
+
+    /// What each copy in the quarantine holds, in the order of the texts.
+    func quarantinedTexts() -> [String] {
+        quarantined().compactMap { name in
+            (try? Data(contentsOf: quarantine.appendingPathComponent(name))).map { String(decoding: $0, as: UTF8.self) }
+        }.sorted()
     }
 
     func remove() {
@@ -352,6 +369,53 @@ struct CoachSessionFilesTests {
         #expect(report.remaining == [RemainingItem(kind: .coachSession, name: "Quarantine")])
         let entry = try #require(world.logger.entry("coach.session.notWritten"))
         #expect(entry.fields.first?.value == .token("erase"))
+    }
+
+    @Test("A copy kept longer than the quarantine's retention is removed when the coach opens; a newer one stays")
+    func quarantinePurgedAfterRetention() async throws {
+        let world = World()
+        defer { world.remove() }
+        let day: TimeInterval = 86_400
+        try world.write("damaged first")
+        _ = try? await world.store(at: World.start).load(thisYear: 2026)
+        try world.write("damaged second")
+        _ = try? await world.store(at: World.start.addingTimeInterval(10 * day)).load(thisYear: 2026)
+        let lastDay = World.start.addingTimeInterval(QuarantineRetention.seconds)
+        #expect(try await world.store(at: lastDay).load(thisYear: 2026) == nil)
+        #expect(world.quarantinedTexts() == ["damaged first", "damaged second"], "a copy as old as the retention stays")
+        #expect(try await world.store(at: lastDay.addingTimeInterval(1)).load(thisYear: 2026) == nil)
+        #expect(world.quarantinedTexts() == ["damaged second"])
+        let entry = try #require(world.logger.entry("coach.session.quarantinePurged"))
+        #expect(entry.level == .notice && entry.fields.first?.value == .count(1))
+    }
+
+    @Test("The quarantine keeps its newest copies only, so a file damaged again and again never fills the device")
+    func quarantineKeepsTheNewest() async throws {
+        let world = World()
+        defer { world.remove() }
+        for index in 1...7 {
+            try world.write("damaged \(index)")
+            _ = try? await world.store(at: World.start.addingTimeInterval(TimeInterval(index))).load(thisYear: 2026)
+        }
+        #expect(CoachSessionFiles.maxQuarantined == 5)
+        #expect(world.quarantinedTexts() == ["damaged 3", "damaged 4", "damaged 5", "damaged 6", "damaged 7"])
+    }
+
+    @Test("A copy the purge cannot remove stays, the log says so, and the coach still opens")
+    func purgeFailureLogged() async throws {
+        let world = World()
+        defer {
+            _ = chmod(world.quarantine.path, 0o755)
+            world.remove()
+        }
+        try world.write("damaged")
+        _ = try? await world.store(at: World.start).load(thisYear: 2026)
+        try #require(chmod(world.quarantine.path, 0o555) == 0)
+        let later = World.start.addingTimeInterval(QuarantineRetention.seconds + 1)
+        #expect(try await world.store(at: later).load(thisYear: 2026) == nil)
+        #expect(world.quarantinedTexts() == ["damaged"])
+        let entry = try #require(world.logger.entry("coach.session.notWritten"))
+        #expect(entry.fields.first?.value == .token("purge"))
     }
 
     @Test("A file over the size cap is too large: it is not read, and it is left as it is")

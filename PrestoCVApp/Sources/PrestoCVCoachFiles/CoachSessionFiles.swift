@@ -23,7 +23,9 @@ extension LogCategory {
 ///   size cap. A link, or anything but a regular file, is `unreadable` and left as it is; a file over the cap is
 ///   `tooLarge` and not read; a newer schema is `upgradeRequired` and left as it is. Only a file of schema 1 that does
 ///   not decode is corrupt: it goes to `<folder>/Quarantine/` with its bytes, as `<n>~session.json`, where a copy can
-///   be restored from, and the log says why.
+///   be restored from, and the log says why. The quarantine keeps a copy `QuarantineRetention.days` from when it
+///   entered, and at most `maxQuarantined` copies: the purge runs when the coach opens and when a copy enters. A link
+///   or a file in its place is no quarantine, and a damaged file then stays where it is.
 /// - A save writes nothing that could not be read back: it encodes, checks the cap and decodes through the same strict
 ///   path as a read, and refuses the session (`wouldNotReadBack`) when the file would differ. It writes atomically, on
 ///   iOS with complete protection. It replaces only a session of this schema, or none: a file left as it is by a read
@@ -51,9 +53,13 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
 
     private static let fileName = "session.json"
 
+    /// The most copies the quarantine keeps: a file damaged again and again never fills the device.
+    static let maxQuarantined = 5
+
     private let folder: URL
     private let forms: any TradeForms
     private let logger: any DiagnosticLogger
+    private let clock: any TimeSource
 
     private var file: URL { folder.appendingPathComponent(Self.fileName, isDirectory: false) }
     private var quarantine: URL { folder.appendingPathComponent("Quarantine", isDirectory: true) }
@@ -61,15 +67,18 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     /// - Parameters:
     ///   - folder: the store's own folder, which it makes at its first write.
     ///   - forms: the forms a session resumes over.
-    public init(folder: URL, forms: any TradeForms, logger: any DiagnosticLogger) {
+    ///   - clock: the time a damaged file enters the quarantine, and the purge's now.
+    public init(folder: URL, forms: any TradeForms, logger: any DiagnosticLogger, clock: any TimeSource) {
         self.folder = folder
         self.forms = forms
         self.logger = logger
+        self.clock = clock
     }
 
     // MARK: CoachSessionStore
 
     public func load(thisYear: Int) async throws(CoachSessionFailure) -> PendingCoachSession? {
+        purgeQuarantine()
         guard let contents = try readKept() else { return nil }
         var form: TradeForm?
         if let trade = contents.trade {
@@ -217,12 +226,54 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
             let taken = Set(try FileManager.default.contentsOfDirectory(atPath: quarantine.path))
             let number = (1...).first { !taken.contains("\($0)~\(Self.fileName)") } ?? 1
             let copy = quarantine.appendingPathComponent("\(number)~\(Self.fileName)")
+            // A copy's age counts from when it enters the quarantine
+            try FileManager.default.setAttributes([.modificationDate: clock.now()], ofItemAtPath: file.path)
             try FileManager.default.moveItem(at: file, to: copy)
             logger.notice(.coach, "coach.session.quarantined", .token("reason", reason))
+            purgeQuarantine()
             return true
         } catch {
             logger.error(.coach, "coach.session.quarantineFailed", .token("reason", reason))
             return false
+        }
+    }
+
+    /// Removes the copies the quarantine kept longer than `QuarantineRetention`, counted from when each entered it, and
+    /// the oldest beyond `maxQuarantined`. A copy that cannot be removed stays and is logged: the purge never fails
+    /// what the store was doing.
+    private func purgeQuarantine() {
+        guard Self.isRealDirectory(quarantine) == true else { return }
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(atPath: quarantine.path)
+        } catch {
+            if !Self.isGone(error) { logger.error(.coach, "coach.session.notWritten", .token("of", "purge")) }
+            return
+        }
+        let oldest = clock.now().addingTimeInterval(-QuarantineRetention.seconds)
+        let newestFirst = names.map { quarantine.appendingPathComponent($0) }
+            .map { (url: $0, entered: Self.entered($0)) }
+            .sorted { ($0.entered, $0.url.lastPathComponent) > ($1.entered, $1.url.lastPathComponent) }
+        var purged = 0
+        for (index, copy) in newestFirst.enumerated() where index >= Self.maxQuarantined || copy.entered < oldest {
+            do {
+                try FileManager.default.removeItem(at: copy.url)
+                purged += 1
+            } catch {
+                guard !Self.isGone(error) else { continue }
+                logger.error(.coach, "coach.session.notWritten", .token("of", "purge"))
+            }
+        }
+        if purged > 0 { logger.notice(.coach, "coach.session.quarantinePurged", .count("copies", purged)) }
+    }
+
+    /// When a copy entered the quarantine; one whose time does not read goes first.
+    private static func entered(_ copy: URL) -> Date {
+        do {
+            let attributes = try FileManager.default.attributesOfItem(atPath: copy.path)
+            return attributes[.modificationDate] as? Date ?? .distantPast
+        } catch {
+            return .distantPast
         }
     }
 

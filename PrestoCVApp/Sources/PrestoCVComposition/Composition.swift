@@ -220,7 +220,9 @@ public final class Composition {
         traceAccess = trace.access
         sharesWithStandIn = inputs.sharesWithStandIn
         coachForms = BundledCoachForms(forms: BundledTradeForms(), logger: trace.logger)
-        coachSessions = CoachSessionFiles(folder: inputs.paths.coach, forms: coachForms, logger: trace.logger)
+        coachSessions = CoachSessionFiles(
+            folder: inputs.paths.coach, forms: coachForms, logger: trace.logger, clock: inputs.clock
+        )
         eraseEverything = EraseEverything(maintenance: repository, legacy: inputs.legacyStore, others: [coachSessions])
         settings = SettingsFactory(
             facts: inputs.settings, trace: trace.access, tips: tips,
