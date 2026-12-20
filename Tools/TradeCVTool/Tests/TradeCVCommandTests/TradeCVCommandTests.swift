@@ -57,6 +57,8 @@ enum ToolFiles {
              "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1", "year": 2020}]}
             """.utf8),
         "answers.json": answers,
+        // A junior who skipped the years: the one summary sentence of the band needs them.
+        "no-years.json": Data(#"{"trade": "piastrellista", "gender": "feminine", "band": "junior"}"#.utf8),
         "nickname.json": Data(#"{"nickname": "Ninni"}"#.utf8),
     ]
 
@@ -234,6 +236,19 @@ struct TradeCVCommandTests {
             }
 
             """, "the filled CV, headed by the trade's name, in the wordings this seed picks")
+    }
+
+    @Test("Fill leaves out a line whose slot has no answer: the CV it prints holds no gap")
+    func fillDropsGaps() throws {
+        let outcome = TradeCVCommand.run(
+            ["fill", "cv.json", "--answers", "no-years.json", "--seed", "persona-1", "--norms", "list.json"],
+            reading: ToolFiles.read)
+        let printed = try #require(
+            try JSONSerialization.jsonObject(with: Data(outcome.standardOutput.utf8)) as? [String: Any], "\(outcome)")
+
+        #expect(outcome.status == 0 && outcome.standardError.isEmpty)
+        #expect((printed["summary"] as? [Any])?.isEmpty == true, "the junior sentence needs the years: \(printed)")
+        #expect((printed["roles"] as? [Any])?.count == 2, "the lines that need no answer are all printed")
     }
 }
 

@@ -19,7 +19,10 @@ struct StatusNotice: View {
     }
 
     private var notice: some View {
-        InlineNotice(actions: editor.saveStatus.statusActions.map { $0.noticeAction(perform: perform($0)) }) {
+        InlineNotice(
+            tone: editor.saveStatus.noticeTone?.look,
+            actions: editor.saveStatus.statusActions.map { $0.noticeAction(perform: perform($0)) }
+        ) {
             WholeWordsText(editor.saveStatus.notice(in: locale))
         }
         .disabled(editor.isReplacing)

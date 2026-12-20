@@ -1,0 +1,97 @@
+{
+  "goals" : [
+    "Lead a kitchen team"
+  ],
+  "market" : "it-IT",
+  "norms" : [
+    {
+      "id" : "CELEX:32004R0852",
+      "list" : "EUR-Lex",
+      "name" : "Reg. (CE) 852/2004",
+      "requires" : [
+
+      ],
+      "title" : "Regolamento (CE) n. 852/2004 del Parlamento europeo e del Consiglio, del 29 aprile 2004, sull’igiene dei prodotti alimentari"
+    }
+  ],
+  "qualities" : [
+    "Tidy"
+  ],
+  "role" : "Cuoca",
+  "roles" : [
+    {
+      "id" : "r9",
+      "text" : "Preparazione dei piatti in servizio, secondo le ricette della casa."
+    },
+    {
+      "id" : "r7",
+      "text" : "Mise en place completa: carni, pesce e verdure pronti per il servizio."
+    },
+    {
+      "id" : "r10",
+      "text" : "Cotture al forno, alla griglia, al vapore e in padella."
+    },
+    {
+      "id" : "r11",
+      "text" : "Porzionatura, impiattamento e guarnizione secondo le grammature."
+    },
+    {
+      "id" : "r14",
+      "text" : "Lavoro anche sulle altre partite nei momenti di punta."
+    },
+    {
+      "id" : "r15",
+      "text" : "Applicazione delle procedure HACCP: conservazione degli alimenti, temperature di celle e abbattitore, rotazione FIFO e sanificazione della postazione."
+    },
+    {
+      "id" : "r16",
+      "text" : "A fine servizio: pulizia e riordino della postazione, conservazione dei semilavorati e lista della merce da riordinare."
+    }
+  ],
+  "skills" : [
+    {
+      "id" : "k1",
+      "text" : "Fondi e salse"
+    },
+    {
+      "id" : "k2",
+      "text" : "Brodi e zuppe"
+    },
+    {
+      "id" : "k4",
+      "text" : "Forno combinato e abbattitore"
+    },
+    {
+      "id" : "k5",
+      "text" : "Friggitrice e affettatrice"
+    },
+    {
+      "id" : "k6",
+      "text" : "Allergeni e contaminazione crociata"
+    },
+    {
+      "id" : "k7",
+      "text" : "Grammature e porzioni"
+    },
+    {
+      "id" : "k8",
+      "text" : "Impasti di base"
+    }
+  ],
+  "summary" : [
+    {
+      "id" : "se1",
+      "text" : "Cuoca con 6 anni di lavoro in cucina."
+    },
+    {
+      "id" : "se2",
+      "text" : "Gestione autonoma della propria partita, dalla preparazione all'impiattamento."
+    },
+    {
+      "id" : "se3",
+      "text" : "Mano sicura su primi, secondi e contorni."
+    }
+  ],
+  "title" : "Cuoca",
+  "trade" : "cook"
+}

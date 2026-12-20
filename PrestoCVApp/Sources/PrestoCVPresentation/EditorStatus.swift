@@ -118,7 +118,9 @@ extension SaveStatus {
         case .notEnoughContent: self = .notEnoughContent
         case .textTooLong(let field): self = .textTooLong(EditorField(field))
         case .tooManyEntries(let section): self = .tooManyEntries(EditorSection(section))
-        case .unavailable: self = .failed
+        // A draft the store could not read back is no fault of the person's text: the coach's integration (story A6
+        // of #507) gives it words of its own
+        case .unavailable, .draftNotValid: self = .failed
         }
     }
 
@@ -131,6 +133,7 @@ extension SaveStatus {
         case .textTooLong(let field): self = .textTooLong(EditorField(field))
         case .tooManyEntries(let section): self = .tooManyEntries(EditorSection(section))
         case .cvTooLarge: self = .tooLarge
+        case .draftNotValid: self = .failed
         }
     }
 }

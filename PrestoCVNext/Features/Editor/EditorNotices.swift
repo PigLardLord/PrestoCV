@@ -5,7 +5,7 @@ import SwiftUI
 /// keeps the person in the CV; then the notice of an import's review. Where the form is short of room, the block takes at
 /// most a share of the editor's height and scrolls inside (`EditorChrome`): a quarter in a compact height, half at an
 /// accessibility text size (#682), one cap for both notices, so that two never take more. The block stands on the
-/// form's own background, so that it reads as part of the screen.
+/// form's own background, so that each notice reads as a card of the form, as its groups do.
 struct EditorNotices: View {
     let editor: EditorViewModel
     /// The review of the import whose draft the editor shows, nil for any other CV.
@@ -41,13 +41,14 @@ struct EditorNotices: View {
     }
 
     private var measured: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: Spacing.small) {
             StatusNotice(editor: editor, discard: discard)
             if let review {
                 ImportReviewNotice(review: review)
             }
         }
         .padding(.horizontal, Spacing.medium)
+        .padding(.vertical, Spacing.small)
         .readableWidth()
         .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { fullHeight = $0 }
     }

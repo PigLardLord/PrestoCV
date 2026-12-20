@@ -69,10 +69,13 @@ private func released(draft: Bool) -> CV {
 private func releasedFile(draft: Bool) -> String { draft ? ReleasedFixtures.withDraft : ReleasedFixtures.withoutDraft }
 
 /// A store holding the released file.
-private func storeWithReleased(draft: Bool) throws -> URL {
+private func storeWithReleased(draft: Bool) throws -> URL { try store(holding: releasedFile(draft: draft)) }
+
+/// A store holding `file` as the released CV's file.
+private func store(holding file: String) throws -> URL {
     let dir = tempDir()
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    try Data(releasedFile(draft: draft).utf8).write(to: dir.appendingPathComponent(fileName(releasedID)))
+    try Data(file.utf8).write(to: dir.appendingPathComponent(fileName(releasedID)))
     return dir
 }
 
@@ -81,8 +84,13 @@ private func schemaVersion(of file: URL) throws -> Int? {
     try (JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])?["schemaVersion"] as? Int
 }
 
+/// The top-level keys of a stored file.
+private func topLevelKeys(of file: URL) throws -> Set<String> {
+    Set(try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]).keys)
+}
+
 /// What reading `json` as a stored file gives: the CV, or the reason it is corrupt.
-private func read(_ json: String) throws -> Result<CV, StoreFailure> {
+func read(_ json: String) throws -> Result<CV, StoreFailure> {
     let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     let file = dir.appendingPathComponent("file.cv.json")
@@ -95,7 +103,7 @@ private func read(_ json: String) throws -> Result<CV, StoreFailure> {
     }
 }
 
-private enum StoreFailure: Error, Equatable { case corrupt(String), newer(Int), other }
+enum StoreFailure: Error, Equatable { case corrupt(String), newer(Int), other }
 
 /// An experience of a schema-2 file, with `id` as the JSON of its id.
 private func experience(_ id: String) -> String {
@@ -185,7 +193,7 @@ struct MigrationTests {
         struct Peek: Decodable { let schemaVersion: Int; struct Block: Decodable { let version: Int }; let draft: Block? }
         let peek = try JSONDecoder().decode(Peek.self, from: data)
         #expect(peek.schemaVersion == 2 && peek.schemaVersion > CVFileV1.version)
-        #expect(peek.draft?.version == 1)
+        #expect(peek.draft?.version == 2)
     }
 
     @Test("a schema-2 file whose entry ids are damaged is corrupt, with its reason; its values are checked as in schema 1",
@@ -201,4 +209,71 @@ struct MigrationTests {
         let schema2 = fileJSON(version: 2, sections: ["experiences": "[\(experience("4"))]"])
         #expect(try read(schema2).map(\.sections.experiences.first?.id) == .success(EntryID(4)))
     }
+
+    // MARK: Projects (#851)
+
+    @Test("a file of 1.1 and 1.1.1 opens with no projects, and its next save writes schema 2 with no projects key",
+          arguments: [false, true])
+    func releasedFileHasNoProjects(draft: Bool) async throws {
+        let dir = try storeWithReleased(draft: draft); defer { try? FileManager.default.removeItem(at: dir) }
+        let r = repo(dir)
+        var cv = try await r.load(releasedID)
+        #expect(cv.sections.projects.isEmpty)
+        cv.rename("Saved again")
+        _ = try await r.update(cv)
+        let file = dir.appendingPathComponent(fileName(releasedID))
+        #expect(try schemaVersion(of: file) == 2 && !topLevelKeys(of: file).contains("projects"))
+        let back = try await r.load(releasedID)
+        #expect(back.sections == released(draft: draft).sections && back.draft == released(draft: draft).draft)
+    }
+
+    @Test("a schema-2 file written before projects joined it opens with every value, id and mark, and is not rewritten")
+    func schema2BeforeProjectsOpens() async throws {
+        let before = ReleasedFixtures.schema2BeforeProjects
+        let dir = try store(holding: before); defer { try? FileManager.default.removeItem(at: dir) }
+        let r = repo(dir)
+        #expect(try await r.list() == CVListing(cvs: [released(draft: true)], issues: []))
+        #expect(try await r.load(releasedID) == released(draft: true))
+        #expect(try String(contentsOf: dir.appendingPathComponent(fileName(releasedID)), encoding: .utf8) == before)
+    }
+
+    @Test("a CV with no projects is written byte for byte as the builds before projects wrote it: the key is left out")
+    func noProjectsNoKey() throws {
+        let cv = released(draft: true)
+        let created = try #require(cv.createdAt), updated = try #require(cv.updatedAt)
+        let data = try CVFileV2(cv, createdAt: created, updatedAt: updated).encoded()
+        // The draft is written in its version 2 since #871, its marks and texts byte for byte as before.
+        let before = ReleasedFixtures.schema2BeforeProjects
+        let old = #""version":1},"education""#, start = #""draft":{"notPlaced""#
+        #expect(before.components(separatedBy: old).count == 2 && before.components(separatedBy: start).count == 2)
+        let expected = before.replacingOccurrences(of: old, with: #""proposals":[],"records":[],"version":2},"education""#)
+            .replacingOccurrences(of: start, with: #""draft":{"handled":[],"notPlaced""#)
+        #expect(String(decoding: data, as: UTF8.self) == expected)
+    }
+
+    // MARK: The draft of version 2 (#871)
+
+    @Test("a draft of version 1, in a file of 1.1 and 1.1.1 or of schema 2, opens with every mark and text, and the next save writes version 2 with nothing lost",
+          arguments: [ReleasedFixtures.withDraft, ReleasedFixtures.schema2BeforeProjects])
+    func draftVersion1Upgrades(file: String) async throws {
+        let dir = try store(holding: file); defer { try? FileManager.default.removeItem(at: dir) }
+        let r = repo(dir)
+        var cv = try await r.load(releasedID)
+        #expect(cv.draft == released(draft: true).draft)
+        cv.rename("Saved again")
+        _ = try await r.update(cv)
+        let url = dir.appendingPathComponent(fileName(releasedID))
+        let written = try #require(try draftObject(Data(contentsOf: url)))
+        let before = try #require(try draftObject(Data(ReleasedFixtures.schema2BeforeProjects.utf8)))
+        #expect(written["version"] as? Int == 2)
+        #expect((written["proposals"] as? [Any])?.isEmpty == true && (written["records"] as? [Any])?.isEmpty == true)
+        #expect(written["origins"] as? NSArray == before["origins"] as? NSArray)
+        #expect(written["notPlaced"] as? NSArray == before["notPlaced"] as? NSArray)
+        #expect(try await r.load(releasedID).draft == released(draft: true).draft)
+    }
+}
+
+/// The draft object of a stored file.
+private func draftObject(_ data: Data) throws -> [String: Any]? {
+    (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["draft"] as? [String: Any]
 }

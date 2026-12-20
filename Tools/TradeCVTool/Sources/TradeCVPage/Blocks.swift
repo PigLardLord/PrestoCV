@@ -103,7 +103,7 @@ enum Blocks {
             let sources = Dictionary(
                 (cv.summary.flatMap(\.sentences) + cv.roles + cv.skills).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             for person in people.filter({ $0.trade == cv.trade }).sorted(by: { $0.id < $1.id }) {
-                let filled = fill(cv, answers: person.answers, seed: person.id)
+                let filled = fill(cv, answers: person.answers, seed: person.id, gaps: .dropped)
                 let sections = [("Summary", filled.summary), ("Roles", filled.roles), ("Skills", filled.skills)]
                     .map { title, lines in
                         ShownSection(title: title, lines: lines.compactMap { line in

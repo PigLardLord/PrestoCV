@@ -25,26 +25,25 @@ The app's accent colour (`AccentColor` in `PrestoCV/Assets.xcassets`) uses the M
 | Colour | Light | Dark | Light, Increase Contrast | Dark, Increase Contrast |
 |---|---|---|---|---|
 | `AccentColor` (the global accent, `.tint`) | `#008575` | `#00DAC3` | `#008575` | `#54DFCB` |
-| `OnAccentColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#FFFFFF` | `#00201C` | `#FFFFFF` | `#00201C` |
-| `SwipeActionColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#008575` | `#008575` | `#008575` | `#008575` |
+| `OnAccentColor` (`Color.accentInk`) | `#FFFFFF` | `#00201C` | `#FFFFFF` | `#00201C` |
+| `SwipeActionColor` (`Color.swipeFill`) | `#008575` | `#008575` | `#008575` | `#008575` |
 | `AccentPressedColor` (see [the design system](design-system.md#colour-sets-with-no-reader-yet)) | `#006A5E` | `#59E7D8` | `#006A5E` | `#90EADD` |
 | `PasteButtonFill` (`Color.pasteButton`) | `#6C6C74` | `#3A3A3C` | `#6C6C74` | `#3A3A3C` |
 | `FilledControlFill` (`Color.filledControl`) | `#008575` | `#008575` | `#008575` | `#008575` |
 
-- **Colour sets that wait for a reader.** `OnAccentColor`, `AccentPressedColor` and `SwipeActionColor` were read by the old app. Which colour sets no code of the app reads is listed in [the design system](design-system.md#colour-sets-with-no-reader-yet). #704 decides the ink on the accent and the fill of a swipe action, and gives those sets a role or deletes them. Until then a swipe action that is not a removal is filled with the accent, under the system's white symbol: in dark mode that pair reaches about 1.8:1.
+- **The ink on the accent and the fill of a swipe action.** The system draws white on the fill of a swipe action, and white on the bright accent of dark mode reaches about 1.8:1. So a swipe action that does not remove, such as Duplicate in the CV list, is filled with `SwipeActionColor`, the deep Mint in both modes, on which the white symbol reaches 4.55:1. The tick in the circle that marks the chosen design in the look picker is drawn in `OnAccentColor` on the accent: white in light mode, as before, and `#00201C` in dark mode, 9.66:1.
+- **A colour set that waits for a reader.** `AccentPressedColor` was read by the old app, and no code of the app reads it now ([the design system](design-system.md#colour-sets-with-no-reader-yet)). It is the deep teal that #730 proposes for the labels of bordered buttons: #730 gives it a role or deletes it.
 - **Filled controls of the app built from `PrestoCVNext/`.** The system draws the label of a filled button white whatever its fill, so a filled control fills with `FilledControlFill`, the deep Mint, in both modes: the bar's Done, Share and Import, and the way to take of a notice or a screen (`ActionButton`). A way that drops what the person made is never filled: it is bordered, in the system's red. Its label is the system's red (`ButtonRole.destructive`, never a colour of the app): about 3.3:1 on the grey of a grouped screen in light mode, which the system raises with Increase Contrast, and `NoticeEmphasisUITests` checks that it reads red.
 - **The paste button.** The system's paste button draws its words in white on its tint and takes no button style. On the import it is a secondary action beside Import, filled in the bar, so it is filled with `PasteButtonFill`, a quiet grey, instead of the accent; `PasteFillColourTests` checks that white on it reaches 4.5:1.
 - **No other blue.** No colour of the app is hard-coded to the system blue, purple or indigo.
 
 | Pair | Light | Dark | Light, Increase Contrast | Dark, Increase Contrast |
 |---|---|---|---|---|
-| Label of a primary button (`OnAccentColor` on `AccentColor`) | 4.55:1 | 9.66:1 | 4.55:1 | 10.46:1 |
 | Label of a pressed primary button (`OnAccentColor` on `AccentPressedColor`) | 6.52:1 | 11.32:1 | 6.52:1 | 12.26:1 |
-| Symbol of a swipe action (white on `SwipeActionColor`) | 4.55:1 | 4.55:1 | 4.55:1 | 4.55:1 |
 | Title of a pressed secondary button on a screen (`AccentPressedColor` on `systemBackground`) | 6.52:1 | 13.85:1 | 6.52:1 | 15.00:1 |
 | Title of a pressed add button on a form row (`AccentPressedColor` on `secondarySystemGroupedBackground`) | 6.52:1 | 11.22:1 | 6.52:1 | 11.07:1 |
 
-`Tools/SourceChecks/Tests/SourceChecksTests/DesignSystem/AccentColorTests.swift` checks that no colour of the new app's sources (`PrestoCVNext/`) is hard-coded to blue or purple. The table above keeps the pairs of the old app's colour sets for the day #704 gives those sets a reader; the pairs the app shows today are in [the design system](design-system.md#contrast), where `ContrastPairsTests` computes them. `ButtonPressTests` keeps the scanner for `Button`, `NavigationLink`, `Menu` and `Link` drawn in the accent without a style of the design system, with small sources that show what it rejects and what it passes; it reads no app source now.
+`Tools/SourceChecks/Tests/SourceChecksTests/DesignSystem/AccentColorTests.swift` checks that no colour of the new app's sources (`PrestoCVNext/`) is hard-coded to blue or purple. The table above keeps the pairs of the old app's `AccentPressedColor` for #730; the pairs the app shows today, the tick on the accent and the symbol of a swipe action among them, are in [the design system](design-system.md#contrast), where `ContrastPairsTests` computes them. `ButtonPressTests` keeps the scanner for `Button`, `NavigationLink`, `Menu` and `Link` drawn in the accent without a style of the design system, with small sources that show what it rejects and what it passes; it reads no app source now.
 
 Text in the accent stays off the grey grouped background (`systemGroupedBackground`), where the light Mint falls below 4.5:1: on a list or a form it goes in the rows. The exception is the system's own glass, such as the buttons of a navigation bar, which the system draws over that background; there the contrast in light mode, a little under 4.5:1, is the system's.
 
