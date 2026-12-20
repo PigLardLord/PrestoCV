@@ -74,6 +74,40 @@ public struct CoachSession: Sendable, Equatable {
         return .text(script.searchedFor)
     }
 
+    // MARK: Keeping and resuming
+
+    /// The answers kept, by question: with `skipped`, all that a session closed halfway keeps (#874).
+    public var answers: [QuestionID: Answer] { book.answers }
+
+    /// The questions the person skipped.
+    public var skipped: Set<QuestionID> { book.skipped }
+
+    /// A session resumed from the answers and skips a session kept, over `script`, which may differ from the one they
+    /// were given in: an app update can change a trade's form, or stop bundling it (#874). Each question of the path
+    /// takes its saved answer, else its skip, in the order of the path, so that a condition sees the answers before it,
+    /// and an answer goes through the checks it went through when given (`handle(_:thisYear:)`). An answer its question
+    /// no longer takes, and one to a question the script does not ask, are dropped as if never given: a question on the
+    /// path is then asked again. The session is not editing, and its result shows once every question is settled.
+    public init(script: Script, answers: [QuestionID: Answer], skipped: Set<QuestionID>, thisYear: Int) {
+        self.script = script
+        var tried: Set<QuestionID> = []
+        // Each pass settles at most one question of the path, which may change the path; each question is tried once
+        while let question = script.path(book).first(where: { !tried.contains($0.id) && !book.settles($0.id) }) {
+            tried.insert(question.id)
+            if let saved = answers[question.id] {
+                do throws(AnswerProblem) {
+                    let kept = try saved.checked(for: question.kind, thisYear: thisYear)
+                    if let kept, book.problem(of: kept, for: question.id) != nil { continue }
+                    book.keep(kept, for: question.id)
+                } catch {
+                    continue
+                }
+            } else if skipped.contains(question.id) {
+                book.keep(nil, for: question.id)
+            }
+        }
+    }
+
     // MARK: Events
 
     /// Applies an event. `thisYear` is the year it is, read by the caller from the app's clock: a year answer may not

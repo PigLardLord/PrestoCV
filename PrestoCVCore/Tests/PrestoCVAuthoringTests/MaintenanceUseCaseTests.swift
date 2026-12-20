@@ -47,7 +47,9 @@ struct MaintenanceUseCaseTests {
         await #expect(throws: expected) { _ = try await RestoreQuarantinedCV(maintenance: store)(quarantined: "x") }
         await #expect(throws: expected) { try await EraseCV(maintenance: store)(someID) }
         await #expect(throws: expected) { _ = try await PurgeExpiredQuarantine(maintenance: store, time: FixedTimeSource(Date()))() }
-        await #expect(throws: expected) { _ = try await EraseEverything(maintenance: store, legacy: NoLegacy())() }
+        await #expect(throws: expected) {
+            _ = try await EraseEverything(maintenance: store, legacy: NoLegacy(), others: [])()
+        }
     }
 
     @Test("the review lists the issues and the quarantine in one value, listing first")
@@ -64,7 +66,42 @@ struct MaintenanceUseCaseTests {
 
     @Test("erase everything with nothing left says erased(0)")
     func nothing() async throws {
-        #expect(try await EraseEverything(maintenance: InMemoryCVRepository(), legacy: NoLegacy())() == .erased(0))
+        let erase = EraseEverything(maintenance: InMemoryCVRepository(), legacy: NoLegacy(), others: [])
+        #expect(try await erase() == .erased(0))
+    }
+
+    @Test("erase everything also empties each store of the person's other data, and names what one could not remove")
+    func otherStores() async throws {
+        let cvs = InMemoryCVRepository()
+        _ = try await cvs.create(CV(id: someID, title: "Ada"))
+        let emptied = OtherStore(report: EraseAllReport(erased: 1))
+        let left = RemainingItem(kind: .coachSession, name: "session.json")
+        let stuck = OtherStore(report: EraseAllReport(erased: 0, remaining: [left]))
+        let outcome = try await EraseEverything(maintenance: cvs, legacy: NoLegacy(), others: [emptied, stuck])()
+        #expect(outcome == .partial(erased: 2, remaining: [left]))
+        #expect(await emptied.calls == 1)
+        #expect(await stuck.calls == 1)
+    }
+
+    @Test("a store of the CVs that fails does not keep the other stores from being emptied")
+    func otherStoresDespiteFailure() async {
+        let other = OtherStore(report: EraseAllReport(erased: 1))
+        await #expect(throws: MaintenanceError.unavailable) {
+            let failing = Failing(error: .storeUnavailable(.cannotList))
+            _ = try await EraseEverything(maintenance: failing, legacy: NoLegacy(), others: [other])()
+        }
+        #expect(await other.calls == 1)
+    }
+}
+
+/// A store of other data that empties itself as its report says, and counts the calls.
+private actor OtherStore: ErasableStore {
+    let report: EraseAllReport
+    private(set) var calls = 0
+    init(report: EraseAllReport) { self.report = report }
+    func eraseAll() async -> EraseAllReport {
+        calls += 1
+        return report
     }
 }
 

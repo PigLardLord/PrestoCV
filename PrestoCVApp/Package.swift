@@ -10,11 +10,16 @@ var products: [Product] = [
     .library(name: "PrestoCVImportFiles", targets: ["PrestoCVImportFiles"]),
     .library(name: "PrestoCVExportFiles", targets: ["PrestoCVExportFiles"]),
     .library(name: "PrestoCVLegacyLeftovers", targets: ["PrestoCVLegacyLeftovers"]),
+    .library(name: "PrestoCVCoachFiles", targets: ["PrestoCVCoachFiles"]),
 ]
+let tradeCVs = Target.Dependency.product(name: "TradeCVs", package: "TradeCVs")
+let tradeCoach = Target.Dependency.product(name: "TradeCoach", package: "TradeCVs")
 var targets: [Target] = [
+    // The coach's ports carry its session and the trades' forms (#874)
     .target(name: "PrestoCVWorkflowPorts", dependencies: [
         .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
         .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
+        tradeCVs, tradeCoach,
     ]),
     .target(name: "PrestoCVIntegration", dependencies: [
         "PrestoCVWorkflowPorts",
@@ -25,6 +30,8 @@ var targets: [Target] = [
         .product(name: "CVDesignCatalog", package: "CVPDFExporter"),
         .product(name: "CVRendering", package: "CVPDFExporter"),
         .product(name: "CVDrafting", package: "CVGeneratorAI"),
+        // The coach's result becomes a CV (#874)
+        tradeCVs, tradeCoach,
     ]),
     .target(name: "PrestoCVPresentation", dependencies: [
         "PrestoCVWorkflowPorts",
@@ -48,6 +55,15 @@ var targets: [Target] = [
         "PrestoCVWorkflowPorts",
         .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
     ]),
+    // The coach's session closed halfway and the trades' forms it reads (#874): portable outbound adapters, tested on
+    // Linux against the real file system
+    .target(name: "PrestoCVCoachFiles", dependencies: [
+        "PrestoCVWorkflowPorts",
+        .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
+        .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
+        tradeCVs, tradeCoach, .product(name: "TradeCVsBundled", package: "TradeCVs"),
+        .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
+    ]),
 ]
 
 targets.append(.testTarget(name: "PrestoCVIntegrationTests", dependencies: [
@@ -62,6 +78,20 @@ targets.append(.testTarget(name: "PrestoCVIntegrationTests", dependencies: [
     .product(name: "CVRendering", package: "CVPDFExporter"),
     .product(name: "CVRenderingTestSupport", package: "CVPDFExporter"),
     .product(name: "CVBundledHeadings", package: "CVPDFExporter"),
+    // The coach's CV, saved and read back through the file store; the bundled forms and the pilot's, in CoachForms
+    // (#874)
+    tradeCVs, tradeCoach, .product(name: "TradeCVsBundled", package: "TradeCVs"),
+    .product(name: "PrestoCVPersistence", package: "PrestoCVCore"),
+    .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
+], resources: [.copy("CoachForms")]))
+targets.append(.testTarget(name: "PrestoCVCoachFilesTests", dependencies: [
+    "PrestoCVCoachFiles", "PrestoCVWorkflowPorts",
+    .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
+    .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
+    .product(name: "PrestoCVCoreTestSupport", package: "PrestoCVCore"),
+    tradeCVs, tradeCoach, .product(name: "TradeCVsBundled", package: "TradeCVs"),
+    .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
+    .product(name: "DiagnosticLoggingTestSupport", package: "DiagnosticLogging"),
 ]))
 targets.append(.testTarget(name: "PrestoCVImportFilesTests", dependencies: [
     "PrestoCVImportFiles", "PrestoCVWorkflowPorts",
@@ -99,7 +129,8 @@ targets.append(.testTarget(name: "PrestoCVTipsStoreKitTests", dependencies: [
 products.append(.library(name: "PrestoCVComposition", targets: ["PrestoCVComposition"]))
 targets.append(.target(name: "PrestoCVComposition", dependencies: [
     "PrestoCVImportFiles", "PrestoCVExportFiles", "PrestoCVLegacyLeftovers", "PrestoCVIntegration", "PrestoCVPresentation", "PrestoCVWorkflowPorts",
-    "PrestoCVTipsStoreKit",
+    "PrestoCVTipsStoreKit", "PrestoCVCoachFiles",
+    tradeCVs, .product(name: "TradeCVsBundled", package: "TradeCVs"),
     .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
     .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
     .product(name: "PrestoCVImporting", package: "PrestoCVCore"),
@@ -129,6 +160,7 @@ targets.append(.target(name: "PrestoCVComposition", dependencies: [
 ]))
 targets.append(.testTarget(name: "PrestoCVCompositionTests", dependencies: [
     "PrestoCVComposition", "PrestoCVLegacyLeftovers", "PrestoCVIntegration", "PrestoCVPresentation", "PrestoCVWorkflowPorts",
+    "PrestoCVCoachFiles", tradeCVs, tradeCoach, .product(name: "TradeCVsBundled", package: "TradeCVs"),
     .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
     .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
     .product(name: "PrestoCVImporting", package: "PrestoCVCore"),
@@ -158,6 +190,7 @@ let package = Package(
         .package(path: "../CVGeneratorAI"),
         .package(path: "../DiagnosticLogging"),
         .package(path: "../DiagnosticTrace"),
+        .package(path: "../TradeCVs"),
     ],
     targets: targets
 )

@@ -27,6 +27,8 @@ struct AppPaths: Equatable, Sendable {
     var runMarker: URL {
         root.appendingPathComponent("Run", isDirectory: true).appendingPathComponent("phase", isDirectory: false)
     }
+    /// The coach's session closed halfway and its quarantine (#874), made by its store at the first save
+    var coach: URL { root.appendingPathComponent("Coach", isDirectory: true) }
     /// The runs of the trace, made by its store on the first run the gate lets through
     var trace: URL { root.appendingPathComponent("Diagnostics", isDirectory: true) }
     /// The copies of a run made to share

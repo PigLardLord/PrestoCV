@@ -132,6 +132,21 @@ struct BundledTradeFormsTests {
         #expect(form.vocabulary.flags == ["haccp"])
     }
 
+    @Test("A form opened with its hash carries the SHA-256 of its file's bytes, the name of the form of its lines")
+    func opensHashedForm() async throws {
+        let data = FormFixture.json(trade: "cook", flags: ["haccp"])
+        let folder = try FormsFolder().write("it-IT/cook.json", data).write("it-IT/baker.json", "[]")
+        let forms = BundledTradeForms(root: folder.root)
+        let hashed = try await forms.hashedForm(of: "cook", in: .italy)
+        #expect(hashed.form == (try await forms.form(of: "cook", in: .italy)))
+        #expect(hashed.sha256 == SHA256.hex(data))
+        #expect(hashed.sha256.count == 64)
+        await #expect(throws: BundledFormError(file: "it-IT/pastry-cook.json", reason: .missing)) {
+            try await forms.hashedForm(of: "pastry-cook", in: .italy)
+        }
+        await #expect(throws: BundledFormError.self) { try await forms.hashedForm(of: "baker", in: .italy) }
+    }
+
     @Test("A trade the market has no form of, and an unreadable form, are typed errors that name the file")
     func openingFails() async throws {
         let folder = try FormsFolder().write("it-IT/broken.json", "[]")

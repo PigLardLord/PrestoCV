@@ -101,10 +101,14 @@ public enum EraseEverythingOutcome: Sendable, Equatable {
 /// staged copies (under one hold of the store lock), and the legacy source files that the importer has not removed. The
 /// import ledger goes only once every legacy source is gone; until then it stays, and the outcome names it among what
 /// remains. A file that cannot be removed does not stop the others; the outcome names what remains.
-/// Applications and letter defaults have no store in the new stack. When one is built, it adds its own erase-all and joins here.
+/// The stores of the person's other data (`others`: the coach's session closed halfway) are emptied after the legacy
+/// sources and before the CVs, so that a store of the CVs that fails keeps none of them from going. Applications and
+/// letter defaults have no store in the new stack. When one is built, it adds its own erase-all and joins `others`.
 public struct EraseEverything: Sendable {
-    let maintenance: any CVStoreMaintenance, legacy: any LegacyStore
-    public init(maintenance: any CVStoreMaintenance, legacy: any LegacyStore) { self.maintenance = maintenance; self.legacy = legacy }
+    let maintenance: any CVStoreMaintenance, legacy: any LegacyStore, others: [any ErasableStore]
+    public init(maintenance: any CVStoreMaintenance, legacy: any LegacyStore, others: [any ErasableStore]) {
+        self.maintenance = maintenance; self.legacy = legacy; self.others = others
+    }
 
     public func callAsFunction() async throws(MaintenanceError) -> EraseEverythingOutcome {
         // The sources go first, and the ledger outlives any source that stays (or that could not be listed): with the ledger
@@ -113,6 +117,10 @@ public struct EraseEverything: Sendable {
         var unlisted: RepositoryError?
         do throws(RepositoryError) { try await eraseSources(erased: &erased, remaining: &remaining) } catch { unlisted = error }
         let keepingLedger = unlisted != nil || !remaining.isEmpty
+        for store in others {
+            let report = await store.eraseAll()
+            erased += report.erased; remaining += report.remaining
+        }
         do {
             let report = try await maintenance.eraseAll(keepingLedger: keepingLedger)
             erased += report.erased; remaining += report.remaining

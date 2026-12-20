@@ -34,6 +34,9 @@
     }, {
       "kind": "local",
       "path": "PrestoCVApp",
+    }, {
+      "kind": "local",
+      "path": "TradeCVs",
     },
   ],
   "files": [
@@ -43,6 +46,7 @@
     { "path": "DiagnosticTrace" },
     { "path": "<PROJECT>/PrestoCVCore" },
     { "path": "PrestoCVApp" },
+    { "path": "TradeCVs" },
     { "kind": "folder", "path": "PrestoCVNext", "target-membership": [ "PrestoCV" ] },
     { "path": "PrestoCV/Assets.xcassets", "target-membership": [ "PrestoCV/resources" ] },
     { "path": "PrestoCV/PrestoCV.icon", "target-membership": [ "PrestoCV/resources" ] },

@@ -106,7 +106,10 @@
   "DistributionGate",
   "TracingLogger",
   "GatedTracer",
-  "StoreKitTips"
+  "StoreKitTips",
+  "CoachSessionFiles",
+  "BundledCoachForms",
+  "BundledTradeForms"
  ],
  "serviceSuffixes": [
   "UseCase",
@@ -934,6 +937,8 @@
    "allowedImports": [
     "PrestoCVApplication",
     "PrestoCVDomain",
+    "TradeCVs",
+    "TradeCoach",
     "Foundation",
     "Synchronization"
    ],
@@ -963,6 +968,8 @@
     "CVDesignCatalog",
     "CVRendering",
     "CVDrafting",
+    "TradeCVs",
+    "TradeCoach",
     "Foundation",
     "Synchronization"
    ],
@@ -998,7 +1005,12 @@
     "CVDesignCatalog",
     "CVRendering",
     "CVRenderingTestSupport",
-    "CVBundledHeadings"
+    "CVBundledHeadings",
+    "PrestoCVPersistence",
+    "DiagnosticLogging",
+    "TradeCVs",
+    "TradeCoach",
+    "TradeCVsBundled"
    ],
    "rules": [],
    "kind": "test"
@@ -1129,6 +1141,55 @@
    "rules": []
   },
   {
+   "name": "PrestoCVCoachFiles",
+   "path": "PrestoCVApp/Sources/PrestoCVCoachFiles",
+   "allowedImports": [
+    "PrestoCVWorkflowPorts",
+    "PrestoCVApplication",
+    "PrestoCVDomain",
+    "TradeCVs",
+    "TradeCoach",
+    "TradeCVsBundled",
+    "DiagnosticLogging",
+    "Foundation",
+    "Glibc",
+    "Darwin",
+    "Android"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17",
+    "R19c"
+   ]
+  },
+  {
+   "name": "PrestoCVCoachFilesTests",
+   "path": "PrestoCVApp/Tests/PrestoCVCoachFilesTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "Glibc",
+    "Darwin",
+    "Android",
+    "PrestoCVCoachFiles",
+    "PrestoCVWorkflowPorts",
+    "PrestoCVApplication",
+    "PrestoCVDomain",
+    "PrestoCVCoreTestSupport",
+    "TradeCVs",
+    "TradeCoach",
+    "TradeCVsBundled",
+    "DiagnosticLogging",
+    "DiagnosticLoggingTestSupport"
+   ],
+   "rules": []
+  },
+  {
    "name": "PrestoCVLegacyLeftovers",
    "path": "PrestoCVApp/Sources/PrestoCVLegacyLeftovers",
    "allowedImports": [
@@ -1209,6 +1270,8 @@
    "allowedImports": [
     "PrestoCVExportFiles",
     "PrestoCVLegacyLeftovers",
+    "PrestoCVCoachFiles",
+    "TradeCVsBundled",
     "PrestoCVTipsStoreKit",
     "PrestoCVImportFiles",
     "PrestoCVIntegration",
@@ -1268,6 +1331,10 @@
     "Synchronization",
     "PrestoCVComposition",
     "PrestoCVLegacyLeftovers",
+    "PrestoCVCoachFiles",
+    "TradeCVs",
+    "TradeCoach",
+    "TradeCVsBundled",
     "PrestoCVIntegration",
     "PrestoCVPresentation",
     "PrestoCVWorkflowPorts",

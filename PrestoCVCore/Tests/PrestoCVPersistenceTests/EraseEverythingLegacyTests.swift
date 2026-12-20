@@ -37,7 +37,8 @@ private struct World {
         #expect(report.imported == [idA])
     }
     func erase(_ fault: Faulty.Fault) async throws(MaintenanceError) -> EraseEverythingOutcome {
-        try await EraseEverything(maintenance: repository, legacy: Faulty(inner: directoryStore, fault: fault))()
+        try await EraseEverything(maintenance: repository, legacy: Faulty(inner: directoryStore, fault: fault),
+                                  others: [])()
     }
     func importAgain() async throws -> LegacyImportReport {
         try await ImportLegacyStore(source: directoryStore, target: repository).run()

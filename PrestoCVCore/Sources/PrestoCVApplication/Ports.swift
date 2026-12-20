@@ -69,6 +69,8 @@ public struct QuarantinedFile: Sendable, Equatable {
 /// What a file in the store is, for the person's list of what remains: never a path (R7).
 public enum StoredFileKind: Sendable, Hashable {
     case cv, quarantined, staged, ledger, legacySource, other
+    /// The coach's session that the person closed halfway (#874), or a copy of one in its quarantine
+    case coachSession
 }
 
 /// A file that an erase could not remove: its kind and its name.
@@ -81,6 +83,13 @@ public struct RemainingItem: Sendable, Hashable {
 public struct EraseAllReport: Sendable, Equatable {
     public var erased: Int, remaining: [RemainingItem]
     public init(erased: Int, remaining: [RemainingItem] = []) { self.erased = erased; self.remaining = remaining }
+}
+
+/// A store of the person's data beside the CVs, such as the coach's session closed halfway (#874): Erase everything
+/// empties it too (R12).
+public protocol ErasableStore: Sendable {
+    /// Removes all the store holds; what it could not remove is named in the report, and a later call tries again.
+    func eraseAll() async -> EraseAllReport
 }
 
 public struct CVListing: Sendable, Equatable {
