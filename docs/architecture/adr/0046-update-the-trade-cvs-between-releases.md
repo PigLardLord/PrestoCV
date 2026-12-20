@@ -1,6 +1,6 @@
 # 0046. Update the trade CVs between releases
 
-- **Status:** Proposed
+- **Status:** Accepted (by the owner, 2026-12-20)
 - **Date:** 2026-12-20
 - **Related:** issue #868 (this decision, in 1.2), #866 and #867 (the baseline), #230 (the skill packs), #507 (the trade CVs), #718 and #719 (the coach), #132 (the server); [ADR 0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md) (completed by this one), [ADR 0041](0041-keep-secrets-out-of-the-repository.md), [ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md), [ADR 0043](0043-keep-a-bounded-record-of-the-log-for-support.md), [ADR 0039](0039-keep-long-work-off-the-main-actor.md), [ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md), [ADR 0024](0024-run-apple-ci-and-releases-on-xcode-cloud.md), [ADR 0029](0029-check-pull-requests-on-the-mac-mini.md), [ADR 0026](0026-keep-the-core-portable-to-android.md), [ADR 0002](0002-cvpdfexporter-standalone-and-portable.md); [R3](../rules.md#r3-ports-belong-to-the-consumer-adapters-live-in-their-own-targets), [R4](../rules.md#r4-one-composition-root), [R7](../rules.md#r7-errors-are-typed-per-context-and-translated-at-the-boundary), [R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary), [R11](../rules.md#r11-platform-code-lives-only-in-adapters), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema), [R13](../rules.md#r13-localisation-happens-at-the-edges), [R17](../rules.md#r17-dependencies-come-in-through-the-initialiser), [R18](../rules.md#r18-pure-targets-stay-portable-to-android), [R19](../rules.md#r19-long-work-never-runs-on-the-main-actor)
 
@@ -211,7 +211,6 @@ The question words online (localised packs are not used); anything per person; t
   - a `stop` or `key` during a session ends it before filling, keeping the answers.
 - **Follow-ups,** in the code pull requests that need them: R8 (the pack as untrusted input, entering only through the refresh), `modules.md`, `rules.json` and the security areas.
 - **Open technical checks,** for the code pull requests, none a question for the owner: that `checkForUpdates()` and `assetPack(withID:)` give the live `version` without a download and `ensureLocalAvailability(of:)` fetches a removed pack again, in a background task (else an id per publish, tried in rotation); resuming a cancelled download; whether archiving frees a pack, how long Apple hosts one, and an id's characters; review time, and one review for both platforms; Low Data Mode; no download at installation on macOS; Linux packaging equal to Xcode's; the project key's rights on packs; how a scheduled check reads the live pack without a secret.
-- **Left for the owner:** accepting this ADR.
 
 ## Alternatives considered
 

@@ -44,6 +44,6 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0043](0043-keep-a-bounded-record-of-the-log-for-support.md) | Keep a bounded record of the log for support | Proposed |
 | [0044](0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md) | Keep the look in one folder of named roles and shared components | Accepted |
 | [0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md) | Give every entry of a CV an id, and store it in schema 2 | Accepted |
-| [0046](0046-update-the-trade-cvs-between-releases.md) | Update the trade CVs between releases | Proposed |
+| [0046](0046-update-the-trade-cvs-between-releases.md) | Update the trade CVs between releases | Accepted |
 
 New ADRs copy [template.md](template.md).
