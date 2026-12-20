@@ -309,6 +309,51 @@ struct CoachSessionFilesTests {
         #expect(!FileManager.default.fileExists(atPath: world.quarantine.path))
     }
 
+    @Test("Erase everything removes every entry of the coach's folder, a copy left by a write that did not end too")
+    func eraseRemovesEveryEntry() async throws {
+        let world = World()
+        defer { world.remove() }
+        let store = try world.store()
+        try world.write("damaged")
+        _ = try? await store.load(thisYear: 2026)
+        try await store.save(try fixtures.halfway(nil))
+        let stray = world.folder.appendingPathComponent(".session.json.k7Qx2")   // a crashed atomic write
+        try Data(World.file(answers: #"[{"question": "name", "answer": {"kind": "text", "text": "Anna"}}]"#).utf8)
+            .write(to: stray)
+        #expect(await store.eraseAll() == EraseAllReport(erased: 3))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: world.folder.path).isEmpty)
+    }
+
+    @Test("Erase everything removes a link in place of the coach's folder as a link, and not what it points to")
+    func eraseRemovesAFolderLink() async throws {
+        let world = World()
+        defer { world.remove() }
+        try FileManager.default.createDirectory(at: world.elsewhere, withIntermediateDirectories: true)
+        try Data("not the coach's".utf8).write(to: world.elsewhere.appendingPathComponent("keep.txt"))
+        try FileManager.default.createSymbolicLink(at: world.folder, withDestinationURL: world.elsewhere)
+        let report = await world.store(forms: [:]).eraseAll()
+        #expect(report.remaining.isEmpty)
+        #expect(world.elsewhereNames() == ["keep.txt"])
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: world.folder.path)) == nil)
+    }
+
+    @Test("A quarantine that cannot be listed stays named in the report, and the log says so")
+    func unlistedQuarantineLogged() async throws {
+        let world = World()
+        defer {
+            _ = chmod(world.quarantine.path, 0o755)
+            world.remove()
+        }
+        let store = try world.store()
+        try world.write("damaged")
+        _ = try? await store.load(thisYear: 2026)
+        try #require(chmod(world.quarantine.path, 0) == 0)
+        let report = await store.eraseAll()
+        #expect(report.remaining == [RemainingItem(kind: .coachSession, name: "Quarantine")])
+        let entry = try #require(world.logger.entry("coach.session.notWritten"))
+        #expect(entry.fields.first?.value == .token("erase"))
+    }
+
     @Test("A file over the size cap is too large: it is not read, and it is left as it is")
     func tooLarge() async throws {
         let world = World()

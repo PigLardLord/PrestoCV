@@ -131,28 +131,42 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
 
     // MARK: ErasableStore
 
-    /// Removes the session's file whatever it holds, and every copy in the quarantine. A link or a file in place of the
-    /// quarantine is removed as itself: what a link points to is never touched.
+    /// Removes every entry of the coach's folder: the session's file whatever it holds, every copy in the quarantine,
+    /// and any other, such as the copy a write that did not end leaves behind. A link, in place of the folder or of an
+    /// entry, is removed as itself: what it points to is never touched. The files removed are counted, the folders
+    /// are not.
     public func eraseAll() async -> EraseAllReport {
         var report = EraseAllReport(erased: 0)
-        erase(file, into: &report, counted: true)
-        switch Self.isRealDirectory(quarantine) {
-        case nil: return report
-        case false?:
-            erase(quarantine, into: &report, counted: true)
-            return report
-        case true?: break
+        switch Self.isRealDirectory(folder) {
+        case nil: break
+        case false?: erase(folder, into: &report, counted: true)
+        case true?: eraseEntries(of: folder, into: &report)
         }
-        let copies: [URL]
-        do {
-            copies = try FileManager.default.contentsOfDirectory(at: quarantine, includingPropertiesForKeys: nil)
-        } catch {
-            if !Self.isGone(error) { report.remaining.append(RemainingItem(kind: .coachSession, name: "Quarantine")) }
-            return report
-        }
-        for copy in copies { erase(copy, into: &report, counted: true) }
-        if report.remaining.isEmpty { erase(quarantine, into: &report, counted: false) }   // the folder is no file
         return report
+    }
+
+    /// Removes every entry of a real folder, and each folder in it once emptied. One that cannot be listed stays in
+    /// the report, and the log says so.
+    private func eraseEntries(of directory: URL, into report: inout EraseAllReport) {
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        } catch {
+            guard !Self.isGone(error) else { return }
+            logger.error(.coach, "coach.session.notWritten", .token("of", "erase"))
+            report.remaining.append(RemainingItem(kind: .coachSession, name: directory.lastPathComponent))
+            return
+        }
+        for name in names.sorted() {
+            let entry = directory.appendingPathComponent(name)
+            guard Self.isRealDirectory(entry) == true else {
+                erase(entry, into: &report, counted: true)
+                continue
+            }
+            let left = report.remaining.count
+            eraseEntries(of: entry, into: &report)
+            if report.remaining.count == left { erase(entry, into: &report, counted: false) }
+        }
     }
 
     private func erase(_ url: URL, into report: inout EraseAllReport, counted: Bool) {
