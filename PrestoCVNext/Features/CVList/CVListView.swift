@@ -51,11 +51,13 @@ struct CVListView: View {
         List(selection: selection) {
             notices
             keptAbove
-            ForEach(list.rows) { row in
-                CVRowView(list: list, row: row, incomplete: report.isIncomplete(row.reference))
-                    .tag(row.reference)
-                if let notice = kept.under[row.reference] {
-                    keptNotice(notice)
+            Section {
+                ForEach(list.rows) { row in
+                    CVRowView(list: list, row: row, incomplete: report.isIncomplete(row.reference))
+                        .tag(row.reference)
+                    if let notice = kept.under[row.reference] {
+                        keptNotice(notice)
+                    }
                 }
             }
         }
@@ -84,26 +86,38 @@ struct CVListView: View {
 
     // MARK: Notices
 
+    /// The notices above the rows, each a card in a section of its own. A notice that the person can hide has the button
+    /// that hides it at its corner; the tone of each is the view model's.
     @ViewBuilder
     private var notices: some View {
         legacyNotice
         ForEach(list.notices, id: \.self) { notice in
-            switch notice {
-            case .stale:
-                InlineNotice(actionTitle: "list.retry", emphasis: .preferred, action: reload) { WholeWordsText("list.stale") }
-            case .failed:
-                InlineNotice(actionTitle: "list.retry", emphasis: .preferred, action: reload) { WholeWordsText("list.failed") }
-            case .unreadable(let unreadable):
-                InlineNotice(actionTitle: "list.hide", action: { list.dismissNotice() }) { unreadableMessage(unreadable) }
-                    .accessibilityIdentifier("list.notice")
-            case .rowFailure(let failure):
-                InlineNotice(
-                    actionTitle: "list.hide",
-                    actionIdentifier: "list.rowFailure.hide",
-                    actionLabel: "list.rowFailure.hide \(failure.label)",
-                    action: { list.dismissRowFailure(failure) }
-                ) { rowFailureMessage(failure) }
-                    .accessibilityIdentifier("list.rowFailure")
+            Section {
+                switch notice {
+                case .stale:
+                    InlineNotice(actionTitle: "list.retry", emphasis: .preferred, tone: notice.tone.look, action: reload) {
+                        WholeWordsText("list.stale")
+                    }
+                case .failed:
+                    InlineNotice(actionTitle: "list.retry", emphasis: .preferred, tone: notice.tone.look, action: reload) {
+                        WholeWordsText("list.failed")
+                    }
+                case .unreadable(let unreadable):
+                    InlineNotice(
+                        tone: notice.tone.look, dismissal: NoticeAction("list.hide") { list.dismissNotice() }, actions: []
+                    ) { unreadableMessage(unreadable) }
+                        .accessibilityIdentifier("list.notice")
+                case .rowFailure(let failure):
+                    InlineNotice(
+                        tone: notice.tone.look,
+                        dismissal: NoticeAction(
+                            "list.hide", actionIdentifier: "list.rowFailure.hide",
+                            label: "list.rowFailure.hide \(failure.label)"
+                        ) { list.dismissRowFailure(failure) },
+                        actions: []
+                    ) { rowFailureMessage(failure) }
+                        .accessibilityIdentifier("list.rowFailure")
+                }
             }
         }
     }
@@ -112,24 +126,30 @@ struct CVListView: View {
     @ViewBuilder
     private var legacyNotice: some View {
         if let notice = report.notice {
-            InlineNotice(
-                actionTitle: "list.hide", actionIdentifier: "legacyImport.notice.hide", action: { report.hideNotice() }
-            ) {
-                VStack(alignment: .leading, spacing: Spacing.small) {
-                    switch notice {
-                    case .notImported: LegacyNotImportedLines(report: report)
-                    case .didNotRun: WholeWordsText("legacyImport.failed.unknown").font(.lead)
+            Section {
+                InlineNotice(
+                    tone: notice.tone.look,
+                    dismissal: NoticeAction("list.hide", actionIdentifier: "legacyImport.notice.hide") { report.hideNotice() },
+                    actions: []
+                ) {
+                    VStack(alignment: .leading, spacing: Spacing.small) {
+                        switch notice {
+                        case .notImported: LegacyNotImportedLines(report: report)
+                        case .didNotRun: WholeWordsText("legacyImport.failed.unknown").font(.lead)
+                        }
+                        kindLine("legacyImport.notice")
                     }
-                    kindLine("legacyImport.notice")
                 }
+                .accessibilityIdentifier("legacyImport.notice")
             }
-            .accessibilityIdentifier("legacyImport.notice")
         }
     }
 
     private var keptAbove: some View {
         ForEach(kept.above) { notice in
-            keptNotice(notice)
+            Section {
+                keptNotice(notice)
+            }
         }
     }
 

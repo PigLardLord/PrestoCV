@@ -19,4 +19,16 @@ extension ShapeStyle where Self == Color {
     /// The ink on the accent, such as the tick on the circle that marks the chosen design: white in light mode, and a
     /// deep ink in dark mode, where the accent is bright.
     static var accentInk: Color { Color(ColorResource(name: "OnAccentColor", bundle: .main)) }
+    /// The ground of a card that stands on the grey of a grouped list or form: the ground of the list's own rows, so
+    /// that a card in a section of its own reads as that section
+    static var cardGround: Color { .groupedRowBackground }
+    /// The ground of a card that stands on the plain ground of a screen alone, such as the empty list, where white
+    /// would not show on white
+    static var plainCardGround: Color { .plainRaisedBackground }
+    /// The tile of a notice of something that went wrong
+    static var problemTile: Color { Color(ColorResource(name: "ProblemTileFill", bundle: .main)) }
+    /// The tile of a notice of something that works and lacks a part
+    static var warningTile: Color { Color(ColorResource(name: "WarningTileFill", bundle: .main)) }
+    /// The symbol on a tile, which reaches 3:1 on the colour of every tile
+    static var tileSymbol: Color { .white }
 }

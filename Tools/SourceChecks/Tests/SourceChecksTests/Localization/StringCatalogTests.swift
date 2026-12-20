@@ -24,7 +24,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // Spanish, French and Italian say "CV" as English does; French counts pages with the English word. German names
             // the designs "Minimal" and "Modern" and the fonts "System" as English does, and French the design "Compact".
             // An alert's "OK" reads the same in all but Spanish. German, French and Italian say "Build", German and French
-            // "Version", German "Support", French "Licences", and French and Italian "Open source".
+            // "Version", German "Support", French "Licences", and French and Italian "Open source". German names the tone
+            // of a notice that went wrong "Problem", as English does.
             sameInSomeLanguages: [
                 "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt"], "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
@@ -32,7 +33,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "editor.entry.title.certification": ["fr"], "import.review.field.certification %lld": ["fr"],
                 "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt"],
-                "legacyImport.detail.website": ["de"],
+                "legacyImport.detail.website": ["de"], "notice.tone.problem": ["de"],
                 "settings.about.build": ["de", "fr", "it"], "settings.about.version": ["de", "fr"],
                 "settings.support.header": ["de"], "settings.licences.title": ["fr"], "settings.openSource.licences": ["fr"],
                 "settings.openSource.header": ["fr", "it"],
