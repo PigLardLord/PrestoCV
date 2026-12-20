@@ -6,8 +6,9 @@ import SwiftUI
 /// gives the words; the actions, the menu, the swipes and the accessibility identifier stay with the caller.
 ///
 /// The title and the detail are the person's own text, so they are shown as written; a detail that is empty takes no
-/// line. The lines under the title are in the hierarchical grey (`.secondary`), as the CV list drew them before this
-/// row existed: the row changes nothing the list shows (#694).
+/// line. The note is a string resource, which a `Text` looks up in the language the screen shows, the language the
+/// screen formats its own words in (`ListRowTests`). The lines under the title are in the hierarchical grey
+/// (`.secondary`), as the CV list drew them before this row existed: the row changes nothing the list shows (#694).
 struct ListRow: View {
     private let title: String
     private let detail: String
