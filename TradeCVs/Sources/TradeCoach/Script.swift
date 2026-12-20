@@ -1,0 +1,189 @@
+import TradeCVs
+
+// MARK: - The script of an interview
+
+/// The questions of one interview: the generic questions, in code, and the questions of the trade's vocabulary, in the
+/// order of the coach analysis (2.2). With no trade ("Il mio mestiere non c'è", 2.8) the role is an open question and
+/// the trade's own questions are not asked. The questions that follow an answer (the end year, the earlier jobs, the
+/// levels of the languages, the gender) are made when the path is worked out from the answers.
+public struct Script: Sendable, Equatable {
+    /// The most earlier jobs asked: the last one asks no "Ancora un lavoro?".
+    public static let maxEarlierJobs = 10
+    /// The years in the trade a person may answer.
+    static let yearsInTrade = 0...60
+    /// The range of a slot of the trade answered by a number.
+    static let slotNumbers = 0...999
+    /// The languages offered, by code: the languages of the app.
+    static let languageCodes = ["de", "en", "es", "fr", "it", "pt"]
+    /// The qualities offered (board CoachDomande): precision, reliability, team work, calm in emergencies, autonomy.
+    static let qualityTokens = ["precision", "reliability", "teamwork", "calm-in-emergencies", "autonomy"]
+    /// At most three qualities (decisions:41).
+    static let maxQualities = 3
+
+    /// The trade's form; nil for "Il mio mestiere non c'è".
+    public let form: TradeCV?
+    /// The tokens of the form's vocabulary that the coach has no metadata for and so does not ask, each named by its kind
+    /// (`flag x`, `slot y`) and sorted.
+    public let unasked: [String]
+    /// What the search had typed when it found no trade: the open role question starts from it.
+    let searchedFor: String
+    /// The questions up to the trade's own: the name, the role, the latest job and the trade's vocabulary.
+    let opening: [Question]
+    /// The questions after the gender's place: the contacts.
+    let contacts: [Question]
+    let languageOptions: [Choice]
+    /// Whether the gender is asked when the role is in the person's own words: the trade has a gendered wording.
+    let asksGender: Bool
+
+    /// The script of a trade, asking each token of its vocabulary that `kinds` knows.
+    public init(form: TradeCV, kinds: TokenKinds = .standard) {
+        let vocabulary = form.vocabulary
+        let roleOptions: [Choice] = form.names.gendered == nil
+            ? [.roleName(.shown)]
+            : [.roleName(.masculine), .roleName(.feminine)]
+        var trade: [Question] = []
+        let employerTypes = vocabulary.employerTypes.uniqued
+        if !employerTypes.isEmpty {
+            let options = employerTypes.map(Choice.employerType) + [.anotherPlace]
+            trade.append(Question(id: .employerType, kind: .pick(options: options, allowsOwn: false), askedWhen: .always))
+        }
+        trade += vocabulary.roles.uniqued.map { Question(id: .role($0), kind: .yesNo, askedWhen: .always) }
+        let flags = vocabulary.flags.uniqued
+        trade += flags.filter { kinds.flags[$0] != nil }.map { Question(id: .flag($0), kind: .yesNo, askedWhen: .always) }
+        let tradeSlots = vocabulary.slots.uniqued.filter { GenericSlot(rawValue: $0) == nil }
+        trade += tradeSlots.compactMap { slot in
+            kinds.slots[slot].map { Question(id: .slot(slot), kind: $0.questionKind, askedWhen: .always) }
+        }
+        let unasked = flags.filter { kinds.flags[$0] == nil }.map { "flag " + $0 }
+            + tradeSlots.filter { kinds.slots[$0] == nil }.map { "slot " + $0 }
+        self.init(
+            form: form, role: .pick(options: roleOptions, allowsOwn: true), trade: trade, asksGender: form.hasGenderedWordings,
+            firstLanguage: form.language, searchedFor: "", unasked: unasked.sorted())
+    }
+
+    /// The script of "Il mio mestiere non c'è": the role is the open question "Che lavoro fai?", which starts from what
+    /// the search had typed.
+    public static func withoutForm(searchedFor text: String) -> Script {
+        Script(form: nil, role: .open, trade: [], asksGender: false, firstLanguage: nil, searchedFor: text.trimmed, unasked: [])
+    }
+
+    private init(
+        form: TradeCV?, role: QuestionKind, trade: [Question], asksGender: Bool, firstLanguage: String?, searchedFor: String,
+        unasked: [String]
+    ) {
+        self.form = form
+        self.unasked = unasked
+        self.searchedFor = searchedFor
+        self.asksGender = asksGender
+        let first = Self.languageCodes.filter { $0 == firstLanguage }
+        languageOptions = (first + Self.languageCodes.filter { $0 != firstLanguage }).map(Choice.language)
+        opening = [
+            Question(id: .name, kind: .open, askedWhen: .always),
+            Question(id: .roleForm, kind: role, askedWhen: .always),
+            Question(id: .years, kind: .number(Self.yearsInTrade), askedWhen: .always),
+            // Skipping the employer still asks the town and the start year (2.4), so they are always asked.
+            Question(id: .employer, kind: .open, askedWhen: .always),
+            Question(id: .jobCity, kind: .open, askedWhen: .always),
+            Question(id: .startYear, kind: .year, askedWhen: .always),
+            Question(id: .stillThere, kind: .yesNo, askedWhen: .always),
+            Question(id: .endYear, kind: .year, askedWhen: .no(.stillThere)),
+        ] + trade
+        contacts = [
+            Question(id: .phone, kind: .open, askedWhen: .always),
+            Question(id: .email, kind: .open, askedWhen: .always),
+            Question(id: .homeCity, kind: .open, askedWhen: .always),
+        ]
+    }
+
+    // MARK: The path
+
+    /// The questions asked with these answers, in order: each question whose condition the answers before it meet.
+    func path(_ book: AnswerBook) -> [Question] {
+        var path = Path(book: book)
+        path.add(opening)
+        path.add(Question(id: .earlierJobs, kind: .yesNo, askedWhen: .always))
+        for block in 1...Self.maxEarlierJobs {
+            guard path.add(Self.earlierJob(block)) else { break }
+        }
+        path.add([
+            Question(id: .degree, kind: .open, askedWhen: .always),
+            Question(id: .school, kind: .open, askedWhen: .always),
+            Question(id: .studyYear, kind: .year, askedWhen: .always),
+            Question(id: .languages, kind: .multiPick(options: languageOptions, max: nil, allowsOwn: true), askedWhen: .always),
+        ])
+        let levels = LanguageLevel.allCases.map(Choice.level)
+        path.add(book.languages.map { language in
+            Question(id: .languageLevel(language), kind: .pick(options: levels, allowsOwn: false), askedWhen: .languagePicked(language))
+        })
+        let qualities = Self.qualityTokens.map(Choice.quality)
+        path.add([
+            Question(id: .qualities, kind: .multiPick(options: qualities, max: Self.maxQualities, allowsOwn: true), askedWhen: .always),
+            Question(id: .goals, kind: .open, askedWhen: .always),
+        ])
+        if asksGender {
+            let genders: [Choice] = [.gender(.masculine), .gender(.feminine)]
+            path.add(Question(id: .gender, kind: .pick(options: genders, allowsOwn: false), askedWhen: .ownWords(.roleForm)))
+        }
+        path.add(contacts)
+        return path.questions
+    }
+
+    /// The questions of the earlier job of that number: its fields, then whether there is another, unless it is the last.
+    static func earlierJob(_ block: Int) -> [Question] {
+        let condition: Condition = block == 1 ? .yes(.earlierJobs) : .yes(.anotherJob(block - 1))
+        let fields = JobField.allCases.map { Question(id: .earlierJob(block, $0), kind: $0.kind, askedWhen: condition) }
+        guard block < maxEarlierJobs else { return fields }
+        return fields + [Question(id: .anotherJob(block), kind: .yesNo, askedWhen: condition)]
+    }
+}
+
+/// A path being worked out: the questions so far, and the answers their conditions read.
+private struct Path {
+    let book: AnswerBook
+    var questions: [Question] = []
+    var ids: Set<QuestionID> = []
+
+    init(book: AnswerBook) {
+        self.book = book
+    }
+
+    /// Adds the question when the answers meet its condition; whether it did.
+    @discardableResult
+    mutating func add(_ question: Question) -> Bool {
+        guard book.meets(question.askedWhen, onPath: ids) else { return false }
+        questions.append(question)
+        ids.insert(question.id)
+        return true
+    }
+
+    /// Adds each question the answers meet the condition of; whether the first was added.
+    @discardableResult
+    mutating func add(_ questions: [Question]) -> Bool {
+        var first: Bool?
+        for question in questions {
+            let added = add(question)
+            first = first ?? added
+        }
+        return first ?? false
+    }
+}
+
+extension TradeCV {
+    /// Whether the person's gender changes the CV: the trade has a name for a man and one for a woman, or a line with a
+    /// masculine and a feminine wording.
+    var hasGenderedWordings: Bool {
+        if names.gendered != nil { return true }
+        let lines = summary.flatMap(\.sentences) + roles + skills
+        return lines.contains { line in
+            line.forms.contains { if case .gendered = $0 { true } else { false } }
+        }
+    }
+}
+
+extension Array where Element: Hashable {
+    /// The elements in order, each once.
+    var uniqued: [Element] {
+        var seen: Set<Element> = []
+        return filter { seen.insert($0).inserted }
+    }
+}
