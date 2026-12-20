@@ -138,6 +138,71 @@ struct ValidationTests {
         #expect(try refusal(.text("Cuoco"), at: .roleForm) == .invalid(.wrongKind))
     }
 
+    // MARK: The CV's limits
+
+    @Test("An answer the CV could not hold as one text is refused, counted in characters and in UTF-8 bytes")
+    func answerWithinOneText() throws {
+        let characters = AnswerLimits.maxCharacters, bytes = AnswerLimits.maxBytes
+        #expect(try refusal(.text(String(repeating: "a", count: characters + 1)), at: .name) == .invalid(.tooLong))
+        #expect(try refusal(.text(String(repeating: "a", count: characters)), at: .name) == nil)
+        #expect(try refusal(.text("  " + String(repeating: "a", count: characters) + "\n"), at: .name) == nil,
+                "the spaces around an answer are not kept, so they do not count")
+        // An emoji is one character of four bytes: the bytes run out long before the characters
+        #expect(try refusal(.text(String(repeating: "😀", count: bytes / 4 + 1)), at: .name) == .invalid(.tooLong))
+        #expect(try refusal(.text(String(repeating: "😀", count: bytes / 4)), at: .name) == nil)
+        #expect(try refusal(.ownWords(String(repeating: "a", count: characters + 1)), at: .roleForm)
+                == .invalid(.tooLong))
+    }
+
+    @Test("Each item of a multiple pick fits one text of the CV, an option's words and own words alike")
+    func picksWithinOneText() throws {
+        let long = String(repeating: "è", count: AnswerLimits.maxCharacters + 1)
+        #expect(try refusal(.picks([.ownWords(long)]), at: .languages) == .invalid(.tooLong))
+        let option = Pick.option(.quality("precision"), label: long)
+        #expect(try refusal(.picks([option]), at: .qualities) == .invalid(.tooLong))
+    }
+
+    @Test("A multiple pick holds at most as many items as the session's file keeps")
+    func atMostSoManyPicks() throws {
+        let picks = (0...AnswerLimits.maxPicks).map { Pick.ownWords("Lingua \($0)") }
+        #expect(try refusal(.picks(picks), at: .languages) == .invalid(.tooManyPicks(max: AnswerLimits.maxPicks)))
+        #expect(try refusal(.picks(Array(picks.dropLast())), at: .languages) == nil)
+    }
+
+    @Test("All the answers together hold no more words than the CV leaves them; a changed answer counts once")
+    func answersWithinTheCV() throws {
+        let long = String(repeating: "😀", count: AnswerLimits.maxBytes / 4 - 10)   // near one text, in bytes
+        var session = CoachSession(CoachFixtures.cook)
+        var given: [QuestionID] = []
+        while let question = session.asked, given.count < AnswerLimits.maxAllWordsBytes / AnswerLimits.maxBytes {
+            try session.answer(question.kind == .open ? .text(long) : plainReply(question))
+            if question.kind == .open { given.append(question.id) }
+        }
+        while let question = session.asked, question.kind != .open { try session.answer(plainReply(question)) }
+        let next = try #require(session.asked?.id)
+        // Every word kept counts, the digits of a number or a year too
+        let used = session.answers.values.reduce(0) { total, answer in
+            switch answer {
+            case .text(let words), .ownWords(let words): total + words.utf8.count
+            case .picks(let picks): total + picks.reduce(0) { $0 + $1.text.utf8.count }
+            case .yes, .no, .choice: total
+            }
+        }
+        let room = AnswerLimits.maxAllWordsBytes - used
+        try #require(room > 0 && room < AnswerLimits.maxCharacters)
+        #expect(throws: SessionRefusal.invalid(.answersTooLong)) {
+            try session.answer(.text(String(repeating: "a", count: room + 1)))
+        }
+        #expect(session.asked?.id == next, "the refused answer is not kept")
+        try session.answer(.text(String(repeating: "a", count: room)))
+        let first = try #require(given.first)
+        try session.handle(.edit(first), thisYear: thisYear)
+        try session.answer(.text(" " + long + " "))
+        #expect(session.answer(for: first) == .text(long), "an answer changed for one as long keeps the total")
+        try session.handle(.edit(first), thisYear: thisYear)
+        #expect(throws: SessionRefusal.invalid(.answersTooLong)) { try session.answer(.text(long + "a")) }
+    }
+
     // MARK: Events out of place
 
     @Test("Finishing is refused while a question is open or being changed, and every event is refused after it")

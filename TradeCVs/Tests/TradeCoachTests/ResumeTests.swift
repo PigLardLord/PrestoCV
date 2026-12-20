@@ -71,6 +71,17 @@ struct ResumeTests {
         #expect(again.asked?.id == .earlierJob(1, .from))
     }
 
+    @Test("A saved answer longer than one text of the CV is dropped and asked again")
+    func limitsChecked() throws {
+        let session = try halfway()
+        var answers = session.answers
+        answers[.name] = .text(String(repeating: "a", count: AnswerLimits.maxCharacters + 1))
+        let again = CoachSession(script: session.script, answers: answers, skipped: session.skipped, thisYear: thisYear)
+        #expect(again.answer(for: .name) == nil)
+        #expect(again.asked?.id == .name)
+        #expect(again.answer(for: .employer) == session.answer(for: .employer))
+    }
+
     @Test("A trade no longer bundled resumes as no trade, with every answer its questions still take")
     func tradeNoLongerBundled() throws {
         let session = try halfway()

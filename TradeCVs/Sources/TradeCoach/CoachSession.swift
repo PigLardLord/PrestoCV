@@ -98,7 +98,7 @@ public struct CoachSession: Sendable, Equatable {
                 do throws(AnswerProblem) {
                     let kept = try saved.checked(for: question.kind, thisYear: thisYear)
                     if let kept, book.problem(of: kept, for: question.id) != nil { continue }
-                    book.keep(kept, for: question.id)
+                    try book.keepWithinLimits(kept, for: question.id)
                 } catch {
                     continue
                 }
@@ -124,7 +124,11 @@ public struct CoachSession: Sendable, Equatable {
                 throw .invalid(error)
             }
             if let kept, let problem = book.problem(of: kept, for: question.id) { throw .invalid(problem) }
-            book.keep(kept, for: question.id)
+            do throws(AnswerProblem) {
+                try book.keepWithinLimits(kept, for: question.id)
+            } catch {
+                throw .invalid(error)
+            }
             editing = nil
         case .skip:
             book.keep(nil, for: try answering().id)
@@ -196,6 +200,14 @@ struct AnswerBook: Sendable, Equatable {
     mutating func keep(_ answer: Answer?, for id: QuestionID) {
         answers[id] = answer
         if answer == nil { skipped.insert(id) } else { skipped.remove(id) }
+    }
+
+    /// Keeps an answer in place of the one kept for its question, unless the words of all the answers, those off the
+    /// path included, would then be over `AnswerLimits.maxAllWordsBytes`.
+    mutating func keepWithinLimits(_ answer: Answer?, for id: QuestionID) throws(AnswerProblem) {
+        let others = answers.reduce(0) { $0 + ($1.key == id ? 0 : $1.value.wordBytes) }
+        guard others + (answer?.wordBytes ?? 0) <= AnswerLimits.maxAllWordsBytes else { throw .answersTooLong }
+        keep(answer, for: id)
     }
 
     /// Drops what belongs to no question of `ids`.

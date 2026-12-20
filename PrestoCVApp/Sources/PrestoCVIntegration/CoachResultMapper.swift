@@ -18,6 +18,10 @@ import TradeCoach
 ///   proposed, and never under an earlier job.
 /// - **The CV's id is the session's seed**, which picks the lines' wordings, so a resumed session proposes the same
 ///   lines.
+/// - **The CV is one the save rule takes**, as the coach keeps every answer within the CV's limits (`AnswerLimits`),
+///   with one exception: a session that gave the CV no content (every question skipped, or only the years and the
+///   trade's questions answered) makes a CV `saveCheck()` refuses as `notEnoughContent`. For the caller that means
+///   nothing to save yet, not a failure.
 ///
 /// Nothing here prints: the export reads only the content (`CVToDocumentMapper`), so an open proposal or a gap never
 /// reaches the PDF.

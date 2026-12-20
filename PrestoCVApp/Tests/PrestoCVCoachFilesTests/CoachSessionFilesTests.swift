@@ -41,6 +41,16 @@ enum CoachFileFixtures {
         TradeForm(cv: cook, hash: try #require(FormHash(String(repeating: "0123456789abcdef", count: 4))))
     }
 
+    /// The cook's form under a trade id longer than any the session's file keeps: a session over it would not read
+    /// back.
+    static func formTheFileCannotName() throws -> TradeForm {
+        let trade = String(repeating: "c", count: CoachSessionFileV1.maxIDCharacters + 1)
+        let renamed = TradeCV(trade: trade, market: cook.market, language: cook.language, names: cook.names,
+                              vocabulary: cook.vocabulary, summary: cook.summary, roles: cook.roles,
+                              skills: cook.skills, norms: cook.norms, provenance: cook.provenance)
+        return TradeForm(cv: renamed, hash: try cookForm().hash)
+    }
+
     static let seed = CVID(UUID(uuidString: "5A1E5A1E-0000-4000-8000-000000000874") ?? UUID())
     static let thisYear = 2026
     /// A start with a fraction of a second, which the store keeps as whole seconds.
@@ -261,14 +271,17 @@ struct CoachSessionFilesTests {
         let pending = try fixtures.halfway(nil)
         try await store.save(pending)
         let before = world.bytes()
-        var long = pending
-        try long.session.handle(.edit(.employer), thisYear: fixtures.thisYear)
-        let employer = String(repeating: "Trattoria ", count: 1_001)
-        try long.session.handle(.answer(.text(employer)), thisYear: fixtures.thisYear)
-        await #expect(throws: CoachSessionFailure.wouldNotReadBack) { try await store.save(long) }
+        let unnamed = try fixtures.halfway(fixtures.formTheFileCannotName())
+        await #expect(throws: CoachSessionFailure.wouldNotReadBack) { try await store.save(unnamed) }
         #expect(world.bytes() == before)
         let entry = try #require(world.logger.entry("coach.session.writeRefused"))
         #expect(entry.level == .error && entry.fields.first?.value == .token("invalid"))
+    }
+
+    @Test("The file keeps as many picks of one answer, and as long an answer, as the coach takes")
+    func fileKeepsWhatTheCoachTakes() {
+        #expect(CoachSessionFileV1.maxPicks == AnswerLimits.maxPicks)
+        #expect(CoachSessionFileV1.fits(String(repeating: "a", count: AnswerLimits.maxCharacters)))
     }
 
     @Test("An answer to a question the session does not ask, or of an unknown kind of question, is ignored")
@@ -339,10 +352,10 @@ struct CoachSessionFilesTests {
         let shout = #"[{"question": "name", "answer": {"kind": "shout", "text": "Annabella"}}]"#
         try world.write(World.file(answers: shout))
         _ = try? await store.load(thisYear: 2026)
-        var long = try fixtures.halfway(nil)
-        try long.session.handle(.edit(.name), thisYear: fixtures.thisYear)
-        try long.session.handle(.answer(.text("Annabella " + String(repeating: "x", count: 10_001))), thisYear: 2026)
-        _ = try? await store.save(long)
+        var unnamed = try fixtures.halfway(fixtures.formTheFileCannotName())
+        try unnamed.session.handle(.edit(.name), thisYear: fixtures.thisYear)
+        try unnamed.session.handle(.answer(.text("Annabella")), thisYear: fixtures.thisYear)
+        _ = try? await store.save(unnamed)
         #expect(world.logger.entries.count == 2)
         #expect(!world.logger.entries.contains { $0.line.contains("Annabella") })
     }
