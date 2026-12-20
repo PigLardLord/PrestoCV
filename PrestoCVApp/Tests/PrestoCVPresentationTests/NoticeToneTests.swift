@@ -1,0 +1,47 @@
+import Foundation
+import Testing
+import PrestoCVDomain
+@testable import PrestoCVPresentation
+
+/// Each notice of the list and of the editor names its tone (#702): the view draws it as the colour of the notice's tile
+/// and VoiceOver reads it first. Something that went wrong is a problem; something that worked and left a part out, or
+/// out of date, is a warning. The tone keeps what the notice means today.
+@Suite("Tones of the notices")
+struct NoticeToneTests {
+    private static let reference = CVReference(id: CVID(UUID(uuidString: "00000000-0000-0000-0000-000000000702")!))
+
+    @Test("A change saved while the list could not be read again is a warning; a list, files or a row that failed are problems",
+          arguments: [
+        (ListNotice.stale, NoticeTone.warning),
+        (.failed, .problem),
+        (.unreadable(StoreNotice(kinds: [.corrupt, .tooLarge])), .problem),
+        (.rowFailure(RowFailure(reference: reference, label: "Backend", status: .conflict, number: 1)), .problem),
+        (.rowFailure(RowFailure(reference: reference, label: "Backend", status: .failed, number: 2)), .problem),
+    ])
+    func listNoticeTone(_ notice: ListNotice, _ expected: NoticeTone) {
+        #expect(notice.tone == expected)
+    }
+
+    @Test("Every status that holds the person in the editor raises a problem; a status with no notice names no tone")
+    func editorNoticeTone() {
+        for status in everySaveStatus() {
+            #expect(status.noticeTone == (status.blocksLeaving ? .problem : nil), "\(status)")
+        }
+    }
+
+    @Test("The notice of a kept editor is a problem, whatever kept its text: the text is not stored")
+    func keptNoticeTone() {
+        for status in everySaveStatus() {
+            let notice = KeptNotice(id: 1, label: "Backend", status: status, canRetry: false)
+            #expect(notice.tone == .problem, "\(status)")
+        }
+    }
+
+    @Test("Old CVs left out by the import are a warning; an import that did not run is a problem", arguments: [
+        (LegacyImportNotice.notImported(2), NoticeTone.warning),
+        (.didNotRun, .problem),
+    ])
+    func legacyNoticeTone(_ notice: LegacyImportNotice, _ expected: NoticeTone) {
+        #expect(notice.tone == expected)
+    }
+}

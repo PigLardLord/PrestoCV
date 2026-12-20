@@ -26,4 +26,23 @@ enum Tone: Hashable, Sendable, CaseIterable {
         case .done: AnyShapeStyle(.secondary)
         }
     }
+
+    /// The colour of the tile at the head of a notice of this tone; nil for a tone no notice takes.
+    var tile: TileColour? {
+        switch self {
+        case .problem: TileColour.problem
+        case .caution: TileColour.warning
+        case .done: nil
+        }
+    }
+
+    /// What VoiceOver reads in place of the tile of a notice of this tone, which says what its colour says; nil for a
+    /// tone no notice takes.
+    var noticeWord: LocalizedStringResource? {
+        switch self {
+        case .problem: "notice.tone.problem"
+        case .caution: "notice.tone.warning"
+        case .done: nil
+        }
+    }
 }
