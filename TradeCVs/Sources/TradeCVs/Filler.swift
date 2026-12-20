@@ -159,7 +159,7 @@ public struct FilledLine: Sendable, Equatable, Encodable {
 /// qualities, and the result names the trade they picked (`anotherTrade`). The CV has no wording that is the trade's
 /// own and still true of someone else, so the plain summary is none rather than words the person did not say. A person
 /// of the CV's trade is filled whatever they answered: an answer outside the form (`TradeAnswers.outside`) only goes
-/// unused.
+/// unused by the lines, and an employer type outside it still counts as a workplace, so the job keeps the trade's name.
 public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String, gaps: FilledCV.Gaps) -> FilledCV {
     guard answers.trade == cv.trade else {
         return FilledCV(
