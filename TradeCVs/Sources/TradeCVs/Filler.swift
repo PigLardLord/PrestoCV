@@ -179,9 +179,11 @@ public func fill(_ cv: TradeCV, answers: TradeAnswers, seed: String, gaps: Fille
 
 extension TradeCV {
     /// The name the trade gives the job at the one workplace the person gave, in their gender; nil when they gave
-    /// none, several (one job lists the duties of all of them) or one the trade names nothing at.
+    /// none, several (one job lists the duties of all of them), one the trade names nothing at, or one the vocabulary
+    /// does not declare (a CV built or read without its check may name one).
     func roleName(for answers: TradeAnswers) -> String? {
-        guard answers.employerTypes.count == 1, let type = answers.employerTypes.first, let name = roleNames[type]
+        guard answers.employerTypes.count == 1, let type = answers.employerTypes.first,
+              vocabulary.employerTypes.contains(type), let name = roleNames[type]
         else { return nil }
         return name.name(for: answers.gender)
     }

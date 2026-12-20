@@ -114,6 +114,16 @@ struct RoleNameTests {
             qualities: named.qualities, anotherTrade: named.anotherTrade) == unnamed)
     }
 
+    @Test("A name of the job at an employer type the vocabulary does not declare is never used, unchecked CV or not")
+    func undeclaredEmployerType() {
+        let cv = RoleNameSample.cv(roleNames: ["cantiere": RoleNameSample.museum])
+        let filled = fill(
+            cv, answers: TradeFixtures.answers(gender: .feminine, employerTypes: ["cantiere"]), seed: "persona-1",
+            gaps: .kept)
+
+        #expect(filled.role == RoleRow.feminine, "a workplace outside the form keeps the trade's name for the job")
+    }
+
     @Test("A person of another trade gets no job name from the trade's names of the job")
     func anotherTrade() {
         let filled = fill(
