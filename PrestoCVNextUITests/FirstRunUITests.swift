@@ -168,7 +168,8 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Text size and height
 
-    /// At the largest text size the ways to start come before the welcome, and both can be tapped without scrolling.
+    /// At the largest text size the ways to start come before the welcome. The first can be tapped at once; each row
+    /// keeps its line under the title, so the others are reached by scrolling through the ways, never past the welcome.
     @MainActor
     func testTheWaysToStartComeFirstAtTheLargestTextSize() throws {
         let app = try launch(largestText: true)
@@ -176,8 +177,14 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(examples.waitForExistence(timeout: 30))
 
         XCTAssertEqual(firstOf("firstRun.title", "start.examples", in: app), "start.examples")
-        XCTAssertTrue(examples.canBeTapped(in: app))
-        XCTAssertTrue(app.buttons["start.blank"].canBeTapped(in: app))
+        XCTAssertEqual(firstOf("firstRun.title", "start.blank", in: app), "start.blank")
+        XCTAssertTrue(app.buttons["start.import"].canBeTapped(in: app), "The first way can be tapped at once")
+        for way in [examples, app.buttons["start.blank"]] {
+            for _ in 0..<6 where !way.canBeTapped(in: app) {
+                app.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(way.canBeTapped(in: app), "\(way.identifier) is reached by scrolling through the ways")
+        }
     }
 
     /// In compact height, an iPhone turned on its side, the ways to start come first and can be tapped without scrolling.

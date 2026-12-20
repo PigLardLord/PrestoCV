@@ -39,6 +39,7 @@ struct ChoiceRow: View {
                         .font(.detail)
                         .foregroundStyle(Color.secondary)
                 }
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(symbol: .opensPage)
                     .font(.noteStrong)
