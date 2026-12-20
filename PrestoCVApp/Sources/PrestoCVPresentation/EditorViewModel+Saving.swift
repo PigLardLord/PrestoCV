@@ -48,7 +48,7 @@ extension EditorViewModel {
                 // A write the old autosave started meanwhile ends first, so that none runs when the new writer is installed
                 await writes.untilIdle()
                 guard formEdits == edits else { return }
-                form = admit(EditorContent(stored, ids: &rowIDs))
+                form = admit(EditorContent(stored, ids: &rowIDs), standingOn: stored)
                 pendingRemoval = nil
                 openedEntry = nil
                 standOn(stored, unchangedFrom: stored, writer: editing.autosaveWriter(startingFrom: stored), isStored: true)

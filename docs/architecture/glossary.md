@@ -7,7 +7,7 @@ One word, one meaning, in code, UI copy, tickets and translations. Today "templa
 | **CV** | The aggregate the user edits: personal details plus ordered sections of entries. Identified by a `CVID`. | "Resume" (don't use it in copy), "document" | Authoring |
 | **CV title** | The user's private label for a CV ("iOS Dev – Apple"). It is never printed. | The person's professional title | Authoring |
 | **Professional title** | The role printed under the person's name. | CV title | Authoring |
-| **Entry** | One item of a section: an experience, an education, a skill, a language, a certification, a profile link. | — | Authoring |
+| **Entry** | One item of a section: an experience, an education, a skill, a language, a certification, a profile link, a project. | — | Authoring |
 | **Period** | A structured start (month or year precision) and an end that is a date, "current", or "ended, date unknown". Never free text, never an invented date. | — | Authoring |
 | **Sample CV** | Example content a user can start from. | Design (formerly both were called "template") | Authoring |
 | **Draft** | A CV proposed by AI Drafting. The editor stores it as it is, and the person checks it before sending it. | Unsaved CV | Drafting → Authoring |

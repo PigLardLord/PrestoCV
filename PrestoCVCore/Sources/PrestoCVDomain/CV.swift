@@ -44,7 +44,7 @@ public struct CV: Hashable, Sendable {
             personalDetails: [p.fullName, p.professionalTitle, p.email?.value ?? "", p.phone?.value ?? "", p.location,
                               p.website?.value ?? "", p.summary],
             sectionSizes: [s.experiences.count, s.education.count, s.skills.count, s.languages.count, s.certifications.count,
-                           s.profiles.count, s.interests.count]
+                           s.profiles.count, s.projects.count, s.interests.count]
         )
     }
 

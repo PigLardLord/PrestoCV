@@ -5,6 +5,10 @@ import PrestoCVDomain
 /// the draft naming an entry by its id (ADR 0045, R12). It is what the app writes. Its values are stored and checked as
 /// in schema 1; an id must lie between 1 and `EntryID.maxNumber`, and no two entries of the CV share one.
 ///
+/// The projects (#851) joined schema 2 as an optional key, as the draft block joined schema 1: absent when the CV has
+/// none, so a CV without projects is written as before, and a file written before them is read as it is. An empty
+/// list and a null are refused, so that each CV has one stored form (ADR 0045, amended).
+///
 /// The envelope stays frozen: `schemaVersion` is a top-level integer, and so is the draft's `version`, which every
 /// later addition to the draft raises.
 struct CVFileV2: Codable, Equatable {
@@ -23,6 +27,8 @@ struct CVFileV2: Codable, Equatable {
     let languages: [Identified<CVFileV1.LanguageV1>]
     let certifications: [Identified<CVFileV1.CertificationV1>]
     let profiles: [Identified<CVFileV1.ProfileV1>]
+    /// Absent when the CV has no projects; never empty, never null.
+    let projects: [Identified<ProjectV2>]?
     let interests: [String]
     let design: CVFileV1.DesignV1?
     let language: String?
@@ -50,6 +56,17 @@ struct CVFileV2: Codable, Equatable {
         }
     }
 
+    /// A project (`Project`). Its period is stored as an experience's is, and its technologies as the interests are:
+    /// each already in the form the list rule leaves it.
+    struct ProjectV2: Codable, Equatable {
+        let name: String
+        let link: String?
+        let description: String
+        let start: CVFileV1.DateV1?, end: CVFileV1.DateV1?
+        let current: Bool
+        let technologies: [String]
+    }
+
     /// The draft block (`DraftBlock`). Its arrays are required; a key this version does not know is read past and not
     /// written again, so a new field needs a new version.
     struct DraftV2: Codable, Equatable {
@@ -64,6 +81,30 @@ struct CVFileV2: Codable, Equatable {
     struct OriginV2: Codable, Equatable { let field: String, entry: Int?, index: Int?, origin: CVFileV1.KindV1 }
 
     // MARK: Coding
+
+    /// As the synthesized decoding, but for `projects`: the synthesized one reads a null as an absent key, which would
+    /// give a CV without projects a second stored form. A present key must hold a list, so a null is not a CV file.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        id = try c.decode(UUID.self, forKey: .id)
+        revision = try c.decode(Int.self, forKey: .revision)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        title = try c.decode(String.self, forKey: .title)
+        personal = try c.decode(CVFileV1.PersonalV1.self, forKey: .personal)
+        experiences = try c.decode([Identified<CVFileV1.ExperienceV1>].self, forKey: .experiences)
+        education = try c.decode([Identified<CVFileV1.EducationV1>].self, forKey: .education)
+        skills = try c.decode([Identified<CVFileV1.SkillV1>].self, forKey: .skills)
+        languages = try c.decode([Identified<CVFileV1.LanguageV1>].self, forKey: .languages)
+        certifications = try c.decode([Identified<CVFileV1.CertificationV1>].self, forKey: .certifications)
+        profiles = try c.decode([Identified<CVFileV1.ProfileV1>].self, forKey: .profiles)
+        projects = try c.contains(.projects) ? c.decode([Identified<ProjectV2>].self, forKey: .projects) : nil
+        interests = try c.decode([String].self, forKey: .interests)
+        design = try c.decodeIfPresent(CVFileV1.DesignV1.self, forKey: .design)
+        language = try c.decodeIfPresent(String.self, forKey: .language)
+        draft = try c.decodeIfPresent(DraftV2.self, forKey: .draft)
+    }
 
     static func decode(_ data: Data) throws -> CVFileV2 {
         let decoder = JSONDecoder()
@@ -113,6 +154,12 @@ struct CVFileV2: Codable, Equatable {
                                              issued: $0.issued.map(Self.stored), link: $0.link?.value))
         }
         profiles = s.profiles.map { stored($0.id, V1.ProfileV1(platform: $0.platform, link: $0.link.value)) }
+        let projects = s.projects.map { p in
+            let (start, end, current) = Self.stored(p.period)
+            return stored(p.id, ProjectV2(name: p.name, link: p.link?.value, description: p.description, start: start,
+                                          end: end, current: current, technologies: p.technologies))
+        }
+        self.projects = projects.isEmpty ? nil : projects
         interests = s.interests
         design = cv.design.map { V1.DesignV1(design: $0.design, palette: $0.palette, fonts: $0.fonts) }
         language = cv.language?.tag
@@ -163,6 +210,7 @@ struct CVFileV2: Codable, Equatable {
         ).toDomain()
         try checkNotPlacedSizes()
         var sections = content.sections
+        sections.projects = try readProjects()
         var seen = Set<EntryID>()
         try Self.identify(&sections.experiences, by: experiences, seen: &seen)
         try Self.identify(&sections.education, by: education, seen: &seen)
@@ -170,6 +218,7 @@ struct CVFileV2: Codable, Equatable {
         try Self.identify(&sections.languages, by: languages, seen: &seen)
         try Self.identify(&sections.certifications, by: certifications, seen: &seen)
         try Self.identify(&sections.profiles, by: profiles, seen: &seen)
+        try Self.identify(&sections.projects, by: projects ?? [], seen: &seen)
         var cv = CV(id: content.id, revision: content.revision, createdAt: content.createdAt,
                     updatedAt: content.updatedAt, title: content.title, personal: content.personal, sections: sections,
                     design: content.design, language: content.language)
@@ -187,13 +236,32 @@ struct CVFileV2: Codable, Equatable {
         }
     }
 
+    /// The projects of the file, each value in the form its value object gives it, within the caps of every text and
+    /// list of the file; none when the key is absent. Their ids are given by `identify`.
+    private func readProjects() throws(Invalid) -> [Project] {
+        guard let projects else { return [] }
+        guard !projects.isEmpty else { throw Invalid(reason: "projects empty") }
+        let bodies = projects.map(\.body)
+        try CVFileV1.checkCaps(
+            texts: bodies.flatMap { [$0.name, $0.description] + [$0.link].compactMap { $0 } + $0.technologies },
+            counts: [bodies.count] + bodies.map(\.technologies.count))
+        return try bodies.map { p throws(Invalid) in
+            let link = try CVFileV1.canonical(p.link, WebLink.init, \.value, "project link")
+            let period = try CVFileV1.period(p.start, p.end, p.current, "project")
+            // A stored list must already follow the list rule, as the interests (`CVFileV1`)
+            guard CVSections.canonicalInterests(p.technologies, cleaningText: false) == p.technologies else {
+                throw Invalid(reason: "project technologies")
+            }
+            return Project(name: p.name, link: link, period: period, description: p.description,
+                           technologies: p.technologies)
+        }
+    }
+
     /// The texts of the draft within the caps of every text and list of the file.
     private func checkNotPlacedSizes() throws(Invalid) {
         let notPlaced = draft?.notPlaced ?? []
         let texts = notPlaced.flatMap { [$0.text] + [$0.heading].compactMap { $0 } }
-        guard texts.allSatisfy({ $0.count <= CVFileV1.maxText }), notPlaced.count <= CVFileV1.maxItems else {
-            throw Invalid(reason: "size limits")
-        }
+        try CVFileV1.checkCaps(texts: texts, counts: [notPlaced.count])
     }
 }
 

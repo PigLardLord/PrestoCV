@@ -99,6 +99,33 @@ public struct ProfileLink: Hashable, Sendable {
     }
 }
 
+/// Something the person built and can show: an app, a website, an open-source project (#851, first part of #819). No
+/// screen shows it and no design prints it yet; until the editor and the renderers learn it, a CV keeps its projects as
+/// they are.
+public struct Project: Hashable, Sendable {
+    /// As `Experience.id`.
+    public package(set) var id: EntryID?
+    public var name: String { didSet { name = TextRules.singleLine(name) } }
+    /// Where to see it: the app's page, the site, the repository.
+    public var link: WebLink?
+    public var period: Period?
+    public var description: String { didSet { description = TextRules.multiLine(description) } }
+    /// The technologies it was built with, as the list rule of the interests leaves them
+    /// (`CVSections.canonicalInterests(_:cleaningText:)`): one line each, trimmed, none empty, no two equal ignoring
+    /// case.
+    public var technologies: [String] {
+        didSet { technologies = CVSections.canonicalInterests(technologies, cleaningText: true) }
+    }
+
+    public init(id: EntryID? = nil, name: String, link: WebLink? = nil, period: Period? = nil, description: String = "",
+                technologies: [String] = []) {
+        self.id = id
+        self.name = TextRules.singleLine(name); self.link = link; self.period = period
+        self.description = TextRules.multiLine(description)
+        self.technologies = CVSections.canonicalInterests(technologies, cleaningText: true)
+    }
+}
+
 // MARK: - Sections
 
 /// The sections of a CV, each an ordered list of entries. Order within a section is the order the user chose. Inside
@@ -110,13 +137,16 @@ public struct CVSections: Hashable, Sendable {
     public var languages: [LanguageSkill]
     public var certifications: [Certification]
     public var profiles: [ProfileLink]
+    /// No screen shows them yet (`Project`).
+    public var projects: [Project]
     /// Single-line text, trimmed, never empty, no duplicates ignoring case.
     public private(set) var interests: [String]
 
     public init(experiences: [Experience] = [], education: [Education] = [], skills: [Skill] = [], languages: [LanguageSkill] = [],
-                certifications: [Certification] = [], profiles: [ProfileLink] = [], interests: [String] = []) {
+                certifications: [Certification] = [], profiles: [ProfileLink] = [], projects: [Project] = [],
+                interests: [String] = []) {
         self.experiences = experiences; self.education = education; self.skills = skills; self.languages = languages
-        self.certifications = certifications; self.profiles = profiles; self.interests = []
+        self.certifications = certifications; self.profiles = profiles; self.projects = projects; self.interests = []
         setInterests(interests)
     }
 
@@ -124,9 +154,10 @@ public struct CVSections: Hashable, Sendable {
         interests = Self.canonicalInterests(values, cleaningText: true)
     }
 
-    /// The one rule for a list of interests: each trimmed, none empty, no two equal ignoring case, first kept. With
-    /// `cleaningText` the text rule is applied first, so entries it empties or makes equal are dropped or merged;
-    /// without it, only the list rule is applied: a reader asks whether a stored list is already canonical.
+    /// The one rule for a list of interests, and for the technologies of a project: each trimmed, none empty, no two
+    /// equal ignoring case, first kept. With `cleaningText` the text rule is applied first, so entries it empties or
+    /// makes equal are dropped or merged; without it, only the list rule is applied: a reader asks whether a stored
+    /// list is already canonical.
     public static func canonicalInterests(_ values: [String], cleaningText: Bool) -> [String] {
         var seen = Set<String>()
         return values.map { (cleaningText ? TextRules.singleLine($0) : $0).trimmingCharacters(in: .whitespacesAndNewlines) }

@@ -156,8 +156,9 @@ extension CVSections {
     }
 }
 
-/// A CV with every field populated, so completeness tests (mappers, persistence) see every leaf. Its draft marks some
-/// values as imported, in the person's details and in two sections, and keeps one text the import could not place.
+/// A CV with every field populated, so completeness tests (mappers, persistence) see every leaf, a project's too.
+/// Its draft marks some values as imported, in the person's details and in two sections, and keeps one text the
+/// import could not place.
 public enum FixtureCV {
     public static func full(id: CVID = CVID(UUID(uuidString: "11111111-1111-1111-1111-111111111111")!)) -> CV {
         func link(_ s: String) -> WebLink { WebLink(s)! }
@@ -177,6 +178,8 @@ public enum FixtureCV {
                 certifications: [Certification(name: "Swift Certified", issuer: "Apple", issued: PartialDate(year: 2021, month: 6),
                                                link: link("https://cert.example/1"), description: "Concurrency")],
                 profiles: [ProfileLink(platform: "GitHub", link: link("https://github.com/ada"))],
+                projects: [Project(name: "Engine Notes", link: link("https://ada.example/notes"), period: ended,
+                                   description: "Notes on the engine.", technologies: ["Swift", "SwiftUI"])],
                 interests: ["Chess", "Running"]
             ),
             design: DesignChoice(design: "modern", palette: "ocean", fonts: "classic"),
