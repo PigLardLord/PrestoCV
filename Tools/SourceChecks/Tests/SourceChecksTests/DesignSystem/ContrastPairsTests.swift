@@ -179,9 +179,7 @@ struct ContrastPairsTests {
             "docs/design/contrast-pairs.json:\(line): `pasteLabel` names the role `pasteButton`, which reads the "
                 + "colour set `SwipeActionColor`; neither colour of the pair is that set.",
         ], "\(problems)")
-        #expect(problems.filter { $0.rule == .roles }.map(\.message) == [
-            "The colour set `SwipeActionColor` has no dark value and no reason in `oneValue`.",
-        ], "\(problems)")
+        #expect(problems.filter { $0.rule == .roles }.isEmpty, "the set has its reason in `oneValue`: \(problems)")
     }
 
     @Test("A key the data file does not know fails, through the reading of the repository")

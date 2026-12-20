@@ -17,7 +17,8 @@
   "oneValue": {
     "FilledControlFill": "One deep value in every appearance, so that the system's white label reads on it.",
     "ProblemTileFill": "A tile keeps its colour in dark, as the tiles of the system's Settings do; the white symbol reads on it in every appearance.",
-    "WarningTileFill": "A tile keeps its colour in dark, as the tiles of the system's Settings do; the white symbol reads on it in every appearance."
+    "WarningTileFill": "A tile keeps its colour in dark, as the tiles of the system's Settings do; the white symbol reads on it in every appearance.",
+    "SwipeActionColor": "One deep value in every appearance, so that the system's white symbol reads on it."
   },
   "pairs": [
     { "name": "filledLabel", "foreground": "white", "background": "FilledControlFill", "floor": 4.5, "role": "filledControl",
@@ -28,6 +29,10 @@
       "where": "the mark of a field note and of a failed share" },
     { "name": "removalSwipeSymbol", "foreground": "white", "background": "systemRed", "floor": 3, "role": "destructiveFill",
       "where": "the symbol of a swipe action that removes" },
+    { "name": "swipeSymbol", "foreground": "white", "background": "SwipeActionColor", "floor": 3, "role": "swipeFill",
+      "where": "the symbol of a swipe action that does not remove, such as Duplicate in the CV list (CVRowView.swift)" },
+    { "name": "chosenBadgeTick", "foreground": "OnAccentColor", "background": "AccentColor", "floor": 3, "role": "accentInk",
+      "where": "the tick in the circle that marks the chosen design in the look picker (LookItemButton.swift)" },
     { "name": "accentTextOnRow", "foreground": "AccentColor", "background": "row", "floor": 4.5,
       "where": "text in the tint on a row, such as the row that adds an entry in the editor (RowsSection.swift), \"Change\" on the export sheet, and the tick of the chosen item in the look picker at the largest text sizes" },
     { "name": "accentTextOnRaisedRow", "foreground": "AccentColor", "background": "raisedRow", "floor": 4.5,
@@ -50,8 +55,6 @@
   "pending": [
     { "name": "cautionMark", "foreground": "systemOrange", "background": "row", "floor": 3, "role": "statusCaution", "issue": 702,
       "where": "the incomplete mark of a row of the CV list" },
-    { "name": "whiteOnAccent", "foreground": "white", "background": "AccentColor", "floor": 3, "issue": 704,
-      "where": "the symbol of a swipe action in the accent (CVRowView.swift) and the tick of a chosen tile (LookItemButton.swift)" },
     { "name": "borderedLabelOnWhite", "foreground": "AccentColor", "background": "borderedFillOnWhite", "floor": 4.5, "issue": 730,
       "where": "the label of a standard ActionButton on a plain ground, as on the first run" },
     { "name": "borderedLabelOnGround", "foreground": "AccentColor", "background": "borderedFillOnGround", "floor": 4.5, "issue": 730,

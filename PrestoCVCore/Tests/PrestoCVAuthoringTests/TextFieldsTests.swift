@@ -82,6 +82,15 @@ struct TextFieldsTests {
         }
     }
 
+    @Test("Project, its technologies included")
+    func project() {
+        let fields: [Field<Project>] = [Field("name", \.name), Field("description", \.description, multiLine: true)]
+        check(fields, blank: Project(name: "")) { path in
+            Project(name: path == \.name ? dirty : "", description: path == \.description ? dirty : "")
+        }
+        #expect(Project(name: "", technologies: [dirty]).technologies == ["a b cde"])
+    }
+
     @Test("the interests and the CV's own title")
     func interestsAndTitle() {
         var sections = CVSections(interests: [" \(dirty) ", "a b cde", "Chess"])

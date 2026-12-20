@@ -34,8 +34,12 @@ extension EditorContent {
         )
     }
 
+    /// The ids of the entries of `cv` the form does not show: its projects, which no screen shows yet (#851). No row
+    /// of the form may take one (`identifyingEntries(with:reserving:)`), and `applied(to:)` keeps those entries.
+    static func idsNotShown(in cv: CV) -> [EntryID] { cv.sections.projects.compactMap(\.id) }
+
     /// `base` with the form's text: its identity, look and language stay. A field that cannot be read as its kind is left
-    /// out; `unreadable` names it.
+    /// out; `unreadable` names it. The form shows no project yet, so `base`'s projects stay as they are (#851).
     func applied(to base: CV) -> CV {
         var cv = base
         cv.rename(title)
@@ -46,7 +50,7 @@ extension EditorContent {
         cv.setSections(CVSections(
             experiences: experiences.map(\.entry), education: education.map(\.entry), skills: skills.map(\.entry),
             languages: languages.compactMap(\.entry), certifications: certifications.map(\.entry),
-            profiles: profiles.compactMap(\.entry), interests: interests.map(\.text)
+            profiles: profiles.compactMap(\.entry), projects: base.sections.projects, interests: interests.map(\.text)
         ))
         return cv
     }

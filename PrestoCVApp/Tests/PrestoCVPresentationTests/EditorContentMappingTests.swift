@@ -61,7 +61,10 @@ struct EditorContentMappingTests {
         let content = EditorContent(cv)
 
         let shown = leaves(content)
-        let held = leaves(cv.title) + leaves(cv.personal) + leaves(cv.sections)
+        // The form shows no project yet: it keeps the CV's projects as they are (`EditorProjectsTests`, #851)
+        let sections = Mirror(reflecting: cv.sections).children.filter { $0.label != "projects" }
+            .flatMap { leaves($0.value) }
+        let held = leaves(cv.title) + leaves(cv.personal) + sections
         // Each value of the CV is somewhere in the form: a date is its text, a level or a proficiency its code
         // (`current` is the flag of a period that goes on: the form's flag, which the round trip below pins)
         for leaf in held where !["current", "unknown"].contains(leaf) {
