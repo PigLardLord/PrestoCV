@@ -448,6 +448,33 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
             "kept: two categories with digits joined by a slash",
             CheckSample.cv(adding: "r2", .neutral("Patente C1/C1E")), kinds: []),
         CheckRow(
+            "kept: two categories joined by a slash with spaces around it",
+            CheckSample.cv(adding: "r2", .neutral("Patente C / CE")), kinds: []),
+        CheckRow(
+            "kept: a category before «e» that ends the line",
+            CheckSample.cv(adding: "r2", .neutral("Patente C e")), kinds: []),
+        CheckRow(
+            "kept: a category before a comma that ends the line",
+            CheckSample.cv(adding: "r2", .neutral("Patente B,")), kinds: []),
+        CheckRow(
+            "refused: a capitalised word joined to a category by «e»",
+            CheckSample.cv(adding: "r2", .neutral("Patente C e Roma")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a year after a category, not joined to it",
+            CheckSample.cv(adding: "r2", .neutral("Patente C 2019")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a year after a category with a digit, not joined to it",
+            CheckSample.cv(adding: "r2", .neutral("Patente C1 2020")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after a word for another permit",
+            CheckSample.cv(adding: "r2", .neutral("Brevetto C")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after a word that starts like the licence word",
+            CheckSample.cv(adding: "r2", .neutral("Patentino C")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after a word that shares the licence word's stem",
+            CheckSample.cv(adding: "r2", .neutral("Patentata C")), kinds: [.statesAFact]),
+        CheckRow(
             "refused: a category after another word than the licence's",
             CheckSample.cv(adding: "r2", .neutral("Categoria C")), kinds: [.statesAFact]),
         CheckRow(

@@ -496,12 +496,13 @@ extension FactScan {
 }
 
 /// How a market writes a driving licence before its categories (#857): its words for a licence, in lower case, and its
-/// word for "and" between two categories.
+/// word for "and" between two categories. A word matches in lower case or with a capital first letter only: written in
+/// capitals («PATENTE C») it is no licence word, and the category stays a fact.
 struct LicenceWords: Equatable {
     let licence: Set<String>
     let conjunction: String
 
-    /// Whether `word` is a word for a licence, in lower case or with the capital of a sentence's start.
+    /// Whether `word` is a word for a licence, in lower case or with a capital first letter, never in capitals.
     func isLicence(_ word: String) -> Bool { licence.contains(word.prefix(1).lowercased() + word.dropFirst()) }
 }
 
@@ -559,7 +560,8 @@ enum LicenceCategories {
     /// the spaces around it; nil when nothing joins one.
     private static func joined(in characters: [Character], after end: Int, by conjunction: String) -> Int? {
         let start = spacesEnd(in: characters, from: end)
-        if start < characters.count, characters[start] == "," || characters[start] == "/" {
+        // Read through a slice, empty at the end of the text: a category that ends the line is followed by nothing.
+        if let mark = characters[start...].first, mark == "," || mark == "/" {
             return spacesEnd(in: characters, from: start + 1)
         }
         let wordEnd = runEnd(in: characters, from: start)
