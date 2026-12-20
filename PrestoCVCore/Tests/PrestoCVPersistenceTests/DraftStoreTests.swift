@@ -193,12 +193,13 @@ struct DraftStoreTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let r = repo(dir)
         let name = fileName(id1), file = dir.appendingPathComponent(fileName(id1))
-        for schema in [1, 2] {
-            let newer = fileJSON(version: schema, extra: #","draft":{"version":2,"slots":5}"#)
+        // Schema 1 knows the draft of version 1 only; schema 2 knows versions 1 and 2 (#871).
+        for (schema, version) in [(1, 2), (2, 3)] {
+            let newer = fileJSON(version: schema, extra: #","draft":{"version":\#(version),"slots":5}"#)
             try Data(newer.utf8).write(to: file)
-            #expect(try await r.list() == CVListing(cvs: [], issues: [.upgradeRequired(file: name, version: 2)]))
+            #expect(try await r.list() == CVListing(cvs: [], issues: [.upgradeRequired(file: name, version: version)]))
             let stored = named("A").stored(revision: 1, at: Date(timeIntervalSince1970: 0))
-            let upgrade = RepositoryError.upgradeRequired(file: name, version: 2)
+            let upgrade = RepositoryError.upgradeRequired(file: name, version: version)
             await #expect(throws: upgrade) { _ = try await r.update(stored) }
             await #expect(throws: upgrade) { try await r.delete(id1, revision: 1) }
             await #expect(throws: upgrade) { _ = try await r.load(id1) }
@@ -228,10 +229,12 @@ struct DraftStoreTests {
     func unknownKeysDropped(schema: Int) async throws {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // Schema 1 holds a draft of version 1; schema 2 the version this build writes, with the coach's lists.
         let place = schema == 1 ? #""entry":1"# : #""index":1"#
-        let draft = #"{"version":1,"origins":[{"field":"interests",\#(place),"#
+        let lists = schema == 1 ? "" : #""proposals":[],"records":[],"#
+        let draft = #"{"version":\#(schema),"origins":[{"field":"interests",\#(place),"#
             + #""origin":{"kind":"imported","fitted":true}}],"#
-            + #""notPlaced":[],"slots":[{"kind":"employer"}]}"#
+            + #""notPlaced":[],\#(lists)"slots":[{"kind":"employer"}]}"#
         let file = schema == 1 ? fileWithDraft(draft + #","future":1"#) : fileV2WithDraft(draft + #","future":1"#)
         try Data(file.utf8).write(to: dir.appendingPathComponent(fileName(id1)))
         let r = repo(dir)
@@ -242,7 +245,7 @@ struct DraftStoreTests {
         let written = try String(contentsOf: dir.appendingPathComponent(fileName(id1)), encoding: .utf8)
         #expect(!written.contains("slots") && !written.contains("future") && !written.contains("fitted"))
         let rewritten = #""draft":{"notPlaced":[],"origins":[{"field":"interests","index":1,"#
-            + #""origin":{"kind":"imported"}}],"version":1}"#
+            + #""origin":{"kind":"imported"}}],"proposals":[],"records":[],"version":2}"#
         #expect(written.contains(rewritten))
     }
 

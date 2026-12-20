@@ -139,11 +139,14 @@ struct CVFileV1: Decodable, Equatable {
         return cv
     }
 
-    /// Sets the draft read from a file on `cv`; a place the CV does not have is corrupt.
+    /// Sets the draft read from a file on `cv`; a place the CV does not have, a line twice or a record of a line the
+    /// content does not hold is corrupt.
     static func setDraft(_ block: DraftBlock, of cv: inout CV) throws(Invalid) {
         do throws(DraftError) { try cv.setDraft(block) } catch {
             switch error {
             case .placeOutsideSections: throw Invalid(reason: "draft place")
+            case .lineTwice: throw Invalid(reason: "draft duplicate line")
+            case .recordNotHeld: throw Invalid(reason: "draft record")
             }
         }
     }
@@ -234,33 +237,28 @@ extension CVFileV1 {
         }
     }
 
-    static func kind(_ origin: ValueOrigin) -> String {
-        switch origin {
-        case .imported: "imported"
-        }
-    }
-
     static let personalFields = Dictionary(
         uniqueKeysWithValues: PersonalField.allCases.map { ("personal." + key($0), $0) }
     )
     static let entryFields = Dictionary(uniqueKeysWithValues: EntryField.allCases.map { (key($0), $0) })
-    private static let origins = Dictionary(uniqueKeysWithValues: [ValueOrigin.imported].map { (kind($0), $0) })
 
-    static func origin(_ kind: String) -> ValueOrigin? { origins[kind] }
+    /// The origin a draft block of version 1 stores as `kind`: version 1 knows only the import's.
+    static func origin(_ kind: String) -> ValueOrigin? { kind == "imported" ? .imported : nil }
 
     /// The marks and texts of a stored draft block, checked in the order of the reader of 1.1.1, which both schemas
-    /// keep: the version, then each mark (its place as `place` reads it, its origin, no place twice), then the texts
-    /// not placed.
+    /// keep: the version, then each mark (its place as `place` reads it, its origin as `origin` reads it, no place
+    /// twice), then the texts not placed. `holdsLines` says whether the block also holds the coach's lines, so that it is
+    /// not empty.
     static func block<Record, Place: Hashable>(
-        version: Int, supported: Int, origins records: [Record], notPlaced: [NotPlacedV1],
-        kind: (Record) -> String, place: (Record) throws(Invalid) -> Place
+        version: Int, supported: ClosedRange<Int>, origins records: [Record], notPlaced: [NotPlacedV1], holdsLines: Bool,
+        origin: (Record) throws(Invalid) -> ValueOrigin, place: (Record) throws(Invalid) -> Place
     ) throws(Invalid) -> (marks: [Place: ValueOrigin], notPlaced: [NotPlacedText]) {
-        guard version == supported else { throw Invalid(reason: "draft version") }
-        guard !records.isEmpty || !notPlaced.isEmpty else { throw Invalid(reason: "draft empty") }
+        guard supported.contains(version) else { throw Invalid(reason: "draft version") }
+        guard !records.isEmpty || !notPlaced.isEmpty || holdsLines else { throw Invalid(reason: "draft empty") }
         var marks: [Place: ValueOrigin] = [:]
         for record in records {
             let place = try place(record)
-            guard let origin = origin(kind(record)) else { throw Invalid(reason: "draft origin") }
+            let origin = try origin(record)
             guard marks.updateValue(origin, forKey: place) == nil else { throw Invalid(reason: "draft duplicate place") }
         }
         return (marks, try Self.notPlaced(notPlaced))
@@ -292,10 +290,14 @@ extension CVFileV1.DraftV1 {
     /// to the id of the entry there or to the interest's text. A position outside its section is "draft place", found
     /// after the rest of the block, as the reader of 1.1.1 found it.
     func toDomain(in sections: CVSections) throws(CVFileV1.Invalid) -> DraftBlock {
-        let block = try CVFileV1.block(version: version, supported: Self.supportedVersion, origins: origins,
-                                       notPlaced: notPlaced, kind: \.origin.kind) { record throws(CVFileV1.Invalid) in
-            try Self.storedPlace(record.field, record.entry)
-        }
+        let block = try CVFileV1.block(
+            version: version, supported: Self.supportedVersion...Self.supportedVersion, origins: origins, notPlaced: notPlaced,
+            holdsLines: false,
+            origin: { record throws(CVFileV1.Invalid) in
+                guard let origin = CVFileV1.origin(record.origin.kind) else { throw CVFileV1.Invalid(reason: "draft origin") }
+                return origin
+            },
+            place: { record throws(CVFileV1.Invalid) in try Self.storedPlace(record.field, record.entry) })
         var marks: [ValuePlace: ValueOrigin] = [:]
         for (stored, origin) in block.marks { marks[try Self.place(stored, in: sections)] = origin }
         return DraftBlock(origins: marks, notPlaced: block.notPlaced)

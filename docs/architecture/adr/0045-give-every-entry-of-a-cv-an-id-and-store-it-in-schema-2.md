@@ -1,8 +1,8 @@
 # 0045. Give every entry of a CV an id, and store it in schema 2
 
-- **Status:** Accepted; amended 2026-12-19
+- **Status:** Accepted; amended 2026-12-19 and 2026-12-20
 - **Date:** 2026-12-18
-- **Amended:** 2026-12-19: a CV keeps projects, stored under an optional `projects` key of schema 2, with no new schema version (#851) (Decision, "Projects in schema 2")
+- **Amended:** 2026-12-19: a CV keeps projects, stored under an optional `projects` key of schema 2, with no new schema version (#851) (Decision, "Projects in schema 2"); 2026-12-20: the draft block's version 2 keeps the coach's proposed lines and the records of the confirmed ones (#871) (Decision, "The draft block, version 2")
 - **Related:** issue #535 (this decision), #522 (the draft block), #507 (the coach, which needs it); [ADR 0009](0009-persisted-schema-v1.md) (amended by this one), [ADR 0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md); [R2](../rules.md#r2-pure-layers-read-no-ambient-state), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)
 
 ## Context
@@ -39,7 +39,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **The app writes schema 2.** It is schema 1 with two changes:
   - each entry of a section has an `id` key beside its values: `{"id":7,"role":"Engineer",…}`;
   - a mark of the draft names an entry by its id (`"entry":7`), and an interest by its position in the list (`"index":2`). A detail of the person has neither, as before.
-- **The rest is unchanged:** the same keys, the same value forms, the same caps, and the same reason when a value is wrong. The draft block keeps its own `version`, 1.
+- **The rest is unchanged:** the same keys, the same value forms, the same caps, and the same reason when a value is wrong. The draft block keeps its own `version`, 1 (2 since #871, below).
 - **Strict, as ADR 0009 asks.** In a schema-2 file, an id that is missing or not a whole number makes the file "not a CV file". An id outside 1 to 2³¹−1 is corrupt ("entry id"). Two entries of the CV with the same id are corrupt ("entry id taken"). A mark that names an id the CV does not have, an id in another section, both an id and a position, or neither where one is due is corrupt ("draft place"). Each such file goes to the quarantine, as today.
 
 ### Files of the versions already released
@@ -88,6 +88,29 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
   - every damaged project is corrupt, with its reason;
   - the walks over the sections, each pinned by a test: the numbering, the save rule, the copy, the draft, the editor, the export and the import.
 
+### The draft block, version 2 (amended 2026-12-20, #871)
+
+- **The draft keeps the coach's lines** (ADR 0036). Version 2 of the draft block adds two lists beside the marks and the texts not placed:
+  - `proposals`: the lines the coach proposes, open or removed. Each has its line id, its source, the SHA-256 of its form (the proposed ADR 0046, section 7), its place (`summary`, `skills`, or `experiences` with the job's `entry`), its pieces, its label (`answers`, `trade`) and its state (`open`, `removed`);
+  - `records`: the lines the person confirmed, each with the values of its proposal but the state, and the exact `text` written into the content;
+  - a piece is `{"text":…}`, or a slot `{"slot":…}`, with `one` and `other` for a number, and an `answer` once the person gave one. A slot without an answer is a gap: stored, never printed;
+  - a mark's origin is `{"kind":"imported"}`, `{"kind":"answered"}`, or `{"kind":"trade","line":…,"source":…}`.
+- **Strict, as ADR 0009 asks.** Both lists are required in version 2: missing or null is "not a CV file". Then:
+  - a value its value object refuses (a line id or a source that is not one line, a hash that is not 64 lowercase hexadecimal digits, an unknown label or state, a piece of no known shape) is "draft proposal";
+  - a place the CV does not have, or an entry where none is due or missing where one is, is "draft place";
+  - a line held twice, among the proposals and the records, is "draft duplicate line";
+  - a record whose line has a gap, whose text is not what its line prints, or whose line the content does not hold at its place, is "draft record";
+  - an unknown origin, or an origin with values it does not take, is "draft origin"; the caps apply ("size limits").
+- **A proposal under a job the CV does not have is refused, not dropped.** The domain drops a job's proposals with the job, as it drops its marks, so this app never writes one. A file that holds one is damaged; the quarantine keeps the rule of ADR 0009, never a silent repair.
+- **Version 1 is still read.** A draft of version 1 (1.1, 1.1.1, and the test builds before this change) opens with every mark and text. It knows only the import's origin, and reads past keys named like the new lists, as the reader of 1.1.1 does. The next save writes version 2. A schema-1 file holds a draft of version 1 only.
+- **A newer version is left alone.** This build reads versions 1 and 2. A draft of version 3 in schema 2, or of version 2 in schema 1, is `upgradeRequired`: never decoded, written or quarantined. The test builds before this change meet a draft of version 2 in the same way.
+- **Checks:**
+  - a CV with proposals, records and both new origins keeps them through a save, an open and the next save;
+  - the written form is pinned byte for byte;
+  - every damaged value is corrupt, with its reason;
+  - both released forms of version 1 open and are written back as version 2, their marks and texts unchanged;
+  - a draft of an unknown version is left untouched.
+
 ## Consequences
 
 - **#535 is fixed:** editing one value of an imported entry keeps the marks of the others.
@@ -100,7 +123,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **Entries now differ by their id.** Two entries with the same values and different ids are not equal. A test that compares entries it built with entries a CV holds must give the ids, or compare the values.
 - **Each edit of the sections looks up entries by id.** A CV holds at most a few hundred entries (`CVLimits`), so this costs nothing that matters.
 - **Checks:** tests of the domain (numbering, copies, anchoring by id), of the store (both schemas, every damaged id, the files written by 1.1 and 1.1.1 kept as fixtures, the next save), of the legacy import, of the editor (new rows, copies, removed rows), and of the autosave.
-- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says.
+- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says. It did: version 2 (#871, "The draft block, version 2").
 
 ## Alternatives considered
 

@@ -1,30 +1,44 @@
 /// What a CV keeps of the way its values were made, beside the values themselves (ADR 0036, #196, #522): which values
-/// the import wrote, and the text it could not place. It is saved with the CV and never printed, and it is not content:
-/// a CV with a draft and nothing else has nothing to save (`SaveRule`).
+/// the import or the coach wrote, the text the import could not place, the lines the coach proposes and the records of
+/// those the person confirmed (`LineProposal`, `ConfirmedLine`). It is saved with the CV and never printed, and it is
+/// not content: a CV with a draft and nothing else has nothing to save (`SaveRule`).
 ///
 /// A mark names its value by the entry's id and the field (ADR 0045), so nothing moves when the entries change
 /// (`CV.setSections`, `CV.setPersonalDetails`): a value the person changed loses its mark, a value left as it was
-/// keeps it wherever its entry goes, and a mark goes with its entry when the entry goes. A block with nothing left is
-/// no draft at all.
+/// keeps it wherever its entry goes, and a mark goes with its entry when the entry goes. A proposal under a job goes
+/// with the job too, and a record goes when its line is no longer in the content. A block with nothing left is no draft
+/// at all.
 public struct DraftBlock: Hashable, Sendable {
     /// The origin of each marked value. A value with no mark was written by the person.
     public let origins: [ValuePlace: ValueOrigin]
     /// The texts the import could not place, in the order it found them.
     public let notPlaced: [NotPlacedText]
+    /// The lines the coach proposes that wait for the person, open or removed, in the order the coach gave them; a line
+    /// whose confirmation was taken back comes last.
+    public let proposals: [LineProposal]
+    /// The lines the person confirmed, in the order they did.
+    public let records: [ConfirmedLine]
 
-    public init(origins: [ValuePlace: ValueOrigin], notPlaced: [NotPlacedText]) {
-        self.origins = origins; self.notPlaced = notPlaced
+    public init(origins: [ValuePlace: ValueOrigin], notPlaced: [NotPlacedText], proposals: [LineProposal] = [],
+                records: [ConfirmedLine] = []) {
+        self.origins = origins; self.notPlaced = notPlaced; self.proposals = proposals; self.records = records
     }
 
-    var isEmpty: Bool { origins.isEmpty && notPlaced.isEmpty }
+    var isEmpty: Bool { origins.isEmpty && notPlaced.isEmpty && proposals.isEmpty && records.isEmpty }
 
     /// The block with nothing left as none.
     private func orNone(_ origins: [ValuePlace: ValueOrigin]) -> DraftBlock? {
-        let block = DraftBlock(origins: origins, notPlaced: notPlaced)
+        let block = DraftBlock(origins: origins, notPlaced: notPlaced, proposals: proposals, records: records)
         return block.isEmpty ? nil : block
     }
 
-    /// The marks that `other` holds too, with the texts this block did not place: a mark goes away with either side.
+    /// The block with other proposals and records, the rest as it is.
+    func changing(proposals: [LineProposal], records: [ConfirmedLine]) -> DraftBlock {
+        DraftBlock(origins: origins, notPlaced: notPlaced, proposals: proposals, records: records)
+    }
+
+    /// The marks that `other` holds too, with the texts this block did not place and its own proposals and records: a mark
+    /// goes away with either side.
     func keeping(marksOf other: DraftBlock?) -> DraftBlock? {
         orNone(origins.filter { place, origin in other?.origins[place] == origin })
     }
@@ -54,6 +68,10 @@ public struct DraftBlock: Hashable, Sendable {
 public enum ValueOrigin: Hashable, Sendable {
     /// Read from a CV the person imported, and not changed since.
     case imported
+    /// Written by the coach word for word from the person's answer to one of its questions (ADR 0036).
+    case answered
+    /// A line of a trade's CV that the person confirmed: it keeps its id and its source (ADR 0036).
+    case trade(TradeLine)
 }
 
 /// The place of one value of a CV.
@@ -168,6 +186,10 @@ public struct NotPlacedText: Hashable, Sendable {
 
 /// Why a draft block was refused.
 public enum DraftError: Error, Equatable, Sendable {
-    /// A mark names an entry the CV does not have.
+    /// A mark, a proposal or a record names an entry the CV does not have.
     case placeOutsideSections
+    /// Two proposals or records, or a proposal and a record, have the same line: a line is proposed or confirmed once.
+    case lineTwice
+    /// A record's line is not in the content at its place.
+    case recordNotHeld
 }
