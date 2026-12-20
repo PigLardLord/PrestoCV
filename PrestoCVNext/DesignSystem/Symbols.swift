@@ -35,6 +35,8 @@ enum Symbol: CaseIterable, Sendable {
     case duplicate
     /// Changes a name
     case rename
+    /// Opens a CV to change it
+    case edit
     /// Moves a row up
     case moveUp
     /// Moves a row down
@@ -63,6 +65,8 @@ enum Symbol: CaseIterable, Sendable {
     case opensOutside
     /// Opens the settings
     case settings
+    /// What stays on the device, with no account
+    case lock
     /// A row that opens a page
     case opensPage
 
@@ -84,6 +88,7 @@ enum Symbol: CaseIterable, Sendable {
         case .copy: "doc.on.doc"
         case .duplicate: "plus.square.on.square"
         case .rename: "pencil"
+        case .edit: "square.and.pencil"
         case .moveUp: "arrow.up"
         case .moveDown: "arrow.down"
         case .missingDocument: "doc.questionmark"
@@ -98,6 +103,7 @@ enum Symbol: CaseIterable, Sendable {
         case .expand: "arrow.up.left.and.arrow.down.right"
         case .opensOutside: "arrow.up.right"
         case .settings: "gearshape"
+        case .lock: "lock.fill"
         case .opensPage: "chevron.right"
         }
     }

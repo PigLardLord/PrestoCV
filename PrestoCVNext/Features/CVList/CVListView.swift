@@ -8,6 +8,10 @@ import SwiftUI
 /// whose text is not stored has a notice under its CV's row, or above the rows when the list does not have that CV
 /// (#402, decisions 16 and 17). Old CVs of the released app that the import did not bring in are said in a notice above
 /// the others, which stays until the person hides it for this launch (#406).
+///
+/// On a phone the CV saved last is a card over the other CVs, and one CV has a page of its own; beside the editor, on an
+/// iPad or a Mac, the CVs are rows. Each CV shows a small picture of its page (#694). A line under the CVs says that they
+/// stay on the device. A copy and a removal the store took give a haptic.
 struct CVListView: View {
     let list: CVListViewModel
     let report: LegacyImportReportViewModel
@@ -21,11 +25,17 @@ struct CVListView: View {
     let retryKept: (Int) -> Void
     /// Opens a kept editor, by its number.
     let openKept: (Int) -> Void
+    /// Opens a CV, then its export: Export PDF of the card.
+    let export: (CVReference) -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         content
             .navigationTitle(Text("shell.sidebar.title"))
+            // On the list, not on the rows: the last CV removed takes the rows away with it
+            .haptic(.success, trigger: list.completedChange) { _, change in change?.kind == .duplicated }
+            .haptic(.removal, trigger: list.completedChange) { _, change in change?.kind == .deleted }
+            .task { await list.watchLooks() }
             // When the list appears and each time the app comes back: the time since each save moves on
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
@@ -51,18 +61,66 @@ struct CVListView: View {
         List(selection: selection) {
             notices
             keptAbove
-            Section {
-                ForEach(list.rows) { row in
-                    CVRowView(list: list, row: row, incomplete: report.isIncomplete(row.reference))
-                        .tag(row.reference)
-                    if let notice = kept.under[row.reference] {
-                        keptNotice(notice)
-                    }
+            switch list.arrangement(on: .current) {
+            case .empty:
+                EmptyView()
+            case .rows:
+                Section {
+                    cvs(list.rows, as: .row)
+                } footer: {
+                    footnote
+                }
+            case .oneCV:
+                Section {
+                    cvs(list.rows, as: .onlyCV)
+                } footer: {
+                    footnote
+                }
+            case .cardAndOthers:
+                Section {
+                    cvs(list.latest.map { [$0] } ?? [], as: .card)
+                } header: {
+                    SectionHeader("list.latest.header")
+                }
+                Section {
+                    cvs(list.others, as: .row)
+                } header: {
+                    SectionHeader("list.others.header")
+                } footer: {
+                    footnote
                 }
             }
         }
         .refreshable { await list.load() }
         .accessibilityIdentifier("shell.sidebar.list")
+    }
+
+    /// The CVs in one form, each tagged with its reference for the selection, with the notice of its kept editor under
+    /// it.
+    private func cvs(_ rows: [CVRow], as form: CVRowForm) -> some View {
+        ForEach(rows) { row in
+            CVRowView(
+                list: list, row: row, incomplete: report.isIncomplete(row.reference), form: form,
+                open: { selection.wrappedValue = row.reference }, export: { export(row.reference) }
+            )
+                .tag(row.reference)
+            if let notice = kept.under[row.reference] {
+                keptNotice(notice)
+            }
+        }
+    }
+
+    /// The line that says the CVs stay on this device, with the device's own word.
+    private var footnote: some View {
+        LockedFootnote("list.footer.private \(deviceWord)")
+    }
+
+    private var deviceWord: String {
+        switch ListDevice.current {
+        case .phone: String(localized: "list.footer.device.iphone")
+        case .pad: String(localized: "list.footer.device.ipad")
+        case .mac: String(localized: "list.footer.device.mac")
+        }
     }
 
     /// A store that was used and holds no CV: a short line and the ways to start, not the welcome of a first run.
@@ -76,6 +134,7 @@ struct CVListView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 StartChoicesView(firstRun: firstRun, choose: choose)
+                footnote
             }
             .screenColumn(.standalone)
         }

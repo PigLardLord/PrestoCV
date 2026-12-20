@@ -76,6 +76,9 @@ public final class ShellNavigationModel {
     /// The way to start the person chose in that sheet, run once the sheet has gone (`sheetDismissed()`).
     @ObservationIgnored private var chosenInSheet: StartChoice?
 
+    /// The editor whose export sheet opens once it has read its CV (`openThenExport(_:)`); nil when none waits.
+    @ObservationIgnored private var pendingExport: EditorViewModel?
+
     /// Closes the sheet of the ways to start a CV on the person's choice, kept until the sheet has gone: the view starts
     /// it then (`sheetDismissed()`), never before.
     public func choose(_ choice: StartChoice) {
@@ -251,6 +254,38 @@ public final class ShellNavigationModel {
         exportSheet = nil
     }
 
+    /// Opens a stored CV as `open(_:)` does, then its export sheet, once its editor has read it (#694): "Export PDF" on
+    /// the list. The verdict is `open(_:)`'s: while the open CV cannot be left, nothing opens and nothing is exported.
+    /// Anything opened meanwhile, or going back, drops the export that waits.
+    @discardableResult
+    public func openThenExport(_ reference: CVReference) -> LeaveVerdict {
+        let verdict = open(.stored(reference))
+        guard verdict == .left, let editor else { return verdict }
+        pendingExport = editor
+        exportWhenRead()
+        return verdict
+    }
+
+    /// Opens the export sheet of the editor that waits for it, once that editor has read its CV; until then it watches
+    /// what the editor's snapshot reads, and looks again at each change.
+    private func exportWhenRead() {
+        guard let waiting = pendingExport else { return }
+        guard waiting === editor else {
+            pendingExport = nil
+            return
+        }
+        guard waiting.exportSnapshot() == nil else {
+            pendingExport = nil
+            openExport()
+            return
+        }
+        withObservationTracking {
+            _ = waiting.exportSnapshot()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.exportWhenRead() }
+        }
+    }
+
     /// Stores the open editor, which stays open, waits for the editors left before it to end their writes, and writes
     /// the kept ones again: for the scene leaving the foreground (`sceneChanged(isActive:)`). A kept editor whose text
     /// is stored then is no longer kept.
@@ -389,6 +424,7 @@ public final class ShellNavigationModel {
 
     /// The export's sheet and the review's sheet over the editor close, so that the question about the file held shows.
     private func closeSheetsOverTheEditor() {
+        pendingExport = nil
         closeExport()
         review?.closeSheet()
     }
@@ -485,6 +521,8 @@ public final class ShellNavigationModel {
     /// and keeps it alive until that ended; when that did not store its text, the editor is kept (`landed(_:)`). Every
     /// caller reads what the detail opened before it changes the detail.
     private func letGo() {
+        // An editor taken back while it still stores is the same object: the export it waited for is not asked again
+        pendingExport = nil
         dropQuestion()
         importer?.discard()
         importer = nil

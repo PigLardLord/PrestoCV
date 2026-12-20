@@ -31,6 +31,10 @@ struct TappableRowTests {
              view: AnyView(ListRow("a", detail: "b", note: "list.delete.message",
                                    status: StatusLine("list.row.incomplete", tone: .caution)))),
             (name: "NoticeDismissButton", view: AnyView(Self.dismissal)),
+            (name: "ListRow with a small page", view: AnyView(ListRow("a", detail: "", note: nil, status: nil,
+                                                                     leading: .page(nil, .small)))),
+            (name: "QuietCapsuleButton",
+             view: AnyView(QuietCapsuleButton("list.action.export", symbol: .export, label: "list.action.export") {})),
         ]
         let menus = ValueMenuForm.allCases.map { form -> (name: String, view: AnyView) in
             let menu = ValueMenu("editor.field.level", selection: .constant(1), form: form) {

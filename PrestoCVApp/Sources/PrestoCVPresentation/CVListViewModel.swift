@@ -20,6 +20,21 @@ public final class CVListViewModel {
     public private(set) var rowStatuses: [CVReference: RowStatus] = [:]
     /// The moment the view words "saved ... ago" from. It moves when the list is read or `refreshNow()` is called.
     public private(set) var now: Date
+    /// The latest copy or removal the store took, for the view's haptic; nil until the first.
+    public private(set) var completedChange: CompletedChange?
+
+    /// The CV saved last, which the list shows first: the store lists the newest first.
+    public var latest: CVRow? { rows.first }
+    /// The CVs after the latest, in the list's order.
+    public var others: [CVRow] { Array(rows.dropFirst()) }
+
+    /// How the list arranges its CVs on `device`: a sidebar beside the editor shows rows alone; on a phone the CV saved
+    /// last is a card over the others, and one CV has a page of its own.
+    public func arrangement(on device: ListDevice) -> ListArrangement {
+        guard !rows.isEmpty else { return .empty }
+        guard device == .phone else { return .rows }
+        return rows.count == 1 ? .oneCV : .cardAndOthers
+    }
 
     /// The files the store could not read, until the person dismisses the notice (for this launch).
     public var notice: StoreNotice? { isNoticeDismissed || issues.isEmpty ? nil : StoreNotice(kinds: issues) }
@@ -65,6 +80,10 @@ public final class CVListViewModel {
 
     @ObservationIgnored private let browsing: any CVBrowsing
     @ObservationIgnored private let editing: any CVEditing
+    @ObservationIgnored private let lookOptions: any LookOptionsProviding
+    /// The designs and palettes the rows take their looks from, as the options gave them last.
+    @ObservationIgnored private var looks: LookOptions
+    @ObservationIgnored private var changesCompleted = 0
     @ObservationIgnored private let untitled: String
     @ObservationIgnored private let barUntitled: String
     @ObservationIgnored private let barNewCV: String
@@ -88,6 +107,7 @@ public final class CVListViewModel {
     @ObservationIgnored private var labels: [CVReference: String] = [:]
 
     /// - Parameters:
+    ///   - lookOptions: The designs and palettes, for the look of each row's page.
     ///   - untitled: The view's words for a CV with no title, as "Untitled CV" (R13).
     ///   - numbered: How the view numbers a title that reads like another row's, as "Backend (2)" (R13).
     ///   - barUntitled: The view's words for a CV with no title in the editor's bar, which is narrower than the list (R13).
@@ -95,7 +115,7 @@ public final class CVListViewModel {
     ///   - now: The time the view words "saved ... ago" from.
     ///   - editorsStored: Returns when every open editor has stored what it showed at its turn; the store is read after.
     public init(
-        browsing: any CVBrowsing, editing: any CVEditing, untitled: String,
+        browsing: any CVBrowsing, editing: any CVEditing, lookOptions: any LookOptionsProviding, untitled: String,
         barUntitled: String, barNewCV: String,
         numbered: @escaping @MainActor (String, Int) -> String, now: @escaping @MainActor () -> Date,
         editorsStored: @escaping @MainActor () async -> Void
@@ -106,6 +126,8 @@ public final class CVListViewModel {
         self.numbered = numbered
         self.browsing = browsing
         self.editing = editing
+        self.lookOptions = lookOptions
+        looks = lookOptions.options()
         self.clock = now
         self.editorsStored = editorsStored
         self.now = now()
@@ -140,6 +162,15 @@ public final class CVListViewModel {
     }
 
     public func refreshNow() { now = clock() }
+
+    /// Follows the designs and palettes as their check goes on (#566), until the task that calls it is cancelled: the
+    /// view runs it while the list is on screen. A row whose look could not be told gets it when its palette joins.
+    public func watchLooks() async {
+        for await options in lookOptions.changes() where options != looks {
+            looks = options
+            showRows()
+        }
+    }
 
     /// The title the editor's bar shows for what the detail holds: the open CV's own words, numbered as the list numbers
     /// them but with the bar's word for a CV with no title; the bar's word for a CV not stored yet. `editorTitle` stands in
@@ -204,9 +235,26 @@ public final class CVListViewModel {
             CVRow(
                 reference: CVReference(id: cv.id), label: labels[cv.id] ?? untitled, title: cv.title,
                 subtitle: CVSubtitle.text(name: cv.title, person: cv.personal.fullName, role: cv.personal.professionalTitle) ?? "",
-                lastSaved: cv.updatedAt ?? cv.createdAt, language: cv.language?.tag
+                lastSaved: cv.updatedAt ?? cv.createdAt, language: cv.language?.tag,
+                look: Self.look(of: cv.design, in: looks)
             )
         }
+    }
+
+    /// The look a CV is printed in: its own design when the options offer it, else the default design; its own palette
+    /// when the options know it, else the design's own. Nil while the options cannot give the palette's colours.
+    static func look(of choice: DesignChoice?, in options: LookOptions) -> CVRowLook? {
+        let kept = choice.flatMap { choice in options.designs.first { $0.id == choice.design } }
+        let design = kept?.id ?? options.defaultDesign
+        let name = kept ?? options.designs.first { $0.id == design }
+        let colours = options.palettes.first { $0.id == choice?.palette } ?? options.ownLooks[design].flatMap { own in
+            options.palettes.first { $0.id == own.palette }
+        }
+        guard let colours, case .colors(let primary, let background) = colours.sample else { return nil }
+        return CVRowLook(
+            design: design, designName: name?.nameCode, palette: colours.id, sketch: CVPageSketch(design: design),
+            primary: LookChoice.RGB(primary), background: LookChoice.RGB(background)
+        )
     }
 
     /// The label each CV of a listing shows in the list: no two alike (the domain's `CVTitle.labels`). The import report
@@ -259,18 +307,23 @@ public final class CVListViewModel {
         }
     }
 
-    /// Adds a copy of the CV of the row, under the title the view gives (R13).
-    public func duplicate(_ reference: CVReference, title: String) async {
-        guard let cv = cv(of: reference) else { return }
+    /// Adds a copy of the CV of the row, under the title the view gives (R13), and names the copy; nil when no copy was
+    /// made.
+    @discardableResult
+    public func duplicate(_ reference: CVReference, title: String) async -> CVReference? {
+        guard let cv = cv(of: reference) else { return nil }
         let intent = begin(reference)
         do {
             // The copy is a row of its own: a newer change of this row does not supersede it
             let copy = try await editing.duplicate(cv, title: title)
             listed.insert(copy, at: 0)
             listChanged()
+            completed(.duplicated)
             await changed(reference, intent)
+            return CVReference(id: copy.id)
         } catch {
             await failed(error, on: reference, intent)
+            return nil
         }
     }
 
@@ -311,7 +364,13 @@ public final class CVListViewModel {
     private func deleted(_ cv: CV, _ reference: CVReference, _ intent: Int) async {
         listed.removeAll { $0.id == cv.id }
         listChanged()
+        completed(.deleted)
         await changed(reference, intent)
+    }
+
+    private func completed(_ kind: CompletedChange.Kind) {
+        changesCompleted += 1
+        completedChange = CompletedChange(kind: kind, number: changesCompleted)
     }
 
     private func begin(_ reference: CVReference) -> Int {

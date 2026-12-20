@@ -235,14 +235,30 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    /// A store that was used and holds no CV any more.
+    /// Two CVs, then the one CV with its page, then a store that was used and holds no CV any more (#694).
     @MainActor
     func test02bTheEmptyList() throws {
         let identity = "3D5A1F20-6C4B-4E2A-8B19-7F0E6D5C4B3A"
+        let older = "4E6B2031-7D5C-4F3B-9C2A-801F7E6D5C4B"
         let json = XCUIApplication.storedCV(identity: identity, title: "Site Foreman", person: "Dario Venn")
-        let app = try launch(extra: ["-PrestoCVNextSeed", try XCUIApplication.seed(["\(identity).cv.json": json])])
+        let olderJSON = XCUIApplication.storedCV(
+            identity: older, title: "Site Supervisor", person: "Dario Venn", updated: "2025-11-02T00:00:00Z"
+        )
+        let seed = try XCUIApplication.seed(["\(identity).cv.json": json, "\(older).cv.json": olderJSON])
+        let app = try launch(extra: ["-PrestoCVNextSeed", seed])
         let row = app.listRow(titled: "Site Foreman")
-        guard need(row, "The one CV") else { return }
+        guard need(row, "The CV saved last") else { return }
+        shot("02l-list-two-cvs")
+
+        let other = app.listRow(titled: "Site Supervisor")
+        other.swipeLeft()
+        guard need(app.buttons["Delete"], "Delete in the swipe of the other CV") else { return }
+        app.buttons["Delete"].tap()
+        guard need(app.buttons["Delete CV"], "The delete question of the other CV") else { return }
+        app.buttons["Delete CV"].tap()
+        _ = other.waitForNonExistence(timeout: 30)
+        if need(row, "The one CV") { shot("02k-list-one-cv") }
+
         row.swipeLeft()
         guard need(app.buttons["Delete"], "Delete in the swipe") else { return }
         app.buttons["Delete"].tap()
