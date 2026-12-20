@@ -71,6 +71,10 @@ public struct BundledTradeForms: Sendable {
     /// The only files of the root that are not a market's folder.
     private static let allowedInRoot: Set<String> = ["README.md", "approved.json"]
 
+    /// Files a Mac's Finder writes in any folder it shows: never a form, so neither listed nor reported, or a development
+    /// build on a Mac would fail after a look at the folder. Exactly this name: any other file is still reported.
+    private static let finderFiles: Set<String> = [".DS_Store"]
+
     /// What is in the root and is neither a market's folder, by its exact name, nor one of the two allowed files: a
     /// folder such as `it-it` would never be listed, approved or checked, so it is reported.
     private func strayEntriesOfRoot() -> [BundledFormError] {
@@ -84,7 +88,7 @@ public struct BundledTradeForms: Sendable {
             return [BundledFormError(file: root.lastPathComponent, reason: .unreadable(String(describing: error)))]
         }
         let markets = Set(Market.allCases.map(\.rawValue))
-        return names.filter { !markets.contains($0) && !Self.allowedInRoot.contains($0) }.sorted().map {
+        return names.filter { !markets.contains($0) && !Self.allowedInRoot.contains($0) && !Self.finderFiles.contains($0) }.sorted().map {
             BundledFormError(file: $0, reason: .unreadable("not a market folder (nor README.md or approved.json)"))
         }
     }
@@ -106,7 +110,7 @@ public struct BundledTradeForms: Sendable {
         }
         var forms: [RawForm] = []
         var unreadable: [BundledFormError] = []
-        for url in urls.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+        for url in urls.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) where !Self.finderFiles.contains(url.lastPathComponent) {
             let trade = url.deletingPathExtension().lastPathComponent
             let name = RawForm.name(market: market, trade: trade)
             // Whatever is not a lowercase `.json` file is reported, never skipped: it ships in the bundle.

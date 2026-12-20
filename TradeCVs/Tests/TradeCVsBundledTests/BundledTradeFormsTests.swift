@@ -95,15 +95,32 @@ struct BundledTradeFormsTests {
     @Test("A folder of the forms' root that is not a market's, in any case, is reported; README.md and approved.json are allowed")
     func rootEntries() async throws {
         let folder = try FormsFolder().form("cook").write("README.md", "r").write("approved.json", "{}")
-            .write("it-it/cook.json", FormFixture.json(trade: "cook")).write("extra.json", "{}").write("xx-XX/cook.json", "{}")
+            .write("extra.json", "{}").write("xx-XX/cook.json", "{}")
         let listing = await BundledTradeForms(root: folder.root).rawForms()
         #expect(listing.forms.map(\.file) == ["it-IT/cook.json"])
-        #expect(listing.unreadable.map(\.file) == ["extra.json", "it-it", "xx-XX"], "\(listing.unreadable)")
+        #expect(listing.unreadable.map(\.file) == ["extra.json", "xx-XX"], "\(listing.unreadable)")
         guard case .unreadable(let reason) = listing.unreadable.first(where: { $0.file == "xx-XX" })?.reason else {
             Issue.record("expected an unreadable entry")
             return
         }
         #expect(reason.contains("not a market folder"), "\(reason)")
+    }
+
+    // Alone in its own folder: on a Mac's disk, which ignores case, `it-it` and `it-IT` are one folder, so a test that
+    // wrote both would see only one of them there and pass on Linux alone.
+    @Test("A market folder named in the wrong case is reported on every disk, whether the disk ignores case or not")
+    func wrongCaseMarketFolder() async throws {
+        let folder = try FormsFolder().write("it-it/cook.json", FormFixture.json(trade: "cook"))
+        let listing = await BundledTradeForms(root: folder.root).rawForms()
+        #expect(listing.unreadable.map(\.file).contains("it-it"), "\(listing.unreadable)")
+    }
+
+    @Test("A Finder .DS_Store file, in the root or in a market folder, is neither a form nor reported")
+    func finderFilesAreIgnored() async throws {
+        let folder = try FormsFolder().form("cook").write(".DS_Store", "x").write("it-IT/.DS_Store", "x")
+        let listing = await BundledTradeForms(root: folder.root).rawForms()
+        #expect(listing.forms.map(\.file) == ["it-IT/cook.json"])
+        #expect(listing.unreadable.isEmpty, "\(listing.unreadable)")
     }
 
     @Test("The form of a trade is opened by its id and its market")
