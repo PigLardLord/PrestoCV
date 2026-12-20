@@ -147,9 +147,9 @@ struct FilledControlColourTests {
         #expect(!Self.hasTint(done, in: "EditButton()\n    .tint(Color.filledControl)"))
     }
 
-    @Test("The bar buttons of Export and Import take the shared look, so the check of the fill covers them")
+    @Test("The button at the bottom of a sheet, Export's Share, and the bar button of Import take the shared look, so the check of the fill covers them")
     func theBarButtonsUseTheSharedLook() throws {
-        for file in ["PrestoCVNext/Features/Export/ExportSheetView.swift", "PrestoCVNext/Features/Import/ImportView.swift"] {
+        for file in ["PrestoCVNext/DesignSystem/BottomButton.swift", "PrestoCVNext/Features/Import/ImportView.swift"] {
             let source = try Repository.text(file)
             #expect(Self.calls(".prominentBarButton()", in: source),
                     "`\(file)` no longer fills its main bar button through prominentBarButton(), so the check of white on the fill does not cover it.")

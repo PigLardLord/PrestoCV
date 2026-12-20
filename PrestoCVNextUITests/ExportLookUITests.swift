@@ -1,11 +1,10 @@
 import XCTest
 
-/// The look of the PDF in the export sheet (#407). On a narrow screen one line, "Design", names the design, the fonts and
-/// the colours in use, and a tap opens the picker in a sheet over the export; on a wide screen the picker sits among the
-/// sheet's lines. A tap on an item chooses it at once, the PDF is made again, and the CV keeps the choice. A CV whose look
-/// comes from an earlier version shows that choice as one more item, chosen, until another one replaces it. Each launch
-/// is a first install, with the real check of the bundled designs: the app checks them once it is open, and each joins
-/// the picker once it passes (#566).
+/// The look of the PDF in the export sheet (#407, #699): under the small first page of the PDF, one card holds the
+/// designs, then the colours, then the fonts, each a row of cards that scrolls sideways, on every device. A tap on a card
+/// chooses it at once, the PDF is made again, and the CV keeps the choice. A CV whose look comes from an earlier version
+/// shows that choice as one more card, chosen, until another one replaces it. Each launch is a first install, with the
+/// real check of the bundled designs: the app checks them once it is open, and each joins the look once it passes (#566).
 final class ExportLookUITests: RuntimeIssueFailingTestCase {
 
     /// A CV the launch fixture stores before the app starts, in English, with its look: nil for a part the design sets.
@@ -31,90 +30,61 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         continueAfterFailure = false
     }
 
-    // MARK: A narrow screen
+    // MARK: The look under the preview
 
     @MainActor
-    func testLineNamesTheLookAndOpensThePicker() throws {
+    func testLookStandsUnderThePreview() throws {
         let app = try launch(chosen, largestText: false)
-        try XCTSkipUnless(isCompact(app), "Only a narrow screen shows the look as one line")
-        let line = try openExport(chosen, in: app)
+        openExport(chosen, in: app)
 
-        XCTAssertEqual(line.label, "Design", "VoiceOver reads what the line changes")
-        XCTAssertEqual(line.value as? String, "Modern, Serif, Ocean", "The line names the look the CV keeps")
-        XCTAssertFalse(element("look.design.modern", in: app).exists, "The picker waits for a tap on the line")
-        keepScreenshot("The look as one line", of: app)
-
-        line.tap()
-        XCTAssertTrue(app.buttons["look.done"].waitForExistence(timeout: 10), "A tap opens the picker")
         waitForEveryDesign(in: app)
-        XCTAssertTrue(app.buttons["look.design.modern"].isSelected, "The design in use is chosen")
+        XCTAssertTrue(reveal("look.design.modern", in: app).isSelected, "The design in use is chosen")
         XCTAssertFalse(app.buttons["look.design.minimal"].isSelected, "Only one design is chosen")
-        // The four designs take one line of the grid, so the fonts start above the fold of the sheet's first height, with
-        // no scroll: a second line of designs pushed them below it (#644).
-        let fonts = app.buttons["look.fonts.designsOwn"]
-        XCTAssertTrue(fonts.exists && fonts.isHittable, "The fonts' first item is in view at the sheet's first height")
-        keepScreenshot("The picker at the sheet's first height", of: app)
-        XCTAssertTrue(reveal("look.fonts.serif", in: app).isSelected, "The fonts in use are chosen")
         XCTAssertTrue(reveal("look.palette.ocean", in: app).isSelected, "The colours in use are chosen")
         XCTAssertFalse(reveal("look.palette.plum", in: app).isSelected, "Only one palette is chosen")
+        XCTAssertTrue(reveal("look.fonts.serif", in: app).isSelected, "The fonts in use are chosen")
         XCTAssertFalse(element("look.footer.kept", in: app).exists, "Every choice of the CV is one the app offers")
-        XCTAssertTrue(staysAtHalfTheHeight(app), "Scrolling to the colours leaves the sheet at half the height")
-        keepScreenshot("The picker over the PDF", of: app)
+        XCTAssertFalse(app.buttons["export.look"].exists, "No line opens the look in a sheet of its own")
+        keepScreenshot("The look under the preview", of: app)
     }
 
     @MainActor
     func testChoiceIsShownAtOnceAndKeptInTheCV() throws {
         let app = try launch(chosen, largestText: false)
-        try XCTSkipUnless(isCompact(app), "Only a narrow screen shows the look as one line")
-        let line = try openExport(chosen, in: app)
-        line.tap()
-        XCTAssertTrue(app.buttons["look.done"].waitForExistence(timeout: 10), "A tap opens the picker")
+        openExport(chosen, in: app)
 
         let plum = reveal("look.palette.plum", in: app)
         plum.tap()
         XCTAssertTrue(wait(for: plum, toBeSelected: true), "The colour tapped is chosen at once")
         XCTAssertFalse(app.buttons["look.palette.ocean"].isSelected, "It replaces the colour chosen before")
-        XCTAssertTrue(staysAtHalfTheHeight(app), "The PDF made again stays in view above the picker")
+        XCTAssertTrue(app.buttons["export.preview.open"].waitForExistence(timeout: 60), "The PDF is made again")
         keepScreenshot("Plum chosen", of: app)
-
-        app.buttons["look.done"].tap()
-        XCTAssertTrue(wait(for: line, toRead: "Modern, Serif, Plum"), "The line names the colour chosen")
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The PDF is made again")
 
         let close = app.buttons["export.close"]
         close.tap()
         XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
         app.buttons["editor.export"].tap()
-        let again = app.buttons["export.look"]
-        XCTAssertTrue(again.waitForExistence(timeout: 60), "The sheet shows the look again")
-        XCTAssertEqual(again.value as? String, "Modern, Serif, Plum", "The CV keeps the colour chosen")
+        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages again")
+        XCTAssertTrue(reveal("look.palette.plum", in: app).isSelected, "The CV keeps the colour chosen")
     }
 
     @MainActor
     func testDesignsOwnIsChosenWhenTheCVLeavesItToTheDesign() throws {
         let app = try launch(designsOwn, largestText: false)
-        try XCTSkipUnless(isCompact(app), "Only a narrow screen shows the look as one line")
-        let line = try openExport(designsOwn, in: app)
+        openExport(designsOwn, in: app)
 
-        XCTAssertEqual(line.value as? String, "Modern, Template’s own, Template’s own", "The design sets the fonts and colours")
-        line.tap()
-        XCTAssertTrue(app.buttons["look.done"].waitForExistence(timeout: 10), "A tap opens the picker")
-        XCTAssertTrue(reveal("look.fonts.designsOwn", in: app).isSelected, "The design's own fonts are chosen")
         let colours = reveal("look.palette.designsOwn", in: app)
         XCTAssertTrue(colours.isSelected, "The design's own colours are chosen")
-        XCTAssertEqual(colours.label, "Template’s own", "VoiceOver reads the item's name")
+        XCTAssertEqual(colours.label, "Template’s own", "VoiceOver reads the card's name")
+        XCTAssertTrue(reveal("look.fonts.designsOwn", in: app).isSelected, "The design's own fonts are chosen")
         keepScreenshot("The design's own fonts and colours", of: app)
     }
 
     @MainActor
     func testChoiceFromAnEarlierVersionStaysUntilAnotherIsChosen() throws {
         let app = try launch(earlier, largestText: false)
-        try XCTSkipUnless(isCompact(app), "Only a narrow screen shows the look as one line")
-        let line = try openExport(earlier, in: app)
+        openExport(earlier, in: app)
 
-        XCTAssertEqual(line.value as? String, "Modern, Serif, From an earlier version", "The line names the kept colour")
-        line.tap()
-        XCTAssertTrue(app.buttons["look.done"].waitForExistence(timeout: 10), "A tap opens the picker")
         let kept = reveal("look.palette.kept", in: app)
         XCTAssertTrue(kept.isSelected, "The colour from an earlier version is chosen")
         XCTAssertEqual(kept.label, "From an earlier version", "VoiceOver reads where the colour comes from")
@@ -126,55 +96,20 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(wait(for: ocean, toBeSelected: true), "The colour tapped is chosen")
         XCTAssertTrue(waitUntilGone(kept), "The colour from an earlier version goes")
         XCTAssertFalse(element("look.footer.kept", in: app).exists, "Its line goes with it")
-        app.buttons["look.done"].tap()
-        XCTAssertTrue(wait(for: line, toRead: "Modern, Serif, Ocean"), "The line names the colour chosen")
     }
 
     @MainActor
-    func testPickerAtTheLargestTextSize() throws {
+    func testLookAtTheLargestTextSize() throws {
         let app = try launch(chosen, largestText: true)
-        try XCTSkipUnless(isCompact(app), "Only a narrow screen shows the look as one line")
-        let line = try openExport(chosen, in: app)
+        openExport(chosen, in: app)
 
-        // The pages fill the screen at this size: the lines under them are reached by scrolling, from the page count
-        app.staticTexts["export.pages"].swipeUp()
-        XCTAssertTrue(line.isHittable, "The line can be tapped at the largest text size")
-        keepScreenshot("The look as one line at the largest text size", of: app)
-        line.tap()
-        let done = app.buttons["look.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 10), "A tap opens the picker")
-        XCTAssertTrue(done.isHittable, "Done can be tapped at the largest text size")
-        XCTAssertTrue(app.buttons["look.design.modern"].isSelected, "The picker shows the design in use")
-        keepScreenshot("The picker at the largest text size", of: app)
-    }
-
-    // MARK: A wide screen
-
-    @MainActor
-    func testPickerSitsAmongTheLinesOnAWideScreen() throws {
-        let app = try launch(chosen, largestText: false)
-        try XCTSkipIf(isCompact(app), "Only a wide screen shows the picker among the lines")
-        open(chosen, in: app)
-        app.buttons["editor.export"].tap()
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
-
-        let modern = app.buttons["look.design.modern"]
-        XCTAssertTrue(modern.waitForExistence(timeout: 10), "The picker is among the sheet's lines")
-        waitForEveryDesign(in: app)
-        XCTAssertFalse(app.buttons["export.look"].exists, "A wide screen needs no line to open it")
-        XCTAssertTrue(modern.isSelected, "The design in use is chosen")
+        let modern = reveal("look.design.modern", in: app)
+        XCTAssertTrue(modern.isSelected, "The look shows the design in use at the largest text size")
+        keepScreenshot("The look at the largest text size", of: app)
         let plum = reveal("look.palette.plum", in: app)
-        keepScreenshot("The picker among the lines", of: app)
         plum.tap()
-        XCTAssertTrue(wait(for: plum, toBeSelected: true), "The colour tapped is chosen at once")
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The PDF is made again")
-
-        let close = app.buttons["export.close"]
-        close.tap()
-        XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
-        app.buttons["editor.export"].tap()
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages again")
-        XCTAssertTrue(reveal("look.palette.plum", in: app).isSelected, "The CV keeps the colour chosen")
+        XCTAssertTrue(wait(for: plum, toBeSelected: true), "A card can be chosen at the largest text size")
+        XCTAssertTrue(app.buttons["export.share"].isHittable, "The button at the bottom stays in reach")
     }
 
     // MARK: Leaving, and the dark mode
@@ -184,18 +119,11 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testChoosingALookAndGoingBackAsksNothing() throws {
         let app = try launch(chosen, largestText: false)
-        let line = try openExport(chosen, in: app)
-        if isCompact(app) {
-            line.tap()
-            XCTAssertTrue(app.buttons["look.done"].waitForExistence(timeout: 10), "A tap opens the picker")
-        }
+        openExport(chosen, in: app)
         let plum = reveal("look.palette.plum", in: app)
         plum.tap()
         XCTAssertTrue(wait(for: plum, toBeSelected: true), "The colour tapped is chosen at once")
-        if isCompact(app) {
-            app.buttons["look.done"].tap()
-        }
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The PDF is made again")
+        XCTAssertTrue(app.buttons["export.preview.open"].waitForExistence(timeout: 60), "The PDF is made again")
 
         let close = app.buttons["export.close"]
         close.tap()
@@ -271,30 +199,12 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(cv.title) opens")
     }
 
-    /// Opens the CV's export and gives back the line of its look, once the PDF is made. The line is there on a narrow
-    /// screen only.
+    /// Opens the CV's export and waits for the PDF's page count.
     @MainActor
-    private func openExport(_ cv: StoredCV, in app: XCUIApplication) throws -> XCUIElement {
+    private func openExport(_ cv: StoredCV, in app: XCUIApplication) {
         open(cv, in: app)
         app.buttons["editor.export"].tap()
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
-        let line = app.buttons["export.look"]
-        // A wide screen shows the picker itself, not the line
-        if isCompact(app) {
-            XCTAssertTrue(line.waitForExistence(timeout: 10), "The sheet shows the look as one line")
-        }
-        return line
-    }
-
-    private func isCompact(_ app: XCUIApplication) -> Bool {
-        app.windows.firstMatch.horizontalSizeClass != .regular
-    }
-
-    /// The picker's sheet stops at half the height, so the PDF above it stays in view (the owner's D1): its Done, at
-    /// the top of the sheet, sits in the lower part of the window. At the full height it would sit near the top.
-    private func staysAtHalfTheHeight(_ app: XCUIApplication) -> Bool {
-        let window = app.windows.firstMatch.frame
-        return app.buttons["look.done"].frame.minY > window.minY + window.height * 0.4
     }
 
     // MARK: Elements and waiting
@@ -303,25 +213,26 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// Scrolls the picker until the item can be tapped and gives it back. The items of a group are made as they come
-    /// into view, so the colours, under the designs and the fonts, are not there until the picker is scrolled; the
-    /// scroll view is the one that holds the picker's footer, the picker's own sheet or the export sheet on a wide screen.
+    /// Scrolls the export sheet, then the row of cards of the card's part, until the card can be tapped, and gives it
+    /// back. The sheet scrolls down to the part, so that the card stands above the button at the bottom; a row scrolls
+    /// sideways to a card beyond the screen's edge. At the largest text sizes the cards stand one under the other, so the
+    /// sheet alone scrolls.
     @MainActor
     private func reveal(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         let item = app.buttons[identifier]
-        let picker = app.scrollViews.containing(.any, identifier: "look.footer").firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 10), "The picker is on screen")
-        for _ in 0..<6 where !(item.exists && item.isHittable) {
-            picker.swipeUp(velocity: .slow)
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "The export sheet is on screen")
+        XCTAssertTrue(item.waitForExistence(timeout: 30), "\(identifier) is in the look")
+        let share = app.buttons["export.share"]
+        for _ in 0..<8 where item.frame.maxY > share.frame.minY {
+            sheet.swipeUp(velocity: .slow)
+        }
+        let row = app.scrollViews.containing(.button, identifier: identifier).allElementsBoundByIndex.last
+        for _ in 0..<6 where !item.isHittable {
+            row?.swipeLeft(velocity: .slow)
         }
         XCTAssertTrue(item.exists && item.isHittable, "\(identifier) can be tapped")
         return item
-    }
-
-    @MainActor
-    private func wait(for element: XCUIElement, toRead value: String) -> Bool {
-        let reads = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
-        return XCTWaiter().wait(for: [reads], timeout: 30) == .completed
     }
 
     @MainActor

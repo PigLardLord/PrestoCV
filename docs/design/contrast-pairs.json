@@ -10,8 +10,7 @@
     "plainCard":            { "light": "#F2F2F7", "dark": "#1C1C1E", "from": "the system's raised grey on a plain ground: the grey of 03q-editor-notice-failed in light, a row of 08d-list-incomplete-mark in dark" },
     "dismissSymbol":        { "light": "#737378", "dark": "#B2B2BB", "from": "02j-list-rename-failed: the X of a notice card, its darkest pixel in light and its lightest in dark (the system's secondary)" },
     "dismissBacking":       { "light": "#EFEFF0", "dark": "#323236", "from": "02j-list-rename-failed: the round backing of the X, the system's tertiary fill on the ground of a card" },
-    "lookSheetGlass":       { "light": "#F5F5F5", "dark": "#828282", "from": "05c-look-sheet: the glass along the ring of the chosen tile, #3A3A3C to #828282 in dark; the value where the accent reads least is kept, at the ring's bottom in light and at its top in dark" },
-    "samplePage":           { "every": "#FFFFFF", "from": "05c-look-sheet: the white page of a design's sample" },
+    "samplePage":           { "every": "#FFFFFF", "from": "05c-export-look: the white page of a design's sample" },
     "keyboardBar":          { "light": "#F7F8F7", "dark": "#272827", "from": "03f-editor-keyboard" }
   },
   "oneValue": {
@@ -32,9 +31,9 @@
     { "name": "swipeSymbol", "foreground": "white", "background": "SwipeActionColor", "floor": 3, "role": "swipeFill",
       "where": "the symbol of a swipe action that does not remove, such as Duplicate in the CV list (CVRowView.swift)" },
     { "name": "chosenBadgeTick", "foreground": "OnAccentColor", "background": "AccentColor", "floor": 3, "role": "accentInk",
-      "where": "the tick in the circle that marks the chosen design in the look picker (LookItemButton.swift)" },
+      "where": "the tick in the circle that marks the chosen design in the look picker (LookCard.swift)" },
     { "name": "accentTextOnRow", "foreground": "AccentColor", "background": "row", "floor": 4.5,
-      "where": "text in the tint on a row, such as the row that adds an entry in the editor (RowsSection.swift), \"Change\" on the export sheet, and the tick of the chosen item in the look picker at the largest text sizes" },
+      "where": "text in the tint on a row, such as the row that adds an entry in the editor (RowsSection.swift), and the tick of the chosen item in the look picker at the largest text sizes" },
     { "name": "accentTextOnRaisedRow", "foreground": "AccentColor", "background": "raisedRow", "floor": 4.5,
       "where": "text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet, the links of the settings and the rows of the tip jar" },
     { "name": "whiteOnProblemTile", "foreground": "white", "background": "ProblemTileFill", "floor": 3, "role": "tileSymbol",
@@ -50,7 +49,9 @@
     { "name": "warningTileOnPlainCard", "foreground": "WarningTileFill", "background": "plainCard", "floor": 3, "role": "plainCardGround",
       "where": "the orange tile on a notice card that stands on the plain ground of a screen alone, such as the empty list" },
     { "name": "dismissSymbolOnCard", "foreground": "dismissSymbol", "background": "dismissBacking", "floor": 3, "role": "cardGround",
-      "where": "the X that hides a notice card, on its round backing on the card's ground (NoticeDismissButton.swift)" }
+      "where": "the X that hides a notice card, on its round backing on the card's ground (NoticeDismissButton.swift)" },
+    { "name": "chosenTileRing", "foreground": "AccentColor", "background": "raisedRow", "floor": 3,
+      "where": "the ring of the chosen card in the look picker, on the card of the export sheet (LookCard.swift)" }
   ],
   "pending": [
     { "name": "cautionMark", "foreground": "systemOrange", "background": "row", "floor": 3, "role": "statusCaution", "issue": 702,
@@ -63,13 +64,11 @@
       "where": "the label of a destructive ActionButton, as in the editor's conflict notice" },
     { "name": "removalRowWords", "foreground": "systemRed", "background": "row", "floor": 4.5, "issue": 730,
       "where": "the red words of a row that removes: the row that removes an entry (EntryPage.swift) and the row that clears the record (SupportView.swift)" },
-    { "name": "chosenBadgeOnPage", "foreground": "AccentColor", "background": "samplePage", "floor": 3, "issue": 748,
-      "where": "the circle that marks the chosen design on its sample page (LookItemButton.swift)" },
+    { "name": "chosenBadgeOnPage", "foreground": "AccentColor", "background": "samplePage", "floor": 3, "role": "paper", "issue": 748,
+      "where": "the circle that marks the chosen design on its sample page (LookCard.swift)" },
     { "name": "doneOnAccent", "foreground": "white", "background": "AccentColor", "floor": 4.5, "issue": 748,
       "where": "the Done of a sheet's bar, which the system fills with the tint" },
     { "name": "accentTextOnKeyboardBar", "foreground": "AccentColor", "background": "keyboardBar", "floor": 4.5, "issue": 748,
-      "where": "the Done of the keyboard bar in the editor" },
-    { "name": "chosenTileRing", "foreground": "AccentColor", "background": "lookSheetGlass", "floor": 3, "issue": 748,
-      "where": "the ring of the chosen tile in the look picker" }
+      "where": "the Done of the keyboard bar in the editor" }
   ]
 }

@@ -19,6 +19,9 @@ extension ShapeStyle where Self == Color {
     /// The ink on the accent, such as the tick on the circle that marks the chosen design: white in light mode, and a
     /// deep ink in dark mode, where the accent is bright.
     static var accentInk: Color { Color(ColorResource(name: "OnAccentColor", bundle: .main)) }
+    /// The white of a page, as it prints, such as the page of a design's sample in the look picker. It stays white in
+    /// dark mode, as the page does.
+    static var paper: Color { .white }
     /// The ground of a card that stands on the grey of a grouped list or form: the ground of the list's own rows, so
     /// that a card in a section of its own reads as that section
     static var cardGround: Color { .groupedRowBackground }

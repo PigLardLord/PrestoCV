@@ -3,11 +3,8 @@ import Foundation
 /// The look picker as the view shows it: one group per part of the look, its items in order, which one is chosen and
 /// what each is drawn with (#407). The view lays it out and gives a tap back as the item; it decides nothing.
 public struct LookPickerModel: Hashable, Sendable {
-    /// The design first, then the fonts, then the colours.
+    /// The design first, then the colours, then the fonts, as the approved export sheet shows them.
     public let groups: [Group]
-
-    /// The chosen item of each group, in the groups' order: what the row that opens the picker names.
-    public var chosen: [Item] { groups.compactMap { $0.items.first(where: \.isSelected) } }
 
     /// The items of one part of the look.
     public struct Group: Hashable, Sendable {
@@ -63,11 +60,11 @@ public struct LookPickerModel: Hashable, Sendable {
                 part: .design, items: Self.items(.design, choices.designs, shown: shown.design, designsOwn: nil),
                 checksMore: choices.checksMoreDesigns
             ),
-            Group(part: .fonts, items: Self.items(
-                .fonts, choices.fontSchemes, shown: shown.fonts, designsOwn: choices.ownFontsSample(of: shown.design)
-            ), checksMore: false),
             Group(part: .palette, items: Self.items(
                 .palette, choices.palettes, shown: shown.palette, designsOwn: choices.ownPaletteSample(of: shown.design)
+            ), checksMore: false),
+            Group(part: .fonts, items: Self.items(
+                .fonts, choices.fontSchemes, shown: shown.fonts, designsOwn: choices.ownFontsSample(of: shown.design)
             ), checksMore: false)
         ]
     }

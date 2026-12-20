@@ -8,23 +8,10 @@
     { "file": "PrestoCVNext/Features/Editor/EntryPage.swift", "family": "tapTarget", "hits": 1, "issue": 698 },
     { "file": "PrestoCVNext/Features/Editor/RowsSection.swift", "family": "systemControl", "hits": 1, "issue": 696 },
     { "file": "PrestoCVNext/Features/Editor/RowsSection.swift", "family": "tapTarget", "hits": 1, "issue": 696 },
-    { "file": "PrestoCVNext/Features/Export/ExportSheetView.swift", "family": "tapTarget", "hits": 1, "issue": 699 },
     { "file": "PrestoCVNext/Features/Export/HeadingsLanguageLine.swift", "family": "control", "hits": 1, "issue": 699 },
     { "file": "PrestoCVNext/Features/Export/HeadingsLanguageLine.swift", "family": "label", "hits": 2, "issue": 699 },
     { "file": "PrestoCVNext/Features/Export/HeadingsLanguageLine.swift", "family": "systemControl", "hits": 1, "issue": 699 },
     { "file": "PrestoCVNext/Features/Export/HeadingsLanguageLine.swift", "family": "tapTarget", "hits": 2, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookItemButton.swift", "family": "control", "hits": 1, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookItemButton.swift", "family": "label", "hits": 14, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookItemButton.swift", "family": "systemControl", "hits": 1, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookItemButton.swift", "family": "tapTarget", "hits": 3, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookItemButton.swift", "family": "textSize", "hits": 3, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookLine.swift", "family": "control", "hits": 1, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookLine.swift", "family": "label", "hits": 1, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookPicker.swift", "family": "textSize", "hits": 2, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "colour", "hits": 2, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "number", "hits": 3, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "textSize", "hits": 1, "issue": 699 },
-    { "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "type", "hits": 1, "issue": 699 },
     { "file": "PrestoCVNext/Features/FirstRun/ExamplesSheet.swift", "family": "clamp", "hits": 1, "issue": 695 },
     { "file": "PrestoCVNext/Features/FirstRun/ExamplesSheet.swift", "family": "label", "hits": 3, "issue": 695 },
     { "file": "PrestoCVNext/Features/FirstRun/ExamplesSheet.swift", "family": "number", "hits": 1, "issue": 695 },
@@ -44,7 +31,6 @@
     { "file": "PrestoCVNext/Features/Settings/SupportView.swift", "family": "systemControl", "hits": 1, "issue": 701 },
     { "file": "PrestoCVNext/Features/Settings/SupportView.swift", "family": "tapTarget", "hits": 2, "issue": 701 },
     { "file": "PrestoCVNext/Features/Shell/LegacyImportReportView.swift", "family": "tapTarget", "hits": 1, "issue": 702 },
-    { "file": "PrestoCVNext/Features/Shell/LegacyImportReportView.swift", "family": "textSize", "hits": 3, "issue": 702 },
-    { "file": "PrestoCVNext/Platform/PDFPagesView.swift", "family": "colour", "hits": 2, "issue": 699 }
+    { "file": "PrestoCVNext/Features/Shell/LegacyImportReportView.swift", "family": "textSize", "hits": 3, "issue": 702 }
   ]
 }

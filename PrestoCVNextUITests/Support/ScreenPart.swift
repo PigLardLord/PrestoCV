@@ -96,7 +96,7 @@ struct ScreenPart: Equatable {
 }
 
 /// Where the page of the export sheet's preview lies, from what XCUITest reads of the sheet: the preview itself is
-/// hidden from it, as from VoiceOver (`ExportSheetView`). The page is an A4 shape centred over the line that counts
+/// hidden from it, as from VoiceOver (`PagePreview`). The page is an A4 shape centred over the line that counts
 /// its pages, with its corner button in its lower trailing corner, `Spacing.small` in from both edges.
 enum ExportPreviewPage {
     /// The A4 shape, its width over its height, as `PageShape.a4`.
