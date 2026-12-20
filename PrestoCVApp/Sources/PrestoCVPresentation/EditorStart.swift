@@ -38,7 +38,9 @@ extension OpeningStatus {
     init(_ failure: EditFailure) {
         switch failure {
         case .deletedElsewhere: self = .missing
-        case .conflict, .tooLarge, .cvTooLarge, .notEnoughContent, .textTooLong, .tooManyEntries, .unavailable: self = .failed
+        case .conflict, .tooLarge, .cvTooLarge, .notEnoughContent, .textTooLong, .tooManyEntries, .unavailable,
+             .draftNotValid:
+            self = .failed
         }
     }
 }

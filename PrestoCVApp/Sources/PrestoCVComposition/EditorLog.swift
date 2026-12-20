@@ -95,6 +95,7 @@ struct LoggedAutosaveWriter: CVAutosaveWriting {
         case .tooManyEntries: return "tooManyEntries"
         case .cvTooLarge: return "cvTooLarge"
         case .unavailable: return "unavailable"
+        case .draftNotValid: return "draftNotValid"
         }
     }
 }

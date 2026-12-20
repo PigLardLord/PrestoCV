@@ -70,7 +70,8 @@ extension ExamplesIssue {
     init(_ failure: EditFailure) {
         switch failure {
         case .unavailable: self = .unavailable
-        case .conflict, .deletedElsewhere, .tooLarge, .notEnoughContent, .textTooLong, .tooManyEntries, .cvTooLarge:
+        case .conflict, .deletedElsewhere, .tooLarge, .notEnoughContent, .textTooLong, .tooManyEntries, .cvTooLarge,
+             .draftNotValid:
             self = .failed
         }
     }

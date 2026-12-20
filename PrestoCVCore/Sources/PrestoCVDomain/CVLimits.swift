@@ -13,6 +13,10 @@ public enum CVLimits {
     public static let maxTotalTextBytes = 262_144
     /// The entries of each section, the interests included.
     public static let maxEntriesPerSection = 200
+
+    /// Whether one text is within the limits of one text, in UTF-8 bytes and in characters: the save rule's test of
+    /// each text, and the coach's of an answer and of a line it writes (`CV.confirm`).
+    static func fits(_ text: String) -> Bool { text.utf8.count <= maxTextBytes && text.count <= maxTextCharacters }
 }
 
 /// The sections of a CV, in the order the save rule looks at them. The projects are not one yet: no screen shows them,
