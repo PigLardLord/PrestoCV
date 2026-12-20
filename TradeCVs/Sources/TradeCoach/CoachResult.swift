@@ -15,16 +15,24 @@ public struct PersonFacts: Sendable, Equatable {
     public let name: String?
     /// The role of the latest job: the trade's name the person picked, or their own words.
     public let role: String?
-    /// The latest job first, then the earlier jobs in the order given.
-    public let jobs: [Job]
+    /// The job the questions of the latest job built, nil when the person gave nothing of it: the job the trade's
+    /// duties belong to, which an earlier job never stands in for.
+    public let latestJob: Job?
+    /// The earlier jobs, in the order given.
+    public let earlierJobs: [Job]
     public let studies: [Study]
     public let languages: [SpokenLanguage]
     public let contacts: Contacts
 
-    public init(name: String?, role: String?, jobs: [Job], studies: [Study], languages: [SpokenLanguage], contacts: Contacts) {
+    /// The latest job first, then the earlier jobs in the order given.
+    public var jobs: [Job] { (latestJob.map { [$0] } ?? []) + earlierJobs }
+
+    public init(name: String?, role: String?, latestJob: Job?, earlierJobs: [Job], studies: [Study],
+                languages: [SpokenLanguage], contacts: Contacts) {
         self.name = name
         self.role = role
-        self.jobs = jobs
+        self.latestJob = latestJob
+        self.earlierJobs = earlierJobs
         self.studies = studies
         self.languages = languages
         self.contacts = contacts
@@ -109,7 +117,7 @@ extension CoachResult {
             slots: read.slots, flags: Set(flags), roles: Set(roles), employerTypes: Set(employerType),
             goals: read.words(.goals).map { [$0] } ?? [], qualities: read.picks(.qualities).map(\.text))
         facts = PersonFacts(
-            name: read.words(.name), role: role, jobs: read.jobs(role: role),
+            name: read.words(.name), role: role, latestJob: read.latestJob(role: role), earlierJobs: read.earlierJobs,
             studies: [Study(degree: read.words(.degree), school: read.words(.school), year: read.number(.studyYear))]
                 .filter { $0.degree != nil || $0.school != nil || $0.year != nil },
             languages: read.picks(.languages).map { pick in
@@ -180,16 +188,20 @@ private struct Reading {
         return slots
     }
 
-    /// The latest job, then the earlier jobs in the order given, each kept only when the person gave something of it.
-    func jobs(role: String?) -> [Job] {
+    /// The latest job, unless the person gave nothing of it.
+    func latestJob(role: String?) -> Job? {
         let end: JobEnd = if self[.stillThere] == .yes { .current } else { number(.endYear).map(JobEnd.year) ?? .unknown }
         let latest = Job(role: role, company: words(.employer), city: words(.jobCity), start: number(.startYear), end: end)
-        let earlier = (1...Script.maxEarlierJobs).filter { ids.contains(.earlierJob($0, .role)) }.map { block in
+        return latest.isEmpty ? nil : latest
+    }
+
+    /// The earlier jobs in the order given, each kept only when the person gave something of it.
+    var earlierJobs: [Job] {
+        (1...Script.maxEarlierJobs).filter { ids.contains(.earlierJob($0, .role)) }.map { block in
             Job(
                 role: words(.earlierJob(block, .role)), company: words(.earlierJob(block, .company)),
                 city: words(.earlierJob(block, .city)), start: number(.earlierJob(block, .from)),
                 end: number(.earlierJob(block, .to)).map(JobEnd.year) ?? .unknown)
-        }
-        return ([latest] + earlier).filter { !$0.isEmpty }
+        }.filter { !$0.isEmpty }
     }
 }

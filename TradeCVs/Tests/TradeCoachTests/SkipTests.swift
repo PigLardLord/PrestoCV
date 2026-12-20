@@ -46,6 +46,20 @@ struct SkipTests {
         #expect(session.result?.facts.jobs.count == 2)
     }
 
+    @Test("Skipping every question of the latest job leaves no latest job: an earlier job never stands in for it")
+    func skippedLatestJob() throws {
+        let latestJob: Set<QuestionID> = [.roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear]
+        var session = CoachSession(CoachFixtures.cook)
+        try session.walk { question in
+            if latestJob.contains(question.id) { return nil }
+            return question.id == .earlierJobs ? .yes : plainReply(question)
+        }
+        let facts = try #require(session.result?.facts)
+        #expect(facts.latestJob == nil)
+        #expect(facts.earlierJobs.count == 1)
+        #expect(facts.jobs == facts.earlierJobs)
+    }
+
     @Test("Skipping the years leaves no band, so no summary is proposed")
     func skippedYears() throws {
         var session = CoachSession(CoachFixtures.cook)
@@ -102,7 +116,8 @@ struct SkipTests {
             trade: "maintenance-technician", gender: nil, band: nil, slots: [:], flags: [], roles: [], employerTypes: [],
             goals: [], qualities: []))
         #expect(result.facts == PersonFacts(
-            name: nil, role: nil, jobs: [], studies: [], languages: [], contacts: Contacts(phone: nil, email: nil, city: nil)))
+            name: nil, role: nil, latestJob: nil, earlierJobs: [], studies: [], languages: [],
+            contacts: Contacts(phone: nil, email: nil, city: nil)))
     }
 
     @Test("An empty send counts as skipped, whatever the kind of question")

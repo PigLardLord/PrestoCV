@@ -171,6 +171,21 @@ struct CoachResultMapperTests {
                 "another seed picks other wordings")
     }
 
+    @Test("With every question of the latest job skipped, no duty of the trade is proposed under an earlier job")
+    func dutiesOnlyUnderTheLatestJob() throws {
+        let bricklayer = try CoachedPerson.bricklayer()
+        let latestJob: Set<QuestionID> = [.roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear]
+        let answers = bricklayer.answers.filter { !latestJob.contains($0.key) }
+        let person = CoachedPerson(name: "bricklayer with no latest job", market: bricklayer.market,
+                                   form: bricklayer.form, answers: answers, seed: bricklayer.seed)
+        let (_, cv) = try coached(person)
+        #expect(cv.sections.experiences.map(\.role) == ["Manovale"], "the earlier job is the only job")
+        let proposals = cv.draft?.proposals ?? []
+        let underAJob = proposals.filter { if case .experience = $0.place { true } else { false } }
+        #expect(underAJob.isEmpty, "a duty of the trade waits for the latest job, never an earlier one")
+        #expect(proposals.contains { $0.place == .summary } && proposals.contains { $0.place == .skills })
+    }
+
     @Test("A result of another trade than the form's gets no line of the form")
     func anotherTrade() throws {
         let person = try CoachedPerson.bricklayer()

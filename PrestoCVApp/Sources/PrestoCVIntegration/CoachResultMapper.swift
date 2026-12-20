@@ -14,7 +14,8 @@ import TradeCoach
 /// - **The trade's lines are proposals, never content:** the form filled with the person's answers, its gaps kept
 ///   (`fill(_:answers:seed:gaps:)`), each line open under its place (the summary, the latest job, the skills) with its
 ///   line id, its source and the form's hash. A line that holds an answer is labelled as such and comes first; each
-///   group keeps the form's order. The duties wait for a job: with none, they are not proposed.
+///   group keeps the form's order. The duties wait for the latest job: when the person gave nothing of it, they are not
+///   proposed, and never under an earlier job.
 /// - **The CV's id is the session's seed**, which picks the lines' wordings, so a resumed session proposes the same
 ///   lines.
 ///
@@ -53,7 +54,9 @@ public struct CoachResultMapper: Sendable {
             phone: kept.field(facts.contacts.phone, PhoneNumber.init),
             location: facts.contacts.city ?? "", summary: result.answers.goals.joined(separator: "\n")))
         cv.setSections(sections)
-        let latestJob = cv.sections.experiences.first?.id
+        // The duties go under the job the latest job's questions built, the first of the jobs: with none, an earlier
+        // job is first, and a duty of the trade the person does now would sit under work they did before.
+        let latestJob = facts.latestJob == nil ? nil : cv.sections.experiences.first?.id
         let proposals = form.map { Self.proposals(of: result, over: $0, seed: seed, latestJob: latestJob) }
         do {
             try cv.setDraft(DraftBlock(origins: Self.answered(cv), notPlaced: kept.beside, proposals: proposals ?? []))
