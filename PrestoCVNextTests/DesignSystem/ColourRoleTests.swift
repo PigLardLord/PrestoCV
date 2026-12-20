@@ -34,11 +34,14 @@ struct ColourRoleTests {
         #expect(ratio >= 3, "The ink on the accent reaches \(ratio):1 in \(scheme)")
     }
 
-    @Test("In dark mode white on the accent stays under 3:1: the pair the two roles replace, measured the same way")
-    func whiteOnTheDarkAccentIsTooFaint() {
-        let ratio = Self.contrast(Self.white, Self.resolved(Self.accent, in: .dark))
+    /// The dark cases above pass in light mode too, so they mean something only if the scheme reaches the catalogue.
+    /// The accent has a value of its own in dark mode: it resolves to another colour there, whatever that colour is.
+    @Test("The accent resolves to another colour in dark mode, so the dark cases measure dark values")
+    func darkModeReachesTheCatalogue() {
+        let light = Self.hex(Self.resolved(Self.accent, in: .light))
+        let dark = Self.hex(Self.resolved(Self.accent, in: .dark))
 
-        #expect(ratio < 3, "White on the accent reaches \(ratio):1 in dark mode: the dark cases may be light")
+        #expect(dark != light, "The accent is \(dark) in dark mode and \(light) in light mode")
     }
 
     @Test("In light mode the tick on the accent stays white")
