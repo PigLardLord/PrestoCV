@@ -60,7 +60,8 @@ enum CheckSample {
         TradeCV(
             trade: "piastrellista", market: market, language: language, names: names, roleNames: roleNames,
             vocabulary: Vocabulary(
-                slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: ["impresa"], acronyms: ["DPI"]),
+                slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: ["impresa"],
+                acronyms: ["DPI", "CQC"]),
             summary: summary, roles: roles,
             skills: skills, norms: norms,
             provenance: TradeFixtures.provenance)
@@ -427,6 +428,52 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "refused: a declared acronym joined to other letters", CheckSample.cv(adding: "r2", .neutral("Uso dei DPIx")),
             kinds: [.statesAFact]),
+        // A driving-licence category after the market's word for a driving licence (#857)
+        CheckRow(
+            "kept: a skill of a licence category after the licence word, beside a declared acronym",
+            CheckSample.cv(skills: [CheckSample.skill, TradeFixtures.skill("k2", "Patente C e CQC merci")]), kinds: []),
+        CheckRow(
+            "kept: a category of two letters after the licence word",
+            CheckSample.cv(adding: "r2", .neutral("Patente CE")), kinds: []),
+        CheckRow(
+            "kept: a category after the licence word in lower case, inside a sentence",
+            CheckSample.cv(adding: "r2", .neutral("Guida di autotreni con patente CE")), kinds: []),
+        CheckRow(
+            "kept: two categories after the plural licence word, joined by «e»",
+            CheckSample.cv(adding: "r2", .neutral("Patenti C e CE")), kinds: []),
+        CheckRow(
+            "kept: two categories joined by a comma, one with a digit",
+            CheckSample.cv(adding: "r2", .neutral("Patente B, C1")), kinds: []),
+        CheckRow(
+            "kept: two categories with digits joined by a slash",
+            CheckSample.cv(adding: "r2", .neutral("Patente C1/C1E")), kinds: []),
+        CheckRow(
+            "refused: a category after another word than the licence's",
+            CheckSample.cv(adding: "r2", .neutral("Categoria C")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category of two letters after another word than the licence's",
+            CheckSample.cv(adding: "r2", .neutral("Classe CE")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category with a digit and no licence word",
+            CheckSample.cv(adding: "r2", .neutral("C1 in corso")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a letter after the licence word that is no category",
+            CheckSample.cv(adding: "r2", .neutral("Patente Z")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a letter and a digit after the licence word that are no category",
+            CheckSample.cv(adding: "r2", .neutral("Patente C2")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category before the licence word",
+            CheckSample.cv(adding: "r2", .neutral("Guida con la C in patente")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a second category not joined to the first",
+            CheckSample.cv(adding: "r2", .neutral("Patente C CE")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after the Italian licence word in a market whose licence word is not declared",
+            CheckSample.cv(
+                market: .france, language: "fr",
+                roles: [TradeFixtures.line("r1", CheckSample.three(.neutral("Patente C1")))], norms: []),
+            lists: [], kinds: [.statesAFact]),
         // Bands
         CheckRow(
             "kept: a condition on a band, negated", CheckSample.cv(adding: TradeFixtures.line(
@@ -589,6 +636,24 @@ struct CheckTests {
         let found = faults(of: row.cv, norms: row.lists)
 
         #expect(found.map(\.kind) == row.kinds, "\(found.map { "\($0.place): \($0.reason)" })")
+    }
+
+    @Test("Each category of Directive 2006/126/EC is no fact after the licence word", arguments: [
+        "AM", "A1", "A2", "A", "B1", "B", "BE", "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE",
+    ])
+    func acceptsACategory(category: String) {
+        let found = faults(of: CheckSample.cv(adding: "r2", .neutral("Patente \(category)")), norms: [CheckSample.list])
+
+        #expect(found.isEmpty, "\(found.map { "\($0.place): \($0.reason)" })")
+    }
+
+    @Test(
+        "Letters, or letters and digits, that the directive does not list stay a fact after the licence word",
+        arguments: ["E", "B2", "CE1", "AB", "M"])
+    func refusesWhatIsNoCategory(written: String) {
+        let found = faults(of: CheckSample.cv(adding: "r2", .neutral("Patente \(written)")), norms: [CheckSample.list])
+
+        #expect(found.map(\.kind) == [.statesAFact], "\(found.map { "\($0.place): \($0.reason)" })")
     }
 
     @Test("The two fixtures pass, with a warning for each line that has gendered wordings only")
