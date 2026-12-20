@@ -37,7 +37,7 @@ public enum TradeCVCommand {
     public static let maximumFileBytes = 8 * 1024 * 1024
 
     /// Runs one command: `check` prints a line per fault and the counts, `fill` checks the CV the same way and, when the
-    /// check finds no error, prints the person's CV as JSON.
+    /// check finds no error, prints the person's CV as JSON with gaps dropped: a line that lacks an answer is left out.
     public static func run(_ arguments: [String], reading: (String) throws -> Data) -> Outcome {
         guard let command = Command(arguments) else {
             return Outcome(standardOutput: "", standardError: usage, status: 2)
@@ -55,7 +55,8 @@ public enum TradeCVCommand {
                     return Outcome(standardOutput: "", standardError: refused.standardOutput, status: 1)
                 }
                 let answers = try read(answersPath, as: TradeAnswers.decoded, reading: reading)
-                return Outcome(standardOutput: try json(fill(cv, answers: answers, seed: seed)), standardError: "", status: 0)
+                let filled = fill(cv, answers: answers, seed: seed, gaps: .dropped)
+                return Outcome(standardOutput: try json(filled), standardError: "", status: 0)
             }
         } catch {
             return Outcome(standardOutput: "", standardError: "error: \(error.message)\n", status: 1)

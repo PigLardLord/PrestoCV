@@ -21,6 +21,10 @@ enum CornerRadius {
     static let control: CGFloat = 12
     /// A box that holds content and is not a control, such as the preview of the PDF
     static let box: CGFloat = 12
+    /// A card, such as a notice: the corner of the system's grouped sections, so that a card reads as one of them
+    static let card: CGFloat = 26
+    /// A symbol tile at the head of a notice card
+    static let tile: CGFloat = 8
     /// The corner of a small page, such as a design's sample in the look picker
     static let page: CGFloat = 4
 }
@@ -48,6 +52,12 @@ enum IconSize {
 /// width too
 enum TapTarget {
     static let minimumHeight: CGFloat = 44
+}
+
+/// The side of a symbol tile at the default text size; the tile grows with the text
+enum TileSide {
+    /// A tile at the head of a notice card, and the round backing of the card's dismiss button, which stands level with it
+    static let notice: CGFloat = 30
 }
 
 /// The round backing of a symbol button laid over content, such as the corner button over the PDF's pages; its tap

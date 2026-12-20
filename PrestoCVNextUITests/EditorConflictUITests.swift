@@ -190,6 +190,23 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
     }
 
+    /// At the largest text size, upright, the notice drawn as a card takes at most half the editor, so that the form stays
+    /// in reach (#682), and the way to take, Save as a copy, may stand below its lower edge on first view: it comes into
+    /// view by a scroll inside the notice and can be tapped there (#702), on an iPhone and an iPad.
+    @MainActor
+    func testPreferredActionIsReachableAtTheLargestTextSize() throws {
+        let app = try launch(otherWindow: "conflict", largestText: true)
+        try blocked(by: changedElsewhere, in: app)
+
+        let editor = element("shell.detail.opened", in: app)
+        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
+        assertNotice(notice, of: editor, takesAtMost: 0.5, in: app)
+        let saveAsCopy = app.buttons["editor.notice.saveAsCopy"]
+        guard scrollNotice(notice, toShow: saveAsCopy, named: "Save as a copy", in: app) else { return }
+        XCTAssertTrue(saveAsCopy.isHittable, "Save as a copy comes into view inside the notice and can be tapped")
+    }
+
     /// With the notice above the form in landscape at the largest text size, every action of the notice comes into
     /// reach inside it: the notice stays in a band of its own above the form, and the form does not carry it under its
     /// bar (Reload was not hittable when the notice sat in the form's top inset, #641).

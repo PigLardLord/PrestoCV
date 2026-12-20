@@ -128,6 +128,12 @@ private let printed: Printed = [
 ]
 
 private let entryID = "the identity of the entry in its CV, which the draft's marks name (ADR 0045): not content"
+private let project = "a project: no design prints projects yet, the renderers learn them with the editor (#819)"
+private let proposal = "a line the coach proposes, open or removed: never printed until the person confirms it (ADR 0036)"
+
+/// The leaves of a proposed line whose value is an enum's case, which several lines share.
+private let proposalCases: Set = ["draft.proposals[].place", "draft.proposals[].pieces[]", "draft.proposals[].pieces[].gap",
+                                  "draft.proposals[].pieces[].answer..0", "draft.proposals[].label", "draft.proposals[].state"]
 
 /// The leaves of a CV that are deliberately not in the document, each with the reason.
 private let notPrinted: [String: String] = [
@@ -144,9 +150,24 @@ private let notPrinted: [String: String] = [
     "sections.experiences[].id.number": entryID, "sections.education[].id.number": entryID,
     "sections.skills[].id.number": entryID, "sections.languages[].id.number": entryID,
     "sections.certifications[].id.number": entryID, "sections.profiles[].id.number": entryID,
+    "sections.projects[].id.number": entryID, "sections.projects[].name": project,
+    "sections.projects[].link.value": project,
+    "sections.projects[].period.start.year": project, "sections.projects[].period.start.month": project,
+    "sections.projects[].period.end": project, "sections.projects[].period.end.date.year": project,
+    "sections.projects[].period.end.date.month": project, "sections.projects[].description": project,
+    "sections.projects[].technologies[]": project,
     "draft.origins": "which values the import wrote and the person has not confirmed: never printed",
     "draft.notPlaced[].text": "a text the import could not place, for the person to place or drop: never printed",
     "draft.notPlaced[].heading": "the heading the text had in the imported CV: never printed",
+    "draft.proposals[].line.id.value": proposal, "draft.proposals[].line.source": proposal, "draft.proposals[].form.hex": proposal,
+    "draft.proposals[].place": proposal, "draft.proposals[].place.experience.number": proposal,
+    "draft.proposals[].pieces[]": proposal, "draft.proposals[].pieces[].text": proposal,
+    "draft.proposals[].pieces[].gap": proposal, "draft.proposals[].pieces[].gap.counted..0": proposal,
+    "draft.proposals[].pieces[].gap.counted.one": proposal, "draft.proposals[].pieces[].gap.counted.other": proposal,
+    "draft.proposals[].pieces[].answer..0": proposal, "draft.proposals[].pieces[].answer..0.plain": proposal,
+    "draft.proposals[].pieces[].answer..1": proposal, "draft.proposals[].label": proposal, "draft.proposals[].state": proposal,
+    "draft.records[]": "the records of the lines the person confirmed: each line is the content's own, printed from its field and never from the record (ProposalsExportTests)",
+    "draft.handled[]": "the lines the coach never proposes again for this CV: ids only, never printed",
 ]
 
 // MARK: Blank fields
@@ -283,9 +304,30 @@ struct MirrorCompletenessTests {
         let draft = try #require(cv.draft)
         let withoutDraft = CV(id: cv.id, title: cv.title, personal: cv.personal, sections: cv.sections, design: cv.design, language: cv.language)
         #expect(mapped(cv) == mapped(withoutDraft))
-        let draftTexts = draft.notPlaced.flatMap { [$0.text] + [$0.heading].compactMap { $0 } }
+        let notPlaced = draft.notPlaced.flatMap { [$0.text] + [$0.heading].compactMap { $0 } }
+        // Every text of the coach's lines: words, answers, the slots' tokens and nouns, ids and sources.
+        let lines = leaves(draft.proposals).filter { !proposalCases.contains("draft.proposals" + normalised($0.path)) && $0.path.hasSuffix(".number") == false }
+            .map { $0.value.trimmingCharacters(in: .whitespaces) }
+        let draftTexts = notPlaced + lines
         let printedTexts = leaves(mapped(cv)).map(\.value)
-        #expect(draftTexts.count == 2 && draftTexts.allSatisfy { text in !printedTexts.contains { $0.contains(text) } }, "\(draftTexts)")
+        #expect(notPlaced.count == 2 && lines.count == 13, "\(lines)")
+        #expect(draftTexts.allSatisfy { text in !printedTexts.contains { $0.contains(text) } }, "\(draftTexts)")
+    }
+
+    @Test("the projects never reach the document: the CV maps to the document it maps to without them")
+    func theProjectsAreNeverPrinted() throws {
+        let cv = Fixtures.fullCV()
+        let projects = cv.sections.projects
+        #expect(projects.count == 1)
+        var sections = cv.sections
+        sections.projects = []
+        let withoutProjects = CV(id: cv.id, title: cv.title, personal: cv.personal, sections: sections,
+                                 design: cv.design, language: cv.language)
+        #expect(mapped(cv) == mapped(withoutProjects))
+        let texts = projects.flatMap { [$0.name, $0.description] + $0.technologies + [$0.link?.value ?? ""] }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        let printed = leaves(mapped(cv)).map(\.value)
+        #expect(texts.count == 5 && texts.allSatisfy { text in !printed.contains { $0.contains(text) } }, "\(texts)")
     }
 
     @Test("a leaf the tables do not know fails the check")
@@ -326,10 +368,11 @@ struct MirrorCompletenessTests {
 
     @Test("no value of the fixture is used twice, so a value found in the document can only come from its own field")
     func fixtureValuesAreUnique() {
-        let enumCases: Set = ["sections.languages[].proficiency", "sections.experiences[].period.end", "sections.education[].period.end"]
+        let enumCases: Set = ["sections.languages[].proficiency", "sections.experiences[].period.end",
+                              "sections.education[].period.end", "sections.projects[].period.end"]
         // An entry's id is a number the CV gives, which the document never prints
         let values = leaves(Fixtures.fullCV()).filter {
-            ![absent, empty].contains($0.value) && !enumCases.contains(normalised($0.path))
+            ![absent, empty].contains($0.value) && !enumCases.union(proposalCases).contains(normalised($0.path))
                 && !$0.path.hasSuffix(".id.number")
         }
         let duplicated = Dictionary(grouping: values, by: { $0.value.trimmingCharacters(in: .whitespacesAndNewlines) }).filter { $0.value.count > 1 }

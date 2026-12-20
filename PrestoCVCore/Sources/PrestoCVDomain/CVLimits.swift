@@ -13,15 +13,20 @@ public enum CVLimits {
     public static let maxTotalTextBytes = 262_144
     /// The entries of each section, the interests included.
     public static let maxEntriesPerSection = 200
+
+    /// Whether one text is within the limits of one text, in UTF-8 bytes and in characters: the save rule's test of
+    /// each text, and the coach's of an answer and of a line it writes (`CV.confirm`).
+    static func fits(_ text: String) -> Bool { text.utf8.count <= maxTextBytes && text.count <= maxTextCharacters }
 }
 
-/// The sections of a CV, in the order the save rule looks at them.
+/// The sections of a CV, in the order the save rule looks at them. The projects are not one yet: no screen shows them,
+/// so the save rule names no field or section of theirs (`SaveVerdict.cvTooLarge`, #851).
 public enum CVSection: String, Hashable, Sendable, CaseIterable {
     case experiences, education, skills, languages, certifications, profiles, interests
 }
 
 /// A free-text field of a CV, named in the refusal of a text that is too long. The e-mail, phone and web addresses
-/// have their own bounds in their value objects.
+/// have their own bounds in their value objects. The texts of a project are not named yet (`CVSection`).
 public enum CVTextField: String, Hashable, Sendable, CaseIterable {
     case title, fullName, professionalTitle, location, summary
     case experienceRole, experienceCompany, experienceLocation, experienceDescription

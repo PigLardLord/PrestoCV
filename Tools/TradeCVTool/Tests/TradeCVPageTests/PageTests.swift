@@ -33,6 +33,14 @@ struct PageTests {
         #expect(page.contains("<p class=\"names\" lang=\"en\">Trade maintenance-technician; also found as <span lang=\"it\">manutentore, manutentrice</span>.</p>"))
     }
 
+    @Test("A line whose slot the person did not answer is left out of the page, as the tool prints the CV")
+    func lineWithAGapIsLeftOut() throws {
+        let page = try render(people: [PageFixtures.person("inv-a", slots: ["years": "6"])])
+
+        #expect(page.contains("Da 6 anni tiene in funzione gli impianti."), "the lines the answers complete are shown")
+        #expect(!page.contains("data-line=\"r4\""), "the line that names the employer waits for its answer")
+    }
+
     @Test("A line that only a band narrows is typical of the trade, not the person's answer")
     func bandLineIsTypical() throws {
         let page = try render(people: [PageFixtures.person("inv-a", band: .senior)])
