@@ -90,7 +90,7 @@ struct CVRowView: View {
                 .tint(.destructiveFill)
         case .duplicate, .rename:
             button(action)
-                .tint(.accentColor)
+                .tint(.swipeFill)
         }
     }
 
