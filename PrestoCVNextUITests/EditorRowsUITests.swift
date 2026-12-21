@@ -2,8 +2,9 @@ import XCTest
 
 /// The rows of the open CV's sections. A row the person adds comes into view with the cursor in its first field. A row
 /// with something in it goes only once the person confirms, in a dialog that names it; a blank row goes at once. Delete is
-/// behind a swipe, behind the minus Edit shows on every row, in the row's context menu and among its VoiceOver actions.
-/// Edit is on once a section has a row. The level of a skill and of a language are
+/// behind a swipe, behind the minus edit mode shows on every row, in the row's context menu and among its VoiceOver
+/// actions. Reorder, in the menu of the bar, turns edit mode on once a section has a row. The level of a skill and of a
+/// language are
 /// menus, and every field stays tall enough to tap at the largest text size. On a narrow screen a new job, study,
 /// language, certification or profile opens on a page of its own, and its row in the form names what was typed.
 final class EditorRowsUITests: RuntimeIssueFailingTestCase {
@@ -135,7 +136,9 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             case "certifications":
                 let year = app.textFields["editor.field.certificationIssued"]
                 XCTAssertTrue(year.exists, "A new certification shows its year")
-                XCTAssertEqual(year.value as? String ?? "", "", "An empty year is empty, never 0")
+                // XCUITest gives an empty field's grey prompt as its value
+                XCTAssertEqual(year.placeholderValue, "Year", "An empty year shows its prompt")
+                XCTAssertEqual(year.value as? String, year.placeholderValue, "An empty year is empty, never 0")
             default: break
             }
             leavePage(of: section.name, naming: section.text, in: app)
@@ -373,7 +376,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.staticTexts["Delete “Unnamed certification”?"].exists, "No dialog asks")
     }
 
-    // MARK: Removing in Edit mode
+    // MARK: Removing in edit mode
 
     /// A store folder of its own with one CV holding these sections (`XCUIApplication.storedCV`), in English, opened.
     @MainActor
@@ -385,15 +388,6 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         return app
     }
 
-    /// Waits for Edit to turn on, as a row turns it on, and taps it.
-    @MainActor
-    private func tapEdit(in app: XCUIApplication) {
-        let edit = app.buttons["editor.edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
-        let on = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: edit)
-        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "A row turns Edit on")
-        edit.tap()
-    }
 
     /// Taps the minus of a row, then the Delete it opens at the end of the row, as a swipe does. A Delete opened before
     /// and closed since may stay in the tree: the one tapped is the one a tap reaches.
@@ -415,7 +409,8 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             .firstMatch
     }
 
-    /// In Edit every row of every section shows the minus that deletes it: in place, or on the line that opens its page.
+    /// In edit mode every row of every section shows the minus that deletes it: in place, or on the line that opens its
+    /// page.
     @MainActor
     func testEditShowsTheMinusOnTheRowsOfEverySection() throws {
         let app = try launchAndOpen(holding: [
@@ -427,7 +422,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             "profiles": #"[{"platform":"Mastodon","link":"https://example.com/portfolio/dario-venn"}]"#,
             "interests": #"["Cycling"]"#,
         ])
-        tapEdit(in: app)
+        app.startReordering()
 
         // In the order of the form, since a form builds only the rows near the screen
         for section in sections {
@@ -442,7 +437,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testTheMinusAsksAndNamesTheRow() throws {
         let app = try launchAndOpen(holding: ["skills": #"[{"name":"Welding"},{"name":"Rigging"}]"#])
-        tapEdit(in: app)
+        app.startReordering()
         let welding = app.deleteControl(ofRow: "editor.field.skillName", holding: "Welding")
         let question = app.staticTexts["Delete “Welding”?"]
 
@@ -459,12 +454,12 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(skill("Rigging", in: app).exists, "The other skill stays")
     }
 
-    /// A CV whose only row is one interest has Edit on; the minus of that row deletes it, and it shows no handle, since
-    /// one row has nowhere to move.
+    /// A CV whose only row is one interest has Reorder on; the minus of that row deletes it, and it shows no handle,
+    /// since one row has nowhere to move.
     @MainActor
     func testTheMinusDeletesALoneRow() throws {
         let app = try launchAndOpen(holding: ["interests": #"["Cycling"]"#])
-        tapEdit(in: app)
+        app.startReordering()
         let cycling = app.deleteControl(ofRow: "editor.field.interest", holding: "Cycling")
         app.scrollForm(until: cycling, named: "The minus of Cycling")
         XCTAssertFalse(app.reorderHandles.firstMatch.exists, "A lone row shows no handle")
@@ -481,7 +476,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         let app = try launchAndOpen()
         addRow(to: "interests", in: app)
         putKeyboardAway(in: app)
-        tapEdit(in: app)
+        app.startReordering()
         let blank = app.deleteControl(ofRow: "editor.field.interest")
 
         delete(byTheMinus: blank, named: "the blank interest", in: app)
@@ -736,6 +731,24 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     }
 
     // MARK: Accessibility
+
+    /// The row that adds an entry is as wide as its words, after a green plus (#696; `TappableRowTests` measures its
+    /// width): the form's row around it is at least as tall as the smallest tap target, and a tap at its far end, past
+    /// the words, adds the entry.
+    @MainActor
+    func testTheAddRowTakesATapAnywhereOnItsRow() throws {
+        let app = try launchAndOpen()
+        let add = app.buttons["editor.add.interests"]
+        app.scrollForm(until: add, named: "The add row of the interests")
+        let holdsTheAddRow = NSPredicate(format: "identifier == %@", "editor.add.interests")
+        let row = app.openForm.cells.containing(holdsTheAddRow).firstMatch
+        XCTAssertTrue(row.exists, "The add row stands in a row of the form")
+        // A frame comes as a float: 44 points read 43.99…
+        XCTAssertGreaterThan(row.frame.height, 43.99, "The add row is tall enough to tap: \(row.frame)")
+
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A tap past the words adds an interest")
+    }
 
     /// At the largest text size the first field of each new row, its menu and its section's add button can be reached,
     /// and are at least as tall as the smallest tap target; so is the row in the form, where the new row opened on a

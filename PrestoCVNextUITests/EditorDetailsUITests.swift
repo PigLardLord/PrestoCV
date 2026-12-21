@@ -380,9 +380,10 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
             focus(input, named: field.label, in: app)
             input.typeText(field.text)
         }
-        for field in typedFields {
+        for (index, field) in typedFields.enumerated() {
             let input = textInput(field.identifier, in: app)
-            app.scrollForm(until: input, named: field.label)
+            // The first field lies above the last one typed in
+            app.scrollForm(until: input, named: field.label, forward: index > 0)
             XCTAssertEqual(input.value as? String, field.text, "\(field.label) keeps what was typed")
         }
     }
@@ -394,18 +395,20 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         let app = try launch([blank], largestText: false)
         open(blank, in: app)
 
-        for _ in 0..<3 {
-            for field in typedFields {
-                focus(textInput(field.identifier, in: app), named: field.label, in: app)
+        for round in 0..<3 {
+            for (index, field) in typedFields.enumerated() {
+                // A round after the first starts again at the first field, above the one the last round ended in
+                let forward = round == 0 || index > 0
+                focus(textInput(field.identifier, in: app), named: field.label, forward: forward, in: app)
             }
         }
     }
 
-    /// Brings the field into reach, taps it, and waits for it to take the keyboard focus: an editor that spins never
-    /// gives it.
+    /// Brings the field into reach, looking for it `forward` or back while the form has not built it, taps it, and
+    /// waits for it to take the keyboard focus: an editor that spins never gives it.
     @MainActor
-    private func focus(_ input: XCUIElement, named name: String, in app: XCUIApplication) {
-        app.scrollForm(until: input, named: name)
+    private func focus(_ input: XCUIElement, named name: String, forward: Bool = true, in app: XCUIApplication) {
+        app.scrollForm(until: input, named: name, forward: forward)
         input.tap()
         XCTAssertTrue(input.waitUntilFocused(), "\(name) takes the keyboard focus: the editor may be spinning")
     }
@@ -413,9 +416,10 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
     // MARK: The phone
 
     /// A phone that is not a phone number is not stored, and the status line says so once the person leaves the field,
-    /// never while they type (#402, decision 11); a phone with its digits is stored. The status line sits at the top of
-    /// the form, which builds its rows only as they come into view, so the test scrolls back to the line before reading
-    /// it; the drag leaves the keyboard with the field.
+    /// never while they type (#402, decision 11); a phone with its digits is stored. The status that names a problem
+    /// sits at the top of the form, which builds its rows only as they come into view, so the test scrolls back to the
+    /// line before reading it (a brief status stands in the bar, and there is nothing to scroll, #696); the drag leaves
+    /// the keyboard with the field.
     @MainActor
     func testAPhoneWithoutDigitsGetsAHintAndOneWithDigitsDoesNot() throws {
         let app = try launch([backendEngineer], largestText: false)
@@ -438,7 +442,8 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         app.buttons["keyboard.done"].tap()
         app.scrollForm(until: status, named: "The status line", forward: false)
         XCTAssertTrue(waitUntil(status, reads: saved), "A phone with its digits is stored: \(reading(status))")
-        app.scrollForm(until: phone, named: "The phone")
+        // The saved status stands in the bar: the form stayed where the keyboard left it, which may be past the phone
+        app.scrollForm(until: phone, named: "The phone", forward: false)
         XCTAssertEqual(phone.value as? String, "+49 30 1234", "The phone keeps its text")
     }
 

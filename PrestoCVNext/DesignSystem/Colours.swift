@@ -12,6 +12,12 @@ extension ShapeStyle where Self == Color {
     static var statusCaution: Color { .orange }
     /// The fill of a swipe action that removes what the person made. The system draws its symbol in white.
     static var destructiveFill: Color { .red }
+    /// The bin of a row that removes an entry: the red of the system's role that removes, which draws the row's words
+    static var removalMark: Color { .red }
+    /// The sign of a row that adds an entry: a green deep enough to reach 3:1 on a row (`PositiveMarkColor`, #696)
+    static var addMark: Color { Color(ColorResource(name: "PositiveMarkColor", bundle: .main)) }
+    /// The mark of work the store holds, beside "Saved on this device" in the editor's bar: the same green, on the bar
+    static var savedMark: Color { Color(ColorResource(name: "PositiveMarkColor", bundle: .main)) }
     /// The fill of a swipe action that does not remove, such as Duplicate in the CV list. The system draws its symbol
     /// in white, so the fill is one deep teal in every appearance: white on the bright accent of dark mode reaches
     /// about 1.8:1.
@@ -24,6 +30,9 @@ extension ShapeStyle where Self == Color {
     static var azureTile: Color { Color(ColorResource(name: "AzureTileFill", bundle: .main)) }
     /// The ground of the app's welcome, the deep green of the brand, on which white words read
     static var brand: Color { Color(ColorResource(name: "BrandFill", bundle: .main)) }
+    /// The white of a page, as it prints, such as the page of a design's sample in the look picker. It stays white in
+    /// dark mode, as the page does.
+    static var paper: Color { .white }
     /// The ground of a card that stands on the grey of a grouped list or form: the ground of the list's own rows, so
     /// that a card in a section of its own reads as that section
     static var cardGround: Color { .groupedRowBackground }

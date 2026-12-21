@@ -80,6 +80,9 @@ struct StringRules: Sendable {
         "actionIdentifier:":
             "an identifier for the UI tests, handed to a notice of the design system (InlineNotice) and to the bar "
             + "of a sheet, never shown",
+        "statusIdentifier:":
+            "an identifier for the UI tests, handed to the bar's title of the design system (SaveStatusTitle) for its "
+            + "status, never shown",
         "systemName:": "the name of an SF Symbol",
         "systemImage:": "the name of an SF Symbol",
         "named:": "the name of an image or a color in the asset catalog",

@@ -34,6 +34,13 @@ enum ToolFiles {
             """.utf8)
     }
 
+    /// The tiler of `cv()` working for firms and for families, with `names` as the name of the job at a family.
+    static func named(_ names: String) -> Data {
+        Data(String(decoding: cv(), as: UTF8.self)
+            .replacingOccurrences(of: #""employerTypes": []"#, with: #""employerTypes": ["impresa", "famiglia"]"#)
+            .replacingOccurrences(of: #""names": "#, with: #""roleNames": {"famiglia": \#(names)}, "names": "#).utf8)
+    }
+
     static let list = Data("""
         {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1", "name": "Norma N-1"}]}
         """.utf8)
@@ -50,6 +57,8 @@ enum ToolFiles {
         "fact.json": cv(role: #"{"neutral": "Posa di pavimenti Marazzi"}"#),
         "digit.json": cv(role: #"{"neutral": "Posa di 200 metri al giorno"}"#),
         "unknown-key.json": cv(extra: #", "note": "a key the form does not have""#),
+        "named.json": named(#"{"shown": "Artigiano/artigiana", "masculine": "Artigiano", "feminine": "Artigiana"}"#),
+        "named-as-the-trade.json": named(#"{"shown": "Piastrellista"}"#),
         "list.json": list,
         "german.json": germanList,
         "list-with-year.json": Data("""
@@ -57,6 +66,7 @@ enum ToolFiles {
              "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1", "year": 2020}]}
             """.utf8),
         "answers.json": answers,
+        "family.json": Data(#"{"trade": "piastrellista", "gender": "feminine", "employerTypes": ["famiglia"]}"#.utf8),
         // A junior who skipped the years: the one summary sentence of the band needs them.
         "no-years.json": Data(#"{"trade": "piastrellista", "gender": "feminine", "band": "junior"}"#.utf8),
         "nickname.json": Data(#"{"nickname": "Ninni"}"#.utf8),
@@ -106,6 +116,11 @@ struct CommandRow: Sendable, CustomTestStringConvertible {
         CommandRow(
             name: "several lists after --norms", arguments: ["check", "cv.json", "--norms", "german.json", "list.json"],
             heads: ["warning roles.r2 onlyGendered", "errors 0, warnings 1"], error: "", status: 0),
+        CommandRow(
+            name: "a job named at a workplace as the trade is refused",
+            arguments: ["check", "named-as-the-trade.json", "--norms", "list.json"],
+            heads: ["error roleNames.famiglia sameAsTheTrade", "warning roles.r2 onlyGendered", "errors 1, warnings 1"],
+            error: "", status: 1),
         CommandRow(
             name: "a CV the form refuses names the field", arguments: ["check", "unknown-key.json", "--norms", "list.json"],
             heads: [], error: "roles[0].note", status: 1),
@@ -236,6 +251,23 @@ struct TradeCVCommandTests {
             }
 
             """, "the filled CV, headed by the trade's name, in the wordings this seed picks")
+    }
+
+    @Test("Fill names the job after the one workplace the person gave, where the trade names it otherwise")
+    func fillNamesTheJob() throws {
+        var printed: [[String: Any]] = []
+        for answers in ["family.json", "answers.json"] {
+            let outcome = TradeCVCommand.run(
+                ["fill", "named.json", "--answers", answers, "--seed", "persona-1", "--norms", "list.json"],
+                reading: ToolFiles.read)
+            try #require(outcome.status == 0 && outcome.standardError.isEmpty, "\(outcome)")
+            printed.append(try #require(
+                try JSONSerialization.jsonObject(with: Data(outcome.standardOutput.utf8)) as? [String: Any]))
+        }
+
+        #expect(printed[0]["role"] as? String == "Artigiana", "a woman who worked for a family")
+        #expect(printed[0]["title"] as? String == "Piastrellista", "the title stays the trade's")
+        #expect(printed[1]["role"] as? String == "Piastrellista", "no workplace: the trade's name")
     }
 
     @Test("Fill leaves out a line whose slot has no answer: the CV it prints holds no gap")

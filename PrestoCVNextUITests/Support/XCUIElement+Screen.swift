@@ -190,9 +190,12 @@ extension XCUIApplication {
     /// the element lies in the room the form leaves for a tap (`tapRoom(in:)`) and a tap would reach it: on while it
     /// lies below the room, back while above, towards the middle of the room while something else covers it. One the
     /// form has not built is looked for `forward`, or back. The drag stays in the form, away from the list beside it.
+    /// An element a bar holds, such as the save status under the CV's name while the bar can hold it (#696), stays on
+    /// screen whatever the form's scroll: there is nothing to scroll.
     @MainActor
     func scrollForm(until element: XCUIElement, named name: String, forward: Bool = true,
                     file: StaticString = #filePath, line: UInt = #line) {
+        if isInABar(element) { return }
         for _ in 0..<15 {
             let room = tapRoom(in: openForm)
             let place = element.place(within: room)
@@ -210,6 +213,13 @@ extension XCUIApplication {
         let place = element.place(within: room)
         XCTAssertTrue(place == .inside && element.isHittable,
                       "\(name) comes into view: \(Self.describe(place, against: room))", file: file, line: line)
+    }
+
+    /// Whether a bar holds the element, found by its identifier: no row of a form is in a bar.
+    @MainActor
+    private func isInABar(_ element: XCUIElement) -> Bool {
+        guard element.exists, !element.identifier.isEmpty else { return false }
+        return navigationBars.descendants(matching: .any).matching(identifier: element.identifier).firstMatch.exists
     }
 
     /// Where an element lies against the room for a tap, in words for a failure.

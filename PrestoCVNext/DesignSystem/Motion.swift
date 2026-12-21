@@ -7,11 +7,14 @@ enum Motion {
     case fan
     /// A small change of state in place, such as a preview that dims while it is made again
     case quick
+    /// The save status that turns into the next one under the open CV's name: the words and the mark cross-fade
+    case statusChange
 
     fileprivate var animation: Animation {
         switch self {
         case .fan: .spring(duration: 0.7, bounce: 0.3)
         case .quick: .easeInOut(duration: 0.2)
+        case .statusChange: .easeInOut(duration: 0.25)
         }
     }
 }

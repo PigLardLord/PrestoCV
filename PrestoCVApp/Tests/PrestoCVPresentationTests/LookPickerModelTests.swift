@@ -34,11 +34,11 @@ struct LookPickerModelTests {
 
     // MARK: - The groups
 
-    @Test("The picker shows the design first, then the fonts, then the colours")
+    @Test("The picker shows the design first, then the colours, then the fonts, as the approved export sheet does")
     func groupsInOrder() {
         let (_, sheet) = Self.sheet()
 
-        #expect(sheet.lookPicker.groups.map(\.part) == [.design, .fonts, .palette])
+        #expect(sheet.lookPicker.groups.map(\.part) == [.design, .palette, .fonts])
     }
 
     @Test("Fonts and colours start with the design's own, then offer the app's choices in the app's order")
@@ -47,8 +47,8 @@ struct LookPickerModelTests {
 
         #expect(sheet.lookPicker.groups.map { $0.items.map(\.id) } == [
             [.offered("classic"), .offered("modern")],
-            [.designsOwn, .offered("sans"), .offered("serif")],
-            [.designsOwn, .offered("ocean"), .offered("forest")]
+            [.designsOwn, .offered("ocean"), .offered("forest")],
+            [.designsOwn, .offered("sans"), .offered("serif")]
         ])
     }
 
@@ -62,7 +62,7 @@ struct LookPickerModelTests {
             }
         }
 
-        #expect(offered == [sheet.lookChoices.designs, sheet.lookChoices.fontSchemes, sheet.lookChoices.palettes])
+        #expect(offered == [sheet.lookChoices.designs, sheet.lookChoices.palettes, sheet.lookChoices.fontSchemes])
     }
 
     // MARK: - What is chosen
@@ -71,7 +71,7 @@ struct LookPickerModelTests {
     func selectedByID() {
         let (_, sheet) = Self.sheet()
 
-        #expect(Self.selected(in: sheet) == [[.offered("modern")], [.offered("serif")], [.offered("ocean")]])
+        #expect(Self.selected(in: sheet) == [[.offered("modern")], [.offered("ocean")], [.offered("serif")]])
     }
 
     @Test("A CV that keeps no colour and no fonts has the design's own chosen")
@@ -94,21 +94,6 @@ struct LookPickerModelTests {
         #expect(try Self.item(.designsOwn, of: .fonts, in: sheet).kind == .designsOwn(.typeface(.system)))
     }
 
-    @Test("The chosen items are the chosen one of each group, in the groups' order")
-    func chosenItems() {
-        let (_, sheet) = Self.sheet()
-
-        #expect(sheet.lookPicker.chosen.map(\.id) == [.offered("modern"), .offered("serif"), .offered("ocean")])
-    }
-
-    @Test("The chosen items name the design's own and a kept choice where the CV keeps them")
-    func chosenItemsWithTheDesignsOwnAndAKeptOne() {
-        let (_, sheet) = Self.sheet(palette: "sunset", fonts: nil)
-
-        #expect(sheet.lookPicker.chosen.map(\.id) == [.offered("modern"), .designsOwn, .kept])
-        #expect(sheet.lookPicker.chosen.map(\.part) == [.design, .fonts, .palette])
-    }
-
     // MARK: - A look from an earlier version
 
     @Test("A colour the app no longer offers is one more item, last and chosen, and only its group says so")
@@ -119,7 +104,18 @@ struct LookPickerModelTests {
         #expect(palettes.items.map(\.id) == [.designsOwn, .offered("ocean"), .offered("forest"), .kept])
         #expect(palettes.items.filter(\.isSelected).map(\.id) == [.kept])
         #expect(palettes.items.filter(\.isKept).count == 1)
-        #expect(sheet.lookPicker.groups.map(\.keepsAnEarlierLook) == [false, false, true])
+        #expect(sheet.lookPicker.groups.map(\.keepsAnEarlierLook) == [false, true, false])
+    }
+
+    @Test("Each group names its chosen item, the one its row opens on, a kept one too")
+    func eachGroupNamesItsChosenItem() {
+        let (_, sheet) = Self.sheet(palette: "sunset", fonts: nil)
+
+        #expect(sheet.lookPicker.groups.map(\.chosen) == [
+            LookPickerModel.ChosenCard(id: .offered("modern"), place: 1),
+            LookPickerModel.ChosenCard(id: .kept, place: 3),
+            LookPickerModel.ChosenCard(id: .designsOwn, place: 0)
+        ])
     }
 
     @Test("A design the app no longer offers is kept, and the design's own follows the design the PDF is made with")
@@ -141,7 +137,7 @@ struct LookPickerModelTests {
         sheet.pick(try Self.item(.offered("ocean"), of: .palette, in: sheet))
 
         #expect(try Self.group(.palette, of: sheet).items.map(\.id) == [.designsOwn, .offered("ocean"), .offered("forest")])
-        #expect(Self.selected(in: sheet)[2] == [.offered("ocean")])
+        #expect(Self.selected(in: sheet)[1] == [.offered("ocean")])
         #expect(world.looks == [ChosenLook(look: EditorLook(design: "modern", palette: "ocean", fonts: "serif"), parts: [.palette])])
     }
 
@@ -162,7 +158,7 @@ struct LookPickerModelTests {
             ChosenLook(look: EditorLook(design: "classic", palette: "ocean", fonts: "sans"), parts: [.fonts]),
             ChosenLook(look: EditorLook(design: "classic", palette: "forest", fonts: "sans"), parts: [.palette])
         ])
-        #expect(Self.selected(in: sheet) == [[.offered("classic")], [.offered("sans")], [.offered("forest")]])
+        #expect(Self.selected(in: sheet) == [[.offered("classic")], [.offered("forest")], [.offered("sans")]])
     }
 
     @Test("A tap on the design's own leaves the colour or the fonts to the design")

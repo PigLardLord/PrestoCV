@@ -16,6 +16,11 @@ import SwiftUI
 /// VoiceOver reads the note with the field, each time the field gets the focus, as custom content of high importance: a
 /// hint would say it too, but a person can turn hints off, and the note is what they need to correct the text.
 ///
+/// Its row-value form (`init(rowValue:prompt:text:focus:as:)`) is a short value at the trailing side of a row whose
+/// name says what it is, such as the year of a date (#698): no label above it, though VoiceOver still reads the label as
+/// the field's name; the text in grey, the person's own word, at the trailing edge; as wide as its text or its prompt,
+/// at least a tap target wide and tall, and a tap on it puts the cursor in it. It keeps to one line at every text size.
+///
 /// The keyboard, the corrections and what the return key does come from the modifiers around it.
 struct LabeledField<Focus: Hashable>: View {
     private let label: LocalizedStringResource
@@ -24,6 +29,8 @@ struct LabeledField<Focus: Hashable>: View {
     private let name: Focus
     private let note: LocalizedStringResource?
     private let refreshed: Int
+    /// The words shown in grey while the field is empty, in the row-value form; nil in the form with a label above.
+    private var prompt: LocalizedStringResource?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// - Parameters:
@@ -45,7 +52,45 @@ struct LabeledField<Focus: Hashable>: View {
         self.refreshed = refreshed
     }
 
+    /// The row-value form: a short value at the trailing side of a row whose name says what it is.
+    /// - Parameters:
+    ///   - label: What VoiceOver reads as the field's name, such as "Start year"; it is not on screen.
+    ///   - prompt: What the empty field shows, in grey, such as "Year".
+    init(
+        rowValue label: LocalizedStringResource, prompt: LocalizedStringResource, text: Binding<String>,
+        focus: FieldFocus<Focus>, as name: Focus
+    ) {
+        self.label = label
+        _text = text
+        self.focus = focus
+        self.name = name
+        note = nil
+        refreshed = 0
+        self.prompt = prompt
+    }
+
     var body: some View {
+        if let prompt {
+            rowValue(prompt: prompt)
+        } else {
+            labeled
+        }
+    }
+
+    private func rowValue(prompt: LocalizedStringResource) -> some View {
+        TextField(text: $text, prompt: Text(prompt)) { Text(label) }
+            .labelsHidden()
+            .accessibilityLabel(Text(label))
+            .multilineTextAlignment(.trailing)
+            .foregroundStyle(Color.secondary)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(minWidth: TapTarget.minimumHeight, minHeight: TapTarget.minimumHeight, alignment: .trailing)
+            .focused(focus.keyboard, equals: name)
+            .accessibilityFocused(focus.voiceOver, equals: name)
+            .focusingOnTap(focus.keyboard, as: name)
+    }
+
+    private var labeled: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             FieldLabel(label)
             TextField(

@@ -55,6 +55,19 @@ final class ScreenPartUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(ScreenPart.isDrawnPage(drawn, then: again), "A drawn page that stands still is drawn")
     }
 
+    /// The small page of the export sheet (#699) draws a CV's text in thin strokes: few of its pixels are as dark as
+    /// mid gray, most are the light gray of a glyph's edge. A drawn small page holds that gray from its top to its
+    /// bottom, the same on both captures: the screenshot is taken.
+    @MainActor
+    func testASmallPageWithThinTextIsDrawn() throws {
+        // The gray of a thin glyph's edge on the small page: lighter than mid gray, darker than the page's white
+        let edge: CGFloat = 0.6
+        let drawn = try XCTUnwrap(ScreenPart(of: capture(textLines: 30, gray: edge), in: page), "The page is captured")
+        let again = try XCTUnwrap(ScreenPart(of: capture(textLines: 30, gray: edge), in: page), "The page is captured")
+        XCTAssertGreaterThanOrEqual(drawn.inkOfBands.min() ?? 0, ScreenPart.leastInk, "Each quarter holds the thin text")
+        XCTAssertTrue(ScreenPart.isDrawnPage(drawn, then: again), "A small page drawn in thin text is drawn")
+    }
+
     /// A part of the screen with no whole pixel on it is none, rather than a part with no ink.
     @MainActor
     func testAPartOffTheScreenIsNone() throws {
@@ -86,9 +99,9 @@ final class ScreenPartUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Helpers
 
-    /// A made-up capture of the export sheet: the preview's gray, its white page, and `textLines` lines of dark text
-    /// from the page's top, as PDFKit draws them.
-    private func capture(textLines: Int) throws -> CGImage {
+    /// A made-up capture of the export sheet: the preview's gray, its white page, and `textLines` lines of text in
+    /// `gray` from the page's top, as PDFKit draws them.
+    private func capture(textLines: Int, gray: CGFloat = 0.1) throws -> CGImage {
         let context = try XCTUnwrap(CGContext(
             data: nil,
             width: screen.width,
@@ -105,7 +118,7 @@ final class ScreenPartUITests: RuntimeIssueFailingTestCase {
         context.fill(CGRect(x: 0, y: 0, width: screen.width, height: screen.height))
         context.setFillColor(gray: 1, alpha: 1)
         context.fill(page)
-        context.setFillColor(gray: 0.1, alpha: 1)
+        context.setFillColor(gray: gray, alpha: 1)
         for line in 0 ..< textLines {
             context.fill(CGRect(x: page.minX + 90, y: page.minY + 90 + CGFloat(line) * 48, width: 700, height: 14))
         }

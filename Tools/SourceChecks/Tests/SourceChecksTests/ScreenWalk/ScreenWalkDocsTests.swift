@@ -137,7 +137,7 @@ struct ScreenWalkDocsTests {
 
         #expect(stops.names.count >= 70, "Only \(stops.names.count) stops read from \(Self.walkFile)")
         #expect(stops.names.isSuperset(of: ["01a-firstrun", "03e-editor-skill-level-menu", "08a-launch-failed"]))
-        #expect(stops.numbered == ["03b-editor-scroll-", "05b-export-lower-", "05d-look-sheet-lower-"])
+        #expect(stops.numbered == ["03b-editor-scroll-", "05b-export-lower-"])
     }
 
     @Test("every name the walk shoots under has the shape the documents are read for")

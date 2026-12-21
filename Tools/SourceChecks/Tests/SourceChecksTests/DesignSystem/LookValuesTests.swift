@@ -422,11 +422,11 @@ struct LookValuesTests {
         #expect(problems == [sample.message], "\(sample.source): expected \(sample.message), read \(problems)")
     }
 
-    private static let permanentEntry = #"{ "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044", "reason": "The scheme's own face." }"#
+    private static let permanentEntry = #"{ "file": "PrestoCVNext/DesignSystem/LookCard.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044", "reason": "The scheme's own face." }"#
     private static let pendingEntry = #"{ "file": "PrestoCVNext/Features/CVList/CVRowView.swift", "family": "colour", "hits": 1, "issue": 704 }"#
     private static let familiesLine = #""families": ["type", "colour", "number", "motion", "surface", "control", "#
         + #""textSize", "clamp", "colourSet", "symbol", "tone", "tapTarget", "label", "systemControl"]"#
-    private static let tracked = ["PrestoCVNext/Features/Export/LookSample.swift", "PrestoCVNext/Features/CVList/CVRowView.swift",
+    private static let tracked = ["PrestoCVNext/DesignSystem/LookCard.swift", "PrestoCVNext/Features/CVList/CVRowView.swift",
                                   "PrestoCVNext/Features/Editor/EditorNotices.swift",
                                   "PrestoCVNext/Features/Import/ImportingOverlay.swift",
                                   "PrestoCVNext/Features/Export/ExportSheetView.swift",

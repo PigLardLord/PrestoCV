@@ -5,8 +5,10 @@ import SwiftUI
 /// symbol today and part later. A role lands here with its first user; a unit test loads every role's symbol
 /// (`SymbolTests`).
 enum Symbol: CaseIterable, Sendable {
-    /// Adds a row or a CV
+    /// Adds a CV
     case add
+    /// The sign of a row that adds an entry to a section
+    case addEntry
     /// Something went wrong, or a part without which the thing does not work is missing
     case alert
     /// Something a reader would look for is missing
@@ -49,6 +51,8 @@ enum Symbol: CaseIterable, Sendable {
     case archive
     /// The page of a design that has no picture
     case samplePage
+    /// The fonts the design sets a CV in, among the font schemes of the look
+    case designsFonts
     /// Scans a printed CV with the camera
     case scan
     /// Brings in the person's own CV, pasted or from a file
@@ -65,6 +69,12 @@ enum Symbol: CaseIterable, Sendable {
     case opensOutside
     /// Opens the settings
     case settings
+    /// Opens the menu of a screen's other actions
+    case moreActions
+    /// Turns on the moving and the deleting of rows
+    case reorder
+    /// A save under way
+    case saving
     /// A row that opens a page
     case opensPage
 
@@ -72,6 +82,7 @@ enum Symbol: CaseIterable, Sendable {
     var name: String {
         switch self {
         case .add: "plus"
+        case .addEntry: "plus.circle.fill"
         case .alert: "exclamationmark.triangle"
         case .advice: "exclamationmark.circle"
         case .done: "checkmark.circle.fill"
@@ -93,6 +104,7 @@ enum Symbol: CaseIterable, Sendable {
         case .file: "doc"
         case .archive: "doc.zipper"
         case .samplePage: "doc"
+        case .designsFonts: "doc.richtext"
         case .scan: "doc.viewfinder"
         case .importCV: "doc.on.clipboard"
         case .example: "doc.richtext"
@@ -101,6 +113,9 @@ enum Symbol: CaseIterable, Sendable {
         case .expand: "arrow.up.left.and.arrow.down.right"
         case .opensOutside: "arrow.up.right"
         case .settings: "gearshape"
+        case .moreActions: "ellipsis"
+        case .reorder: "arrow.up.arrow.down"
+        case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
         }
     }

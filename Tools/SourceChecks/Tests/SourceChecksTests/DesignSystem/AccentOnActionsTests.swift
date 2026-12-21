@@ -28,10 +28,8 @@ struct AccentOnActionsTests {
     /// Where the accent marks a control that acts: a file, and what it marks. Each entry covers every hit of its file, so
     /// a new one in that file needs a new look at the entry.
     private static let allowed: [String: String] = [
-        "PrestoCVNext/Features/Export/LookLine.swift":
-            "\"Change\" on the line that names the look, which opens the look picker",
-        "PrestoCVNext/Features/Export/LookItemButton.swift":
-            "the ring and the check of the chosen design, font or colour, on the button that chooses it",
+        "PrestoCVNext/DesignSystem/LookCard.swift":
+            "the ring and the check of the chosen design, colour or fonts, on the card that chooses it",
         "PrestoCVNext/DesignSystem/TickRow.swift":
             "the tick of the chosen row, on the row that chooses it",
     ]
