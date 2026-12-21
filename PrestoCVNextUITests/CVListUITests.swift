@@ -154,7 +154,7 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(titles(of: app), ["Site Manager", "Project Planner", "Cost Estimator"], "Most recently saved first")
         for cv in [siteManager, projectPlanner, costEstimator] {
             let label = row(titled: cv.title, in: app).label
-            XCTAssertTrue(label.hasPrefix("\(cv.title), Ines Calloway · \(cv.role), Saved "), label)
+            XCTAssertTrue(label.hasPrefix("\(cv.title), Ines Calloway · \(cv.role), Professional · saved "), label)
             XCTAssertTrue(label.hasSuffix(" ago"), label)
         }
     }

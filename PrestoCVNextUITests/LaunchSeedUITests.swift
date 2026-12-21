@@ -31,7 +31,8 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Through the app
 
-    /// The list shows a row for every CV, most recently saved first, with its label, person and role, and no notice.
+    /// The list shows a row for every CV, most recently saved first, with its label, person and role, its design and the
+    /// time since its save (#694), and no notice.
     @MainActor
     func testTheAppOpensTheCVOfEveryLanguage() throws {
         let cvs = screenshotCVs()
@@ -52,8 +53,9 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(notice.exists, "The store opens every seeded file, yet the notice says: \(count.label)")
         XCTAssertEqual(rows.count, cvs.count, "One row for each seeded CV, all of them on the screen")
         for (row, cv) in zip(rows.allElementsBoundByIndex, cvs) {
-            let label = "\(cv.title), \(cv.personal.fullName) · \(cv.personal.professionalTitle), Saved "
+            let label = "\(cv.title), \(cv.personal.fullName) · \(cv.personal.professionalTitle), "
             XCTAssertTrue(row.label.hasPrefix(label), "The row in this place reads \(label)…: \(row.label)")
+            XCTAssertTrue(row.label.contains(" · saved "), "The row says its design and its save: \(row.label)")
         }
     }
 

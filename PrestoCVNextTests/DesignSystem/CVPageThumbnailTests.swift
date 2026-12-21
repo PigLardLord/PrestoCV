@@ -6,7 +6,7 @@ import UIKit
 
 /// The pages the CV list draws (#694): a row with the page of a CV whose look is not known yet carries no colour, as the
 /// row does; a known page shows the ink of its palette; the quiet button of the card is grey, never the accent; and a
-/// list of many pages draws at once, as nothing is rendered or kept.
+/// list of many pages costs little more than the same rows with no page, as nothing is rendered or kept.
 @MainActor
 @Suite("CVPageThumbnail")
 struct CVPageThumbnailTests {
@@ -54,26 +54,40 @@ struct CVPageThumbnailTests {
         #expect(pixels.brightest - pixels.darkest > 0.5, "The button's words stand out in \(style.name).")
     }
 
-    @Test("Forty rows with their pages are laid out and drawn in well under a second")
+    /// Measured against the same rows with no page, drawn the same way after a first draw of each, so that the cost
+    /// of the first list and the load of the simulator count on both sides: a time alone failed under the load of two
+    /// simulators (5.7 s for forty rows, #694).
+    @Test("Forty rows with their pages draw in at most three times the time of the same rows with no page")
     func manyPagesDrawAtOnce() throws {
-        let rows = List {
-            ForEach(0..<40, id: \.self) { index in
-                ListRow("CV \(index)", detail: "Mara Ellison · Engineer", note: nil, status: nil,
-                        leading: .page(PageLook(sketch: PageSketch.allCases[index % PageSketch.allCases.count],
-                                                palette: Self.ocean), .small))
-            }
+        let withPages = try Self.drawingTime { index in
+            ListRow("CV \(index)", detail: "Mara Ellison · Engineer", note: nil, status: nil,
+                    leading: .page(PageLook(sketch: PageSketch.allCases[index % PageSketch.allCases.count],
+                                            palette: Self.ocean), .small))
         }
+        let withoutPages = try Self.drawingTime { index in
+            ListRow("CV \(index)", detail: "Mara Ellison · Engineer", note: nil, status: nil)
+        }
+
+        #expect(withPages < withoutPages * 3, "Forty pages took \(withPages), the rows alone \(withoutPages)")
+    }
+
+    /// The time to lay out and draw forty rows in a list, the second time they are drawn.
+    private static func drawingTime(_ row: @escaping (Int) -> ListRow) throws -> Duration {
+        let rows = List { ForEach(0..<40, id: \.self) { index in row(index) } }
+        _ = draw(rows)
         let start = ContinuousClock.now
-        let host = UIHostingController(rootView: rows)
+        _ = draw(rows)
+        return ContinuousClock.now - start
+    }
+
+    private static func draw(_ view: some View) -> UIImage {
+        let host = UIHostingController(rootView: view)
         host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 4000)
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
-        _ = UIGraphicsImageRenderer(size: host.view.bounds.size).image { _ in
+        return UIGraphicsImageRenderer(size: host.view.bounds.size).image { _ in
             host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
         }
-        let elapsed = ContinuousClock.now - start
-
-        #expect(elapsed < .milliseconds(1000), "Forty pages took \(elapsed)")
     }
 }
 #endif
