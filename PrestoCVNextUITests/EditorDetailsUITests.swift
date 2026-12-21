@@ -140,6 +140,7 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         return app.descendants(matching: .any).matching(identifier: identifier).matching(kinds).firstMatch
     }
 
+    @MainActor
     private func status(of app: XCUIApplication) -> XCUIElement {
         app.saveStatus
     }

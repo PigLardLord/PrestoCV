@@ -151,6 +151,7 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
     }
 
     /// The card at the top of the form, whose label starts with the person's name.
+    @MainActor
     private func fullName(in app: XCUIApplication) -> XCUIElement {
         app.editorCard
     }

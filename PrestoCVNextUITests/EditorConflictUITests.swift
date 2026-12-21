@@ -288,6 +288,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         return try JSONEncoder().encode(files).base64EncodedString()
     }
 
+    @MainActor
     private func open(_ cv: StoredCV, in app: XCUIApplication) {
         let row = row(titled: cv.title, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
