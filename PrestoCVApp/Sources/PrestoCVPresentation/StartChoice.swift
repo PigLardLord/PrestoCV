@@ -64,19 +64,37 @@ public struct ExampleChoice: Hashable, Sendable {
 
     /// The first sentence of the summary, which the row of the example shows: it tells two examples apart in a line or
     /// two. A sentence ends at a full stop, a question mark or an exclamation mark followed by a space or a line break,
-    /// so the point of "4.5" or of a web address ends none. A summary of one sentence is its own lead.
+    /// so the point of "4.5" or of a web address ends none. Nor does the full stop of an abbreviation (`isAbbreviation`).
+    /// A summary of one sentence is its own lead.
     public var lead: String {
         let text = Array(summary.trimmingWhitespace())
         for (index, character) in text.enumerated() where Self.sentenceEnds.contains(character) {
             let next = index + 1
-            if next < text.count, text[next].isWhitespace {
-                return String(text[...index])
-            }
+            guard next < text.count, text[next].isWhitespace else { continue }
+            if character == ".", Self.isAbbreviation(Self.word(endingBefore: index, in: text)) { continue }
+            return String(text[...index])
         }
         return String(text)
     }
 
     private static let sentenceEnds: Set<Character> = [".", "?", "!"]
+
+    /// The word in front of a full stop, back to the space before it.
+    private static func word(endingBefore index: Int, in text: [Character]) -> [Character] {
+        var start = index
+        while start > 0, !text[start - 1].isWhitespace { start -= 1 }
+        return Array(text[start..<index])
+    }
+
+    /// Whether a word before a full stop is an abbreviation, whose full stop ends no sentence: a single letter ("z. B."),
+    /// a word with a full stop inside ("e.g."), or a capital and at most two small letters ("Sr.", "Ing."). A word in
+    /// capitals ("UK") or a longer word ("Rome") ends its sentence.
+    private static func isAbbreviation(_ word: [Character]) -> Bool {
+        guard let first = word.first else { return false }
+        if word.count == 1 { return first.isLetter }
+        if word.contains(".") { return true }
+        return word.count <= 3 && first.isUppercase && word.dropFirst().allSatisfy { $0.isLowercase }
+    }
 }
 
 private extension String {

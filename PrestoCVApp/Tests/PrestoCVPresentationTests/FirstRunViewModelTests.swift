@@ -349,4 +349,14 @@ struct FirstRunViewModelTests {
         #expect(example("Need a welder? Ten years on ships.").lead == "Need a welder?")
         #expect(example("Builder!\nTwenty sites.").lead == "Builder!")
     }
+
+    @Test("the full stop of an abbreviation ends no sentence, and a word in capitals still ends one")
+    func anAbbreviationEndsNoSentence() {
+        #expect(example("Sr. site foreman, ten years. Twenty sites.").lead == "Sr. site foreman, ten years.")
+        #expect(example("Ing. civile, cantieri stradali. Dieci anni.").lead == "Ing. civile, cantieri stradali.")
+        #expect(example("Welder, e.g. on ships and rigs. More.").lead == "Welder, e.g. on ships and rigs.")
+        #expect(example("Maurer, z. B. im Hochbau. Mehr.").lead == "Maurer, z. B. im Hochbau.")
+        #expect(example("Nurse in the UK. Night shifts.").lead == "Nurse in the UK.")
+        #expect(example("Electrician in Rome. Ten years.").lead == "Electrician in Rome.")
+    }
 }
