@@ -106,6 +106,37 @@ struct SmallRow: Sendable, CustomTestStringConvertible {
     ]
 }
 
+/// The workplaces of a mechanic, and which of two lines they get (#864): `tyres-only`, which needs a tyre shop as their
+/// one workplace, and `general`, the general mechanics, which a person whose one workplace is a tyre shop never did.
+struct OnlyRow: Sendable, CustomTestStringConvertible {
+    let name: String
+    let employerTypes: Set<String>
+    let printed: [String]
+
+    var testDescription: String { name }
+
+    static let cv = TradeFixtures.cv(roles: [
+        TradeFixtures.line(
+            "tyres-only", TradeFixtures.neutral("Cambio ed equilibratura degli pneumatici"),
+            requires: [Requirement(.only, "tyre-shop", negated: false)]),
+        TradeFixtures.line(
+            "general", TradeFixtures.neutral("Sostituzione di frizione e cinghia di distribuzione"),
+            requires: [Requirement(.only, "tyre-shop", negated: true)]),
+    ])
+
+    static let rows: [OnlyRow] = [
+        OnlyRow(name: "only a tyre shop: the tyre shop's line, no general mechanics", employerTypes: ["tyre-shop"],
+                printed: ["tyres-only"]),
+        OnlyRow(name: "a dealer and a tyre shop: the general mechanics, and not the line of a tyre shop alone",
+                employerTypes: ["dealer", "tyre-shop"], printed: ["general"]),
+        OnlyRow(name: "no workplace: the general mechanics, as the generic draft keeps them", employerTypes: [],
+                printed: ["general"]),
+        OnlyRow(name: "only a dealer: the general mechanics", employerTypes: ["dealer"], printed: ["general"]),
+        OnlyRow(name: "a tyre shop and a workplace outside the form, which still counts: the general mechanics",
+                employerTypes: ["tyre-shop", "racing-team"], printed: ["general"]),
+    ]
+}
+
 /// A CV, the gender a person chose, a line and the wording printed for it.
 struct GenderRow: Sendable, CustomTestStringConvertible {
     let name: String
@@ -237,6 +268,32 @@ struct FillingTests {
 
         #expect(kept.contains { !$0.contains("negated") }, "a negated condition is no answer the person gave: \(kept)")
         #expect(kept.contains { !$0.contains("not-junior") }, "a negated band names no level of its own: \(kept)")
+    }
+
+    @Test("only:type is met when that type is the person's one workplace, !only:type by everyone else",
+          arguments: OnlyRow.rows)
+    func onlyWorkplace(row: OnlyRow) {
+        let answers = TradeFixtures.answers(trade: "prova", employerTypes: row.employerTypes)
+
+        let filled = fill(OnlyRow.cv, answers: answers, seed: "persona-1", gaps: .kept)
+
+        #expect(filled.roles.map(\.id) == row.printed, "the workplaces \(row.employerTypes.sorted())")
+    }
+
+    @Test("A line on the person's one workplace is an answer they gave, kept before the seed's; its negation is none")
+    func onlyWorkplaceIsAnAnswer() {
+        let plain = (1...9).map { TradeFixtures.line("p\($0)", TradeFixtures.neutral("Compito numero \($0)")) }
+        let roles = plain + [
+            Self.line("only", "Equilibratura delle ruote", needs: Requirement(.only, "tyre-shop", negated: false)),
+            Self.line("not-only", "Diagnosi dei guasti", needs: Requirement(.only, "dealer", negated: true)),
+        ]
+        let cv = TradeFixtures.cv(roles: roles)
+        let answers = TradeFixtures.answers(trade: "prova", employerTypes: ["tyre-shop"])
+
+        let kept = (1...12).map { fill(cv, answers: answers, seed: "persona-\($0)", gaps: .kept).roles.map(\.id) }
+
+        #expect(kept.allSatisfy { $0.count == 8 && $0.contains("only") }, "the one workplace is an answer: \(kept)")
+        #expect(kept.contains { !$0.contains("not-only") }, "not having only another workplace is no answer: \(kept)")
     }
 
     /// A filled line of words only, with no slot.

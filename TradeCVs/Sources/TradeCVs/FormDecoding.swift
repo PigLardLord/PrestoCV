@@ -134,9 +134,11 @@ extension Decoder {
 
 extension TradeCV: Decodable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case schemaVersion, trade, market, language, names, vocabulary, summary, roles, skills, norms, provenance
+        case schemaVersion, trade, market, language, names, roleNames, vocabulary, summary, roles, skills, norms
+        case provenance
     }
 
+    /// `roleNames` may be left out, for a trade whose job has the trade's name wherever it is done.
     public init(from decoder: any Decoder) throws {
         let versionContainer = try decoder.container(keyedBy: CodingKeys.self)
         let version = try versionContainer.decode(Int.self, forKey: .schemaVersion)
@@ -161,6 +163,7 @@ extension TradeCV: Decodable {
             trade: try container.decode(String.self, forKey: .trade),
             market: market, language: language,
             names: try container.decode(TradeNames.self, forKey: .names),
+            roleNames: try container.decodeIfPresent([String: RoleName].self, forKey: .roleNames) ?? [:],
             vocabulary: try container.decode(Vocabulary.self, forKey: .vocabulary),
             summary: summary, roles: roles, skills: skills,
             norms: try container.decode([NormRef].self, forKey: .norms),
@@ -218,7 +221,7 @@ extension TradeNames: Decodable {
         guard !shown.allSatisfy(\.isWhitespace) else {
             throw DecodingError.dataCorruptedError(forKey: .shown, in: container, debugDescription: "the shown name is blank")
         }
-        let gendered = try Self.gendered(in: container)
+        let gendered = try decodeGendered(in: container, masculine: .masculine, feminine: .feminine)
         var seen: Set<String> = [shown.lowercased()]
         for (index, alias) in aliases.enumerated() {
             let path = container.codingPath + [CodingKeys.aliases, AnyKey(index: index)]
@@ -232,29 +235,49 @@ extension TradeNames: Decodable {
         }
         self.init(shown: shown, gendered: gendered, aliases: aliases)
     }
+}
 
-    /// The name for a man and the name for a woman, or nil when both are left out: one without the other is refused at
-    /// the one left out, and a blank one where it is.
-    private static func gendered(in container: KeyedDecodingContainer<CodingKeys>) throws -> GenderedName? {
-        let masculine = try container.decodeIfPresent(String.self, forKey: .masculine)
-        let feminine = try container.decodeIfPresent(String.self, forKey: .feminine)
-        for (key, name) in [(CodingKeys.masculine, masculine), (.feminine, feminine)]
-        where name?.allSatisfy(\.isWhitespace) == true {
+extension RoleName: Decodable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case shown, masculine, feminine
+    }
+
+    /// Read as the trade's names, without aliases: a blank name is refused, and the name for a man and the name for a
+    /// woman are given both, or both left out.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        let shown = try container.decode(String.self, forKey: .shown)
+        guard !shown.allSatisfy(\.isWhitespace) else {
             throw DecodingError.dataCorruptedError(
-                forKey: key, in: container, debugDescription: "the \(key.stringValue) name is blank")
+                forKey: .shown, in: container, debugDescription: "the shown name is blank")
         }
-        switch (masculine, feminine) {
-        case (let masculine?, let feminine?):
-            return GenderedName(masculine: masculine, feminine: feminine)
-        case (nil, nil):
-            return nil
-        case (.some, nil), (nil, .some):
-            let missing = masculine == nil ? CodingKeys.masculine : .feminine
-            let given = masculine == nil ? CodingKeys.feminine : .masculine
-            throw DecodingError.dataCorrupted(DecodingError.Context(
-                codingPath: container.codingPath + [missing],
-                debugDescription: "a \(given.stringValue) name needs its \(missing.stringValue) one beside it"))
-        }
+        self.init(shown: shown, gendered: try decodeGendered(in: container, masculine: .masculine, feminine: .feminine))
+    }
+}
+
+/// The name for a man and the name for a woman, at the keys `masculine` and `feminine`, or nil when both are left out:
+/// one without the other is refused at the one left out, and a blank one where it is.
+private func decodeGendered<Key: CodingKey>(
+    in container: KeyedDecodingContainer<Key>, masculine masculineKey: Key, feminine feminineKey: Key
+) throws -> GenderedName? {
+    let masculine = try container.decodeIfPresent(String.self, forKey: masculineKey)
+    let feminine = try container.decodeIfPresent(String.self, forKey: feminineKey)
+    for (key, name) in [(masculineKey, masculine), (feminineKey, feminine)]
+    where name?.allSatisfy(\.isWhitespace) == true {
+        throw DecodingError.dataCorruptedError(
+            forKey: key, in: container, debugDescription: "the \(key.stringValue) name is blank")
+    }
+    switch (masculine, feminine) {
+    case (let masculine?, let feminine?):
+        return GenderedName(masculine: masculine, feminine: feminine)
+    case (nil, nil):
+        return nil
+    case (.some, nil), (nil, .some):
+        let missing = masculine == nil ? masculineKey : feminineKey
+        let given = masculine == nil ? feminineKey : masculineKey
+        throw DecodingError.dataCorrupted(DecodingError.Context(
+            codingPath: container.codingPath + [missing],
+            debugDescription: "a \(given.stringValue) name needs its \(missing.stringValue) one beside it"))
     }
 }
 
@@ -368,7 +391,7 @@ extension Forms: Decodable {
 }
 
 extension Requirement: Decodable {
-    /// `flag:x`, `role:x`, `had:type` or `band:b`, with a leading `!` when negated.
+    /// `flag:x`, `role:x`, `had:type`, `only:type` or `band:b`, with a leading `!` when negated.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         let written = try container.decode(String.self)
@@ -377,8 +400,9 @@ extension Requirement: Decodable {
         guard let colon = body.firstIndex(of: ":"), let kind = Kind(rawValue: String(body[..<colon])),
               body.index(after: colon) < body.endIndex
         else {
+            let kinds = "flag:x, role:x, had:type, only:type or band:b"
             throw DecodingError.dataCorruptedError(
-                in: container, debugDescription: "\(FormError.shortened(written)) is not flag:x, role:x, had:type or band:b")
+                in: container, debugDescription: "\(FormError.shortened(written)) is not \(kinds)")
         }
         self.init(kind, String(body[body.index(after: colon)...]), negated: negated)
     }

@@ -2,8 +2,9 @@ import Testing
 import PrestoCVPresentation
 
 /// The room the form shows its rows in shrinks when the keyboard or the Done bar comes up, and a row just added is then
-/// brought into view. While the bar's large title grows or shrinks, the form's insets wobble by a fraction of a point
-/// (372.00000000000006 for 372): that is no change of room, and the form stays where the person took it (#641).
+/// brought into view. The form's insets may wobble by a fraction of a point in rounding (372.00000000000006 for 372, as
+/// once while the bar's large title grew): that is no change of room, and the form stays where the person took it
+/// (#641).
 @Suite("The room of the form's rows")
 struct FormRoomTests {
 
@@ -18,7 +19,7 @@ struct FormRoomTests {
         #expect(EditorChrome.roomShrank(from: 796, to: 795))
     }
 
-    @Test("a fraction of a point, as while the large title grows, is no change of room")
+    @Test("a fraction of a point, a rounding of the insets, is no change of room")
     func wobbleIsNoChange() {
         #expect(!EditorChrome.roomShrank(from: 502.0, to: 501.99999999999994))
         #expect(!EditorChrome.roomShrank(from: 502, to: 501.5))

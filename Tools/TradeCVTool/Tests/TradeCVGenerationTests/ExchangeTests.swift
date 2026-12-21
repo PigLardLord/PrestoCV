@@ -204,11 +204,26 @@ struct PromptTests {
         #expect(!Prompt.system.contains("A senior trains others"), "training others needs a role, as leading does")
     }
 
+    @Test("the rules allow names of the job only at a workplace where the market names that job otherwise")
+    func roleNamesOnlyWhereTheMarketNamesTheJobOtherwise() {
+        #expect(Prompt.system.contains(
+            #"- "roleNames", left out unless the market names the person's job otherwise at a workplace"#))
+        #expect(Prompt.system.contains("for each employer type of the vocabulary whose job has another common name"))
+        #expect(Prompt.system.contains("They name that job, never the CV, and are never the trade's own names."))
+    }
+
+    @Test("the rules name the condition on the person's one workplace, and negate it rather than had for a narrow one")
+    func onlyWorkplace() {
+        #expect(Prompt.system.contains(#""only:x" when x is the person's one employer type"#))
+        #expect(Prompt.system.contains(
+            #"A duty that a person who worked only at x never does requires "!only:x", not "!had:x""#))
+    }
+
     @Test("a change of the rules is a new version: the rules are pinned with the version that names them")
     func versionNamesTheRules() {
-        #expect(Prompt.version == "trade-cv-7")
+        #expect(Prompt.version == "trade-cv-9")
         #expect(
-            SHA256.hex(Data(Prompt.system.utf8)) == "31d0a76d812f8a4fe4740e887b246519d2dc2fd8f203f288b8466fc82d9624c4",
+            SHA256.hex(Data(Prompt.system.utf8)) == "93ff58fb7fff1fc09c37aa198559e7ade54292a0fbec6861e11f5e7bed4f573f",
             "the rules changed: give them a new version, then pin their digest here")
     }
 

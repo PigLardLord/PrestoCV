@@ -365,17 +365,21 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
             shot(String(format: "03b-editor-scroll-%02d", page))
         }
 
-        // The rows' edit mode, at the bottom and higher up
-        let edit = app.buttons["editor.edit"]
-        if need(edit, "Edit") {
-            edit.tap()
-            pause(1)
-            shot("03c-editor-editrows-bottom")
-            _ = moved({ pageUp(app.openForm) })
-            _ = moved({ pageUp(app.openForm) })
-            shot("03d-editor-editrows-higher")
-            edit.tap()
-            pause(1)
+        // The rows' edit mode, from the menu's Reorder, at the bottom and higher up
+        app.moreActions.tap()
+        let reorder = app.buttons.matching(NSPredicate(format: "label == %@", "Reorder")).firstMatch
+        if need(reorder, "The menu's Reorder") {
+            reorder.tap()
+            let done = app.editModeDone
+            if need(done, "Done of edit mode") {
+                pause(1)
+                shot("03c-editor-editrows-bottom")
+                _ = moved({ pageUp(app.openForm) })
+                _ = moved({ pageUp(app.openForm) })
+                shot("03d-editor-editrows-higher")
+                done.tap()
+                pause(1)
+            }
         }
 
         // The level of a skill
