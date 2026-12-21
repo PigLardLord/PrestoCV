@@ -145,13 +145,12 @@ private struct DateRow: View {
 
     /// The month in grey: the row's name says what it is, so the menu shows only its value.
     private var monthMenu: some View {
-        ValueMenu(name: month, selection: pickedMonth, form: .quietValue) {
+        ValueMenu(name: month, selection: pickedMonth, form: .valueAlone) {
             Text("editor.date.noMonth").tag(Int?.none)
             ForEach(EditorChoices.months, id: \.self) { number in
                 Text(verbatim: monthNames[number - 1]).tag(Int?.some(number))
             }
         }
-        .labelsHidden()
     }
 
     /// The month as the person picks it: the menu closes on the pick, so the pick leaves the date, and the editor may name

@@ -157,7 +157,8 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
     }
 
     /// The month and the year of `date` sit on one line at the trailing side of the entry's rows, the year at the far
-    /// side in the person's language here (English: month first). A line field of the same entry gives the row's width.
+    /// side in the person's language here (English: month first), and the month's words never break. A line field of the
+    /// same entry gives the row's width.
     @MainActor
     private func checkOneRow(_ date: String, named name: String, beside line: String, _ app: XCUIApplication) {
         let month = app.buttons.matching(identifier: date).firstMatch
@@ -170,6 +171,12 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
             abs(month.frame.midY - year.frame.midY), 2, "\(name): month \(month.frame), year \(year.frame)"
         )
         XCTAssertLessThanOrEqual(month.frame.maxX, year.frame.minX + 0.5, "\(name): the month stands before the year")
+        // A month whose words break ("No / mont / h") is three lines tall, while the year field is one line tall
+        XCTAssertLessThan(
+            month.frame.height, max(year.frame.height, 44) + 12,
+            "\(name): the month's words \(String(describing: month.value)) stay on one line: month \(month.frame), "
+                + "year \(year.frame)"
+        )
         XCTAssertGreaterThan(
             month.frame.minX, row.minX + row.width / 3, "\(name): the month is at the trailing side of \(row)"
         )
