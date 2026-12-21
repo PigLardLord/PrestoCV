@@ -17,10 +17,15 @@ struct ScreenPart: Equatable {
     /// holds none in a band it has not drawn yet. Columns are no such band: the right of a CV's page is often empty.
     static let bands = 4
 
-    /// The share of the pixels that each band of a page with text has at the very least: each quarter of the first page
-    /// of a CV on the export sheet holds 1.2 % to 6.2 % of dark pixels on the store's captures, a page laid out and not
-    /// drawn yet none, and the least is under half the lowest.
+    /// The share of the pixels that each band of a page with text has at the very least: each quarter of the small first
+    /// page of a CV on the export sheet (#699) holds 1.8 % to 9.7 % of ink on the walk's captures of the iPhone and the
+    /// iPad, a page laid out and not drawn yet none, and the least is under a third of the lowest.
     static let leastInk = 0.005
+
+    /// The gray level under which a pixel is ink, three quarters of white: the small page draws its text in strokes
+    /// thinner than a pixel, mostly the light gray of a glyph's edge, so mid gray left its lowest quarter at 0.2 % of
+    /// ink, drawn as it was (#699). The page's white and a page laid out and not drawn yet stay above it.
+    static let inkLevel: UInt8 = 192
 
     /// The whole pixels of `image` inside `pixels`, a rectangle of the image's pixels from its top left corner; nil
     /// when that rectangle holds no whole pixel of the image. A pixel that the rectangle's edge cuts is left out.
@@ -56,7 +61,7 @@ struct ScreenPart: Equatable {
         self.width = width
     }
 
-    /// The share of its pixels darker than mid gray.
+    /// The share of its pixels darker than `inkLevel`.
     var ink: Double { Self.ink(of: levels[...]) }
 
     /// The ink of each of its `bands`, from the top; none in a band with no row, on a part less than `bands` rows high.
@@ -81,9 +86,9 @@ struct ScreenPart: Equatable {
         first == second && first.inkOfBands.allSatisfy { $0 >= leastInk }
     }
 
-    /// The share of `levels` darker than mid gray; `levels` holds at least one.
+    /// The share of `levels` darker than `inkLevel`; `levels` holds at least one.
     private static func ink(of levels: ArraySlice<UInt8>) -> Double {
-        Double(levels.count { $0 < 128 }) / Double(levels.count)
+        Double(levels.count { $0 < inkLevel }) / Double(levels.count)
     }
 
     /// The part of the screen inside `points` now, in the points of `app`'s frame; nil when it lies off the screen.
