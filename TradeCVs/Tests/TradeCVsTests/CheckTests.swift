@@ -54,13 +54,13 @@ enum CheckSample {
 
     static func cv(
         market: Market = .italy, language: String = "it", names: TradeNames = names,
-        roleNames: [String: RoleName] = [:], summary: [SummaryBand] = summary, roles: [Line] = [role],
-        skills: [Line] = [skill], norms: [NormRef] = [norm]
+        roleNames: [String: RoleName] = [:], employerTypes: [String] = ["impresa"], summary: [SummaryBand] = summary,
+        roles: [Line] = [role], skills: [Line] = [skill], norms: [NormRef] = [norm]
     ) -> TradeCV {
         TradeCV(
             trade: "piastrellista", market: market, language: language, names: names, roleNames: roleNames,
             vocabulary: Vocabulary(
-                slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: ["impresa"],
+                slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: employerTypes,
                 acronyms: ["DPI", "CQC"]),
             summary: summary, roles: roles,
             skills: skills, norms: norms,
@@ -86,6 +86,14 @@ enum CheckSample {
     static func coreSkills(_ count: Int) -> [Line] {
         let names = ["Marmo", "Granito", "Cotto", "Mosaico", "Resina", "Ardesia", "Travertino", "Porfido", "Clinker"]
         return names.prefix(count).enumerated().map { TradeFixtures.skill("k\($0.offset)", $0.element, core: true) }
+    }
+
+    /// A role on the person's one workplace, `only:type` or its negation, whose three wordings of kerbs laid in `place`
+    /// share more than half their words with those of any other place (#864).
+    static func kerbs(_ id: String, in place: String, only type: String, negated: Bool = false) -> Line {
+        TradeFixtures.line(id, TradeFixtures.neutral(
+            "Posa di cordoli stradali in \(place)", "Montaggio di cordoli stradali in \(place)",
+            "Sistemazione di cordoli stradali in \(place)"), requires: [Requirement(.only, type, negated: negated)])
     }
 
     /// The tiler of the Italian market, written in another language, with one more role.
@@ -361,6 +369,39 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                 "r2", CheckSample.three(.neutral("Guida del furgone per {anni} anni")),
                 requires: [Requirement(.flag, "patente", negated: true), Requirement(.had, "impresa", negated: false),
                            Requirement(.role, "capocantiere", negated: false)])), kinds: []),
+        CheckRow(
+            "refused: a condition on the one workplace, an employer type the vocabulary does not declare",
+            CheckSample.cv(adding: TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Posa di cordoli stradali")),
+                requires: [Requirement(.only, "cantiere", negated: true)])), kinds: [.undeclaredToken]),
+        CheckRow(
+            "kept: a condition on the one workplace, a declared employer type",
+            CheckSample.cv(adding: TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Posa di cordoli stradali")),
+                requires: [Requirement(.only, "impresa", negated: false)])), kinds: []),
+        CheckRow(
+            "kept: a line on the one workplace and a line on its negation, alike, as no person gets both",
+            CheckSample.cv(roles: [
+                CheckSample.role, CheckSample.kerbs("r2", in: "cantiere", only: "impresa"),
+                CheckSample.kerbs("r3", in: "strada", only: "impresa", negated: true),
+            ]), kinds: []),
+        CheckRow(
+            "kept: lines on two different one workplaces, alike, as a person has one", CheckSample.cv(
+                employerTypes: ["impresa", "strade"], roles: [
+                    CheckSample.role, CheckSample.kerbs("r2", in: "cantiere", only: "impresa"),
+                    CheckSample.kerbs("r3", in: "strada", only: "strade"),
+                ]), kinds: []),
+        CheckRow(
+            "refused: two lines on the same one workplace, alike", CheckSample.cv(roles: [
+                CheckSample.role, CheckSample.kerbs("r2", in: "cantiere", only: "impresa"),
+                CheckSample.kerbs("r3", in: "strada", only: "impresa"),
+            ]), kinds: [.repeatsALine]),
+        CheckRow(
+            "refused: a line on one workplace and a line that negates another, alike, as one person gets both",
+            CheckSample.cv(employerTypes: ["impresa", "strade"], roles: [
+                CheckSample.role, CheckSample.kerbs("r2", in: "cantiere", only: "impresa"),
+                CheckSample.kerbs("r3", in: "strada", only: "strade", negated: true),
+            ]), kinds: [.repeatsALine]),
         // The wordings of a line
         CheckRow(
             "refused: a summary sentence with one wording", CheckSample.cv(summary: [

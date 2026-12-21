@@ -18,7 +18,7 @@ public struct Retry: Sendable, Equatable {
 /// The prompt of a generation: the rules of the form, the material of one trade and market, and a refused reply sent
 /// back. A change of the rules is a new `version`, which every CV written with them records.
 public enum Prompt {
-    public static let version = "trade-cv-8"
+    public static let version = "trade-cv-9"
 
     /// The rules: the purpose and the reader of the CV, the form of schema version 2, how to write the lines, and what
     /// the check refuses. They hold the general rules of the recruiter's reading of the pilot (#813) and of the panel
@@ -27,7 +27,8 @@ public enum Prompt {
     /// years and their noun and no level word, the trade's name for a man and for a woman at the head of the CV, the
     /// duty of leading first for the experienced and seniors and after the trade's duties for a junior, summed up in a
     /// senior's summary, a line for each kind of workplace in its own words, skills included, the name of the job at a
-    /// workplace only where the market names it otherwise (#858), and the words of the market's ads. The request of a
+    /// workplace only where the market names it otherwise (#858), a duty a single narrow workplace never does left out
+    /// only for the person who had that workplace alone (#864), and the words of the market's ads. The request of a
     /// trade must stay within `Limits.firstInputTokens` with its material, so a new rule takes the fewest words that
     /// say it.
     public static let system = """
@@ -71,8 +72,10 @@ public enum Prompt {
         neutral wording, and one pair beside it only where the line names the person, so that it reads the same in \
         every CV.
         - "requires": what the person must have stated for the line to be printed, each "flag:x", "role:x" or \
-        "had:x" with x from the vocabulary's flags, roles or employerTypes, or "band:junior", "band:experienced" or \
-        "band:senior"; a leading "!" negates it. Empty for a line every person of the trade can print.
+        "had:x" with x from the vocabulary's flags, roles or employerTypes, "only:x" when x is the person's one \
+        employer type, or "band:junior", "band:experienced" or "band:senior"; a leading "!" negates it. A duty that \
+        a person who worked only at x never does requires "!only:x", not "!had:x", which would take it from a person \
+        who also worked elsewhere. Empty for a line every person of the trade can print.
         - "core": true for a line every CV of the trade prints; leave it out otherwise.
         - "origin": "ESCO", "O*NET" or "ROME" for a line taken from that occupation of the material, with "source" \
         its URI; "model" for a line you wrote, with "source" "model".

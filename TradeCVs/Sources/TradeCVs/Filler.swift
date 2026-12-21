@@ -288,6 +288,8 @@ struct Filler {
         case .flag: answers.flags
         case .role: answers.roles
         case .had: answers.employerTypes
+        // The person's one workplace: an employer type outside the form counts as a second one, as for the job's name.
+        case .only: answers.employerTypes.count == 1 ? answers.employerTypes : []
         case .band: Set(answers.band.map { [$0.rawValue] } ?? [])
         }
         return stated.contains(requirement.token) != requirement.negated
