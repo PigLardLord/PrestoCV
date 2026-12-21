@@ -124,8 +124,8 @@ extension NormEntry: Decodable {
 /// Something in a trade's CV that must not ship, or, for a warning, that a person should look at.
 public struct Fault: Sendable, Equatable {
     public enum Kind: String, Sendable, Equatable, CaseIterable {
-        /// A digit, or a capitalised word inside a sentence, outside a slot and not a declared acronym: a fact only the
-        /// person can state.
+        /// A digit, or a capitalised word inside a sentence, outside a slot, not a declared acronym and not a licence
+        /// category after the market's word for a licence: a fact only the person can state.
         case statesAFact
         /// A line that repeats more than half the words of another line printed with it.
         case repeatsALine
@@ -154,6 +154,8 @@ public struct Fault: Sendable, Equatable {
         /// A summary sentence or a role whose wording holds a second sentence: the filler's caps count lines, so each
         /// line is one sentence.
         case notOneSentence
+        /// A name of the job at a workplace that is the trade's own name for every reader: it changes nothing (#858).
+        case sameAsTheTrade
     }
 
     public let kind: Kind
@@ -175,13 +177,14 @@ public struct Fault: Sendable, Equatable {
 
 /// The faults of a trade's CV against the norm lists of the markets. Pure.
 ///
-/// The names of the trade are checked for facts and length; each line for its tokens, its wordings and the facts it
+/// The names of the trade are checked for facts and length; then the names of the job at each workplace, as the
+/// trade's and against the vocabulary and the trade's names; each line for its tokens, its wordings and the facts it
 /// states; then every two lines printed together for repeated words; then the core lines of each section against what
 /// the section prints; then each norm against its market's list and the vocabulary.
 public func faults(of cv: TradeCV, norms: [NormList]) -> [Fault] {
     let check = LineCheck(cv: cv)
     let lines = PlacedLine.all(of: cv)
-    let faultsOfNames = check.faultsOfNames()
+    let faultsOfNames = check.faultsOfNames() + check.faultsOfRoleNames()
     let faultsOfEachLine = lines.flatMap(check.faults)
     let faultsOfRepeats = RepeatCheck.faults(among: lines)
     let faultsOfCore = CoreCheck.faults(of: cv)
@@ -214,13 +217,13 @@ struct PlacedLine {
     }
 
     /// Whether one person can get both lines: no condition of one is the negation of a condition of the other, and
-    /// the two do not need two different bands, since a person has one.
+    /// the two do not need two different bands, since a person has one, or two different one workplaces (`only:`).
     func isPrinted(with other: PlacedLine) -> Bool {
         !conditions.contains { mine in
             other.conditions.contains { theirs in
                 guard mine.kind == theirs.kind else { return false }
                 if mine.token == theirs.token { return mine.negated != theirs.negated }
-                return mine.kind == .band && !mine.negated && !theirs.negated
+                return (mine.kind == .band || mine.kind == .only) && !mine.negated && !theirs.negated
             }
         }
     }
@@ -245,12 +248,36 @@ struct LineCheck {
         } ?? []
         let named = [("names.shown", cv.names.shown)] + gendered
             + cv.names.aliases.enumerated().map { ("names.aliases[\($0.offset)]", $0.element) }
-        return named.flatMap { place, name in
-            [
-                ShortName.problem(of: name).map { Fault(kind: .notAShortName, place: place, reason: $0) },
-                fact(in: name).map { Fault(kind: .statesAFact, place: place, reason: $0) },
-            ].compactMap { $0 }
+        return named.flatMap(faults(at:name:))
+    }
+
+    /// The names of the job at each workplace, by employer type in order (#858): the employer type is one of the
+    /// vocabulary's; each name is short and states no fact, as the trade's names; and the names differ from the
+    /// trade's for at least one reader, or they would change nothing.
+    func faultsOfRoleNames() -> [Fault] {
+        cv.roleNames.sorted { $0.key < $1.key }.flatMap { type, role in
+            let place = "roleNames.\(type)"
+            let undeclared = cv.vocabulary.employerTypes.contains(type) ? nil : Fault(
+                kind: .undeclaredToken, place: place, reason: "the employer type \(type) is not in the vocabulary")
+            let gendered = role.gendered.map {
+                [(place + ".masculine", $0.masculine), (place + ".feminine", $0.feminine)]
+            } ?? []
+            let names = ([(place + ".shown", role.shown)] + gendered).flatMap(faults(at:name:))
+            let readers: [Gender?] = [nil] + Gender.allCases.map { $0 }
+            let same = !readers.allSatisfy { role.name(for: $0) == cv.names.title(for: $0) } ? nil : Fault(
+                kind: .sameAsTheTrade, place: place,
+                reason: "the job is named as the trade for every reader, which changes nothing: leave the employer "
+                    + "type out of roleNames")
+            return [undeclared].compactMap { $0 } + names + [same].compactMap { $0 }
         }
+    }
+
+    /// A name shown on its own starts like a sentence, so its first capital is allowed: it is short and states no fact.
+    private func faults(at place: String, name: String) -> [Fault] {
+        [
+            ShortName.problem(of: name).map { Fault(kind: .notAShortName, place: place, reason: $0) },
+            fact(in: name).map { Fault(kind: .statesAFact, place: place, reason: $0) },
+        ].compactMap { $0 }
     }
 
     /// The fewest different wordings of a summary sentence or a role for each of its readers: the seed of each person
@@ -340,7 +367,7 @@ struct LineCheck {
         switch kind {
         case .flag: cv.vocabulary.flags
         case .role: cv.vocabulary.roles
-        case .had: cv.vocabulary.employerTypes
+        case .had, .only: cv.vocabulary.employerTypes
         case .band: Band.allCases.map(\.rawValue)
         }
     }
@@ -363,9 +390,10 @@ struct LineCheck {
 
     private func fact(in text: String) -> String? {
         let acronyms = Set(cv.vocabulary.acronyms)
-        guard let fact = FactScan.firstFact(in: text, capitalsAreFacts: cv.market != .germany, acronyms: acronyms) else {
-            return nil
-        }
+        guard let fact = FactScan.firstFact(
+            in: text, capitalsAreFacts: cv.market != .germany, acronyms: acronyms,
+            licence: LicenceCategories.words(of: cv.market))
+        else { return nil }
         return "\"\(fact)\" in \"\(text)\" is a fact only the person can state: make it a slot, or declare it among the "
             + "acronyms if it is one of the trade's"
     }
@@ -420,10 +448,13 @@ enum CoreCheck {
 }
 
 /// Facts outside the slots of a wording: a digit, or a capitalised word that does not start a sentence and is not one of
-/// the trade's declared acronyms. The nouns of a number slot are words of the wording, never at a sentence's start.
+/// the trade's declared acronyms. The nouns of a number slot are words of the wording, never at a sentence's start. A
+/// driving-licence category after the market's word for a licence is no fact (`LicenceCategories`).
 enum FactScan {
     /// The first fact of a wording, or nil. A wording that cannot be read has none: its token check fails instead.
-    static func firstFact(in wording: String, capitalsAreFacts: Bool, acronyms: Set<String>) -> String? {
+    static func firstFact(
+        in wording: String, capitalsAreFacts: Bool, acronyms: Set<String>, licence: LicenceWords?
+    ) -> String? {
         guard let pieces = SlotText.pieces(of: wording) else { return nil }
         var startsASentence = true
         for piece in pieces {
@@ -436,7 +467,7 @@ enum FactScan {
                 }
                 startsASentence = false
             case .text(let text):
-                for token in SlotText.tokens(of: text) {
+                for token in SlotText.tokens(of: LicenceCategories.blanked(in: text, licence: licence)) {
                     switch token {
                     case .number(let digit):
                         return String(digit)
@@ -461,6 +492,94 @@ extension FactScan {
     fileprivate static func isFact(_ word: String, capitalsAreFacts: Bool, startsASentence: Bool) -> Bool {
         if word.dropFirst().contains(where: \.isUppercase) { return true }
         return capitalsAreFacts && !startsASentence && word.first?.isUppercase == true
+    }
+}
+
+/// How a market writes a driving licence before its categories (#857): its words for a licence, in lower case, and its
+/// word for "and" between two categories. A word matches in lower case or with a capital first letter only: written in
+/// capitals («PATENTE C») it is no licence word, and the category stays a fact.
+struct LicenceWords: Equatable {
+    let licence: Set<String>
+    let conjunction: String
+
+    /// Whether `word` is a word for a licence, in lower case or with a capital first letter, never in capitals.
+    func isLicence(_ word: String) -> Bool { licence.contains(word.prefix(1).lowercased() + word.dropFirst()) }
+}
+
+/// The driving-licence categories a recruiter filters on, as in «Patente C e CE» (#857). Right after the market's word
+/// for a licence a category is no fact; anywhere else it is one, as any capital or digit is.
+enum LicenceCategories {
+    /// The categories of Directive 2006/126/EC, the same in every market of the Union.
+    static let all: Set<String> = [
+        "AM", "A1", "A2", "A", "B1", "B", "BE", "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE",
+    ]
+
+    /// How the market writes a licence before its categories, or nil for a market whose job ads have not been read for
+    /// it yet: there every category stays a fact. An entry comes from the market's own job ads, never from a
+    /// translation.
+    static func words(of market: Market) -> LicenceWords? {
+        switch market {
+        case .italy: LicenceWords(licence: ["patente", "patenti"], conjunction: "e")
+        case .germany, .unitedKingdom, .ireland, .spain, .france, .portugal: nil
+        }
+    }
+
+    /// `text` with each category that follows a licence word written over with spaces, so that the fact scan reads only
+    /// the rest: the category right after the word and its spaces, then each one joined to the one before by a comma, a
+    /// slash or the market's "and". A category is a whole run of letters and digits.
+    static func blanked(in text: String, licence: LicenceWords?) -> String {
+        guard let licence else { return text }
+        var characters = Array(text)
+        var index = 0
+        while index < characters.count {
+            let end = runEnd(in: characters, from: index)
+            guard end > index else {
+                index += 1
+                continue
+            }
+            let word = String(characters[index..<end])
+            index = end
+            guard licence.isLicence(word) else { continue }
+            var start = spacesEnd(in: characters, from: end)
+            while let categoryEnd = endOfCategory(in: characters, from: start) {
+                characters.replaceSubrange(start..<categoryEnd, with: repeatElement(" ", count: categoryEnd - start))
+                guard let next = joined(in: characters, after: categoryEnd, by: licence.conjunction) else { break }
+                start = next
+            }
+        }
+        return String(characters)
+    }
+
+    /// The end of the category that starts at `start`, or nil when the run of letters and digits there is none.
+    private static func endOfCategory(in characters: [Character], from start: Int) -> Int? {
+        let end = runEnd(in: characters, from: start)
+        return all.contains(String(characters[start..<end])) ? end : nil
+    }
+
+    /// Where the next category starts after one that ends at `end`: past a comma, a slash or the word for "and", and
+    /// the spaces around it; nil when nothing joins one.
+    private static func joined(in characters: [Character], after end: Int, by conjunction: String) -> Int? {
+        let start = spacesEnd(in: characters, from: end)
+        // Read through a slice, empty at the end of the text: a category that ends the line is followed by nothing.
+        if let mark = characters[start...].first, mark == "," || mark == "/" {
+            return spacesEnd(in: characters, from: start + 1)
+        }
+        let wordEnd = runEnd(in: characters, from: start)
+        return String(characters[start..<wordEnd]) == conjunction ? spacesEnd(in: characters, from: wordEnd) : nil
+    }
+
+    /// The end of the run of letters and digits that starts at `start`; `start` when there is none.
+    private static func runEnd(in characters: [Character], from start: Int) -> Int {
+        var end = start
+        while end < characters.count, characters[end].isLetter || characters[end].isNumber { end += 1 }
+        return end
+    }
+
+    /// The end of the spaces that start at `start`; `start` when there are none.
+    private static func spacesEnd(in characters: [Character], from start: Int) -> Int {
+        var end = start
+        while end < characters.count, characters[end] == " " { end += 1 }
+        return end
     }
 }
 
