@@ -206,7 +206,7 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
     }
 
     /// A new job goes first. With no row the section says nothing about editing; with one it says how to move or
-    /// delete a row, since Edit deletes it, and with two it still does.
+    /// delete a row, since edit mode (Reorder, in the menu of the bar) deletes it, and with two it still does.
     @MainActor
     func testEditHintShowsWithARow() throws {
         let app = try launchAndOpen()
@@ -217,11 +217,11 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
         addRow(to: "experiences", typing: "Foreman", in: app)
         app.scrollForm(until: hint, named: "The hint of the jobs")
-        XCTAssertEqual(hint.label, "Tap Edit to move or delete an entry.")
+        XCTAssertEqual(hint.label, "To move or delete an entry, tap More actions, then Reorder.")
 
         addRow(to: "experiences", typing: "Rigger", in: app)
         app.scrollForm(until: hint, named: "The hint of the jobs")
-        XCTAssertEqual(hint.label, "Tap Edit to move or delete an entry.")
+        XCTAssertEqual(hint.label, "To move or delete an entry, tap More actions, then Reorder.")
         let labels = rows(of: "experiences", in: app).map(\.label)
         XCTAssertEqual(labels.count, 2, "\(labels)")
         XCTAssertTrue(labels.first?.contains("Rigger") ?? false, "The new job goes first: \(labels)")

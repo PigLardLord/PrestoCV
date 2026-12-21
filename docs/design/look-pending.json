@@ -5,8 +5,6 @@
     { "file": "PrestoCVNext/DesignSystem/Tone.swift", "family": "tone", "hits": 1, "issue": 702 },
     { "file": "PrestoCVNext/Features/Editor/EntryPage.swift", "family": "systemControl", "hits": 1, "issue": 698 },
     { "file": "PrestoCVNext/Features/Editor/EntryPage.swift", "family": "tapTarget", "hits": 1, "issue": 698 },
-    { "file": "PrestoCVNext/Features/Editor/RowsSection.swift", "family": "systemControl", "hits": 1, "issue": 696 },
-    { "file": "PrestoCVNext/Features/Editor/RowsSection.swift", "family": "tapTarget", "hits": 1, "issue": 696 },
     { "file": "PrestoCVNext/Features/Export/ExportSheetView.swift", "family": "tapTarget", "hits": 1, "issue": 699 },
     { "file": "PrestoCVNext/Features/Export/HeadingsLanguageLine.swift", "family": "control", "hits": 1, "issue": 699 },
     { "file": "PrestoCVNext/Features/Export/HeadingsLanguageLine.swift", "family": "label", "hits": 2, "issue": 699 },

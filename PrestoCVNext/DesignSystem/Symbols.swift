@@ -5,8 +5,10 @@ import SwiftUI
 /// symbol today and part later. A role lands here with its first user; a unit test loads every role's symbol
 /// (`SymbolTests`).
 enum Symbol: CaseIterable, Sendable {
-    /// Adds a row or a CV
+    /// Adds a CV
     case add
+    /// The sign of a row that adds an entry to a section
+    case addEntry
     /// Something went wrong, or a part without which the thing does not work is missing
     case alert
     /// Something a reader would look for is missing
@@ -63,6 +65,12 @@ enum Symbol: CaseIterable, Sendable {
     case opensOutside
     /// Opens the settings
     case settings
+    /// Opens the menu of a screen's other actions
+    case moreActions
+    /// Turns on the moving and the deleting of rows
+    case reorder
+    /// A save under way
+    case saving
     /// A row that opens a page
     case opensPage
 
@@ -70,6 +78,7 @@ enum Symbol: CaseIterable, Sendable {
     var name: String {
         switch self {
         case .add: "plus"
+        case .addEntry: "plus.circle.fill"
         case .alert: "exclamationmark.triangle"
         case .advice: "exclamationmark.circle"
         case .done: "checkmark.circle.fill"
@@ -98,6 +107,9 @@ enum Symbol: CaseIterable, Sendable {
         case .expand: "arrow.up.left.and.arrow.down.right"
         case .opensOutside: "arrow.up.right"
         case .settings: "gearshape"
+        case .moreActions: "ellipsis"
+        case .reorder: "arrow.up.arrow.down"
+        case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
         }
     }
