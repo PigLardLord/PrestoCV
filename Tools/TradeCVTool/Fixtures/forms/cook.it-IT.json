@@ -1,0 +1,1309 @@
+{
+  "language" : "it",
+  "market" : "it-IT",
+  "names" : {
+    "aliases" : [
+      "cuoco",
+      "cuoca",
+      "aiuto cuoco",
+      "aiuto cuoca",
+      "commis di cucina"
+    ],
+    "feminine" : "Cuoca",
+    "masculine" : "Cuoco",
+    "shown" : "Cuoco/a"
+  },
+  "norms" : [
+    {
+      "id" : "CELEX:32004R0852",
+      "list" : "EUR-Lex",
+      "name" : "Reg. (CE) 852/2004",
+      "requires" : [
+
+      ],
+      "title" : "Regolamento (CE) n. 852/2004 del Parlamento europeo e del Consiglio, del 29 aprile 2004, sull’igiene dei prodotti alimentari"
+    }
+  ],
+  "provenance" : {
+    "date" : "2026-12-19",
+    "inputsHash" : "f2b3b73bdc672373021a0927d93185e6fd7d2446ec1877ab3a8a295dd52c94cc",
+    "promptVersion" : "trade-cv-7"
+  },
+  "roles" : [
+    {
+      "forms" : [
+        {
+          "neutral" : "Guida degli aiuti in partita e divisione dei compiti."
+        },
+        {
+          "neutral" : "Coordinamento del lavoro in partita, con assegnazione dei compiti agli aiuti."
+        },
+        {
+          "neutral" : "Divisione dei compiti tra gli aiuti e coordinamento della partita in servizio."
+        }
+      ],
+      "id" : "r4",
+      "origin" : "model",
+      "requires" : [
+        "role:team-lead",
+        "band:experienced",
+        "!had:canteen"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Guida dei colleghi in servizio e divisione dei compiti."
+        },
+        {
+          "neutral" : "Guida dei colleghi durante il turno, con assegnazione dei compiti."
+        },
+        {
+          "neutral" : "Divisione dei compiti tra i colleghi e coordinamento del turno."
+        }
+      ],
+      "id" : "r4m",
+      "origin" : "model",
+      "requires" : [
+        "role:team-lead",
+        "band:experienced",
+        "had:canteen"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Organizzazione della brigata e divisione dei compiti per il turno."
+        },
+        {
+          "neutral" : "Assegnazione delle partite e dei compiti all'inizio del turno."
+        },
+        {
+          "neutral" : "Divisione dei compiti in brigata e controllo del lavoro nel turno."
+        }
+      ],
+      "id" : "r4s",
+      "origin" : "model",
+      "requires" : [
+        "role:team-lead",
+        "band:senior",
+        "!had:canteen"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Organizzazione del turno e divisione dei compiti fra i colleghi."
+        },
+        {
+          "neutral" : "Assegnazione dei compiti ai colleghi a inizio turno."
+        },
+        {
+          "neutral" : "Divisione dei compiti tra i colleghi per ogni turno."
+        }
+      ],
+      "id" : "r4sm",
+      "origin" : "model",
+      "requires" : [
+        "role:team-lead",
+        "band:senior",
+        "had:canteen"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Produzione dei pasti per mense e comunità, nel rispetto del menù e delle diete."
+        },
+        {
+          "neutral" : "Preparazione dei pasti per la mensa, secondo il menù e le diete richieste."
+        },
+        {
+          "neutral" : "Preparazione dei pasti in grandi quantità secondo il menù e le diete previste."
+        }
+      ],
+      "id" : "r1",
+      "origin" : "O*NET",
+      "requires" : [
+        "had:canteen"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2012.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Porzionatura e distribuzione dei pasti secondo le grammature previste."
+        },
+        {
+          "neutral" : "Distribuzione dei pasti porzionati nel rispetto delle grammature."
+        },
+        {
+          "neutral" : "Servizio dei pasti porzionati secondo le grammature stabilite."
+        }
+      ],
+      "id" : "r2",
+      "origin" : "O*NET",
+      "requires" : [
+        "had:canteen"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2012.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Servizio alla carta: piatti espressi su comanda."
+        },
+        {
+          "neutral" : "Lavoro alla carta su comanda, con piatti cucinati al momento."
+        },
+        {
+          "neutral" : "Preparazione dei piatti espressi alla carta, comanda per comanda."
+        }
+      ],
+      "id" : "r3",
+      "origin" : "model",
+      "requires" : [
+        "had:restaurant"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Piatti per il ristorante e i buffet dell'albergo, secondo le ricette della casa."
+        },
+        {
+          "neutral" : "Preparazioni per il ristorante e i buffet dell'albergo, nel rispetto delle ricette della casa."
+        },
+        {
+          "neutral" : "Preparazioni per il ristorante e i buffet dell'albergo."
+        }
+      ],
+      "id" : "rh",
+      "origin" : "model",
+      "requires" : [
+        "had:hotel"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Preparazione dei piatti in servizio, secondo le ricette della casa."
+        },
+        {
+          "neutral" : "Esecuzione dei piatti nel rispetto delle ricette della casa."
+        },
+        {
+          "neutral" : "Piatti del servizio preparati secondo le ricette della casa."
+        }
+      ],
+      "id" : "r9",
+      "origin" : "O*NET",
+      "requires" : [
+        "!band:junior",
+        "!had:canteen",
+        "!had:hotel"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2014.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Lavorazione di carni e pesce, dal disosso alla sfilettatura."
+        },
+        {
+          "neutral" : "Disosso delle carni e sfilettatura del pesce."
+        },
+        {
+          "neutral" : "Lavorazione delle carni e del pesce, con disosso e sfilettatura."
+        }
+      ],
+      "id" : "r13",
+      "origin" : "O*NET",
+      "requires" : [
+        "band:senior",
+        "!had:canteen"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2014.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Mise en place di base: lavaggio e taglio delle verdure, pulizia di carne e pesce, pesatura degli ingredienti."
+        },
+        {
+          "neutral" : "Mise en place: pulizia e taglio di verdure, carne e pesce, pesatura degli ingredienti."
+        },
+        {
+          "neutral" : "Mise en place per il servizio: verdure lavate e tagliate, carne e pesce puliti, ingredienti pesati."
+        }
+      ],
+      "id" : "r6",
+      "origin" : "O*NET",
+      "requires" : [
+        "band:junior"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2014.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Mise en place completa: carni, pesce e verdure pronti per il servizio."
+        },
+        {
+          "neutral" : "Mise en place completa di carni, pesce e verdure per il servizio."
+        },
+        {
+          "neutral" : "Mise en place completa per il servizio, dalle carni al pesce alle verdure."
+        }
+      ],
+      "id" : "r7",
+      "origin" : "O*NET",
+      "requires" : [
+        "!band:junior"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2014.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Aiuto nella preparazione di primi, secondi e contorni, secondo le ricette."
+        },
+        {
+          "neutral" : "Preparazione di primi, secondi e contorni insieme ai colleghi, secondo le ricette."
+        },
+        {
+          "neutral" : "Aiuto ai cuochi nella preparazione di primi, secondi e contorni."
+        }
+      ],
+      "id" : "r8",
+      "origin" : "O*NET",
+      "requires" : [
+        "band:junior",
+        "!role:team-lead"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2014.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Preparazione di primi, secondi e contorni per il turno, secondo le ricette."
+        },
+        {
+          "neutral" : "Primi, secondi e contorni preparati per il servizio, secondo le ricette."
+        },
+        {
+          "neutral" : "Preparazione di primi, secondi e contorni insieme ai colleghi, secondo le ricette."
+        }
+      ],
+      "id" : "r8t",
+      "origin" : "O*NET",
+      "requires" : [
+        "band:junior",
+        "role:team-lead"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2014.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Cotture al forno, alla griglia, al vapore e in padella."
+        },
+        {
+          "neutral" : "Lavoro al forno, alla griglia, al cuocipasta e ai fuochi."
+        },
+        {
+          "neutral" : "Arrosti, grigliate, cotture al vapore e saltati in padella."
+        }
+      ],
+      "id" : "r10",
+      "origin" : "O*NET",
+      "requires" : [
+
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2014.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Piatti in uscita: porzionatura, impiattamento e guarnizione."
+        },
+        {
+          "neutral" : "Porzionatura, impiattamento e guarnizione secondo le grammature."
+        },
+        {
+          "neutral" : "Porzionatura, impiattamento e guarnizione dei piatti da servire."
+        }
+      ],
+      "id" : "r11",
+      "origin" : "O*NET",
+      "requires" : [
+        "!had:canteen"
+      ],
+      "source" : "https://www.onetonline.org/link/summary/35-2014.00"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Organizzazione del lavoro degli aiuti cuoco nel turno."
+        },
+        {
+          "neutral" : "Guida degli aiuti cuoco durante il turno."
+        },
+        {
+          "neutral" : "Assegnazione dei compiti agli aiuti cuoco nel turno."
+        }
+      ],
+      "id" : "r4c",
+      "origin" : "model",
+      "requires" : [
+        "role:team-lead",
+        "band:junior",
+        "had:canteen"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Guida degli aiuti cuoco nelle preparazioni."
+        },
+        {
+          "neutral" : "Assegnazione dei compiti agli aiuti nel turno."
+        },
+        {
+          "neutral" : "Distribuzione dei compiti tra gli aiuti durante il servizio."
+        }
+      ],
+      "id" : "r4j",
+      "origin" : "model",
+      "requires" : [
+        "role:team-lead",
+        "band:junior",
+        "!had:canteen"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Controllo delle scorte e richiesta della merce per il proprio turno."
+        },
+        {
+          "neutral" : "Verifica delle scorte e richiesta della merce necessaria al turno."
+        },
+        {
+          "neutral" : "Controllo delle scorte in dispensa e richiesta della merce necessaria."
+        }
+      ],
+      "id" : "r5",
+      "origin" : "ESCO",
+      "requires" : [
+        "role:team-lead"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Proposta dei piatti del giorno e di nuove ricette per il menù."
+        },
+        {
+          "neutral" : "Proposta dei piatti del giorno e di nuove ricette per la carta."
+        },
+        {
+          "neutral" : "Proposta dei piatti del giorno e di nuove ricette."
+        }
+      ],
+      "id" : "r12p",
+      "origin" : "model",
+      "requires" : [
+        "band:senior",
+        "!had:canteen"
+      ],
+      "source" : "model"
+    },
+    {
+      "forms" : [
+        {
+          "neutral" : "Lavoro anche sulle altre partite nei momenti di punta."
+        },
+        {
+          "neutral" : "Aiuto ai colleghi delle altre partite nei picchi del servizio."
+        },
+        {
+          "neutral" : "Aiuto alle altre partite nei momenti di punta."
+        }
+      ],
+      "id" : "r14",
+      "origin" : "model",
+      "requires" : [
+        "!role:team-lead",
+        "band:experienced"
+      ],
+      "source" : "model"
+    },
+    {
+      "core" : true,
+      "forms" : [
+        {
+          "neutral" : "Applicazione delle procedure HACCP: conservazione degli alimenti, temperature di celle e abbattitore, rotazione FIFO e sanificazione della postazione."
+        }
+      ],
+      "id" : "r15",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "core" : true,
+      "forms" : [
+        {
+          "neutral" : "A fine servizio: pulizia e riordino della postazione, conservazione dei semilavorati e lista della merce da riordinare."
+        }
+      ],
+      "id" : "r16",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    }
+  ],
+  "schemaVersion" : 2,
+  "skills" : [
+    {
+      "core" : true,
+      "id" : "k1",
+      "name" : "Fondi e salse",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "id" : "k2",
+      "name" : "Brodi e zuppe",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "id" : "k3",
+      "name" : "Tagli di base dalla julienne alla brunoise",
+      "origin" : "ESCO",
+      "requires" : [
+        "band:junior"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "core" : true,
+      "id" : "k4",
+      "name" : "Forno combinato e abbattitore",
+      "origin" : "model",
+      "requires" : [
+
+      ],
+      "source" : "model"
+    },
+    {
+      "id" : "k5",
+      "name" : "Friggitrice e affettatrice",
+      "origin" : "model",
+      "requires" : [
+
+      ],
+      "source" : "model"
+    },
+    {
+      "core" : true,
+      "id" : "k6",
+      "name" : "Allergeni e contaminazione crociata",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "id" : "k7",
+      "name" : "Grammature e porzioni",
+      "origin" : "ESCO",
+      "requires" : [
+
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "id" : "k8",
+      "name" : "Impasti di base",
+      "origin" : "ESCO",
+      "requires" : [
+        "!band:senior"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "id" : "k8m",
+      "name" : "Impasti di base",
+      "origin" : "ESCO",
+      "requires" : [
+        "band:senior",
+        "had:canteen"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "id" : "k13",
+      "name" : "Pasta fresca e impasti",
+      "origin" : "ESCO",
+      "requires" : [
+        "band:senior",
+        "!had:canteen"
+      ],
+      "source" : "http://data.europa.eu/esco/occupation/90f75f67-495d-49fa-ab57-2f320e251d7e"
+    },
+    {
+      "id" : "k9",
+      "name" : "Attestato HACCP",
+      "origin" : "model",
+      "requires" : [
+        "flag:haccp"
+      ],
+      "source" : "model"
+    },
+    {
+      "id" : "k10",
+      "name" : "Rigenerazione dei pasti",
+      "origin" : "model",
+      "requires" : [
+        "had:canteen"
+      ],
+      "source" : "model"
+    },
+    {
+      "id" : "k11",
+      "name" : "Patente di guida",
+      "origin" : "model",
+      "requires" : [
+        "flag:driving-licence"
+      ],
+      "source" : "model"
+    }
+  ],
+  "summary" : [
+    {
+      "band" : "junior",
+      "sentences" : [
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza nella ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza nella ristorazione collettiva."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro nella ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro nella ristorazione collettiva."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza nelle cucine della ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza nelle cucine della ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucina nella ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nelle cucine della ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} in cucina nella ristorazione collettiva."
+            }
+          ],
+          "id" : "sj1c",
+          "origin" : "model",
+          "requires" : [
+            "had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in ristorante."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro in ristorante."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di pratica in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di pratica in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di pratica in ristorante."
+            }
+          ],
+          "id" : "sj1r",
+          "origin" : "model",
+          "requires" : [
+            "had:restaurant",
+            "!had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in cucine d'albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in cucine d'albergo."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro nelle cucine d'albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro nelle cucine d'albergo."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucine d'albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nelle cucine d'albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} in cucina d'albergo."
+            }
+          ],
+          "id" : "sj1h",
+          "origin" : "model",
+          "requires" : [
+            "had:hotel",
+            "!had:canteen",
+            "!had:restaurant"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in cucina."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro in cucina."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di pratica in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di pratica in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di pratica in cucina."
+            }
+          ],
+          "id" : "sj1",
+          "origin" : "model",
+          "requires" : [
+            "!had:canteen",
+            "!had:restaurant",
+            "!had:hotel"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Abitudine al lavoro in brigata e ai ritmi del servizio."
+            },
+            {
+              "neutral" : "Lavoro in brigata, anche nei servizi più pieni."
+            },
+            {
+              "neutral" : "Lavoro in brigata, anche nei momenti di punta del servizio."
+            }
+          ],
+          "id" : "sj2",
+          "origin" : "model",
+          "requires" : [
+            "!role:team-lead",
+            "!had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Abitudine al lavoro in squadra e ai ritmi della mensa."
+            },
+            {
+              "neutral" : "Lavoro in squadra, anche nei turni più pieni."
+            },
+            {
+              "neutral" : "Lavoro in squadra in cucina, anche nelle ore di punta."
+            }
+          ],
+          "id" : "sj2c",
+          "origin" : "model",
+          "requires" : [
+            "!role:team-lead",
+            "had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Abitudine al lavoro in squadra e ai ritmi della mensa."
+            },
+            {
+              "neutral" : "Lavoro in squadra, anche nei turni più pieni."
+            },
+            {
+              "neutral" : "Lavoro in squadra in cucina, anche nelle ore di punta."
+            }
+          ],
+          "id" : "sj2t",
+          "origin" : "model",
+          "requires" : [
+            "role:team-lead",
+            "!had:restaurant",
+            "had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Abitudine al lavoro in brigata e ai ritmi del servizio."
+            },
+            {
+              "neutral" : "Lavoro in brigata, anche nei servizi più pieni."
+            },
+            {
+              "neutral" : "Lavoro in brigata, anche nei momenti di punta del servizio."
+            }
+          ],
+          "id" : "sj2th",
+          "origin" : "model",
+          "requires" : [
+            "role:team-lead",
+            "!had:restaurant",
+            "!had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Servizio alla carta, con la guida degli aiuti."
+            },
+            {
+              "neutral" : "Ritmi del servizio alla carta e coordinamento degli aiuti."
+            },
+            {
+              "neutral" : "Coordinamento degli aiuti in servizio."
+            }
+          ],
+          "id" : "sj2r",
+          "origin" : "model",
+          "requires" : [
+            "role:team-lead",
+            "had:restaurant"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Abitudine al lavoro in brigata e ai ritmi del servizio."
+            },
+            {
+              "neutral" : "Lavoro in brigata, anche nei servizi più pieni."
+            },
+            {
+              "neutral" : "Lavoro in brigata, anche nei momenti di punta del servizio."
+            }
+          ],
+          "id" : "sj3r",
+          "origin" : "model",
+          "requires" : [
+            "role:team-lead",
+            "had:restaurant"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Lavoro in affiancamento ai cuochi più esperti."
+            },
+            {
+              "neutral" : "Preparazioni svolte a fianco dei colleghi più esperti."
+            },
+            {
+              "neutral" : "Lavoro al fianco dei cuochi più esperti."
+            }
+          ],
+          "id" : "sj3",
+          "origin" : "model",
+          "requires" : [
+            "!role:team-lead"
+          ],
+          "source" : "model"
+        }
+      ]
+    },
+    {
+      "band" : "experienced",
+      "sentences" : [
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza nella ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza nella ristorazione collettiva."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro nella ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro nella ristorazione collettiva."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza nelle cucine della ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza nelle cucine della ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucina nella ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nelle cucine della ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} in cucina nella ristorazione collettiva."
+            }
+          ],
+          "id" : "se1c",
+          "origin" : "model",
+          "requires" : [
+            "had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in ristorante."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro in ristorante."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di mestiere in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di mestiere in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di mestiere in ristorante."
+            }
+          ],
+          "id" : "se1r",
+          "origin" : "model",
+          "requires" : [
+            "had:restaurant",
+            "!had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in cucine d'albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in cucine d'albergo."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro nelle cucine d'albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro nelle cucine d'albergo."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucine d'albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nelle cucine d'albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} in cucina d'albergo."
+            }
+          ],
+          "id" : "se1h",
+          "origin" : "model",
+          "requires" : [
+            "had:hotel",
+            "!had:canteen",
+            "!had:restaurant"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in cucina."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro in cucina."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di mestiere in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di mestiere in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di mestiere in cucina."
+            }
+          ],
+          "id" : "se1",
+          "origin" : "model",
+          "requires" : [
+            "!had:canteen",
+            "!had:restaurant",
+            "!had:hotel"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Gestione autonoma del proprio reparto, dalle preparazioni alla cottura."
+            },
+            {
+              "neutral" : "Conduzione del proprio reparto in autonomia, dalla preparazione alla cottura."
+            },
+            {
+              "neutral" : "Lavoro in autonomia nel proprio reparto, dalle preparazioni alla cottura."
+            }
+          ],
+          "id" : "se2c",
+          "origin" : "model",
+          "requires" : [
+            "had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Gestione autonoma della propria partita, dalla preparazione all'impiattamento."
+            },
+            {
+              "neutral" : "Conduzione della propria partita in autonomia, dalla preparazione all'impiattamento."
+            },
+            {
+              "neutral" : "Lavoro in autonomia sulla propria partita, dalle preparazioni al piatto finito."
+            }
+          ],
+          "id" : "se2",
+          "origin" : "model",
+          "requires" : [
+            "!had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Padronanza di primi, secondi e contorni."
+            },
+            {
+              "neutral" : "Mano sicura su primi, secondi e contorni."
+            },
+            {
+              "neutral" : "Buona mano su primi, secondi e contorni."
+            }
+          ],
+          "id" : "se3",
+          "origin" : "model",
+          "requires" : [
+
+          ],
+          "source" : "model"
+        }
+      ]
+    },
+    {
+      "band" : "senior",
+      "sentences" : [
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza nella ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza nella ristorazione collettiva."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro nella ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro nella ristorazione collettiva."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza nelle cucine della ristorazione collettiva.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza nelle cucine della ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucina nella ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nelle cucine della ristorazione collettiva."
+            },
+            {
+              "neutral" : "{years|anno|anni} in cucina nella ristorazione collettiva."
+            }
+          ],
+          "id" : "ss1c",
+          "origin" : "model",
+          "requires" : [
+            "had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in ristorante."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro in ristorante."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di mestiere in ristorante.",
+              "masculine" : "Cuoco con {years|anno|anni} di mestiere in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro in ristorante."
+            },
+            {
+              "neutral" : "{years|anno|anni} di mestiere in ristorante."
+            }
+          ],
+          "id" : "ss1r",
+          "origin" : "model",
+          "requires" : [
+            "had:restaurant",
+            "!had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in cucine d'albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in cucine d'albergo."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro nelle cucine d'albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro nelle cucine d'albergo."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in albergo.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucine d'albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro nelle cucine d'albergo."
+            },
+            {
+              "neutral" : "{years|anno|anni} in cucina d'albergo."
+            }
+          ],
+          "id" : "ss1h",
+          "origin" : "model",
+          "requires" : [
+            "had:hotel",
+            "!had:canteen",
+            "!had:restaurant"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di esperienza in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di esperienza in cucina."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di lavoro in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di lavoro in cucina."
+            },
+            {
+              "feminine" : "Cuoca con {years|anno|anni} di mestiere in cucina.",
+              "masculine" : "Cuoco con {years|anno|anni} di mestiere in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di esperienza in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di lavoro in cucina."
+            },
+            {
+              "neutral" : "{years|anno|anni} di mestiere in cucina."
+            }
+          ],
+          "id" : "ss1",
+          "origin" : "model",
+          "requires" : [
+            "!had:canteen",
+            "!had:restaurant",
+            "!had:hotel"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Primi, secondi e contorni preparati in piena autonomia."
+            },
+            {
+              "neutral" : "Primi, secondi e contorni in piena autonomia."
+            },
+            {
+              "neutral" : "Cottura di primi, secondi e contorni in piena autonomia."
+            }
+          ],
+          "id" : "ss2",
+          "origin" : "model",
+          "requires" : [
+
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Esperienza nella guida della brigata."
+            },
+            {
+              "neutral" : "Guida della brigata durante il servizio."
+            },
+            {
+              "neutral" : "Abitudine a guidare la brigata in servizio."
+            }
+          ],
+          "id" : "ss3l",
+          "origin" : "model",
+          "requires" : [
+            "role:team-lead",
+            "!had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Guida dei colleghi durante il turno."
+            },
+            {
+              "neutral" : "Abitudine a guidare i colleghi nei turni più pieni."
+            },
+            {
+              "neutral" : "Coordinamento dei colleghi in mensa durante il turno."
+            }
+          ],
+          "id" : "ss3lc",
+          "origin" : "model",
+          "requires" : [
+            "role:team-lead",
+            "had:canteen"
+          ],
+          "source" : "model"
+        },
+        {
+          "forms" : [
+            {
+              "neutral" : "Copertura di tutte le partite della cucina all'occorrenza."
+            },
+            {
+              "neutral" : "In grado di coprire le altre partite quando serve."
+            },
+            {
+              "neutral" : "Lavoro su tutte le partite, secondo le necessità."
+            }
+          ],
+          "id" : "ss3",
+          "origin" : "model",
+          "requires" : [
+            "!role:team-lead"
+          ],
+          "source" : "model"
+        }
+      ]
+    }
+  ],
+  "trade" : "cook",
+  "vocabulary" : {
+    "acronyms" : [
+      "HACCP",
+      "FIFO"
+    ],
+    "employerTypes" : [
+      "canteen",
+      "restaurant",
+      "hotel"
+    ],
+    "flags" : [
+      "driving-licence",
+      "haccp"
+    ],
+    "roles" : [
+      "team-lead"
+    ],
+    "slots" : [
+      "years",
+      "employer",
+      "name"
+    ]
+  }
+}

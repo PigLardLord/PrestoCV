@@ -422,6 +422,20 @@ struct EditorSaveStatusTests {
         #expect(statuses.count == 5)
     }
 
+    @Test("a write refused for a draft the store could not read back shows the failure line, and the text stays")
+    func draftNotValidIsAFailure() async throws {
+        let world = Editing()
+        let cv = try await world.storedCV()
+        let editor = await world.editor(on: cv)
+        world.editing.writeErrors.withLock { $0 = [EditFailure.draftNotValid] }
+
+        editor.type(\.fullName, "Mara A")
+        await editor.saveNow()
+
+        #expect(editor.saveStatus == .failed)
+        #expect(editor.content.fullName == "Mara A")
+    }
+
     @Test("a text above its limit names its field, and is not written")
     func textTooLongNamesTheField() async throws {
         let world = Editing()

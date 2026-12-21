@@ -44,7 +44,7 @@ public struct CV: Hashable, Sendable {
             personalDetails: [p.fullName, p.professionalTitle, p.email?.value ?? "", p.phone?.value ?? "", p.location,
                               p.website?.value ?? "", p.summary],
             sectionSizes: [s.experiences.count, s.education.count, s.skills.count, s.languages.count, s.certifications.count,
-                           s.profiles.count, s.interests.count]
+                           s.profiles.count, s.projects.count, s.interests.count]
         )
     }
 
@@ -52,27 +52,84 @@ public struct CV: Hashable, Sendable {
     public var canBeSaved: Bool { saveCheck() == .ok }
 
     public mutating func rename(_ newTitle: String) { title = TextRules.singleLine(newTitle) }
-    /// A detail with another value loses its draft mark.
+    /// A detail with another value loses its draft mark, and a record of the coach whose line the summary no longer
+    /// holds goes (`DraftBlock.held(by:_:)`).
     public mutating func setPersonalDetails(_ details: PersonalDetails) {
-        draft = draft?.keeping(personal, changedTo: details)
+        draft = draft?.keeping(personal, changedTo: details)?.held(by: details, sections)
         personal = details
     }
     /// Every edit of the entries goes through here; the order is the one the user chose. An entry keeps its id; an
     /// entry with none (a new one), or with one that an entry before it has (a copy), gets one that no entry of the CV
-    /// has or had before this edit. The draft's marks follow the ids (`DraftBlock.anchored(from:to:)`).
+    /// has or had before this edit. The draft's marks and the coach's proposals follow the ids
+    /// (`DraftBlock.anchored(from:to:)`, `DraftBlock.held(by:_:)`).
     public mutating func setSections(_ newSections: CVSections) {
         let numbered = newSections.numbered(after: sections)
-        draft = draft?.anchored(from: sections, to: numbered)
+        draft = draft?.anchored(from: sections, to: numbered)?.held(by: personal, numbered)
         sections = numbered
     }
     public mutating func choose(design: DesignChoice?) { self.design = design }
     public mutating func setLanguage(_ language: DocumentLanguage?) { self.language = language }
 
-    /// Sets the draft block; an empty block is no draft. A mark that names an entry the sections do not have refuses
-    /// the whole block, and the CV keeps the draft it had.
+    /// Sets the draft block; an empty block is no draft. A mark, a proposal or a record that names an entry the sections
+    /// do not have, a line proposed or confirmed twice, or a record whose line the content does not hold refuses the whole
+    /// block, and the CV keeps the draft it had.
     public mutating func setDraft(_ block: DraftBlock) throws(DraftError) {
-        guard block.origins.keys.allSatisfy({ $0.isInside(sections) }) else { throw .placeOutsideSections }
+        try block.check(in: personal, sections)
         draft = block.isEmpty ? nil : block
+    }
+
+    // MARK: The coach's lines (ADR 0036)
+
+    /// The counts of the coach's lines: open, waiting for an answer, confirmed, removed.
+    public var openProposals: ProposalCounts { draft?.openProposals ?? .none }
+
+    /// Writes the proposed line `id` into the content (the last line of the summary or of its job's description, or a new
+    /// skill) and records it. A line confirmed already is written once: confirming it again changes nothing. A line its
+    /// place already holds, written by the person, is not written again and leaves no record: the line is handled, so
+    /// taking a confirmation back never removes the person's own line. A line that would break the limits of one text,
+    /// itself or the summary or description it would end, is refused (`lineTooLong`): the CV could not be saved.
+    public mutating func confirm(line id: LineID) throws(ProposalError) {
+        let block = try coachDraft()
+        guard let record = try block.record(confirming: id) else { return }
+        if record.isHeld(by: personal, sections) {
+            draft = block.handling(record)
+            return
+        }
+        guard canTake(record) else { throw .lineTooLong }
+        try write(record)
+        draft = (draft ?? DraftBlock(origins: [:], notPlaced: [])).confirming(record)
+    }
+
+    /// Removes the confirmed line `id` from the content and proposes it again, as it was confirmed, and not handled. A
+    /// record goes when the person edits or deletes its line, which is then handled, so after an edit there is nothing
+    /// to take back (`unknownLine`); a line that waits is left as it is. Another record whose line went with this one,
+    /// the same text at the same place, is handled.
+    public mutating func unconfirm(line id: LineID) throws(ProposalError) {
+        guard let record = try coachDraft().record(takingBack: id) else { return }
+        erase(record)
+        draft = (draft ?? DraftBlock(origins: [:], notPlaced: [])).takingBack(record)
+    }
+
+    /// Puts the person's `answer` in the slot `token` of the proposed line `id`, as one line without the white space
+    /// around it; a blank answer leaves a gap again, and one longer than any text of the CV, in characters or in bytes,
+    /// is refused.
+    public mutating func fillGap(_ token: String, inLine id: LineID, with answer: String) throws(ProposalError) {
+        draft = try coachDraft().answering(token, ofLine: id, with: answer)
+    }
+
+    /// Removes the proposed line `id`: it stays removed, so it is never proposed again for this CV, until it is restored.
+    public mutating func remove(line id: LineID) throws(ProposalError) {
+        draft = try coachDraft().setting(.removed, ofLine: id)
+    }
+
+    /// Proposes the removed line `id` again.
+    public mutating func restore(line id: LineID) throws(ProposalError) {
+        draft = try coachDraft().setting(.open, ofLine: id)
+    }
+
+    private func coachDraft() throws(ProposalError) -> DraftBlock {
+        guard let draft else { throw .unknownLine }
+        return draft
     }
 
     /// This CV with the text of `other`: its title, details and sections. The identity, the revision, the times, the design,
