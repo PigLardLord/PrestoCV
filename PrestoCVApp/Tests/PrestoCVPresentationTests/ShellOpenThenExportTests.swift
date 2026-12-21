@@ -6,7 +6,7 @@ import PrestoCVWorkflowPorts
 
 /// "Esporta PDF" on the card of the list opens the CV, then its export (#694): the sheet opens once the editor has read
 /// the CV, one sheet at a time; an editor that cannot be left keeps the person in it and nothing is exported, and
-/// anything opened meanwhile drops the export that waited.
+/// anything opened meanwhile, or a CV that could not be read, drops the export that waited.
 @MainActor
 @Suite("Shell: open, then export")
 struct ShellOpenThenExportTests {
@@ -83,6 +83,44 @@ struct ShellOpenThenExportTests {
         #expect(shell.editor === editor)
         await settle()
         #expect(shell.exportSheet == nil, "neither CV is exported")
+        #expect(exports.made == 0)
+    }
+
+    @Test("a CV that could not be read drops the export: reading it again later opens no sheet")
+    func aFailedReadDropsTheExport() async throws {
+        let world = Editing()
+        let exports = ShellExports()
+        let cv = try await world.storedCV()
+        let shell = world.shell(exports: exports)
+        world.editing.loadErrors.withLock { $0 = [.unavailable] }
+
+        shell.openThenExport(CVReference(id: cv.id))
+        let editor = try #require(shell.editor)
+        await editor.load()
+        #expect(editor.opening == .failed)
+        await settle()
+        // Try again, a while after the failure
+        await editor.load()
+        #expect(editor.opening == .open)
+        await settle()
+
+        #expect(shell.exportSheet == nil, "the person asked to read the CV again, not to export it")
+        #expect(exports.made == 0)
+    }
+
+    @Test("a CV that is gone drops the export")
+    func aMissingCVDropsTheExport() async throws {
+        let world = Editing()
+        let exports = ShellExports()
+        let shell = world.shell(exports: exports)
+
+        shell.openThenExport(CVReference(id: world.editing.ids.next()))
+        let editor = try #require(shell.editor)
+        await editor.load()
+        await settle()
+
+        #expect(editor.opening == .missing)
+        #expect(shell.exportSheet == nil)
         #expect(exports.made == 0)
     }
 

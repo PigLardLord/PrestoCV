@@ -256,7 +256,8 @@ public final class ShellNavigationModel {
 
     /// Opens a stored CV as `open(_:)` does, then its export sheet, once its editor has read it (#694): "Export PDF" on
     /// the list. The verdict is `open(_:)`'s: while the open CV cannot be left, nothing opens and nothing is exported.
-    /// Anything opened meanwhile, or going back, drops the export that waits.
+    /// Anything opened meanwhile, going back, or a CV that could not be read (gone, or a store that failed) drops the
+    /// export that waits: reading it again later is not a tap on Export PDF.
     @discardableResult
     public func openThenExport(_ reference: CVReference) -> LeaveVerdict {
         let verdict = open(.stored(reference))
@@ -267,10 +268,11 @@ public final class ShellNavigationModel {
     }
 
     /// Opens the export sheet of the editor that waits for it, once that editor has read its CV; until then it watches
-    /// what the editor's snapshot reads, and looks again at each change.
+    /// how far the editor got and what its snapshot reads, and looks again at each change. An editor that could not
+    /// read its CV drops the export.
     private func exportWhenRead() {
         guard let waiting = pendingExport else { return }
-        guard waiting === editor else {
+        guard waiting === editor, waiting.opening != .failed, waiting.opening != .missing else {
             pendingExport = nil
             return
         }
@@ -280,6 +282,7 @@ public final class ShellNavigationModel {
             return
         }
         withObservationTracking {
+            _ = waiting.opening
             _ = waiting.exportSnapshot()
         } onChange: { [weak self] in
             Task { @MainActor in self?.exportWhenRead() }
