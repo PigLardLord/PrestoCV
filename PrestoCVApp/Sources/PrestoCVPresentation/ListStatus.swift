@@ -84,7 +84,7 @@ extension RowStatus {
         case .conflict: self = .conflict
         case .deletedElsewhere: self = .gone
         case .tooLarge, .cvTooLarge, .textTooLong, .tooManyEntries: self = .tooLarge
-        case .notEnoughContent, .unavailable: self = .failed
+        case .notEnoughContent, .unavailable, .draftNotValid: self = .failed
         }
     }
 }

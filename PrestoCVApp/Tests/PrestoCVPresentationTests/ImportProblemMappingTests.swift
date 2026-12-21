@@ -115,6 +115,7 @@ struct ImportProblemMappingTests {
             (.notEnoughContent, .notEnoughContent), (.cvTooLarge, .tooLarge),
             (.textTooLong(.summary), .textTooLong(.summary)),
             (.tooManyEntries(.experiences), .tooManyEntries(.experiences)),
+            (.draftNotValid(.lineTwice), .failed),
         ]
         for (verdict, status) in verdicts {
             #expect(ImportedDraft(ImportValues.outcome(saving: verdict), from: .pasted).saving == status)

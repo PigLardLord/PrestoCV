@@ -1,7 +1,8 @@
 # 0045. Give every entry of a CV an id, and store it in schema 2
 
-- **Status:** Accepted
+- **Status:** Accepted; amended 2026-12-19 and 2026-12-20
 - **Date:** 2026-12-18
+- **Amended:** 2026-12-19: a CV keeps projects, stored under an optional `projects` key of schema 2, with no new schema version (#851) (Decision, "Projects in schema 2"); 2026-12-20: the draft block's version 2 keeps the coach's proposed lines and the records of the confirmed ones (#871) (Decision, "The draft block, version 2")
 - **Related:** issue #535 (this decision), #522 (the draft block), #507 (the coach, which needs it); [ADR 0009](0009-persisted-schema-v1.md) (amended by this one), [ADR 0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md); [R2](../rules.md#r2-pure-layers-read-no-ambient-state), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)
 
 ## Context
@@ -38,7 +39,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **The app writes schema 2.** It is schema 1 with two changes:
   - each entry of a section has an `id` key beside its values: `{"id":7,"role":"Engineer",…}`;
   - a mark of the draft names an entry by its id (`"entry":7`), and an interest by its position in the list (`"index":2`). A detail of the person has neither, as before.
-- **The rest is unchanged:** the same keys, the same value forms, the same caps, and the same reason when a value is wrong. The draft block keeps its own `version`, 1.
+- **The rest is unchanged:** the same keys, the same value forms, the same caps, and the same reason when a value is wrong. The draft block keeps its own `version`, 1 (2 since #871, below).
 - **Strict, as ADR 0009 asks.** In a schema-2 file, an id that is missing or not a whole number makes the file "not a CV file". An id outside 1 to 2³¹−1 is corrupt ("entry id"). Two entries of the CV with the same id are corrupt ("entry id taken"). A mark that names an id the CV does not have, an id in another section, both an id and a position, or neither where one is due is corrupt ("draft place"). Each such file goes to the quarantine, as today.
 
 ### Files of the versions already released
@@ -56,6 +57,66 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **1.0 and 1.0.1** never read the store of schema 1 or 2.
 - **Going back is not supported.** After a person updates, saves a CV, and then installs an older version again, that CV stays unreadable until they update again. Nothing is lost.
 
+### Projects in schema 2 (amended 2026-12-19, #851)
+
+- **A CV keeps projects.** A project is something the person built and can show: an app, a site, an open-source project. It has a name, a link, a period, a description and the technologies it was built with. The technologies follow the list rule of the interests: one line each, trimmed, none empty, no two equal ignoring case.
+- **A project is an entry.** It gets its id from the same numbering as every other entry. Projects are numbered last, after the profiles, so a CV without projects keeps the ids it had.
+- **No screen shows a project yet, and no design prints one** (#819 adds them). Until then:
+  - the editor keeps the projects of the CV it stands on, with their ids, through every write and copy: no row of the form, new or taken from another editor, keeps a project's id;
+  - the export leaves the projects out;
+  - no mark of the draft can name a project, and the import makes none;
+  - a project over a limit makes the CV `cvTooLarge`, naming no field.
+- **In the file, `projects` is an optional key of schema 2.** It is absent when the CV has no projects, as the draft block joined schema 1 (#522), so a CV without projects is written byte for byte as before. An empty list is corrupt ("projects empty"), and a null is not a CV file, so each CV has one stored form.
+- **A project is read as strictly as any other entry:**
+  - its stored form is `{"id":…,"name":…,"link":…,"description":…,"start":…,"end":…,"current":…,"technologies":[…]}`;
+  - only `link`, `start` and `end` may be absent;
+  - a link not in its canonical form is corrupt ("project link");
+  - a period the one rule refuses is corrupt ("project period: …");
+  - a list of technologies not already in the form of the list rule is corrupt ("project technologies");
+  - the caps of every text and list apply ("size limits").
+- **A schema-2 file without the key opens, with no projects.** It is never rewritten on read; its next save writes it as before, since it holds no project.
+- **Why no schema 3.** Schema 2 has reached only the test builds, from PR 815 on; no App Store version writes it. A new version would buy nothing for the released apps: 1.1 and 1.1.1 already stop at schema 2. It would cost a third reader. It would also make every test build stop on files of this one. Requiring the key would send every schema-2 file the test builds wrote to the quarantine.
+- **The accepted cost.** A test build from before this change reads past the `projects` key. If it then saves a CV that has projects, it does not write them again, and they are lost. The risk is small:
+  - going back is not supported (above);
+  - no screen can make a project until #819;
+  - those builds are internal and short-lived.
+- **A key the reader does not know** is read past and not written again, at the top of the file and inside an entry, as before. ADR 0009's strict decoding requires the known keys; it does not refuse unknown ones. A test pins this.
+- **Checks:**
+  - a CV with projects keeps every value and id through a save, an open and the next save;
+  - a file of 1.1 and 1.1.1 opens with no projects and is saved in schema 2 without the key;
+  - the CV the test builds wrote in schema 2 is kept as a fixture, byte for byte: it opens with every value, id and mark, and a CV without projects is still written exactly so;
+  - every damaged project is corrupt, with its reason;
+  - the walks over the sections, each pinned by a test: the numbering, the save rule, the copy, the draft, the editor, the export and the import.
+
+### The draft block, version 2 (amended 2026-12-20, #871)
+
+- **The draft keeps the coach's lines** (ADR 0036). Version 2 of the draft block adds three lists beside the marks and the texts not placed:
+  - `proposals`: the lines the coach proposes, open or removed. Each has its line id, its source, the SHA-256 of its form (the proposed ADR 0046, section 7), its place (`summary`, `skills`, or `experiences` with the job's `entry`), its pieces, its label (`answers`, `trade`) and its state (`open`, `removed`);
+  - `records`: the lines the person confirmed, each with the values of its proposal but the state, and the exact `text` written into the content;
+  - `handled`: the ids of the lines the coach never proposes again for this CV: a confirmed line the person then edited or deleted (its record goes), and a line the person already had at its place when confirming it, which writes nothing and leaves no record, so taking a confirmation back never removes the person's own line;
+  - a piece is `{"text":…}`, or a slot `{"slot":…}`, with `one` and `other` for a number, and an `answer` once the person gave one. A slot without an answer is a gap: stored, never printed;
+  - a mark's origin is `{"kind":"imported"}`, `{"kind":"answered"}`, or `{"kind":"trade","line":…,"source":…}`. Nothing writes `answered` or `trade` yet: they are reserved for the coach's integration (story A6 of #507), which marks the values it writes from the person's answers and from a trade's lines, so that it needs no new draft version.
+- **Strict, as ADR 0009 asks.** The three lists are required in version 2: missing or null is "not a CV file". Then:
+  - a value its value object refuses (a line id or a source that is not one line, a hash that is not 64 lowercase hexadecimal digits, an unknown label or state, a piece of no known shape) is "draft proposal";
+  - a place the CV does not have, or an entry where none is due or missing where one is, is "draft place";
+  - a handled id that is not one line is "draft handled line";
+  - a line held twice, among the proposals, the records and the handled lines, is "draft duplicate line";
+  - a record whose line has a gap, whose text is not one line or is blank, or whose text the content does not hold at its place, is "draft record". The stored text is what was written: it is never compared with what the line would print today, so a later change of that rule leaves every stored record as it is;
+  - an unknown origin, or an origin with values it does not take, is "draft origin"; the caps apply ("size limits").
+- **One list of the draft's sizes.** The texts and lists the draft stores are listed once, in the domain (`DraftBlock.storedTexts`, `storedCounts`). The save rule counts them in the limits of one text, of one section and of the whole CV (`CVLimits`), and the reader caps the same list ("size limits"), whose text cap is the save rule's own number and whose list cap is above it. So every draft the save rule takes reads back, and a CV is never saved only to be quarantined.
+- **One check of the draft.** The reader's check of a draft (`DraftBlock.check`: each entry it names is in the CV, each line once among the proposals, the records and the handled lines, each record's line in the content) is the save rule's too: a draft that fails it is `SaveVerdict.draftNotValid(reason)`, and nothing is written. No operation of the domain builds such a draft: confirm, unconfirm, fill, remove, restore and the person's edits are checked by a seeded property test that saves and reads back after every step. The store's own read-back before a write stays as the last guard, and logs a refusal (`store.writeRefused`) with its reason.
+- **A proposal under a job the CV does not have is refused, not dropped.** The domain drops a job's proposals with the job, as it drops its marks, so this app never writes one. A file that holds one is damaged; the quarantine keeps the rule of ADR 0009, never a silent repair.
+- **Version 1 is still read.** A draft of version 1 (1.1, 1.1.1, and the test builds before this change) opens with every mark and text. It knows only the import's origin, and reads past keys named like the new lists, as the reader of 1.1.1 does. The next save writes version 2. A schema-1 file holds a draft of version 1 only.
+- **A newer version is left alone.** This build reads versions 1 and 2. A draft of version 3 in schema 2, or of version 2 in schema 1, is `upgradeRequired`: never decoded, written or quarantined. The test builds before this change meet a draft of version 2 in the same way.
+- **Checks:**
+  - a CV with proposals, records, handled lines and both new origins keeps them through a save, an open and the next save;
+  - a draft over a limit is refused at save, and a draft at the limits the save rule takes reads back;
+  - a draft the reader's check refuses is refused at save, with the check's reason, and random sequences of the coach's operations and the person's edits save a draft that reads back after every step;
+  - the written form is pinned byte for byte;
+  - every damaged value is corrupt, with its reason;
+  - both released forms of version 1 open and are written back as version 2, their marks and texts unchanged;
+  - a draft of an unknown version is left untouched.
+
 ## Consequences
 
 - **#535 is fixed:** editing one value of an imported entry keeps the marks of the others.
@@ -68,7 +129,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **Entries now differ by their id.** Two entries with the same values and different ids are not equal. A test that compares entries it built with entries a CV holds must give the ids, or compare the values.
 - **Each edit of the sections looks up entries by id.** A CV holds at most a few hundred entries (`CVLimits`), so this costs nothing that matters.
 - **Checks:** tests of the domain (numbering, copies, anchoring by id), of the store (both schemas, every damaged id, the files written by 1.1 and 1.1.1 kept as fixtures, the next save), of the legacy import, of the editor (new rows, copies, removed rows), and of the autosave.
-- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says.
+- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says. It did: version 2 (#871, "The draft block, version 2").
 
 ## Alternatives considered
 

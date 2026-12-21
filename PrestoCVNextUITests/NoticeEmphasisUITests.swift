@@ -80,7 +80,7 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
 
     /// The CV's name stays drawn while a notice stands above the form. The system dropped the large title once the keyboard
     /// had scrolled the form and gone: the name stayed in the accessibility tree, and the screen showed no name until a pull
-    /// on the form. The name is read as ink in the middle of the bar, where the small title stands.
+    /// on the form. The name is read as ink in the middle of the bar, where the title stands.
     @MainActor
     func testTheNameIsDrawnWhileTheNoticeShows() throws {
         let app = try blocked(by: "conflict")
