@@ -269,16 +269,6 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Title
 
-    /// The notice stands above the form, and the form still carries the screen's title: the draft opens with its name
-    /// large, and scrolling the form moves it into the bar's line (#641). A wide window keeps the title in the bar's
-    /// line.
-    @MainActor
-    func testScrollingTheDraftMovesItsNameIntoTheBar() throws {
-        let app = importCV(cvToCheckAndCopy)
-        try XCTSkipUnless(app.isCompactWidth, "A wide window keeps the title in the bar's line")
-        assertScrollingMovesTheNameIntoTheBar(in: app)
-    }
-
     /// At the largest text size the notice scrolls inside, and the bar does not follow the form there: the draft's name
     /// stays in the bar, shown once, as the draft opens and once the form has scrolled.
     @MainActor
@@ -293,22 +283,29 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: VoiceOver
 
-    /// VoiceOver reaches the bar's title, then the notice, then the form's first line, as the person sees them, now that
-    /// the form's first line is the status and the name is the screen's title (#641). The order is that of one snapshot
-    /// of the whole app, whose tree XCUITest gives in the order of the accessibility elements.
+    /// VoiceOver reaches the bar's title, then the notice, then the form, as the person sees them (#641). The save
+    /// status is read right after the title where the bar holds it, and as the form's first line otherwise (#696). The
+    /// order is that of one snapshot of the whole app, whose tree XCUITest gives in the order of the accessibility
+    /// elements.
     @MainActor
     func testVoiceOverReachesTheTitleThenTheNoticeThenTheForm() throws {
         let app = importCV(cvToCheckAndCopy)
         let shown = element("import.review.notice", in: app)
         XCTAssertTrue(shown.waitForExistence(timeout: 30), "The imported draft opens with its notice")
-        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30), "The form says where the text is")
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30), "The editor says where it is")
+        let inTheBar = app.editorBar.staticTexts["editor.status"].exists
         let order = try elementsInOrder(of: app, titled: newCV)
         let title = try XCTUnwrap(order.firstIndex(of: "bar.title"), "The bar holds the title: \(order)")
         let notice = try XCTUnwrap(
             order.firstIndex(of: "import.review.notice"), "The editor holds the notice: \(order)")
         let status = try XCTUnwrap(order.firstIndex(of: "editor.status"), "The editor holds the status: \(order)")
         XCTAssertLessThan(title, notice, "The bar's title comes before the notice: \(order)")
-        XCTAssertLessThan(notice, status, "The notice comes before the form's first line: \(order)")
+        if inTheBar {
+            XCTAssertLessThan(title, status, "The status follows the title in the bar: \(order)")
+            XCTAssertLessThan(status, notice, "The bar's status comes before the notice: \(order)")
+        } else {
+            XCTAssertLessThan(notice, status, "The notice comes before the form's first line: \(order)")
+        }
     }
 
     /// The notice's actions say what they act on, each value to check is one element read as where, what and why, and
@@ -358,25 +355,6 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         let opened = largestText ? element("shell.detail.opened", in: app) : textInput("editor.field.fullName", in: app)
         XCTAssertTrue(opened.waitForExistence(timeout: 30), "The draft opens")
         return app
-    }
-
-    /// With the notice above the form, the draft opens with its name large, as the import screen before it shows its
-    /// own, and the editor's bar is a line shorter once the form has scrolled: the large name has moved into the bar's
-    /// line.
-    @MainActor
-    private func assertScrollingMovesTheNameIntoTheBar(in app: XCUIApplication) {
-        let notice = element("import.review.notice", in: app)
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
-        let bar = app.editorBar
-        XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar")
-        let large = bar.restingHeight()
-        let frames = "bar \(bar.frame), notice \(notice.frame)"
-        XCTAssertTrue(
-            bar.showsLargeTitle(newCV), "The draft opens with its name large: \(app.describeBars(showing: newCV))")
-
-        app.scrollForm(
-            until: { bar.frame.height < large - XCUIApplication.largeTitleLine },
-            named: "The draft's name in the bar's line, from \(frames)")
     }
 
     /// The bar names the draft, and the form does not name it again.

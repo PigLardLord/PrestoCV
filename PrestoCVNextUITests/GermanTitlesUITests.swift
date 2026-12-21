@@ -4,9 +4,9 @@ import XCTest
 /// The titles the editor gives its bar are whole in German, where the words are long: the bar cuts a title that needs
 /// more room than it has to "…". The editor of a new CV used to read "Neuer Leben…" (5-15c), and the bar's words are the shorter ones the released app used.
 ///
-/// A cut title is drawn narrower than its text, so each check measures the text, in the font of the bar's line,
-/// against the width the bar gives it: once the form has scrolled, the title is in that line. A large title is drawn
-/// bigger, so for it the check is a floor. VoiceOver reads the whole text either way, which is the text measured.
+/// A cut title is drawn narrower than its text, so each check measures the text, in the font of the bar's title (#696:
+/// small and semibold, over the save status), against the width the bar gives it, over the top of the form and once
+/// the form has scrolled. VoiceOver reads the whole text either way, which is the text measured.
 final class GermanTitlesUITests: RuntimeIssueFailingTestCase {
 
     /// `shell.bar.new` and `shell.bar.untitled` in `PrestoCVNext/Resources/Localizable.xcstrings`, in German: the bar's own
@@ -28,8 +28,8 @@ final class GermanTitlesUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Tests
 
-    /// A blank draft from the first run, at the normal text size: the title is the headline between Back and the
-    /// export control.
+    /// A blank draft from the first run, at the normal text size: the title stands between Back and the bar's
+    /// buttons.
     @MainActor
     func testTheTitleOfANewCVIsWhole() throws {
         let storage = ["-PrestoCVNextEmptyStorage"]
@@ -60,8 +60,9 @@ final class GermanTitlesUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Helpers
 
-    /// The title of a bar at the normal text size: the headline, semibold. The editor's bar has no line under it.
-    private static let titleFont = UIFont.preferredFont(forTextStyle: .headline)
+    /// The title of the editor's bar at the normal text size: the subheadline, semibold (`Font.barTitle`).
+    private static let titleFont = UIFont.systemFont(
+        ofSize: UIFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .semibold)
 
     @MainActor
     private func launchInGerman(arguments: [String]) -> XCUIApplication {
@@ -72,17 +73,16 @@ final class GermanTitlesUITests: RuntimeIssueFailingTestCase {
         return app
     }
 
-    /// The title of the editor's bar is drawn as wide as its text needs, large over the top of the form and in the
-    /// bar's line once the form has scrolled to its end: the bar that carries it is found by the text, which on a wide
-    /// screen tells it from the sidebar's bar beside it.
+    /// The title of the editor's bar is drawn as wide as its text needs, over the top of the form and once the form
+    /// has scrolled to its end: the bar that carries it is the one with Export, which on a wide screen tells it from
+    /// the sidebar's bar beside it.
     @MainActor
     private func assertTheTitleIsWhole(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let bar = app.navigationBars[text]
-        XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor's bar is named \"\(text)\"", file: file, line: line)
+        let bar = app.editorBar
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar", file: file, line: line)
         assertDrawnWhole(text, in: bar, context: "over the top of the form", file: file, line: line)
 
         app.scrollForm(until: app.buttons["editor.add.interests"], named: "The end of the form", file: file, line: line)
-        _ = bar.restingHeight()
         assertDrawnWhole(text, in: bar, context: "over the end of the form", file: file, line: line)
     }
 
