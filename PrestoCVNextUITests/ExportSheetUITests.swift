@@ -2,8 +2,8 @@ import XCTest
 
 /// Export opens a sheet over the open CV with its PDF, as the person will send it, and the number of its pages. A CV
 /// without a name makes no PDF, and the sheet says why; a CV without an email or a phone makes its PDF, and the sheet
-/// says what a recruiter will miss. The sheet names the language of the PDF's headings, and Change picks another one,
-/// which the CV keeps (#407). Close takes the person back to the form. The sheet's pages are for the eye only, so
+/// says what a recruiter will miss. A card names the language of the PDF's headings, and its menu picks another one,
+/// which the CV keeps (#407, #699). Close takes the person back to the form. The sheet's pages are for the eye only, so
 /// XCUITest sees nothing of them: the page count says a PDF was made, PDFPagesTests checks the pages show it, and the
 /// screenshots keep how it looks.
 final class ExportSheetUITests: RuntimeIssueFailingTestCase {
@@ -84,21 +84,20 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         app.buttons["editor.export"].tap()
 
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
-        let headings = app.staticTexts["export.headings"]
-        XCTAssertEqual(headings.label, "Headings in English", "The CV keeps English")
+        XCTAssertEqual(app.staticTexts["export.headings"].label, "Headings language", "The card names what it picks")
         XCTAssertEqual(
             app.staticTexts["export.headings.notTranslated"].label, "Your text is not translated.",
             "The sheet says the person's own text stays as written")
         let change = app.buttons["export.headings.change"]
-        XCTAssertEqual(change.label, "Change headings language", "VoiceOver reads what Change changes")
-        XCTAssertEqual(change.value as? String, "English", "VoiceOver reads the language in use")
+        XCTAssertEqual(change.label, "Change headings language", "VoiceOver reads what the menu changes")
+        XCTAssertEqual(change.value as? String, "English", "The CV keeps English, and VoiceOver reads it")
 
         change.tap()
         let italian = app.buttons["Italian"]
-        XCTAssertTrue(italian.waitForExistence(timeout: 10), "Change lists the languages by their names")
+        XCTAssertTrue(italian.waitForExistence(timeout: 10), "The menu lists the languages by their names")
         keepScreenshot("The languages of the headings", of: app)
         italian.tap()
-        XCTAssertTrue(wait(for: headings, toRead: "Headings in Italian"), "The sheet names the language chosen")
+        XCTAssertTrue(wait(for: change, toShow: "Italian"), "The menu shows the language chosen")
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The PDF is made again")
         keepScreenshot("The headings in Italian", of: app)
 
@@ -107,7 +106,8 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
         app.buttons["editor.export"].tap()
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages again")
-        XCTAssertEqual(app.staticTexts["export.headings"].label, "Headings in Italian", "The CV keeps the language chosen")
+        XCTAssertEqual(
+            app.buttons["export.headings.change"].value as? String, "Italian", "The CV keeps the language chosen")
     }
 
     @MainActor
@@ -118,11 +118,11 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
         XCTAssertTrue(app.buttons["export.close"].isHittable, "Close can be tapped at the largest text size")
-        // The pages fill the screen at this size: the lines under them are reached by scrolling. On a wide screen the
-        // look's picker lies between the page count and the headings, its items in rows, so it takes more than one
+        // The pages fill the screen at this size: the lines under them are reached by scrolling, in the column that
+        // holds the headings' card. The look's picker lies above the headings, its items in rows, so it takes more than one
         // swipe; slow ones, so that none passes over the line.
         let change = app.buttons["export.headings.change"]
-        let lines = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        let lines = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
         for _ in 0..<8 where !(change.exists && change.isHittable) {
             lines.swipeUp(velocity: .slow)
         }
@@ -141,7 +141,7 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         assertTheDocumentLanguageIsOneControlThatOpensTheChoice(in: app)
     }
 
-    /// At the accessibility sizes Change goes under the sentence, and the middle of the row is the sentence.
+    /// At the accessibility sizes the menu goes under the name of the card.
     @MainActor
     func testTheDocumentLanguageOpensTheChoiceAtTheLargestTextSize() throws {
         let app = try launch(complete, largestText: true)
@@ -149,7 +149,7 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         app.buttons["editor.export"].tap()
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
         let change = app.buttons["export.headings.change"]
-        let lines = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        let lines = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
         for _ in 0..<8 where !(change.exists && change.isHittable) {
             lines.swipeUp(velocity: .slow)
         }
@@ -164,8 +164,9 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         app.buttons["editor.export"].tap()
 
         XCTAssertTrue(
-            wait(for: app.staticTexts["export.headings"], toRead: "Titoli in inglese"),
+            wait(for: app.buttons["export.headings.change"], toShow: "Inglese"),
             "The sheet says in Italian that the headings are in English")
+        XCTAssertEqual(app.staticTexts["export.headings"].label, "Lingua dei titoli", "The card speaks the phone's")
         let send = app.buttons["export.share"]
         XCTAssertTrue(send.waitForExistence(timeout: 30), "The sheet has a button for the PDF")
         XCTAssertEqual(send.label, "Invia o salva il PDF", "The button is labelled in the phone's language")
@@ -235,10 +236,11 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// Waits until the menu's value, the language it shows, is `value`.
     @MainActor
-    private func wait(for element: XCUIElement, toRead label: String) -> Bool {
-        let reads = expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element)
-        return XCTWaiter().wait(for: [reads], timeout: 30) == .completed
+    private func wait(for menu: XCUIElement, toShow value: String) -> Bool {
+        let shows = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: menu)
+        return XCTWaiter().wait(for: [shows], timeout: 30) == .completed
     }
 
     @MainActor
