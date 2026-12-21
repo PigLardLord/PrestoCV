@@ -359,4 +359,11 @@ struct FirstRunViewModelTests {
         #expect(example("Nurse in the UK. Night shifts.").lead == "Nurse in the UK.")
         #expect(example("Electrician in Rome. Ten years.").lead == "Electrician in Rome.")
     }
+
+    @Test("a full stop before a small letter ends no sentence, so a small abbreviation such as etc. ends one only before a capital")
+    func aSmallLetterContinuesTheSentence() {
+        #expect(example("Experienced in welding, fitting, etc. on ships. Available now.").lead == "Experienced in welding, fitting, etc. on ships.")
+        #expect(example("Saldatura, carpenteria ecc. in cantiere. Disponibile subito.").lead == "Saldatura, carpenteria ecc. in cantiere.")
+        #expect(example("Welding, fitting, etc. Available now.").lead == "Welding, fitting, etc.")
+    }
 }

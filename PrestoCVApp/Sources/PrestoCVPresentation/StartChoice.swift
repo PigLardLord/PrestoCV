@@ -64,14 +64,17 @@ public struct ExampleChoice: Hashable, Sendable {
 
     /// The first sentence of the summary, which the row of the example shows: it tells two examples apart in a line or
     /// two. A sentence ends at a full stop, a question mark or an exclamation mark followed by a space or a line break,
-    /// so the point of "4.5" or of a web address ends none. Nor does the full stop of an abbreviation (`isAbbreviation`).
-    /// A summary of one sentence is its own lead.
+    /// so the point of "4.5" or of a web address ends none. Nor does the full stop of an abbreviation (`isAbbreviation`),
+    /// or a full stop before a small letter, which goes on with the sentence ("etc. on ships"): the six languages of the
+    /// app start a sentence with a capital, so "etc." before a capital still ends one. A summary of one sentence is its
+    /// own lead.
     public var lead: String {
         let text = Array(summary.trimmingWhitespace())
         for (index, character) in text.enumerated() where Self.sentenceEnds.contains(character) {
             let next = index + 1
             guard next < text.count, text[next].isWhitespace else { continue }
             if character == ".", Self.isAbbreviation(Self.word(endingBefore: index, in: text)) { continue }
+            if character == ".", Self.startsWithSmallLetter(text, after: next) { continue }
             return String(text[...index])
         }
         return String(text)
@@ -84,6 +87,11 @@ public struct ExampleChoice: Hashable, Sendable {
         var start = index
         while start > 0, !text[start - 1].isWhitespace { start -= 1 }
         return Array(text[start..<index])
+    }
+
+    /// Whether the first character after the spaces from `index` on is a small letter.
+    private static func startsWithSmallLetter(_ text: [Character], after index: Int) -> Bool {
+        text[index...].first { !$0.isWhitespace }?.isLowercase ?? false
     }
 
     /// Whether a word before a full stop is an abbreviation, whose full stop ends no sentence: a single letter ("z. B."),
