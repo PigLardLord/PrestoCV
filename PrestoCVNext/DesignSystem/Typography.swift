@@ -24,6 +24,10 @@ extension Font {
     static var noteStrong: Font { .footnote.weight(.semibold) }
     /// Text a person may read out or copy letter by letter: an error code, a file for support
     static var code: Font { .footnote.monospaced() }
+    /// The title of a bar that shows a line under it, such as the open CV's name over its save status
+    static var barTitle: Font { .subheadline.weight(.semibold) }
+    /// The line under the title of a bar, such as the save status under the open CV's name
+    static var barStatus: Font { .caption }
 }
 
 extension Text {

@@ -40,6 +40,11 @@ enum FormSample {
             """.utf8)
     }
 
+    /// The sample with the names of the job at each workplace, `roleNames`, written before the trade's names.
+    static func json(roleNames: String) -> Data {
+        json(replacing: #""names": "#, with: #""roleNames": \#(roleNames), "names": "#)
+    }
+
     /// The sample with `old` replaced by `new` in its text: a key added to one object, or a value changed.
     static func json(version: Int = 2, replacing old: String, with new: String) -> Data {
         Data(String(decoding: json(version: version), as: UTF8.self).replacingOccurrences(of: old, with: new).utf8)
@@ -193,6 +198,26 @@ struct RefusedForm: Sendable, CustomTestStringConvertible {
                 {"id": "s2", "name": "Taglio", "requires": [], "origin": "model", "source": "pilot"}
                 """),
             path: "skills[0].id"),
+        // The names of the job at a workplace
+        RefusedForm(
+            name: "a blank name of the job at a workplace",
+            json: FormSample.json(roleNames: #"{"impresa": {"shown": " "}}"#), path: "roleNames.impresa.shown"),
+        RefusedForm(
+            name: "a masculine name of the job without its feminine",
+            json: FormSample.json(roleNames: #"{"impresa": {"shown": "Mosaicista", "masculine": "Mosaicista"}}"#),
+            path: "roleNames.impresa.feminine"),
+        RefusedForm(
+            name: "a blank feminine name of the job",
+            json: FormSample.json(
+                roleNames: #"{"impresa": {"shown": "Mosaicista", "masculine": "Mosaicista", "feminine": ""}}"#),
+            path: "roleNames.impresa.feminine"),
+        RefusedForm(
+            name: "aliases of the job at a workplace, which only the trade has",
+            json: FormSample.json(roleNames: #"{"impresa": {"shown": "Mosaicista", "aliases": []}}"#),
+            path: "roleNames.impresa.aliases"),
+        RefusedForm(
+            name: "a name of the job written as a text, not as names",
+            json: FormSample.json(roleNames: #"{"impresa": "Mosaicista"}"#), path: "roleNames.impresa"),
     ]
 }
 
@@ -230,6 +255,22 @@ struct FormDecodingTests {
         #expect(neither.names.gendered == nil, "a trade whose name has no gender, as in English, leaves both out")
     }
 
+    @Test("A trade may name the job at a workplace otherwise, by employer type and as it names itself; by default none")
+    func roleNames() throws {
+        let named = try TradeCV.decoded(from: FormSample.json(roleNames: """
+            {"impresa": {"shown": "Posatore/posatrice", "masculine": "Posatore", "feminine": "Posatrice"},
+             "cantiere": {"shown": "Mosaicista"}}
+            """))
+        let none = try TradeCV.decoded(from: FormSample.json())
+
+        #expect(named.roleNames == [
+            "impresa": RoleName(
+                shown: "Posatore/posatrice", gendered: GenderedName(masculine: "Posatore", feminine: "Posatrice")),
+            "cantiere": RoleName(shown: "Mosaicista"),
+        ], "the reading takes any key: the check holds the keys to the vocabulary's employer types")
+        #expect(none.roleNames.isEmpty, "a trade whose job has the trade's name at every workplace leaves the map out")
+    }
+
     @Test("A CV is read for each of the seven markets", arguments: Market.allCases)
     func readsEveryMarket(market: Market) throws {
         let language = String(market.rawValue.prefix(2))
@@ -238,7 +279,36 @@ struct FormDecodingTests {
         #expect(cv.market == market, "the market of the form is the one written")
     }
 
-    @Test("A requirement that is not written as flag:x, role:x, had:type or band:b is refused without echoing a long value")
+    @Test("A line may need the person's one workplace, negated or not, and is written back as it was read (#864)")
+    func onlyWorkplaceRoundTrip() throws {
+        let written = ["only:impresa", "!only:impresa"]
+        let json = FormSample.json(role: """
+            {"id": "r1", "forms": [{"neutral": "Posa"}], "requires": ["only:impresa", "!only:impresa"],
+             "origin": "ESCO", "source": "esco"}
+            """)
+
+        let role = try #require(try TradeCV.decoded(from: json).roles.first)
+        let encoded = try JSONDecoder().decode([String].self, from: JSONEncoder().encode(role.requires))
+
+        #expect(role.requires.map(\.written) == written, "read as written, the negation kept")
+        #expect(encoded == written, "written back in the same spelling")
+    }
+
+    @Test("A workplace condition spelt otherwise is refused, and the reason names the kinds the form has",
+          arguments: ["Only:impresa", "only-impresa", "solo:impresa", "only:"])
+    func refusesAnotherSpellingOfOnly(spelling: String) {
+        let json = FormSample.json(role: """
+            {"id": "r1", "forms": [{"neutral": "Posa"}], "requires": ["\(spelling)"], "origin": "ESCO",
+             "source": "esco"}
+            """)
+
+        let error = #expect(throws: FormError.self) { try TradeCV.decoded(from: json) }
+
+        #expect(error?.path == "roles[0].requires[0]")
+        #expect(error?.reason == "\(spelling) is not flag:x, role:x, had:type, only:type or band:b")
+    }
+
+    @Test("A requirement that is not written as one of the kinds is refused without echoing a long value")
     func truncatesTheValueItEchoes() {
         let long = String(repeating: "x", count: 100)
         let json = FormSample.json(role: """
@@ -248,9 +318,8 @@ struct FormDecodingTests {
         let error = #expect(throws: FormError.self) { try TradeCV.decoded(from: json) }
 
         #expect(error?.path == "roles[0].requires[0]")
-        #expect(
-            error?.reason == "\(String(repeating: "x", count: 40))… is not flag:x, role:x, had:type or band:b",
-            "40 characters and an ellipsis")
+        let cut = String(repeating: "x", count: 40) + "…"
+        #expect(error?.reason == "\(cut) is not flag:x, role:x, had:type, only:type or band:b", "cut, with an ellipsis")
     }
 
     @Test("A value the form quotes in a reason or a path is cut to 40 characters and an ellipsis")

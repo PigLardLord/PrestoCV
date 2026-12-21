@@ -26,6 +26,11 @@ public final class EditorViewModel {
     /// The row open on a page of its own where the screen is narrow, which the view shows over the form; nil while the
     /// form shows every row in place.
     public internal(set) var openedEntry: EditorEntry?
+    /// The field the menu's Rename asked for, which the view focuses and scrolls into view, then reports with
+    /// `fieldWasFocused()`.
+    public internal(set) var fieldToFocus: EditorField?
+    /// Whether the rows' edit mode is on: the menu's Reorder turned it on, and only `stopReordering()` turns it off.
+    public internal(set) var isReordering = false
     /// Whether the screen is narrow (an iPhone), where a row with several fields opens on a page of its own.
     var isNarrow = false
 

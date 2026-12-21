@@ -33,6 +33,47 @@ struct PageTests {
         #expect(page.contains("<p class=\"names\" lang=\"en\">Trade maintenance-technician; also found as <span lang=\"it\">manutentore, manutentrice</span>.</p>"))
     }
 
+    @Test("A trade that names the job at a workplace shows each person's title and the name of their job")
+    func showsTheNameOfTheJob() throws {
+        let cv = try PageFixtures.cv(roleNames: """
+            {"factory": {"shown": "Tecnico/tecnica di linea", "masculine": "Tecnico di linea",
+                         "feminine": "Tecnica di linea"}}
+            """)
+        let page = try render(
+            people: [
+                PageFixtures.person("inv-a", gender: .feminine, employerTypes: ["factory"]),
+                PageFixtures.person("inv-b"),
+                PageFixtures.person("inv-c", employerTypes: ["factory"], picked: "cook"),
+            ],
+            cv: cv)
+        let title = "Title <span lang=\"it\">Mestiere maintenance-technician</span>"
+
+        #expect(page.contains(
+            "<p class=\"role\" lang=\"en\">\(title); job named <span lang=\"it\">Tecnica di linea</span> after the "
+                + "workplace.</p>"), "the job takes the workplace's name")
+        #expect(page.contains("<p class=\"role\" lang=\"en\">\(title); job named the same.</p>"), "no workplace given")
+        #expect(occurrences(of: "<p class=\"role\"", in: page) == 2, "a person of another trade has no title, no job")
+    }
+
+    @Test("The name of the job is escaped")
+    func escapesTheNameOfTheJob() throws {
+        let hostile = #"<img src=x onerror="a()"> & 'q'"#
+        let cv = try PageFixtures.cv(roleNames: #"{"factory": {"shown": "\#(PageFixtures.jsonText(hostile))"}}"#)
+
+        let page = try render(people: [PageFixtures.person("inv-a", employerTypes: ["factory"])], cv: cv)
+
+        #expect(!page.contains("<img") && !page.contains("onerror=\""))
+        #expect(page.contains(
+            "job named <span lang=\"it\">&lt;img src=x onerror=&quot;a()&quot;&gt; &amp; &#39;q&#39;</span>"))
+    }
+
+    @Test("A trade that names nothing per workplace shows no job name, as before")
+    func noJobNameWithoutTheMap() throws {
+        let page = try render(people: [PageFixtures.person("inv-a", employerTypes: ["factory"])])
+
+        #expect(!page.contains("class=\"role\""))
+    }
+
     @Test("A line whose slot the person did not answer is left out of the page, as the tool prints the CV")
     func lineWithAGapIsLeftOut() throws {
         let page = try render(people: [PageFixtures.person("inv-a", slots: ["years": "6"])])
@@ -47,6 +88,24 @@ struct PageTests {
         let row = try #require(page.components(separatedBy: "<li class=\"line\"").first { $0.contains("data-line=\"r5\"") })
 
         #expect(row.contains("Typical of the trade, from written: pilot."), "a band is no answer the person gave")
+    }
+
+    @Test("A line that needs the person's one workplace is their answer; one that leaves that workplace out is not")
+    func onlyWorkplaceLines() throws {
+        let form = String(decoding: PageFixtures.cvJSON(), as: UTF8.self)
+        let flag = #""requires": ["flag:plc"]"#, band = #""requires": ["band:senior"]"#
+        try #require(occurrences(of: flag, in: form) == 1 && occurrences(of: band, in: form) == 1)
+        let cv = try TradeCV.decoded(from: Data(form
+            .replacingOccurrences(of: flag, with: #""requires": ["only:factory"]"#)
+            .replacingOccurrences(of: band, with: #""requires": ["!only:factory"]"#).utf8))
+        let people = [PageFixtures.person("inv-a", employerTypes: ["factory"]), PageFixtures.person("inv-b")]
+
+        let rows = try render(people: people, cv: cv).components(separatedBy: "<li class=\"line\"")
+
+        let only = try #require(rows.first { $0.contains("data-line=\"r3\"") }, "the factory alone: its line")
+        let others = try #require(rows.first { $0.contains("data-line=\"r5\"") }, "no workplace: the other line")
+        #expect(only.contains("From the person's answer."), "the one workplace is an answer the person gave")
+        #expect(others.contains("Typical of the trade, from written: pilot."), "not having only it is no answer")
     }
 
     @Test("A line that needs a flag says so and still shows the entry its origin names, a source link with no referrer")

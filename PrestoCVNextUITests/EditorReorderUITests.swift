@@ -1,9 +1,9 @@
 import XCTest
 
 /// The order of a section's rows: a row moves up or down from its context menu, which stands in for its VoiceOver
-/// actions (XCUITest has no call for a custom action), or by a drag of its handle once the person taps Edit. A move the
-/// row cannot make is not offered. Edit is on once a section has a row, which it can delete; a handle shows only in a
-/// section of two rows or more.
+/// actions (XCUITest has no call for a custom action), or by a drag of its handle once the person chooses Reorder in
+/// the menu of the bar. A move the row cannot make is not offered. Reorder is on once a section has a row, which it can
+/// delete; a handle shows only in a section of two rows or more.
 final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     private let identity = "5B0C2F7E-91D4-4C6A-8E3B-2A7D9F1C4E60"
@@ -65,32 +65,35 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilGone(app.keyboards.firstMatch), "Done puts the keyboard away")
     }
 
-    // MARK: Edit
+    // MARK: Edit mode
 
-    /// Edit is off while no section has a row. One skill turns it on: in Edit the lone row shows the minus that deletes
-    /// it and no handle, since it has nowhere to move. With a second skill, Edit shows the handles.
+    /// Reorder, in the menu of the bar, is off while no section has a row. One skill turns it on: in edit mode the lone
+    /// row shows the minus that deletes it and no handle, since it has nowhere to move, and Reorder is off while edit
+    /// mode is on. With a second skill, edit mode shows the handles. Done leaves edit mode each time.
     @MainActor
-    func testEditNeedsARow() throws {
+    func testReorderNeedsARow() throws {
         let app = try launchAndOpen()
-        let edit = app.buttons["editor.edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
-        XCTAssertFalse(edit.isEnabled, "No row: nothing to move or delete")
+        let reorder = app.moreActionsItem("Reorder")
+        XCTAssertFalse(reorder.isEnabled, "No row: nothing to move or delete")
+        app.closeMenu(showing: reorder)
 
         addSkill(skills[0], in: app)
-        let on = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: edit)
-        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "One row can be deleted")
-        edit.tap()
+        let done = app.startReordering()
         let minus = app.deleteControl(ofRow: "editor.field.skillName", holding: skills[0])
         XCTAssertTrue(minus.waitForExistence(timeout: 30), "The lone skill shows its minus")
         XCTAssertFalse(app.reorderHandles.firstMatch.exists, "One row cannot move: no handle")
-        edit.tap()
-        XCTAssertTrue(waitUntilGone(minus), "Done leaves Edit")
+        let reorderInEditMode = app.moreActionsItem("Reorder")
+        XCTAssertFalse(reorderInEditMode.isEnabled, "Edit mode is on already")
+        app.closeMenu(showing: reorderInEditMode)
+        done.tap()
+        XCTAssertTrue(waitUntilGone(minus), "Done leaves edit mode")
+        XCTAssertTrue(waitUntilGone(done), "Done goes with edit mode")
 
         addSkill(skills[1], in: app)
-        edit.tap()
+        app.startReordering()
         XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30),
-                      "Two rows can move: Edit shows handles")
-        edit.tap()
+                      "Two rows can move: edit mode shows handles")
+        app.editModeDone.tap()
     }
 
     // MARK: Moving
@@ -118,29 +121,27 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitForOrder(moved, in: app), "Research moves one place up: \(order(in: app))")
     }
 
-    /// Once the person taps Edit, a drag of the last skill's handle onto the first one's puts it first, and the editor
-    /// holds it. The skills are brought clear of the form's edges first: the last one added stays in view above the
-    /// keyboard, which leaves the first above the screen, and a drag that ends near an edge scrolls the form instead of
-    /// moving the row.
+    /// Once the person chooses Reorder, a drag of the last skill's handle onto the first one's puts it first, and the
+    /// editor holds it. The skills are brought clear of the form's edges first: the last one added stays in view above
+    /// the keyboard, which leaves the first above the screen, and a drag that ends near an edge scrolls the form
+    /// instead of moving the row.
     @MainActor
     func testDragReorders() throws {
         let app = try launchWithSkills()
         let keyboardsPutAway = bringClearOfTheEdges(
             from: field("Sketching", in: app), to: field("Research", in: app), in: app)
-        let edit = app.buttons["editor.edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
-        edit.tap()
+        let done = app.startReordering()
 
-        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Edit shows the handles of the rows")
+        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Reorder shows the rows' handles")
         let moved = ["Research", "Sketching", "Prototyping"]
         if let failure = drag("Research", onto: "Sketching", until: moved, keyboardsPutAway: keyboardsPutAway, in: app) {
             XCTFail(failure)
             return
         }
-        edit.tap()
+        done.tap()
         // Done takes the handles away; the order the app shows then is still the moved one, not one it went back to
-        XCTAssertTrue(waitUntilGone(app.reorderHandles.firstMatch), "Done leaves Edit")
-        XCTAssertEqual(order(in: app), moved, "The move stays once Edit is left")
+        XCTAssertTrue(waitUntilGone(app.reorderHandles.firstMatch), "Done leaves edit mode")
+        XCTAssertEqual(order(in: app), moved, "The move stays once edit mode is left")
 
         // A row the list moved on its own and the editor never took would show where it was set down. A new skill makes
         // the list show the editor's order, in which the skill added goes last; the form scrolls to it, so the first

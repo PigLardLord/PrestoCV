@@ -2,10 +2,12 @@ import SwiftUI
 import Testing
 @testable import PrestoCV
 
-/// The rows and buttons of the design system that take a tap (#729, HIG: Buttons, Layout), the look cards and the button
-/// at the bottom of a sheet (#699) among them: each is at least as tall as the smallest tap target at every text size, the button laid over content and the one that hides a notice card are as
-/// wide too, and an action row takes the width of its column. `PageLinkRow` is not here: the system's list gives it its row, and a renderer cannot lay
-/// out a list.
+/// The rows and buttons of the design system that take a tap (#729, HIG: Buttons, Layout), the look cards and the
+/// button at the bottom of a sheet (#699) among them: each is at least as tall as the smallest tap target at every text
+/// size, the button laid over content and the one that hides a notice card are as wide too, and an action row takes the
+/// width of its column. `ListRow` is here too: the selection of its list takes the tap, and the row sets its own height
+/// (#694). `PageLinkRow` and the form of `ActionRow` with a sign are not measured for their height: the system's list
+/// gives each its row, and a renderer cannot lay out a list.
 @Suite("Tappable rows: never under the smallest tap target, at any text size")
 @MainActor
 struct TappableRowTests {
@@ -25,6 +27,10 @@ struct TappableRowTests {
             (name: "LinkRow",
              view: AnyView(LinkRow("support.without", hint: "support.without.hint", destination: page))),
             (name: "OverlayIconButton", view: AnyView(Self.overlay)),
+            (name: "ListRow with a title alone", view: AnyView(ListRow("a", detail: "", note: nil, status: nil))),
+            (name: "ListRow with every line",
+             view: AnyView(ListRow("a", detail: "b", note: "list.delete.message",
+                                   status: StatusLine("list.row.incomplete", tone: .caution)))),
             (name: "NoticeDismissButton", view: AnyView(Self.dismissal)),
             (name: "BottomButton", view: AnyView(BottomButton("export.share", symbol: .share) {})),
             (name: "LookCard with a page", view: AnyView(LookCard("design.modern", sample: .page(nil), isChosen: true) {})),
@@ -87,6 +93,16 @@ struct TappableRowTests {
         let width = try laidOutSize(of: ActionRow("support.with") {}, at: .large).width
 
         #expect(width == 360, "An action row is `\(width)` points wide in a column of 360.")
+    }
+
+    /// Its form with a sign leaves the width and the height to the row of the form it stands in (#696): the system's
+    /// row is at least a tap target tall and takes the tap anywhere on it, which `EditorRowsUITests` measures in the
+    /// editor.
+    @Test("An action row with a sign is as wide as its words, narrower than its column")
+    func signedRowFitsItsWords() throws {
+        let width = try laidOutSize(of: ActionRow("editor.add.skill", sign: .add) {}, at: .large).width
+
+        #expect(width > 0 && width < 360, "An action row with a sign is `\(width)` points wide in a column of 360.")
     }
     #endif
 }

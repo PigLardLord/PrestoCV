@@ -1,18 +1,20 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The open CV. Its name shows once, as the screen's large title, which moves into the bar as the form scrolls, or in the
-/// bar from the start while a notice stands above the form. The
-/// form is one form in the order the PDF shows it. It is stored by itself as the person types, and its first line says
-/// where the text stands. Export shows once the CV is open. While the text cannot be stored as it is, a notice above the
-/// form says what to do and offers the ways out (#402, decision 8). Under it, the draft of an import says what to check
-/// and copy, and opens its review (#404). The editor waits while the CV is read, and says so when it cannot be read,
-/// with a way to close it. VoiceOver is told of each change in one announcement, queued after what it is saying: where
-/// the status settled and, while the person cannot leave, what to do and the ways on (`SaveStatus.spoken(in:)`), then
-/// the problems met that the status does not name. A row the person adds comes into view, and its first field takes the
-/// focus; while the focus stays in it, it stays in view when the keyboard rises. Done puts the keyboard away, and once
-/// it is gone VoiceOver's focus goes back to the field Done closed (#479). On a narrow screen a job, a study, a
-/// language, a certification and a profile open on a page of their own.
+/// The open CV. Its name shows once, small in the middle of the bar, and under it where the text stands with the store
+/// (#696): the form is stored by itself as the person types. Where the bar cannot hold the status, at the accessibility
+/// text sizes or while the status explains a problem, the form's first line says it in full. The form is one form in
+/// the order the PDF shows it. The bar offers a menu, with Rename, which takes the person to the CV's title field, and
+/// Reorder, which turns on the rows' edit mode until Done, and Export, its one filled button, once the CV is open.
+/// While the text cannot be stored as it is, a notice above the form says what to do and offers the ways out (#402,
+/// decision 8). Under it, the draft of an import says what to check and copy, and opens its review (#404). The editor
+/// waits while the CV is read, and says so when it cannot be read, with a way to close it. VoiceOver is told of each
+/// change in one announcement, queued after what it is saying: where the status settled and, while the person cannot
+/// leave, what to do and the ways on (`SaveStatus.spoken(in:)`), then the problems met that the status does not name. A
+/// row the person adds comes into view, and its first field takes the focus; while the focus stays in it, it stays in
+/// view when the keyboard rises. Done puts the keyboard away, and once it is gone VoiceOver's focus goes back to the
+/// field Done closed (#479). On a narrow screen a job, a study, a language, a certification and a profile open on a
+/// page of their own.
 struct EditorView: View {
     @Bindable var editor: EditorViewModel
     /// The CV's name as the list shows it, or "New CV" for a draft: the screen's title, shown nowhere else.
@@ -48,9 +50,7 @@ struct EditorView: View {
     var body: some View {
         content
             .navigationTitle(title)
-            // While a notice stands above the form the title stays small: the bar loses a large title that the form's
-            // scrolling by the keyboard collapsed once the notice pushes the form down, and shows it again only after a pull
-            .detailNavigationTitle(large: !editor.saveStatus.blocksLeaving)
+            .inlineNavigationTitle()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.detail.opened")
             .task { await editor.load() }
@@ -103,7 +103,7 @@ struct EditorView: View {
     private var form: some View {
         ScrollViewReader { proxy in
             Form {
-                Section {
+                SaveStatusInForm(isBrief: editor.saveStatus.isBrief) {
                     SaveStatusLine(status: editor.saveStatus)
                 }
                 DetailsSection(editor: editor, focus: detailFieldFocus)
@@ -117,24 +117,46 @@ struct EditorView: View {
             }
             .formStyle(.grouped)
             .readableScrollContent()
+            .saveStatusTitle(
+                title, status: editor.saveStatus.words, isBrief: editor.saveStatus.isBrief,
+                mark: editor.saveStatus.progress?.mark, statusIdentifier: "editor.status")
             .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button("editor.menu.rename", symbol: .rename) { editor.perform(.rename) }
+                            .accessibilityIdentifier("editor.menu.rename")
+                        if editor.menuActions(rowsMoveInEditMode: RowEditing.movesRowsInEditMode).contains(.reorder) {
+                            Button("editor.menu.reorder", symbol: .reorder) { editor.perform(.reorder) }
+                                .disabled(!editor.canPerform(.reorder))
+                                .accessibilityIdentifier("editor.menu.reorder")
+                        }
+                    } label: {
+                        Label("editor.menu.more", symbol: .moreActions)
+                    }
+                    .accessibilityIdentifier("editor.more")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: export) {
                         Label("editor.export", symbol: .export)
                     }
+                    .prominentBarButton()
                     .accessibilityIdentifier("editor.export")
                 }
             }
-            .editRowsButton(editsRows: editor.editsRows)
+            .rowEditing(isOn: reordering)
+            // Rename asks for the title field, which takes the focus once it is on screen (DetailsSection)
+            .onChange(of: editor.fieldToFocus) { _, field in
+                if let field { proxy.scrollTo(field) }
+            }
             // The Done bar and the keyboard take their room only after the focus lands in a new row, so a new row
             // near the bottom (a new skill goes last) would stay under them: once the room the form shows its rows in
             // shrinks, that row comes into view. The room is read from the form's scroll view, after it has taken the
             // bar and the keyboard into its insets: the view's own size changes first, and a scroll to the row from
             // there still counts the old inset and does not move. Only the bottom inset counts, and only a change of a
-            // point or more (`EditorChrome.roomShrank`): the top one grows whenever the name grows large again as the
-            // person scrolls back up, and the bottom one wobbles by a fraction of a point meanwhile; a scroll to the
-            // row from there would undo theirs. A row the person taps is the system's to keep in view; a row taller
-            // than the room left would be scrolled to its top, away from the field being typed in
+            // point or more (`EditorChrome.roomShrank`): the insets may wobble by a fraction of a point in rounding,
+            // and a scroll to the row from there would undo the person's own. A row the person taps is the system's to
+            // keep in view; a row taller than the room left would be scrolled to its top, away from the field being
+            // typed in
             .onScrollGeometryChange(for: Double.self) { geometry in
                 Double(geometry.containerSize.height - geometry.contentInsets.bottom)
             } action: { old, new in
@@ -166,6 +188,15 @@ struct EditorView: View {
             .navigationDestination(item: openedEntry) { entry in
                 EntryPage(editor: editor, entry: entry)
             }
+        }
+    }
+
+    /// Whether the rows' edit mode is on: the menu's Reorder turns it on, and the system's Done turns it off.
+    private var reordering: Binding<Bool> {
+        Binding {
+            editor.isReordering
+        } set: { on in
+            if !on { editor.stopReordering() }
         }
     }
 

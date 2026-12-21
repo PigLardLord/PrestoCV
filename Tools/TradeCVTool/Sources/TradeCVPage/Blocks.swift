@@ -7,9 +7,9 @@ struct ShownLine {
     let source: Line
     let verdict: Verdict?
 
-    /// Where the line comes from: the person's answer when the line needs a flag, role or employer type they stated, or
-    /// has a slot; the trade's typical lines otherwise, also when a band or a negated condition only narrows who gets
-    /// them. The filler keeps the same lines first.
+    /// Where the line comes from: the person's answer when the line needs a flag, role or employer type they stated
+    /// (their one workplace included, `only:`), or has a slot; the trade's typical lines otherwise, also when a band or
+    /// a negated condition only narrows who gets them. The filler keeps the same lines first.
     var isFromAnswer: Bool {
         source.requires.contains { !$0.negated && $0.kind != .band } || hasSlot
     }
