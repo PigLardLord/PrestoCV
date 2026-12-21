@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The welcome of the first run and the ways to start under it. The welcome stands on the deep green of the brand
 /// (`brand`), with three small CV covers that open like a fan once (`Motion.fan`; with Reduce Motion they are open from
-/// the start), then the caller's title and line in white. The caller gives the welcome's words and the ways to start;
+/// the start), then the caller's title and line in white. The header keeps whether they opened, so they stay open when
+/// the layout comes back from its dense form. The caller gives the welcome's words and the ways to start;
 /// the identifiers stay with the caller.
 ///
 /// At the accessibility text sizes and in compact height, an iPhone on its side, the ways to start come first and the
@@ -14,6 +15,8 @@ struct FirstRunHeader<Welcome: View, Choices: View>: View {
     private let choices: Choices
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// Whether the covers opened: kept here, outside the branch that shows them, so that they open once.
+    @State private var coversOpen = false
 
     init(@ViewBuilder welcome: () -> Welcome, @ViewBuilder choices: () -> Choices) {
         self.welcome = welcome()
@@ -37,7 +40,7 @@ struct FirstRunHeader<Welcome: View, Choices: View>: View {
     private func ground(showingCovers: Bool) -> some View {
         VStack(spacing: Spacing.medium) {
             if showingCovers {
-                FannedCovers()
+                FannedCovers(isOpen: $coversOpen)
             }
             VStack(spacing: Spacing.small) {
                 welcome
@@ -51,9 +54,9 @@ struct FirstRunHeader<Welcome: View, Choices: View>: View {
     }
 }
 
-/// Three CV covers in the colours of the tiles: they lie on one another, and open like a fan once they appear.
+/// Three CV covers in the colours of the tiles: they lie on one another, and open like a fan when they first appear.
 private struct FannedCovers: View {
-    @State private var isOpen = false
+    @Binding var isOpen: Bool
 
     /// How far each side cover turns, in degrees, and how far it moves from the middle one
     private static let tilt = 10.0
