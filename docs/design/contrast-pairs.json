@@ -27,6 +27,8 @@
       "where": "the words of the system's paste button" },
     { "name": "problemMark", "foreground": "systemRed", "background": "row", "floor": 3, "role": "statusProblem",
       "where": "the mark of a field note and of a failed share" },
+    { "name": "removalMarkOnRow", "foreground": "systemRed", "background": "row", "floor": 3, "role": "removalMark",
+      "where": "the bin of the row that removes an entry in the editor (RowSign.swift)" },
     { "name": "removalSwipeSymbol", "foreground": "white", "background": "systemRed", "floor": 3, "role": "destructiveFill",
       "where": "the symbol of a swipe action that removes" },
     { "name": "swipeSymbol", "foreground": "white", "background": "SwipeActionColor", "floor": 3, "role": "swipeFill",

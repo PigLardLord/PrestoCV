@@ -1,7 +1,7 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The page of one row on a narrow screen: where the text stands, the row's fields in groups, and the button that deletes
+/// The page of one row on a narrow screen: where the text stands, the row's fields in groups, and the row that deletes
 /// it. A row with something in it goes only once the person confirms, in a question that comes from that button. The
 /// row just added takes the focus in its first field, and VoiceOver's focus goes back to the field Done closed once the
 /// keyboard is gone (#479). The editor opens and closes the page; the page shows the row.
@@ -25,13 +25,11 @@ struct EntryPage: View {
                 SaveStatusLine(status: editor.saveStatus)
             }
             fields
+            // Last, on its own, in the middle of its row, as the board draws it
             Section {
-                Button(role: .destructive) {
+                ActionRow(entry.section.entryWords.delete, sign: .remove) {
                     editor.removeRow(in: entry.section, id: entry.row)
-                } label: {
-                    Text(entry.section.entryWords.delete)
                 }
-                .frame(minHeight: TapTarget.minimumHeight)
                 .accessibilityIdentifier("editor.entry.delete")
                 // On the button, not on the form: on an iPhone the question is a popover from the view that holds it
                 .confirmationDialog(

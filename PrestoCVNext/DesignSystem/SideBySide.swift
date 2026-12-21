@@ -5,20 +5,16 @@ import SwiftUI
 enum SideBySidePieces: CaseIterable {
     /// The parts of one row, such as its texts and its level: centred on each other
     case rowParts
-    /// Fields, each with its label above it: level at the top, and further apart
-    case fieldsInARow
 
     fileprivate var alignment: VerticalAlignment {
         switch self {
         case .rowParts: .center
-        case .fieldsInARow: .top
         }
     }
 
     fileprivate var gap: CGFloat {
         switch self {
         case .rowParts: Spacing.small
-        case .fieldsInARow: Spacing.medium
         }
     }
 }
