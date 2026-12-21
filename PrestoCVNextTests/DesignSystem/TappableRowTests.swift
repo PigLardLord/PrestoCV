@@ -87,13 +87,18 @@ struct TappableRowTests {
         #expect(RowSign.add.role == nil, "The row that adds takes no role")
     }
 
-    /// The board draws the row that removes an entry in the middle of its row: its words stand in the middle of the
-    /// column, where the row that adds stays at the leading edge.
+    /// The board draws the row that removes an entry in the middle of its row: its bin and its words stand in the middle
+    /// of the column, where the row that adds stays at the leading edge.
     @Test("An action row that removes stands in the middle of its column")
     func removingRowStandsInTheMiddle() throws {
-        let width = try laidOutSize(of: ActionRow("editor.entry.delete.experience", sign: .remove) {}, at: .large).width
+        let row = ActionRow("editor.entry.delete.experience", sign: .remove) {}
+        let drawn = try drawnColumns(of: row, at: .large)
+        let middle = Double(drawn.lowerBound + drawn.upperBound) / 2
+        let message = "The bin and the words of the row that removes span the columns `\(drawn)` of 360: their middle "
+            + "is `\(middle)`, not the column's."
 
-        #expect(width == 360, "The row that removes is `\(width)` points wide in a column of 360, its words centred.")
+        #expect(abs(middle - 180) <= 2, Comment(rawValue: message))
+        #expect(drawn.lowerBound > 60, "The row that removes starts drawing at `\(drawn.lowerBound)`, near the edge.")
     }
     #endif
 }
