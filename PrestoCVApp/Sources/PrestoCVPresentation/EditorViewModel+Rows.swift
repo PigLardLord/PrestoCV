@@ -30,13 +30,14 @@ extension EditorViewModel {
 
     /// Adds an empty row as the row to show (`addedRow`): a job, a study or a certification first, as a CV lists the
     /// newest first; a skill, a language, a profile or an interest last. It is an edit like typing: the autosave stores
-    /// the CV with it. Where the row shows on a page of its own, its page opens.
+    /// the CV with it. Where the row shows on a page of its own, its page opens. It counts in `rowsAdded`.
     public func addRow(to section: EditorSection) {
         var changed = form
         let id = rowIDs.make()
         changed.addRow(to: section, id: id)
         edit(changed)
         addedRow = id
+        rowsAdded += 1
         if showsOnAPage(section) { openedEntry = EditorEntry(section: section, row: id) }
     }
 
@@ -91,6 +92,7 @@ extension EditorViewModel {
         var changed = form
         changed.removeRow(in: request.section, id: request.row)
         edit(changed)
+        rowsRemoved += 1
     }
 
     // MARK: Order

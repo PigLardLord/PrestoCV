@@ -1,6 +1,6 @@
 /// An action of the menu of the editor's bar (#696), as a code the view words (R13).
 public enum EditorMenuAction: Hashable, Sendable, CaseIterable {
-    /// Takes the person to the CV's title field, with the keyboard.
+    /// Opens the page of the personal details with the keyboard in the CV's title field.
     case rename
     /// Turns on the rows' edit mode: each row shows the system's delete control, and each row that can move a handle to
     /// drag it.
@@ -24,12 +24,14 @@ extension EditorViewModel {
         }
     }
 
-    /// Does the action, when it is on: Rename asks for the focus in the title field (`fieldToFocus`), Reorder turns
-    /// edit mode on (`isReordering`).
+    /// Does the action, when it is on: Rename opens the page of the personal details (`isDetailsOpen`) and asks for the
+    /// focus in its title field (`fieldToFocus`), Reorder turns edit mode on (`isReordering`).
     public func perform(_ action: EditorMenuAction) {
         guard canPerform(action) else { return }
         switch action {
-        case .rename: fieldToFocus = .title
+        case .rename:
+            isDetailsOpen = true
+            fieldToFocus = .title
         case .reorder: isReordering = true
         }
     }
