@@ -44,8 +44,6 @@ enum Opacity {
 enum IconSize {
     /// A state screen: empty, failed
     static let state: CGFloat = 48
-    /// The welcome of the first run
-    static let hero: CGFloat = 64
 }
 
 /// The smallest height a control may have and still be easy to tap; a control that is a symbol alone takes it as its
@@ -58,6 +56,8 @@ enum TapTarget {
 enum TileSide {
     /// A tile at the head of a notice card, and the round backing of the card's dismiss button, which stands level with it
     static let notice: CGFloat = 30
+    /// A tile at the head of a row, such as a way to start a CV
+    static let row: CGFloat = 32
 }
 
 /// The round backing of a symbol button laid over content, such as the corner button over the PDF's pages; its tap

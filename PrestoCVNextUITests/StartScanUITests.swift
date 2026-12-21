@@ -93,7 +93,7 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
         let examples = sheet.buttons["start.examples"]
 
         XCTAssertTrue(scan.waitForExistence(timeout: 30), "A camera that scans offers the scan")
-        XCTAssertEqual(scan.label, "Scan a CV")
+        XCTAssertEqual(scan.label, "Scan a CV, With the camera, page by page", "The title first, then its line")
         XCTAssertGreaterThanOrEqual(scan.frame.minY, importing.frame.maxY - 1, "Under Paste or import a CV")
         XCTAssertLessThanOrEqual(scan.frame.maxY, examples.frame.minY + 1, "Above the examples")
         XCTAssertEqual(scan.frame.width, importing.frame.width, accuracy: 1, "As wide as the other ways")

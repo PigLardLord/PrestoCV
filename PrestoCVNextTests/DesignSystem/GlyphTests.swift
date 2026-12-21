@@ -11,7 +11,6 @@ struct GlyphTests {
     /// hand before
     private static let sizes: [(size: Glyph.Size, symbol: Symbol, points: CGFloat)] = [
         (size: .state, symbol: .preview, points: IconSize.state),
-        (size: .hero, symbol: .document, points: IconSize.hero),
     ]
 
     #if os(iOS)

@@ -11,6 +11,17 @@ enum SheetBarButton {
     case done
     /// The sheet is a page of its own, such as the settings: the words that close it, at the place of a confirmation
     case close
+    /// The sheet closes and nothing was begun in it, such as the ways to start a new CV: an X at the place of a cancel,
+    /// whose words VoiceOver reads
+    case closeMark
+
+    /// Where the system puts the button: a cancel at the leading side of the bar, a confirmation at the trailing side
+    fileprivate var placement: ToolbarItemPlacement {
+        switch self {
+        case .cancel, .closeMark: .cancellationAction
+        case .done, .close: .confirmationAction
+        }
+    }
 }
 
 extension View {
@@ -23,7 +34,7 @@ extension View {
         navigationTitle(title)
             .inlineNavigationTitle()
             .toolbar {
-                ToolbarItem(placement: button == .cancel ? .cancellationAction : .confirmationAction) {
+                ToolbarItem(placement: button.placement) {
                     switch button {
                     case .cancel, .close:
                         Button(words, action: action)
@@ -32,6 +43,12 @@ extension View {
                         Button(action: action) {
                             Label(words, symbol: .confirm)
                         }
+                        .accessibilityIdentifier(actionIdentifier)
+                    case .closeMark:
+                        Button(action: action) {
+                            Label(words, symbol: .close)
+                        }
+                        .labelStyle(.iconOnly)
                         .accessibilityIdentifier(actionIdentifier)
                     }
                 }
