@@ -1,9 +1,9 @@
 import UIKit
 import XCTest
 
-/// The large buttons are Apple's large button (#643, HIG: Buttons, Layout): about 50 points tall at the default text
-/// size, never under the smallest tap target at any text size, and growing with the text. The first run shows the three
-/// kinds of large button at once: the filled way to start, and the bordered other ways.
+/// The ways to start of the first run are rows, each with a tile, a title and a line under it (#695, HIG: Layout): never
+/// under the smallest tap target at any text size, and growing with the text. Apple's large buttons of the app are
+/// measured by `ActionButtonTests` and `NoticeEmphasisUITests`.
 final class ButtonSizeUITests: RuntimeIssueFailingTestCase {
     private let ways = ["start.import", "start.examples", "start.blank"]
 
@@ -12,11 +12,11 @@ final class ButtonSizeUITests: RuntimeIssueFailingTestCase {
     }
 
     @MainActor
-    func testTheWaysToStartAreAppleLargeButtonsAtTheDefaultSize() throws {
+    func testTheWaysToStartAreTallEnoughToTapAtTheDefaultSize() throws {
         let app = try launch(at: .large)
         for way in ways {
             let height = button(way, in: app).frame.height
-            XCTAssertTrue(LargeButton.height.contains(height), "\(way) is about 50 points tall: it is \(height)")
+            XCTAssertGreaterThanOrEqual(height, LargeButton.tapTarget, "\(way) is at least 44 points tall: \(height)")
         }
         keep("The first run at the default text size", app.screenshot())
     }

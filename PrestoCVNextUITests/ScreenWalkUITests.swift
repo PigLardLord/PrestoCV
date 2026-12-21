@@ -491,22 +491,11 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
             shot(String(format: "05b-export-lower-%02d", part))
         }
 
-        // The look: a line that opens the picker in a sheet on an iPhone; in the sheet itself on an iPad
-        if !isPad {
-            let look = app.buttons["export.look"]
-            reveal(look, in: app, scrolling: sheet)
-            look.tap()
-            let lookDone = app.buttons["look.done"]
-            if need(lookDone, "The look picker") {
-                shot("05c-look-sheet")
-                let picker = app.scrollViews.containing(.any, identifier: "look.footer").firstMatch
-                for part in 1...3 {
-                    guard picker.exists, moved({ picker.swipeUp(velocity: .slow) }) else { break }
-                    shot(String(format: "05d-look-sheet-lower-%02d", part))
-                }
-                lookDone.tap()
-                _ = lookDone.waitForNonExistence(timeout: 30)
-            }
+        // The look under the preview, in one card: the designs, the colours, the fonts (#699)
+        let fonts = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "look.fonts.")).firstMatch
+        reveal(fonts, in: app, scrolling: sheet)
+        if need(fonts, "The fonts of the look") {
+            shot("05c-export-look")
         }
 
         // The language of the headings
@@ -1282,7 +1271,8 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
         let corner = app.buttons["export.preview.open"]
         guard need(corner, "The preview's pages", timeout: 60) else { return false }
-        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: share.frame.maxY)
+        let barBottom = app.buttons["export.close"].frame.maxY
+        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: barBottom)
         guard inkToTheBottom else {
             settle(within: 20)
             return true

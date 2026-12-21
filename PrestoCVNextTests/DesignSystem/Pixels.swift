@@ -4,7 +4,8 @@ import Testing
 import UIKit
 
 // The pixels of a view drawn in a window of the test's own, in one appearance: the tests of the colours of the design
-// system read them (`PageRowColourTests`, `StatusLineTests`, `ExamplesRowColourTests`, `ListRowColourTests`).
+// system read them (`PageRowColourTests`, `StatusLineTests`, `ExamplesRowColourTests`, `ListRowColourTests`,
+// `RemovalRowColourTests`).
 
 extension UIUserInterfaceStyle {
     var name: String { self == .dark ? "dark mode" : "light mode" }
@@ -29,6 +30,13 @@ struct Pixels {
     /// How much ink is drawn: the sum, over the pixels, of how far each one's lightness is from the ground's. The same
     /// shapes in a fainter grey give less, in the colour of the text more.
     let ink: Double
+    /// Each pixel's red, green and blue, from 0 to 1, in the order of the image
+    private let colours: [(red: Double, green: Double, blue: Double)]
+
+    /// How many pixels are of a colour that `matches` accepts, given its red, green and blue from 0 to 1.
+    func count(where matches: (_ red: Double, _ green: Double, _ blue: Double) -> Bool) -> Int {
+        colours.count { matches($0.red, $0.green, $0.blue) }
+    }
     /// The width of the window, in points, which are pixels here
     let width: Int
     /// The height of the window, in points
@@ -72,6 +80,8 @@ struct Pixels {
         var low = 1.0
         var count = 0
         var sum = 0.0
+        var each: [(red: Double, green: Double, blue: Double)] = []
+        each.reserveCapacity(width * height)
         let ground = (Double(data[0]) / 255, Double(data[1]) / 255, Double(data[2]) / 255)
         let groundLight = (ground.0 + ground.1 + ground.2) / 3
         for index in stride(from: 0, to: data.count, by: 4) {
@@ -80,6 +90,7 @@ struct Pixels {
             let blue = Double(data[index + 2]) / 255
             let chroma = max(red, green, blue) - min(red, green, blue)
             let light = (red + green + blue) / 3
+            each.append((red: red, green: green, blue: blue))
             high = max(high, light)
             low = min(low, light)
             sum += abs(light - groundLight)
@@ -98,6 +109,7 @@ struct Pixels {
         darkest = low
         drawn = count
         ink = sum
+        colours = each
         background = (Double(data[0]) + Double(data[1]) + Double(data[2])) / 765
         self.data = data
     }

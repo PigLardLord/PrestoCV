@@ -2,11 +2,12 @@ import SwiftUI
 import Testing
 @testable import PrestoCV
 
-/// The rows and buttons of the design system that take a tap (#729, HIG: Buttons, Layout): each is at least as tall as
-/// the smallest tap target at every text size, the button laid over content and the one that hides a notice card are as
-/// wide too, and an action row takes the width of its column. `ListRow` is here too: the selection of its list takes
-/// the tap, and the row sets its own height (#694). `PageLinkRow` and the form of `ActionRow` with a sign are not
-/// measured for their height: the system's list gives each its row, and a renderer cannot lay out a list.
+/// The rows and buttons of the design system that take a tap (#729, HIG: Buttons, Layout), the look cards and the
+/// button at the bottom of a sheet (#699) among them: each is at least as tall as the smallest tap target at every text
+/// size, the button laid over content and the one that hides a notice card are as wide too, and an action row takes the
+/// width of its column. `ListRow` is here too: the selection of its list takes the tap, and the row sets its own height
+/// (#694). `PageLinkRow` and the form of `ActionRow` with a sign are not measured for their height: the system's list
+/// gives each its row, and a renderer cannot lay out a list.
 @Suite("Tappable rows: never under the smallest tap target, at any text size")
 @MainActor
 struct TappableRowTests {
@@ -35,6 +36,12 @@ struct TappableRowTests {
                                                                      leading: .page(nil, .small)))),
             (name: "QuietCapsuleButton",
              view: AnyView(QuietCapsuleButton("list.action.export", symbol: .export, label: "list.action.export") {})),
+            (name: "BottomButton", view: AnyView(BottomButton("export.share", symbol: .share) {})),
+            (name: "LookCard with a page", view: AnyView(LookCard("design.modern", sample: .page(nil), isChosen: true) {})),
+            (name: "LookCard with a colour",
+             view: AnyView(LookCard("palette.ocean", sample: .colours([SampleColour(red: 0, green: 0.4, blue: 0.6)]),
+                                    isChosen: false) {})),
+            (name: "LookCard with letters", view: AnyView(LookCard("fonts.serif", sample: .letters(.serif), isChosen: false) {})),
         ]
         let menus = ValueMenuForm.allCases.map { form -> (name: String, view: AnyView) in
             let menu = ValueMenu("editor.field.level", selection: .constant(1), form: form) {
@@ -100,6 +107,29 @@ struct TappableRowTests {
         let width = try laidOutSize(of: ActionRow("editor.add.skill", sign: .add) {}, at: .large).width
 
         #expect(width > 0 && width < 360, "An action row with a sign is `\(width)` points wide in a column of 360.")
+    }
+
+    /// The row that removes an entry (#698): the bin, and the system's destructive role, which draws its words and its
+    /// symbol in the destructive red; the row that adds takes no role.
+    @Test("A sign that removes takes the bin and the role that removes; the sign that adds takes no role")
+    func removingSignTakesTheRole() {
+        #expect(RowSign.remove.symbol == .delete, "The row that removes shows the bin")
+        #expect(RowSign.remove.role == .destructive, "The row that removes takes the system's destructive role")
+        #expect(RowSign.add.role == nil, "The row that adds takes no role")
+    }
+
+    /// The board draws the row that removes an entry in the middle of its row: its bin and its words stand in the middle
+    /// of the column, where the row that adds stays at the leading edge.
+    @Test("An action row that removes stands in the middle of its column")
+    func removingRowStandsInTheMiddle() throws {
+        let row = ActionRow("editor.entry.delete.experience", sign: .remove) {}
+        let drawn = try drawnColumns(of: row, at: .large)
+        let middle = Double(drawn.lowerBound + drawn.upperBound) / 2
+        let message = "The bin and the words of the row that removes span the columns `\(drawn)` of 360: their middle "
+            + "is `\(middle)`, not the column's."
+
+        #expect(abs(middle - 180) <= 2, Comment(rawValue: message))
+        #expect(drawn.lowerBound > 60, "The row that removes starts drawing at `\(drawn.lowerBound)`, near the edge.")
     }
     #endif
 }

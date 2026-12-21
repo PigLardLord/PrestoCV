@@ -128,9 +128,9 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"legacyImport.failed.damaged \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
                 #"legacyImport.failed.notSaved \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
             ],
-            // The design system's views take a key, as does the bar's BarButtonLabel; the screens hand one to
-            // ErrorStateView as title:, message:, code: and retryTitle:.
-            extraViews: ["ActionButton", "ScreenTitle", "LoadingView", "WholeWordsText", "BarButtonLabel"],
+            // The design system's views take a key; the screens hand one to ErrorStateView as title:, message:,
+            // code: and retryTitle:.
+            extraViews: ["ActionButton", "ScreenTitle", "LoadingView", "WholeWordsText", "BottomButton"],
             extraArguments: ["title", "message", "code", "retryTitle"],
             symbolNameFiles: [
                 "PrestoCVNext/DesignSystem/Symbols.swift":

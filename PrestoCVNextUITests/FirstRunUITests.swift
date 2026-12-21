@@ -168,7 +168,8 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Text size and height
 
-    /// At the largest text size the ways to start come before the welcome, and both can be tapped without scrolling.
+    /// At the largest text size the ways to start come before the welcome. The first can be tapped at once; each row
+    /// keeps its line under the title, so the others are reached by scrolling through the ways, never past the welcome.
     @MainActor
     func testTheWaysToStartComeFirstAtTheLargestTextSize() throws {
         let app = try launch(largestText: true)
@@ -176,8 +177,14 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(examples.waitForExistence(timeout: 30))
 
         XCTAssertEqual(firstOf("firstRun.title", "start.examples", in: app), "start.examples")
-        XCTAssertTrue(examples.canBeTapped(in: app))
-        XCTAssertTrue(app.buttons["start.blank"].canBeTapped(in: app))
+        XCTAssertEqual(firstOf("firstRun.title", "start.blank", in: app), "start.blank")
+        XCTAssertTrue(app.buttons["start.import"].canBeTapped(in: app), "The first way can be tapped at once")
+        for way in [examples, app.buttons["start.blank"]] {
+            for _ in 0..<6 where !way.canBeTapped(in: app) {
+                app.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(way.canBeTapped(in: app), "\(way.identifier) is reached by scrolling through the ways")
+        }
     }
 
     /// In compact height, an iPhone turned on its side, the ways to start come first and can be tapped without scrolling.
@@ -250,6 +257,31 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
         blank.tap()
 
         XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["start.blank"].exists)
+    }
+
+    /// "+" opens the ways to start at half height on an iPhone, with an X at the leading side of the bar that reads
+    /// "Close" and closes the sheet (#695).
+    @MainActor
+    func testNewCVOpensAtHalfHeightWithAnX() throws {
+        let app = try launch(seeded: true)
+        let add = app.buttons["shell.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+
+        add.tap()
+        let close = app.buttons["start.cancel"]
+        XCTAssertTrue(close.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["start.blank"].waitForExistence(timeout: 30))
+        let sheet = element("start.sheet", in: app).frame
+        XCTAssertEqual(close.label, "Close", "The X reads its words")
+        XCTAssertLessThan(close.frame.midX, sheet.midX, "The X stands at the leading side of the bar")
+        if isCompact(app) {
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(close.frame.minY, window.height / 3, "The sheet opens at half height: its bar is low")
+        }
+
+        close.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["start.blank"].exists)
     }
 }

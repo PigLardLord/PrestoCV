@@ -151,7 +151,8 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         // page's text on the screen itself: before that, it would show an empty page
         let corner = app.buttons["export.preview.open"]
         XCTAssertTrue(corner.waitForExistence(timeout: 60), "The preview lays the PDF's pages out")
-        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: share.frame.maxY)
+        let barBottom = app.buttons["export.close"].frame.maxY
+        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: barBottom)
         XCTAssertTrue(waitUntilDrawn(text, of: app, timeout: 60), "The preview draws the PDF's first page")
         // The made-up person gives every detail the export asks for, the phone number too: the sheet asks for nothing
         let asking = NSPredicate(format: "identifier BEGINSWITH %@", "export.missing.")

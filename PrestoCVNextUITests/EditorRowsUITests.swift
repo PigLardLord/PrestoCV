@@ -136,7 +136,9 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             case "certifications":
                 let year = app.textFields["editor.field.certificationIssued"]
                 XCTAssertTrue(year.exists, "A new certification shows its year")
-                XCTAssertEqual(year.value as? String ?? "", "", "An empty year is empty, never 0")
+                // XCUITest gives an empty field's grey prompt as its value
+                XCTAssertEqual(year.placeholderValue, "Year", "An empty year shows its prompt")
+                XCTAssertEqual(year.value as? String, year.placeholderValue, "An empty year is empty, never 0")
             default: break
             }
             leavePage(of: section.name, naming: section.text, in: app)

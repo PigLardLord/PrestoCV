@@ -17,8 +17,8 @@ struct ExamplesRowColourTests {
     func rowReadsAsText(style: UIUserInterfaceStyle) throws {
         let list = List {
             Section {
-                ExampleButton(title: "Site foreman", summary: "Ten years running building sites in the Netherlands.") {}
-                ExampleButton(title: "Nurse", summary: "Night shifts on a surgical ward, three years.") {}
+                ExampleButton(title: "Site foreman", lead: "Ten years running building sites in the Netherlands.") {}
+                ExampleButton(title: "Nurse", lead: "Night shifts on a surgical ward, three years.") {}
             }
         }
         let pixels = try Pixels(of: list, in: style)

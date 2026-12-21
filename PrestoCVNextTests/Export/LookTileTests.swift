@@ -2,23 +2,14 @@ import SwiftUI
 import Testing
 @testable import PrestoCV
 
-/// A design's name stays whole in its tile, and four designs share one line on an iPhone 390 points wide or more (#644):
-/// the tile's least width is the most that lets four fit and what the longest names, "Professionale" and "Professionnel",
-/// need.
-@Suite("LookTile: each design's name fits the tile's least width on one line")
+/// A design's name stays whole in its card (#644): the card's least width is what the longest names, "Professionale"
+/// and "Professionnel", need. The cards stand in a row that scrolls sideways (#699), so no count of cards must fit a
+/// line.
+@Suite("LookTile: each design's name fits the card's least width on one line")
 @MainActor
 struct LookTileTests {
     nonisolated private static let languages = ["de", "en", "es", "fr", "it", "pt"]
     nonisolated private static let designs = ["design.compact", "design.minimal", "design.modern", "design.professional"]
-
-    private static let gaps = 3 * Spacing.small
-    private static let margins = 2 * Spacing.medium
-
-    @Test("Four tiles of the usual size's least width fit an iPhone 390 points wide, and a point more does not")
-    func fourTilesFitTheNarrowestCommonPhone() {
-        #expect(4 * LookTile.usualSizeMinimumWidth + Self.gaps + Self.margins <= 390)
-        #expect(4 * (LookTile.usualSizeMinimumWidth + 1) + Self.gaps + Self.margins > 390)
-    }
 
     @Test("At the usual text size and the next one up, every name of a design in every language fits the least width",
           arguments: languages)

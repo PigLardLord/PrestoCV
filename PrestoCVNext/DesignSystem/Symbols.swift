@@ -53,8 +53,12 @@ enum Symbol: CaseIterable, Sendable {
     case archive
     /// The page of a design that has no picture
     case samplePage
+    /// The fonts the design sets a CV in, among the font schemes of the look
+    case designsFonts
     /// Scans a printed CV with the camera
     case scan
+    /// Brings in the person's own CV, pasted or from a file
+    case importCV
     /// An example CV
     case example
     /// A new, blank CV
@@ -105,8 +109,10 @@ enum Symbol: CaseIterable, Sendable {
         case .file: "doc"
         case .archive: "doc.zipper"
         case .samplePage: "doc"
+        case .designsFonts: "doc.richtext"
         case .scan: "doc.viewfinder"
-        case .example: "doc.text.image"
+        case .importCV: "doc.on.clipboard"
+        case .example: "doc.richtext"
         case .newDocument: "doc.badge.plus"
         case .preview: "doc.text.magnifyingglass"
         case .expand: "arrow.up.left.and.arrow.down.right"
