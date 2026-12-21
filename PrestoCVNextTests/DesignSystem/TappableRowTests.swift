@@ -131,5 +131,34 @@ struct TappableRowTests {
         #expect(abs(middle - 180) <= 2, Comment(rawValue: message))
         #expect(drawn.lowerBound > 60, "The row that removes starts drawing at `\(drawn.lowerBound)`, near the edge.")
     }
+
+    /// The chips of the editor (#697): a skill with its level, a short interest and the chip that adds one. Each is a
+    /// tap target tall and at least as wide, though its capsule is shorter: its tap target takes the room around it.
+    @Test("A chip is a tap target tall and at least as wide, at any text size", arguments: DynamicTypeSize.allCases)
+    func chipIsATapTarget(_ textSize: DynamicTypeSize) throws {
+        let chips: [(name: String, content: ChipContent)] = [
+            (name: "a skill with its level", content: .item("Galenica", level: "editor.choice.none", spokenLevel: nil)),
+            (name: "a short interest", content: .item("Go", level: nil, spokenLevel: nil)),
+            (name: "the chip that adds", content: .add("editor.chip.add", label: "editor.add.skill")),
+        ]
+        for chip in chips {
+            let size = try laidOutSize(of: Chip(chip.content) {}, at: textSize)
+            let message = "`Chip` (\(chip.name)) at `\(textSize)`: `\(size)`; a tap target is at least "
+                + "`\(TapTarget.minimumHeight)` each way."
+
+            #expect(size.height >= TapTarget.minimumHeight && size.width >= TapTarget.minimumHeight,
+                    Comment(rawValue: message))
+        }
+    }
+
+    /// A chip whose text is longer than its line keeps to the line: its words are cut at their end, on one line.
+    @Test("A chip with a long name keeps to one line as wide as its column")
+    func longChipKeepsToItsLine() throws {
+        let name = String(repeating: "Gestione del magazzino ", count: 6)
+        let size = try laidOutSize(of: Chip(.item(name, level: nil, spokenLevel: nil)) {}, at: .large, width: 200)
+
+        #expect(size.width <= 200, "A long chip is `\(size.width)` points wide in a column of 200.")
+        #expect(size.height < 2 * TapTarget.minimumHeight, "A long chip is `\(size.height)` points tall: it wrapped.")
+    }
     #endif
 }

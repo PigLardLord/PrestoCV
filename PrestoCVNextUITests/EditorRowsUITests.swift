@@ -3,10 +3,11 @@ import XCTest
 /// The rows of the open CV's sections. A row the person adds comes into view with the cursor in its first field. A row
 /// with something in it goes only once the person confirms, in a dialog that names it; a blank row goes at once. Delete is
 /// behind a swipe, behind the minus edit mode shows on every row, in the row's context menu and among its VoiceOver
-/// actions. Reorder, in the menu of the bar, turns edit mode on once a section has a row. The level of a skill and of a
-/// language are
-/// menus, and every field stays tall enough to tap at the largest text size. On a narrow screen a new job, study,
-/// language, certification or profile opens on a page of its own, and its row in the form names what was typed.
+/// actions. Reorder, in the menu of the bar, turns edit mode on once a section has a row. The level of a language is a
+/// menu, and every field stays tall enough to tap at the largest text size. On a narrow screen a new job, study,
+/// language, certification or profile opens on a page of its own, and its row in the form names what was typed. Skills
+/// and interests are chips (#697): a new one opens its sheet with the cursor in its name, and shows as a chip once the
+/// sheet closes; the chips themselves are in `EditorChipsUITests`.
 final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
     private let identity = "8D3A8E3A-3DAE-4E3D-9F77-3B5D4EAD9C03"
@@ -16,15 +17,18 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     private let sections: [(name: String, first: String, label: String, text: String)] = [
         ("experiences", "editor.field.experienceRole", "Role", "Foreman"),
         ("education", "editor.field.educationDegree", "Degree", "Surveying"),
-        ("skills", "editor.field.skillName", "Skill", "Welding"),
+        ("skills", "editor.field.skillName", "Name", "Welding"),
         ("languages", "editor.field.language", "Language", "German"),
         ("certifications", "editor.field.certificationName", "Certification", "Rigging"),
         ("profiles", "editor.field.profilePlatform", "Platform", "Mastodon"),
-        ("interests", "editor.field.interest", "Interest", "Cycling"),
+        ("interests", "editor.field.interest", "Name", "Cycling"),
     ]
 
-    /// The menu of a row of the section, where it has one.
+    /// The menu of a row of the section, where it has one: a skill's level is in the sheet of its chip.
     private let menus = ["skills": "editor.field.skillLevel", "languages": "editor.field.languageProficiency"]
+
+    /// The identifier of a chip of each section whose rows are chips, and of its row in edit mode (#697).
+    private let chips = ["skills": "editor.chip.skill", "interests": "editor.chip.interest"]
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -89,12 +93,27 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(row.label.contains(text), "\(row.label) names \(text)")
     }
 
-    /// Adds a row, types in its first field, and puts the keyboard away.
+    /// Adds a row, types in its first field, and puts the keyboard away; the sheet of a chip closes with its Done.
     @MainActor
     private func addRow(to section: String, typing text: String, in app: XCUIApplication) {
         addRow(to: section, in: app)
         app.typeText(text)
-        putKeyboardAway(in: app)
+        endEntry(of: section, in: app)
+    }
+
+    /// Puts the keyboard away, or, for a chip, closes its sheet with its Done.
+    @MainActor
+    private func endEntry(of section: String, in app: XCUIApplication) {
+        guard chips[section] != nil else { return putKeyboardAway(in: app) }
+        app.buttons["editor.chip.done"].tap()
+        XCTAssertTrue(app.buttons["editor.chip.done"].waitUntilGone(), "Done closes the sheet of the chip")
+    }
+
+    /// The chip of the section that reads `name` (#697); in edit mode, its row.
+    @MainActor
+    private func chip(_ name: String, of section: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: chips[section] ?? "")
+            .matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
     @MainActor
@@ -127,7 +146,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             let first = app.textFields[section.first]
             XCTAssertTrue(first.waitUntil(holds: section.text), "The new row of \(section.name) has the cursor")
             XCTAssertEqual(first.label, section.label, section.first)
-            putKeyboardAway(in: app)
+            endEntry(of: section.name, in: app)
             // Checked while the new row is in view: the form loads only the rows on screen
             switch section.name {
             case "education":
@@ -139,15 +158,17 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
                 // XCUITest gives an empty field's grey prompt as its value
                 XCTAssertEqual(year.placeholderValue, "Year", "An empty year shows its prompt")
                 XCTAssertEqual(year.value as? String, year.placeholderValue, "An empty year is empty, never 0")
+            case "skills", "interests":
+                let shown = chip(section.text, of: section.name, in: app)
+                XCTAssertTrue(shown.waitForExistence(timeout: 30), "The new \(section.name) shows as a chip")
             default: break
             }
             leavePage(of: section.name, naming: section.text, in: app)
         }
     }
 
-    /// Rows added one after another to a long section: the add button sits at the foot of the screen, and each new row
-    /// still comes into view above the keyboard, with the cursor in its first field. Skills stay in the form on every
-    /// screen.
+    /// Skills added one after another: each opens its sheet with the cursor in its name, in view, and stays as a chip
+    /// once the sheet closes. Skills stay in the form on every screen.
     @MainActor
     func testAddedRowsOfALongSectionComeIntoView() throws {
         let app = try launchAndOpen()
@@ -158,70 +179,70 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             app.typeText(text)
             let skill = app.textFields.matching(identifier: "editor.field.skillName")
                 .matching(NSPredicate(format: "value == %@", text)).firstMatch
-            XCTAssertTrue(skill.waitForExistence(timeout: 30), "Row \(number) has the cursor")
+            XCTAssertTrue(skill.waitForExistence(timeout: 30), "Skill \(number) has the cursor")
             let inView = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: skill)
-            XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 30), .completed, "Row \(number) is in view")
-            putKeyboardAway(in: app)
+            XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 30), .completed, "Skill \(number) is in view")
+            endEntry(of: "skills", in: app)
+            XCTAssertTrue(chip(text, of: "skills", in: app).waitForExistence(timeout: 30), "Skill \(number) is a chip")
         }
     }
 
     // MARK: Removing
 
-    /// A swipe offers Delete; a row with text goes only once the person confirms, in a dialog that names it. Cancel
-    /// keeps it.
+    /// The Delete of a chip's sheet: a chip with text goes only once the person confirms, in a dialog that names it,
+    /// and the sheet closes with it. Cancel keeps it.
     @MainActor
     func testRemoveAsksAndNamesTheRow() throws {
         let app = try launchAndOpen()
         addRow(to: "skills", typing: "Welding", in: app)
-        let skill = app.textFields["editor.field.skillName"]
+        let skill = chip("Welding", of: "skills", in: app)
         let question = app.staticTexts["Delete “Welding”?"]
 
-        skill.swipeLeft()
-        app.buttons["Delete"].tap()
-        XCTAssertTrue(question.waitForExistence(timeout: 30), "The dialog names the row")
+        skill.tap()
+        app.buttons["editor.chip.delete"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 30), "The dialog names the chip")
         XCTAssertTrue(app.staticTexts["This cannot be undone."].exists)
         app.cancelDialog(showing: question)
-        XCTAssertEqual(skill.value as? String, "Welding", "Cancel keeps the row")
+        XCTAssertTrue(app.textFields["editor.field.skillName"].waitUntil(holds: "Welding"), "Cancel keeps the chip")
 
-        skill.swipeLeft()
-        app.buttons["Delete"].tap()
+        app.buttons["editor.chip.delete"].tap()
         XCTAssertTrue(question.waitForExistence(timeout: 30))
         confirmDelete(in: app)
-        XCTAssertTrue(skill.waitUntilGone(), "The row goes once the person confirms")
+        XCTAssertTrue(app.buttons["editor.chip.done"].waitUntilGone(), "The sheet closes with the chip")
+        XCTAssertTrue(skill.waitUntilGone(), "The chip goes once the person confirms")
     }
 
-    /// A row with nothing in it goes at once: there is nothing to lose, so no dialog asks.
+    /// A chip with nothing in it goes at once: there is nothing to lose, so no dialog asks.
     @MainActor
     func testBlankRowGoesAtOnce() throws {
         let app = try launchAndOpen()
         addRow(to: "interests", in: app)
-        putKeyboardAway(in: app)
-        let interest = app.textFields["editor.field.interest"]
+        let interests = app.descendants(matching: .any).matching(identifier: "editor.chip.interest")
 
-        interest.swipeLeft()
-        app.buttons["Delete"].tap()
+        app.buttons["editor.chip.delete"].tap()
 
-        XCTAssertTrue(interest.waitUntilGone(), "The blank row goes")
+        XCTAssertTrue(app.buttons["editor.chip.done"].waitUntilGone(), "The sheet closes")
+        XCTAssertEqual(interests.count, 0, "The blank chip goes")
         XCTAssertFalse(app.staticTexts["Delete “Unnamed interest”?"].exists, "No dialog asks")
     }
 
     /// VoiceOver's action "Delete <name>" is the context menu's button, which a UI test can reach: XCUITest has no call
-    /// for a custom action. The long press lands on the label above the field, away from its text. A skill stays in the
-    /// form on every screen; the menu of a row on a page is in `EntryPageUITests`.
+    /// for a custom action. A skill stays in the form on every screen; the menu of a row on a page is in
+    /// `EntryPageUITests`.
     @MainActor
     func testRowDeleteByAccessibilityAction() throws {
         let app = try launchAndOpen()
         addRow(to: "skills", typing: "Welding", in: app)
-        let skill = app.textFields["editor.field.skillName"]
+        let skill = chip("Welding", of: "skills", in: app)
 
-        skill.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.3)).press(forDuration: 1.2)
+        skill.press(forDuration: 1.2)
         let delete = app.buttons["Delete Welding"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 30), "The menu names the row")
+        XCTAssertTrue(delete.waitForExistence(timeout: 30), "The menu names the chip")
         delete.tap()
 
         XCTAssertTrue(app.staticTexts["Delete “Welding”?"].waitForExistence(timeout: 30))
         confirmDelete(in: app)
-        XCTAssertTrue(skill.waitUntilGone(), "The row goes once the person confirms")
+        XCTAssertTrue(skill.waitUntilGone(), "The chip goes once the person confirms")
     }
 
     // MARK: Staying
@@ -315,6 +336,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func control(of section: String, in app: XCUIApplication) -> XCUIElement {
         if app.opensOnAPage(section) { return app.buttons["editor.entry.\(section)"] }
+        if let chip = chips[section] { return app.descendants(matching: .any).matching(identifier: chip).firstMatch }
         let first = sections.first { $0.name == section }?.first ?? ""
         return app.textFields[first]
     }
@@ -402,11 +424,10 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         deletes.allElementsBoundByIndex.last { $0.canBeTapped(in: app) }?.tap()
     }
 
-    /// The field of the skill that reads `name`.
+    /// The skill that reads `name`: its chip, or its row in edit mode.
     @MainActor
     private func skill(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        app.textFields.matching(identifier: "editor.field.skillName").matching(NSPredicate(format: "value == %@", name))
-            .firstMatch
+        chip(name, of: "skills", in: app)
     }
 
     /// In edit mode every row of every section shows the minus that deletes it: in place, or on the line that opens its
@@ -426,7 +447,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
         // In the order of the form, since a form builds only the rows near the screen
         for section in sections {
-            let row = app.opensOnAPage(section.name) ? "editor.entry.\(section.name)" : section.first
+            let row = app.opensOnAPage(section.name) ? "editor.entry.\(section.name)" : chips[section.name] ?? section.first
             let minus = app.deleteControl(ofRow: row, holding: section.text)
             app.scrollForm(until: minus, named: "The minus of \(section.text) in \(section.name)")
         }
@@ -438,7 +459,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     func testTheMinusAsksAndNamesTheRow() throws {
         let app = try launchAndOpen(holding: ["skills": #"[{"name":"Welding"},{"name":"Rigging"}]"#])
         app.startReordering()
-        let welding = app.deleteControl(ofRow: "editor.field.skillName", holding: "Welding")
+        let welding = app.deleteControl(ofRow: "editor.chip.skill", holding: "Welding")
         let question = app.staticTexts["Delete “Welding”?"]
 
         delete(byTheMinus: welding, named: "Welding", in: app)
@@ -460,7 +481,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     func testTheMinusDeletesALoneRow() throws {
         let app = try launchAndOpen(holding: ["interests": #"["Cycling"]"#])
         app.startReordering()
-        let cycling = app.deleteControl(ofRow: "editor.field.interest", holding: "Cycling")
+        let cycling = app.deleteControl(ofRow: "editor.chip.interest", holding: "Cycling")
         app.scrollForm(until: cycling, named: "The minus of Cycling")
         XCTAssertFalse(app.reorderHandles.firstMatch.exists, "A lone row shows no handle")
 
@@ -470,19 +491,22 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(cycling.waitUntilGone(), "The lone row goes")
     }
 
-    /// A blank row goes from its minus at once: there is nothing to lose, so no dialog asks.
+    /// A blank row goes from its minus at once: there is nothing to lose, so no dialog asks. A blank chip goes when its
+    /// sheet closes, so the blank row is a certification's.
     @MainActor
     func testTheMinusDeletesABlankRowAtOnce() throws {
         let app = try launchAndOpen()
-        addRow(to: "interests", in: app)
+        addRow(to: "certifications", in: app)
         putKeyboardAway(in: app)
+        if app.entryPage.exists { app.leaveEntryPage() }
         app.startReordering()
-        let blank = app.deleteControl(ofRow: "editor.field.interest")
+        let row = app.opensOnAPage("certifications") ? "editor.entry.certifications" : "editor.field.certificationName"
+        let blank = app.deleteControl(ofRow: row)
 
-        delete(byTheMinus: blank, named: "the blank interest", in: app)
+        delete(byTheMinus: blank, named: "the blank certification", in: app)
 
         XCTAssertTrue(blank.waitUntilGone(), "The blank row goes")
-        XCTAssertFalse(app.staticTexts["Delete “Unnamed interest”?"].waitForExistence(timeout: 2), "No dialog asks")
+        XCTAssertFalse(app.staticTexts["Delete “Unnamed certification”?"].waitForExistence(timeout: 2), "No dialog asks")
     }
 
     // MARK: Swiping and tapping beside
@@ -540,21 +564,9 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     }
 
     @MainActor
-    func testATapBesideTheLevelDeletesNothing() throws {
-        let (app, level) = try launchWithARowOf("skills", typing: "Welding")
-        assertTapsBesideDeleteNothing(level, in: app, kept: "Welding")
-    }
-
-    @MainActor
     func testATapBesideTheLanguagePickerDeletesNothing() throws {
         let (app, picker) = try launchWithARowOf("languages", typing: "German")
         assertTapsBesideDeleteNothing(picker, in: app, kept: "German")
-    }
-
-    @MainActor
-    func testASwipeFromTheLevelOpensTheRowAndChangesNothing() throws {
-        let (app, level) = try launchWithARowOf("skills", typing: "Welding")
-        assertSwipeFromOpensTheRowAndChangesNothing(level, in: app, kept: "Welding", opensActions: true)
     }
 
     /// A language opens on a page on a narrow screen, where a row has no swipe actions to open.
@@ -580,10 +592,10 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             description, in: app, kept: "Surveying", opensActions: !app.opensOnAPage("education"))
     }
 
-    // MARK: Tapping a skill
+    // MARK: Tapping a chip
 
-    /// A tap anywhere on the field of a skill that is already in the list puts the cursor in it: on its label, above its
-    /// text, on its text, and below it. Each tap is made with the keyboard away, so that it is the tap that focuses.
+    /// A tap anywhere on a chip opens its sheet (#656): at its ends, in its middle, and above and under its capsule,
+    /// where its tap target reaches. The sheet shows the chip's name.
     @MainActor
     func testATapAnywhereOnAnExistingSkillStartsTyping() throws {
         let app = try launchAndOpen(holding: ["skills": #"[{"name":"Welding"},{"name":"Rigging"}]"#])
@@ -591,90 +603,39 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         app.scrollForm(until: welding, named: "The skill Welding")
         let frame = welding.frame
 
-        for (place, offset) in [("its upper part", 0.1), ("above its text", 0.3), ("its middle", 0.5), ("its lower part", 0.9)] {
-            welding.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: offset)).tap()
-            let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: welding)
-            XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 10), .completed,
-                           "A tap on \(place) of the skill (frame \(frame)) puts the cursor in it")
-            putKeyboardAway(in: app)
-        }
-    }
-
-    /// The same for skills the person has just typed in the form, each tapped at the middle of its frame.
-    @MainActor
-    func testATapOnASkillJustTypedStartsTyping() throws {
-        let app = try launchAndOpen()
-        let names = ["Welding 1", "Welding 2", "Welding 3"]
-        for name in names { addRow(to: "skills", typing: name, in: app) }
-
-        for name in names {
-            let field = skill(name, in: app)
-            app.scrollForm(until: field, named: "The skill \(name)")
-            let frame = field.frame
-            field.tap()
-            let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
-            XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 10), .completed,
-                           "A tap on \(name) (frame \(frame)) puts the cursor in it")
-            putKeyboardAway(in: app)
+        for (place, dx, dy) in [("its start", 0.08, 0.5), ("its middle", 0.5, 0.5), ("its end", 0.92, 0.5),
+                                ("above its capsule", 0.5, 0.06), ("under its capsule", 0.5, 0.94)] {
+            welding.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy)).tap()
+            let name = app.textFields["editor.field.skillName"]
+            XCTAssertTrue(name.waitUntil(holds: "Welding"), "A tap on \(place) of the chip (frame \(frame)) opens its sheet")
+            endEntry(of: "skills", in: app)
         }
     }
 
     // MARK: Neighbours
 
-    /// Deleting the middle of three rows keeps the others, and the row that comes up into its place is closed.
+    /// Deleting the middle of three chips keeps the others, in their order.
     @MainActor
     func testDeletingARowKeepsItsNeighboursAndTheNextRowComesUpClosed() throws {
         let app = try launchAndOpen()
         for name in ["Welding", "Rigging", "Surveying"] { addRow(to: "skills", typing: name, in: app) }
-        func skill(_ name: String) -> XCUIElement {
-            app.textFields.matching(identifier: "editor.field.skillName").matching(NSPredicate(format: "value == %@", name)).firstMatch
-        }
-        skill("Rigging").swipeLeft()
-        app.buttons["Delete"].tap()
+        skill("Rigging", in: app).press(forDuration: 1.2)
+        let delete = app.buttons["Delete Rigging"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 30), "The menu names the chip")
+        delete.tap()
         XCTAssertTrue(app.staticTexts["Delete “Rigging”?"].waitForExistence(timeout: 30))
 
         confirmDelete(in: app)
 
-        XCTAssertTrue(skill("Rigging").waitUntilGone(), "The row goes")
-        XCTAssertTrue(skill("Welding").exists, "The row before stays")
-        XCTAssertTrue(skill("Surveying").exists, "The row after stays")
-        let open = app.buttons.matching(NSPredicate(format: "label == %@", "Delete")).allElementsBoundByIndex
-            .contains { $0.canBeTapped(in: app) }
-        XCTAssertFalse(open, "The row that came up is closed")
-    }
-
-    /// Adding a row while another is swiped open keeps both, and the new row takes the cursor.
-    @MainActor
-    func testAddingARowWhileAnotherIsSwipedOpenKeepsBothAndFocusesTheNewOne() throws {
-        let app = try launchAndOpen()
-        addRow(to: "skills", typing: "Welding", in: app)
-        let welding = app.textFields.matching(identifier: "editor.field.skillName")
-            .matching(NSPredicate(format: "value == %@", "Welding")).firstMatch
-        welding.swipeLeft()
-        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 30), "The row is open")
-
-        // The first tap beside an open row only closes it: the system swallows it, as for any swiped row. The next tap adds.
-        let add = app.buttons["editor.add.skills"]
-        app.scrollForm(until: add, named: "The add button of skills")
-        let names = app.textFields.matching(identifier: "editor.field.skillName")
-        add.tap()
-        XCTAssertTrue(app.buttons["Delete"].waitUntilGone(), "The first tap closes the open row")
-        XCTAssertEqual(names.count, 1, "The first tap adds no row")
-        add.tap()
-        XCTAssertTrue(names.element(boundBy: 1).waitForExistence(timeout: 30), "The second tap adds the row")
-        XCTAssertEqual(names.count, 2, "The open row stays and one row is added")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A new row of skills takes the keyboard")
-        app.typeText("Rigging")
-
-        let rigging = app.textFields.matching(identifier: "editor.field.skillName")
-            .matching(NSPredicate(format: "value == %@", "Rigging")).firstMatch
-        XCTAssertTrue(rigging.waitForExistence(timeout: 30), "The new row has the cursor")
-        XCTAssertTrue(welding.exists, "The open row stays")
+        XCTAssertTrue(skill("Rigging", in: app).waitUntilGone(), "The chip goes")
+        let left = app.buttons.matching(identifier: "editor.chip.skill").allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(left, ["Welding", "Surveying"], "The others stay, in their order")
     }
 
     // MARK: Return
 
-    /// Return in a field of a row ends the entry: the field lets go of the focus, the keyboard closes and it adds no line, at the normal and the largest size.
+    /// Return in the name of a chip ends the entry: the sheet closes with the keyboard, the chip reads the name with no
+    /// line added, and no other chip comes, at the normal and the largest size.
     @MainActor
     private func assertReturnEndsTheEntry(largestText: Bool) throws {
         let app = try launchAndOpen(largestText: largestText)
@@ -682,12 +643,10 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
         app.typeText("Welding\n")
 
-        let skill = app.textInput("editor.field.skillName")
-        XCTAssertTrue(skill.waitUntilUnfocused(), "Return ends the entry of the field")
+        XCTAssertTrue(app.buttons["editor.chip.done"].waitUntilGone(), "Return closes the sheet")
         XCTAssertTrue(app.keyboards.firstMatch.waitUntilGone(), "Return closes the keyboard")
-        XCTAssertTrue(skill.waitUntil(holds: "Welding"), "Return adds no line to the field")
-        XCTAssertEqual(app.textFields.matching(identifier: "editor.field.skillName").count
-                       + app.textViews.matching(identifier: "editor.field.skillName").count, 1, "Return adds no row")
+        XCTAssertTrue(skill("Welding", in: app).waitForExistence(timeout: 30), "Return adds no line to the name")
+        XCTAssertEqual(app.buttons.matching(identifier: "editor.chip.skill").count, 1, "Return adds no chip")
     }
 
     @MainActor
@@ -702,12 +661,18 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Choosing
 
-    /// The level of a skill and of a language are menus of words: "3 of 5", and the levels of the European framework.
+    /// The level of a skill and of a language are menus of words: "3 of 5" in the sheet of the skill's chip, whose chip
+    /// then reads it, and the levels of the European framework.
     @MainActor
     func testLevelAndProficiencyPickers() throws {
         let app = try launchAndOpen()
-        addRow(to: "skills", typing: "Welding", in: app)
+        addRow(to: "skills", in: app)
+        app.typeText("Welding")
         choose("3 of 5", in: "skills", label: "Level", app)
+        endEntry(of: "skills", in: app)
+        let welding = skill("Welding", in: app)
+        XCTAssertTrue(welding.waitForExistence(timeout: 30), "The skill is a chip")
+        XCTAssertEqual(welding.value as? String, "Level 3 of 5", "VoiceOver reads the level of the chip")
         addRow(to: "languages", typing: "German", in: app)
         choose("B2 – Upper intermediate", in: "languages", label: "Proficiency", app)
     }
@@ -738,16 +703,16 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testTheAddRowTakesATapAnywhereOnItsRow() throws {
         let app = try launchAndOpen()
-        let add = app.buttons["editor.add.interests"]
-        app.scrollForm(until: add, named: "The add row of the interests")
-        let holdsTheAddRow = NSPredicate(format: "identifier == %@", "editor.add.interests")
+        let add = app.buttons["editor.add.experiences"]
+        app.scrollForm(until: add, named: "The add row of the experiences")
+        let holdsTheAddRow = NSPredicate(format: "identifier == %@", "editor.add.experiences")
         let row = app.openForm.cells.containing(holdsTheAddRow).firstMatch
         XCTAssertTrue(row.exists, "The add row stands in a row of the form")
         // A frame comes as a float: 44 points read 43.99…
         XCTAssertGreaterThan(row.frame.height, 43.99, "The add row is tall enough to tap: \(row.frame)")
 
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A tap past the words adds an interest")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A tap past the words adds a job")
     }
 
     /// At the largest text size the first field of each new row, its menu and its section's add button can be reached,
@@ -759,6 +724,19 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
         for section in sections {
             addRow(to: section.name, in: app)
+            if let chip = chips[section.name] {
+                // The sheet of a chip opens at full height at these sizes, with its name and its level in view
+                app.typeText(section.text)
+                var fields = [app.textInput(section.first)]
+                if let menu = menus[section.name] { fields.append(app.buttons.matching(identifier: menu).firstMatch) }
+                for field in fields {
+                    XCTAssertGreaterThan(field.frame.height, 43.99, "\(field.identifier) is tall enough to tap")
+                }
+                endEntry(of: section.name, in: app)
+                checkTall([(chip, self.chip(section.text, of: section.name, in: app)),
+                           ("editor.add.\(section.name)", app.buttons["editor.add.\(section.name)"])], in: app)
+                continue
+            }
             putKeyboardAway(in: app)
             // In the order of the form or the page, since the form only scrolls on
             var targets = [(section.first, app.textFields[section.first])]

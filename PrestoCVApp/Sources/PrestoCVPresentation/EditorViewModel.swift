@@ -31,6 +31,10 @@ public final class EditorViewModel {
     public internal(set) var fieldToFocus: EditorField?
     /// Whether the rows' edit mode is on: the menu's Reorder turned it on, and only `stopReordering()` turns it off.
     public internal(set) var isReordering = false
+    /// The chip whose sheet the person opened, which `openedChip` gives while its row is there (#697).
+    var chipShown: EditorEntry?
+    /// How many chips the person removed, for the haptic of a removal (#697).
+    public internal(set) var removedChips = 0
     /// Whether the screen is narrow (an iPhone), where a row with several fields opens on a page of its own.
     var isNarrow = false
 

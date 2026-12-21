@@ -124,6 +124,22 @@ func useEveryPublicMember(of editor: EditorViewModel) async {
     }
     let _: Bool = editor.asksToRemove(row: added, onItsPage: true)
     editor.closeEntry()
+    let _: [Bool] = EditorSection.allCases.map(\.showsAsChips)
+    for chip in editor.chips(in: .skills) as [EditorChip] {
+        let _: RowID = chip.id
+        let _: RowName = chip.name
+        if let level: ChipLevel = chip.level {
+            let _: [Int] = [level.value, level.scale]
+        }
+    }
+    editor.addChip(to: .skills)
+    editor.openChip(in: .skills, id: added)
+    let _: EditorEntry? = editor.openedChip
+    let _: Bool = editor.asksToRemoveChip(added, inItsSheet: true)
+    editor.removeChip(in: .skills, id: added)
+    editor.confirmChipRemoval()
+    let _: Int = editor.removedChips
+    editor.closeChip()
     await editor.load()
     await editor.saveNow()
     await editor.reload()

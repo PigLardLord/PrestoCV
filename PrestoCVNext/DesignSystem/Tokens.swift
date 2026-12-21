@@ -16,6 +16,14 @@ enum Spacing {
     static let large: CGFloat = 24
 }
 
+/// A chip of the approved designs, such as a skill in the editor (#697): the height of its capsule at the default text
+/// size, which grows with the text, and the room at each side of its words. Its tap target stays
+/// `TapTarget.minimumHeight` tall.
+enum ChipSize {
+    static let height: CGFloat = 32
+    static let inset: CGFloat = 12
+}
+
 /// The rounding of controls
 enum CornerRadius {
     static let control: CGFloat = 12

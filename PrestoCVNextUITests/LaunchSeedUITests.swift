@@ -150,7 +150,7 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
             row: [study.degree, study.school] + studyYears
         )
         let skill = try XCTUnwrap(cv.skills.first, "\(cv.title) has a skill")
-        assertField("editor.field.skillName", reads: skill.name, of: cv, in: app)
+        assertChip("editor.chip.skill", reads: skill.name, of: cv, in: app)
         let language = try XCTUnwrap(cv.languages.first, "\(cv.title) has a language")
         assertEntry(
             "languages", of: cv, in: app, fields: [("editor.field.language", language.language)],
@@ -173,7 +173,7 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
             row: [profile.platform, profile.link]
         )
         let interest = try XCTUnwrap(cv.interests.first, "\(cv.title) has an interest")
-        assertField("editor.field.interest", reads: interest, of: cv, in: app)
+        assertChip("editor.chip.interest", reads: interest, of: cv, in: app)
     }
 
     /// The text input with this identifier, of either kind: a field that wraps may show as a text view.
@@ -196,6 +196,17 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(
             field.value as? String, expected, "\(cv.title): \(identifier) reads its value", file: file, line: line
         )
+    }
+
+    /// Checks that the first chip of a section (#697) reads `expected`: a chip's name is what VoiceOver reads of it.
+    @MainActor
+    private func assertChip(
+        _ identifier: String, reads expected: String, of cv: SeedCV, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let chip = app.buttons.matching(identifier: identifier).firstMatch
+        app.scrollForm(until: chip, named: "\(identifier) of \(cv.title)", file: file, line: line)
+        XCTAssertEqual(chip.label, expected, "\(cv.title): \(identifier) reads its value", file: file, line: line)
     }
 
     /// Checks the first row of a section: where its rows open on a page, the line of the row names every text of

@@ -121,7 +121,7 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         let app = try launchAndOpen(title: engineer.title, skills: 2)
         XCTAssertFalse(app.editModeDone.exists, "Done shows only in edit mode")
         let done = app.startReordering()
-        let minus = app.deleteControl(ofRow: "editor.field.skillName", holding: "Skill 1")
+        let minus = app.deleteControl(ofRow: "editor.chip.skill", holding: "Skill 1")
         app.scrollForm(until: minus, named: "The minus of the first skill")
 
         done.tap()
