@@ -18,7 +18,7 @@ public struct Retry: Sendable, Equatable {
 /// The prompt of a generation: the rules of the form, the material of one trade and market, and a refused reply sent
 /// back. A change of the rules is a new `version`, which every CV written with them records.
 public enum Prompt {
-    public static let version = "trade-cv-7"
+    public static let version = "trade-cv-8"
 
     /// The rules: the purpose and the reader of the CV, the form of schema version 2, how to write the lines, and what
     /// the check refuses. They hold the general rules of the recruiter's reading of the pilot (#813) and of the panel
@@ -26,9 +26,10 @@ public enum Prompt {
     /// wording, duties by level kept before the lines anyone does, the first sentence of a band in one pattern with the
     /// years and their noun and no level word, the trade's name for a man and for a woman at the head of the CV, the
     /// duty of leading first for the experienced and seniors and after the trade's duties for a junior, summed up in a
-    /// senior's summary, a line for each kind of workplace in its own words, skills included, and the words of the
-    /// market's ads. The request of a trade must stay within `Limits.firstInputTokens` with its material, so a new rule
-    /// takes the fewest words that say it.
+    /// senior's summary, a line for each kind of workplace in its own words, skills included, the name of the job at a
+    /// workplace only where the market names it otherwise (#858), and the words of the market's ads. The request of a
+    /// trade must stay within `Limits.firstInputTokens` with its material, so a new rule takes the fewest words that
+    /// say it.
     public static let system = """
         You write the whole CV of one trade for one market, as one JSON object and nothing else: no text before or \
         after it, no code fence. The CV holds typical lines of the trade, never a fact about a person.
@@ -46,6 +47,10 @@ public enum Prompt {
         market's language, with no gender (in Italian "Cuoco/a"); "masculine" and "feminine" head the CV ("Cuoco", \
         "Cuoca"), left out where one name fits both; "aliases" are the trade's other names a person would search for, \
         each once.
+        - "roleNames", left out unless the market names the person's job otherwise at a workplace: for each \
+        employer type of the vocabulary whose job has another common name in the market's ads, that name as \
+        {"shown", "masculine", "feminine"}, as in "names" but with no aliases (a nido educator who works for a \
+        family is a babysitter). They name that job, never the CV, and are never the trade's own names.
         - "vocabulary": the material's vocabulary, unchanged: "slots", "flags", "roles", "employerTypes" and \
         "acronyms".
         - "summary": three entries, one per band, in this order: {"band": "junior"}, {"band": "experienced"}, \

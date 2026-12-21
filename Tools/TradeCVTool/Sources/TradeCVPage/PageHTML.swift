@@ -85,6 +85,13 @@ struct PageHTML {
         if !outside.isEmpty {
             html += "<p class=\"warning\" lang=\"en\">Answers outside this trade's form: \(esc(outside.joined(separator: ", "))).</p>\n"
         }
+        // A trade that names the job at a workplace (#858) shows each person's title and the name of their job, so
+        // that the reader sees which workplace renamed it; a trade that names nothing per workplace shows neither, as
+        // before.
+        if !cv.roleNames.isEmpty, let title = block.filled.title, let role = block.filled.role {
+            html += "<p class=\"role\" lang=\"en\">Title \(inLanguage(of: cv, title)); job named "
+                + (role == title ? "the same.</p>\n" : "\(inLanguage(of: cv, role)) after the workplace.</p>\n")
+        }
         // In place of the CV, which has no line for them: a message that the answers do not fit, never an empty CV.
         // Both trades are named as their CVs show them; a trade the market has no CV of is said to have none.
         if let picked = block.filled.anotherTrade {
@@ -194,8 +201,11 @@ struct PageHTML {
     private func esc(_ text: String) -> String { Escaping.html(text) }
 
     /// The name a list of trades shows for the CV's trade, in the language of the CV.
-    private func shownName(of cv: TradeCV) -> String {
-        "<span lang=\"\(esc(cv.language))\">\(esc(cv.names.shown))</span>"
+    private func shownName(of cv: TradeCV) -> String { inLanguage(of: cv, cv.names.shown) }
+
+    /// A text of the CV, escaped, in the language of the CV.
+    private func inLanguage(of cv: TradeCV, _ text: String) -> String {
+        "<span lang=\"\(esc(cv.language))\">\(esc(text))</span>"
     }
 
     // MARK: - Style and script

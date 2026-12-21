@@ -7,15 +7,18 @@ import TradeCVs
 enum PageFixtures {
     static let trade = "maintenance-technician"
 
+    /// The form of the trade; `roleNames`, when given, is the JSON of the names of the job at each workplace.
     static func cvJSON(
         trade: String = PageFixtures.trade, shown: String? = nil,
-        roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1"
+        roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1",
+        roleNames: String? = nil
     ) -> Data {
         let shown = jsonText(shown ?? "Mestiere \(trade)")
         let roleText = jsonText(roleText), source = jsonText(source), trade = jsonText(trade)
+        let roleNames = roleNames.map { #""roleNames": \#($0), "# } ?? ""
         return Data("""
             {"schemaVersion": 2, "trade": "\(trade)", "market": "it-IT", "language": "it",
-             "names": {"shown": "\(shown)", "aliases": ["manutentore", "manutentrice"]},
+             \(roleNames)"names": {"shown": "\(shown)", "aliases": ["manutentore", "manutentrice"]},
              "vocabulary": {"slots": ["years", "employer"], "flags": ["plc"], "roles": ["team-lead"], "employerTypes": ["factory"],
                             "acronyms": ["PLC"]},
              "summary": [
@@ -62,9 +65,11 @@ enum PageFixtures {
 
     static func cv(
         trade: String = PageFixtures.trade, shown: String? = nil,
-        roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1"
+        roleText: String = "Controllo periodico delle macchine", source: String = "https://example.org/esco/1",
+        roleNames: String? = nil
     ) throws -> TradeCV {
-        try TradeCV.decoded(from: cvJSON(trade: trade, shown: shown, roleText: roleText, source: source))
+        try TradeCV.decoded(
+            from: cvJSON(trade: trade, shown: shown, roleText: roleText, source: source, roleNames: roleNames))
     }
 
     static func list(entryURL: String = "https://example.org/N-1") -> NormList {
@@ -75,11 +80,13 @@ enum PageFixtures {
 
     static func person(
         _ id: String, gender: Gender? = nil, band: Band? = .experienced, slots: [String: String] = ["years": "6"],
-        flags: Set<String> = [], trade: String = PageFixtures.trade, picked: String? = nil
+        flags: Set<String> = [], employerTypes: Set<String> = [], trade: String = PageFixtures.trade,
+        picked: String? = nil
     ) -> Person {
         Person(
             id: id, trade: trade,
             answers: TradeAnswers(
-                trade: picked ?? trade, gender: gender, band: band, slots: slots, flags: flags, roles: [], employerTypes: [], goals: [], qualities: []))
+                trade: picked ?? trade, gender: gender, band: band, slots: slots, flags: flags, roles: [],
+                employerTypes: employerTypes, goals: [], qualities: []))
     }
 }

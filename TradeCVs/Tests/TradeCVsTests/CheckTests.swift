@@ -53,11 +53,12 @@ enum CheckSample {
     }
 
     static func cv(
-        market: Market = .italy, language: String = "it", names: TradeNames = names, summary: [SummaryBand] = summary,
-        roles: [Line] = [role], skills: [Line] = [skill], norms: [NormRef] = [norm]
+        market: Market = .italy, language: String = "it", names: TradeNames = names,
+        roleNames: [String: RoleName] = [:], summary: [SummaryBand] = summary, roles: [Line] = [role],
+        skills: [Line] = [skill], norms: [NormRef] = [norm]
     ) -> TradeCV {
         TradeCV(
-            trade: "piastrellista", market: market, language: language, names: names,
+            trade: "piastrellista", market: market, language: language, names: names, roleNames: roleNames,
             vocabulary: Vocabulary(
                 slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: ["impresa"], acronyms: ["DPI"]),
             summary: summary, roles: roles,
@@ -460,6 +461,46 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "refused: a feminine name written as a list",
             CheckSample.cv(names: CheckSample.gendered("Posatore", "Posatrice, mosaicista")), kinds: [.notAShortName]),
+        // The names of the job at a workplace
+        CheckRow(
+            "kept: a name of the job at an employer type of the vocabulary, other than the trade's",
+            CheckSample.cv(roleNames: ["impresa": RoleName(shown: "Mosaicista")]), kinds: []),
+        CheckRow(
+            "kept: a job named as the trade for a person with no gender, and otherwise for a man and a woman",
+            CheckSample.cv(roleNames: [
+                "impresa": RoleName(
+                    shown: "Piastrellista", gendered: GenderedName(masculine: "Mosaicista", feminine: "Mosaicista")),
+            ]), kinds: []),
+        CheckRow(
+            "kept: a job named as the trade for a woman only",
+            CheckSample.cv(names: CheckSample.gendered("Posatore", "Posatrice"), roleNames: [
+                "impresa": RoleName(
+                    shown: "Posatore/posatrice",
+                    gendered: GenderedName(masculine: "Mosaicista", feminine: "Posatrice")),
+            ]), kinds: []),
+        CheckRow(
+            "refused: a name of the job at a workplace the vocabulary does not declare",
+            CheckSample.cv(roleNames: ["cantiere": RoleName(shown: "Mosaicista")]), kinds: [.undeclaredToken]),
+        CheckRow(
+            "refused: a blank name of the job", CheckSample.cv(roleNames: ["impresa": RoleName(shown: " ")]),
+            kinds: [.notAShortName]),
+        CheckRow(
+            "refused: an empty feminine name of the job",
+            CheckSample.cv(roleNames: [
+                "impresa": RoleName(shown: "Mosaicista", gendered: GenderedName(masculine: "Mosaicista", feminine: "")),
+            ]), kinds: [.notAShortName]),
+        CheckRow(
+            "refused: a name of the job with a brand in it",
+            CheckSample.cv(roleNames: ["impresa": RoleName(shown: "Posatore Mapei")]), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a name of the job that is the trade's, which changes nothing",
+            CheckSample.cv(roleNames: ["impresa": RoleName(shown: "Piastrellista")]), kinds: [.sameAsTheTrade]),
+        CheckRow(
+            "refused: names of the job that are the trade's for every reader, which change nothing",
+            CheckSample.cv(names: CheckSample.gendered("Posatore", "Posatrice"), roleNames: [
+                "impresa": RoleName(
+                    shown: "Posatore/posatrice", gendered: GenderedName(masculine: "Posatore", feminine: "Posatrice")),
+            ]), kinds: [.sameAsTheTrade]),
         // The core of the trade
         CheckRow(
             "refused: more core roles than a job prints", CheckSample.cv(roles: CheckSample.coreRoles(9)),
@@ -606,6 +647,28 @@ struct CheckTests {
                 + "declare it among the acronyms if it is one of the trade's",
             "norms[0]: N-1 is named \"Norma 1\", and the list names it \"Norma N-1\"",
         ])
+    }
+
+    @Test("The names of the job at each workplace are checked as the trade's names are, and each fault says why")
+    func roleNamesSayWhy() {
+        let cv = CheckSample.cv(roleNames: [
+            "impresa": RoleName(shown: "Piastrellista"),
+            "cantiere": RoleName(
+                shown: "Mosaicista",
+                gendered: GenderedName(masculine: "Mosaicista Mapei", feminine: "Mosaicista, posatrice")),
+        ])
+
+        let found = faults(of: cv, norms: [CheckSample.list])
+
+        #expect(found.map { "\($0.place) \($0.kind): \($0.reason)" } == [
+            "roleNames.cantiere undeclaredToken: the employer type cantiere is not in the vocabulary",
+            "roleNames.cantiere.masculine statesAFact: \"Mapei\" in \"Mosaicista Mapei\" is a fact only the person can "
+                + "state: make it a slot, or declare it among the acronyms if it is one of the trade's",
+            "roleNames.cantiere.feminine notAShortName: \"Mosaicista, posatrice\" reads as a sentence or a list: a "
+                + "short name names one thing, with no . , ; or :",
+            "roleNames.impresa sameAsTheTrade: the job is named as the trade for every reader, which changes nothing: "
+                + "leave the employer type out of roleNames",
+        ], "the employer types in order, and for each its key, then its names, then what it changes")
     }
 
     @Test("A norm list with a key it does not have is refused, with the path of the key")

@@ -40,6 +40,11 @@ enum FormSample {
             """.utf8)
     }
 
+    /// The sample with the names of the job at each workplace, `roleNames`, written before the trade's names.
+    static func json(roleNames: String) -> Data {
+        json(replacing: #""names": "#, with: #""roleNames": \#(roleNames), "names": "#)
+    }
+
     /// The sample with `old` replaced by `new` in its text: a key added to one object, or a value changed.
     static func json(version: Int = 2, replacing old: String, with new: String) -> Data {
         Data(String(decoding: json(version: version), as: UTF8.self).replacingOccurrences(of: old, with: new).utf8)
@@ -193,6 +198,26 @@ struct RefusedForm: Sendable, CustomTestStringConvertible {
                 {"id": "s2", "name": "Taglio", "requires": [], "origin": "model", "source": "pilot"}
                 """),
             path: "skills[0].id"),
+        // The names of the job at a workplace
+        RefusedForm(
+            name: "a blank name of the job at a workplace",
+            json: FormSample.json(roleNames: #"{"impresa": {"shown": " "}}"#), path: "roleNames.impresa.shown"),
+        RefusedForm(
+            name: "a masculine name of the job without its feminine",
+            json: FormSample.json(roleNames: #"{"impresa": {"shown": "Mosaicista", "masculine": "Mosaicista"}}"#),
+            path: "roleNames.impresa.feminine"),
+        RefusedForm(
+            name: "a blank feminine name of the job",
+            json: FormSample.json(
+                roleNames: #"{"impresa": {"shown": "Mosaicista", "masculine": "Mosaicista", "feminine": ""}}"#),
+            path: "roleNames.impresa.feminine"),
+        RefusedForm(
+            name: "aliases of the job at a workplace, which only the trade has",
+            json: FormSample.json(roleNames: #"{"impresa": {"shown": "Mosaicista", "aliases": []}}"#),
+            path: "roleNames.impresa.aliases"),
+        RefusedForm(
+            name: "a name of the job written as a text, not as names",
+            json: FormSample.json(roleNames: #"{"impresa": "Mosaicista"}"#), path: "roleNames.impresa"),
     ]
 }
 
@@ -228,6 +253,22 @@ struct FormDecodingTests {
             shown: "Posatore/posatrice", gendered: GenderedName(masculine: "Posatore", feminine: "Posatrice"),
             aliases: ["piastrellista"]))
         #expect(neither.names.gendered == nil, "a trade whose name has no gender, as in English, leaves both out")
+    }
+
+    @Test("A trade may name the job at a workplace otherwise, by employer type and as it names itself; by default none")
+    func roleNames() throws {
+        let named = try TradeCV.decoded(from: FormSample.json(roleNames: """
+            {"impresa": {"shown": "Posatore/posatrice", "masculine": "Posatore", "feminine": "Posatrice"},
+             "cantiere": {"shown": "Mosaicista"}}
+            """))
+        let none = try TradeCV.decoded(from: FormSample.json())
+
+        #expect(named.roleNames == [
+            "impresa": RoleName(
+                shown: "Posatore/posatrice", gendered: GenderedName(masculine: "Posatore", feminine: "Posatrice")),
+            "cantiere": RoleName(shown: "Mosaicista"),
+        ], "the reading takes any key: the check holds the keys to the vocabulary's employer types")
+        #expect(none.roleNames.isEmpty, "a trade whose job has the trade's name at every workplace leaves the map out")
     }
 
     @Test("A CV is read for each of the seven markets", arguments: Market.allCases)
