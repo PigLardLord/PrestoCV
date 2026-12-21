@@ -109,6 +109,41 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         }
     }
 
+    // MARK: The card and the page of the one CV (#694)
+
+    /// On a phone the CV saved last is a card under its header, over the other CVs; its Export PDF opens the CV and
+    /// then its export, and a line under the CVs says they stay on the phone.
+    @MainActor
+    func testCardExportOpensTheCVThenItsExport() throws {
+        let app = try launch([costEstimator, siteManager])
+        XCTAssertTrue(row(titled: "Site Manager", in: app).waitForExistence(timeout: 30))
+        try XCTSkipIf(!isCompact(app), "Beside the editor the CVs are rows")
+        XCTAssertTrue(app.staticTexts["Last edited"].exists, "The card has its header")
+        XCTAssertTrue(app.staticTexts["Other CVs"].exists, "The other CVs have theirs")
+        XCTAssertTrue(app.staticTexts["No account. Your CVs stay on this iPhone."].exists, "The line under the CVs")
+
+        let export = app.buttons["list.card.export"]
+        XCTAssertTrue(export.exists, "The card offers Export PDF")
+        XCTAssertEqual(export.label, "Export PDF, Site Manager", "VoiceOver hears which CV it exports")
+        export.tap()
+
+        XCTAssertTrue(app.buttons["export.close"].waitForExistence(timeout: 60), "The export of the CV opens")
+        XCTAssertTrue(app.staticTexts["editor.status"].exists, "Over the CV it exports")
+    }
+
+    /// The one CV of the list has its page large, with Edit and Export PDF; Edit opens it.
+    @MainActor
+    func testOneCVOffersEditAndExport() throws {
+        let app = try launch([siteManager])
+        XCTAssertTrue(row(titled: "Site Manager", in: app).waitForExistence(timeout: 30))
+        try XCTSkipIf(!isCompact(app), "Beside the editor the CVs are rows")
+        XCTAssertTrue(app.buttons["list.card.export"].exists, "The one CV offers Export PDF")
+
+        app.buttons["list.card.edit"].tap()
+
+        XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30), "Edit opens the CV")
+    }
+
     // MARK: Rows
 
     @MainActor
@@ -119,7 +154,7 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(titles(of: app), ["Site Manager", "Project Planner", "Cost Estimator"], "Most recently saved first")
         for cv in [siteManager, projectPlanner, costEstimator] {
             let label = row(titled: cv.title, in: app).label
-            XCTAssertTrue(label.hasPrefix("\(cv.title), Ines Calloway · \(cv.role), Saved "), label)
+            XCTAssertTrue(label.hasPrefix("\(cv.title), Ines Calloway · \(cv.role), Professional · saved "), label)
             XCTAssertTrue(label.hasSuffix(" ago"), label)
         }
     }

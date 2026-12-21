@@ -47,9 +47,28 @@ func useEveryPublicMember(of list: CVListViewModel, reference: CVReference) asyn
         let _: String = row.subtitle
         let _: String? = row.language
         _ = row.lastSaved
+        if let look: CVRowLook = row.look {
+            let _: String = look.design
+            let _: String? = look.designName
+            let _: String = look.palette
+            let _: LookChoice.RGB = look.primary
+            let _: LookChoice.RGB = look.background
+            let sketches: [CVPageSketch] = [look.sketch, .professional, .modern, .minimal, .compact, .plain]
+            _ = sketches
+        }
     }
+    let arrangements: [ListArrangement] = [list.arrangement(on: .phone), .empty, .rows, .oneCV, .cardAndOthers]
+    let _: [ListDevice] = [.phone, .pad, .mac]
+    _ = arrangements
+    let _: CVRow? = list.latest
+    let _: [CVRow] = list.others
+    if let change: CompletedChange = list.completedChange {
+        let kinds: [CompletedChange.Kind] = [change.kind, .duplicated, .deleted]
+        _ = kinds
+    }
+    await list.watchLooks()
     await list.rename(reference, to: "Title")
-    await list.duplicate(reference, title: "Title")
+    let _: CVReference? = await list.duplicate(reference, title: "Title")
     await list.setDocumentLanguage(reference, to: nil)
     await list.delete(reference)
 }
@@ -139,6 +158,9 @@ func useEveryPublicMember(of shell: ShellNavigationModel, rows: [CVRow]) async {
     switch screen { case .loading, .welcome, .split: break }
     let _: Bool = shell.canLeave
     let _: CVRow? = shell.selectedRow(in: rows)
+    if let row = rows.first {
+        let _: LeaveVerdict = shell.openThenExport(row.reference)
+    }
     verdicts.append(shell.showImport())
     verdicts.append(shell.start(at: StartDestination?.none))
     verdicts.append(shell.start(at: .scan))

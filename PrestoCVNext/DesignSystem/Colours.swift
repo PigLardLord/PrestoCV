@@ -50,3 +50,15 @@ extension ShapeStyle where Self == Color {
     /// brand's green
     static var tileSymbol: Color { .white }
 }
+
+extension PagePalette {
+    /// The two colours of a CV's own palette, from the red, green and blue the palette gives for each, from 0 to 1. They
+    /// are content of the CV, drawn as its PDF prints them, so no role names them.
+    init(ink: (red: Double, green: Double, blue: Double), page: (red: Double, green: Double, blue: Double)) {
+        self.init(ink: Self.colour(ink), page: Self.colour(page))
+    }
+
+    private static func colour(_ rgb: (red: Double, green: Double, blue: Double)) -> Color {
+        Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+}
