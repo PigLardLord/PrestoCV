@@ -30,11 +30,12 @@ private struct LookGroup: View {
             WholeWordsText(LookName.group(group.part))
                 .font(.groupLabel)
                 .accessibilityAddTraits(.isHeader)
-            LookCardStrip {
+            LookCardStrip(chosen: group.chosen) {
                 ForEach(group.items) { item in
                     LookCard(LookName.of(item), sample: Self.sample(of: item), isChosen: item.isSelected) {
                         pick(item)
                     }
+                    .id(item.id)
                     .accessibilityIdentifier("look.\(item.part).\(LookName.identifier(item))")
                 }
             }

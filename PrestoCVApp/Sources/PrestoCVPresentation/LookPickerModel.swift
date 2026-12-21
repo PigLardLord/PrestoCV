@@ -15,6 +15,8 @@ public struct LookPickerModel: Hashable, Sendable {
 
         /// The CV keeps a choice of this part that the app no longer offers: the view says so with the group.
         public var keepsAnEarlierLook: Bool { items.contains(where: \.isKept) }
+        /// The item the PDF is made with: the row of the group opens on it, so it is in sight without a swipe (#699).
+        public var chosen: Item.ID? { items.first(where: \.isSelected)?.id }
     }
 
     /// One item of a group, and whether it is the one the PDF is made with.

@@ -98,6 +98,29 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(element("look.footer.kept", in: app).exists, "Its line goes with it")
     }
 
+    /// The chosen card of a row is in sight when the sheet opens, even when it stands past the screen's edge, as a
+    /// choice from an earlier version does at the end of its row: the person sees which one is chosen without
+    /// scrolling sideways.
+    @MainActor
+    func testChosenCardIsInSightWhenTheSheetOpens() throws {
+        let app = try launch(earlier, largestText: false)
+        openExport(earlier, in: app)
+
+        let kept = app.buttons["look.palette.kept"]
+        XCTAssertTrue(kept.waitForExistence(timeout: 30), "The colour from an earlier version is in the look")
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        let share = app.buttons["export.share"]
+        for _ in 0..<8 where kept.frame.maxY > share.frame.minY {
+            sheet.swipeUp(velocity: .slow)
+        }
+        let row = try XCTUnwrap(
+            app.scrollViews.containing(.button, identifier: "look.palette.kept").allElementsBoundByIndex.last,
+            "The row of colours")
+        XCTAssertTrue(
+            row.frame.contains(kept.frame),
+            "The chosen colour lies inside its row: \(kept.frame) in \(row.frame)")
+    }
+
     @MainActor
     func testLookAtTheLargestTextSize() throws {
         let app = try launch(chosen, largestText: true)

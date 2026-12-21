@@ -107,6 +107,13 @@ struct LookPickerModelTests {
         #expect(sheet.lookPicker.groups.map(\.keepsAnEarlierLook) == [false, true, false])
     }
 
+    @Test("Each group names its chosen item, the one its row opens on, a kept one too")
+    func eachGroupNamesItsChosenItem() {
+        let (_, sheet) = Self.sheet(palette: "sunset", fonts: nil)
+
+        #expect(sheet.lookPicker.groups.map(\.chosen) == [.offered("modern"), .kept, .designsOwn])
+    }
+
     @Test("A design the app no longer offers is kept, and the design's own follows the design the PDF is made with")
     func anUnknownDesignIsKept() throws {
         let (_, sheet) = Self.sheet(design: "retro", palette: nil, fonts: nil)
