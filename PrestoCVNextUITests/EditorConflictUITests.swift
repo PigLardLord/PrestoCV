@@ -15,11 +15,12 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         let person: String
         /// When it was last saved, as the store writes it.
         let saved: String
+        var summary = ""
     }
 
     private let backendEngineer = StoredCV(
         identity: "6B1F6C1E-1B8C-4C1B-9D55-1F3B2C8B7A01", title: "Backend Engineer", person: "Mara Ellison",
-        saved: "2026-01-02T00:00:00Z")
+        saved: "2026-01-02T00:00:00Z", summary: "I build payment systems.")
     private let dataAnalyst = StoredCV(
         identity: "7C2A7D2F-2C9D-4D2C-8E66-2A4C3D9C8B02", title: "Data Analyst", person: "Orla Penhaligon",
         saved: "2026-01-01T00:00:00Z")
@@ -29,11 +30,12 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
     private let saved = "Saved on this device"
     private let changedElsewhere = "Not saved: this CV was changed elsewhere in the app."
     private let deletedElsewhere = "Not saved: this CV was deleted elsewhere in the app."
-    /// What the person types at the end of the title, and the title it makes.
-    private let typed = " Lead"
-    private let edited = "Backend Engineer Lead"
+    /// What the person types at the end of the summary, a field of the form (the CV's name is on the page of the
+    /// personal details, #696), and the summary it makes.
+    private let typed = " I lead a team."
+    private let edited = "I build payment systems. I lead a team."
     /// The copy of the edited CV, as the list names it.
-    private let copyTitle = "Copy of Backend Engineer Lead"
+    private let copyTitle = "Copy of Backend Engineer"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -60,8 +62,8 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The stored version is saved and shown")
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
         XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, backendEngineer.title,
-            "Reload shows the stored title, without the change typed here")
+            textInput("editor.field.summary", in: app).value as? String, backendEngineer.summary,
+            "Reload shows the stored summary, without the change typed here")
     }
 
     @MainActor
@@ -74,7 +76,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The copy is saved")
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the copy is saved")
         XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, copyTitle, "The editor now holds the copy")
+            textInput("editor.field.summary", in: app).value as? String, edited, "The copy keeps the text typed")
         XCTAssertTrue(
             app.navigationBars.staticTexts[copyTitle].firstMatch.waitForExistence(timeout: 30),
             "The bar names the open CV as the copy's row")
@@ -99,8 +101,9 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The copy is saved")
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the copy is saved")
-        XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, copyTitle, "The editor now holds the copy")
+        XCTAssertTrue(
+            app.navigationBars.staticTexts[copyTitle].firstMatch.waitForExistence(timeout: 30),
+            "The editor now holds the copy")
         showList(in: app)
         XCTAssertTrue(row(titled: copyTitle, in: app).waitForExistence(timeout: 30), "The list shows the copy")
         XCTAssertTrue(
@@ -148,7 +151,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(element("editor.notice", in: app).exists, "Another row does not replace the editor")
         }
         XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, edited, "The text typed is still in the editor")
+            textInput("editor.field.summary", in: app).value as? String, edited, "The text typed is still in the editor")
 
         app.buttons["editor.notice.reload"].tap()
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The stored version is saved and shown")
@@ -160,8 +163,8 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
             back.tap()
         }
         open(dataAnalyst, in: app)
-        XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, dataAnalyst.title,
+        XCTAssertTrue(
+            app.navigationBars.staticTexts[dataAnalyst.title].firstMatch.waitForExistence(timeout: 30),
             "Another CV opens once the editor can be left")
     }
 
@@ -184,7 +187,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(reload.isHittable, "Reload comes into view inside the notice")
         assertTall(reload, named: "Reload")
         keepScreenshot("The notice in landscape at the largest text size", of: app)
-        app.scrollForm(until: textInput("editor.field.title", in: app), named: "The title field")
+        app.scrollForm(until: textInput("editor.field.summary", in: app), named: "The summary")
 
         reload.tap()
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
@@ -236,7 +239,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Helpers
 
-    /// Opens Backend Engineer, types at the end of its title, and waits for the status the other window's change gives,
+    /// Opens Backend Engineer, types at the end of its summary, and waits for the status the other window's change gives,
     /// with the notice above the form. The keyboard is put away, so that only the notice and the form remain. While the
     /// person types, the form may scroll the status line at its top off the screen, where a form shows no row: it is
     /// brought back before it is read.
@@ -244,9 +247,9 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
     private func blocked(by words: String, in app: XCUIApplication) throws {
         open(backendEngineer, in: app)
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The CV opens stored")
-        let title = textInput("editor.field.title", in: app)
-        app.scrollForm(until: title, named: "The title field")
-        append(typed, to: title)
+        let summary = textInput("editor.field.summary", in: app)
+        app.scrollForm(until: summary, named: "The summary")
+        append(typed, to: summary)
         XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The notice says what to do")
         let done = app.buttons["keyboard.done"]
         // Folded away with the keyboard down, the button stays in the tree out of reach of a tap
@@ -277,7 +280,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
             files["\(cv.identity).cv.json"] = """
                 {"schemaVersion":1,"id":"\(cv.identity)","revision":1,\
                 "createdAt":"2026-01-01T00:00:00Z","updatedAt":"\(cv.saved)","title":"\(cv.title)",\
-                "personal":{"fullName":"\(cv.person)","professionalTitle":"","location":"","summary":""},\
+                "personal":{"fullName":"\(cv.person)","professionalTitle":"","location":"","summary":"\(cv.summary)"},\
                 "experiences":[],"education":[],"skills":[],"languages":[],"certifications":[],"profiles":[],\
                 "interests":[]}
                 """
@@ -289,8 +292,7 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         let row = row(titled: cv.title, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        let title = textInput("editor.field.title", in: app)
-        XCTAssertTrue(title.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
     }
 
     /// The list, from the editor: a compact screen goes back to it, a regular one shows it beside the editor.

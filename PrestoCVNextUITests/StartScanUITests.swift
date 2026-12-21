@@ -145,9 +145,9 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.buttons["start.cancel"].exists, "The sheet has closed")
         save.tap()
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The scan is read and opens in the editor")
-        XCTAssertTrue((name.value as? String ?? "").contains("Giulia"), "The CV's name: \(name.value ?? "none")")
+        XCTAssertTrue(name.label.contains("Giulia"), "The card names the person: \(name.label)")
         XCTAssertTrue(app.buttons["import.review.notice.review"].waitForExistence(timeout: 30),
                       "The notice offers the review")
     }

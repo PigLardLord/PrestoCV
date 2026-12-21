@@ -37,9 +37,10 @@ final class EditorLayoutUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testTheExportControlStaysInTheNavigationBarWhileTyping() throws {
         let app = try launchAndOpen()
-        let title = app.textInput("editor.field.title")
-        title.tap()
-        XCTAssertTrue(title.waitUntilFocused(), "The field takes the keyboard")
+        let summary = app.textInput("editor.field.summary")
+        app.scrollForm(until: summary, named: "The summary")
+        summary.tap()
+        XCTAssertTrue(summary.waitUntilFocused(), "The field takes the keyboard")
 
         let export = app.navigationBars.buttons["editor.export"]
         XCTAssertTrue(export.exists, "The export control is in the navigation bar while the person types")

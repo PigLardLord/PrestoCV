@@ -2,8 +2,9 @@ import XCTest
 
 /// The open CV shows its name once (#641), small in the middle of the bar, with the save status under it (#696). The
 /// form does not repeat the name. At the largest text size the bar keeps the name alone and the form's first line is
-/// the status. A long name is cut by the bar, never the menu or Export. The menu offers Rename, which takes the person
-/// to the title field, and Reorder, which turns on the rows' edit mode until Done. A wide window, where the list stands
+/// the status. A long name is cut by the bar, never the menu or Export. The menu offers Rename, which opens the page of
+/// the personal details with the keyboard in the title field, and Reorder, which turns on the rows' edit mode until
+/// Done. A wide window, where the list stands
 /// beside the CV, shows the name in the detail's bar the same way.
 final class EditorTitleUITests: RuntimeIssueFailingTestCase {
 
@@ -17,8 +18,7 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
 
     /// The bar shows the name with the save status under it, in the middle of the bar over the form's column: on an
     /// iPad the bar runs on under the list beside the CV, so its own middle is not the column's. The form shows neither
-    /// again: no cell stands above the card with the CV's title field but the header of its section, which XCUITest
-    /// lists as a cell.
+    /// again: no cell stands above the card of the person, the form's first row (#696).
     @MainActor
     func testTheBarShowsTheNameOverTheStatus() throws {
         let app = try launchAndOpen(title: engineer.title)
@@ -29,9 +29,9 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         let name = bar.staticTexts.matching(NSPredicate(format: "label == %@", engineer.title)).firstMatch
         XCTAssertTrue(name.exists, "The bar shows the name: \(app.describeBars(showing: engineer.title))")
         XCTAssertLessThan(name.frame.midY, status.frame.midY, "The status stands under the name")
-        let holdsTheTitle = NSPredicate(format: "identifier == %@", "editor.field.title")
-        let titleCard = app.openForm.cells.containing(holdsTheTitle).firstMatch
-        XCTAssertTrue(titleCard.exists, "The form holds the title field")
+        let holdsTheCard = NSPredicate(format: "identifier == %@", "editor.card")
+        let titleCard = app.openForm.cells.containing(holdsTheCard).firstMatch
+        XCTAssertTrue(titleCard.exists, "The form starts with the card")
         XCTAssertEqual(
             name.frame.midX, titleCard.frame.midX, accuracy: 4,
             "The name stands in the middle of the bar, over the form's column \(titleCard.frame)")
@@ -40,17 +40,15 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(
             again.count, 0, "The form does not repeat the name: \(again.allElementsBoundByIndex.map(\.frame))")
         XCTAssertFalse(app.openForm.staticTexts["editor.status"].exists, "The form does not repeat the status")
-        let header = NSPredicate(format: "label == %@", "Personal details")
         let above = app.openForm.cells.allElementsBoundByIndex
             .filter { !$0.frame.isEmpty && $0.frame.maxY <= titleCard.frame.minY + 1 }
-            .filter { $0.label != "Personal details" && !$0.staticTexts.matching(header).firstMatch.exists }
         XCTAssertEqual(
-            above.map(\.frame), [], "The form starts with the title field at \(titleCard.frame): \(above.map(\.label))")
+            above.map(\.frame), [], "The form starts with the card at \(titleCard.frame): \(above.map(\.label))")
     }
 
     /// At the largest text size the bar cannot hold the status: the bar keeps the name, and the status is the form's
-    /// first line. A long name stays whole in the field that holds it, and the menu and Export stay in reach beside the
-    /// name the bar cuts.
+    /// first line. The menu and Export stay in reach beside the name the bar cuts, and a long name stays whole in the
+    /// field that holds it, on the page of the personal details.
     @MainActor
     func testAtTheLargestTextSizeTheStatusIsTheFormsFirstLine() throws {
         let long = "Senior Warehouse Logistics Coordinator for the Northern Distribution Hub"
@@ -62,11 +60,10 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(
             app.openForm.cells.firstMatch.staticTexts["editor.status"].exists, "The form's first line is the status")
         XCTAssertFalse(bar.staticTexts["editor.status"].exists, "The bar holds the name alone")
-
-        let field = app.textInput("editor.field.title")
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "The form holds the title field")
-        XCTAssertEqual(field.value as? String, long, "The title field holds the whole name")
         assertTheMenuAndExportWhole(beside: long, in: app, context: "at the largest text size")
+
+        app.openDetails()
+        XCTAssertEqual(app.textInput("editor.field.title").value as? String, long, "The title field holds the whole name")
     }
 
     /// A name longer than the bar is cut to "…" by the bar, in German, where the words are long: the menu and Export
@@ -95,8 +92,8 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
             "The bar shows the word for a CV with no title: \(app.describeBars(showing: untitled))")
     }
 
-    /// Rename, in the menu of the bar, takes the person to the CV's title field with the keyboard, also from the end of
-    /// a long form.
+    /// Rename, in the menu of the bar, opens the page of the personal details with the keyboard in the CV's title field,
+    /// also from the end of a long form.
     @MainActor
     func testRenameTakesThePersonToTheTitleField() throws {
         let app = try launchAndOpen(title: engineer.title, skills: 15)
@@ -104,6 +101,7 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
 
         app.moreActionsItem("Rename").tap()
 
+        XCTAssertTrue(app.detailsPage.waitForExistence(timeout: 30), "Rename opens the page of the personal details")
         let field = app.textInput("editor.field.title")
         XCTAssertTrue(field.waitUntilFocused(), "The title field takes the keyboard")
         XCTAssertTrue(field.waitUntilInReach(), "The title field is on screen")
@@ -129,17 +127,20 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(done.waitUntilGone(), "Done goes with edit mode")
     }
 
-    /// Rename while the rows are in edit mode gives the title field the keyboard, and Done still leaves edit mode: the
-    /// menu offers Reorder again. A test once reached this by a tap meant to close the menu, and Done stayed.
+    /// Rename while the rows are in edit mode gives the title field the keyboard, and back on the form Done still leaves
+    /// edit mode: the menu offers Reorder again. A test once reached this by a tap meant to close the menu, and Done
+    /// stayed.
     @MainActor
     func testDoneLeavesEditModeAfterRename() throws {
         let app = try launchAndOpen(title: engineer.title, skills: 2)
         let done = app.startReordering()
         app.moreActionsItem("Rename").tap()
         XCTAssertTrue(app.textInput("editor.field.title").waitUntilFocused(), "The title field takes the keyboard")
+        app.leaveDetailsPage()
 
+        XCTAssertTrue(done.waitForExistence(timeout: 30), "The form is still in edit mode")
         done.tap()
-        XCTAssertTrue(done.waitUntilGone(), "Done goes with edit mode, with the keyboard up")
+        XCTAssertTrue(done.waitUntilGone(), "Done goes with edit mode")
         XCTAssertTrue(app.moreActionsItem("Reorder").isEnabled, "Edit mode is off: Reorder is on again")
     }
 
@@ -200,7 +201,7 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
             let row = app.element("shell.row")
             XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows the CV without a title")
             row.tap()
-            XCTAssertTrue(app.textInput("editor.field.title").waitForExistence(timeout: 30), "The form opens")
+            XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form opens")
         } else {
             app.openCV(titled: title)
         }

@@ -1,8 +1,9 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The details of the CV in the order the PDF shows them: its name, the person, how to reach them, and the summary. The
-/// e-mail address and the phone are stacked, never side by side. A note under a contact field says its text cannot be
+/// The fields of the page of the personal details (#696), in the order the PDF shows them: the CV's name, the person,
+/// and how to reach them. The summary has a section of its own in the form (`SummarySection`). The e-mail address and
+/// the phone are stacked, never side by side. A note under a contact field says its text cannot be
 /// read, once the person has left the field: the editor names the problem, and this view words it. The return key of a
 /// field of one line moves to the next field (`FieldEntry`), also where the field wraps at a large text size.
 struct DetailsSection: View {
@@ -14,11 +15,11 @@ struct DetailsSection: View {
     @State private var entries = FieldEntries()
 
     var body: some View {
-        Section("editor.details") {
+        Section {
             lineField("editor.field.title", .title, \.title)
                 .accessibilityIdentifier("editor.field.title")
                 .id(EditorField.title)
-                // The menu's Rename asks for this field: it takes both focuses once it is on screen
+                // The menu's Rename opens the page and asks for this field: it takes both focuses once it is on screen
                 .task(id: editor.fieldToFocus) {
                     guard editor.fieldToFocus == .title else { return }
                     focus.keyboard.wrappedValue = .title
@@ -46,9 +47,6 @@ struct DetailsSection: View {
                 note: noteWords(of: editor.problem(of: .website), field: .website)
             )
             .accessibilityIdentifier("editor.field.website")
-            ParagraphField("editor.field.summary", text: $editor.content.summary, focus: focus, as: .summary)
-                .fieldInput(EditorField.summary.input)
-                .accessibilityIdentifier("editor.field.summary")
         }
     }
 

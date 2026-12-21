@@ -40,7 +40,7 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         let row = row(titled: title, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(title) opens")
         return app
     }
 
@@ -315,7 +315,7 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)")
         XCTAssertTrue(waitUntilGone(cvForm(in: app)), "No CV is open")
         row.tap()
-        let opened = app.textFields["editor.field.title"]
+        let opened = app.editorCard
         XCTAssertTrue(opened.waitForExistence(timeout: 30), "The row opens \(title) again")
     }
 
@@ -332,7 +332,7 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilHittable(row), "The list shows \(title)")
         row.tap()
 
-        let opened = app.textFields["editor.field.title"]
+        let opened = app.editorCard
         XCTAssertTrue(waitUntilHittable(opened), "The row opens \(title) again")
         XCTAssertTrue(stays(cvForm(in: app)), "\(title) stays open")
         XCTAssertTrue(opened.isHittable, "The form of \(title) still shows")
@@ -355,9 +355,9 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         let name = app.navigationBars.staticTexts[otherTitle].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The row opens \(otherTitle)")
         XCTAssertTrue(stays(name), "\(otherTitle) stays open")
-        let opened = app.textFields["editor.field.title"]
+        let opened = app.editorCard
         XCTAssertTrue(waitUntilHittable(opened), "The form of \(otherTitle) still shows")
-        XCTAssertEqual(opened.value as? String, otherTitle, "The form is the one of \(otherTitle)")
+        XCTAssertTrue(opened.label.hasPrefix("Dario Venn"), "The form is the one of \(otherTitle): \(opened.label)")
     }
 
     /// The edge swipe goes back from a row's page to the CV's form, as Back does, and the CV stays open.

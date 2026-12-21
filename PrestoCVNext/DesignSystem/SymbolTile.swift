@@ -41,6 +41,18 @@ enum TileColour: CaseIterable {
     case orange
     /// A mid grey, for a way that brings nothing of its own
     case grey
+    /// A deep blue violet, such as the summary's in the editor
+    case iris
+    /// A deep violet, such as the skills' in the editor
+    case violet
+    /// A deep green, such as the languages' in the editor
+    case green
+    /// A deep mint, such as the certifications' in the editor
+    case mint
+    /// A deep pink, such as the interests' in the editor
+    case pink
+    /// A deep cyan, such as the profiles' in the editor
+    case cyan
 
     /// The colour itself, for the pieces of the folder that draw in the colour of a tile, such as the covers of the
     /// welcome
@@ -52,6 +64,12 @@ enum TileColour: CaseIterable {
         case .azure: Color.azureTile
         case .orange: Color.warningTile
         case .grey: Color.greyTile
+        case .iris: Color.irisTile
+        case .violet: Color.violetTile
+        case .green: Color.greenTile
+        case .mint: Color.mintTile
+        case .pink: Color.pinkTile
+        case .cyan: Color.cyanTile
         }
     }
 }
@@ -62,17 +80,20 @@ enum TileSize: CaseIterable {
     case notice
     /// At the head of a row, such as a way to start a CV
     case row
+    /// In front of the title of a section, such as a section of the editor: smaller, with a smaller symbol
+    case header
 
     fileprivate var side: CGFloat {
         switch self {
         case .notice: TileSide.notice
         case .row: TileSide.row
+        case .header: TileSide.header
         }
     }
 
     fileprivate var corner: CGFloat {
         switch self {
-        case .notice, .row: CornerRadius.tile
+        case .notice, .row, .header: CornerRadius.tile
         }
     }
 }
@@ -93,7 +114,8 @@ private struct TileFace: View {
 
     var body: some View {
         Image(symbol: symbol)
-            .font(.lead)
+            // A header's tile is smaller, and so is its symbol
+            .font(size == .header ? .groupLabel : .lead)
             .foregroundStyle(Color.tileSymbol)
             .frame(width: side, height: side)
             .background(colour.fill, in: .rect(cornerRadius: size.corner, style: .continuous))

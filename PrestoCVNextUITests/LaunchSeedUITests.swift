@@ -121,17 +121,21 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", cv.title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        XCTAssertTrue(input("editor.field.title", in: app).waitForExistence(timeout: 30), "\(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "\(cv.title) opens")
 
+        // The details are on the page the card opens (#696); the summary is in the form
         let person = cv.personal
+        app.openDetails()
         for (id, value) in [
             ("editor.field.title", cv.title), ("editor.field.fullName", person.fullName),
             ("editor.field.professionalTitle", person.professionalTitle), ("editor.field.email", person.email),
             ("editor.field.phone", person.phone), ("editor.field.location", person.location),
-            ("editor.field.website", person.website), ("editor.field.summary", person.summary),
+            ("editor.field.website", person.website),
         ] {
             assertField(id, reads: value, of: cv, in: app)
         }
+        app.leaveDetailsPage()
+        assertField("editor.field.summary", reads: person.summary, of: cv, in: app)
 
         let job = try XCTUnwrap(cv.experiences.first, "\(cv.title) has a job")
         assertEntry(

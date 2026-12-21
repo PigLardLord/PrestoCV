@@ -56,7 +56,7 @@ final class ExportShareUITests: RuntimeIssueFailingTestCase {
 
         app.buttons["export.close"].tap()
         XCTAssertTrue(waitUntilGone(app.staticTexts["export.pages"]), "Done closes the sheet")
-        XCTAssertTrue(app.textFields["editor.field.title"].exists, "Done takes the person back to the form")
+        XCTAssertTrue(app.editorCard.exists, "Done takes the person back to the form")
     }
 
     @MainActor
@@ -170,7 +170,7 @@ final class ExportShareUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", cv.title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
     }
 
     /// Opens the stored CV, then its export, and waits for the PDF's page count.

@@ -46,8 +46,8 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilGone(app.staticTexts[question]), "The question closes")
         XCTAssertTrue(element("editor.notice", in: app).exists, "The editor still says its text is not stored")
         let name = fullName(in: app)
-        app.scrollForm(until: name, named: "The name field", forward: false)
-        XCTAssertEqual(name.value as? String, editedName, "The text the person typed stays in the editor")
+        app.scrollForm(until: name, named: "The card", forward: false)
+        XCTAssertTrue(name.label.hasPrefix(editedName), "The text the person typed stays in the editor: \(name.label)")
         XCTAssertFalse(app.importBox.exists, "The import does not show")
     }
 
@@ -101,14 +101,18 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
         row.tap()
         XCTAssertTrue(waitUntil(name, holds: storedName), "\(storedTitle) opens in the editor")
         XCTAssertTrue(waitUntil(app.staticTexts["editor.status"], reads: saved), "The CV opens stored")
-        app.scrollForm(until: name, named: "The name field")
+        // The name is on the page of the personal details, which the card opens (#696)
+        app.openDetails()
+        let field = app.textFields["editor.field.fullName"]
+        app.scrollForm(until: field, named: "The name field")
         // Near the end of the field, past the last word, so that the text goes at its end
-        name.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
-        name.typeText(typed)
-        XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The text cannot be stored")
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
+        field.typeText(typed)
         let done = app.buttons["keyboard.done"]
         // Folded away with the keyboard down, the button stays in the tree out of reach of a tap
         if done.exists, done.isHittable { done.tap() }
+        app.leaveDetailsPage()
+        XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The text cannot be stored")
 
         // Back from the background, the window is handed the PDF again, as when another app opens it there
         XCUIDevice.shared.press(.home)
@@ -146,8 +150,9 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", words)).firstMatch
     }
 
+    /// The card at the top of the form, whose label starts with the person's name.
     private func fullName(in app: XCUIApplication) -> XCUIElement {
-        app.textFields["editor.field.fullName"]
+        app.editorCard
     }
 
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
@@ -170,7 +175,9 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
 
     @MainActor
     private func waitUntil(_ element: XCUIElement, holds value: String) -> Bool {
-        let holds = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
+        // The card reads the name, then its other lines after a comma: the name alone, or the name and a comma
+        let holds = expectation(
+            for: NSPredicate(format: "label == %@ OR label BEGINSWITH %@", value, value + ", "), evaluatedWith: element)
         return XCTWaiter().wait(for: [holds], timeout: 30) == .completed
     }
 

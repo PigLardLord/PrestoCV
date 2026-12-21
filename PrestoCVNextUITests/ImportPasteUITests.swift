@@ -119,9 +119,9 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         app.pasteInImport(cv)
         app.importButton.tap()
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The draft opens in the editor")
-        XCTAssertEqual(name.value as? String, "Ada Lovelace")
+        XCTAssertTrue(name.label.hasPrefix("Ada Lovelace"), "The card names the person: \(name.label)")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
     }
 
@@ -138,9 +138,9 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard is still up")
         app.importButton.tap()
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The draft opens in the editor")
-        XCTAssertEqual(name.value as? String, "Ada Lovelace")
+        XCTAssertTrue(name.label.hasPrefix("Ada Lovelace"), "The card names the person: \(name.label)")
     }
 
     /// A text longer than a CV is the one problem a paste can bring: the alert says why, OK closes it, and the text
@@ -289,7 +289,7 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         let app = try openImport(seeded: true, copying: cv)
         app.pasteInImport(cv)
         app.importButton.tap()
-        XCTAssertTrue(app.textFields["editor.field.fullName"].waitForExistence(timeout: 30), "The draft opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The draft opens")
 
         let rows = app.descendants(matching: .any).matching(identifier: "shell.row")
         if isCompact(app) {

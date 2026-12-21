@@ -169,7 +169,9 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.listRow(titled: chosen.title).waitForExistence(timeout: 30), "The list shows the CV in dark mode")
         keepScreenshot("The list in dark mode", of: app)
         open(chosen, in: app)
-        XCTAssertEqual(app.textInput("editor.field.title").value as? String, chosen.title, "The editor shows the CV in dark mode")
+        XCTAssertTrue(
+            app.navigationBars.staticTexts[chosen.title].firstMatch.waitForExistence(timeout: 30),
+            "The editor shows the CV in dark mode")
         keepScreenshot("The editor in dark mode", of: app)
         app.buttons["editor.export"].tap()
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages in dark mode")
@@ -219,7 +221,7 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", cv.title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
     }
 
     /// Opens the CV's export and waits for the PDF's page count.

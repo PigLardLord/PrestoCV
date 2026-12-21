@@ -4,8 +4,11 @@ import SwiftUI
 /// The open CV. Its name shows once, small in the middle of the bar, and under it where the text stands with the store
 /// (#696): the form is stored by itself as the person types. Where the bar cannot hold the status, at the accessibility
 /// text sizes or while the status explains a problem, the form's first line says it in full. The form is one form in
-/// the order the PDF shows it. The bar offers a menu, with Rename, which takes the person to the CV's title field, and
-/// Reorder, which turns on the rows' edit mode until Done, and Export, its one filled button, once the CV is open.
+/// the order the PDF shows it: the card of the person, which opens the page of the personal details, the summary, then
+/// the sections of rows, each under a header with its tile and the count of its rows. The bar offers a menu, with
+/// Rename, which opens the page of the personal details in the CV's title field, and Reorder, which turns on the rows'
+/// edit mode until Done, and Export, its one filled button, once the CV is open. A row added and a row gone play a light
+/// tap; a removal the person cancels plays nothing.
 /// While the text cannot be stored as it is, a notice above the form says what to do and offers the ways out (#402,
 /// decision 8). Under it, the draft of an import says what to check and copy, and opens its review (#404). The editor
 /// waits while the CV is read, and says so when it cannot be read, with a way to close it. VoiceOver is told of each
@@ -19,6 +22,8 @@ struct EditorView: View {
     @Bindable var editor: EditorViewModel
     /// The CV's name as the list shows it, or "New CV" for a draft: the screen's title, shown nowhere else.
     let title: Text
+    /// The look of the CV's page on the card, as the list draws it; nil until it is known, such as for a draft.
+    let pageLook: PageLook?
     /// The review of the import whose draft this is, nil for any other CV.
     let review: ImportReviewViewModel?
     /// Opens the export of this CV.
@@ -106,7 +111,18 @@ struct EditorView: View {
                 SaveStatusInForm(isBrief: editor.saveStatus.isBrief) {
                     SaveStatusLine(status: editor.saveStatus)
                 }
-                DetailsSection(editor: editor, focus: detailFieldFocus)
+                Section {
+                    NameCard(
+                        name: card.name, placeholder: "editor.card.placeholder", detail: card.professionalTitle,
+                        lines: card.contacts.map { (symbol: $0.kind.symbol, text: $0.text) }, look: pageLook,
+                        label: card.spoken(placeholder: String(localized: "editor.card.placeholder"))
+                    ) {
+                        editor.openDetails()
+                    }
+                    .accessibilityHint(Text("editor.card.hint"))
+                    .accessibilityIdentifier("editor.card")
+                }
+                SummarySection(editor: editor, focus: detailFieldFocus)
                 ExperienceSection(editor: editor, focus: rowFieldFocus)
                 EducationSection(editor: editor, focus: rowFieldFocus)
                 SkillsSection(editor: editor, focus: rowFieldFocus)
@@ -144,10 +160,8 @@ struct EditorView: View {
                 }
             }
             .rowEditing(isOn: reordering)
-            // Rename asks for the title field, which takes the focus once it is on screen (DetailsSection)
-            .onChange(of: editor.fieldToFocus) { _, field in
-                if let field { proxy.scrollTo(field) }
-            }
+            .haptic(.addition, trigger: editor.rowsAdded)
+            .haptic(.removal, trigger: editor.rowsRemoved)
             // The Done bar and the keyboard take their room only after the focus lands in a new row, so a new row
             // near the bottom (a new skill goes last) would stay under them: once the room the form shows its rows in
             // shrinks, that row comes into view. The room is read from the form's scroll view, after it has taken the
@@ -188,6 +202,10 @@ struct EditorView: View {
             .navigationDestination(item: openedEntry) { entry in
                 EntryPage(editor: editor, entry: entry)
             }
+            // Rename opens it with the focus in the title field, which takes it once it is on screen (DetailsSection)
+            .navigationDestination(isPresented: detailsOpen) {
+                DetailsPage(editor: editor)
+            }
         }
     }
 
@@ -197,6 +215,20 @@ struct EditorView: View {
             editor.isReordering
         } set: { on in
             if !on { editor.stopReordering() }
+        }
+    }
+
+    /// What the card shows, from the form's text now.
+    private var card: NameCardContent {
+        editor.nameCard
+    }
+
+    /// Whether the page of the personal details is open; going back to the form closes it.
+    private var detailsOpen: Binding<Bool> {
+        Binding {
+            editor.isDetailsOpen
+        } set: { open in
+            if open { editor.openDetails() } else { editor.closeDetails() }
         }
     }
 

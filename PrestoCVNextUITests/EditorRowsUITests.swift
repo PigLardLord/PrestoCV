@@ -59,7 +59,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(title) opens")
         return app
     }
 
@@ -87,6 +87,31 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         let row = app.buttons["editor.entry.\(section)"]
         app.scrollForm(until: row, named: "The row of \(section)", forward: false)
         XCTAssertTrue(row.label.contains(text), "\(row.label) names \(text)")
+    }
+
+    // MARK: Headers
+
+    /// The header of a section reads its title, and the number of its rows once it has one, in words (#696): none while
+    /// it is empty, "1 entry" after a skill is added, "2 entries" after a second. The summary's header has no count.
+    @MainActor
+    func testAHeaderCountsTheRowsOfItsSection() throws {
+        let app = try launchAndOpen()
+        let skills = app.element("editor.header.skills")
+        app.scrollForm(until: skills, named: "The header of the skills")
+        XCTAssertEqual(skills.label, "Skills", "The header reads its title")
+        XCTAssertEqual(skills.value as? String ?? "", "", "An empty section shows no count")
+
+        addRow(to: "skills", typing: "Welding", in: app)
+        app.scrollForm(until: skills, named: "The header of the skills", forward: false)
+        XCTAssertEqual(skills.value as? String, "1 entry", "The header counts the row")
+        addRow(to: "skills", typing: "Rigging", in: app)
+        app.scrollForm(until: skills, named: "The header of the skills", forward: false)
+        XCTAssertEqual(skills.value as? String, "2 entries", "The header counts both rows")
+
+        let summary = app.element("editor.header.summary")
+        app.scrollForm(until: summary, named: "The header of the summary", forward: false)
+        XCTAssertEqual(summary.label, "Summary", "The summary has a header of its own")
+        XCTAssertEqual(summary.value as? String ?? "", "", "The summary's header has no count")
     }
 
     /// Adds a row, types in its first field, and puts the keyboard away.
@@ -239,10 +264,11 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         ]
         app.launch()
         app.openCV(titled: title)
+        app.openDetails()
         let field = app.textInput("editor.field.title")
         field.tap()
         field.append(" Lead")
-        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: "Saved on this device"), "The text is stored")
+        XCTAssertTrue(app.saveStatus.waitUntil(reads: "Saved on this device"), "The text is stored")
 
         app.terminate()
         app.launchArguments = [
@@ -259,11 +285,13 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     func testTheEdgeSwipeLeavesLikeBack() throws {
         let app = try launchAndOpen()
         try XCTSkipUnless(app.isCompactWidth, "Only a narrow window has the edge swipe")
+        app.openDetails()
         let field = app.textInput("editor.field.title")
         field.tap()
         field.append(" Lead")
-        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: "Saved on this device"), "The text is stored")
+        XCTAssertTrue(app.saveStatus.waitUntil(reads: "Saved on this device"), "The text is stored")
         putKeyboardAway(in: app)
+        app.leaveDetailsPage()
 
         app.swipeBackFromTheLeftEdge()
 
@@ -277,10 +305,13 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     func testTheEdgeSwipeBeforeThePauseStoresThenLeaves() throws {
         let app = try launchAndOpen(autosavePause: "600")
         try XCTSkipUnless(app.isCompactWidth, "Only a narrow window has the edge swipe")
+        app.openDetails()
         let field = app.textInput("editor.field.title")
         field.tap()
         field.append(" Lead")
-        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: "Unsaved changes"), "The text waits for the pause")
+        XCTAssertTrue(app.saveStatus.waitUntil(reads: "Unsaved changes"), "The text waits for the pause")
+        putKeyboardAway(in: app)
+        app.leaveDetailsPage()
 
         app.swipeBackFromTheLeftEdge()
 

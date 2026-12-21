@@ -50,7 +50,7 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         let close = app.buttons["export.close"]
         close.tap()
         XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
-        XCTAssertTrue(app.textFields["editor.field.title"].exists, "The form of the CV shows again")
+        XCTAssertTrue(app.editorCard.exists, "The form of the CV shows again")
     }
 
     @MainActor
@@ -214,7 +214,7 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", cv.title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
     }
 
     // MARK: Elements and waiting

@@ -138,7 +138,7 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// Opens the Backend Engineer, types at the end of its title, and waits for the notice the other window's change
+    /// Opens the Backend Engineer, types in its summary, a field of the form, and waits for the notice the other window's change
     /// gives. The keyboard is put away, so that nothing covers the notice.
     @MainActor
     private func blocked(by change: String) throws -> XCUIApplication {
@@ -147,7 +147,9 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
             arguments: ["-PrestoCVNextOtherWindow", change])
         app.launch()
         app.openCV(titled: backend.title)
-        app.textInput("editor.field.title").append(" Lead")
+        let summary = app.textInput("editor.field.summary")
+        app.scrollForm(until: summary, named: "The summary")
+        summary.append("I lead a team.")
         XCTAssertTrue(app.element("editor.notice").waitForExistence(timeout: 30), "The notice says what to do")
         let done = app.buttons["keyboard.done"]
         // Folded away with the keyboard down, the button stays in the tree out of reach of a tap

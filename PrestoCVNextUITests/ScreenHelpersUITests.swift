@@ -22,6 +22,7 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testAnElementThatFitsIsWhollyBetweenTheBarAndTheKeyboard() throws {
         let app = try launchAndOpen(largestText: true)
+        app.openDetails()
         let title = app.textInput("editor.field.title")
         title.tap()
         XCTAssertTrue(title.waitUntilFocused(), "The first field takes the keyboard")

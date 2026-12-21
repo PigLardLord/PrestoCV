@@ -87,6 +87,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"list.copy.title \(title)"#: ValueTypes(["%@"], "makeShell's copyTitle takes a String"),
                 #"list.rowFailure.hide \(failure.label)"#: ValueTypes(["%@"], "RowFailure's label is a String"),
                 #"list.notice \(notice.count)"#: ValueTypes(["%lld"], "StoreNotice's count is an Int"),
+                #"editor.section.count \(count)"#: ValueTypes(["%lld"], "EditorViewModel's count(of:) is an Int"),
                 #"export.pages \(pages)"#: ValueTypes(["%lld"], "ExportedDocument's pages is an Int"),
                 #"export.preview.open \(pages)"#: ValueTypes(["%lld"], "ExportedDocument's pages is an Int"),
                 #"export.updated \(pages)"#: ValueTypes(["%lld"], "RemadePDF's pages is an Int"),

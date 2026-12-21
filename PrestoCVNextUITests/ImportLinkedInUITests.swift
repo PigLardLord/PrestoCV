@@ -76,9 +76,9 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(picked.waitForExistence(timeout: 30), "The picker of files opens once the steps closed")
         picked.tap()
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The archive is read and opens in the editor")
-        XCTAssertEqual(name.value as? String, "Emily Carter")
+        XCTAssertTrue(name.label.hasPrefix("Emily Carter"), "The card names the person: \(name.label)")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
         let review = app.buttons["import.review.notice.review"]
         XCTAssertTrue(review.waitForExistence(timeout: 30), "The notice offers the review")
@@ -159,9 +159,9 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         ]
         app.launch()
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The archive is read and opens in the editor")
-        XCTAssertEqual(name.value as? String, "Emily Carter")
+        XCTAssertTrue(name.label.hasPrefix("Emily Carter"), "The card names the person: \(name.label)")
         XCTAssertFalse(app.alerts.firstMatch.exists, "No alert refuses the archive")
     }
 

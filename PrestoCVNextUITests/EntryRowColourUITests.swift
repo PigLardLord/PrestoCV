@@ -94,7 +94,7 @@ final class EntryRowColourUITests: RuntimeIssueFailingTestCase {
         let row = app.listRow(titled: cv.title)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
         return app
     }
 

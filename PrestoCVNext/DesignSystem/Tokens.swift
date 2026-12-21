@@ -58,6 +58,8 @@ enum TileSide {
     static let notice: CGFloat = 30
     /// A tile at the head of a row, such as a way to start a CV
     static let row: CGFloat = 32
+    /// A tile in front of the title of a section, such as a section of the editor
+    static let header: CGFloat = 26
 }
 
 /// The round backing of a symbol button laid over content, such as the corner button over the PDF's pages; its tap

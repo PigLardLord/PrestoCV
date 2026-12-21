@@ -64,14 +64,12 @@ extension XCUIApplication {
             .matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
     }
 
-    /// Opens the CV titled `title` from the list and waits for its form.
+    /// Opens the CV titled `title` from the list and waits for its form, whose first row is the card of the person.
     @MainActor
     func openCV(titled title: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = listRow(titled: title)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)", file: file, line: line)
         row.tap()
-        XCTAssertTrue(
-            textInput("editor.field.title").waitForExistence(timeout: 30), "The form of \(title) opens", file: file,
-            line: line)
+        XCTAssertTrue(editorCard.waitForExistence(timeout: 30), "The form of \(title) opens", file: file, line: line)
     }
 }

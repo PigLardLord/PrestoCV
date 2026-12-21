@@ -39,11 +39,29 @@ extension ShapeStyle where Self == Color {
     /// The ground of a card that stands on the plain ground of a screen alone, such as the empty list, where white
     /// would not show on white
     static var plainCardGround: Color { .plainRaisedBackground }
+    /// The tile of a section in cyan, such as the profiles' in the editor: one deep value in every appearance, on which
+    /// the white symbol reads
+    static var cyanTile: Color { Color(ColorResource(name: "CyanTileFill", bundle: .main)) }
+    /// The tile of a section in green, such as the languages' in the editor: one deep value in every appearance, on
+    /// which the white symbol reads
+    static var greenTile: Color { Color(ColorResource(name: "GreenTileFill", bundle: .main)) }
     /// The tile of a row in grey, such as the blank CV among the ways to start: one value in every appearance, on
     /// which the white symbol reads
     static var greyTile: Color { Color(ColorResource(name: "GreyTileFill", bundle: .main)) }
+    /// The tile of a section in a blue violet, such as the summary's in the editor: one deep value in every appearance,
+    /// on which the white symbol reads
+    static var irisTile: Color { Color(ColorResource(name: "IrisTileFill", bundle: .main)) }
+    /// The tile of a section in mint, such as the certifications' in the editor: one deep value in every appearance, on
+    /// which the white symbol reads
+    static var mintTile: Color { Color(ColorResource(name: "MintTileFill", bundle: .main)) }
+    /// The tile of a section in pink, such as the interests' in the editor: one deep value in every appearance, on
+    /// which the white symbol reads
+    static var pinkTile: Color { Color(ColorResource(name: "PinkTileFill", bundle: .main)) }
     /// The tile of a notice of something that went wrong
     static var problemTile: Color { Color(ColorResource(name: "ProblemTileFill", bundle: .main)) }
+    /// The tile of a section in violet, such as the skills' in the editor: one deep value in every appearance, on which
+    /// the white symbol reads
+    static var violetTile: Color { Color(ColorResource(name: "VioletTileFill", bundle: .main)) }
     /// The tile of a notice of something that works and lacks a part
     static var warningTile: Color { Color(ColorResource(name: "WarningTileFill", bundle: .main)) }
     /// The symbol on a tile, which reaches 3:1 on the colour of every tile; also the white words of the welcome on the

@@ -87,9 +87,9 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
         let app = openImport(scanning: "europass")
         openCamera(in: app).buttons["scan.standIn.save"].tap()
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The scan is read and opens in the editor")
-        XCTAssertTrue((name.value as? String ?? "").contains("Giulia"), "The CV's name: \(name.value ?? "none")")
+        XCTAssertTrue(name.label.contains("Giulia"), "The card names the person: \(name.label)")
         let notice = checkScanNotice(in: app, reads: scanCheck + scanCopy, offersReview: true)
         XCTAssertLessThanOrEqual(notice.frame.maxY, name.frame.minY + 1, "The notice stands above the form")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
@@ -106,7 +106,7 @@ final class ImportScanUITests: RuntimeIssueFailingTestCase {
         let app = openImport(scanning: "blurred")
         openCamera(in: app).buttons["scan.standIn.save"].tap()
 
-        XCTAssertTrue(app.textFields["editor.field.fullName"].waitForExistence(timeout: 60),
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 60),
                       "The scan is read and opens in the editor")
         XCTAssertFalse(app.alerts.firstMatch.exists, "No alert refuses the scan")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")

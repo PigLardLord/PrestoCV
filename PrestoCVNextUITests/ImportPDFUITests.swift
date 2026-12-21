@@ -31,9 +31,9 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         let app = openImport()
         try pastePDF("en-emily/linkedin", in: app)
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The PDF is read and opens in the editor")
-        XCTAssertEqual(name.value as? String, "Emily Carter")
+        XCTAssertTrue(name.label.hasPrefix("Emily Carter"), "The card names the person: \(name.label)")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
         XCTAssertFalse(scanNotice(in: app).exists, "A PDF with text is no scan")
     }
@@ -45,9 +45,9 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         let app = openImport()
         try pastePDF("scans/it-giulia-europass", in: app)
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The scanned PDF is read and opens in the editor")
-        XCTAssertTrue((name.value as? String ?? "").contains("Giulia"), "The CV's name: \(name.value ?? "none")")
+        XCTAssertTrue(name.label.contains("Giulia"), "The card names the person: \(name.label)")
         let notice = scanNotice(in: app)
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice says to check every field of a scan")
         XCTAssertEqual(notice.label, "Check every field before you send your CV. It was imported from a scan, so some "

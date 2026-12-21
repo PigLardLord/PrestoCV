@@ -130,7 +130,8 @@ struct ShellView: View {
     private var detail: some View {
         if let editor = shell.editor {
             EditorView(
-                editor: editor, title: Text(verbatim: barTitle(of: editor)), review: shell.review,
+                editor: editor, title: Text(verbatim: barTitle(of: editor)),
+                pageLook: shell.selectedRow(in: list.rows)?.pageLook, review: shell.review,
                 export: { shell.openExport() }, discard: { shell.discardEditor() }
             )
                 .id(ObjectIdentifier(editor))

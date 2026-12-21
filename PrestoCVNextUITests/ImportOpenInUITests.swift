@@ -48,8 +48,9 @@ final class ImportOpenInUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Elements and waiting
 
+    /// The card at the top of the form, whose label starts with the person's name.
     private func fullName(in app: XCUIApplication) -> XCUIElement {
-        app.textFields["editor.field.fullName"]
+        app.editorCard
     }
 
     private func rows(of app: XCUIApplication) -> XCUIElementQuery {
@@ -62,7 +63,9 @@ final class ImportOpenInUITests: RuntimeIssueFailingTestCase {
 
     @MainActor
     private func waitUntil(_ element: XCUIElement, holds value: String) -> Bool {
-        let holds = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
+        // The card reads the name, then its other lines after a comma: the name alone, or the name and a comma
+        let holds = expectation(
+            for: NSPredicate(format: "label == %@ OR label BEGINSWITH %@", value, value + ", "), evaluatedWith: element)
         return XCTWaiter().wait(for: [holds], timeout: 30) == .completed
     }
 
@@ -80,8 +83,7 @@ final class ImportOpenInUITests: RuntimeIssueFailingTestCase {
         let app = try launch(seeded: true, holdingTheRead: false)
 
         let name = fullName(in: app)
-        XCTAssertTrue(name.waitForExistence(timeout: 30), "The PDF is read and opens in the editor")
-        XCTAssertEqual(name.value as? String, "Emily Carter")
+        XCTAssertTrue(waitUntil(name, holds: "Emily Carter"), "The PDF is read and opens in the editor: \(name.label)")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
     }
 
@@ -91,11 +93,14 @@ final class ImportOpenInUITests: RuntimeIssueFailingTestCase {
         let app = try launch(seeded: true, holdingTheRead: false)
         let name = fullName(in: app)
         XCTAssertTrue(waitUntil(name, holds: "Emily Carter"), "The PDF opened at launch is in the editor")
-        app.scrollForm(until: name, named: "The name field")
-        name.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
-        name.typeText(" Lowe")
-        XCTAssertTrue(waitUntil(app.staticTexts["editor.status"], reads: "Saved on this device"),
-                      app.staticTexts["editor.status"].label)
+        // The name is on the page of the personal details, which the card opens (#696)
+        app.openDetails()
+        let field = app.textFields["editor.field.fullName"]
+        app.scrollForm(until: field, named: "The name field")
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
+        field.typeText(" Lowe")
+        XCTAssertTrue(waitUntil(app.saveStatus, reads: "Saved on this device"), app.saveStatus.label)
+        app.leaveDetailsPage()
 
         // Back from the background, the window is handed the PDF again, as when another app opens it there
         XCUIDevice.shared.press(.home)

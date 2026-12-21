@@ -12,7 +12,8 @@ struct FieldEntryTests {
         #expect(
             FieldEntry("Backend\n Engineer", after: "Backend Engineer", in: .professionalTitle) == .returnKey(next: .email)
         )
-        #expect(FieldEntry("\n", after: "", in: .website) == .returnKey(next: .summary))
+        #expect(FieldEntry("\n", after: "", in: .location) == .returnKey(next: .website))
+        #expect(FieldEntry("\n", after: "", in: .website) == .returnKey(next: nil), "the last field of its page")
     }
 
     @Test("the return key over a selection leaves the selected text in place")
@@ -75,7 +76,7 @@ struct FieldEntryTests {
         #expect(FieldEntry("Site manager\n", after: "Site manager", in: .experienceRole) == .returnKey(next: nil))
     }
 
-    @Test("the return key goes through the details in the order the form shows them, and the summary is the last")
+    @Test("the return key goes through the details in the order their page shows them, and the website is the last")
     func detailsOrder() {
         var visited: [EditorField] = []
         var next: EditorField? = .title
@@ -91,5 +92,6 @@ struct FieldEntryTests {
         #expect(field.nextDetail == nil)
     }
 
-    static let details: [EditorField] = [.title, .fullName, .professionalTitle, .email, .phone, .location, .website, .summary]
+    /// The fields of the page of the personal details (#696): the summary is in the form, in a section of its own.
+    static let details: [EditorField] = [.title, .fullName, .professionalTitle, .email, .phone, .location, .website]
 }

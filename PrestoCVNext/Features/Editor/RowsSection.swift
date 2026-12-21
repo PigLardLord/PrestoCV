@@ -8,8 +8,8 @@ struct RowFocus: Hashable {
     var isEnd = false
 }
 
-/// A section of rows: its rows, each in a `ForEach` over its id, and the row that adds one, below them, as wide as its
-/// words with a green plus (#696). A row shows its fields in place, or, where the editor says the section's rows open
+/// A section of rows: its header, with the section's tile and the count of its rows (`SectionLook`), its rows, each in
+/// a `ForEach` over its id, and the row that adds one, below them, as wide as its words with a green plus (#696). A row shows its fields in place, or, where the editor says the section's rows open
 /// on a page of their own, a line that opens it. A section with a row says under its rows how to move or delete one (on
 /// iOS, where the menu's Reorder turns edit mode on). A row moves by a drag (on iOS only in edit mode), which the
 /// editor takes as a move of the section's rows; a section with one row shows no handle. In edit mode each row shows
@@ -57,7 +57,8 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
             }
             .accessibilityIdentifier("editor.add.\(section)")
         } header: {
-            Text(section.words.title)
+            EditorFormSection(section).header(count: editor.count(of: EditorFormSection(section)))
+                .accessibilityIdentifier("editor.header.\(section)")
         } footer: {
             if editor.showsEditHint(in: section) {
                 Text("editor.rows.hint")
@@ -194,16 +195,17 @@ extension EditorSection {
 }
 
 private extension EditorSection {
-    /// The words of the section: its title, its add button, and what a row with no name is called (R13).
-    var words: (title: LocalizedStringResource, add: LocalizedStringResource, unnamed: LocalizedStringResource) {
+    /// The words of the section: its add button, and what a row with no name is called (R13). Its title is in
+    /// `SectionLook`, with the summary's.
+    var words: (add: LocalizedStringResource, unnamed: LocalizedStringResource) {
         switch self {
-        case .experiences: ("editor.section.experience", "editor.add.experience", "editor.unnamed.experience")
-        case .education: ("editor.section.education", "editor.add.education", "editor.unnamed.education")
-        case .skills: ("editor.section.skills", "editor.add.skill", "editor.unnamed.skill")
-        case .languages: ("editor.section.languages", "editor.add.language", "editor.unnamed.language")
-        case .certifications: ("editor.section.certifications", "editor.add.certification", "editor.unnamed.certification")
-        case .profiles: ("editor.section.profiles", "editor.add.profile", "editor.unnamed.profile")
-        case .interests: ("editor.section.interests", "editor.add.interest", "editor.unnamed.interest")
+        case .experiences: ("editor.add.experience", "editor.unnamed.experience")
+        case .education: ("editor.add.education", "editor.unnamed.education")
+        case .skills: ("editor.add.skill", "editor.unnamed.skill")
+        case .languages: ("editor.add.language", "editor.unnamed.language")
+        case .certifications: ("editor.add.certification", "editor.unnamed.certification")
+        case .profiles: ("editor.add.profile", "editor.unnamed.profile")
+        case .interests: ("editor.add.interest", "editor.unnamed.interest")
         }
     }
 }
