@@ -100,6 +100,18 @@ func useEveryPublicMember(of editor: EditorViewModel) async {
     let _: Bool = editor.canMoveRow(in: .skills, id: added, by: -1)
     let _: Bool = editor.canReorderRows(in: .skills)
     let _: Bool = editor.editsRows
+    for action in editor.menuActions(rowsMoveInEditMode: true) as [EditorMenuAction] {
+        let _: Bool = editor.canPerform(action)
+        editor.perform(action)
+    }
+    let _: [EditorMenuAction] = EditorMenuAction.allCases
+    let _: EditorField? = editor.fieldToFocus
+    editor.fieldWasFocused()
+    let _: Bool = editor.isReordering
+    editor.stopReordering()
+    let _: Bool = editor.saveStatus.isBrief
+    let progress: [SaveProgress] = [.saving, .saved]
+    let _: [SaveProgress?] = progress + [editor.saveStatus.progress]
     editor.moveRow(in: .skills, id: added, by: 1)
     editor.moveRows(in: .skills, from: IndexSet(integer: 0), to: 1)
     editor.layoutChanged(isNarrow: true)

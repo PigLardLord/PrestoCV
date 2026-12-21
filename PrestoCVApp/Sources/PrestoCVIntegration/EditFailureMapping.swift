@@ -13,6 +13,7 @@ extension EditFailure {
         case .textTooLong(let field): self = .textTooLong(field)
         case .tooManyEntries(let section): self = .tooManyEntries(section)
         case .cvTooLarge: self = .cvTooLarge
+        case .draftNotValid: self = .draftNotValid
         }
     }
 }

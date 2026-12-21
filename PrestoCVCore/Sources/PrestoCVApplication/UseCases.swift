@@ -7,6 +7,9 @@ public enum AuthoringError: Error, Equatable, Sendable {
     /// A size limit of the domain (`CVLimits`): which text, which section, or the CV as a whole. The file's own size
     /// cap, found when the written file is read back, stays `tooLarge`.
     case textTooLong(CVTextField), tooManyEntries(CVSection), cvTooLarge
+    /// The CV's draft is one the store's reader would refuse (`SaveVerdict.draftNotValid`): a defect of the app, never
+    /// something the person wrote. Nothing is written.
+    case draftNotValid
 }
 
 /// A new, unsaved CV with a fresh identity.
@@ -27,6 +30,7 @@ public struct SaveCV: Sendable {
         case .textTooLong(let field): throw .textTooLong(field)
         case .tooManyEntries(let section): throw .tooManyEntries(section)
         case .cvTooLarge: throw .cvTooLarge
+        case .draftNotValid: throw .draftNotValid
         }
         do { return cv.revision == 0 ? try await repository.create(cv) : try await repository.update(cv) }
         catch .conflict(_, let stored) { throw .conflict(storedRevision: stored) }

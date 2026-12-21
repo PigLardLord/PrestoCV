@@ -4,7 +4,7 @@ import Testing
 import UIKit
 
 // The pixels of a view drawn in a window of the test's own, in one appearance: the tests of the colours of the design
-// system read them (`PageRowColourTests`, `StatusLineTests`, `ExamplesRowColourTests`).
+// system read them (`PageRowColourTests`, `StatusLineTests`, `ExamplesRowColourTests`, `ListRowColourTests`).
 
 extension UIUserInterfaceStyle {
     var name: String { self == .dark ? "dark mode" : "light mode" }
@@ -29,6 +29,12 @@ struct Pixels {
     /// How much ink is drawn: the sum, over the pixels, of how far each one's lightness is from the ground's. The same
     /// shapes in a fainter grey give less, in the colour of the text more.
     let ink: Double
+    /// The width of the window, in points, which are pixels here
+    let width: Int
+    /// The height of the window, in points
+    let height: Int
+    /// Red, green, blue and alpha of each pixel, row by row
+    private let data: [UInt8]
 
     init(of view: some View, in style: UIUserInterfaceStyle) throws {
         let size = CGSize(width: 390, height: 300)
@@ -53,6 +59,8 @@ struct Pixels {
         let width = cg.width
         let height = cg.height
         var data = [UInt8](repeating: 0, count: width * height * 4)
+        self.width = width
+        self.height = height
         let context = try #require(CGContext(
             data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
@@ -91,6 +99,13 @@ struct Pixels {
         drawn = count
         ink = sum
         background = (Double(data[0]) + Double(data[1]) + Double(data[2])) / 765
+        self.data = data
+    }
+
+    /// How light the pixel at `x`, `y` is: the mean of its channels, from 0 (black) to 1 (white).
+    func lightness(x: Int, y: Int) -> Double {
+        let at = (y * width + x) * 4
+        return (Double(data[at]) + Double(data[at + 1]) + Double(data[at + 2])) / 765
     }
 }
 #endif

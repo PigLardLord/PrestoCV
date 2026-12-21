@@ -14,10 +14,12 @@ extension View {
         modifier(ReadableScrollContent())
     }
 
-    /// Insets the column of a screen from the edges and keeps it at the readable width, centred.
+    /// Insets the column of a screen from the edges and keeps it at the readable width, centred. A screen that stands
+    /// alone lies on the plain ground, so a card in its column takes the grey of a raised block (`card()`).
     func screenColumn(_ inset: ScreenInset) -> some View {
         padding(inset.points)
             .readableWidth()
+            .environment(\.cardStandsOnPlainGround, inset.liesOnPlainGround)
     }
 }
 
@@ -32,6 +34,14 @@ enum ScreenInset {
         switch self {
         case .standalone: Spacing.large
         case .content: Spacing.medium
+        }
+    }
+
+    /// Whether the column lies on the plain ground of the screen, not on the grey of a grouped list or form
+    fileprivate var liesOnPlainGround: Bool {
+        switch self {
+        case .standalone: true
+        case .content: false
         }
     }
 }

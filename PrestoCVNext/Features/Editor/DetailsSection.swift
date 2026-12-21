@@ -17,6 +17,14 @@ struct DetailsSection: View {
         Section("editor.details") {
             lineField("editor.field.title", .title, \.title)
                 .accessibilityIdentifier("editor.field.title")
+                .id(EditorField.title)
+                // The menu's Rename asks for this field: it takes both focuses once it is on screen
+                .task(id: editor.fieldToFocus) {
+                    guard editor.fieldToFocus == .title else { return }
+                    focus.keyboard.wrappedValue = .title
+                    focus.voiceOver.wrappedValue = .title
+                    editor.fieldWasFocused()
+                }
             lineField("editor.field.fullName", .fullName, \.fullName)
                 .accessibilityIdentifier("editor.field.fullName")
             lineField("editor.field.professionalTitle", .professionalTitle, \.professionalTitle)

@@ -17,7 +17,7 @@
 /// VT and FF are line breaks, as in Unicode's line breaking (UAX #14, class BK): text taken from a PDF has a form feed
 /// between pages, and removing it would join the last word of a page to the first of the next.
 /// There is no trimming and no collapsing of spaces, and the rule is idempotent. The multi-line fields are the summary
-/// and the description of an experience, an education and a certification; every other text is single-line.
+/// and the description of an experience, an education, a certification and a project; every other text is single-line.
 ///
 /// It reads no ambient state and uses only `Unicode.Scalar.Properties`, which every platform build has (R2, R18).
 public enum TextRules {

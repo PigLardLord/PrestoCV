@@ -7,13 +7,15 @@ One word, one meaning, in code, UI copy, tickets and translations. Today "templa
 | **CV** | The aggregate the user edits: personal details plus ordered sections of entries. Identified by a `CVID`. | "Resume" (don't use it in copy), "document" | Authoring |
 | **CV title** | The user's private label for a CV ("iOS Dev – Apple"). It is never printed. | The person's professional title | Authoring |
 | **Professional title** | The role printed under the person's name. | CV title | Authoring |
-| **Entry** | One item of a section: an experience, an education, a skill, a language, a certification, a profile link. | — | Authoring |
+| **Entry** | One item of a section: an experience, an education, a skill, a language, a certification, a profile link, a project. | — | Authoring |
 | **Period** | A structured start (month or year precision) and an end that is a date, "current", or "ended, date unknown". Never free text, never an invented date. | — | Authoring |
 | **Sample CV** | Example content a user can start from. | Design (formerly both were called "template") | Authoring |
 | **Draft** | A CV proposed by AI Drafting. The editor stores it as it is, and the person checks it before sending it. | Unsaved CV | Drafting → Authoring |
 | **Import** | Turning a CV someone already has (pasted text, a text PDF) into a draft by rules, every value quoted from the text. Not saved until the user saves it. | Draft (written by AI) | Import → Authoring |
 | **Source document** | `SourceDocument`: the imported text in reading order, with its blocks and, from a PDF, their page, box and style. Every value of an import points to a span of it. | Document (`CVDocument`) | Import |
 | **Review list** | The values of an import that the rules are unsure of, each with its reason, for the user to check. | — | Import |
+| **Proposed line** | A line of a trade's CV that the coach suggests for a CV (`LineProposal`): a duty under a job, a skill or a sentence of the summary. It waits in the draft block beside the content, with a gap where an answer of the person is missing, and is never printed. The person confirms it into the content, or removes it. | Draft (a whole CV proposed by AI Drafting) | Authoring |
+| **Confirmed line** | The record of a proposed line the person confirmed (`ConfirmedLine`): its line id, source, form hash and the exact text written. It lasts while that line is in the content: an edit makes the line the person's own, and the coach never proposes it again for that CV. | — | Authoring |
 | **Text not imported** | The text of an imported document that fits no field. It is shown to the user, ready to copy, never dropped. | — | Import |
 | **Unsaved CV** | A CV created in the editor that has never been saved (revision 0): a blank CV or an example until its first change, which the editor stores by itself (`Autosave`). In code: `NewCV`. | Draft | Authoring |
 | **Design** | The visual look of an exported CV: layout, CSS, typography. What the UI calls it. | Sample CV | Design Catalog |

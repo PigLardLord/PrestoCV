@@ -15,9 +15,7 @@ struct CVRowView: View {
     @State private var deleting = false
 
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-            .accessibilityElement(children: .combine)
+        ListRow(row.label, detail: row.subtitle, note: savedNote, status: incompleteMark)
             .accessibilityIdentifier("shell.row")
             .accessibilityActions {
                 ForEach(list.rowActions, id: \.self) { action in button(action) }
@@ -44,25 +42,16 @@ struct CVRowView: View {
             }
     }
 
-    private var content: some View {
-        VStack(alignment: .leading) {
-            Text(verbatim: row.label)
-                .font(.bodyText)
-            if !row.subtitle.isEmpty {
-                Text(verbatim: row.subtitle)
-                    .font(.detail)
-                    .foregroundStyle(.secondary)
-            }
-            if let lastSaved = row.lastSaved {
-                let saved = sinceSaved(lastSaved)
-                Text("list.row.saved \(saved)")
-                    .font(.note)
-                    .foregroundStyle(.secondary)
-            }
-            if incomplete {
-                StatusLine("list.row.incomplete", tone: .caution)
-            }
-        }
+    /// The time since the last save, when the CV was saved
+    private var savedNote: LocalizedStringResource? {
+        guard let lastSaved = row.lastSaved else { return nil }
+        let saved = sinceSaved(lastSaved)
+        return "list.row.saved \(saved)"
+    }
+
+    /// The mark of a CV whose import left some of its details out
+    private var incompleteMark: StatusLine? {
+        incomplete ? StatusLine("list.row.incomplete", tone: .caution) : nil
     }
 
     // MARK: Actions
@@ -90,7 +79,7 @@ struct CVRowView: View {
                 .tint(.destructiveFill)
         case .duplicate, .rename:
             button(action)
-                .tint(.accentColor)
+                .tint(.swipeFill)
         }
     }
 

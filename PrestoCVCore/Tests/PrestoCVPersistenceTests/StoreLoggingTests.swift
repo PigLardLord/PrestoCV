@@ -90,6 +90,37 @@ struct StoreLoggingTests {
         #expect(logger.entries.isEmpty)
     }
 
+    /// A write the store refuses, and the reason it logs: a draft the reader refuses, a text over the reader's cap, a
+    /// file over the store's, a CV that reads back as another (a time between seconds), and one never stored.
+    enum Refusal: String, CaseIterable {
+        case draft, invalid, tooLarge, differs, noDates
+    }
+
+    @Test("a write that would not read back is refused and logged as an error with its reason, never a word of the CV",
+          arguments: Refusal.allCases)
+    func writeRefused(refusal: Refusal) async throws {
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let logger = RecordingLogger()
+        let r = repo(dir, maxFileBytes: refusal == .tooLarge ? 200 : StoreOptions().maxFileBytes, logger: logger)
+        let refused = RepositoryError.wouldNotReadBack(file: fileName(id1))
+        switch refusal {
+        case .draft: await #expect(throws: refused) { _ = try await r.create(lineTwice(fullName: secret)) }
+        case .invalid: await #expect(throws: refused) { _ = try await r.create(try overTheCap(fullName: secret)) }
+        case .tooLarge: await #expect(throws: refused) { _ = try await r.create(named(secret)) }
+        case .differs:
+            let between = named(secret).stored(revision: 1, at: Date(timeIntervalSince1970: 0.5))
+            await #expect(throws: refused) { try await r.write(between) }
+        case .noDates: await #expect(throws: refused) { try await r.write(named(secret)) }
+        }
+
+        let entry = try #require(logger.entry("store.writeRefused"))
+        #expect(entry.level == .error)
+        #expect(entry.category == LogCategory("store"))
+        #expect(entry.line == "store.writeRefused reason=\(refusal.rawValue)")
+        #expect(!entry.line.contains(secret))
+        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent(fileName(id1)).path))
+    }
+
     @Test("no line holds a word of the CV or a file name")
     func noContent() async throws {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
