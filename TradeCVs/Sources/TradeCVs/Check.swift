@@ -124,8 +124,8 @@ extension NormEntry: Decodable {
 /// Something in a trade's CV that must not ship, or, for a warning, that a person should look at.
 public struct Fault: Sendable, Equatable {
     public enum Kind: String, Sendable, Equatable, CaseIterable {
-        /// A digit, or a capitalised word inside a sentence, outside a slot and not a declared acronym: a fact only the
-        /// person can state.
+        /// A digit, or a capitalised word inside a sentence, outside a slot, not a declared acronym and not a licence
+        /// category after the market's word for a licence: a fact only the person can state.
         case statesAFact
         /// A line that repeats more than half the words of another line printed with it.
         case repeatsALine
@@ -390,9 +390,10 @@ struct LineCheck {
 
     private func fact(in text: String) -> String? {
         let acronyms = Set(cv.vocabulary.acronyms)
-        guard let fact = FactScan.firstFact(in: text, capitalsAreFacts: cv.market != .germany, acronyms: acronyms) else {
-            return nil
-        }
+        guard let fact = FactScan.firstFact(
+            in: text, capitalsAreFacts: cv.market != .germany, acronyms: acronyms,
+            licence: LicenceCategories.words(of: cv.market))
+        else { return nil }
         return "\"\(fact)\" in \"\(text)\" is a fact only the person can state: make it a slot, or declare it among the "
             + "acronyms if it is one of the trade's"
     }
@@ -447,10 +448,13 @@ enum CoreCheck {
 }
 
 /// Facts outside the slots of a wording: a digit, or a capitalised word that does not start a sentence and is not one of
-/// the trade's declared acronyms. The nouns of a number slot are words of the wording, never at a sentence's start.
+/// the trade's declared acronyms. The nouns of a number slot are words of the wording, never at a sentence's start. A
+/// driving-licence category after the market's word for a licence is no fact (`LicenceCategories`).
 enum FactScan {
     /// The first fact of a wording, or nil. A wording that cannot be read has none: its token check fails instead.
-    static func firstFact(in wording: String, capitalsAreFacts: Bool, acronyms: Set<String>) -> String? {
+    static func firstFact(
+        in wording: String, capitalsAreFacts: Bool, acronyms: Set<String>, licence: LicenceWords?
+    ) -> String? {
         guard let pieces = SlotText.pieces(of: wording) else { return nil }
         var startsASentence = true
         for piece in pieces {
@@ -463,7 +467,7 @@ enum FactScan {
                 }
                 startsASentence = false
             case .text(let text):
-                for token in SlotText.tokens(of: text) {
+                for token in SlotText.tokens(of: LicenceCategories.blanked(in: text, licence: licence)) {
                     switch token {
                     case .number(let digit):
                         return String(digit)
@@ -488,6 +492,94 @@ extension FactScan {
     fileprivate static func isFact(_ word: String, capitalsAreFacts: Bool, startsASentence: Bool) -> Bool {
         if word.dropFirst().contains(where: \.isUppercase) { return true }
         return capitalsAreFacts && !startsASentence && word.first?.isUppercase == true
+    }
+}
+
+/// How a market writes a driving licence before its categories (#857): its words for a licence, in lower case, and its
+/// word for "and" between two categories. A word matches in lower case or with a capital first letter only: written in
+/// capitals («PATENTE C») it is no licence word, and the category stays a fact.
+struct LicenceWords: Equatable {
+    let licence: Set<String>
+    let conjunction: String
+
+    /// Whether `word` is a word for a licence, in lower case or with a capital first letter, never in capitals.
+    func isLicence(_ word: String) -> Bool { licence.contains(word.prefix(1).lowercased() + word.dropFirst()) }
+}
+
+/// The driving-licence categories a recruiter filters on, as in «Patente C e CE» (#857). Right after the market's word
+/// for a licence a category is no fact; anywhere else it is one, as any capital or digit is.
+enum LicenceCategories {
+    /// The categories of Directive 2006/126/EC, the same in every market of the Union.
+    static let all: Set<String> = [
+        "AM", "A1", "A2", "A", "B1", "B", "BE", "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE",
+    ]
+
+    /// How the market writes a licence before its categories, or nil for a market whose job ads have not been read for
+    /// it yet: there every category stays a fact. An entry comes from the market's own job ads, never from a
+    /// translation.
+    static func words(of market: Market) -> LicenceWords? {
+        switch market {
+        case .italy: LicenceWords(licence: ["patente", "patenti"], conjunction: "e")
+        case .germany, .unitedKingdom, .ireland, .spain, .france, .portugal: nil
+        }
+    }
+
+    /// `text` with each category that follows a licence word written over with spaces, so that the fact scan reads only
+    /// the rest: the category right after the word and its spaces, then each one joined to the one before by a comma, a
+    /// slash or the market's "and". A category is a whole run of letters and digits.
+    static func blanked(in text: String, licence: LicenceWords?) -> String {
+        guard let licence else { return text }
+        var characters = Array(text)
+        var index = 0
+        while index < characters.count {
+            let end = runEnd(in: characters, from: index)
+            guard end > index else {
+                index += 1
+                continue
+            }
+            let word = String(characters[index..<end])
+            index = end
+            guard licence.isLicence(word) else { continue }
+            var start = spacesEnd(in: characters, from: end)
+            while let categoryEnd = endOfCategory(in: characters, from: start) {
+                characters.replaceSubrange(start..<categoryEnd, with: repeatElement(" ", count: categoryEnd - start))
+                guard let next = joined(in: characters, after: categoryEnd, by: licence.conjunction) else { break }
+                start = next
+            }
+        }
+        return String(characters)
+    }
+
+    /// The end of the category that starts at `start`, or nil when the run of letters and digits there is none.
+    private static func endOfCategory(in characters: [Character], from start: Int) -> Int? {
+        let end = runEnd(in: characters, from: start)
+        return all.contains(String(characters[start..<end])) ? end : nil
+    }
+
+    /// Where the next category starts after one that ends at `end`: past a comma, a slash or the word for "and", and
+    /// the spaces around it; nil when nothing joins one.
+    private static func joined(in characters: [Character], after end: Int, by conjunction: String) -> Int? {
+        let start = spacesEnd(in: characters, from: end)
+        // Read through a slice, empty at the end of the text: a category that ends the line is followed by nothing.
+        if let mark = characters[start...].first, mark == "," || mark == "/" {
+            return spacesEnd(in: characters, from: start + 1)
+        }
+        let wordEnd = runEnd(in: characters, from: start)
+        return String(characters[start..<wordEnd]) == conjunction ? spacesEnd(in: characters, from: wordEnd) : nil
+    }
+
+    /// The end of the run of letters and digits that starts at `start`; `start` when there is none.
+    private static func runEnd(in characters: [Character], from start: Int) -> Int {
+        var end = start
+        while end < characters.count, characters[end].isLetter || characters[end].isNumber { end += 1 }
+        return end
+    }
+
+    /// The end of the spaces that start at `start`; `start` when there are none.
+    private static func spacesEnd(in characters: [Character], from start: Int) -> Int {
+        var end = start
+        while end < characters.count, characters[end] == " " { end += 1 }
+        return end
     }
 }
 
