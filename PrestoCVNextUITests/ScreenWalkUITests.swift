@@ -165,13 +165,16 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
     func test02TheListItsActionsAndSettings() throws {
         let cvs = ScreenshotLanguage.english.listCVs(now: .now)
         let app = try launch(cvs)
-        guard need(app.listRow(titled: cvs[3].title), "The list") else { return }
+        // The CV saved last, at the top: on a phone at the large text size its card fills the screen, and the list does
+        // not build the rows below the fold until it moves to them
+        guard need(app.listRow(titled: cvs[0].title), "The list") else { return }
         if isPad { _ = need(app.element("shell.detail.empty"), "The detail with no CV open") }
         shot("02a-list")
 
         // The row's menu first: on an iPad a swipe left does not close a row's open leading actions, and the long press
         // that follows only closes them
         let third = app.listRow(titled: cvs[2].title)
+        revealRow(third, in: app)
         third.press(forDuration: 1.2)
         if need(app.buttons["Rename"], "The row's menu") {
             shot("02d-list-menu")
@@ -186,6 +189,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
 
         let second = app.listRow(titled: cvs[1].title)
+        revealRow(second, in: app)
         second.swipeLeft()
         if need(app.buttons["Delete"], "The row's trailing swipe") {
             shot("02b-list-swipe-trailing")
@@ -205,6 +209,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         pause(1)
 
         let last = app.listRow(titled: cvs[3].title)
+        revealRow(last, in: app)
         last.swipeLeft()
         if need(app.buttons["Delete"], "Delete in the swipe") {
             app.buttons["Delete"].tap()
@@ -1129,6 +1134,17 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
                 area.swipeUp(velocity: .slow)
             }
         }
+    }
+
+    /// Brings a row of the CV list where it can be tapped. The list builds only the rows on the screen, so a row that
+    /// does not exist may lie above or below: the list goes back to its top first, then down to the row.
+    @MainActor
+    private func revealRow(_ row: XCUIElement, in app: XCUIApplication) {
+        let list = app.element("shell.sidebar.list")
+        for _ in 0..<4 where !row.exists {
+            list.swipeDown(velocity: .slow)
+        }
+        reveal(row, in: app, scrolling: list)
     }
 
     /// Opens the menu of a picker, shoots it, and closes it on the choice it holds, so nothing changes.
