@@ -31,8 +31,8 @@ struct ChipsSection: View {
             }
             .motion(.quick, value: editor.chips(in: section))
             .haptic(.removal, trigger: editor.removedChips)
-            .sheet(item: openedChip) { entry in
-                ChipSheet(editor: editor, chip: entry)
+            .sheet(item: openedChip) { opened in
+                ChipSheet(editor: editor, chip: opened.entry)
             }
         } header: {
             Text(title)
@@ -40,11 +40,11 @@ struct ChipsSection: View {
     }
 
     /// The chip of this section whose sheet is open; closing the sheet closes the chip.
-    private var openedChip: Binding<EditorEntry?> {
+    private var openedChip: Binding<OpenedChip?> {
         Binding {
-            editor.openedChip?.section == section ? editor.openedChip : nil
-        } set: { entry in
-            if entry == nil { editor.closeChip() }
+            editor.openedChip.flatMap { $0.section == section ? OpenedChip(entry: $0) : nil }
+        } set: { opened in
+            if opened == nil { editor.closeChip() }
         }
     }
 }
@@ -119,4 +119,10 @@ private struct ChipItem: View {
             if !shown { editor.cancelRemoval() }
         }
     }
+}
+
+/// The chip whose sheet is open, as a sheet's item: the sheet changes with the chip it shows.
+private struct OpenedChip: Identifiable {
+    let entry: EditorEntry
+    var id: EditorEntry { entry }
 }

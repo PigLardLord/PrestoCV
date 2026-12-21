@@ -682,7 +682,8 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func choose(_ choice: String, in section: String, label: String, _ app: XCUIApplication) {
         let menu = app.buttons.matching(identifier: menus[section] ?? "").firstMatch
-        app.scrollForm(until: menu, named: "The menu \(label)")
+        // The level of a skill is in the sheet of its chip, over the form: the form's scroll does not reach it
+        if chips[section] == nil { app.scrollForm(until: menu, named: "The menu \(label)") }
         XCTAssertTrue(menu.label.contains(label), "\(menu.label) reads its name")
         menu.tap()
         XCTAssertTrue(app.buttons["Not set"].waitForExistence(timeout: 30), "The menu \(label) offers no level")
