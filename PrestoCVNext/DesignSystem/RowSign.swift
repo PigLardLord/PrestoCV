@@ -3,7 +3,7 @@ import SwiftUI
 /// The sign in front of the words of a row as wide as its words (`ActionRow(_:sign:action:)`): its symbol, the colour of
 /// the symbol, the role of the row and where its words stand. The words of the row that adds stay in the text colour,
 /// so the sign says what the row does and the words say it again; the row that removes takes the system's destructive
-/// role, which draws its symbol and its words in the destructive red.
+/// role, which draws its words in the destructive red, and its bin takes the same red (`removalMark`).
 enum RowSign: Hashable, Sendable {
     /// The row adds an entry to a section: a plus in a green circle, at the leading edge
     case add
@@ -44,10 +44,13 @@ struct SignedWords: View {
                     .foregroundStyle(Color.addMark)
             }
         case .remove:
+            // The role colours the words only: in a row of a form the icon of a label takes the tint (#698), so the bin
+            // takes the red of the role that removes itself
             Label {
                 Text(words)
             } icon: {
                 Image(symbol: sign.symbol)
+                    .foregroundStyle(Color.removalMark)
             }
             .frame(maxWidth: .infinity)
         }

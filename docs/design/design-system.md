@@ -163,6 +163,7 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | `destructiveFill` | the system's red | — | — | — | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `filledControl` | `FilledControlFill` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Platform/EditRowsButton.swift` |
 | `pasteButton` | `PasteButtonFill` | `#6C6C74` | `#3A3A3C` | — | — | `PrestoCVNext/DesignSystem/Surfaces.swift` |
+| `removalMark` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/RowSign.swift` |
 | `savedMark` | `PositiveMarkColor` | `#248A3D` | `#30D158` | — | — | `PrestoCVNext/DesignSystem/SaveStatusTitle.swift` |
 | `statusCaution` | the system's orange | — | — | — | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `statusProblem` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/FieldNote.swift` |
@@ -182,6 +183,8 @@ What each role marks:
   deep value in every appearance, so that the system's white label reads on it.
 - `pasteButton`: the fill of the system's paste button, a second action beside a main one in a bar: a quiet grey, on
   which the system's white words read.
+- `removalMark`: the bin of a row that removes an entry. The system's role that removes draws the row's words in
+  red and leaves the icon of a label to the tint, so the bin takes this red itself.
 - `savedMark`: the mark of work the store holds, the tick beside "Saved on this device" in the editor's bar. The same
   green as `addMark`, on the bar.
 - `statusCaution`: the mark of something that works and lacks a part, such as a CV whose import left details out.
@@ -273,6 +276,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 | — | — | passes |
 | `problemMark` | The mark of a note under a field and of a share that failed. | 3 | 3.57 | 4.96 | — | — | passes |
 | `removalBorderedLabel` | The label of a destructive `ActionButton`, as in the notice of a conflict in the editor. | 4.5 | 2.66 | 4.40 | — | — | pending, #730 |
+| `removalMarkOnRow` | The bin of the row that removes an entry in the editor. | 3 | 3.57 | 4.96 | — | — | passes |
 | `removalRowWords` | The red words of a row that removes: the row that removes an entry, and the row that clears the record on the support page. | 4.5 | 3.57 | 4.96 | — | — | pending, #730 |
 | `removalSwipeSymbol` | The symbol of a swipe action that removes. | 3 | 3.57 | 3.43 | — | — | passes |
 | `savedMarkOnBar` | The tick beside "Saved on this device" in the editor's bar. | 3 | 3.94 | 8.42 | — | — | passes |
@@ -424,7 +428,7 @@ screen that uses it.
 | `readableWidth()` | Limits a view to the readable width and centres it in the space it is given. | — | `PrestoCVNext/Features/Editor/EditorNotices.swift` |
 | `RowSign` | The sign in front of the words of an `ActionRow` as wide as its words: its symbol and its colour, the role of the row, and where its words stand. | The words say what the sign says. The row that removes takes the system's role that removes. | `PrestoCVNext/DesignSystem/ActionRow.swift` |
 | `RowSign.add` | The row adds an entry to a section: a plus in a circle, in `addMark`. | — | `PrestoCVNext/Features/Editor/RowsSection.swift` |
-| `RowSign.remove` | The row removes an entry: the bin and the words in the destructive red of the role that removes, in the middle of the row. | — | `PrestoCVNext/Features/Editor/EntryPage.swift` |
+| `RowSign.remove` | The row removes an entry: the words in the destructive red of the role that removes and the bin in the same red (`removalMark`), in the middle of the row. | — | `PrestoCVNext/Features/Editor/EntryPage.swift` |
 | `SaveStatusInForm` | The save status as the first section of a form, only where the bar cannot hold it: at the accessibility text sizes, and while the status explains a problem. The caller gives the line. | It shows the words in full, in one place at a time with `SaveStatusTitle`. | `PrestoCVNext/Features/Editor/EditorView.swift` |
 | `SaveStatusTitle` | The title of the bar over a page stored as the person types: the name, small, on one line, and under it the save status after a mark. A screen puts it in its bar with `saveStatusTitle(_:status:isBrief:mark:statusIdentifier:)`. | VoiceOver reads the name, then the status, and the words say what the mark says. It grows with the text up to the size of the system's bar titles and offers the large content viewer; at the accessibility text sizes it shows the name alone. A change of status cross-fades, at once under Reduce Motion. | `PrestoCVNext/Features/Editor/SaveStatusLook.swift` |
 | `saveStatusTitle(_:status:isBrief:mark:statusIdentifier:)` | Puts `SaveStatusTitle` in the principal place of the page's bar. The caller gives the name, the status's words, whether they are brief, the mark and the identifier of the words. | It reads the page's text size outside the bar, as `SaveStatusInForm` does, so the status shows in one place at a time. | `PrestoCVNext/Features/Editor/EditorView.swift` |
