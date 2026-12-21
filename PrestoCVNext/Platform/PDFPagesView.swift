@@ -6,7 +6,8 @@ import UIKit
 import AppKit
 #endif
 
-/// The pages of a PDF, one under the other on a light gray ground, fitted to the width and zoomed in up to four times.
+/// The pages of a PDF, one under the other on the light grey of a raised ground (`plainCardGround`), fitted to the width
+/// and zoomed in up to four times.
 ///
 /// Setting the scale limits turns PDFKit's own fit (`autoScales`) off, so the view keeps the fit by hand: at each layout the
 /// smallest scale is the fit and the largest four times it, and a view that stood at the old fit moves to the new one,
@@ -141,10 +142,10 @@ final class PDFPagesView: PDFView {
 
     private func layOutNow() { layoutIfNeeded() }
 
-    /// A page stays white in dark mode, as it prints.
+    /// A page stays white in dark mode, as it prints, and so does the grey around it.
     private func paintThePagesLight() {
         overrideUserInterfaceStyle = .light
-        backgroundColor = UIColor(white: 0.93, alpha: 1)
+        backgroundColor = .init(Color.plainCardGround)
     }
 
     private func applyHiding() { accessibilityElementsHidden = isForTheEyeOnly }
@@ -163,10 +164,10 @@ final class PDFPagesView: PDFView {
 
     private func layOutNow() { layoutSubtreeIfNeeded() }
 
-    /// A page stays white in dark mode, as it prints.
+    /// A page stays white in dark mode, as it prints, and so does the grey around it.
     private func paintThePagesLight() {
         appearance = NSAppearance(named: .aqua)
-        backgroundColor = NSColor(white: 0.93, alpha: 1)
+        backgroundColor = .init(Color.plainCardGround)
     }
 
     /// AppKit has no flag that hides a view's children (`accessibilityHidden` is the app's attribute): the view gives

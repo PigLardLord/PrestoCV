@@ -1,18 +1,17 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The export of the open CV: its PDF as the person will send it, how many pages it has, its look with the way to change
-/// it, the language of its headings with the way to change it, where the export stands, a share that went through, and
-/// what the CV lacks. The look is a picker among the lines on a wide screen, and one line that opens the picker in a
-/// sheet on a narrow one. While a choice makes the PDF again, the PDF it replaces stays dimmed. A tap on the pages, or
-/// their corner button once they are laid out, shows the PDF on the whole screen; Share, in the bar, opens the system's
-/// share sheet with it. It renders the sheet's model and forwards Close, Share, the look and the language chosen, "Try
-/// again" and the taps; the export, the share, the designs and keeping the choices in the CV are the model's (R5).
+/// The export of the open CV (#699): the first page of its PDF as the person will send it, how many pages it has, its
+/// look under it with the way to change it, the language of its headings with the way to change it, where the export
+/// stands, a share that went through, and what the CV lacks; one large button at the bottom sends or saves the PDF.
+/// While a choice makes the PDF again, the page it replaces stays dimmed. A tap on the page, or its corner button once it
+/// is laid out, shows the PDF on the whole screen; the button at the bottom opens the system's share sheet with it. It
+/// renders the sheet's model and forwards Close, the share, the look and the language chosen, "Try again" and the taps;
+/// the export, the share, the designs and keeping the choices in the CV are the model's (R5).
 struct ExportSheetView: View {
     let sheet: ExportSheetViewModel
     /// Closes the sheet, which stops an export that runs.
     let close: () -> Void
-    @State private var isNarrow = false
     /// The export whose pages the preview has laid out, nil before the first; the preview opens each PDF a moment after
     /// it is given, and PDFKit draws the pages a moment after it lays them out (`PDFPages`).
     @State private var pagesLaidOut: ExportID?
@@ -23,11 +22,7 @@ struct ExportSheetView: View {
                 VStack(spacing: Spacing.medium) {
                     preview
                     PageCountLine(pages: sheet.document?.pages)
-                    if isNarrow {
-                        LookLine(sheet: sheet)
-                    } else {
-                        LookPicker(sheet: sheet)
-                    }
+                    LookPicker(sheet: sheet)
                     HeadingsLanguageLine(sheet: sheet)
                     ExportStatusView(status: sheet.status) { sheet.retryDesigns() }
                     ShareOutcomeLine(outcome: sheet.shareOutcome)
@@ -43,20 +38,20 @@ struct ExportSheetView: View {
                 .announce(sheet.designsToAnnounce) { $0.words }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .onNarrowScreen { isNarrow = $0 }
+            .background(Color.groupedBackground)
+            .safeAreaInset(edge: .bottom) {
+                shareButton
+            }
             .navigationTitle("export.sheet.title")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     closeButton
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    shareButton
-                }
             }
         }
         // The designs that pass their check while the sheet is open join its look (#566); VoiceOver hears once that
-        // designs joined, and once that the check ended, whether the picker is in the sheet or in its own sheet
+        // designs joined, and once that the check ended
         .task { await sheet.watchDesigns() }
         .fullScreenPresentation(item: fullPDF) { full in
             FullPDFView(full: full, done: { sheet.closeFullPDF() })
@@ -76,16 +71,13 @@ struct ExportSheetView: View {
         .accessibilityIdentifier("export.close")
     }
 
-    /// Share opens the system's share sheet with the PDF. It waits for the PDF, and says so while the export runs;
-    /// without a PDF, it points to the lines under the pages, which say why. Its label is a BarButtonLabel, which keeps
-    /// that value on iOS 27.
+    /// The button at the bottom opens the system's share sheet with the PDF, to send or save it. It waits for the PDF,
+    /// and says so while the export runs; without a PDF, it points to the lines under the page, which say why. It stays
+    /// under the scroll, so the last lines scroll above it.
     private var shareButton: some View {
-        Button {
+        BottomButton("export.share", symbol: .share) {
             sheet.share()
-        } label: {
-            BarButtonLabel("export.share", symbol: .share)
         }
-        .prominentBarButton()
         .disabled(sheet.shareAvailability != .ready)
         .accessibilityValue(shareValue)
         .accessibilityIdentifier("export.share")
@@ -106,37 +98,24 @@ struct ExportSheetView: View {
         Binding(get: { sheet.fullPDF }, set: { full in if full == nil { sheet.closeFullPDF() } })
     }
 
-    /// The PDF's pages, or an empty page while there is none. VoiceOver skips both: the page count and the status say
-    /// what the person needs, and the PDF's text is the CV they wrote. The corner button is the way VoiceOver reaches
+    /// The PDF's first page, or an empty page while there is none. VoiceOver skips both: the page count and the status
+    /// say what the person needs, and the PDF's text is the CV they wrote. The corner button is the way VoiceOver reaches
     /// the PDF on the whole screen, where its text is read; it shows once the pages it opens are laid out, so that it
     /// never says the page count of a PDF the preview does not show yet. A PDF that a running export replaces stays
     /// dimmed under a spinner, and neither opens nor has the corner button: it is not the PDF of the look on screen.
     @ViewBuilder
     private var preview: some View {
         if let document = sheet.preview.shownPDF, let id = sheet.preview.shownID {
-            let isReplaced = sheet.preview.isReplaced
-            PDFPages(pdf: document.pdf, id: id, isForTheEyeOnly: true, shown: { pagesLaidOut = $0 })
-                .onTapGesture { if !isReplaced { sheet.showFullPDF() } }
-                .accessibilityHidden(true)
-                .aspectRatio(PageShape.a4, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.box))
-                .opacity(isReplaced ? Opacity.replaced : 1)
-                .overlay {
-                    if isReplaced {
-                        ProgressView()
-                            .accessibilityHidden(true)
-                    }
-                }
-                .pageShadow()
-                .overlay(alignment: .bottomTrailing) {
-                    if !isReplaced, pagesLaidOut == id {
-                        openButton(pages: document.pages)
-                    }
-                }
-                .motion(.quick, value: isReplaced)
-                .containerRelativeFrame(.vertical) { height, _ in height * PreviewHeight.share }
+            let pages = document.pages
+            PagePreview(
+                isReplaced: sheet.preview.isReplaced, showsOpen: pagesLaidOut == id,
+                openWords: "export.preview.open \(pages)", actionIdentifier: "export.preview.open",
+                open: { sheet.showFullPDF() }
+            ) {
+                PDFPages(pdf: document.pdf, id: id, isForTheEyeOnly: true, shown: { pagesLaidOut = $0 })
+            }
         } else {
-            RoundedRectangle(cornerRadius: CornerRadius.box)
+            RoundedRectangle(cornerRadius: CornerRadius.page)
                 .fill(.background.secondary)
                 .overlay {
                     Glyph(.preview, size: .state)
@@ -146,15 +125,5 @@ struct ExportSheetView: View {
                 .containerRelativeFrame(.vertical) { height, _ in height * PreviewHeight.share }
                 .accessibilityHidden(true)
         }
-    }
-
-    /// The round button in the corner of the pages that shows the PDF on the whole screen. Its symbol stays small over
-    /// the page, and its tap target is the full size; at the accessibility text sizes a long press shows it large.
-    private func openButton(pages: Int) -> some View {
-        OverlayIconButton(.expand, label: "export.preview.open \(pages)") {
-            sheet.showFullPDF()
-        }
-        .accessibilityIdentifier("export.preview.open")
-        .padding(Spacing.small)
     }
 }

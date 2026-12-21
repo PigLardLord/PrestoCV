@@ -16701,47 +16701,6 @@
         }
       }
     },
-    "look.change" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ändern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambia"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alterar"
-          }
-        }
-      }
-    },
     "look.designs.checked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16943,47 +16902,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A do modelo"
-          }
-        }
-      }
-    },
-    "look.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jede Auswahl gilt sofort und bleibt bei diesem Lebenslauf."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each choice applies at once and stays with this CV."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada elección se aplica al momento y se queda en este CV."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque choix s’applique tout de suite et reste avec ce CV."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ogni scelta vale subito e resta in questo CV."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada escolha se aplica de imediato e fica neste CV."
           }
         }
       }
@@ -17193,84 +17111,84 @@
         }
       }
     },
-    "look.row.hint" : {
+    "notice.tone.problem" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wählen Sie die Vorlage, die Schrift und die Farben des PDFs."
+            "value" : "Problem"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the template, the fonts and the colours of the PDF."
+            "value" : "Problem"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige la plantilla, la fuente y los colores del PDF."
+            "value" : "Problema"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez le modèle, la police et les couleurs du PDF."
+            "value" : "Problème"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli il modello, il carattere e i colori del PDF."
+            "value" : "Problema"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha o modelo, a fonte e as cores do PDF."
+            "value" : "Problema"
           }
         }
       }
     },
-    "look.title" : {
+    "notice.tone.warning" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestaltung"
+            "value" : "Warnung"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Design"
+            "value" : "Warning"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diseño"
+            "value" : "Advertencia"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apparence"
+            "value" : "Avertissement"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aspetto"
+            "value" : "Attenzione"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aparência"
+            "value" : "Aviso"
           }
         }
       }

@@ -2,11 +2,12 @@ import SwiftUI
 import Testing
 @testable import PrestoCV
 
-/// The rows and buttons of the design system that take a tap (#729, HIG: Buttons, Layout): each is at least as tall as
-/// the smallest tap target at every text size, the button laid over content and the one that hides a notice card are as
-/// wide too, and an action row takes the width of its column. `ListRow` is here too: the selection of its list takes
-/// the tap, and the row sets its own height (#694). `PageLinkRow` and the form of `ActionRow` with a sign are not
-/// measured for their height: the system's list gives each its row, and a renderer cannot lay out a list.
+/// The rows and buttons of the design system that take a tap (#729, HIG: Buttons, Layout), the look cards and the
+/// button at the bottom of a sheet (#699) among them: each is at least as tall as the smallest tap target at every text
+/// size, the button laid over content and the one that hides a notice card are as wide too, and an action row takes the
+/// width of its column. `ListRow` is here too: the selection of its list takes the tap, and the row sets its own height
+/// (#694). `PageLinkRow` and the form of `ActionRow` with a sign are not measured for their height: the system's list
+/// gives each its row, and a renderer cannot lay out a list.
 @Suite("Tappable rows: never under the smallest tap target, at any text size")
 @MainActor
 struct TappableRowTests {
@@ -31,6 +32,12 @@ struct TappableRowTests {
              view: AnyView(ListRow("a", detail: "b", note: "list.delete.message",
                                    status: StatusLine("list.row.incomplete", tone: .caution)))),
             (name: "NoticeDismissButton", view: AnyView(Self.dismissal)),
+            (name: "BottomButton", view: AnyView(BottomButton("export.share", symbol: .share) {})),
+            (name: "LookCard with a page", view: AnyView(LookCard("design.modern", sample: .page(nil), isChosen: true) {})),
+            (name: "LookCard with a colour",
+             view: AnyView(LookCard("palette.ocean", sample: .colours([SampleColour(red: 0, green: 0.4, blue: 0.6)]),
+                                    isChosen: false) {})),
+            (name: "LookCard with letters", view: AnyView(LookCard("fonts.serif", sample: .letters(.serif), isChosen: false) {})),
         ]
         let menus = ValueMenuForm.allCases.map { form -> (name: String, view: AnyView) in
             let menu = ValueMenu("editor.field.level", selection: .constant(1), form: form) {

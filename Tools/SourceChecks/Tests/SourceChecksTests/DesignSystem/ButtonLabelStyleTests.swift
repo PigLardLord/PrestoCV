@@ -42,9 +42,6 @@ struct ButtonLabelStyleTests {
             "The rows of the diagnostics list pick a run to read; they carry no text the person wrote. The row is "
             + "a TickRow, whose button is plain, so its label is not drawn in the tint. #702 gives the row its final "
             + "label",
-        "PrestoCVNext/Features/Export/LookLine.swift":
-            "The button is plain, so its label is not drawn in the tint; the word Design names the row. "
-            + "#699 rebuilds the row.",
         "PrestoCVNext/Features/Settings/TipJarView.swift":
             "A tip's price shows beside its name on a row that buys it; no text the person wrote. Left as it is by "
             + "#622; #701 gives the tip jar its final look",

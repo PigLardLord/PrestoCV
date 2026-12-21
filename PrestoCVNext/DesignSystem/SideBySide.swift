@@ -5,19 +5,16 @@ import SwiftUI
 enum SideBySidePieces: CaseIterable {
     /// The parts of one row, such as its texts and its level: centred on each other
     case rowParts
-    /// Texts that read as one line: on the baseline of their first line
-    case textRun
 
     fileprivate var alignment: VerticalAlignment {
         switch self {
         case .rowParts: .center
-        case .textRun: .firstTextBaseline
         }
     }
 
     fileprivate var gap: CGFloat {
         switch self {
-        case .rowParts, .textRun: Spacing.small
+        case .rowParts: Spacing.small
         }
     }
 }
