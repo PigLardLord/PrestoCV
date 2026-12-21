@@ -5337,37 +5337,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die letzte Änderung konnte nicht gespeichert werden. Mit Ihrer nächsten Änderung wird es erneut versucht."
+            "value" : "Die letzte Änderung konnte nicht gespeichert werden."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The last change could not be saved. Your next change tries again."
+            "value" : "The last change could not be saved."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar el último cambio. Se volverá a intentar con tu próximo cambio."
+            "value" : "No se pudo guardar el último cambio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La dernière modification n’a pas pu être enregistrée. Un nouvel essai aura lieu à votre prochaine modification."
+            "value" : "La dernière modification n’a pas pu être enregistrée."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non è stato possibile salvare l’ultima modifica. Si riprova alla tua prossima modifica."
+            "value" : "Non è stato possibile salvare l’ultima modifica."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível salvar a última alteração. Uma nova tentativa será feita na sua próxima alteração."
+            "value" : "Não foi possível salvar a última alteração."
           }
         }
       }
@@ -17644,84 +17644,43 @@
         }
       }
     },
-    "notice.tone.problem" : {
+    "notice.tone.info" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Problem"
+            "value" : "Information"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Problem"
+            "value" : "Information"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Problema"
+            "value" : "Información"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Problème"
+            "value" : "Information"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Problema"
+            "value" : "Informazione"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Problema"
-          }
-        }
-      }
-    },
-    "notice.tone.warning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warnung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warning"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advertencia"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avertissement"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attenzione"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aviso"
+            "value" : "Informação"
           }
         }
       }

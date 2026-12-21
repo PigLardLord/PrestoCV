@@ -5,7 +5,6 @@
     "borderedFillOnWhite":  { "light": "#E9E9EB", "dark": "#262629", "from": "01a-firstrun: a bordered button on the plain ground, white or black" },
     "borderedFillOnGround": { "light": "#DEDEE4", "dark": "#262629", "from": "06d-import-draft: a bordered button on the ground of a form, #F2F2F7 or black" },
     "systemRed":            { "light": "#FF383C", "dark": "#FF4245", "from": "03r-editor-notice-conflict" },
-    "systemOrange":         { "light": "#FF8D28", "dark": "#FF9230", "from": "08d-list-incomplete-mark" },
     "raisedRow":            { "light": "#FFFFFF", "dark": "#2C2C2E", "from": "01b-examples-sheet: a row of a sheet, or a card" },
     "plainCard":            { "light": "#F2F2F7", "dark": "#1C1C1E", "from": "the system's raised grey on a plain ground: the grey of 03q-editor-notice-failed in light, a row of 08d-list-incomplete-mark in dark" },
     "dismissSymbol":        { "light": "#737378", "dark": "#B2B2BB", "from": "02j-list-rename-failed: the X of a notice card, its darkest pixel in light and its lightest in dark (the system's secondary)" },
@@ -72,11 +71,15 @@
     { "name": "whiteOnBrand", "foreground": "white", "background": "BrandFill", "floor": 4.5, "role": "brand",
       "where": "the words of the welcome on the brand's green (FirstRunHeader.swift)" },
     { "name": "chosenTileRing", "foreground": "AccentColor", "background": "raisedRow", "floor": 3,
-      "where": "the ring of the chosen card in the look picker, on the card of the export sheet (LookCard.swift)" }
+      "where": "the ring of the chosen card in the look picker, on the card of the export sheet (LookCard.swift)" },
+    { "name": "cautionMark", "foreground": "CautionMarkColor", "background": "row", "floor": 3, "role": "statusCaution",
+      "where": "the incomplete mark of a row of the CV list" },
+    { "name": "azureTileOnCard", "foreground": "AzureTileFill", "background": "row", "floor": 3, "role": "azureTile",
+      "where": "the azure tile of a notice that informs, on a card on the grey of a list, and of a run in the diagnostics" },
+    { "name": "greyTileOnRow", "foreground": "GreyTileFill", "background": "row", "floor": 3, "role": "greyTile",
+      "where": "the grey tile of a row of a list, such as a notice among the licences" }
   ],
   "pending": [
-    { "name": "cautionMark", "foreground": "systemOrange", "background": "row", "floor": 3, "role": "statusCaution", "issue": 702,
-      "where": "the incomplete mark of a row of the CV list" },
     { "name": "borderedLabelOnWhite", "foreground": "AccentColor", "background": "borderedFillOnWhite", "floor": 4.5, "issue": 730,
       "where": "the label of a standard ActionButton on a plain ground, as on the first run" },
     { "name": "borderedLabelOnGround", "foreground": "AccentColor", "background": "borderedFillOnGround", "floor": 4.5, "issue": 730,
