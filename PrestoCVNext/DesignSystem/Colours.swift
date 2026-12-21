@@ -12,6 +12,8 @@ extension ShapeStyle where Self == Color {
     static var statusCaution: Color { .orange }
     /// The fill of a swipe action that removes what the person made. The system draws its symbol in white.
     static var destructiveFill: Color { .red }
+    /// The bin of a row that removes an entry: the red of the system's role that removes, which draws the row's words
+    static var removalMark: Color { .red }
     /// The sign of a row that adds an entry: a green deep enough to reach 3:1 on a row (`PositiveMarkColor`, #696)
     static var addMark: Color { Color(ColorResource(name: "PositiveMarkColor", bundle: .main)) }
     /// The mark of work the store holds, beside "Saved on this device" in the editor's bar: the same green, on the bar

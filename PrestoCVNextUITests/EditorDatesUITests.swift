@@ -106,7 +106,9 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
             let letter = app.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", "a")).firstMatch
             XCTAssertFalse(letter.exists, "The year takes the number pad, which has no letters")
         }
-        let typed = field.value as? String ?? ""
+        // An empty field gives its grey prompt as its value
+        let shown = field.value as? String ?? ""
+        let typed = shown == field.placeholderValue ? "" : shown
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + year)
         putKeyboardAway(in: app)
     }
@@ -141,6 +143,46 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(wait(for: NSPredicate(format: "label == %@", saved), status), status.label)
     }
 
+    /// A date is one row (#698): its name at the leading edge, and its month and its year together on the same line at
+    /// the trailing side, for the start and the end of a period and for the date a certification was issued.
+    @MainActor
+    func testADateIsOneRow() throws {
+        let app = try launchWithAJob(largestText: false)
+        type("2019", in: start, app)
+        checkOneRow(start, named: "The start", beside: "editor.field.experienceRole", app)
+        checkOneRow(end, named: "The end", beside: "editor.field.experienceRole", app)
+
+        addRow(to: "certifications", typing: "Rigging", in: app)
+        checkOneRow(issued, named: "The date issued", beside: "editor.field.certificationName", app)
+    }
+
+    /// The month and the year of `date` sit on one line at the trailing side of the entry's rows, the year at the far
+    /// side in the person's language here (English: month first), and the month's words never break. A line field of the
+    /// same entry gives the row's width.
+    @MainActor
+    private func checkOneRow(_ date: String, named name: String, beside line: String, _ app: XCUIApplication) {
+        let month = app.buttons.matching(identifier: date).firstMatch
+        let year = app.textFields[date]
+        app.scrollForm(until: year, named: "\(name)'s year")
+        let field = app.textFields[line]
+        XCTAssertTrue(field.exists, "\(name): the line \(line) gives the row's width")
+        let row = field.frame
+        XCTAssertLessThan(
+            abs(month.frame.midY - year.frame.midY), 2, "\(name): month \(month.frame), year \(year.frame)"
+        )
+        XCTAssertLessThanOrEqual(month.frame.maxX, year.frame.minX + 0.5, "\(name): the month stands before the year")
+        // A month whose words break ("No / mont / h") is three lines tall, while the year field is one line tall
+        XCTAssertLessThan(
+            month.frame.height, max(year.frame.height, 44) + 12,
+            "\(name): the month's words \(String(describing: month.value)) stay on one line: month \(month.frame), "
+                + "year \(year.frame)"
+        )
+        XCTAssertGreaterThan(
+            month.frame.minX, row.minX + row.width / 3, "\(name): the month is at the trailing side of \(row)"
+        )
+        XCTAssertGreaterThan(year.frame.maxX, row.maxX - 16, "\(name): the year ends at the far side of \(row)")
+    }
+
     @MainActor
     func testCurrentlyHereHidesTheEnd() throws {
         let app = try launchWithAJob(largestText: false)
@@ -156,7 +198,9 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
 
         flip(toggle)
         XCTAssertTrue(app.textFields[end].waitForExistence(timeout: 30), "The end comes back")
-        XCTAssertEqual(app.textFields[end].value as? String ?? "", "", "The switch cleared the end")
+        // XCUITest gives an empty field's grey prompt as its value
+        let endYear = app.textFields[end]
+        XCTAssertEqual(endYear.value as? String, endYear.placeholderValue, "The switch cleared the end")
     }
 
     /// The problem is named in the status line, which a UI test can read: the note under the period is for the eye, and
