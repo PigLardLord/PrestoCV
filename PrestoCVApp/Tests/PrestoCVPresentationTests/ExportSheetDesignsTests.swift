@@ -43,6 +43,25 @@ struct ExportSheetDesignsTests {
         #expect(sheet.lookPicker.groups.map(\.checksMore) == [false, false, false])
     }
 
+    @Test("A design that joins before the kept design moves the chosen card on, and the row is told so: it brings the card in sight again")
+    func aJoinBeforeTheKeptDesignMovesTheChosenCard() async {
+        let options = DrivenLookOptions(Self.options(["classic"], .checking))
+        let world = Self.world(options)
+        world.cv = SheetWorld.cv(design: "retro")
+        let sheet = world.sheet()
+        let watch = Task { await sheet.watchDesigns() }
+        defer { watch.cancel() }
+
+        let before = sheet.lookPicker.groups.first?.chosen
+        await waitUntil("the sheet watches the designs") { options.watching == 1 }
+        options.tell(Self.options(["classic", "modern"], .ready))
+        await waitUntil("modern joins") { sheet.lookChoices.designs.count == 2 }
+
+        #expect(before == LookPickerModel.ChosenCard(id: .kept, place: 1))
+        #expect(sheet.lookPicker.groups.first?.chosen == LookPickerModel.ChosenCard(id: .kept, place: 2),
+                "the kept design stood second and now stands third")
+    }
+
     @Test("The look of a CV that keeps none takes the default design's own palette and fonts once the check finds them; a look chosen in the sheet stays")
     func theDefaultLookFollowsTheCheck() async {
         let options = DrivenLookOptions(Self.options([], .checking))

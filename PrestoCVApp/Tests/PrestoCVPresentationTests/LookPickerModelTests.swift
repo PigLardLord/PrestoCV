@@ -111,7 +111,11 @@ struct LookPickerModelTests {
     func eachGroupNamesItsChosenItem() {
         let (_, sheet) = Self.sheet(palette: "sunset", fonts: nil)
 
-        #expect(sheet.lookPicker.groups.map(\.chosen) == [.offered("modern"), .kept, .designsOwn])
+        #expect(sheet.lookPicker.groups.map(\.chosen) == [
+            LookPickerModel.ChosenCard(id: .offered("modern"), place: 1),
+            LookPickerModel.ChosenCard(id: .kept, place: 3),
+            LookPickerModel.ChosenCard(id: .designsOwn, place: 0)
+        ])
     }
 
     @Test("A design the app no longer offers is kept, and the design's own follows the design the PDF is made with")

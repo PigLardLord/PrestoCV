@@ -30,7 +30,7 @@ private struct LookGroup: View {
             WholeWordsText(LookName.group(group.part))
                 .font(.groupLabel)
                 .accessibilityAddTraits(.isHeader)
-            LookCardStrip(chosen: group.chosen) {
+            LookCardStrip(chosen: group.chosen?.id, place: group.chosen?.place) {
                 ForEach(group.items) { item in
                     LookCard(LookName.of(item), sample: Self.sample(of: item), isChosen: item.isSelected) {
                         pick(item)

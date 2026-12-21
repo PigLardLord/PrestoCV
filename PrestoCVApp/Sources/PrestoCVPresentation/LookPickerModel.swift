@@ -15,8 +15,18 @@ public struct LookPickerModel: Hashable, Sendable {
 
         /// The CV keeps a choice of this part that the app no longer offers: the view says so with the group.
         public var keepsAnEarlierLook: Bool { items.contains(where: \.isKept) }
-        /// The item the PDF is made with: the row of the group opens on it, so it is in sight without a swipe (#699).
-        public var chosen: Item.ID? { items.first(where: \.isSelected)?.id }
+        /// The item the PDF is made with and its place in the row: the row of the group opens on it, so it is in sight
+        /// without a swipe, and brings it in sight again when it moves, as a kept design does when designs join before
+        /// it during their check (#699, #566).
+        public var chosen: ChosenCard? {
+            items.firstIndex(where: \.isSelected).map { ChosenCard(id: items[$0].id, place: $0) }
+        }
+    }
+
+    /// The chosen item of a group and its place in the row, counted from 0.
+    public struct ChosenCard: Hashable, Sendable {
+        public let id: Item.ID
+        public let place: Int
     }
 
     /// One item of a group, and whether it is the one the PDF is made with.
