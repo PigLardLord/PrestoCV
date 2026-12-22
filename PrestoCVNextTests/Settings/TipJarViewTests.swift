@@ -65,6 +65,7 @@ struct TipJarViewTests {
     func cancelKeepsTheOffers() async throws {
         try await open(answer: "cancelled") { screen, tips in
             try await buyTheSmallTip(screen, tips)
+            #expect(tips.attempt == .idle, "The cancelled purchase is over")
             for sentence in [thanks, pending, purchaseFailed, retry] {
                 #expect(!screen.shows(sentence), "\(sentence) is not said")
             }
