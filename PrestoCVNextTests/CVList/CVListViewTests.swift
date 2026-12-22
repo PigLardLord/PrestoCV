@@ -221,6 +221,26 @@ struct CVListViewTests {
         }
     }
 
+    @Test("A list that cannot be read after a change says it may be old, and Try Again shows the change")
+    func listReadBeforeTheChange() async throws {
+        let name = "stale-\(UUID().uuidString)"
+        let folder = ShellInProcess.storeFolder(of: name)
+        try await ShellInProcess.show([.foreman], storage: name) { app in
+            let stale = String(localized: "list.stale")
+            try await app.screen.wait(for: "Site Foreman")
+            #expect(!app.screen.reads(stale))
+            let foreman = try #require(app.list.rows.first)
+            // Its files can be read and written by name, and not listed
+            try permit(0o300, folder)
+            await app.list.rename(foreman.reference, to: "Works Manager")
+            try await app.screen.waitToRead(stale)
+            try permit(0o700, folder)
+            try app.screen.tap(String(localized: "list.retry"))
+            try await app.screen.wait(for: "Works Manager")
+            try await app.screen.wait("The notice goes") { !app.screen.reads(stale) }
+        }
+    }
+
     @Test("The notice tells a file the device cannot read, one too large and a damaged one it cannot set aside")
     func filesTheStoreCannotTake() async throws {
         let name = "refused-\(UUID().uuidString)"

@@ -128,6 +128,19 @@ struct ImportViewTests {
         }
     }
 
+    @Test("Choose a PDF opens the picker of files, and leaving it changes nothing")
+    func thePickerOfPDFs() async throws {
+        try await ImportScreen.open([]) { page in
+            let window = page.screen.window
+            try page.screen.tap(choosePDF)
+            try await page.screen.wait("The picker opens") { window.rootViewController?.presentedViewController != nil }
+            window.rootViewController?.dismiss(animated: false)
+            try await page.screen.wait("The picker goes") { window.rootViewController?.presentedViewController == nil }
+            #expect(page.screen.shows(choosePDF))
+            #expect(page.importer.status == .idle)
+        }
+    }
+
     /// Goes through the guide to the stand-in of the file picker.
     private func openThePicker(_ page: ImportScreen) async throws {
         try page.screen.tap(chooseArchive)
