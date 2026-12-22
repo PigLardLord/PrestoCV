@@ -27,13 +27,15 @@ struct DetailsPage: View {
         }
         .formStyle(.grouped)
         .readableScrollContent()
-        .navigationTitle(Text("editor.details"))
-        .inlineNavigationTitle()
-        .accessibilityIdentifier("editor.details.page")
         .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: fieldFocus), afterDone: $afterDone)
         // A problem with a field's text is named once the person leaves it, as in the form
         .onChange(of: focus) { left, _ in
             if let left { editor.fieldWasLeft(left) }
         }
+        .navigationTitle(Text("editor.details"))
+        .inlineNavigationTitle()
+        // Around the Done bar, as the editor's form has its own: on the form alone, the identified form reaches under
+        // the bar, and the accessibility hit test at Done found the form
+        .accessibilityIdentifier("editor.details.page")
     }
 }

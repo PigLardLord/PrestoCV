@@ -54,6 +54,12 @@ extension EditorViewModel {
         fieldToFocus = nil
     }
 
+    /// Whether a page stands over the form: a row's, or the personal details'. While one does, the system's Back leads
+    /// to the form, not to the list.
+    public var showsAPage: Bool {
+        openedEntry != nil || isDetailsOpen
+    }
+
     /// `text` without the spaces and line breaks around it, nil when nothing else is left.
     private static func shown(_ text: String) -> String? {
         let start = text.firstIndex { !$0.isWhitespace } ?? text.endIndex

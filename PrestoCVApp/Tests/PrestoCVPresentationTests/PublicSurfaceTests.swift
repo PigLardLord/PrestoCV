@@ -128,6 +128,7 @@ func useEveryPublicMember(of editor: EditorViewModel) async {
     let _: CardContact = CardContact(kind: .email, text: "")
     editor.openDetails()
     let _: Bool = editor.isDetailsOpen
+    let _: Bool = editor.showsAPage
     editor.closeDetails()
     let _: Int = editor.rowsAdded
     let _: Int = editor.rowsRemoved

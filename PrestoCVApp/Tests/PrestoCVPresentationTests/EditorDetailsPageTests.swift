@@ -98,4 +98,16 @@ struct EditorDetailsPageTests {
         editor.layoutChanged(isNarrow: true)
         #expect(editor.isDetailsOpen)
     }
+
+    @Test("a page stands over the form while the details are open, and no more once they close")
+    func detailsPageCountsAsAPage() {
+        let editor = Editing().editor(.blank)
+        #expect(!editor.showsAPage)
+
+        editor.openDetails()
+        #expect(editor.showsAPage)
+
+        editor.closeDetails()
+        #expect(!editor.showsAPage)
+    }
 }
