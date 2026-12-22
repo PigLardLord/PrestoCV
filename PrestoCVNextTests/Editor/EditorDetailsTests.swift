@@ -35,7 +35,7 @@ struct EditorDetailsTests {
         }
     }
 
-    @Test("Rename puts the cursor in the title")
+    @Test("The Rename action puts the cursor in the title")
     func renameGoesToTheTitle() async throws {
         try await ShellInProcess.show([.foreman], in: .longForm) { app in
             let title = String(localized: "editor.field.title")
@@ -58,7 +58,9 @@ struct EditorDetailsTests {
             editor.fieldWasLeft(.website)
             let announcement = try #require(editor.announcement)
             let told = announcement.sentences(in: .current).map { String(localized: $0) }
+            #expect(announcement.status == .unreadable(.email))
             #expect(told.count > 1)
+            #expect(told.first == String(localized: "editor.status.unreadable"))
             #expect(told.last == String(localized: "editor.note.website"))
             #expect(!told.contains(String(localized: "editor.note.email")))
             try await app.screen.wait("The view tells it") { editor.announcement == nil }

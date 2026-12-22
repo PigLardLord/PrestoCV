@@ -91,7 +91,7 @@ struct ExportSheetViewTests {
         }
     }
 
-    @Test("At the largest text the colours are one under the other, and each can be chosen")
+    @Test("At the largest text the colours are one under the other, and another can be chosen")
     func coloursAtTheLargestText() async throws {
         try await export(.foreman, in: .longFormAtTheLargestText) { app, sheet in
             let colours = try #require(sheet.lookPicker.groups.first { $0.part == .palette }).items
