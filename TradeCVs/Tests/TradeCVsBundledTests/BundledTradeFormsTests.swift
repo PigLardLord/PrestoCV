@@ -173,7 +173,7 @@ struct BundledTradeFormsTests {
 
     /// The mode each entry gets, and the file the listing then names; a listing of nothing would hide the fault.
     @Test("A form, a market's folder or a root the system refuses to read is reported by name, the rest lists",
-          .enabled(if: NSUserName() != "root", "the superuser reads any file"), arguments: [
+          .enabled(if: geteuid() != 0, "the superuser reads any file"), arguments: [
               ("it-IT/cook.json", 0o000, "it-IT/cook.json", ["baker", "cuisinier"]),
               ("it-IT", 0o300, "it-IT", ["cuisinier"]),
               ("", 0o300, "Forms", ["baker", "cook", "cuisinier"]),

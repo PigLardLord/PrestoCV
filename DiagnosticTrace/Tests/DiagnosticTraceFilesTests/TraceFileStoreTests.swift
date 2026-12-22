@@ -154,7 +154,7 @@ struct TraceFileStoreTests {
     }
 
     @Test("A folder of runs that cannot be listed gives no runs, and is logged",
-          .enabled(if: NSUserName() != "root", "the superuser lists any folder"))
+          .enabled(if: geteuid() != 0, "the superuser lists any folder"))
     func folderThatCannotBeListed() async throws {
         let place = try ScratchFolder()
         let logger = RecordingLogger()
@@ -174,7 +174,7 @@ struct TraceFileStoreTests {
     }
 
     @Test("Runs and copies that cannot be removed are logged, and stay",
-          .enabled(if: NSUserName() != "root", "the superuser removes any file"))
+          .enabled(if: geteuid() != 0, "the superuser removes any file"))
     func removalsThatFail() async throws {
         let place = try ScratchFolder()
         let logger = RecordingLogger()

@@ -98,7 +98,9 @@ struct LabelledRowTests {
         Position: Technician
         """)
         let period = try #require(result.cv.experience.first?.period)
+        // What the import does today, not what it should do: the end is dropped with nothing to check (#886).
         #expect(period.value == ImportedPeriod(start: YearMonth(year: 2021, month: nil), end: nil))
+        #expect(period.check == nil)
         #expect(Coverage.lost(result).isEmpty)
     }
 }
