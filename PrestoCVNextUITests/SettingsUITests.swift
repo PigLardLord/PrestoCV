@@ -2,6 +2,7 @@ import XCTest
 
 /// Settings opens from the gear in the sidebar's bar as a sheet, and Done closes it. Its rows that leave the app are links,
 /// Contact support opens its own screen, and Licences opens the notices the app ships, each with its text.
+/// The rows' order and values, and the tips row over each answer of the store, are in `SettingsViewTests`.
 final class SettingsUITests: RuntimeIssueFailingTestCase {
     private let identity = "5B1C9E44-7A2D-4F60-8E13-2D9A6C0B7F35"
 
@@ -11,13 +12,11 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// The app over one stored CV, so that the list and its bar show, with Settings open. `tips` is what the fixture's store
-    /// answers about the tips (`-PrestoCVNextTips`); without it the app asks the real store, which a UI test run has no tips for.
+    /// The app over one stored CV, so that the list and its bar show, with Settings open.
     @MainActor
-    private func openSettings(tips: String? = nil) throws -> XCUIApplication {
+    private func openSettings() throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns", "-PrestoCVNextSeed", try seed()]
-        if let tips { app.launchArguments += ["-PrestoCVNextTips", tips] }
         app.launch()
         let gear = app.buttons["settings.open"]
         XCTAssertTrue(gear.waitForExistence(timeout: 30))
@@ -70,24 +69,6 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(element("shell.row", in: app).exists)
     }
 
-    /// The rows come in the groups' order: support, privacy, the open-source statement, Licences, source code, version
-    /// and build. Each row is below the one before it, unless that one has scrolled away above it.
-    @MainActor
-    func testTheRowsComeInTheGroupsOrder() throws {
-        let app = try openSettings()
-
-        var above: XCUIElement?
-        for name in ["settings.contactSupport", "settings.privacy", "settings.openSource.statement", "settings.licences",
-                     "settings.source", "settings.version", "settings.build"] {
-            let row = reveal(element(name, in: app), in: app)
-            XCTAssertTrue(row.isHittable, "\(name) shows")
-            if let above, above.exists, above.isHittable {
-                XCTAssertLessThan(above.frame.minY, row.frame.minY, "\(name) comes after the row before it")
-            }
-            above = row
-        }
-    }
-
     /// Privacy policy and Source code leave the app; Contact support and Licences stay in it. The address of support
     /// shows under its row. The privacy policy and the source code open in the browser: a link in a form row reaches
     /// the test as a button, so the browser coming forward is what shows that it leaves the app.
@@ -107,76 +88,6 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
             app.activate()
             XCTAssertTrue(app.buttons["settings.done"].waitForExistence(timeout: 30), "Settings is still open")
         }
-    }
-
-    /// Version and build each show a value after their name.
-    @MainActor
-    func testVersionAndBuildShowValues() throws {
-        let app = try openSettings()
-
-        for (row, name) in [("settings.version", "Version"), ("settings.build", "Build")] {
-            let label = reveal(element(row, in: app), in: app).label
-            XCTAssertTrue(label.hasPrefix(name), "\(row) reads \(label)")
-            XCTAssertGreaterThan(label.count, name.count + 2, "\(row) has a value: \(label)")
-        }
-    }
-
-    // MARK: The tips row (#630, #737)
-
-    /// A picture of the open sheet for the record, kept with the run.
-    @MainActor
-    private func keepPicture(of app: XCUIApplication, named name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
-    /// With tips on sale, the Support PrestoCV row shows in the second group, below the support row and above the privacy row.
-    @MainActor
-    func testTheTipsRowShowsWhenTheStoreSellsTips() throws {
-        let app = try openSettings(tips: "offers")
-
-        let tips = app.buttons["settings.tips"]
-        XCTAssertTrue(tips.waitForExistence(timeout: 30))
-        XCTAssertTrue(tips.isHittable)
-        XCTAssertLessThan(element("settings.contactSupport", in: app).frame.minY, tips.frame.minY)
-        XCTAssertLessThan(tips.frame.minY, element("settings.privacy", in: app).frame.minY)
-        keepPicture(of: app, named: "settings-tips-on-sale")
-    }
-
-    /// With no tip on sale, or a store that cannot be reached, the row is there all the same, in the same place, and the
-    /// tip jar it opens says what is happening.
-    @MainActor
-    func testTheTipsRowShowsWhateverTheStoreAnswers() throws {
-        for (answer, message) in [
-            ("noOffers", "No tips are available right now."),
-            ("unreachable", "The App Store could not be reached"),
-        ] {
-            let app = try openSettings(tips: answer)
-
-            let tips = app.buttons["settings.tips"]
-            XCTAssertTrue(tips.waitForExistence(timeout: 30), answer)
-            XCTAssertLessThan(element("settings.contactSupport", in: app).frame.minY, tips.frame.minY, answer)
-            XCTAssertLessThan(tips.frame.minY, element("settings.privacy", in: app).frame.minY, answer)
-            if answer == "noOffers" { keepPicture(of: app, named: "settings-tips-row-no-offers") }
-            tips.tap()
-            XCTAssertTrue(text(containing: message, in: app).waitForExistence(timeout: 30), answer)
-            if answer == "noOffers" { keepPicture(of: app, named: "tip-jar-no-offers") }
-            app.terminate()
-        }
-    }
-
-    /// The tip jar still opens from the row.
-    @MainActor
-    func testTheTipsRowOpensTheTipJar() throws {
-        let app = try openSettings(tips: "offers")
-
-        let tips = app.buttons["settings.tips"]
-        XCTAssertTrue(tips.waitForExistence(timeout: 30))
-        tips.tap()
-
-        XCTAssertTrue(app.navigationBars["Support PrestoCV"].waitForExistence(timeout: 30))
     }
 
     // MARK: Licences
