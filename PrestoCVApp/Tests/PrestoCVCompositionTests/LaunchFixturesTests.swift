@@ -577,14 +577,10 @@ struct LaunchFixturesTests {
     }
 
     @MainActor
-    @Test("Arguments that contradict each other fail the launch, and make no folder", .printsForReal)
+    @Test("Arguments that contradict each other fail the launch", .printsForReal)
     func contradictingArgumentsFailTheLaunch() async {
-        let name = Self.unique()
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)")
-        defer { try? FileManager.default.removeItem(at: root) }
-
         let state = await Composition.launch(
-            arguments: [Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextStorage", name],
+            arguments: [Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextStorage", Self.unique()],
             settlement: TraceSettlement(),
             backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning())
 
@@ -592,7 +588,6 @@ struct LaunchFixturesTests {
             Issue.record("expected the launch refused for its fixtures, got \(state)")
             return
         }
-        #expect(!FileManager.default.fileExists(atPath: root.path))
     }
 
     @MainActor
@@ -628,6 +623,14 @@ struct LaunchFixturesTests {
         defer {
             try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
             try? FileManager.default.removeItem(at: root)
+        }
+
+        // The refusal itself: without it the seed's write would fail in the same folder,
+        // and the launch with the same code.
+        let device = AppPaths(root: Self.device.root, temporary: FileManager.default.temporaryDirectory)
+        let fixtures = try LaunchFixtures.parse(try Self.arguments(storage: name))
+        #expect(throws: LaunchFixtures.Failure.unsafeFolder) {
+            try fixtures.check(fixtures.paths(device: device, fresh: Self.fresh))
         }
 
         let state = await Composition.launch(

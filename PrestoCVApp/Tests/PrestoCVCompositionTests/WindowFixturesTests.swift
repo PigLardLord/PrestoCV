@@ -18,7 +18,7 @@ struct WindowFixturesTests {
         #expect(copied == ["Ada Lovelace"])
     }
 
-    @Test("The file of the launch is opened when the scene is active, not before")
+    @Test("The file of the launch is opened when the scene is active, not before", .timeLimit(.minutes(1)))
     func fileIsOpenedByAnActiveScene() async {
         let files = ReceivingFiles()
         let inbox = OpenedFileInbox(files: files)

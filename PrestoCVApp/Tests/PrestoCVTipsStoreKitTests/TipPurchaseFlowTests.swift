@@ -205,15 +205,15 @@ struct TipPurchaseFlowTests {
     }
 
     @Test("the store's flow reads a cancelled and a waiting purchase, and a window never shown as closed")
-    func storeFlowReadsTheAnswers() async {
+    func storeFlowReadsTheAnswers() {
         _ = NSApplication.shared
         let flow = StoreKitTips.storeFlow
         let hidden = retainedWindow()
 
         #expect(!flow.isOpen(hidden))
-        let cancelled = await flow.read(.userCancelled)
+        let cancelled = flow.read(.userCancelled)
         if case .cancelled = cancelled {} else { Issue.record("expected the cancelled answer, got \(cancelled)") }
-        let waiting = await flow.read(.pending)
+        let waiting = flow.read(.pending)
         if case .pending = waiting {} else { Issue.record("expected the waiting answer, got \(waiting)") }
     }
 }

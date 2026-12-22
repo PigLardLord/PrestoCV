@@ -35,7 +35,7 @@ struct HeldImportTests {
             }
         }
 
-        // A read that ends by itself does so at once; one that waits is never early, whatever the machine's load.
+        // Still waiting after 100 ms. A slow machine can hide a read that ends by itself, never fail one that waits.
         await #expect(throws: Never.self) { try await Task.sleep(for: .milliseconds(100)) }
         #expect(ended.happened.withLock { !$0 }, "the read ended before its task was cancelled")
         read.cancel()
