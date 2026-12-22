@@ -119,7 +119,9 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
         let storage = ["-PrestoCVNextStorage", "closed-gate-\(UUID().uuidString)"]
         let closed = try openSettings(distribution: "production", traceRuns: true, storage: storage)
         XCTAssertTrue(reveal(element("settings.build", in: closed), in: closed).waitForExistence(timeout: 30))
-        XCTAssertFalse(element("settings.diagnostics", in: closed).exists, "An App Store install shows no diagnostics")
+        // The row would come after the build: looked for down to the end of the list, which makes its rows as they show
+        let row = reveal(element("settings.diagnostics", in: closed), in: closed)
+        XCTAssertFalse(row.exists, "An App Store install shows no diagnostics")
         closed.terminate()
 
         let open = try openSettings(distribution: "sandbox", storage: storage)

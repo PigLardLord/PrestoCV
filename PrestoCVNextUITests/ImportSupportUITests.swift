@@ -4,8 +4,8 @@ import XCTest
 /// Contact Support from a failed import (#680): where the app may be at fault, the alert has Contact Support beside OK. It
 /// opens a sheet with the line about the support file and, for a scan or a PDF, a switch that attaches the CV, off. Write
 /// to Support opens the mail, whose stand-in lists each attachment: the support file, and with the switch on, `cv.pdf`.
-/// A camera that stopped has no CV to attach, and a scan of too many pages offers no Contact Support. The system's composer
-/// runs in another process, so the device's answer about Mail is given (`-PrestoCVNextMail`) and the composer is a stand-in.
+/// A camera that stopped has no CV to attach. The system's composer runs in another process, so the device's answer
+/// about Mail is given (`-PrestoCVNextMail`) and the composer is a stand-in.
 final class ImportSupportUITests: RuntimeIssueFailingTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
