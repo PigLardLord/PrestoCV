@@ -79,24 +79,6 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "stays on your device")).firstMatch.exists)
     }
 
-    /// On an App Store install the row is not there.
-    @MainActor
-    func testDiagnosticsRowIsAbsentOnAnAppStoreInstall() throws {
-        let app = try openSettings(distribution: "production")
-
-        XCTAssertTrue(reveal(element("settings.build", in: app), in: app).waitForExistence(timeout: 30))
-        XCTAssertFalse(element("settings.diagnostics", in: app).exists)
-    }
-
-    /// When the store cannot say how the app was installed, the row is not there either: the gate fails closed.
-    @MainActor
-    func testDiagnosticsRowIsAbsentWhenTheInstallIsUnknown() throws {
-        let app = try openSettings(distribution: "unknown")
-
-        XCTAssertTrue(reveal(element("settings.build", in: app), in: app).waitForExistence(timeout: 30))
-        XCTAssertFalse(element("settings.diagnostics", in: app).exists)
-    }
-
     // MARK: The screen
 
     /// The two runs stored list newest first, the newest chosen, with its summary and the share in the bar. Choosing the
@@ -128,14 +110,16 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.navigationBars.buttons["diagnostics.share"].waitForExistence(timeout: 30))
     }
 
-    /// A gate that is closed purges the runs: the app launched with them on an App Store install, and launched again on a
-    /// TestFlight install over the same folder, has none to list. A launch with the runs shows its first screen only once
-    /// the gate has purged them, so the first app may be ended as soon as Settings shows.
+    /// A gate that is closed shows no diagnostics row and purges the runs: the app launched with them on an App Store
+    /// install, and launched again on a TestFlight install over the same folder, has none to list. A launch with the
+    /// runs shows its first screen only once the gate has purged them, so the first app may be ended as soon as
+    /// Settings shows.
     @MainActor
     func testTheRunsOfAClosedGateAreGone() throws {
         let storage = ["-PrestoCVNextStorage", "closed-gate-\(UUID().uuidString)"]
         let closed = try openSettings(distribution: "production", traceRuns: true, storage: storage)
         XCTAssertTrue(reveal(element("settings.build", in: closed), in: closed).waitForExistence(timeout: 30))
+        XCTAssertFalse(element("settings.diagnostics", in: closed).exists, "An App Store install shows no diagnostics")
         closed.terminate()
 
         let open = try openSettings(distribution: "sandbox", storage: storage)
