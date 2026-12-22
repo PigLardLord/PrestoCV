@@ -243,6 +243,32 @@ struct LookPickerModelTests {
         #expect(designs.chosen == LookPickerModel.ChosenCard(id: .offered("d1"), place: 2))
     }
 
+    @Test("A pick in the row after a kept design moves no card: the next design takes the kept one's place")
+    func aPickAfterAKeptDesignMovesNothing() async throws {
+        let (world, sheet) = Self.sheet(designs: 8, design: "retro")
+        sheet.start()
+        await world.passThePause(thenExports: 1)
+        #expect(Self.ids(try Self.group(.design, of: sheet).items) == [.kept] + Self.offered("d0", "d1", "d2", "d3", "d4"))
+
+        sheet.pick(try Self.item(.offered("d2"), of: .design, in: sheet))
+
+        let designs = try Self.group(.design, of: sheet)
+        #expect(Self.ids(designs.items) == Self.offered("d5", "d0", "d1", "d2", "d3", "d4"))
+        #expect(designs.chosen == LookPickerModel.ChosenCard(id: .offered("d2"), place: 3))
+    }
+
+    @Test("When the row holds every design, a pick after a kept design leaves the row one card shorter")
+    func aPickAfterAKeptDesignInAFullRowShortensIt() async throws {
+        let (world, sheet) = Self.sheet(designs: 3, design: "retro")
+        sheet.start()
+        await world.passThePause(thenExports: 1)
+
+        sheet.pick(try Self.item(.offered("d1"), of: .design, in: sheet))
+
+        #expect(Self.ids(try Self.group(.design, of: sheet).items) == Self.offered("d0", "d1", "d2"),
+                "with every design in the row, no other can take the kept design's place")
+    }
+
     @Test("A design chosen among all of them that the row does not show starts the row, and applies at once")
     func aDesignChosenAmongAllStartsTheRow() async throws {
         let (world, sheet) = Self.sheet(designs: 8, design: "d0")

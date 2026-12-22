@@ -1,8 +1,8 @@
 /// The designs the row of the export sheet shows (#699): the design the PDF is made with first, then the others in the
 /// app's order, up to `capacity`; the page of all the designs shows every one. The row keeps its order while the sheet
 /// is open, so that no card moves under the person's finger: a design that joins during the check (#566) takes a free
-/// place at the end, a pick in the row moves nothing, and a design chosen among all of them that the row does not show
-/// starts the row again, first.
+/// place at the end, a pick in the row moves nothing (a kept design left behind gives its place to the next design), and
+/// a design chosen among all of them that the row does not show starts the row again, first.
 struct DesignRow: Hashable, Sendable {
     /// How many designs the row shows, as the approved export sheet does
     static let capacity = 6
@@ -29,8 +29,21 @@ struct DesignRow: Hashable, Sendable {
         return DesignRow(ids: Array((kept + joined).prefix(Self.capacity)))
     }
 
-    /// The row that shows `design`: this one when it holds it, else a new row that starts with it.
+    /// The row that shows `design`: this one when it holds it, else a new row that starts with it. A design of the row
+    /// that is neither `design` nor offered (a kept one, or one still being checked, that the person left) has no card:
+    /// the first offered design the row does not hold takes its place, so that no other card moves. When the row
+    /// already holds every offered design, it leaves the row.
     func showing(_ design: String, offered: [String]) -> DesignRow {
-        ids.contains(design) ? self : DesignRow(first: design, offered: offered)
+        guard ids.contains(design) else { return DesignRow(first: design, offered: offered) }
+        var free = offered.filter { !ids.contains($0) }[...]
+        var shown: [String] = []
+        for id in ids {
+            if id == design || offered.contains(id) {
+                shown.append(id)
+            } else if let next = free.popFirst() {
+                shown.append(next)
+            }
+        }
+        return DesignRow(ids: shown)
     }
 }
