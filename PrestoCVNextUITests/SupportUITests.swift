@@ -250,10 +250,10 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
     /// At the largest text the explanation is whole, and each row is at least 44 points high and can be reached.
     @MainActor
     func testAtTheLargestTextTheRowsAreWholeAndInReach() throws {
-        let app = try launch(largestText: true)
+        let app = try launch(largestText: true, mail: "standIn")
         openSupport(in: app)
 
-        for name in ["support.without", "support.preview"] {
+        for name in ["support.with", "support.without", "support.preview"] {
             let row = reveal(element(name, in: app), in: app)
             XCTAssertTrue(row.isHittable, "\(name) shows")
             XCTAssertGreaterThanOrEqual(row.frame.height, 44, "\(name) is \(row.frame.height) high")

@@ -122,5 +122,7 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(element("diagnostics.empty", in: open).waitForExistence(timeout: 30))
         XCTAssertFalse(element("diagnostics.run", in: open).exists)
+        let notice = open.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "stays on your device"))
+        XCTAssertTrue(notice.firstMatch.exists, "The notice shows with no run too")
     }
 }

@@ -202,7 +202,8 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
     }
 
     /// At the largest accessibility text size Remove the old copies is the last item of the sheet: it scrolls into reach,
-    /// and its question can be answered. The removal closes the sheet and takes the list's mark away.
+    /// and its question can be answered. The removal closes the sheet and takes the list's mark away,
+    /// in the next launch too.
     @MainActor
     func testRemoveCanBeTappedAtTheLargestTextSize() throws {
         let app = try launch(legacy: backend, largestText: true)
@@ -219,6 +220,10 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
         try XCTUnwrap(answerRemove(in: app), "The question's Remove the old copies can be tapped").tap()
         XCTAssertTrue(waitUntilGone(remove), "The sheet closes once the old copy is removed")
         XCTAssertTrue(waitUntilRow(in: app, isMarked: false), "The removal takes the mark away")
+
+        let next = try relaunch(app)
+        assertListWithoutSheet(next)
+        XCTAssertTrue(waitUntilRow(in: next, isMarked: false), "The next launch finds no old copy to tell of")
     }
 
     // MARK: CVs not imported
