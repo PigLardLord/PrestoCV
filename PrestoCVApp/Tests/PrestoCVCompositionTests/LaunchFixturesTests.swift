@@ -289,11 +289,12 @@ struct LaunchFixturesTests {
         }
     }
 
-    @Test("The file a window is handed as if another app opened it, a PDF or LinkedIn's archive, is read, and needs no folder: it writes nothing")
+    @Test("The file a window is handed as if another app opened it, a PDF, LinkedIn's archive or a PDF with no text, is read, and needs no folder: it writes nothing")
     func openedFile() throws {
         let resources = URL(filePath: "/bundle/Resources", directoryHint: .isDirectory)
         let expected: [(LaunchFixtures.OpenedFile, String, String)] = [
             (.linkedin, "linkedin", "linkedin.pdf"), (.archive, "archive", "archive-linkedin.zip"),
+            (.blank, "blank", "blank.pdf"),
         ]
         #expect(expected.map(\.0) == LaunchFixtures.OpenedFile.allCases)
         for (file, argument, name) in expected {

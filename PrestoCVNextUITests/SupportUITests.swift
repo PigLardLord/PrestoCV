@@ -62,6 +62,7 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         app.importButton.tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "The import fails")
+        XCTAssertFalse(alert.buttons["Contact Support"].exists, "A text too long says what to do: no Contact Support")
         alert.buttons.firstMatch.tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
         if app.isCompactWidth { app.backButton.tap() }
@@ -97,105 +98,27 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
     /// The element, after swiping up until it shows: an iPad's form sheet, or the largest text, may put it below the end.
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
-        for _ in 0..<6 where !(element.exists && element.isHittable) {
+        var swipes = 0
+        while swipes < 6, !(element.exists && element.isHittable) {
             app.swipeUp()
+            swipes += 1
         }
         return element
     }
 
-    // MARK: The file
+    // MARK: The file, sent and cleared
 
-    /// After a failed import the file names the app, the system and the device, then the failure by its event and its
-    /// code; the words of the pasted text are in no line. Clear empties it, and says the record is empty.
+    /// After a failed import, with an account in Mail, the composer opens to support with the subject and the file
+    /// attached, the file as the screen shows it; once it sends, the screen says the mail is in the outbox. The
+    /// address and the share are not offered. The file names the app, the system and the device, then the failure by
+    /// its event and its code; the words of the pasted text are in no line. Clear empties it, and says the record is
+    /// empty.
     @MainActor
-    func testAfterAFailedImportTheFileHoldsTheCodeAndNoTextAndClearEmptiesIt() throws {
+    func testAfterAFailedImportTheFileIsSentAsShownWithTheCodeAndNoTextAndClearEmptiesIt() throws {
         // 3,000 lines of 45 characters, 135,000: past the 100,000 an import reads (ImportLimits), so it fails as too large
         let text = String(repeating: "Zwetschgenkuchen, analyst at Example Engines\n", count: 3_000)
-        let app = try launch(copying: text)
+        let app = try launch(copying: text, mail: "standIn")
         failAnImport(of: text, in: app)
-        openSupport(in: app)
-
-        let file = openFile(in: app).label
-        XCTAssertTrue(file.hasPrefix("App: "), file)
-        XCTAssertTrue(file.contains("\nSystem: iOS ") || file.contains("\nSystem: iPadOS "), file)
-        XCTAssertTrue(file.contains("\nDevice: iPhone\n") || file.contains("\nDevice: iPad\n"), file)
-        XCTAssertTrue(file.contains(" error import.failed kind=text error=ImportError.tooLarge limit=characters"), file)
-        for written in ["Zwetschgenkuchen", "Example Engines", "analyst"] {
-            XCTAssertFalse(file.contains(written), "\(written) is in the file: \(file)")
-        }
-
-        let clear = reveal(app.buttons["support.clear"], in: app)
-        XCTAssertTrue(clear.isHittable, "Clear the record shows")
-        clear.tap()
-
-        // The emptied file is shorter, so the form may scroll back up and leave the line that says so below the end
-        let emptied = app.staticTexts["support.file"]
-        let none = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "\nEvents: none"), object: emptied)
-        XCTAssertEqual(XCTWaiter().wait(for: [none], timeout: 30), .completed, "The file holds no events: \(emptied.label)")
-        XCTAssertTrue(reveal(element("support.empty", in: app), in: app).exists, "The record is empty")
-        XCTAssertFalse(app.buttons["support.clear"].exists)
-    }
-
-    /// Once the record is emptied there is nothing to clear, and writing without the file stays offered. A launch may
-    /// record a notice of its own (the AI draft unavailable on this device), so the test empties the record first.
-    @MainActor
-    func testAnEmptiedRecordOffersNoClearAndWritingStaysOffered() throws {
-        let app = try launch()
-        openSupport(in: app)
-        let clear = app.buttons["support.clear"]
-        if clear.exists {
-            reveal(clear, in: app).tap()
-            XCTAssertTrue(clear.waitForNonExistence(timeout: 30), "Clear empties the record")
-        }
-
-        XCTAssertTrue(reveal(element("support.empty", in: app), in: app).exists, "The record is empty")
-        XCTAssertTrue(reveal(app.links["support.without"], in: app).isHittable, "Write without the file shows")
-        XCTAssertTrue(openFile(in: app).label.contains("\nEvents: none"))
-    }
-
-    // MARK: The last run's end
-
-    private let unexpectedEnd = " notice launch.previousEnded phase=foreground"
-
-    /// The app killed while it was open and active tells the next launch's file that the last run ended unexpectedly while in
-    /// use, and the line holds the phase word only (#674).
-    @MainActor
-    func testAnAppKilledWhileInUseTellsTheNextFile() throws {
-        let storage = "support-" + UUID().uuidString
-        let first = try launch(keeping: storage)
-        XCTAssertTrue(first.buttons["shell.add"].waitForExistence(timeout: 30), "The app is open and in use")
-        first.terminate()
-
-        let second = try launch(keeping: storage)
-        openSupport(in: second)
-        let file = openFile(in: second).label
-        XCTAssertTrue(file.contains(unexpectedEnd), file)
-        XCTAssertFalse(file.contains("Tomas") || file.contains("Electrician"), file)
-    }
-
-    /// An app the person left, which the system or the person then closed in the background, tells nothing alarming.
-    @MainActor
-    func testAnAppClosedInTheBackgroundTellsNothingAlarming() throws {
-        let storage = "support-" + UUID().uuidString
-        let first = try launch(keeping: storage)
-        XCTAssertTrue(first.buttons["shell.add"].waitForExistence(timeout: 30), "The app is open and in use")
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(first.wait(for: .runningBackground, timeout: 30), "The app moves to the background")
-        first.terminate()
-
-        let second = try launch(keeping: storage)
-        openSupport(in: second)
-        let file = openFile(in: second).label
-        XCTAssertFalse(file.contains("launch.previousEnded"), file)
-    }
-
-    // MARK: Writing
-
-    /// With an account in Mail, the composer opens to support with the subject and the file attached, the file as the
-    /// screen shows it; once it sends, the screen says the mail is in the outbox. The address and the share are not offered.
-    @MainActor
-    func testWithMailTheComposerGetsTheFileShownAndTheOutboxIsTold() throws {
-        let app = try launch(mail: "standIn")
         openSupport(in: app)
         XCTAssertFalse(element("support.noMail", in: app).exists, "No account is said missing")
         XCTAssertFalse(app.buttons["support.share"].exists)
@@ -216,8 +139,60 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(recipient.waitForNonExistence(timeout: 30), "The composer closes")
         XCTAssertTrue(app.staticTexts["Your email is in the Mail outbox."].waitForExistence(timeout: 30), "The outbox is told")
-        XCTAssertEqual(openFile(in: app).label, attached, "The file attached is the file the screen shows")
+
+        let file = openFile(in: app).label
+        XCTAssertEqual(file, attached, "The file attached is the file the screen shows")
+        XCTAssertTrue(file.hasPrefix("App: "), file)
+        XCTAssertTrue(file.contains("\nSystem: iOS ") || file.contains("\nSystem: iPadOS "), file)
+        XCTAssertTrue(file.contains("\nDevice: iPhone\n") || file.contains("\nDevice: iPad\n"), file)
+        XCTAssertTrue(file.contains(" error import.failed kind=text error=ImportError.tooLarge limit=characters"), file)
+        for written in ["Zwetschgenkuchen", "Example Engines", "analyst"] {
+            XCTAssertFalse(file.contains(written), "\(written) is in the file: \(file)")
+        }
+
+        let clear = reveal(app.buttons["support.clear"], in: app)
+        XCTAssertTrue(clear.isHittable, "Clear the record shows")
+        clear.tap()
+
+        // The emptied file is shorter, so the form may scroll back up and leave the line that says so below the end
+        let emptied = app.staticTexts["support.file"]
+        let none = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "\nEvents: none"), object: emptied)
+        XCTAssertEqual(XCTWaiter().wait(for: [none], timeout: 30), .completed, "The file holds no events: \(emptied.label)")
+        XCTAssertTrue(reveal(element("support.empty", in: app), in: app).exists, "The record is empty")
+        XCTAssertFalse(app.buttons["support.clear"].exists)
+        XCTAssertTrue(reveal(app.links["support.without"], in: app).isHittable, "Write without the file stays offered")
     }
+
+    // MARK: The last run's end
+
+    private let unexpectedEnd = " notice launch.previousEnded phase=foreground"
+
+    /// An app the person left, which the system or the person then closed in the background, tells nothing alarming.
+    /// The app killed while it was open and active tells the next launch's file that the last run ended unexpectedly
+    /// while in use, and the line holds the phase word only (#674).
+    @MainActor
+    func testOnlyAnAppKilledWhileInUseTellsTheNextFile() throws {
+        let storage = "support-" + UUID().uuidString
+        let left = try launch(keeping: storage)
+        XCTAssertTrue(left.buttons["shell.add"].waitForExistence(timeout: 30), "The app is open and in use")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(left.wait(for: .runningBackground, timeout: 30), "The app moves to the background")
+        left.terminate()
+
+        let killed = try launch(keeping: storage)
+        openSupport(in: killed)
+        let afterTheBackground = openFile(in: killed).label
+        XCTAssertFalse(afterTheBackground.contains("launch.previousEnded"), afterTheBackground)
+        killed.terminate()
+
+        let last = try launch(keeping: storage)
+        openSupport(in: last)
+        let file = openFile(in: last).label
+        XCTAssertTrue(file.contains(unexpectedEnd), file)
+        XCTAssertFalse(file.contains("Tomas") || file.contains("Electrician"), file)
+    }
+
+    // MARK: Writing
 
     /// A composer that fails says the email could not be prepared, and the way to write stays there.
     @MainActor
@@ -259,29 +234,26 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(reveal(app.links["support.without"], in: app).isHittable, "Write without the file stays offered")
     }
 
-    /// At the largest text the ways to write are at least 44 points high and can be reached, with an account in Mail and
-    /// without one.
+    /// At the largest text the ways to write are at least 44 points high and can be reached, with no account in Mail,
+    /// which has the most of them.
     @MainActor
     func testAtTheLargestTextTheWaysToWriteAreInReach() throws {
-        for (mail, rows) in [("standIn", ["support.with"]), ("none", ["support.noMail", "support.copyAddress", "support.share"])] {
-            let app = try launch(largestText: true, mail: mail)
-            openSupport(in: app)
-            for name in rows + ["support.without"] {
-                let row = reveal(element(name, in: app), in: app)
-                XCTAssertTrue(row.isHittable, "\(name) shows with mail \(mail)")
-                XCTAssertGreaterThanOrEqual(row.frame.height, 44, "\(name) is \(row.frame.height) high with mail \(mail)")
-            }
-            app.terminate()
+        let app = try launch(largestText: true, mail: "none")
+        openSupport(in: app)
+        for name in ["support.noMail", "support.copyAddress", "support.share", "support.without"] {
+            let row = reveal(element(name, in: app), in: app)
+            XCTAssertTrue(row.isHittable, "\(name) shows")
+            XCTAssertGreaterThanOrEqual(row.frame.height, 44, "\(name) is \(row.frame.height) high")
         }
     }
 
     /// At the largest text the explanation is whole, and each row is at least 44 points high and can be reached.
     @MainActor
     func testAtTheLargestTextTheRowsAreWholeAndInReach() throws {
-        let app = try launch(largestText: true)
+        let app = try launch(largestText: true, mail: "standIn")
         openSupport(in: app)
 
-        for name in ["support.without", "support.preview"] {
+        for name in ["support.with", "support.without", "support.preview"] {
             let row = reveal(element(name, in: app), in: app)
             XCTAssertTrue(row.isHittable, "\(name) shows")
             XCTAssertGreaterThanOrEqual(row.frame.height, 44, "\(name) is \(row.frame.height) high")

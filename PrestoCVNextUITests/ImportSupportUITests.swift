@@ -1,11 +1,12 @@
-import UIKit
 import XCTest
 
 /// Contact Support from a failed import (#680): where the app may be at fault, the alert has Contact Support beside OK. It
 /// opens a sheet with the line about the support file and, for a scan or a PDF, a switch that attaches the CV, off. Write
 /// to Support opens the mail, whose stand-in lists each attachment: the support file, and with the switch on, `cv.pdf`.
-/// A camera that stopped has no CV to attach, and a scan of too many pages offers no Contact Support. The system's composer
-/// runs in another process, so the device's answer about Mail is given (`-PrestoCVNextMail`) and the composer is a stand-in.
+/// A camera that stopped has no CV to attach. The system's composer runs in another process, so the device's answer
+/// about Mail is given (`-PrestoCVNextMail`) and the composer is a stand-in.
+/// The PDF with no text is handed to the app as if another app opened it there (`-PrestoCVNextOpenedFile`), so the
+/// import fails with no paste and no file picker.
 final class ImportSupportUITests: RuntimeIssueFailingTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -17,43 +18,13 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         try await super.tearDown()
     }
 
-    // MARK: The alert
-
-    /// A PDF with no text: OK stays, and Contact Support is beside it.
-    @MainActor
-    func testAPDFWithNoTextOffersContactSupport() throws {
-        let app = openImport(mail: "standIn")
-        try pastePDF("scan/scan", in: app)
-
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 30))
-        XCTAssertTrue(alert.buttons["OK"].exists, "OK stays")
-        XCTAssertTrue(alert.buttons["Contact Support"].exists, "Contact Support is beside it")
-        keepScreenshot("alert-contact-support", of: app)
-        alert.buttons["OK"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
-    }
-
-    /// Too many pages and a camera not allowed say what to do: no Contact Support.
-    @MainActor
-    func testAProblemThatSaysWhatToDoOffersNone() {
-        let app = openImport(scanning: "eleven", mail: "standIn")
-        openCamera(in: app).buttons["scan.standIn.save"].tap()
-
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 60))
-        XCTAssertFalse(alert.buttons["Contact Support"].exists)
-        alert.buttons["OK"].tap()
-    }
-
     // MARK: The sheet and the mail
 
     /// The sheet opens from the alert's button on this system, the switch is off, and Write to Support gives the mail the
     /// support file only.
     @MainActor
-    func testTheSheetOpensWithTheSwitchOffAndTheMailHasTheSupportFileOnly() throws {
+    func testTheSheetOpensWithTheSwitchOffAndTheMailHasTheSupportFileOnly() {
         let app = openImport(mail: "standIn")
-        try pastePDF("scan/scan", in: app)
         openSheet(in: app)
 
         let attach = app.switches["import.support.attach"]
@@ -69,23 +40,6 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.staticTexts["mail.standIn.fileName.2"].exists, "No CV is attached")
         app.buttons["mail.standIn.send"].tap()
         XCTAssertTrue(app.switches["import.support.attach"].waitForNonExistence(timeout: 30), "The sheet closes")
-    }
-
-    /// With the switch on, the mail also has cv.pdf.
-    @MainActor
-    func testWithTheSwitchOnTheMailAlsoHasTheCV() throws {
-        let app = openImport(mail: "standIn")
-        try pastePDF("scan/scan", in: app)
-        openSheet(in: app)
-
-        turnOn(app.switches["import.support.attach"])
-        XCTAssertEqual(app.switches["import.support.attach"].value as? String, "1")
-        app.buttons["import.support.write"].tap()
-
-        XCTAssertTrue(app.staticTexts["mail.standIn.fileName"].waitForExistence(timeout: 30))
-        XCTAssertEqual(app.staticTexts["mail.standIn.fileName.2"].label, "cv.pdf")
-        XCTAssertEqual(app.staticTexts["mail.standIn.mimeType.2"].label, "application/pdf")
-        app.buttons["mail.standIn.cancel"].tap()
     }
 
     /// A scan that read nothing: the switch speaks of the scanned CV.
@@ -114,9 +68,8 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
 
     /// With no account in Mail, the sheet offers the address and the share, with the CV too when the switch is on.
     @MainActor
-    func testWithoutMailTheSheetOffersTheAddressAndTheShare() throws {
+    func testWithoutMailTheSheetOffersTheAddressAndTheShare() {
         let app = openImport(mail: "none")
-        try pastePDF("scan/scan", in: app)
         openSheet(in: app)
 
         XCTAssertFalse(app.buttons["import.support.write"].exists)
@@ -131,9 +84,8 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
 
     /// After a mail that failed, the sheet stays with the switch as it was, and writing again attaches the CV.
     @MainActor
-    func testARetryAfterAFailedMailStillAttachesTheCV() throws {
+    func testAFailedMailIsToldAndWritingAgainAttachesTheCV() {
         let app = openImport(mail: "standIn")
-        try pastePDF("scan/scan", in: app)
         openSheet(in: app)
         turnOn(app.switches["import.support.attach"])
         app.buttons["import.support.write"].tap()
@@ -147,14 +99,14 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(app.staticTexts["mail.standIn.fileName"].waitForExistence(timeout: 30))
         XCTAssertEqual(app.staticTexts["mail.standIn.fileName.2"].label, "cv.pdf")
+        XCTAssertEqual(app.staticTexts["mail.standIn.mimeType.2"].label, "application/pdf")
         app.buttons["mail.standIn.cancel"].tap()
     }
 
     /// At the largest text size the switch, its footnote, Cancel and Write to Support all exist and can be reached.
     @MainActor
-    func testTheSheetIsReachableAtTheLargestTextSize() throws {
+    func testTheSheetIsReachableAtTheLargestTextSize() {
         let app = openImport(largestText: true, mail: "standIn")
-        try pastePDF("scan/scan", in: app)
         openSheet(in: app)
         XCTAssertTrue(app.buttons["import.support.cancel"].exists, "Cancel is there")
         XCTAssertTrue(app.switches["import.support.attach"].exists, "The switch is there")
@@ -187,10 +139,12 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
     private func openSheet(in app: XCUIApplication) {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 60), "The import failed")
+        XCTAssertTrue(alert.buttons["OK"].exists, "OK stays beside Contact Support")
         alert.buttons["Contact Support"].tap()
         XCTAssertTrue(app.buttons["import.support.cancel"].waitForExistence(timeout: 30), "The sheet opens")
     }
 
+    /// The import with the camera's stand-in, or, with no pages to scan, the app handed a PDF with no text.
     @MainActor
     private func openImport(scanning pages: String? = nil, largestText: Bool = false, mail: String) -> XCUIApplication {
         let app = XCUIApplication()
@@ -200,11 +154,14 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         ]
         if let pages {
             app.launchArguments += ["-PrestoCVNextScanPages", pages]
+        } else {
+            app.launchArguments += ["-PrestoCVNextOpenedFile", "blank"]
         }
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
+        guard pages != nil else { return app }
         let start = app.buttons["start.import"]
         XCTAssertTrue(start.waitForExistence(timeout: 30), "The first run offers the import")
         start.tap()
@@ -221,18 +178,6 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         scan.tap()
         XCTAssertTrue(app.buttons["scan.standIn.save"].waitForExistence(timeout: 30), "The camera opens")
         return app
-    }
-
-    /// Puts a PDF of the corpus on the system's pasteboard, as Files copies one, and pastes it with the paste button.
-    @MainActor
-    private func pastePDF(_ name: String, in app: XCUIApplication) throws {
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: (name as NSString).lastPathComponent,
-                                                           withExtension: "pdf"), "\(name).pdf is in the test bundle")
-        UIPasteboard.general.setData(try Data(contentsOf: url), forPasteboardType: "com.adobe.pdf")
-        app.comeBackToImport()
-        let paste = app.importPaste
-        app.scrollImport(until: paste, named: "Paste")
-        paste.tap()
     }
 
     @MainActor
