@@ -1,0 +1,188 @@
+#if os(iOS)
+import SwiftUI
+import Testing
+import UIKit
+
+/// What a person does on a screen shown in process besides tapping a row: types in a field, takes an action of
+/// VoiceOver's rotor, answers a question the system shows.
+extension ScreenInProcess {
+    typealias TextInput = UIView & UITextInput
+
+    // MARK: Reading
+
+    /// Whether any name VoiceOver reaches holds `words`: a row reads all its texts as one name.
+    func reads(_ words: String) -> Bool {
+        names.contains { $0.contains(words) }
+    }
+
+    /// Waits until a name holds `words`.
+    func waitToRead(_ words: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await wait("“\(words)” is read", sourceLocation: sourceLocation) { self.reads(words) }
+    }
+
+    /// The value VoiceOver reads after the name that starts with `start`, as a menu's choice.
+    func value(of start: String) -> String? {
+        element(start)?.accessibilityValue
+    }
+
+    func isSelected(_ start: String) -> Bool {
+        element(start)?.accessibilityTraits.contains(.selected) ?? false
+    }
+
+    /// The frame of what a finger can tap for the element named `start`; empty when there is none.
+    func frame(of start: String) -> CGRect {
+        element(start)?.accessibilityFrame ?? .zero
+    }
+
+    /// The notes VoiceOver reads after the name of a field, such as that its text cannot be read. The note on screen is
+    /// hidden from VoiceOver, since the field carries it.
+    var notes: [String] {
+        reached(under: front).flatMap { node -> [String] in
+            let content = #selector(getter: AXCustomContentProvider.accessibilityCustomContent)
+            guard node.responds(to: content) else { return [] }
+            return (node.perform(content)?.takeUnretainedValue() as? [AXCustomContent] ?? []).map(\.value)
+        }
+    }
+
+    /// Waits until a field carries the note `words`.
+    func waitForNote(_ words: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await wait("“\(words)” is noted", sourceLocation: sourceLocation) { self.notes.contains(words) }
+    }
+
+    /// The elements VoiceOver reaches and the containers around them: a container carries actions too. A row that has
+    /// gone can leave its empty cell behind, with its actions and with nothing to read.
+    private func reached(under node: NSObject) -> [NSObject] {
+        guard !node.accessibilityElementsHidden else { return [] }
+        if node.isAccessibilityElement { return [node] }
+        let below = VoiceOverTree.children(of: node).flatMap(reached(under:))
+        return below.isEmpty ? [] : [node] + below
+    }
+
+    // MARK: Typing
+
+    /// The text in the field named `label`, the first one of that name; nil when no field has it.
+    func text(in label: String) -> String? {
+        guard let input = inputs(named: label).first else { return nil }
+        return input.textRange(from: input.beginningOfDocument, to: input.endOfDocument).flatMap(input.text(in:))
+    }
+
+    /// Puts the cursor in the field named `label` and types `text` over what it holds, as the keyboard does.
+    func type(_ text: String, into label: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let input = try #require(
+            inputs(named: label).first, "\(label) is a field; the screen reads \(names)",
+            sourceLocation: sourceLocation)
+        #expect(input.becomeFirstResponder(), "\(label) takes the cursor", sourceLocation: sourceLocation)
+        input.selectedTextRange = input.textRange(from: input.beginningOfDocument, to: input.endOfDocument)
+        input.insertText(text)
+    }
+
+    /// Types a line break at the end of the field named `label`, which is what Return gives a field that wraps.
+    func typeReturn(into label: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let input = try #require(inputs(named: label).first, "\(label) is a field", sourceLocation: sourceLocation)
+        input.selectedTextRange = input.textRange(from: input.endOfDocument, to: input.endOfDocument)
+        input.insertText("\n")
+    }
+
+    /// Presses Return in the field named `label`, a field of one line: the
+    /// delegate is asked first, then the field sends the event that ends its editing on Return.
+    func pressReturn(in label: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let field = try #require(
+            inputs(named: label).first as? UITextField, "\(label) has one line", sourceLocation: sourceLocation)
+        _ = field.delegate?.textFieldShouldReturn?(field)
+        field.sendActions(for: .editingDidEndOnExit)
+    }
+
+    /// Whether the cursor is in the field named `label`.
+    func hasTheCursor(_ label: String) -> Bool {
+        inputs(named: label).contains { $0.isFirstResponder }
+    }
+
+    /// Leaves the field typed in with the Done above the keyboard, once the screen offers it: it shows when the field
+    /// has the focus, and it goes when the focus has left.
+    func leaveTheField(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let done = String(localized: "editor.done")
+        try await wait("Done is offered", sourceLocation: sourceLocation) { self.names.contains(done) }
+        try tap(done, sourceLocation: sourceLocation)
+        try await wait("Done goes", sourceLocation: sourceLocation) { !self.names.contains(done) }
+    }
+
+    /// The fields named `label`, in the order VoiceOver reads them. The element SwiftUI gives VoiceOver is not the
+    /// field itself, so a field is known by its place on the screen.
+    private func inputs(named label: String) -> [any TextInput] {
+        let all = Self.inputs(under: front)
+        return VoiceOverTree.elements(under: front).filter { $0.accessibilityLabel == label }.compactMap { element in
+            if let input = element as? any TextInput { return input }
+            let place = element.accessibilityFrame
+            return all.first { $0.convert($0.bounds, to: nil).insetBy(dx: -8, dy: -8).contains(place.center) }
+        }
+    }
+
+    private static func inputs(under view: UIView) -> [any TextInput] {
+        if let input = view as? any TextInput { return [input] }
+        return view.subviews.flatMap(inputs(under:))
+    }
+
+    // MARK: Actions
+
+    /// The names of the actions VoiceOver's rotor offers anywhere on the screen.
+    var actions: [String] {
+        customActions.map(\.name)
+    }
+
+    /// Takes the first action named `name` of VoiceOver's rotor; on the element that starts with `start`, if given.
+    func perform(
+        _ name: String, on start: String? = nil, sourceLocation: SourceLocation = #_sourceLocation
+    ) throws {
+        let offered = if let start {
+            element(start).map { $0.accessibilityCustomActions ?? [] } ?? []
+        } else {
+            customActions
+        }
+        let action = try #require(
+            offered.first { $0.name == name },
+            "\(name) is offered among \(offered.map(\.name)); the screen reads \(names)",
+            sourceLocation: sourceLocation)
+        if let handler = action.actionHandler {
+            #expect(handler(action), "\(name) is done", sourceLocation: sourceLocation)
+        } else {
+            let target = try #require(action.target as? NSObject, sourceLocation: sourceLocation)
+            _ = target.perform(action.selector, with: action)
+        }
+    }
+
+    private var customActions: [UIAccessibilityCustomAction] {
+        reached(under: front).flatMap { $0.accessibilityCustomActions ?? [] }
+    }
+
+    // MARK: Questions
+
+    /// The alert or the dialog the screen shows now.
+    var question: UIAlertController? {
+        frontController as? UIAlertController
+    }
+
+    /// Waits for the question titled `title`.
+    func waitToBeAsked(_ title: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await wait("“\(title)” is asked", sourceLocation: sourceLocation) {
+            self.question?.title == title && self.question?.isBeingPresented == false
+        }
+    }
+
+    /// Chooses the button `title` of the question on screen, and waits until the question has gone.
+    func answer(_ title: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let alert = try #require(question, "A question is on screen", sourceLocation: sourceLocation)
+        try answer(alert, with: title, sourceLocation: sourceLocation)
+        try await wait("The question goes", sourceLocation: sourceLocation) {
+            alert.presentingViewController == nil && self.question == nil
+        }
+        // UIKit has taken the alert away, but SwiftUI clears the flag that asked it in its next update: until then the
+        // same question cannot be asked again.
+        front.setNeedsLayout()
+        front.layoutIfNeeded()
+    }
+}
+
+private extension CGRect {
+    var center: CGPoint { CGPoint(x: midX, y: midY) }
+}
+#endif

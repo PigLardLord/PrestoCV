@@ -1,6 +1,7 @@
 #if os(iOS)
 @testable import PrestoCV
 import PrestoCVPresentation
+import PrestoCVWorkflowPorts
 import SwiftUI
 import Testing
 
@@ -23,7 +24,13 @@ struct TipJarViewTests {
     private func open(
         answer: String, _ body: (ScreenInProcess, TipJarViewModel) async throws -> Void
     ) async throws {
-        let tips = try await ScreenInProcess.composition(tips: answer).settings.makeTips()
+        try await open(ScreenInProcess.composition(tips: answer).settings.makeTips(), body)
+    }
+
+    /// The given tip jar, open while `body` runs.
+    private func open(
+        _ tips: TipJarViewModel, _ body: (ScreenInProcess, TipJarViewModel) async throws -> Void
+    ) async throws {
         try await ScreenInProcess.show(NavigationStack { TipJarView(tips: tips) }) { screen in
             try await screen.wait(for: intro)
             try await body(screen, tips)
@@ -91,5 +98,46 @@ struct TipJarViewTests {
             #expect(!screen.shows(retry))
         }
     }
+
+    @Test("A tip that went through is thanked, and the offers stay")
+    func thanked() async throws {
+        try await open(answer: "offers") { screen, tips in
+            try await buyTheSmallTip(screen, tips)
+            #expect(tips.attempt == .thanked)
+            try await screen.wait(for: thanks)
+            #expect(screen.reads(String(localized: "settings.tips.thanks.body")))
+            for sentence in [pending, purchaseFailed, retry] {
+                #expect(!screen.shows(sentence), "\(sentence) is not said")
+            }
+        }
+    }
+
+    @Test("A purchase that cannot reach the store says so, and the offers stay for another try")
+    func purchaseOffline() async throws {
+        let tips = TipJarViewModel(selling: OfflineAtThePurchase(), clock: ContinuousClock(), limit: .seconds(30))
+        try await open(tips) { screen, tips in
+            try await buyTheSmallTip(screen, tips)
+            #expect(tips.attempt == .unreachable)
+            try await screen.wait(for: String(localized: "settings.tips.unreachable"))
+            for sentence in [thanks, pending, purchaseFailed, retry] {
+                #expect(!screen.shows(sentence), "\(sentence) is not said")
+            }
+        }
+    }
+}
+
+/// A store that answers with its offers and is out of reach when the person buys one.
+private struct OfflineAtThePurchase: TipSelling {
+    let canPay = true
+
+    func offers() async throws(TipFailure) -> [TipOffer] {
+        [
+            TipOffer(size: .small, price: "€1"), TipOffer(size: .medium, price: "€3"),
+            TipOffer(size: .large, price: "€5"),
+        ]
+    }
+
+    func purchase(_ size: TipSize, in window: TipWindow) async throws(TipFailure) -> TipPurchase { throw .unreachable }
+    @MainActor func watched(_ window: TipWindow) -> TipWindow { window }
 }
 #endif

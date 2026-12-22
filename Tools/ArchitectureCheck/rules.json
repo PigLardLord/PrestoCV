@@ -1827,7 +1827,8 @@
     "UIKit",
     "PrestoCV",
     "PrestoCVComposition",
-    "PrestoCVPresentation"
+    "PrestoCVPresentation",
+    "PrestoCVWorkflowPorts"
    ],
    "rules": [
     "R16"
