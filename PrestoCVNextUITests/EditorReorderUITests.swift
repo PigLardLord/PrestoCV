@@ -59,7 +59,7 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
     private func addSkill(_ name: String, in app: XCUIApplication) {
         let add = app.buttons["editor.add.skills"]
         app.scrollForm(until: add, named: "The add chip of the skills")
-        add.tap()
+        add.tapAddChip()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A new skill takes the keyboard")
         app.typeText(name)
         app.buttons["editor.chip.done"].tap()

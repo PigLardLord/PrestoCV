@@ -29,9 +29,6 @@ struct ChipsSection: View {
                 }
                 .accessibilityIdentifier("editor.add.\(section)")
             }
-            // A row of the form that holds one button reads as that button, over the row's whole width: a tap in its
-            // middle, where no chip is, then misses. A containing element keeps each chip an element of its own
-            .accessibilityElement(children: .contain)
             .motion(.quick, value: editor.chips(in: section))
             .haptic(.removal, trigger: editor.removedChips)
             .sheet(item: openedChip) { opened in

@@ -76,7 +76,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         if app.entryPage.exists { app.leaveEntryPage() }
         let add = app.buttons["editor.add.\(section)"]
         app.scrollForm(until: add, named: "The add button of \(section)")
-        add.tap()
+        if chips[section] != nil { add.tapAddChip() } else { add.tap() }
         if app.opensOnAPage(section) {
             XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "A new row of \(section) opens its page")
         }
