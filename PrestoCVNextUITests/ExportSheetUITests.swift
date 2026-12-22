@@ -89,8 +89,9 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
             app.staticTexts["export.headings.notTranslated"].label, "Your text is not translated.",
             "The sheet says the person's own text stays as written")
         let change = app.buttons["export.headings.change"]
-        XCTAssertEqual(change.label, "Change headings language", "VoiceOver reads what the menu changes")
-        XCTAssertEqual(change.value as? String, "English", "The CV keeps English, and VoiceOver reads it")
+        // The system's menu gives its name and the value it shows in one label
+        XCTAssertEqual(
+            change.label, "Change headings language, English", "VoiceOver reads what the menu changes, then English")
 
         change.tap()
         let italian = app.buttons["Italian"]
@@ -106,8 +107,8 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
         app.buttons["editor.export"].tap()
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages again")
-        XCTAssertEqual(
-            app.buttons["export.headings.change"].value as? String, "Italian", "The CV keeps the language chosen")
+        let kept = wait(for: app.buttons["export.headings.change"], toShow: "Italian")
+        XCTAssertTrue(kept, "The CV keeps the language chosen")
     }
 
     @MainActor
@@ -222,12 +223,14 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
     @MainActor
     private func assertTheDocumentLanguageIsOneControlThatOpensTheChoice(in app: XCUIApplication) {
-        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Change headings language"))
+        let named = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Change headings language"))
         XCTAssertTrue(named.firstMatch.waitForExistence(timeout: 10), "The sheet offers to change the headings language")
         XCTAssertEqual(named.count, 1, "VoiceOver reads the control once, not as a text and then a button")
         let change = named.firstMatch
         XCTAssertEqual(change.elementType, .button, "The control is the one that opens the choice")
-        XCTAssertEqual(change.value as? String, "English", "The control says which language the CV is in")
+        XCTAssertEqual(
+            change.label, "Change headings language, English", "The control says which language the CV is in")
         change.tap()
         XCTAssertTrue(app.buttons["German"].waitForExistence(timeout: 10), "The control opens the choice of the languages")
     }
@@ -236,10 +239,10 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// Waits until the menu's value, the language it shows, is `value`.
+    /// Waits until the menu shows `value`, the language: the system's menu gives it after its name, in its label.
     @MainActor
     private func wait(for menu: XCUIElement, toShow value: String) -> Bool {
-        let shows = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: menu)
+        let shows = expectation(for: NSPredicate(format: "label ENDSWITH %@", ", " + value), evaluatedWith: menu)
         return XCTWaiter().wait(for: [shows], timeout: 30) == .completed
     }
 
