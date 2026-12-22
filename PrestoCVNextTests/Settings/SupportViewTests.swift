@@ -19,10 +19,11 @@ struct SupportViewTests {
 
     /// Contact support over a record that holds one failed import, open while `body` runs.
     private func open(
-        mail: any MailAvailability = SystemMailAvailability(), _ fixtures: [String], size: DynamicTypeSize = .large,
-        _ body: (ScreenInProcess, SupportViewModel) async throws -> Void
+        mail: any MailAvailability = SystemMailAvailability(), _ fixtures: [String], storage: String? = nil,
+        size: DynamicTypeSize = .large, _ body: (ScreenInProcess, SupportViewModel) async throws -> Void
     ) async throws {
-        let composition = try await ScreenInProcess.composition(["-PrestoCVNextEmptyStorage"] + fixtures, mail: mail)
+        let place = storage.map { ["-PrestoCVNextStorage", $0] } ?? ["-PrestoCVNextEmptyStorage"]
+        let composition = try await ScreenInProcess.composition(place + fixtures, mail: mail)
         let makeSupport: @MainActor () -> SupportViewModel = {
             composition.settings.makeSupport { version, build in "Help with \(version) (\(build))" }
         }
@@ -73,8 +74,9 @@ struct SupportViewTests {
             try await screen.wait("The mail has ended") { support.mail == nil }
             let failed = String(localized: "support.mail.failed")
             if tells { try await screen.wait(for: failed) }
-            #expect(screen.shows(failed) == tells)
-            #expect(!screen.shows(String(localized: "support.mail.sent")))
+            try await screen.stays("Only a failure is told") {
+                screen.shows(failed) == tells && !screen.shows(String(localized: "support.mail.sent"))
+            }
         }
     }
 
@@ -86,11 +88,12 @@ struct SupportViewTests {
         }
     }
 
-    @Test("With no account in Mail the address is copied and the file is shared")
+    @Test("With no account in Mail the address is copied and the file is shared", .pasteboardToItself)
     func withoutMail() async throws {
         try await open(["-PrestoCVNextMail", "none", "-PrestoCVNextShareStandIn"]) { screen, support in
             #expect(screen.shows(String(localized: "support.noMail")))
             #expect(!screen.shows(write))
+            UIPasteboard.general.string = ""
             try screen.tap(String(localized: "support.copyAddress"))
             #expect(UIPasteboard.general.string == address)
             try await screen.wait(for: String(localized: "support.copied"))
@@ -115,6 +118,37 @@ struct SupportViewTests {
             #expect(!screen.shows(clear))
             let file = try #require(screen.names.first { $0.hasPrefix("App: ") }, "The file still shows")
             #expect(file.contains("\nEvents: none"))
+        }
+    }
+
+    @Test("A record that cannot be cleared says so and stays, and clearing it later empties it")
+    func failedClear() async throws {
+        let storage = "support-\(UUID().uuidString)"
+        let failed = String(localized: "support.clear.failed")
+        try await open(["-PrestoCVNextMail", "none"], storage: storage) { screen, _ in
+            try screen.tap(String(localized: "support.preview"))
+            try await screen.wait(for: "App: ")
+            let files = FileManager.default
+            let record = files.temporaryDirectory.appending(path: "PrestoCVNextFixture-\(storage)/Support").path()
+            try files.setAttributes([.posixPermissions: 0o500], ofItemAtPath: record)
+            defer {
+                do {
+                    if files.fileExists(atPath: record) {
+                        try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: record)
+                    }
+                } catch {
+                    Issue.record(error)
+                }
+            }
+            try screen.tap(clear)
+            try await screen.wait(for: failed)
+            #expect(screen.names.contains { $0.contains(failure) }, "The record still shows")
+            #expect(!screen.shows(empty))
+
+            try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: record)
+            try screen.tap(clear)
+            try await screen.wait(for: empty)
+            #expect(!screen.shows(failed))
         }
     }
 

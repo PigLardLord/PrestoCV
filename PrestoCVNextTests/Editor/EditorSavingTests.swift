@@ -59,7 +59,8 @@ struct EditorSavingTests {
         try await ShellInProcess.show([.foreman]) { app in
             let editor = try await app.openFirst()
             try app.screen.type("dario.venn", into: email)
-            #expect(!app.screen.notes.contains(note))
+            try await app.screen.wait("The address is taken") { editor.content.email == "dario.venn" }
+            try await app.screen.stays("No note while the field is typed in") { !app.screen.notes.contains(note) }
             try await app.screen.leaveTheField()
             try await app.screen.waitForNote(note)
             await editor.saveNow()
@@ -73,15 +74,15 @@ struct EditorSavingTests {
 
     @Test("A save that fails says so and keeps the text, and Try again stores it")
     func failedSaveIsTriedAgain() async throws {
-        // The pause is too long to save again by itself: only Try again does
-        let arguments = ["-PrestoCVNextFailWrites", "1", "-PrestoCVNextAutosavePause", "60"]
-        try await ShellInProcess.show([.foreman], arguments: arguments) { app in
-            let editor = try await app.openFirst()
-            try app.screen.type("Site Foreman Lead", into: titleField)
-            await editor.saveNow()
-            try await app.screen.waitToRead(String(localized: "editor.status.failed"))
-            #expect(app.screen.reads(String(localized: "editor.notice.failed")))
-            #expect(app.screen.text(in: titleField) == "Site Foreman Lead")
+        try await savingOnlyWhenAsked { app in
+            try await app.refusingWrites {
+                let editor = try await app.openFirst()
+                try app.screen.type("Site Foreman Lead", into: titleField)
+                await editor.saveNow()
+                try await app.screen.waitToRead(String(localized: "editor.status.failed"))
+                #expect(app.screen.reads(String(localized: "editor.notice.failed")))
+                #expect(app.screen.text(in: titleField) == "Site Foreman Lead")
+            }
 
             try app.screen.tap(retry)
             try await app.screen.waitToRead(saved)
@@ -92,7 +93,8 @@ struct EditorSavingTests {
 
     @Test("Left before its save, a CV the store refuses stays on offer in the list, and Try again there stores it")
     func editorLeftUnsavedIsTriedAgainFromTheList() async throws {
-        try await leftUnsaved(failingWrites: "1") { app in
+        try await savingOnlyWhenAsked { app in
+            try await app.refusingWrites { try await leaveUnsaved(app) }
             try app.screen.tap(String(localized: "list.kept.retry.label \("Site Foreman")"))
             try await app.screen.wait("Nothing is kept") { app.shell.keptEditors.isEmpty }
             try await app.screen.wait("The notice goes") { !app.screen.reads(String(localized: "list.kept.failed")) }
@@ -102,11 +104,34 @@ struct EditorSavingTests {
 
     @Test("Opened again from the list, a CV the store keeps refusing still holds the text typed and says why")
     func editorLeftUnsavedIsOpenedAgain() async throws {
-        try await leftUnsaved(failingWrites: "1000000") { app in
-            try app.screen.tap(String(localized: "list.kept.open.label \("Site Foreman")"))
-            _ = try await app.openEditor()
-            #expect(app.screen.text(in: titleField) == "Site Foreman Lead")
-            try await app.screen.waitToRead(String(localized: "editor.notice.failed"))
+        try await savingOnlyWhenAsked { app in
+            try await app.refusingWrites {
+                try await leaveUnsaved(app)
+                try app.screen.tap(String(localized: "list.kept.open.label \("Site Foreman")"))
+                _ = try await app.openEditor()
+                #expect(app.screen.text(in: titleField) == "Site Foreman Lead")
+                try await app.screen.waitToRead(String(localized: "editor.notice.failed"))
+            }
+        }
+    }
+
+    @Test("A new CV the store refuses is kept above the list under the title typed, and Try again there stores it")
+    func newCVLeftUnsavedIsTriedAgainFromTheList() async throws {
+        try await savingOnlyWhenAsked { app in
+            try await app.refusingWrites {
+                #expect(app.shell.open(.blank) == .left)
+                _ = try await app.openEditor()
+                try app.screen.type("Night Supervisor", into: titleField)
+                // A title alone is not a CV yet, and nothing is kept of it: a name makes it one.
+                try app.screen.type("Dario Oak", into: String(localized: "editor.field.fullName"))
+                #expect(app.shell.deselect() == .left)
+                try await app.screen.waitToRead(String(localized: "list.kept.failed"))
+            }
+
+            try app.screen.tap(String(localized: "list.kept.retry.label \("Night Supervisor")"))
+            try await app.waitForList(["Site Foreman", "Night Supervisor"])
+            try await app.screen.wait("The notice goes") { !app.screen.reads(String(localized: "list.kept.failed")) }
+            #expect(try await app.stored("Night Supervisor").content.title == "Night Supervisor")
         }
     }
 
@@ -189,12 +214,13 @@ struct EditorSavingTests {
 
     @Test("At the largest text a save that fails still says so, and Try again stores the text")
     func failedSaveAtTheLargestText() async throws {
-        let arguments = ["-PrestoCVNextFailWrites", "1", "-PrestoCVNextAutosavePause", "60"]
-        try await ShellInProcess.show([.foreman], arguments: arguments, in: .phoneAtTheLargestText) { app in
-            let editor = try await app.openFirst()
-            try app.screen.type("Site Foreman Lead", into: titleField)
-            await editor.saveNow()
-            try await app.screen.waitToRead(String(localized: "editor.notice.failed"))
+        try await savingOnlyWhenAsked(in: .phoneAtTheLargestText) { app in
+            try await app.refusingWrites {
+                let editor = try await app.openFirst()
+                try app.screen.type("Site Foreman Lead", into: titleField)
+                await editor.saveNow()
+                try await app.screen.waitToRead(String(localized: "editor.notice.failed"))
+            }
             try app.screen.tap(retry)
             try await app.screen.waitToRead(saved)
             #expect(try await app.stored("Site Foreman Lead").content.title == "Site Foreman Lead")
@@ -228,19 +254,23 @@ struct EditorSavingTests {
         }
     }
 
-    /// Types a title and leaves the editor before its pause is over, on a store whose first `count` writes fail, and
-    /// runs `body` once the list says the changes are not saved.
-    private func leftUnsaved(
-        failingWrites count: String, _ body: (ShellInProcess) async throws -> Void
+    /// The app with the foreman's CV on a store that can refuse writes, and a pause too long for a save to run by
+    /// itself: only leaving the editor, Try again and the test save.
+    private func savingOnlyWhenAsked(
+        in shape: ScreenShape = .phone, _ body: (ShellInProcess) async throws -> Void
     ) async throws {
-        let arguments = ["-PrestoCVNextFailWrites", count, "-PrestoCVNextAutosavePause", "60"]
-        try await ShellInProcess.show([.foreman], arguments: arguments) { app in
-            _ = try await app.openFirst()
-            try app.screen.type("Site Foreman Lead", into: titleField)
-            #expect(app.shell.deselect() == .left)
-            try await app.screen.waitToRead(String(localized: "list.kept.failed"))
-            try await body(app)
-        }
+        try await ShellInProcess.show(
+            [.foreman], storage: "refusing-\(UUID().uuidString)", arguments: ["-PrestoCVNextAutosavePause", "60"],
+            in: shape, body)
+    }
+
+    /// Types a title in the foreman's CV and leaves the editor before its save, until the list says the changes are
+    /// not saved.
+    private func leaveUnsaved(_ app: ShellInProcess) async throws {
+        _ = try await app.openFirst()
+        try app.screen.type("Site Foreman Lead", into: titleField)
+        #expect(app.shell.deselect() == .left)
+        try await app.screen.waitToRead(String(localized: "list.kept.failed"))
     }
 
     /// Opens the foreman's CV, types at the end of its title, and runs `body` once the change another window made to

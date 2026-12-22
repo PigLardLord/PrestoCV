@@ -178,7 +178,7 @@ struct EditorRowsTests {
         }
     }
 
-    @Test("While the rows are reordered every section offers its minus and handles; Done puts them away")
+    @Test("While the rows are reordered every section offers its minus; Done puts them away")
     func reorderingShowsTheControls() async throws {
         try await open { screen, editor in
             #expect(screen.reads(String(localized: "editor.rows.hint")))
@@ -209,10 +209,11 @@ struct EditorRowsTests {
     @Test("At the largest text size every field, menu and button of the form is tall enough to tap and fits the screen")
     func largestText() async throws {
         let labels = [
-            "editor.field.title", "editor.field.email", "editor.field.summary", "editor.field.skill",
-            "editor.field.level", "editor.field.interest", "editor.add.experience", "editor.add.education",
-            "editor.add.skill", "editor.add.language", "editor.add.certification", "editor.add.profile",
-            "editor.add.interest",
+            "editor.field.title", "editor.field.fullName", "editor.field.professionalTitle", "editor.field.email",
+            "editor.field.phone", "editor.field.location", "editor.field.website", "editor.field.summary",
+            "editor.field.skill", "editor.field.level", "editor.field.interest",
+            "editor.add.experience", "editor.add.education", "editor.add.skill", "editor.add.language",
+            "editor.add.certification", "editor.add.profile", "editor.add.interest",
         ].map(Self.words)
         let dates = [
             "editor.period.startMonth", "editor.period.startYear", "editor.period.current.job",

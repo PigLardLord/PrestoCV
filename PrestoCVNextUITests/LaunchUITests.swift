@@ -6,7 +6,7 @@ final class LaunchUITests: RuntimeIssueFailingTestCase {
         continueAfterFailure = false
     }
 
-    // MARK: One launch in dark mode and one in landscape (#416; the app in another language is GermanTitlesUITests)
+    // MARK: One launch in dark mode and one in landscape (#416; the app in another language is GermanTitlesUITests and, in process, ShellViewTests.languages)
 
     /// The tests that run next start upright, also after a test that turned the device stopped on a failure.
     override func tearDown() async throws {

@@ -90,6 +90,16 @@ final class ScreenInProcess {
         try #require(condition(), "\(what); the screen reads \(names)", sourceLocation: sourceLocation)
     }
 
+    /// Checks that `condition` holds for half a second on end: what must not come could still be on its way.
+    func stays(
+        _ what: String, sourceLocation: SourceLocation = #_sourceLocation, while condition: () -> Bool
+    ) async throws {
+        for _ in 0..<20 {
+            try #require(condition(), "\(what); the screen reads \(names)", sourceLocation: sourceLocation)
+            try await Task.sleep(for: .milliseconds(25))
+        }
+    }
+
     func shows(_ start: String) -> Bool {
         element(start) != nil
     }
