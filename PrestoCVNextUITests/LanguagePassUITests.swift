@@ -1,18 +1,19 @@
 import XCTest
 
-/// The first run of the app speaks the language of the device, in each of the six (5-15c): on an empty store the offer
+/// The first run of the app speaks the language of the device, in each of the six (5-15c; German is checked in
+/// `GermanTitlesUITests`, which starts from the same screen): on an empty store the offer
 /// of the import reads in that language, not in another one the app fell back to and not as its key.
 final class LanguagePassUITests: RuntimeIssueFailingTestCase {
 
-    /// The text of the first run's import button, `start.import` in `PrestoCVNext/Resources/Localizable.xcstrings`, in
-    /// each language. All six differ, so a launch that falls back to another language or shows the key fails.
+    /// The label of the first run's import row in each language checked here: its title and its second line,
+    /// `start.import` and `start.import.detail` in `PrestoCVNext/Resources/Localizable.xcstrings`. They all
+    /// differ, so a launch that falls back to another language or shows the key fails.
     private static let importOffer = [
-        "en": "Paste or import a CV",
-        "es": "Pega o importa un CV",
-        "fr": "Coller ou importer un CV",
-        "de": "Lebenslauf einfügen oder importieren",
-        "it": "Incolla o importa un CV",
-        "pt": "Colar ou importar um CV",
+        "en": "Paste or import a CV, From a PDF or a copied text",
+        "es": "Pega o importa un CV, Desde un PDF o un texto copiado",
+        "fr": "Coller ou importer un CV, À partir d’un PDF ou d’un texte copié",
+        "it": "Incolla o importa un CV, Da un PDF o da un testo copiato",
+        "pt": "Colar ou importar um CV, De um PDF ou de um texto copiado",
     ]
 
     override func setUpWithError() throws {
@@ -37,11 +38,6 @@ final class LanguagePassUITests: RuntimeIssueFailingTestCase {
     }
 
     @MainActor
-    func testLaunchesInGerman() throws {
-        try assertTheFirstRunSpeaks(language: "de", locale: "de_DE")
-    }
-
-    @MainActor
     func testLaunchesInItalian() throws {
         try assertTheFirstRunSpeaks(language: "it", locale: "it_IT")
     }
@@ -58,7 +54,7 @@ final class LanguagePassUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func assertTheFirstRunSpeaks(language: String, locale: String) throws {
         XCTAssertEqual(
-            Set(Self.importOffer.values).count, Self.importOffer.count, "The six texts differ, or the check proves nothing")
+            Set(Self.importOffer.values).count, Self.importOffer.count, "The texts differ, or the check proves nothing")
         let expected = try XCTUnwrap(Self.importOffer[language], "A text is written for \"\(language)\"")
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-PrestoCVNextEmptyStorage",

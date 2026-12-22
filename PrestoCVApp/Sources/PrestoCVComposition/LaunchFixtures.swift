@@ -47,9 +47,10 @@ import PrestoCVWorkflowPorts
 ///   took. It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextHoldImport`: a read of the import never ends by itself, and ends as cancelled when the person cancels it.
 ///   It writes nothing, so it needs no folder.
-/// - `-PrestoCVNextOpenedFile <linkedin|archive>`: each time a window becomes active, it is handed a file of the
+/// - `-PrestoCVNextOpenedFile <linkedin|archive|blank>`: each time a window becomes active, it is handed a file of the
 ///   corpus, which only a Debug build carries, as if another app opened it there: the PDF of Emily Carter's LinkedIn
-///   profile, or her LinkedIn data archive, a ZIP (#166). It writes nothing, so it needs no folder.
+///   profile, her LinkedIn data archive, a ZIP (#166), or a PDF of a scan with no text. It writes nothing, so it
+///   needs no folder.
 /// - `-PrestoCVNextArchive <linkedin|foreign|damaged>`: the import's picker of LinkedIn's archive is a stand-in that
 ///   hands over, on its Choose, the ZIP of the corpus of that name, which only a Debug build carries: Emily Carter's
 ///   LinkedIn data archive, a ZIP with none of LinkedIn's files, or the first half of the first (#166). The simulator's
@@ -103,12 +104,15 @@ struct LaunchFixtures: Equatable, Sendable {
         case linkedin
         /// Her LinkedIn data archive, a ZIP
         case archive
+        /// A PDF of a scan, with no text to read
+        case blank
 
         /// Its name in the bundle
         var fileName: String {
             switch self {
             case .linkedin: "linkedin.pdf"
             case .archive: "archive-linkedin.zip"
+            case .blank: "blank.pdf"
             }
         }
     }
