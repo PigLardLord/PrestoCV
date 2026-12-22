@@ -577,6 +577,70 @@ struct LaunchFixturesTests {
     }
 
     @MainActor
+    @Test("Arguments that contradict each other fail the launch, and make no folder", .printsForReal)
+    func contradictingArgumentsFailTheLaunch() async {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let state = await Composition.launch(
+            arguments: [Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextStorage", name],
+            settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning())
+
+        guard case .failed(.launchFixturesRejected) = state else {
+            Issue.record("expected the launch refused for its fixtures, got \(state)")
+            return
+        }
+        #expect(!FileManager.default.fileExists(atPath: root.path))
+    }
+
+    @MainActor
+    @Test("A seed that cannot be written fails the launch", .printsForReal)
+    func unwrittenSeedFailsTheLaunch() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)")
+        let store = root.appendingPathComponent("Store")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data("a file in the folder's place".utf8).write(to: store)
+
+        let state = await Composition.launch(
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning())
+
+        guard case .failed(.launchFixturesRejected) = state else {
+            Issue.record("expected the launch refused for its fixtures, got \(state)")
+            return
+        }
+        #expect(try Data(contentsOf: store) == Data("a file in the folder's place".utf8))
+    }
+
+    @MainActor
+    @Test(
+        "A fixture folder that cannot be read fails the launch", .printsForReal,
+        .enabled(if: geteuid() != 0, "the superuser reads every folder"))
+    func unreadableFixtureFolderFailsTheLaunch() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: root.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
+            try? FileManager.default.removeItem(at: root)
+        }
+
+        let state = await Composition.launch(
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning())
+
+        guard case .failed(.launchFixturesRejected) = state else {
+            Issue.record("expected the launch refused for its fixtures, got \(state)")
+            return
+        }
+    }
+
+    @MainActor
     @Test("A fixture folder that is a link to another folder fails the launch, and nothing is written there", .printsForReal)
     func linkedRoot() async throws {
         let target = try Self.target()

@@ -1,23 +1,43 @@
 #if DEBUG
 import Foundation
 import PrestoCVWorkflowPorts
+import Synchronization
 import Testing
 @testable import PrestoCVComposition
 
 /// The import the UI test of a cancelled read reads through: a read never ends by itself, and ends as cancelled.
 @Suite("The import of the fixture that holds its reads")
 struct HeldImportTests {
-    @Test("A read of a text or a PDF waits until its task is cancelled, then ends as cancelled", arguments: [false, true])
-    func readEndsOnlyWhenCancelled(pdf: Bool) async {
+    /// The ways a CV comes in from outside the app.
+    enum Way: CaseIterable, Sendable { case text, pdf, scan, archive }
+
+    private final class Ended: Sendable {
+        let happened = Mutex(false)
+    }
+
+    @Test("A read of any kind waits until its task is cancelled, then ends as cancelled", arguments: Way.allCases)
+    func readEndsOnlyWhenCancelled(_ way: Way) async {
+        let ended = Ended()
         let read = Task { () -> (any Error)? in
+            defer { ended.happened.withLock { $0 = true } }
             do {
-                _ = pdf ? try await HeldImport().importCV(fromPDF: Data()) : try await HeldImport().importCV(fromText: "Ada")
+                switch way {
+                case .text: _ = try await HeldImport().importCV(fromText: "Ada")
+                case .pdf: _ = try await HeldImport().importCV(fromPDF: Data())
+                case .scan:
+                    let pages = CorpusScan(file: URL(fileURLWithPath: "/none"), count: 1)
+                    _ = try await HeldImport().importCV(fromScan: pages)
+                case .archive: _ = try await HeldImport().importCV(fromLinkedInArchive: Data())
+                }
                 return nil
             } catch {
                 return error
             }
         }
 
+        // A read that ends by itself does so at once; one that waits is never early, whatever the machine's load.
+        await #expect(throws: Never.self) { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(ended.happened.withLock { !$0 }, "the read ended before its task was cancelled")
         read.cancel()
 
         #expect(await read.value is CancellationError)
