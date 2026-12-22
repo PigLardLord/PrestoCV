@@ -13,6 +13,8 @@ struct ShellInProcess {
     let shell: ShellNavigationModel
     let list: CVListViewModel
     let screen: ScreenInProcess
+    /// The name of the store, when the test gave it one.
+    let storage: String?
 
     /// `storage` names a store whose folder a test reaches with `storeFolder(of:)`; without it the store has no name.
     static func show(
@@ -46,13 +48,31 @@ struct ShellInProcess {
             .environment(\.scenePhase, .active)
             .environment(\.locale, locale)
         try await ScreenInProcess.show(view, in: shape) { screen in
-            try await body(ShellInProcess(composition: composition, shell: shell, list: list, screen: screen))
+            try await body(ShellInProcess(
+                composition: composition, shell: shell, list: list, screen: screen, storage: storage))
         }
     }
 
     /// The folder of the CV files of the store a launch names `storage`.
     static func storeFolder(of storage: String) -> URL {
         FileManager.default.temporaryDirectory.appending(path: "PrestoCVNextFixture-\(storage)/Store")
+    }
+
+    /// Runs `body` while the store, which the launch named, can be read and refuses every write, then lets it write
+    /// again. A count of writes to refuse would not do: each read of the list first stores every open editor once
+    /// more, so how many writes a step makes depends on when the list is read.
+    func refusingWrites(_ body: () async throws -> Void) async throws {
+        let folder = Self.storeFolder(of: try #require(storage)).path()
+        try await screen.wait("The list has read the store") { !list.rows.isEmpty }
+        let files = FileManager.default
+        try files.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+        do {
+            try await body()
+        } catch {
+            try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+            throw error
+        }
+        try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
     }
 
     /// Opens the only CV or the latest one, once the list shows it, and gives back its editor once its form is there.

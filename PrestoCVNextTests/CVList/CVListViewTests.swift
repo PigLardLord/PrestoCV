@@ -58,13 +58,20 @@ struct CVListViewTests {
             try await app.screen.wait(for: "Land Surveyor")
             try app.screen.perform(rename, on: "Land Surveyor")
             try await app.screen.waitToBeAsked(String(localized: "list.rename.title"))
-            #expect(app.screen.question?.textFields?.first?.text == "Land Surveyor")
+            let abandoned = try #require(app.screen.question?.textFields?.first)
+            #expect(abandoned.text == "Land Surveyor")
+            abandoned.text = "Quantity Surveyor"
+            abandoned.sendActions(for: .editingChanged)
             try await app.screen.answer(String(localized: "list.cancel"))
-            #expect(app.list.rows.map(\.title) == ["Site Foreman", "Land Surveyor"])
+            try await app.screen.stays("The title stays") {
+                app.list.rows.map(\.title) == ["Site Foreman", "Land Surveyor"]
+            }
+            #expect(try await app.stored("Land Surveyor").content.fullName == "Orla Penhaligon")
 
             try app.screen.perform(rename, on: "Land Surveyor")
             try await app.screen.waitToBeAsked(String(localized: "list.rename.title"))
             let field = try #require(app.screen.question?.textFields?.first)
+            #expect(field.text == "Land Surveyor", "The title given up is not offered again")
             field.text = "Site Surveyor"
             field.sendActions(for: .editingChanged)
             try await app.screen.answer(rename)

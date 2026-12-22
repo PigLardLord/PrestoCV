@@ -89,11 +89,12 @@ struct ImportSupportSheetTests {
         }
     }
 
-    @Test("With no account in Mail the sheet gives the address and shares the file")
+    @Test("With no account in Mail the sheet gives the address and shares the file", .pasteboardToItself)
     func withoutMail() async throws {
         try await afterAPDF(mail: "none") { page in
             try await page.screen.wait(for: String(localized: "support.noMail"))
             #expect(!page.screen.shows(write))
+            UIPasteboard.general.string = ""
             try page.screen.tap(String(localized: "support.copyAddress"))
             #expect(UIPasteboard.general.string == "support@prestocv.app")
             try await page.screen.wait(for: String(localized: "support.copied"))

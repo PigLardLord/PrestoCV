@@ -80,6 +80,7 @@ struct ShellViewTests {
             try await app.screen.waitToRead(String(localized: "start.footer"))
             try app.screen.tap(String(localized: "start.import"))
             try await app.screen.wait("The import opens") { app.shell.importer != nil }
+            try await app.screen.wait(for: String(localized: "import.pdf.button"))
             #expect(app.shell.editor == nil)
         }
     }

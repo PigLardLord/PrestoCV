@@ -45,10 +45,11 @@ struct ExportSheetViewTests {
             let colours = try #require(sheet.lookPicker.groups.first { $0.part == .palette })
             let old = try #require(colours.items.first { $0.isSelected })
             let new = try #require(colours.items.last { !$0.isSelected })
+            let firstPDF = try await madePDF(app, sheet)
             try app.screen.tap(name(of: new))
             try await app.screen.wait("The new colour is chosen") { app.screen.isSelected(name(of: new)) }
             #expect(!app.screen.isSelected(name(of: old)))
-            try await waitForThePDF(app, sheet)
+            #expect(try await madePDF(app, sheet) != firstPDF, "The PDF is made again")
             let picked = try #require(sheet.shownLook.palette)
             #expect(picked != "ocean")
             app.shell.closeExport()
@@ -98,12 +99,13 @@ struct ExportSheetViewTests {
             #expect(app.screen.reads(String(localized: "export.headings \(before)")))
             #expect(app.screen.reads(String(localized: "export.headings.notTranslated")))
             let italian = try #require(sheet.offeredLanguages.first { $0.tag == "it" })
+            let firstPDF = try await madePDF(app, sheet)
             sheet.select(language: italian)
             try await app.screen.wait("The language changes") { app.screen.value(of: change) != before }
             let after = try #require(app.screen.value(of: change))
             #expect(app.screen.reads(String(localized: "export.headings \(after)")))
             #expect(!app.screen.reads(String(localized: "export.headings \(before)")))
-            try await waitForThePDF(app, sheet)
+            #expect(try await madePDF(app, sheet) != firstPDF, "The PDF is made again")
         }
     }
 
@@ -177,6 +179,12 @@ struct ExportSheetViewTests {
         try await app.screen.wait("The PDF is made", seconds: 60) {
             if case .done = sheet.status { app.screen.isEnabled(share) } else { false }
         }
+    }
+
+    /// The PDF on the sheet once it is made: another one takes another identity.
+    private func madePDF(_ app: ShellInProcess, _ sheet: ExportSheetViewModel) async throws -> ExportID {
+        try await waitForThePDF(app, sheet)
+        return try #require(sheet.documentID)
     }
 
     private func shareEnding(_ way: String, on app: ShellInProcess) async throws {

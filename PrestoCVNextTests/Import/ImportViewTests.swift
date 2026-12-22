@@ -117,7 +117,13 @@ struct ImportViewTests {
             try page.screen.tap(chooseArchive)
             try await page.screen.wait(for: firstStep)
             try page.screen.tap(cancel)
-            try await page.screen.wait(for: choosePDF)
+            let window = page.screen.window
+            // The picker would open once the guide has gone
+            try await page.screen.wait("The guide goes") { window.rootViewController?.presentedViewController == nil }
+            try await page.screen.stays("No picker opens") {
+                window.rootViewController?.presentedViewController == nil
+            }
+            #expect(page.screen.shows(choosePDF))
             #expect(page.importer.status == .idle)
         }
     }

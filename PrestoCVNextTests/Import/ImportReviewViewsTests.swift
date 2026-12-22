@@ -84,13 +84,14 @@ struct ImportReviewViewsTests {
         }
     }
 
-    @Test("Copy all copies the text that fits no field and says so, and Done closes the sheet")
+    @Test("Copy all copies the text that fits no field and says so, and Done closes the sheet", .pasteboardToItself)
     func theTextNotImported() async throws {
         let model = try await review(of: toCheckAndCopy)
         model.openSheet()
         try await ScreenInProcess.show(ImportReviewSheet(review: model)) { screen in
             try await screen.wait(for: notImportedTitle)
             #expect(screen.shows("Leeds\nHobbies: chess\nsailing\nFrench — fluent"))
+            UIPasteboard.general.string = ""
             try screen.tap(copy)
             #expect(UIPasteboard.general.string == "Leeds\nHobbies: chess\nsailing\nFrench — fluent")
             try await screen.wait(for: String(localized: "import.review.copied"))
