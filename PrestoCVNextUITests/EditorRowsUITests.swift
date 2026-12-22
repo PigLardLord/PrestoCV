@@ -109,11 +109,12 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.buttons["editor.chip.done"].waitUntilGone(), "Done closes the sheet of the chip")
     }
 
-    /// The chip of the section that reads `name` (#697); in edit mode, its row.
+    /// The chip of the section that names `name` (#697); in edit mode, its row, whose label holds more than the name
+    /// while the row is open to its Delete. No name of these tests holds another.
     @MainActor
     private func chip(_ name: String, of section: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: chips[section] ?? "")
-            .matching(NSPredicate(format: "label == %@", name)).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
     }
 
     @MainActor

@@ -152,19 +152,21 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Reading the order
 
-    /// The skill that reads `name`: its chip, or its row in edit mode.
+    /// The skill that names `name`: its chip, or its row in edit mode, whose label may hold more than the name. No name
+    /// of these tests holds another.
     @MainActor
     private func field(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "editor.chip.skill")
-            .matching(NSPredicate(format: "label == %@", name)).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
     }
 
-    /// The names of the skills on screen, in reading order: from the top, and along a line of chips from its start.
+    /// The names of the skills on screen, in reading order: from the top, and along a line of chips from its start. A
+    /// row of edit mode may read more after its name, past a comma.
     @MainActor
     private func order(in app: XCUIApplication) -> [String] {
         app.descendants(matching: .any).matching(identifier: "editor.chip.skill").allElementsBoundByIndex
             .sorted { ($0.frame.minY.rounded(), $0.frame.minX) < ($1.frame.minY.rounded(), $1.frame.minX) }
-            .map(\.label)
+            .map { String($0.label.split(separator: ",").first ?? "") }
     }
 
     /// The handle on the row of the skill: the one whose middle is nearest the middle of its field.
