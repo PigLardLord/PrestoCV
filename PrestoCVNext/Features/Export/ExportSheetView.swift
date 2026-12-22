@@ -18,9 +18,6 @@ struct ExportSheetView: View {
     /// The export whose pages the preview has laid out, nil before the first; the preview opens each PDF a moment after
     /// it is given, and PDFKit draws the pages a moment after it lays them out (`PDFPages`).
     @State private var pagesLaidOut: ExportID?
-    /// True on a compact width, an iPhone or an iPad in a narrow split, where the look goes under the page; on a regular
-    /// width the page has a column of its own.
-    @State private var isNarrow = true
 
     var body: some View {
         NavigationStack {
@@ -45,7 +42,6 @@ struct ExportSheetView: View {
                 .navigationDestination(isPresented: allDesigns) {
                     AllDesignsView(sheet: sheet)
                 }
-                .onNarrowScreen { isNarrow = $0 }
         }
         // The designs that pass their check while the sheet is open join its look (#566); VoiceOver hears once that
         // designs joined, and once that the check ended
@@ -57,10 +53,17 @@ struct ExportSheetView: View {
         .presentationSizing(.page)
     }
 
-    /// One column under the page on a narrow screen; on a wide one the page and its count in a column that does not
-    /// scroll, and the rest in a column that does.
-    @ViewBuilder
+    /// One column under the page on a narrow screen (a compact width: an iPhone, an iPad in a narrow split); on a wide
+    /// one the page and its count in a column that does not scroll, and the rest in a column that does. The width is
+    /// read as the sheet is laid out, so its first frame already has the layout of its screen.
     private var layout: some View {
+        NarrowScreenLayout { isNarrow in
+            layout(isNarrow: isNarrow)
+        }
+    }
+
+    @ViewBuilder
+    private func layout(isNarrow: Bool) -> some View {
         if isNarrow {
             ScrollView {
                 VStack(spacing: Spacing.medium) {
