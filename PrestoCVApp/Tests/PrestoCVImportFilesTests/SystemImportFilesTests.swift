@@ -1,4 +1,5 @@
 import DiagnosticLogging
+import DiagnosticLoggingTestSupport
 import Foundation
 #if canImport(Glibc)
 import Glibc
@@ -88,6 +89,18 @@ struct SystemImportFilesTests {
 
         #expect(throws: ImportFileError.notTheFile) {
             try files.read(pipe, identity: identity, atMost: 1_000)
+        }
+    }
+
+    /// The kernel lets a process open its own memory, and refuses to read the page at address zero.
+    @Test("a disk that fails during the read is an error with the system's own code",
+          .enabled(if: FileManager.default.fileExists(atPath: "/proc/self/mem"), "only Linux has such a file"))
+    func readThatFails() throws {
+        let memory = URL(fileURLWithPath: "/proc/self/mem")
+        let identity = try #require(files.identity(ofResolved: memory))
+
+        #expect(throws: ImportFileError.system(EIO)) {
+            try files.read(memory, identity: identity, atMost: 1_000)
         }
     }
 
@@ -233,6 +246,32 @@ struct SystemImportFilesTests {
         try files.remove(file, identity: identity)
 
         #expect(try scratch.names(in: scratch.inbox) == [])
+    }
+
+    // MARK: Through the adapter
+
+    @Test("an import from the device's files reads what was received, then deletes the copy and keeps the chosen file")
+    func importFromTheDevice() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let logger = RecordingLogger()
+        let adapter = ImportFileAdapter(
+            files: files, copyFolders: scratch.copyFolders, maximumBytes: 1_000, maximumArchiveBytes: 1_000,
+            logger: logger
+        )
+        let copy = await adapter.receive(try scratch.file("copy.pdf", in: scratch.inbox, "%PDF-copy"))
+        let chosen = await adapter.receive(try scratch.file("chosen.pdf", in: scratch.chosen, "%PDF-chosen"))
+
+        let copied = try await adapter.readPDF(of: copy)
+        let read = try await adapter.readPDF(of: chosen)
+        #expect(String(decoding: copied, as: UTF8.self) == "%PDF-copy")
+        #expect(String(decoding: read, as: UTF8.self) == "%PDF-chosen")
+
+        await adapter.release(copy)
+        await adapter.release(chosen)
+        #expect(try scratch.names(in: scratch.inbox) == [])
+        #expect(try scratch.names(in: scratch.chosen) == ["chosen.pdf"])
+        #expect(logger.entries.isEmpty)
     }
 
     // MARK: Log codes
