@@ -26,6 +26,7 @@ struct ExportSheetViewTests {
             try await app.screen.wait("The full PDF opens") {
                 sheet.fullPDF != nil && !app.screen.shows(open) && app.screen.shows(done)
             }
+            try await app.screen.waitToRead("Dario Venn – CV.pdf")
             try app.screen.tap(done)
             try await app.screen.wait("The full PDF closes") { sheet.fullPDF == nil && app.screen.shows(open) }
 
@@ -64,7 +65,7 @@ struct ExportSheetViewTests {
     func earlierColour() async throws {
         var cv = SeededCV.foreman
         cv.look["palette"] = "sunset"
-        let kept = String(localized: "look.kept")
+        let kept = "From an earlier version"
         let line = String(localized: "look.footer.kept")
         try await export(cv) { app, sheet in
             #expect(app.screen.isSelected(kept))
@@ -76,6 +77,41 @@ struct ExportSheetViewTests {
                 app.screen.isSelected(name(of: offered)) && !app.screen.shows(kept)
             }
             #expect(!app.screen.reads(line))
+        }
+    }
+
+    @Test("The chosen card is in sight when the sheet opens, even the last of a row wider than the screen")
+    func chosenCardInSight() async throws {
+        var cv = SeededCV.foreman
+        cv.look["palette"] = "sunset"
+        let kept = "From an earlier version"
+        try await export(cv) { app, _ in
+            let screen = app.screen.window.bounds
+            var card = CGRect.zero
+            for _ in 0..<80 {
+                card = app.screen.frame(of: kept)
+                if card.minX >= screen.minX, card.maxX <= screen.maxX { break }
+                try await Task.sleep(for: .milliseconds(25))
+            }
+            #expect(card.width > 0)
+            #expect(card.minX >= screen.minX && card.maxX <= screen.maxX, "The chosen card lies at \(card)")
+        }
+    }
+
+    @Test("In dark mode the list, the editor and the sheet are dark, each with what it holds")
+    func darkMode() async throws {
+        try await ShellInProcess.show([.foreman], in: ScreenShape(style: .dark)) { app in
+            try await app.screen.wait(for: "Site Foreman")
+            #expect(app.screen.front.traitCollection.userInterfaceStyle == .dark)
+            _ = try await app.openFirst()
+            #expect(app.screen.text(in: String(localized: "editor.field.title")) == "Site Foreman")
+            #expect(app.screen.front.traitCollection.userInterfaceStyle == .dark)
+            try await app.screen.tap(exactly: String(localized: "editor.export"))
+            try await app.screen.wait(for: share)
+            let sheet = try #require(app.shell.exportSheet)
+            try await waitForThePDF(app, sheet)
+            #expect(app.screen.reads(String(localized: "export.pages \(1)")))
+            #expect(app.screen.front.traitCollection.userInterfaceStyle == .dark)
         }
     }
 
@@ -96,6 +132,11 @@ struct ExportSheetViewTests {
         try await export(.foreman) { app, sheet in
             let change = String(localized: "export.headings.change.label")
             let before = try #require(app.screen.value(of: change))
+            #expect(before == "English")
+            // The control is read once, not as a text and then a button
+            let named = VoiceOverTree.elements(under: app.screen.front).filter { $0.accessibilityLabel == change }
+            #expect(named.count == 1)
+            #expect(named.allSatisfy { $0.accessibilityTraits.contains(.button) })
             #expect(app.screen.reads(String(localized: "export.headings \(before)")))
             #expect(app.screen.reads(String(localized: "export.headings.notTranslated")))
             let italian = try #require(sheet.offeredLanguages.first { $0.tag == "it" })
@@ -109,20 +150,69 @@ struct ExportSheetViewTests {
         }
     }
 
-    @Test("A PDF saved from the share says so and turns Close into Done; one that failed says that instead")
+    /// The words of the sheet of an English CV on a phone in another language.
+    struct Words {
+        let tag: String
+        let export: String
+        let share: String
+        let headings: String
+        let open: String
+        let done: String
+    }
+
+    @Test(
+        "The sheet speaks the phone's language and names the CV's; the file's name follows the CV's",
+        arguments: [
+            Words(
+                tag: "it", export: "Esporta PDF, Site Foreman", share: "Invia o salva il PDF",
+                headings: "Titoli in inglese", open: "Mostra il PDF completo, 1 pagina", done: "Fine"),
+            Words(
+                tag: "de", export: "PDF exportieren, Site Foreman", share: "PDF senden oder speichern",
+                headings: "Überschriften auf Englisch", open: "Gesamtes PDF anzeigen, 1 Seite", done: "Fertig"),
+        ])
+    func phoneLanguage(words: Words) async throws {
+        try await ShellInProcess.show([.foreman], locale: Locale(identifier: words.tag)) { app in
+            try await app.screen.tap(exactly: words.export)
+            try await app.screen.waitToRead(words.headings)
+            try await app.screen.wait("The PDF is made", seconds: 60) { app.screen.isEnabled(words.share) }
+            try await app.screen.tap(exactly: words.open)
+            try await app.screen.wait(for: words.done)
+            try await app.screen.waitToRead("Dario Venn – CV.pdf")
+        }
+    }
+
+    @Test("A PDF saved or sent from the share says so and turns Close into Done; one that failed says that instead")
     func shareOutcomes() async throws {
+        let failed = "The PDF could not be sent or saved. Try again."
+        let saved = "PDF saved"
+        let sent = "PDF sent"
         try await export(.foreman) { app, _ in
             try await shareEnding("Fail", on: app)
-            try await app.screen.waitToRead(String(localized: "export.share.failed"))
+            try await app.screen.waitToRead(failed)
+            #expect(!app.screen.reads(saved) && !app.screen.reads(sent))
+            #expect(app.screen.isEnabled(share))
             #expect(app.screen.shows(String(localized: "export.close")))
 
             try await shareEnding("Save", on: app)
-            try await app.screen.waitToRead(String(localized: "export.confirmation.saved"))
-            #expect(!app.screen.reads(String(localized: "export.share.failed")))
+            try await app.screen.waitToRead(saved)
+            #expect(!app.screen.reads(failed))
             #expect(app.screen.shows(String(localized: "export.done")))
 
             try await shareEnding("Send", on: app)
-            try await app.screen.waitToRead(String(localized: "export.confirmation.sent"))
+            try await app.screen.waitToRead(sent)
+            #expect(app.screen.shows(String(localized: "export.done")))
+        }
+    }
+
+    @Test("A PDF that went to print says nothing, neither where it went nor that it failed, and Close stays")
+    func printSaysNothing() async throws {
+        try await export(.foreman) { app, _ in
+            try await shareEnding("Print", on: app)
+            try await app.screen.stays("Nothing is said of the print") {
+                !["PDF sent", "PDF saved", "The PDF could not be sent or saved. Try again."]
+                    .contains { app.screen.reads($0) }
+            }
+            #expect(app.screen.shows(String(localized: "export.close")))
         }
     }
 
@@ -132,6 +222,7 @@ struct ExportSheetViewTests {
         cv.email = ""
         cv.phone = ""
         try await export(cv) { app, _ in
+            #expect(app.screen.reads(String(localized: "export.pages \(1)")))
             #expect(app.screen.reads(String(localized: "export.readiness.no_email")))
             #expect(app.screen.reads(String(localized: "export.readiness.no_phone")))
             #expect(!app.screen.reads(String(localized: "export.readiness.name_required")))
@@ -144,16 +235,18 @@ struct ExportSheetViewTests {
         var cv = SeededCV.foreman
         cv.name = ""
         try await ShellInProcess.show([cv]) { app in
-            _ = try await openSheet(app)
+            let sheet = try await openSheet(app)
             try await app.screen.waitToRead(String(localized: "export.readiness.name_required"))
+            #expect(sheet.document == nil)
+            #expect(!app.screen.reads(String(localized: "export.pages \(1)")))
             #expect(!app.screen.isEnabled(share))
-            #expect(app.screen.value(of: share) == String(localized: "export.share.unavailable"))
+            #expect(app.screen.value(of: share) == "No PDF to send or save. The reason is shown below.")
         }
     }
 
     // MARK: Helpers
 
-    private let designsOwn = String(localized: "look.designsOwn")
+    private let designsOwn = "Template’s own"
 
     /// Shows the list, opens the sheet of `cv` from its card's Export, and runs `body` once its PDF is there.
     private func export(

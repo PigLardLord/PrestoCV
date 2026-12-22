@@ -54,11 +54,26 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
         keep("The notice of a deletion elsewhere", app.screenshot())
     }
 
+    /// The CV's name stays drawn while a notice stands above the form. The system dropped the large title once the keyboard
+    /// had scrolled the form and gone: the name stayed in the accessibility tree, and the screen showed no name until a pull
+    /// on the form. The name is read as ink in the middle of the bar, where the title stands.
+    ///
     /// The notice stands on the form's own grey, not on a white band above it: the margin beside the notice has the
     /// colour of the margin beside the form's cells.
     @MainActor
-    func testTheNoticeStandsOnTheBackgroundOfTheForm() throws {
+    func testTheNameStaysDrawnAndTheNoticeStandsOnTheBackgroundOfTheForm() throws {
         let app = try blocked(by: "conflict")
+
+        let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(bar.exists, "The editor has a navigation bar")
+        // Without a picture `Picture` has failed the test
+        if let picture = Picture(of: bar, in: app) {
+            let width = Double(picture.width), height = Double(picture.height)
+            let middle = CGRect(x: width * 0.35, y: height * 0.2, width: width * 0.3, height: height * 0.6)
+            let ink = picture.ink(in: middle)
+            XCTAssertLessThan(
+                ink.brightness, 0.5, "The name is drawn in the bar while the notice shows: the ink there is \(ink)")
+        }
 
         let notice = app.element("editor.notice")
         // On an iPad the list stands beside the editor: the margins are those of the editor's column
@@ -76,22 +91,6 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
         let apart = max(abs(beside.red - below.red), abs(beside.green - below.green), abs(beside.blue - below.blue))
         XCTAssertLessThan(apart, Self.sameGrey,
                           "The margin beside the notice is the form's grey: \(beside), the form's is \(below)")
-    }
-
-    /// The CV's name stays drawn while a notice stands above the form. The system dropped the large title once the keyboard
-    /// had scrolled the form and gone: the name stayed in the accessibility tree, and the screen showed no name until a pull
-    /// on the form. The name is read as ink in the middle of the bar, where the title stands.
-    @MainActor
-    func testTheNameIsDrawnWhileTheNoticeShows() throws {
-        let app = try blocked(by: "conflict")
-
-        let bar = app.navigationBars.firstMatch
-        XCTAssertTrue(bar.exists, "The editor has a navigation bar")
-        guard let picture = Picture(of: bar, in: app) else { return }
-        let width = Double(picture.width), height = Double(picture.height)
-        let middle = CGRect(x: width * 0.35, y: height * 0.2, width: width * 0.3, height: height * 0.6)
-        let ink = picture.ink(in: middle)
-        XCTAssertLessThan(ink.brightness, 0.5, "The name is drawn in the bar while the notice shows: the ink there is \(ink)")
     }
 
     // MARK: Checks
