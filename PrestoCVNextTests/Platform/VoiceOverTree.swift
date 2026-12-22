@@ -47,6 +47,12 @@ enum VoiceOverTree {
         elements(under: view).first { $0.accessibilityLabel == name }
     }
 
+    /// The first element VoiceOver reaches under `view` whose name starts with `start`, as a row that reads its name
+    /// and then its value; nil when VoiceOver reaches none.
+    static func element(startingWith start: String, under view: UIView) -> NSObject? {
+        elements(under: view).first { ($0.accessibilityLabel ?? "").hasPrefix(start) }
+    }
+
     private static func elements(under view: UIView) -> [NSObject] {
         var found: [NSObject] = []
         visit(view, into: &found)
