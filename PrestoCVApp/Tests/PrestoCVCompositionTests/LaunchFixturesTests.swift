@@ -490,6 +490,22 @@ struct LaunchFixturesTests {
             == "/tmp/t/PrestoCVNextFixture-00000000-0000-0000-0000-000000000001")
     }
 
+    @Test("Each fixture storage keeps its copies to share in its own folder, which another one's launch leaves alone")
+    func sharesOfTheirOwn() {
+        let paths = ["one", "two"].map { name in
+            var fixtures = LaunchFixtures()
+            fixtures.storage = .named(name)
+            return fixtures.paths(device: Self.device, fresh: Self.fresh)
+        }
+        for path in paths {
+            for share in [path.traceShare, path.exportShare, path.supportShare] {
+                #expect(share.path.hasPrefix(path.root.path + "/"))
+            }
+        }
+        #expect(paths[0].shares != paths[1].shares)
+        #expect(Self.device.shares == Self.device.temporary)
+    }
+
     @Test("The examples come from the bundle, or without examples from a folder of the fixture that nothing makes")
     func samplesFolder() throws {
         let bundled = URL(filePath: "/app/Samples", directoryHint: .isDirectory)

@@ -348,7 +348,8 @@ struct LaunchFixtures: Equatable, Sendable {
         case .named(let given): name = given
         }
         let root = device.temporary.appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
-        return AppPaths(root: root, temporary: device.temporary)
+        let shares = root.appendingPathComponent("Shares", isDirectory: true)
+        return AppPaths(root: root, temporary: device.temporary, shares: shares)
     }
 
     /// The folder the examples are read from: the bundle's, or without examples a folder of the fixture that nothing makes.
@@ -509,7 +510,7 @@ struct LaunchFixtures: Equatable, Sendable {
     private static func requirePlainFolders(of paths: AppPaths) throws(Failure) {
         let temporary = paths.temporary.standardizedFileURL.path
         let legacyApp = LegacyLeftoverPaths(applicationSupport: legacySupport(of: paths)).appFolder
-        for folder in [paths.store, paths.designs, paths.trace, legacyFolder(of: paths), legacyApp] {
+        for folder in [paths.store, paths.designs, paths.trace, paths.shares, legacyFolder(of: paths), legacyApp] {
             var url = folder.standardizedFileURL
             while url.path.hasPrefix(temporary + "/") {
                 if isLink(url) { throw .unsafeFolder }

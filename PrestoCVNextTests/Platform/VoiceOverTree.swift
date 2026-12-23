@@ -53,7 +53,8 @@ enum VoiceOverTree {
         elements(under: view).first { ($0.accessibilityLabel ?? "").hasPrefix(start) }
     }
 
-    private static func elements(under view: UIView) -> [NSObject] {
+    /// The elements VoiceOver reaches under `view`, in the order it reads them.
+    static func elements(under view: UIView) -> [NSObject] {
         var found: [NSObject] = []
         visit(view, into: &found)
         return found
@@ -71,7 +72,10 @@ enum VoiceOverTree {
     }
 
     /// The children VoiceOver reads of a node: the elements it lists, else those it counts, else a view's subviews.
-    private static func children(of node: NSObject) -> [NSObject] {
+    /// A navigation bar is read through its subviews: in a sheet its list can hold the title alone, while its button
+    /// is on the screen.
+    static func children(of node: NSObject) -> [NSObject] {
+        if let bar = node as? UINavigationBar { return bar.subviews }
         if let listed = node.accessibilityElements, !listed.isEmpty {
             return listed.compactMap { $0 as? NSObject }
         }
