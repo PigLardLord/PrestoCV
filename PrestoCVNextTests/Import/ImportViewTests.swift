@@ -31,6 +31,8 @@ struct ImportViewTests {
             let places = rows.map { page.screen.frame(of: $0).minY }
             #expect(zip(places, places.dropFirst()).allSatisfy { $0 < $1 }, "\(rows) stand at \(places)")
             #expect(!page.screen.reads(String(localized: "import.text.placeholder")), "The placeholder is for the eye")
+            // The header has the same words, so the box is asked for by its own name
+            #expect(page.screen.text(in: String(localized: "import.text.title")) != nil, "The box has its name")
         }
     }
 
@@ -87,6 +89,7 @@ struct ImportViewTests {
             page.importer.text = "Leeds"
             page.importer.paste([], pdfs: [ImportScreen.pdfWithoutText()])
             try await page.waitForAlert(of: .noText)
+            #expect(!page.screen.shows(String(localized: "import.error.openSettings")), "Settings cannot help here")
             try page.screen.tap(okay)
             try await page.screen.wait("The form is ready again") { page.importer.status == .idle }
             try await page.screen.wait(for: choosePDF)
@@ -154,6 +157,7 @@ struct ImportViewTests {
             try page.screen.tap(button)
             try await page.waitForAlert(of: problem)
             try await backToTheText(page)
+            #expect(page.screen.isEnabled(chooseArchive), "The archive can be chosen again")
         }
     }
 

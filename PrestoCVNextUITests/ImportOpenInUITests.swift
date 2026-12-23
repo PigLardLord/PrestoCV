@@ -93,6 +93,11 @@ final class ImportOpenInUITests: RuntimeIssueFailingTestCase {
         }
         let edited = rows(of: app).matching(NSPredicate(format: "label CONTAINS 'Emily Carter Lowe'")).firstMatch
         XCTAssertTrue(edited.waitForExistence(timeout: 30), "The CV that was open is stored with what was typed")
+        if !isCompact(app) {
+            // Beside the list the PDF's draft is still open: with the edited CV there, the next draft shows
+            edited.tap()
+            XCTAssertTrue(waitUntil(name, holds: "Emily Carter Lowe"), "The edited CV is open again")
+        }
 
         let settings = app.buttons["settings.open"]
         XCTAssertTrue(settings.waitForExistence(timeout: 30))
