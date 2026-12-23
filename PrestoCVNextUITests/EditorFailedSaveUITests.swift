@@ -13,7 +13,7 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
     // MARK: English words
 
     private let saved = "Saved on this device"
-    private let failed = "The last change could not be saved. Your next change tries again."
+    private let failed = "The last change could not be saved."
     /// What the person types at the end of the title, and the title it makes.
     private let typed = " Lead"
     private let edited = "Site Foreman Lead"

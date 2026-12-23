@@ -92,6 +92,17 @@ struct TappableRowTests {
         #expect(width >= TapTarget.minimumHeight, Comment(rawValue: message))
     }
 
+    @Test("The words that open a page beside its subject are at least a tap target tall and wide",
+          arguments: DynamicTypeSize.allCases)
+    func pageLinkButtonIsATapTarget(_ textSize: DynamicTypeSize) throws {
+        let size = try laidOutSize(of: PageLinkButton("look.seeAll", page: "look.all.title") {}, at: textSize)
+        let message = "`PageLinkButton` at `\(textSize)`: `\(size)`; a tap target is at least "
+            + "`\(TapTarget.minimumHeight)` on each side."
+
+        let isATapTarget = size.height >= TapTarget.minimumHeight && size.width >= TapTarget.minimumHeight
+        #expect(isATapTarget, Comment(rawValue: message))
+    }
+
     @Test("An action row takes the width of its column")
     func actionRowTakesTheWidth() throws {
         let width = try laidOutSize(of: ActionRow("support.with") {}, at: .large).width
@@ -100,7 +111,7 @@ struct TappableRowTests {
     }
 
     /// Its form with a sign leaves the width and the height to the row of the form it stands in (#696): the system's
-    /// row is at least a tap target tall and takes the tap anywhere on it, which `EditorRowsUITests` measures in the
+    /// row is at least a tap target tall and takes the tap anywhere on it, which `EditorRowsUITests` checks in the
     /// editor.
     @Test("An action row with a sign is as wide as its words, narrower than its column")
     func signedRowFitsItsWords() throws {
@@ -130,6 +141,33 @@ struct TappableRowTests {
 
         #expect(abs(middle - 180) <= 2, Comment(rawValue: message))
         #expect(drawn.lowerBound > 60, "The row that removes starts drawing at `\(drawn.lowerBound)`, near the edge.")
+    }
+
+    /// The list row with a tile in front (#702), as the runs of the diagnostics and the licences show it
+    private static var tiledRow: ListRow {
+        ListRow("a", detail: "b", note: nil, status: nil, leading: .tile(Symbol.information, TileColour.azure))
+    }
+
+    @Test("A list row with a tile is never under the smallest tap target", arguments: DynamicTypeSize.allCases)
+    func tiledListRowIsATapTarget(_ textSize: DynamicTypeSize) throws {
+        let height = try laidOutSize(of: Self.tiledRow, at: textSize).height
+        let message = "`ListRow` with a tile at `\(textSize)`: `\(height)` points tall; a tap target is at least "
+            + "`\(TapTarget.minimumHeight)`."
+
+        #expect(height >= TapTarget.minimumHeight, Comment(rawValue: message))
+    }
+
+    /// Beside the texts the tile adds no line; at the accessibility text sizes it stands above them, so that the words
+    /// take the whole width, and the row grows by the tile.
+    @Test("The tile of a list row stands beside the texts, and above them at the accessibility text sizes")
+    func tileStandsAboveTheTextsAtAccessibilitySizes() throws {
+        let plain = ListRow("a", detail: "b", note: nil, status: nil)
+        let beside = try laidOutSize(of: Self.tiledRow, at: .large).height - laidOutSize(of: plain, at: .large).height
+        let above = try laidOutSize(of: Self.tiledRow, at: .accessibility1).height
+            - laidOutSize(of: plain, at: .accessibility1).height
+
+        #expect(beside < TileSide.row, "Beside the texts the tile adds `\(beside)` points to the row")
+        #expect(above >= TileSide.row, "At an accessibility size the tile adds `\(above)` points to the row")
     }
     #endif
 }

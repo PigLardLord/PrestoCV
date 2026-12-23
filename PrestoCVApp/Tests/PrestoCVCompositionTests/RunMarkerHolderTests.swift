@@ -406,5 +406,30 @@ struct RunMarkerHolderTests {
         #expect(try String(contentsOf: kept, encoding: .utf8) == "launching")
         #expect(Composition.makeRunMarker(arguments: ["PrestoCV", "-PrestoCVNextEmptyStorage"]).begin(isBackground: false) == .none)
     }
+
+    @Test("Arguments that contradict each other keep the marker in their own folder, not the named one nor the app's")
+    func contradictingArgumentsKeepTheirOwnMarker() {
+        let temporary = AppPaths.onDevice().temporary
+        let name = "marker-\(UUID().uuidString)"
+        let before = Set(fixtureFolders(in: temporary))
+        // Only folders that hold a marker and nothing else: another test may be making its own at the same time
+        defer {
+            for each in fixtureFolders(in: temporary) where !before.contains(each) {
+                let folder = temporary.appendingPathComponent(each, isDirectory: true)
+                if (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) == ["Run"] {
+                    try? FileManager.default.removeItem(at: folder)
+                }
+            }
+        }
+        let arguments = ["PrestoCV", "-PrestoCVNextEmptyStorage", "-PrestoCVNextStorage", name]
+
+        let marker = Composition.makeRunMarker(arguments: arguments)
+        #expect(marker.begin(isBackground: false) == .none)
+
+        // Each contradicting launch gets a new folder: a second one finds no run before it
+        #expect(Composition.makeRunMarker(arguments: arguments).begin(isBackground: false) == .none)
+        let named = temporary.appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
+        #expect(!FileManager.default.fileExists(atPath: named.path))
+    }
     #endif
 }
