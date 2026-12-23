@@ -382,6 +382,9 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(done.exists && done.isHittable, "The hit test finds Done with the field with the keyboard out of view")
         done.tap()
         XCTAssertTrue(waitUntilGone(app.keyboards.firstMatch), "Done puts the keyboard away")
+        let statusLine = status(of: app)
+        app.scrollForm(until: statusLine, named: "The status", forward: false)
+        XCTAssertEqual(statusLine.label, saved, "Nothing is left to store")
     }
 
     /// Taps the end of the CV's name, then the return key: the full name takes the focus, and the name keeps its text.
