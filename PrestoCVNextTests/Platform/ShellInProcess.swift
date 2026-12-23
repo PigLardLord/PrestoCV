@@ -109,8 +109,8 @@ struct ShellInProcess {
         showRows()
     }
 
-    /// Runs the update that SwiftUI owes after the rows changed. The first rows take the place of the first-run screen,
-    /// and the shell closes the editor of a CV that has gone: later, either would act on what the test does next.
+    /// Runs the update that SwiftUI owes after the rows changed. The first rows take the place of the loading
+    /// view, and the shell closes the editor of a CV that has gone: later, either would act on what the test does next.
     private func showRows() {
         screen.window.setNeedsLayout()
         screen.window.rootViewController?.view.setNeedsLayout()
