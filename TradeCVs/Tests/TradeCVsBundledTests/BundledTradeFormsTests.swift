@@ -171,6 +171,29 @@ struct BundledTradeFormsTests {
         #expect((await forms.rawForms()).unreadable.count == 1, "said once, not once for each market")
     }
 
+    /// The mode each entry gets, and the file the listing then names; a listing of nothing would hide the fault.
+    @Test("A form, a market's folder or a root the system refuses to read is reported by name, the rest lists",
+          .enabled(if: geteuid() != 0, "the superuser reads any file"), arguments: [
+              ("it-IT/cook.json", 0o000, "it-IT/cook.json", ["baker", "cuisinier"]),
+              ("it-IT", 0o300, "it-IT", ["cuisinier"]),
+              ("", 0o300, "Forms", ["baker", "cook", "cuisinier"]),
+          ])
+    func refusedBySystem(entry: String, mode: Int, reported: String, listed: [String]) async throws {
+        let folder = try FormsFolder().form("cook").form("baker").form("cuisinier", market: "fr-FR")
+        let path = folder.root.appendingPathComponent(entry).path
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: path)
+
+        let listing = await BundledTradeForms(root: folder.root).rawForms()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path)
+
+        #expect(listing.forms.map(\.trade).sorted() == listed)
+        #expect(listing.unreadable.map(\.file) == [reported])
+        guard case .unreadable = listing.unreadable.first?.reason else {
+            Issue.record("expected an unreadable entry, got \(listing.unreadable)")
+            return
+        }
+    }
+
     @Test("The bundled resources read: no form of the release fails to open")
     func releaseResourcesRead() async {
         let forms = BundledTradeForms()

@@ -1,12 +1,12 @@
 # App Store listing
 
-The texts of PrestoCV's App Store product page for version 1.1.2, one section per App Store localization, and the notes for App Review. They are entered by hand in App Store Connect, so this file is the versioned copy: a change to the listing changes this file first.
+The texts of PrestoCV's App Store product page for version 1.1.3, one section per App Store localization, and the notes for App Review. They are entered by hand in App Store Connect, so this file is the versioned copy: a change to the listing changes this file first.
 
-- **Where they go.** In App Store Connect, the name and the subtitle are under App Information. The keywords, the promotional text, the description and the screenshots are under the version (1.1.2), for each localization. The notes for App Review are under App Review Information, at the bottom of the version page.
+- **Where they go.** In App Store Connect, the name and the subtitle are under App Information. The keywords, the promotional text, the description and the screenshots are under the version (1.1.3), for each localization. The notes for App Review are under App Review Information, at the bottom of the version page.
 - **Limits.** Name and subtitle: 30 characters. Keywords: 100 bytes of UTF-8, each keyword longer than two characters, separated by commas without spaces. Promotional text: 170 characters. Description, What's New and review notes: 4,000 characters. App Review Guideline 2.3.7 rules out prices and "free" claims in the name, the subtitle and the screenshots, and competitors' names in the keywords; guideline 2.3.1 asks for review notes that say specifically how to reach every feature.
-- **What's New.** Version 1.1.2 is an update, so it has the field. Its text is a short lead line and three lines of what a person finds new, in this order: the LinkedIn import (the ZIP of LinkedIn's data export, chosen from Files and read on the device), Contact Support offered when an import fails (the support file is attached; the CV only if the person turns it on), and an import that reads better (certificates and their issuers, the town under a job title, jobs with no heading). It names no price, no "free" and no AI draft. The checker still lets What's New, and no other field, name the AI draft of version 1.0.
+- **What's New.** Version 1.1.3 is an update, so it has the field. Version 1.1.2 never reached the App Store, so the text covers what is new since 1.1.1. It is a short lead line and four lines of what a person finds new, in this order: the LinkedIn import (the ZIP of LinkedIn's data export, chosen from Files and read on the device), Contact Support offered when an import fails (the support file is attached; the CV only if the person turns it on), an import that reads better (certificates and their issuers, the town under a job title, jobs with no heading), and the clearer look of the CV list (the last edited CV first, with its page) and of the export (template, colours and fonts in view under the PDF). It names no price, no "free" and no AI draft. The checker still lets What's New, and no other field, name the AI draft of version 1.0.
 - **Counts.** The source checks (`Tools/SourceChecks`, `StoreListing`, run by `swift test --package-path Tools/SourceChecks`) count every text of this file, check it against those limits, and check that the table under [Character counts](#character-counts) is current. After changing a text, run `swift run --package-path Tools/SourceChecks store-listing-counts --write` from the repository root: it rewrites the table, and `swift test` then checks the texts.
-- **What each claim rests on.** Every feature named here is in the app as it ships (the new app, `PrestoCVNext/`), and the checker fails on a word of a feature that 1.1.2 lacks: the AI draft, Apple Intelligence, the on-device model and the Mac. The camera scan, the scanned PDF and the LinkedIn import are in 1.1.2, so their words are allowed. The words, with the reason of each, are in `Tools/Release/store-listing-retired-words.json`; a locale still written for 1.0 would be on its list of pending locales until its texts were rewritten (the list is empty: every locale has its 1.1.2 texts), and the checks refuse a list with a locale that the target branch's list lacks (read with `git show origin/<target>:…`, from the ref in `PRESTOCV_TARGET_REF`), so the list only shrinks. The pull request that changes this file lists the file of each claim.
+- **What each claim rests on.** Every feature named here is in the app as it ships (the new app, `PrestoCVNext/`), and the checker fails on a word of a feature that 1.1.3 lacks: the AI draft, Apple Intelligence, the on-device model and the Mac. The camera scan, the scanned PDF and the LinkedIn import are in 1.1.3, so their words are allowed. The words, with the reason of each, are in `Tools/Release/store-listing-retired-words.json`; a locale still written for 1.0 would be on its list of pending locales until its texts were rewritten (the list is empty: every locale has its 1.1.3 texts), and the checks refuse a list with a locale that the target branch's list lacks (read with `git show origin/<target>:…`, from the ref in `PRESTOCV_TARGET_REF`), so the list only shrinks. The pull request that changes this file lists the file of each claim.
 - **The copy is written for each market, not translated.** The register follows the app's own texts: "Sie" in German, "vous" in French, "tu" in Italian and Spanish, "você" in Brazilian Portuguese, and the third person without "você" in European Portuguese, as Portuguese marketing copy does. The French texts put a no-break space (U+00A0) before a colon and inside « », as French typography does: keep it when copying them.
 
 ## Settings for every localization
@@ -47,7 +47,7 @@ Six screenshots per localization and device, one per caption, in the order of th
 | 2 | The editor of the complete CV of screen 1. |
 | 3 | "Import a CV" with the text of a CV pasted in. |
 | 4 | "New CV" with its three ways to start: "Paste or import a CV", "Start from an example" and "Start with a blank CV". |
-| 5 | "Export CV": the preview of the PDF, its design (template, fonts and colours) with "Change", the language of the headings and "Send or save PDF". The sheet asks for no missing detail. |
+| 5 | "Export CV": the preview of the PDF, "Template", "Colours" and "Fonts" under it, the language of the headings and "Send or save PDF" at the bottom. The sheet asks for no missing detail. |
 | 6 | The share sheet over the export sheet, with the PDF and its headings in the CV's language. |
 
 - **Sizes.** The tool makes up to three sets. Version 1 has two: `iphone`, 1320 × 2868 (iPhone 17 Pro Max), the iPhone 6.9-inch set (`APP_IPHONE_69`), and `ipad`, 2064 × 2752 (iPad Pro 13-inch), the iPad 13-inch set (`APP_IPAD_PRO_3GEN_129`). App Store Connect scales the 6.9-inch images to the smaller iPhones. The third, `iphone-6.3`, 1206 × 2622 (iPhone 17 Pro, `APP_IPHONE_61`), is made only if `asc-prestocv validate` reports an iPhone set missing after the upload, as Apple's "Screenshot specifications" (developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications, read on 2026-10-18) name an "iPhone with Dynamic Island (medium display)" set. The sizes each type takes are the ones `asc-prestocv screenshots sizes --all` lists (read on 2026-10-26). The images are PNG without an alpha channel, which Apple rejects.
@@ -70,17 +70,17 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 <!-- counts:start -->
 | Locale | Name (30) | Subtitle (30) | Keywords (100 bytes) | Promotional text (170) | Description (4000) | Captions (longest title / line) | What's New (4000) |
 |---|---|---|---|---|---|---|---|
-| en-US | 27 | 29 | 98 | 137 | 1830 | 23 / 59 (6 captions) | 503 |
-| en-GB | 27 | 29 | 98 | 137 | 1821 | 23 / 60 (6 captions) | 503 |
-| de-DE | 30 | 30 | 96 | 162 | 2233 | 26 / 67 (6 captions) | 640 |
-| it | 24 | 29 | 99 | 146 | 1974 | 20 / 67 (6 captions) | 576 |
-| es-ES | 28 | 26 | 93 | 152 | 1959 | 20 / 57 (6 captions) | 522 |
-| es-MX | 28 | 26 | 97 | 157 | 1950 | 20 / 59 (6 captions) | 525 |
-| fr-FR | 25 | 28 | 91 | 159 | 2224 | 27 / 69 (6 captions) | 596 |
-| pt-PT | 30 | 29 | 94 | 157 | 1986 | 22 / 59 (6 captions) | 555 |
-| pt-BR | 28 | 29 | 95 | 153 | 1906 | 21 / 58 (6 captions) | 536 |
+| en-US | 27 | 29 | 98 | 137 | 1830 | 23 / 59 (6 captions) | 679 |
+| en-GB | 27 | 29 | 98 | 137 | 1821 | 23 / 60 (6 captions) | 680 |
+| de-DE | 30 | 30 | 96 | 162 | 2233 | 26 / 67 (6 captions) | 838 |
+| it | 24 | 29 | 99 | 146 | 1974 | 20 / 67 (6 captions) | 759 |
+| es-ES | 28 | 26 | 93 | 152 | 1959 | 20 / 57 (6 captions) | 731 |
+| es-MX | 28 | 26 | 97 | 157 | 1950 | 20 / 59 (6 captions) | 720 |
+| fr-FR | 25 | 28 | 91 | 159 | 2224 | 27 / 69 (6 captions) | 794 |
+| pt-PT | 30 | 29 | 94 | 157 | 1986 | 22 / 59 (6 captions) | 748 |
+| pt-BR | 28 | 29 | 95 | 153 | 1906 | 21 / 58 (6 captions) | 716 |
 
-Notes for App Review: 3996 characters (4000).
+Notes for App Review: 3990 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -92,10 +92,10 @@ PrestoCV is a CV maker for iPhone and iPad. It has no account, sign-in, subscrip
 
 START
 1. The first launch offers the ways to start: "Paste or import a CV", "Scan a CV" (on a device with a camera), "Start from an example" (pick one) and "Start with a blank CV". Later, "New CV" in "My CVs" opens the same choices.
-2. Edit any section; the editor saves by itself ("Saved on this device" under the title). In "My CVs", each row offers "Duplicate", "Rename" and "Delete". Examples have no name or contact details: add a name and an email before exporting.
-3. "Export" in the editor opens "Export CV": a preview of the PDF and its page count. Choose a look in "Template", "Fonts" and "Colours"; the preview updates.
-4. "Send or save PDF" opens the share sheet; Save to Files saves the PDF.
-5. Change a CV, close the app from the app switcher, reopen it: the change is there.
+2. Edit any section; the editor saves by itself ("Saved on this device" under the title). In "My CVs", touch and hold a CV for "Duplicate", "Rename" and "Delete". Examples have no name or contact details: add them before exporting.
+3. "Export" in the editor opens "Export CV": the PDF, with "Template", "Colours" and "Fonts" under it; each choice updates the PDF.
+4. "Send or save PDF" at the bottom opens the share sheet.
+5. Change a CV, close the app and reopen it: the change is there.
 
 IMPORT
 - "Paste or import a CV" opens "Import a CV": paste a CV's text with the system's paste button, tap "Choose a PDF" and pick one from Files (a scanned PDF is read too), or, on a device with a camera, tap "Scan a CV" (the camera is asked for at the first scan).
@@ -103,12 +103,13 @@ IMPORT
 - After an import, "Check the import" lists the values to check and, under "Not imported", the text that fits no field.
 - The CV is read on the device; nothing is uploaded.
 
-NEW IN 1.1.2
+NEW IN 1.1.3
 - LinkedIn import: in "Import a CV", tap "Choose LinkedIn’s archive". The sheet "Get your LinkedIn data" lists how to request the data on linkedin.com; "Choose the ZIP" opens Files. It takes LinkedIn's data export ZIP; there is no LinkedIn sign-in. Any other ZIP shows "No LinkedIn Profile". Opening the ZIP from Files starts it too.
 - Contact Support after a failed import: when a PDF, scan or ZIP cannot be read, the alert has "OK" and "Contact Support". It opens "Contact support" with the support file attached (no CV text); "Write to Support" opens the mail composer. For a PDF of a blank page it also has "Also attach the PDF of the CV", off; a ZIP (e.g. a text file renamed .zip) attaches nothing else.
+- "My CVs" shows the last edited CV first, with a page sketch; "More actions" in the editor has "Rename" and "Reorder".
 
 AFTER AN UPDATE FROM 1.0.x
-- The first launch after an update from 1.0.x finds the earlier CVs and opens them in the editor. If a CV lost a field, the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it; the old copies stay until "Confirm".
+- The first launch after an update from 1.0.x finds the earlier CVs and opens them in the editor. If a CV lost a field, the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it and keeps the old copies.
 - A fresh install has no 1.0.x CVs, so this sheet cannot appear there.
 
 TIPS
@@ -117,7 +118,7 @@ TIPS
 
 NETWORK AND DATA
 - The app makes no network requests of its own and has no third-party SDKs or analytics. The only network use is the App Store's own, through StoreKit, for the tips. The PDF is rendered on the device.
-- CVs are stored only in the app's container on the device. The app sends nothing to the developer or to anyone else; a PDF leaves the device only when the user shares it from the share sheet.
+- CVs are stored only in the app's container on the device. The app sends nothing to anyone; a PDF leaves the device only when the user shares it.
 - Settings > "Contact support" shows a small technical file kept on the device (versions, device type, recent event codes; no CV text). "Write with the file attached" opens the mail composer with it, removable; "Write without the file" attaches nothing. The file leaves the device only if the user sends it.
 - The privacy label "Data Not Collected" is therefore accurate: the app collects no data and does not track. A support email is optional, and the user sends it each time.
 ```
@@ -227,11 +228,12 @@ Ready to send. | A polished PDF, with headings in your CV's language.
 ### What's New
 
 ```text
-PrestoCV 1.1.2 imports your LinkedIn data and reads more CVs right.
+PrestoCV 1.1.3 imports your LinkedIn data and reads more CVs right.
 
 • Import your LinkedIn profile: in "Import a CV", tap "Choose LinkedIn’s archive", follow the steps to get your data from LinkedIn, then choose its ZIP. It is read on your device.
 • When a PDF or a scan can't be read, the notice now offers "Contact Support". The support file is attached; your CV goes only if you turn it on.
 • Imports read better: certificates and their issuers, the town under a job title, and jobs with no heading.
+• A clearer look: the CV you edited last comes first in the list with a small sketch of its design, and when you export, templates, colors and fonts are in view under the PDF.
 ```
 
 ## English (U.K.), en-GB
@@ -303,11 +305,12 @@ Ready to send. | A polished PDF, with headings in your CV's language.
 ### What's New
 
 ```text
-PrestoCV 1.1.2 imports your LinkedIn data and reads more CVs right.
+PrestoCV 1.1.3 imports your LinkedIn data and reads more CVs right.
 
 • Import your LinkedIn profile: in "Import a CV", tap "Choose LinkedIn’s archive", follow the steps to get your data from LinkedIn, then choose its ZIP. It is read on your device.
 • When a PDF or a scan can't be read, the notice now offers "Contact Support". The support file is attached; your CV goes only if you turn it on.
 • Imports read better: certificates and their issuers, the town under a job title, and jobs with no heading.
+• A clearer look: the CV you edited last comes first in the list with a small sketch of its design, and when you export, templates, colours and fonts are in view under the PDF.
 ```
 
 ## German, de-DE
@@ -379,11 +382,12 @@ Bereit zum Versenden. | Ein sauberes PDF, mit Überschriften in der Sprache des 
 ### What's New
 
 ```text
-PrestoCV 1.1.2 importiert Ihre LinkedIn-Daten und liest mehr Lebensläufe richtig.
+PrestoCV 1.1.3 importiert Ihre LinkedIn-Daten und liest mehr Lebensläufe richtig.
 
 • Importieren Sie Ihr LinkedIn-Profil: Tippen Sie unter „Lebenslauf importieren“ auf „LinkedIn-Archiv auswählen“, folgen Sie den Schritten, um Ihre Daten von LinkedIn zu holen, und wählen Sie dann das ZIP. Es wird auf Ihrem Gerät gelesen.
 • Wenn ein PDF oder ein Scan nicht gelesen werden kann, bietet der Hinweis jetzt „Support kontaktieren“ an. Die Support-Datei wird angehängt, Ihr Lebenslauf nur, wenn Sie es einschalten.
 • Der Import liest besser: Zertifikate und ihre Aussteller, der Ort unter einer Berufsbezeichnung und Tätigkeiten ohne Überschrift.
+• Übersichtlicher: Der zuletzt bearbeitete Lebenslauf steht mit einer kleinen Skizze seiner Vorlage oben in der Liste, und beim Export sehen Sie Vorlagen, Farben und Schriften direkt unter dem PDF.
 ```
 
 ## Italian, it
@@ -455,11 +459,12 @@ Pronto da inviare. | Un PDF curato, con i titoli nella lingua del tuo CV.
 ### What's New
 
 ```text
-PrestoCV 1.1.2 importa i tuoi dati LinkedIn e legge meglio i CV.
+PrestoCV 1.1.3 importa i tuoi dati LinkedIn e legge meglio i CV.
 
 • Importa il tuo profilo LinkedIn: in «Importa un CV» tocca «Scegli l’archivio di LinkedIn», segui i passaggi per ottenere i dati da LinkedIn e scegli il suo ZIP. Viene letto sul tuo dispositivo.
 • Se un PDF o una scansione non si riesce a leggere, l’avviso ora offre «Contatta l’assistenza». Il file per l’assistenza è allegato; il tuo CV solo se lo attivi.
 • L’importazione legge meglio: certificazioni e relativi enti emittenti, la città sotto il titolo di un lavoro e le esperienze senza titolo di sezione.
+• Un aspetto più chiaro: l’ultimo CV modificato è il primo dell’elenco, con un piccolo schema del suo modello; quando esporti, modelli, colori e caratteri sono in vista sotto il PDF.
 ```
 
 ## Spanish (Spain), es-ES
@@ -531,11 +536,12 @@ Listo para enviar. | Un PDF cuidado, con los títulos en el idioma de tu CV.
 ### What's New
 
 ```text
-PrestoCV 1.1.2 importa tus datos de LinkedIn y lee mejor los CV.
+PrestoCV 1.1.3 importa tus datos de LinkedIn y lee mejor los CV.
 
 • Importa tu perfil de LinkedIn: en «Importar un CV», toca «Elegir el archivo de LinkedIn», sigue los pasos para obtener tus datos de LinkedIn y elige su ZIP. Se lee en tu dispositivo.
 • Si un PDF o un escaneo no se puede leer, el aviso ahora ofrece «Contactar con soporte». El archivo de soporte va adjunto; tu CV solo si lo activas.
 • La importación lee mejor: certificaciones y sus emisores, la ciudad bajo el puesto y los empleos sin título de sección.
+• Un aspecto más claro: el último CV que editaste aparece primero en la lista con un pequeño esquema de su plantilla y, al exportar, tienes las plantillas, los colores y las fuentes a la vista debajo del PDF.
 ```
 
 ## Spanish (Mexico), es-MX
@@ -607,11 +613,12 @@ Listo para enviar. | Un PDF bien cuidado, con los títulos en el idioma de tu CV
 ### What's New
 
 ```text
-PrestoCV 1.1.2 importa tus datos de LinkedIn y lee mejor los CV.
+PrestoCV 1.1.3 importa tus datos de LinkedIn y lee mejor los CV.
 
 • Importa tu perfil de LinkedIn: en «Importar un CV», toca «Elegir el archivo de LinkedIn», sigue los pasos para pedir tus datos a LinkedIn y elige su ZIP. Se lee en tu dispositivo.
 • Si un PDF o un escaneo no se puede leer, el aviso ahora ofrece «Contactar con soporte». El archivo de soporte va adjunto; tu CV solo si lo activas.
 • La importación lee mejor: certificaciones y quién las emite, la ciudad debajo del puesto y los empleos sin título de sección.
+• Un aspecto más claro: el último CV que editaste aparece primero en la lista con un pequeño esquema de su plantilla y, al exportar, ves las plantillas, los colores y las fuentes debajo del PDF.
 ```
 
 ## French, fr-FR
@@ -683,11 +690,12 @@ Prêt à envoyer. | Un PDF soigné, avec des titres dans la langue de votre CV.
 ### What's New
 
 ```text
-PrestoCV 1.1.2 importe vos données LinkedIn et lit mieux les CV.
+PrestoCV 1.1.3 importe vos données LinkedIn et lit mieux les CV.
 
 • Importez votre profil LinkedIn : dans « Importer un CV », touchez « Choisir l’archive LinkedIn », suivez les étapes pour obtenir vos données auprès de LinkedIn, puis choisissez son ZIP. Il est lu sur votre appareil.
 • Si un PDF ou un scan ne peut pas être lu, l’avis propose désormais « Contacter l’assistance ». Le fichier d’assistance est joint ; votre CV seulement si vous l’activez.
 • L’import lit mieux : certifications et leurs organismes émetteurs, la ville sous l’intitulé d’un poste et les postes sans titre de section.
+• Une présentation plus claire : le dernier CV modifié figure en tête de liste avec un petit schéma de son modèle et, à l’export, les modèles, les couleurs et les polices sont visibles sous le PDF.
 ```
 
 ## Portuguese (Portugal), pt-PT
@@ -759,11 +767,12 @@ Pronto a enviar. | Um PDF cuidado, com os títulos no idioma do seu CV.
 ### What's New
 
 ```text
-O PrestoCV 1.1.2 importa os dados do LinkedIn e lê melhor os CV.
+O PrestoCV 1.1.3 importa os dados do LinkedIn e lê melhor os CV.
 
 • Importe o seu perfil do LinkedIn: no ecrã de importação, escolha o ficheiro de dados do LinkedIn, siga os passos para obter os dados no LinkedIn e escolha o respetivo ZIP. É lido no seu dispositivo.
 • Quando um PDF ou uma digitalização não pode ser lido, o aviso passa a oferecer o contacto com o suporte. O ficheiro de suporte segue em anexo; o CV só se o ativar.
 • A importação lê melhor: certificações e os seus emissores, a localidade sob o cargo e experiências sem título de secção.
+• Um aspeto mais claro: o último CV editado surge no topo da lista com um pequeno esquema do seu modelo e, ao exportar, os modelos, as cores e os tipos de letra ficam à vista por baixo do PDF.
 ```
 
 ## Portuguese (Brazil), pt-BR
@@ -835,9 +844,10 @@ Pronto para enviar. | Um PDF caprichado, com títulos no idioma do seu CV.
 ### What's New
 
 ```text
-O PrestoCV 1.1.2 importa seus dados do LinkedIn e lê melhor os CVs.
+O PrestoCV 1.1.3 importa seus dados do LinkedIn e lê melhor os CVs.
 
 • Importe seu perfil do LinkedIn: em «Importar um CV», toque em «Escolher o arquivo do LinkedIn», siga os passos para obter seus dados no LinkedIn e escolha o ZIP. Ele é lido no seu aparelho.
 • Se um PDF ou uma digitalização não puder ser lido, o aviso agora oferece «Contatar o suporte». O arquivo de suporte vai anexado; seu CV só se você ativar.
 • A importação lê melhor: certificações e seus emissores, a cidade abaixo do cargo e experiências sem título de seção.
+• Um visual mais claro: o último CV editado aparece no topo da lista com um pequeno esboço do modelo e, ao exportar, os modelos, as cores e as fontes ficam à vista embaixo do PDF.
 ```
