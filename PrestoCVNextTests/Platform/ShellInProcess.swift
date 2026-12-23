@@ -27,13 +27,17 @@ struct ShellInProcess {
             (storage.map { ["-PrestoCVNextStorage", $0] } ?? ["-PrestoCVNextEmptyStorage"]) + seed + arguments)
         let screens = composition.screens
         let settings = composition.settings
-        let untitled = String(localized: "shell.untitled")
+        // The titles of a nameless CV and of a new one, in the language of the screens, as the app's scene gives them
+        func words(_ key: String.LocalizationValue) -> String {
+            String(localized: LocalizedStringResource(key, locale: locale))
+        }
+        let untitled = words("shell.untitled")
         let numbered: @MainActor (String, Int) -> String = { String(localized: "shell.numbered \($0) \($1)") }
         let subject: (String, String) -> String = { String(localized: "support.mail.subject \($0) \($1)") }
         let firstRun = screens.makeFirstRun()
         let list = screens.makeCVList(
-            untitled: untitled, barUntitled: String(localized: "shell.bar.untitled"),
-            barNewCV: String(localized: "shell.bar.new"), numbered: numbered)
+            untitled: untitled, barUntitled: words("shell.bar.untitled"),
+            barNewCV: words("shell.bar.new"), numbered: numbered)
         let report = screens.makeLegacyImportReport(untitled: untitled, numbered: numbered)
         let shell = screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { String(localized: "list.copy.title \($0)") },
