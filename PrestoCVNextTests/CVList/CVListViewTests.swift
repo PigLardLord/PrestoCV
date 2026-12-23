@@ -36,12 +36,16 @@ struct CVListViewTests {
             SeededCV(id: Self.identity(3), title: "Project Planner", name: person, role: "Scheduler", savedOn: 3),
         ]
         try await ShellInProcess.show(cvs) { app in
-            try await app.screen.wait(for: "Cost Estimator")
-            let rows = app.screen.names.filter { $0.contains(person) }
+            let design = String(localized: "design.modern")
+            // At launch each design is checked before it is offered, and until then a row names the default one.
+            // Each check renders its design, so a busy Mac needs more than the usual five seconds.
+            @MainActor func rows() -> [String] { app.screen.names.filter { $0.contains(person) } }
+            try await app.screen.wait("Every row names its own design", seconds: 30) {
+                rows().count == cvs.count && rows().allSatisfy { $0.contains(design) }
+            }
             let ago = RelativeDateTimeFormatter()
             ago.dateTimeStyle = .named
             ago.formattingContext = .middleOfSentence
-            let design = String(localized: "design.modern")
             let expected = try [
                 ("Site Manager", "Supervisor", 5), ("Project Planner", "Scheduler", 3),
                 ("Cost Estimator", "Surveyor", 1),
@@ -51,7 +55,7 @@ struct CVListViewTests {
                     localized: "list.row.lookSaved \(design) \(ago.localizedString(for: date, relativeTo: .now))")
                 return "\(title), \(person) · \(role), \(saved)"
             }
-            #expect(rows == expected)
+            #expect(rows() == expected)
         }
     }
 
