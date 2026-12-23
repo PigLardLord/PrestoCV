@@ -9,37 +9,78 @@ enum ChipContent {
     case add(LocalizedStringResource, label: LocalizedStringResource)
 }
 
+/// One entry of the menu a long press on a chip opens.
+struct ChipMenuItem {
+    let title: LocalizedStringKey
+    let symbol: Symbol
+    var role: ButtonRole?
+    let action: () -> Void
+}
+
 /// A small capsule that stands among others of its kind and opens what it names, such as a skill in the editor
 /// (#697): the person's text on one line, cut at its end where the line is too short, and a skill's level after it in
 /// grey; or a plus and the words that add one. The capsule is a little shorter than a tap target, and its tap target
 /// is a tap target tall and at least as wide: the whole chip and the room above and under it take the tap. It grows
 /// with the text. VoiceOver reads the text as the chip's name and the level as its value; Voice Control takes the words
-/// on screen too. Chips stand side by side in a `FlowLayout`.
+/// on screen too. Chips stand side by side in a `FlowLayout`. A chip with a menu opens it on a long press: the menu is
+/// the chip's own control, because a form row that holds several context menus opens the first one for all of them.
 struct Chip: View {
     private let content: ChipContent
     private let action: () -> Void
+    /// What the chip's menu holds; empty for a chip with no menu.
+    private let menu: [ChipMenuItem]
 
-    init(_ content: ChipContent, action: @escaping () -> Void) {
+    /// A chip that does `action` on a tap and, when `menu` has entries, opens them on a long press.
+    init(_ content: ChipContent, menu: [ChipMenuItem] = [], action: @escaping () -> Void) {
         self.content = content
+        self.menu = menu
         self.action = action
     }
 
     var body: some View {
-        Button(action: action) {
-            words
-                .lineLimit(1)
-                .foregroundStyle(Color.chipInk)
-                .padding(.horizontal, ChipSize.inset)
-                .padding(.vertical, Spacing.tight)
-                .frame(minWidth: TapTarget.minimumHeight, minHeight: ChipSize.height)
-                .background(Color.chipFill, in: .capsule)
-                .frame(minHeight: TapTarget.minimumHeight)
-                .contentShape(.rect)
+        control
+            .buttonStyle(.borderless)
+            .accessibilityLabel(spokenName)
+            .accessibilityValue(spokenValue)
+            .accessibilityInputLabels(inputLabels)
+            // A form row that holds one chip reads as a button as wide as the row; a tap still lands on the chip
+            .accessibilityActivationPoint(.center)
+    }
+
+    @ViewBuilder
+    private var control: some View {
+        if menu.isEmpty {
+            Button(action: action) {
+                capsule
+            }
+        } else {
+            Menu {
+                ForEach(menu.indices, id: \.self) { index in
+                    let item = menu[index]
+                    Button(role: item.role, action: item.action) {
+                        Label(item.title, symbol: item.symbol)
+                    }
+                }
+            } label: {
+                capsule
+            } primaryAction: {
+                action()
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
         }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(spokenName)
-        .accessibilityValue(spokenValue)
-        .accessibilityInputLabels(inputLabels)
+    }
+
+    private var capsule: some View {
+        words
+            .lineLimit(1)
+            .foregroundStyle(Color.chipInk)
+            .padding(.horizontal, ChipSize.inset)
+            .padding(.vertical, Spacing.tight)
+            .frame(minWidth: TapTarget.minimumHeight, minHeight: ChipSize.height)
+            .background(Color.chipFill, in: .capsule)
+            .frame(minHeight: TapTarget.minimumHeight)
+            .contentShape(.rect)
     }
 
     @ViewBuilder

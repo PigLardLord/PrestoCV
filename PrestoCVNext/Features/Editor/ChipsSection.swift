@@ -4,7 +4,7 @@ import SwiftUI
 /// A section whose rows show as chips side by side (#697): the skills, each with its level, and the interests. A tap on
 /// a chip opens its sheet; the chip that adds one adds a row and opens its sheet with the cursor in the name. A chip
 /// with no name shows what a row of its section with none is called. Move up, Move down and Delete are in a chip's
-/// context menu and among VoiceOver's actions, named after the chip; a chip with something in it goes only once the
+/// menu, on a long press, and among VoiceOver's actions, named after the chip; a chip with something in it goes only once the
 /// person confirms. A chip comes and goes with the editor's quick motion, at once with Reduce Motion, and a removal
 /// plays the haptic of a removal.
 struct ChipsSection: View {
@@ -49,7 +49,7 @@ struct ChipsSection: View {
     }
 }
 
-/// One chip of a section, with the moves and the delete of its context menu and of VoiceOver.
+/// One chip of a section, with the moves and the delete of its menu and of VoiceOver.
 private struct ChipItem: View {
     let editor: EditorViewModel
     let section: EditorSection
@@ -57,17 +57,8 @@ private struct ChipItem: View {
 
     var body: some View {
         let name = chip.name.words
-        Chip(.item(name, level: level, spokenLevel: spokenLevel)) {
+        Chip(.item(name, level: level, spokenLevel: spokenLevel), menu: menu(for: name)) {
             editor.openChip(in: section, id: chip.id)
-        }
-        .contextMenu {
-            if canMove(by: -1) {
-                Button("editor.row.moveUp.named \(name)", symbol: .moveUp) { move(by: -1) }
-            }
-            if canMove(by: 1) {
-                Button("editor.row.moveDown.named \(name)", symbol: .moveDown) { move(by: 1) }
-            }
-            Button("editor.row.delete.named \(name)", symbol: .delete, role: .destructive, action: remove)
         }
         .accessibilityActions {
             if canMove(by: -1) {
@@ -86,6 +77,21 @@ private struct ChipItem: View {
         } message: {
             Text("editor.row.delete.message")
         }
+    }
+
+    /// The moves the chip can make, and its delete.
+    private func menu(for name: String) -> [ChipMenuItem] {
+        var items: [ChipMenuItem] = []
+        if canMove(by: -1) {
+            items.append(ChipMenuItem(title: "editor.row.moveUp.named \(name)", symbol: .moveUp) { move(by: -1) })
+        }
+        if canMove(by: 1) {
+            items.append(ChipMenuItem(title: "editor.row.moveDown.named \(name)", symbol: .moveDown) { move(by: 1) })
+        }
+        items.append(ChipMenuItem(
+            title: "editor.row.delete.named \(name)", symbol: .delete, role: .destructive, action: remove
+        ))
+        return items
     }
 
     /// The level after the name, "4/5"; none for a chip without one.

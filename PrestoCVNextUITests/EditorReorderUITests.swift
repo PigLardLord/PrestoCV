@@ -59,7 +59,7 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
     private func addSkill(_ name: String, in app: XCUIApplication) {
         let add = app.buttons["editor.add.skills"]
         app.scrollForm(until: add, named: "The add chip of the skills")
-        add.tapAddChip()
+        add.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A new skill takes the keyboard")
         app.typeText(name)
         app.buttons["editor.chip.done"].tap()
@@ -161,12 +161,14 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
     }
 
     /// The names of the skills on screen, in reading order: from the top, and along a line of chips from its start. A
-    /// row of edit mode may read more after its name, past a comma.
+    /// row of edit mode reads more than its name ("Remove, Research"), so each reads as the skill its label holds.
     @MainActor
     private func order(in app: XCUIApplication) -> [String] {
-        app.descendants(matching: .any).matching(identifier: "editor.chip.skill").allElementsBoundByIndex
+        let names = skills + ["Design"]
+        return app.descendants(matching: .any).matching(identifier: "editor.chip.skill").allElementsBoundByIndex
             .sorted { ($0.frame.minY.rounded(), $0.frame.minX) < ($1.frame.minY.rounded(), $1.frame.minX) }
-            .map { String($0.label.split(separator: ",").first ?? "") }
+            .map(\.label)
+            .map { label in names.first { label.contains($0) } ?? label }
     }
 
     /// The handle on the row of the skill: the one whose middle is nearest the middle of its field.

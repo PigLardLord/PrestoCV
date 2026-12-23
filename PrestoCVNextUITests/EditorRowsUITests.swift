@@ -76,7 +76,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         if app.entryPage.exists { app.leaveEntryPage() }
         let add = app.buttons["editor.add.\(section)"]
         app.scrollForm(until: add, named: "The add button of \(section)")
-        if chips[section] != nil { add.tapAddChip() } else { add.tap() }
+        add.tap()
         if app.opensOnAPage(section) {
             XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "A new row of \(section) opens its page")
         }
@@ -715,6 +715,17 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A tap past the words adds a job")
+    }
+
+    /// With no skill yet, the chip that adds one is alone in its row, which reads as one button as wide as the row
+    /// (#697): the point assistive technologies tap is still on the chip, so an activation opens the sheet.
+    @MainActor
+    func testALoneAddChipIsActivatedWhereItIsDrawn() throws {
+        let app = try launchAndOpen()
+        let add = app.buttons["editor.add.skills"]
+        app.scrollForm(until: add, named: "The chip that adds a skill")
+        add.tap()
+        XCTAssertTrue(app.buttons["editor.chip.done"].waitForExistence(timeout: 30), "The sheet of the new skill opens")
     }
 
     /// At the largest text size the first field of each new row, its menu and its section's add button can be reached,

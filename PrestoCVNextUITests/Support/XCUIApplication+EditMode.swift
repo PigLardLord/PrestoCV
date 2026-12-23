@@ -68,13 +68,3 @@ extension XCUIApplication {
         return editModeDone
     }
 }
-
-extension XCUIElement {
-    /// Taps the Add chip of a section of chips (#697) where the chip is drawn, at its start. A form row that holds only
-    /// that chip reads as one button as wide as the row, and a tap at the row's middle, where no chip is, adds nothing; a
-    /// containing element around the chips made the chip no target for a tap at all.
-    @MainActor
-    func tapAddChip() {
-        coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 44, dy: 0)).tap()
-    }
-}
