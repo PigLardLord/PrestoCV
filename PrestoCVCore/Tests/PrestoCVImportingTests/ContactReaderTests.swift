@@ -188,4 +188,17 @@ struct ContactReaderTests {
         #expect(contacts.unknownLabels.isEmpty)
         #expect(contacts.rest.map(\.text) == ["Available for remote work and relocation."])
     }
+
+    @Test("Signs of a phone number with no digit are no phone, and the number after them is read")
+    func signsWithNoDigit() {
+        let contacts = ContactReader.read(piece("+ + + + | +39 333 000 0000"))
+        #expect(contacts.phones.map(\.value.value) == ["+39 333 000 0000"])
+    }
+
+    @Test("The end of a long word that the reach cuts is no label: the number after it is not made a phone")
+    func labelCutByTheReach() {
+        let leader = String(repeating: "·", count: 117)
+        #expect(ContactReader.read(piece("Tel\(leader)1234567")).phones.map(\.value.value) == ["1234567"])
+        #expect(ContactReader.read(piece("Motel\(leader)1234567")).phones.isEmpty)
+    }
 }

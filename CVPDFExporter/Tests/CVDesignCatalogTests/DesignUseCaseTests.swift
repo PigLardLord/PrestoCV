@@ -438,6 +438,19 @@ struct SyncBundledDesignsTests {
         #expect(await await store.savedIDs.isEmpty)
     }
 
+    @Test("a cancellation while an unreadable design is replaced cancels the sync, and is no failed design")
+    func cancelledReplacement() async throws {
+        let store = SpyDesignStore(
+            installed: [try DesignStoreContract.design(id: "clean")], origins: ["clean": .bundled],
+            unreadable: ["clean"], cancelling: [.replaceBundled]
+        )
+        let source = FixedBundledSource(packages: [try bundled("clean"), try bundled("bold")])
+        let sync = SyncBundledDesigns(source: source, gate: FakeRenderingGate(), store: store)
+        await #expect(throws: CancellationError.self) { _ = try await sync() }
+        let saved = await store.savedIDs
+        #expect(saved.isEmpty)
+    }
+
     @Test("a cancellation while the source is read ends the sync in a cancellation, not in an unavailable source (#175)")
     func cancelledSource() async throws {
         let gate = FakeRenderingGate(), store = InMemoryDesignStore()

@@ -1,11 +1,12 @@
 import XCTest
 
-/// The look of the PDF in the export sheet (#407, #699): under the small first page of the PDF, one card holds the
-/// designs, then the colours, then the fonts, each a row of cards that scrolls sideways, on every device. A tap on a card
-/// chooses it at once, the PDF is made again, and the CV keeps the choice. The launch is a first install, with the real
-/// check of the bundled designs: the app checks them once it is open, and each joins the look once it passes (#566).
-/// The look of a CV that leaves it to the design, or keeps one from an earlier version, `ExportSheetViewTests` reads in
-/// process, and the look at the largest text size is in `ExportSheetUITests`.
+/// The look of the PDF in the export sheet (#407, #699): under the small first page of the PDF, or beside it on a wide
+/// screen, one card holds the designs, then the colours, then the fonts, each a row of cards that scrolls sideways; See
+/// all opens the page of all the designs. A tap on a card chooses it at once, the PDF is made again, and the CV keeps
+/// the choice. Each launch is a first install, with the real check of the bundled designs: the app checks them once it is
+/// open, and each joins the look once it passes (#566).
+/// The look of a CV that leaves it to the design, or keeps one from an earlier version, and the look at the largest
+/// text size, `ExportSheetViewTests` reads in process.
 final class ExportLookUITests: RuntimeIssueFailingTestCase {
 
     /// A CV the launch fixture stores before the app starts, in English, with its look.
@@ -32,6 +33,7 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
     func testChoiceIsShownAtOnceKeptInTheCVAndLeavingAsksNothing() throws {
         let app = try launch(chosen)
         openExport(chosen, in: app)
+        assertThePageHasAColumnOfItsOwnOnAWideScreen(in: app)
 
         waitForEveryDesign(in: app)
         XCTAssertTrue(reveal("look.design.modern", in: app).isSelected, "The design in use is chosen")
@@ -67,6 +69,55 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(app.alerts.count, 0, "Leaving asks nothing")
         XCTAssertEqual(app.sheets.count, 0, "Leaving shows no question")
         XCTAssertEqual(app.dialogs.count, 0, "Leaving shows no dialog")
+    }
+
+    /// See all beside the title of the designs opens the page of all of them in the sheet's own stack; a tap there
+    /// chooses a design at once, and going back shows it first in the row (#699).
+    @MainActor
+    func testSeeAllShowsEveryDesignAndChoosesOne() throws {
+        let app = try launch(chosen)
+        openExport(chosen, in: app)
+        waitForEveryDesign(in: app)
+
+        let seeAll = reveal("look.seeAll", in: app)
+        XCTAssertEqual(seeAll.label, "All templates", "VoiceOver reads the page See all opens")
+        seeAll.tap()
+        let minimal = app.buttons["look.all.design.minimal"]
+        XCTAssertTrue(minimal.waitForExistence(timeout: 10), "See all opens the page of all the designs")
+        for design in ["professional", "compact", "minimal", "modern"] {
+            XCTAssertTrue(app.buttons["look.all.design.\(design)"].exists, "The page shows \(design)")
+        }
+        XCTAssertTrue(app.buttons["look.all.design.modern"].isSelected, "The design in use is chosen on the page")
+        keepScreenshot("All the designs", of: app)
+
+        minimal.tap()
+        XCTAssertTrue(waitUntilSelected(minimal), "The design tapped is chosen at once")
+        XCTAssertFalse(app.buttons["look.all.design.modern"].isSelected, "It replaces the design chosen before")
+        // The bar of the page of all the designs, named by its title: the editor's bar under the sheet has a Back too
+        app.navigationBars["All templates"].buttons["BackButton"].tap()
+        XCTAssertTrue(seeAll.waitForExistence(timeout: 10), "Back shows the sheet again")
+        XCTAssertTrue(reveal("look.design.minimal", in: app).isSelected, "The row shows the design chosen")
+        XCTAssertTrue(app.buttons["export.preview.open"].waitForExistence(timeout: 60), "The PDF is made again")
+    }
+
+    /// On a wide screen the page has a column of its own, and the look stands beside it; on a narrow one, under it.
+    @MainActor
+    private func assertThePageHasAColumnOfItsOwnOnAWideScreen(in app: XCUIApplication) {
+        let corner = app.buttons["export.preview.open"]
+        XCTAssertTrue(corner.waitForExistence(timeout: 60), "The page is laid out")
+        let design = app.buttons["look.design.modern"]
+        XCTAssertTrue(design.waitForExistence(timeout: 30), "The design in use is in the look")
+        let pages = app.staticTexts["export.pages"]
+        if app.isCompactWidth {
+            XCTAssertGreaterThan(design.frame.minY, pages.frame.minY, "On a narrow screen the look is under the page")
+        } else {
+            XCTAssertGreaterThanOrEqual(
+                design.frame.minX, corner.frame.maxX, "On a wide screen the look stands beside the page: "
+                    + "\(design.frame) and \(corner.frame)")
+            XCTAssertGreaterThanOrEqual(
+                design.frame.minX, pages.frame.maxX, "The page count stays under the page, in its column")
+        }
+        keepScreenshot("The page and the look", of: app)
     }
 
     // MARK: Launching
@@ -127,7 +178,7 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func reveal(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         let item = app.buttons[identifier]
-        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 10), "The export sheet is on screen")
         XCTAssertTrue(item.waitForExistence(timeout: 30), "\(identifier) is in the look")
         let share = app.buttons["export.share"]

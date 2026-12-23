@@ -4,17 +4,26 @@ import SwiftUI
 /// and the chevron the system draws for a link. The caller gives the words, as a key of the catalogue, and the page.
 /// The hint and the identifier stay with the caller.
 ///
+/// Its form with two lines shows a `ListRow` as its words: a title over a line of detail, given as written, with a
+/// leading piece in front, such as a notice and its licence among the licences (#702). VoiceOver reads it as one
+/// button, the title first.
+///
 /// The row sets no height of its own: the system's list gives a link its row, as it does for a `NavigationLink`
 /// that a screen writes.
 ///
 /// It is not `PageRow`, which opens the page of one entry of the CV by an action and shows the person's own text, and
 /// it is not `LinkRow`, which leaves the app.
 struct PageLinkRow<Page: View>: View {
-    private let words: LocalizedStringKey
+    private let words: PageLinkWords
     private let page: Page
 
     init(_ words: LocalizedStringKey, @ViewBuilder page: () -> Page) {
-        self.words = words
+        self.words = .key(words)
+        self.page = page()
+    }
+
+    init(verbatim title: String, detail: String, leading: ListRowLeading, @ViewBuilder page: () -> Page) {
+        words = .row(title: title, detail: detail, leading: leading)
         self.page = page()
     }
 
@@ -22,7 +31,18 @@ struct PageLinkRow<Page: View>: View {
         NavigationLink {
             page
         } label: {
-            Text(words)
+            switch words {
+            case .key(let key):
+                Text(key)
+            case .row(let title, let detail, let leading):
+                ListRow(title, detail: detail, note: nil, status: nil, leading: leading)
+            }
         }
     }
+}
+
+/// The words of a `PageLinkRow`: a key of the catalogue, or a title over a line of detail with a piece in front.
+private enum PageLinkWords {
+    case key(LocalizedStringKey)
+    case row(title: String, detail: String, leading: ListRowLeading)
 }

@@ -331,6 +331,10 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "refused: a brace left open", CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {anni")),
             kinds: [.undeclaredToken]),
+        CheckRow(
+            "refused: a brace closed and never opened",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da anni}")),
+            kinds: [.undeclaredToken]),
         // A number slot with its noun, singular after one
         CheckRow(
             "kept: a number slot with its noun in the singular and the plural",

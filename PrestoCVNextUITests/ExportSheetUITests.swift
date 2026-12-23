@@ -1,12 +1,13 @@
 import XCTest
 
 /// Export opens a sheet over the open CV with its PDF, as the person will send it, and the number of its pages. The
-/// PDF opens on the whole screen, its headings take another language, which the CV keeps (#407), and Share opens the
-/// system's share sheet with it. That sheet runs in another process, which XCUITest cannot read, so the test launches
+/// PDF opens on the whole screen, a menu gives its headings another language, which the CV keeps (#407, #699), and Share
+/// opens the system's share sheet with it. That sheet runs in another process, which XCUITest cannot read, so the test launches
 /// with the stand-in a Debug build shows in its place: the PDF's file name and the ways a share sheet ends. The sheet's
 /// pages are for the eye only, so XCUITest sees nothing of them: the page count says a PDF was made, PDFPagesTests
 /// checks the pages show it, and the screenshots keep how it looks. What the sheet says of a CV that lacks a name, an
-/// email or a phone, of a share that fails or sends, and in other languages, `ExportSheetViewTests` reads in process.
+/// email or a phone, of a share that fails or sends, in other languages, and how its look and its language stay in
+/// reach at the largest text size, `ExportSheetViewTests` reads in process.
 final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
     /// A CV the launch fixture stores before the app starts, in English.
@@ -14,19 +15,13 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         let identity: String
         let title: String
         let person: String
-        /// The contact details, nil for a field the CV leaves empty.
-        let email: String?
-        let phone: String?
-        /// The look as the store's file writes it, nil for the look of a new CV.
-        var design: String?
+        let email: String
+        let phone: String
     }
 
     private let complete = StoredCV(
         identity: "6B1F6C1E-1B8C-4C1B-9D55-1F3B2C8B7A01", title: "Backend Engineer", person: "Mara Ellison",
         email: "mara.ellison@example.com", phone: "+49 30 1234567")
-    private let withoutEmail = StoredCV(
-        identity: "8D3B8E30-3DAE-4E3D-9F77-3B5D4EAD9C03", title: "Site Manager", person: "Tobias Renn",
-        email: nil, phone: "+49 30 2345678", design: #"{"design":"modern","palette":"ocean","fonts":"serif"}"#)
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -39,7 +34,7 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
     /// takes the person back to the form, and the sheet opens again with the language the CV kept.
     @MainActor
     func testThePDFIsReadThenItsHeadingsChangedThenSavedAndTheCVKeepsTheLanguage() throws {
-        let app = try launch(complete, largestText: false)
+        let app = try launch(complete)
         open(complete, in: app)
         app.buttons["editor.export"].tap()
 
@@ -67,43 +62,11 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
         app.buttons["editor.export"].tap()
         XCTAssertTrue(pages.waitForExistence(timeout: 60), "The sheet counts the pages again")
-        XCTAssertEqual(app.staticTexts["export.headings"].label, "Headings in Italian", "The CV keeps the language chosen")
+        let kept = wait(for: app.buttons["export.headings.change"], toShow: "Italian")
+        XCTAssertTrue(kept, "The CV keeps the language chosen")
         close.tap()
         XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
         XCTAssertTrue(app.textFields["editor.field.title"].exists, "The form of the CV shows again")
-    }
-
-    /// At the largest text size everything stays in reach: Close and Share, the cards of the look, one under the other,
-    /// and Change, which goes under its sentence, so that the middle of the row is the sentence.
-    @MainActor
-    func testTheSheetItsLookAndItsLanguageAreInReachAtTheLargestTextSize() throws {
-        let app = try launch(withoutEmail, largestText: true)
-        open(withoutEmail, in: app)
-        app.buttons["editor.export"].tap()
-
-        let pages = app.staticTexts["export.pages"]
-        XCTAssertTrue(pages.waitForExistence(timeout: 60), "The sheet counts the pages")
-        XCTAssertTrue(app.buttons["export.close"].isHittable, "Close can be tapped at the largest text size")
-
-        let modern = reveal("look.design.modern", in: app)
-        XCTAssertTrue(modern.isSelected, "The look shows the design in use at the largest text size")
-        keepScreenshot("The look at the largest text size", of: app)
-        let plum = reveal("look.palette.plum", in: app)
-        plum.tap()
-        XCTAssertTrue(waitUntilSelected(plum), "A card can be chosen at the largest text size")
-        XCTAssertTrue(app.buttons["export.share"].isHittable, "The button at the bottom stays in reach")
-        XCTAssertTrue(pages.waitForExistence(timeout: 60), "The PDF is made again")
-
-        // The headings' language stands under the look: slow swipes, so that none passes over the line
-        let change = app.buttons["export.headings.change"]
-        let lines = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
-        for _ in 0..<8 {
-            if change.exists, change.isHittable { break }
-            lines.swipeUp(velocity: .slow)
-        }
-        XCTAssertTrue(change.exists && change.isHittable, "Change can be tapped at the largest text size")
-        keepScreenshot("The sheet at the largest text size", of: app)
-        assertTheDocumentLanguageIsOneControlThatOpensTheChoice(in: app)
     }
 
     // MARK: Steps of the export
@@ -158,21 +121,21 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
     @MainActor
     private func changeTheHeadingsToItalian(in app: XCUIApplication) {
-        let headings = app.staticTexts["export.headings"]
-        XCTAssertEqual(headings.label, "Headings in English", "The CV keeps English")
+        XCTAssertEqual(app.staticTexts["export.headings"].label, "Headings language", "The card names what it picks")
         XCTAssertEqual(
             app.staticTexts["export.headings.notTranslated"].label, "Your text is not translated.",
             "The sheet says the person's own text stays as written")
         let change = app.buttons["export.headings.change"]
-        XCTAssertEqual(change.label, "Change headings language", "VoiceOver reads what Change changes")
-        XCTAssertEqual(change.value as? String, "English", "VoiceOver reads the language in use")
+        // The system's menu gives its name and the value it shows in one label
+        XCTAssertEqual(
+            change.label, "Change headings language, English", "VoiceOver reads what the menu changes, then English")
 
         change.tap()
         let italian = app.buttons["Italian"]
-        XCTAssertTrue(italian.waitForExistence(timeout: 10), "Change lists the languages by their names")
+        XCTAssertTrue(italian.waitForExistence(timeout: 10), "The menu lists the languages by their names")
         keepScreenshot("The languages of the headings", of: app)
         italian.tap()
-        XCTAssertTrue(wait(for: headings, toRead: "Headings in Italian"), "The sheet names the language chosen")
+        XCTAssertTrue(wait(for: change, toShow: "Italian"), "The menu shows the language chosen")
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The PDF is made again")
         keepScreenshot("The headings in Italian", of: app)
     }
@@ -197,32 +160,26 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
     /// A store folder of its own with the CV, in English, sharing through the stand-in.
     @MainActor
-    private func launch(_ cv: StoredCV, largestText: Bool) throws -> XCUIApplication {
+    private func launch(_ cv: StoredCV) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
             "-PrestoCVNextSeed", try seed(cv), "-PrestoCVNextShareStandIn",
         ]
-        if largestText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        }
         app.launch()
         return app
     }
 
     private func seed(_ cv: StoredCV) throws -> String {
-        let email = cv.email.map { "\"\($0)\"" } ?? "null"
-        let phone = cv.phone.map { "\"\($0)\"" } ?? "null"
-        let design = cv.design.map { ",\"design\":\($0)" } ?? ""
         // The store reads a CV from the file named by its identity; the language is the PDF's
         let file = """
         {"schemaVersion":1,"id":"\(cv.identity)","revision":1,
          "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","title":"\(cv.title)",
-         "personal":{"fullName":"\(cv.person)","professionalTitle":"","email":\(email),"phone":\(phone),
+         "personal":{"fullName":"\(cv.person)","professionalTitle":"","email":"\(cv.email)","phone":"\(cv.phone)",
                      "location":"","summary":""},
          "experiences":[],"education":[],"skills":[],"languages":[],"certifications":[],"profiles":[],"interests":[],
-         "language":"en"\(design)}
+         "language":"en"}
         """
         // The fixture takes a JSON map from file name to content, in base 64
         return try JSONEncoder().encode(["\(cv.identity).cv.json": file]).base64EncodedString()
@@ -240,35 +197,6 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Elements and waiting
 
-    @MainActor
-    private func assertTheDocumentLanguageIsOneControlThatOpensTheChoice(in app: XCUIApplication) {
-        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Change headings language"))
-        XCTAssertTrue(named.firstMatch.waitForExistence(timeout: 10), "The sheet offers to change the headings language")
-        XCTAssertEqual(named.count, 1, "VoiceOver reads the control once, not as a text and then a button")
-        let change = named.firstMatch
-        XCTAssertEqual(change.elementType, .button, "The control is the one that opens the choice")
-        XCTAssertEqual(change.value as? String, "English", "The control says which language the CV is in")
-        change.tap()
-        XCTAssertTrue(app.buttons["German"].waitForExistence(timeout: 10), "The control opens the choice of the languages")
-    }
-
-    /// Scrolls the sheet until the card of the look stands above the button at the bottom, and gives it back. At the
-    /// largest text sizes the cards stand one under the other, so the sheet alone scrolls.
-    @MainActor
-    private func reveal(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
-        let item = app.buttons[identifier]
-        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "The export sheet is on screen")
-        XCTAssertTrue(item.waitForExistence(timeout: 30), "\(identifier) is in the look")
-        let share = app.buttons["export.share"]
-        for _ in 0..<8 {
-            if item.frame.maxY <= share.frame.minY { break }
-            sheet.swipeUp(velocity: .slow)
-        }
-        XCTAssertTrue(item.exists && item.isHittable, "\(identifier) can be tapped")
-        return item
-    }
-
     /// The text view of the PDF that holds the text: PDFKit shows the whole document's text as the value of one text
     /// view.
     private func text(containing value: String, in app: XCUIApplication) -> XCUIElement {
@@ -279,16 +207,11 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// Waits until the menu shows `value`, the language: the system's menu gives it after its name, in its label.
     @MainActor
-    private func wait(for element: XCUIElement, toRead label: String) -> Bool {
-        let reads = expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element)
-        return XCTWaiter().wait(for: [reads], timeout: 30) == .completed
-    }
-
-    @MainActor
-    private func waitUntilSelected(_ element: XCUIElement) -> Bool {
-        let chosen = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: element)
-        return XCTWaiter().wait(for: [chosen], timeout: 30) == .completed
+    private func wait(for menu: XCUIElement, toShow value: String) -> Bool {
+        let shows = expectation(for: NSPredicate(format: "label ENDSWITH %@", ", " + value), evaluatedWith: menu)
+        return XCTWaiter().wait(for: [shows], timeout: 30) == .completed
     }
 
     @MainActor

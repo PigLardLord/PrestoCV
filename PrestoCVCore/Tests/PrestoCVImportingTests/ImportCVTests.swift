@@ -118,4 +118,60 @@ struct ImportCVTests {
         #expect(enforced.cv.person.title == nil)
         #expect(enforced.unplaced.map(\.text) == ["Infermiera"])
     }
+
+    @Test("A language name that is not in the text is taken out with its level, and is reported")
+    func ungroundedLanguage() throws {
+        var result = try importer().importText("""
+        # Anna Weber
+        ## Languages
+        - English: C1
+        - Spanish: B2
+        """)
+        try #require(result.cv.languages.map(\.name.value) == ["English", "Spanish"])
+        result.cv.languages[1].name = Sourced(value: "Portuguese", spans: result.cv.languages[1].name.spans)
+        let enforced = ImportGrounding.enforced(result)
+        #expect(enforced.cv.languages.map(\.name.value) == ["English"])
+        #expect(enforced.ungrounded == ["language"])
+        #expect(enforced.unplaced.map(\.text).joined().contains("Spanish"))
+    }
+
+    @Test("A summary in two sections is one summary, in the order of the CV")
+    func summaryInTwoSections() throws {
+        let result = try importer().importText("""
+        # Anna Weber
+        ## Profile
+        Technician for pumps and valves.
+        ## Skills
+        - Welding
+        ## Summary
+        Ten years in the workshop.
+        """)
+        #expect(result.cv.person.summary?.value == "Technician for pumps and valves.\nTen years in the workshop.")
+        #expect(result.cv.skills.map(\.value) == ["Welding"])
+    }
+
+    @Test("A document whose reader gives lines without geometry is read as text")
+    func linesWithoutGeometry() async throws {
+        let reader = ScriptedPDFReader(layout: .text(lines: ["# Anna Weber", "## Skills", "- Welding"]))
+        let result = try await importer(reader).importPDF(Data([1]))
+        #expect(result.cv.person.name?.value == "Anna Weber")
+        #expect(result.cv.skills.map(\.value) == ["Welding"])
+        #expect(!result.isScanned)
+    }
+
+    @Test("The label of a signature and the name under it at the end are left out")
+    func signature() throws {
+        let result = try importer().importText("""
+        # Anna Weber
+        ## Kenntnisse
+        - Schweißen
+        - Drehen
+        - Montage
+
+        Unterschrift
+        Anna Weber
+        """)
+        #expect(result.cv.skills.map(\.value) == ["Schweißen", "Drehen", "Montage"])
+        #expect(result.leftOut.filter { $0.reason == .signature }.map(\.text) == ["Unterschrift", "Anna Weber"])
+    }
 }
