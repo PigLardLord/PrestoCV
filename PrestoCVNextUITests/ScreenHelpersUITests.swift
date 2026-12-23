@@ -115,7 +115,8 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
         let options = XCTExpectedFailure.Options()
         options.issueMatcher = { $0.compactDescription.contains("comes into view") }
         XCTExpectFailure("The element is not in the app", options: options) {
-            app.scrollForm(until: app.buttons["An element that is not in the app"], named: "The element")
+            let missing = app.buttons["An element that is not in the app"]
+            app.scrollForm(until: missing, named: "The element", drags: 2)
         }
     }
 
