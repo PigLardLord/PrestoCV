@@ -1,11 +1,12 @@
 import XCTest
 
-/// The page of a row on a narrow screen. A new job opens on a page titled for it, with the cursor in its first field
-/// and the save status at the top; back shows it in the form as a line that names it. The page deletes its row once the
-/// person confirms, and closes. A language's line shows its level, and its context menu names it. The menu of the back
-/// button goes from a page straight to the list, and a CV tapped right after it opens and stays open. The edge swipe
-/// goes back from a page as Back does, and the CV stays open. On a wide screen the rows stay in the form, so these
-/// tests are skipped there. The section's hint is in `EditorFormTests`, the order of its rows in `MoveRowTests`.
+/// The page of a row on a narrow screen. Back from a job's page shows it in the form as a line that names it. The page
+/// deletes its row once the person confirms, and closes. A language's line shows its level, and its context menu names
+/// it. The menu of the back button goes from a page straight to the list, and a CV tapped right after it opens and
+/// stays open. The edge swipe goes back from a page as Back does, and the CV stays open. On a wide screen the rows stay
+/// in the form, so these tests are skipped there. The page's title, its save status, the cursor of a new row and Cancel
+/// at the question are in `EditorRowsTests`, the section's hint is in `EditorFormTests`, the order of its rows in
+/// `MoveRowTests`.
 final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
     private let identity = "3F6B9D2A-7C41-4E8B-A5D0-6E2C8B1F9A47"
@@ -38,17 +39,6 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Rows
 
-    /// Adds a row to the section from the CV's form and waits for its page and the keyboard of its first field.
-    @MainActor
-    private func addRow(to section: String, in app: XCUIApplication) {
-        let add = app.buttons["editor.add.\(section)"]
-        app.scrollForm(until: add, named: "The add button of \(section)")
-        add.tap()
-        XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "A new row of \(section) opens its page")
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 30), "A new row of \(section) takes the keyboard")
-    }
-
     /// Opens the page of the only row of `section` from the CV's form, above or below what the form shows.
     @MainActor
     private func openRow(of section: String, forward: Bool, in app: XCUIApplication) {
@@ -56,12 +46,6 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         app.scrollForm(until: row, named: "The row of \(section)", forward: forward)
         row.tap()
         XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "A tap on the row opens its page")
-    }
-
-    @MainActor
-    private func putKeyboardAway(in app: XCUIApplication) {
-        app.buttons["keyboard.done"].tap()
-        XCTAssertTrue(waitUntilGone(app.keyboards.firstMatch), "Done puts the keyboard away")
     }
 
     /// The Delete of the dialog: the page's own Delete button, or the menu's, may stay in the tree.
@@ -148,32 +132,20 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
     // MARK: A job
 
-    /// A new job opens on its page: the bar says Job, the cursor is in its role, and the save status stands at the top
-    /// of the page. The menu of the back button goes from there straight to the list, and the CV tapped right after it,
+    /// The menu of the back button goes from a job's page straight to the list, and the CV tapped right after it,
     /// another one or the same, opens and stays open: no late write of the list's selection closes it. The edge swipe
-    /// goes back from the page to the CV's form, as Back does. The page's Delete names what goes; the row goes only
-    /// once the person confirms, and the page closes; Cancel keeps the page open.
+    /// goes back from the page to the CV's form, as Back does. The page's Delete asks beside its button and names what
+    /// goes; the row goes once the person confirms, and the page closes.
     @MainActor
     func testAJobOnItsPage() throws {
-        let app = try launchAndOpen(withAnother: true)
+        let foreman = #"{"role":"Foreman","company":"Venn Build","location":"","description":"","#
+            + #""start":{"year":2015},"end":{"year":2019},"current":false}"#
+        let app = try launchAndOpen(sections: ["experiences": "[\(foreman)]"], withAnother: true)
         let job = app.buttons["editor.entry.experiences"]
         let role = app.textFields["editor.field.experienceRole"]
 
-        XCTContext.runActivity(named: "A new job") { _ in
-            addRow(to: "experiences", in: app)
-            XCTAssertTrue(app.navigationBars.staticTexts["Job"].waitForExistence(timeout: 30), "The bar says Job")
-            app.typeText("Foreman")
-            XCTAssertEqual(role.value as? String, "Foreman", "The role has the cursor")
-            // The CV's form, under the page, has a status of its own
-            // Read by type: on iOS 26.5 XCUITest also lists the hidden words that WholeWordsText measures, as Other
-            // elements with the status's identifier and no frame
-            let status = app.entryPage.staticTexts["editor.status"]
-            XCTAssertTrue(status.waitForExistence(timeout: 30), "The page shows the save status")
-            XCTAssertLessThan(status.frame.midY, role.frame.minY, "The save status comes before the fields")
-            putKeyboardAway(in: app)
-        }
-
         XCTContext.runActivity(named: "To the list, then another CV") { _ in
+            openRow(of: "experiences", forward: true, in: app)
             backToTheList(in: app)
             openRightAway(otherTitle, in: app)
             app.backButton.tap()
@@ -224,7 +196,7 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(opened.value as? String, title, "The form is the one of \(title)")
     }
 
-    /// Deletes the job from its open page, after a Cancel.
+    /// Deletes the job from its open page.
     @MainActor
     private func deleteTheJob(in app: XCUIApplication) throws {
         let delete = app.buttons["editor.entry.delete"]
@@ -233,17 +205,10 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         let question = app.staticTexts["Delete “Foreman”?"]
         delete.tap()
         XCTAssertTrue(question.waitForExistence(timeout: 30), "The dialog names the job")
-        XCTAssertTrue(app.staticTexts["This cannot be undone."].exists)
-        // The dialog is a popover from the page's Delete, with no Cancel: it stands by the button, and a tap outside it
-        // cancels
+        // The dialog is a popover from the page's Delete, with no Cancel: it stands by the button
         let distance = try XCTUnwrap(gap(between: delete, andTheDialogOf: question, in: app), "It offers Delete")
         // Two tap heights at most: from the form, the popover stood half a screen away
         XCTAssertLessThan(distance, 2 * 44, "The dialog stands by the page's Delete")
-        app.cancelDialog(showing: question)
-        XCTAssertTrue(app.entryPage.exists, "Cancel keeps the page")
-
-        delete.tap()
-        XCTAssertTrue(question.waitForExistence(timeout: 30))
         confirmDelete(in: app)
         XCTAssertTrue(waitUntilGone(app.entryPage), "The page closes once the row goes")
     }

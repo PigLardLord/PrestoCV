@@ -139,14 +139,26 @@ struct EditorRowsTests {
             #expect(screen.text(in: String(localized: "editor.field.role")) == "Foreman")
             #expect(screen.text(in: String(localized: "editor.period.startYear")) == "2015")
             #expect(screen.text(in: String(localized: "editor.period.endYear")) == "2019")
+            let page = try #require(Self.pageInFront(of: screen))
+            let pageTitle = try #require(page.navigationItem.title)
+            #expect(pageTitle == String(localized: "editor.entry.title.experience"))
+            // The status is looked up in the page alone: the form under it has one of its own
+            let saved = String(localized: "editor.status.saved")
+            let status = try #require(VoiceOverTree.element(named: saved, under: page.view), "The page has a status")
+            let roleField = String(localized: "editor.field.role")
+            let role = try #require(VoiceOverTree.element(named: roleField, under: page.view))
+            #expect(status.accessibilityFrame.maxY <= role.accessibilityFrame.minY, "The status comes first")
             try screen.type("Venn & Sons", into: company)
             #expect(editor.content.experiences.first?.company == "Venn & Sons")
 
             try await screen.leaveTheField()
             try screen.tap(String(localized: "editor.entry.delete.experience"))
             try await screen.waitToBeAsked(String(localized: "editor.row.delete.title \("Foreman")"))
+            let message = try #require(screen.question?.message)
+            #expect(message == String(localized: "editor.row.delete.message"))
             try await screen.answer(String(localized: "editor.cancel"))
             #expect(editor.content.experiences.count == 2)
+            #expect(editor.openedEntry != nil && screen.text(in: company) != nil, "Cancel keeps the page")
             try screen.tap(String(localized: "editor.entry.delete.experience"))
             try await screen.waitToBeAsked(String(localized: "editor.row.delete.title \("Foreman")"))
             try await screen.answer(delete)
@@ -315,6 +327,12 @@ struct EditorRowsTests {
             #expect(!yearFrame.isEmpty && !monthFrame.isEmpty)
             #expect((yearFrame.minX < monthFrame.minX) == yearFirst, "Year \(yearFrame), month \(monthFrame)")
         }
+    }
+
+    /// The page pushed over the form of the CV; nil while the form is in front.
+    private static func pageInFront(of screen: ScreenInProcess) -> UIViewController? {
+        screen.window.rootViewController.map(navigation(under:))?.last { $0.viewControllers.count > 1 }?
+            .topViewController
     }
 
     private static func navigation(under controller: UIViewController) -> [UINavigationController] {

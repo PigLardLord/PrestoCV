@@ -314,7 +314,7 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
     // MARK: Moving between fields
 
     /// The fields that take the keyboard one after the other, in the order of the form, with what the person types into
-    /// each: the keyboard changes between them (text, e-mail, phone, text, web address, and text again on going round).
+    /// each: the keyboard changes between them (text, e-mail, phone, text, web address).
     private let typedFields: [(identifier: String, label: String, text: String)] = [
         ("editor.field.fullName", "Full name", "Maria Rossi"),
         ("editor.field.professionalTitle", "Job title", "Senior Nurse"),
@@ -325,8 +325,8 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
     ]
 
     /// On iOS 27 the fields took the focus from each other in a loop: the main thread ran at full speed as soon as a
-    /// second field was tapped, and the tap never returned. Each field takes the focus and its text; going round again,
-    /// with the keyboard changing at each, every tap gives the focus and every field keeps what was typed.
+    /// second field was tapped, and the tap never returned. Here each field takes the focus and its text, the keyboard
+    /// changing at each, and keeps the text when another field takes the focus.
     ///
     /// The CV has neither a title nor a person: the bar shows the word for it, which only the whole app gives.
     @MainActor
@@ -338,16 +338,20 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
             name.waitForExistence(timeout: 30),
             "The bar shows the word for a CV with no title: \(app.describeBars(showing: untitled))")
 
-        for field in typedFields {
+        // Then back to the field above the last one: the keyboard changes again, and the last field is left too
+        let backToTheOneAbove = typedFields.dropLast().suffix(1)
+        var left: (name: String, text: String, input: XCUIElement)?
+        for (index, field) in (typedFields + backToTheOneAbove).enumerated() {
+            let isBack = index == typedFields.count
             let input = textInput(field.identifier, in: app)
-            focus(input, named: field.label, in: app)
-            input.typeText(field.text)
-        }
-        for (index, field) in typedFields.enumerated() {
-            let input = textInput(field.identifier, in: app)
-            // The second round starts again at the first field, above the one the first round ended in
-            focus(input, named: field.label, forward: index > 0, in: app)
-            XCTAssertEqual(input.value as? String, field.text, "\(field.label) keeps what was typed")
+            focus(input, named: field.label, forward: !isBack, in: app)
+            if let left {
+                XCTAssertEqual(left.input.value as? String, left.text, "\(left.name) keeps what was typed")
+            }
+            if !isBack {
+                input.typeText(field.text)
+            }
+            left = (field.label, field.text, input)
         }
     }
 
