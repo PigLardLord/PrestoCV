@@ -178,6 +178,27 @@ struct ImportViewTests {
         }
     }
 
+    @Test("At the largest text size each step wraps within the sheet, and Choose the ZIP opens the picker")
+    func theGuideAtTheLargestText() async throws {
+        let fixtures = ["-PrestoCVNextArchive", "linkedin"]
+        try await ImportScreen.open(fixtures, in: .longFormAtTheLargestText) { page in
+            try page.screen.tap(chooseArchive)
+            try await page.screen.wait(for: firstStep)
+            page.expectTheSheetAtTheLargestText()
+            let steps: [LocalizedStringResource] = [
+                "import.linkedin.step1", "import.linkedin.step2", "import.linkedin.step3", "import.linkedin.step4",
+            ]
+            for step in steps {
+                page.expectToWrap(String(localized: step))
+            }
+            page.expectWithinTheWidth(chooseZIP)
+            #expect(page.screen.frame(of: chooseZIP).height > 43.99, "Choose the ZIP is as tall as a tap target")
+            #expect(page.screen.isEnabled(chooseZIP))
+            try page.screen.tap(chooseZIP)
+            try await page.screen.wait(for: "Fail")
+        }
+    }
+
     /// OK closes the alert, and the form is back with the text the person had.
     private func backToTheText(_ page: ImportScreen) async throws {
         try page.screen.tap(okay)

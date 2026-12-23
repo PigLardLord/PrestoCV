@@ -1,12 +1,12 @@
 import XCTest
 
-/// Contact Support from a failed import (#680): where the app may be at fault, the alert has Contact Support beside OK.
-/// It opens a sheet with the line about the support file and a switch that attaches the CV, off. Write to Support opens
-/// the mail, whose stand-in lists each attachment. The mail with the CV, also after one that failed, and the sheet
-/// after a scan are tested in process (`ImportSupportSheetTests`). The system's composer runs in another process, so
-/// the device's answer about Mail is given (`-PrestoCVNextMail`) and the composer is a stand-in. The PDF with no text
-/// is handed to the app as if another app opened it there (`-PrestoCVNextOpenedFile`), so the import fails with no
-/// paste and no file picker.
+/// Contact Support from a failed import (#680): where the app may be at fault, the alert has Contact Support beside
+/// OK. It opens a sheet with the line about the support file and a switch that attaches the CV, off. Write to Support
+/// opens the mail, whose stand-in lists each attachment. The mail with the CV, also after one that failed, the sheet
+/// after a scan and the sheet at the largest text size are tested in process (`ImportSupportSheetTests`). The system's
+/// composer runs in another process, so the device's answer about Mail is given (`-PrestoCVNextMail`) and the composer
+/// is a stand-in. The PDF with no text is handed to the app as if another app opened it there
+/// (`-PrestoCVNextOpenedFile`), so the import fails with no paste and no file picker.
 final class ImportSupportUITests: RuntimeIssueFailingTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -58,27 +58,6 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         app.buttons["share.standIn.cancel"].tap()
     }
 
-    /// At the largest text size the switch, its footnote, Cancel and Write to Support all exist and can be reached.
-    @MainActor
-    func testTheSheetIsReachableAtTheLargestTextSize() {
-        let app = openImport(largestText: true, mail: "standIn")
-        openSheet(in: app)
-        XCTAssertTrue(app.buttons["import.support.cancel"].exists, "Cancel is there")
-        XCTAssertTrue(app.switches["import.support.attach"].exists, "The switch is there")
-        keepScreenshot("support-sheet-largest-text", of: app)
-
-        let footer = app.staticTexts["import.support.attach.footer"]
-        let write = app.buttons["import.support.write"]
-        var tries = 0
-        while !(footer.exists && write.isHittable) && tries < 8 {
-            app.swipeUp()
-            tries += 1
-        }
-        XCTAssertTrue(footer.exists, "The footnote under the switch is there")
-        XCTAssertTrue(write.isHittable, "Write to Support is in reach")
-        keepScreenshot("support-sheet-largest-text-end", of: app)
-    }
-
     // MARK: Helpers
 
     /// Taps the switch. The row's identifier names a switch that holds the real one: tapping the outer element, in its middle
@@ -102,15 +81,12 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
 
     /// The app handed a PDF with no text, whose import fails.
     @MainActor
-    private func openImport(largestText: Bool = false, mail: String) -> XCUIApplication {
+    private func openImport(mail: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
             "-PrestoCVNextMail", mail, "-PrestoCVNextShareStandIn", "-PrestoCVNextOpenedFile", "blank",
         ]
-        if largestText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        }
         app.launch()
         return app
     }
