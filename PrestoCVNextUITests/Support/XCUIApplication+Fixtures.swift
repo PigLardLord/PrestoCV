@@ -81,8 +81,8 @@ extension XCUIApplication {
     /// Waits for the form of the CV titled `title`, which a tap on its row or `startsInFirst` opens.
     @MainActor
     func waitForForm(of title: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(
-            textInput("editor.field.title").waitForExistence(timeout: 30), "The form of \(title) opens", file: file,
-            line: line)
+        let field = textInput("editor.field.title")
+        XCTAssertTrue(field.waitForExistence(timeout: 30), "The form of \(title) opens", file: file, line: line)
+        XCTAssertEqual(field.value as? String, title, "The CV that opened", file: file, line: line)
     }
 }
