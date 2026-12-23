@@ -169,6 +169,9 @@ public final class Composition {
     /// The text the app puts on the clipboard as its own copy once its shell shows; nil unless a Debug build was
     /// launched with `-PrestoCVNextPasteboard`. A Release build has no such member.
     public private(set) var pasteboardFixture: PasteboardFixture?
+    /// The stored CV the shell opens once it shows; nil unless a Debug build was launched with
+    /// `-PrestoCVNextStartInCV`. A Release build has no such member.
+    public private(set) var startingCVFixture: StartingCVFixture?
     /// The pages a stand-in of the camera hands over in place of the device's camera; nil unless a Debug build was launched
     /// with `-PrestoCVNextScanPages`. A Release build has no such member.
     public private(set) var scanFixture: ScanFixture?
@@ -553,6 +556,7 @@ public final class Composition {
         if case .ready(let composition) = state {
             composition.openedFile = fixtures.openedFileFixture(in: resources)
             composition.pasteboardFixture = fixtures.pasteboardFixture()
+            composition.startingCVFixture = fixtures.startingCVFixture()
             composition.mailsWithStandIn = fixtures.mail == .standIn
             composition.scanFixture = fixtures.scanFixture(in: resources)
             composition.archiveFixture = fixtures.archiveFixture(in: resources)

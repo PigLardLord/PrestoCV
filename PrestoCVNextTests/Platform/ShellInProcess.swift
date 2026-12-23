@@ -70,13 +70,14 @@ struct ShellInProcess {
         try await listIsShown()
         let files = FileManager.default
         try files.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
-        do {
-            try await body()
-        } catch {
-            try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
-            throw error
+        defer {
+            do {
+                try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+            } catch {
+                Issue.record(error, "The store's folder stays closed to writes")
+            }
         }
-        try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+        try await body()
     }
 
     /// Opens the only CV or the latest one, once the list shows it, and gives back its editor once its form is there.

@@ -211,13 +211,38 @@ struct CVListViewTests {
             let failed = String(localized: "list.failed")
             try await app.screen.wait(for: "Site Foreman")
             #expect(!app.screen.reads(failed))
-            try permit(0o000, folder)
-            await app.list.load()
-            try await app.screen.waitToRead(failed)
-            try permit(0o700, folder)
+            try await withPermissions(0o000, folder) {
+                await app.list.load()
+                try await app.screen.waitToRead(failed)
+            }
             try app.screen.tap(String(localized: "list.retry"))
             try await app.screen.wait("The notice goes") { !app.screen.reads(failed) }
             #expect(app.screen.shows("Site Foreman"))
+        }
+    }
+
+    @Test("A list that cannot be read after a change says it may be old, and Try Again reads it again")
+    func listReadBeforeTheChange() async throws {
+        let name = "stale-\(UUID().uuidString)"
+        let folder = ShellInProcess.storeFolder(of: name)
+        try await ShellInProcess.show([.foreman], storage: name) { app in
+            let stale = String(localized: "list.stale")
+            try await app.screen.wait(for: "Site Foreman")
+            #expect(!app.screen.reads(stale))
+            let foreman = try #require(app.list.rows.first)
+            // Its files can be read and written by name, and not listed
+            try await withPermissions(0o300, folder) {
+                await app.list.rename(foreman.reference, to: "Works Manager")
+                try await app.screen.waitToRead(stale)
+            }
+            // The renamed row shows before the list is read again: only a new read finds this other CV
+            let surveyor = folder.appending(path: "\(SeededCV.surveyor.id).cv.json")
+            try Data(SeededCV.surveyor.file().utf8).write(to: surveyor)
+            #expect(!app.screen.shows("Land Surveyor"))
+            try app.screen.tap(String(localized: "list.retry"))
+            try await app.screen.wait(for: "Land Surveyor")
+            try await app.screen.wait("The notice goes") { !app.screen.reads(stale) }
+            #expect(app.screen.shows("Works Manager"))
         }
     }
 
@@ -299,6 +324,19 @@ struct CVListViewTests {
         for status in [SaveStatus.saving, .saved, .notEnoughContent] {
             #expect(english(status.keptWords) == english(status.words))
         }
+    }
+
+    /// Runs the body with the folder closed as asked, and opens it again however the body ends.
+    private func withPermissions(_ permissions: Int, _ folder: URL, _ body: () async throws -> Void) async throws {
+        try permit(permissions, folder)
+        defer {
+            do {
+                try permit(0o700, folder)
+            } catch {
+                Issue.record(error, "The store's folder stays closed")
+            }
+        }
+        try await body()
     }
 
     private func permit(_ permissions: Int, _ file: URL) throws {

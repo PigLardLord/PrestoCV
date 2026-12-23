@@ -389,6 +389,35 @@ struct LaunchFixturesTests {
         }
     }
 
+    @Test("The CV to start in is read by its identity")
+    func startingCV() throws {
+        let identity = UUID()
+        let fixtures = try LaunchFixtures.parse(
+            [Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextStartInCV", identity.uuidString]
+        )
+
+        #expect(fixtures.startingCV == identity)
+        #expect(fixtures.unknownArguments.isEmpty)
+        #expect(fixtures.startingCVFixture()?.cv == CVReference(identity: identity))
+        let plain = try LaunchFixtures.parse([Self.program])
+        #expect(plain.startingCV == nil)
+        #expect(plain.startingCVFixture() == nil)
+    }
+
+    @Test("A CV to start in that is no identity is a failure of the launch", arguments: ["", "first", "1234"])
+    func unreadableStartingCV(_ value: String) {
+        #expect(throws: LaunchFixtures.Failure.unreadableStartingCV) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextStartInCV", value])
+        }
+    }
+
+    @Test("A CV of the device's own store is never started in: the argument needs a folder")
+    func startingCVWithoutFolder() {
+        #expect(throws: LaunchFixtures.Failure.startingCVWithoutFolder) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextStartInCV", UUID().uuidString])
+        }
+    }
+
     @Test("The text to put on the clipboard is read from base 64, and needs no folder: it writes no file")
     func pasteboard() throws {
         let text = "Ada Lovelace\nAnalyst at Example Engines"
@@ -591,6 +620,73 @@ struct LaunchFixturesTests {
 
     private static func arguments(storage name: String) throws -> [String] {
         [program, "-PrestoCVNextStorage", name, "-PrestoCVNextSeed", try seed(["planted.cv.json": "{}"])]
+    }
+
+    @MainActor
+    @Test("Arguments that contradict each other fail the launch", .printsForReal)
+    func contradictingArgumentsFailTheLaunch() async {
+        let state = await Composition.launch(
+            arguments: [Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextStorage", Self.unique()],
+            settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning())
+
+        guard case .failed(.launchFixturesRejected) = state else {
+            Issue.record("expected the launch refused for its fixtures, got \(state)")
+            return
+        }
+    }
+
+    @MainActor
+    @Test("A seed that cannot be written fails the launch", .printsForReal)
+    func unwrittenSeedFailsTheLaunch() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)")
+        let store = root.appendingPathComponent("Store")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data("a file in the folder's place".utf8).write(to: store)
+
+        let state = await Composition.launch(
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning())
+
+        guard case .failed(.launchFixturesRejected) = state else {
+            Issue.record("expected the launch refused for its fixtures, got \(state)")
+            return
+        }
+        #expect(try Data(contentsOf: store) == Data("a file in the folder's place".utf8))
+    }
+
+    @MainActor
+    @Test(
+        "A fixture folder that cannot be read fails the launch", .printsForReal,
+        .enabled(if: geteuid() != 0, "the superuser reads every folder"))
+    func unreadableFixtureFolderFailsTheLaunch() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PrestoCVNextFixture-\(name)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: root.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
+            try? FileManager.default.removeItem(at: root)
+        }
+
+        // The refusal itself: without it the seed's write would fail in the same folder,
+        // and the launch with the same code.
+        let device = AppPaths(root: Self.device.root, temporary: FileManager.default.temporaryDirectory)
+        let fixtures = try LaunchFixtures.parse(try Self.arguments(storage: name))
+        #expect(throws: LaunchFixtures.Failure.unsafeFolder) {
+            try fixtures.check(fixtures.paths(device: device, fresh: Self.fresh))
+        }
+
+        let state = await Composition.launch(
+            arguments: try Self.arguments(storage: name), settlement: TraceSettlement(),
+            backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning())
+
+        guard case .failed(.launchFixturesRejected) = state else {
+            Issue.record("expected the launch refused for its fixtures, got \(state)")
+            return
+        }
     }
 
     @MainActor
@@ -906,6 +1002,28 @@ struct LaunchFixturesTests {
             return
         }
         #expect(composition.pasteboardFixture?.text == text)
+        #expect(composition.startingCVFixture == nil)
+    }
+
+    @MainActor
+    @Test("A launch with the CV to start in gives a composition whose shell opens that CV", .printsForReal)
+    func launchStartsInACV() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let identity = UUID()
+
+        let state = await Composition.launch(
+            arguments: try Self.arguments(storage: name) + ["-PrestoCVNextStartInCV", identity.uuidString],
+            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
+        )
+
+        guard case .ready(let composition) = state else {
+            Issue.record("expected ready, got \(state)")
+            return
+        }
+        #expect(composition.startingCVFixture?.cv == CVReference(identity: identity))
     }
 }
 #endif

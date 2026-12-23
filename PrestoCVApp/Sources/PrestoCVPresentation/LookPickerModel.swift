@@ -5,16 +5,26 @@ import Foundation
 public struct LookPickerModel: Hashable, Sendable {
     /// The design first, then the colours, then the fonts, as the approved export sheet shows them.
     public let groups: [Group]
+    /// The group of the designs, the first: its page of all the designs shows every one (#699).
+    public let designs: Group
 
     /// The items of one part of the look.
     public struct Group: Hashable, Sendable {
         public let part: LookPart
+        /// The items the row of the group shows: for the designs, the one in use first, then the app's order, up to
+        /// six (`DesignRow`); for the colours and the fonts, every one.
         public let items: [Item]
+        /// Every item of the group, in the app's order, a kept one last: the page of all the designs shows them.
+        public let all: [Item]
         /// True for the designs while they are being checked: the group says that more can join (#566).
         public let checksMore: Bool
 
+        /// True for the designs, whose row opens a page of all of them: there will be many more designs than a row
+        /// shows (#699). The colours and the fonts show every choice in their row.
+        public var opensAll: Bool { part == .design }
+
         /// The CV keeps a choice of this part that the app no longer offers: the view says so with the group.
-        public var keepsAnEarlierLook: Bool { items.contains(where: \.isKept) }
+        public var keepsAnEarlierLook: Bool { all.contains(where: \.isKept) }
         /// The item the PDF is made with and its place in the row: the row of the group opens on it, so it is in sight
         /// without a swipe, and brings it in sight again when it moves, as a kept design does when designs join before
         /// it during their check (#699, #566).
@@ -64,21 +74,41 @@ public struct LookPickerModel: Hashable, Sendable {
         public var isKept: Bool { kind == .kept }
     }
 
-    /// The picker for `shown`, the look the PDF is made with. A part the CV keeps none of has the design's own chosen;
-    /// a part whose id the app does not offer has one more item, last and chosen, as the PDF keeps it.
-    init(choices: LookChoices, shown: EditorLook) {
+    /// The picker for `shown`, the look the PDF is made with, with the designs of `row` in the row of the designs. A
+    /// part the CV keeps none of has the design's own chosen; a part whose id the app does not offer has one more item,
+    /// chosen, as the PDF keeps it: last of all, and first in the row of the designs.
+    init(choices: LookChoices, shown: EditorLook, row: DesignRow) {
+        let designs = Self.items(.design, choices.designs, shown: shown.design, designsOwn: nil)
+        let palettes = Self.items(
+            .palette, choices.palettes, shown: shown.palette, designsOwn: choices.ownPaletteSample(of: shown.design)
+        )
+        let fonts = Self.items(
+            .fonts, choices.fontSchemes, shown: shown.fonts, designsOwn: choices.ownFontsSample(of: shown.design)
+        )
+        self.designs = Group(
+            part: .design, items: Self.row(of: designs, row, shown: shown.design, offered: choices.designs),
+            all: designs, checksMore: choices.checksMoreDesigns
+        )
         groups = [
-            Group(
-                part: .design, items: Self.items(.design, choices.designs, shown: shown.design, designsOwn: nil),
-                checksMore: choices.checksMoreDesigns
-            ),
-            Group(part: .palette, items: Self.items(
-                .palette, choices.palettes, shown: shown.palette, designsOwn: choices.ownPaletteSample(of: shown.design)
-            ), checksMore: false),
-            Group(part: .fonts, items: Self.items(
-                .fonts, choices.fontSchemes, shown: shown.fonts, designsOwn: choices.ownFontsSample(of: shown.design)
-            ), checksMore: false)
+            self.designs,
+            Group(part: .palette, items: palettes, all: palettes, checksMore: false),
+            Group(part: .fonts, items: fonts, all: fonts, checksMore: false)
         ]
+    }
+
+    /// The designs of `row` among `designs`, in the row's order: the row always shows the design the PDF is made with,
+    /// as the kept item when the app does not offer it.
+    private static func row(of designs: [Item], _ row: DesignRow, shown: String, offered: [LookChoice]) -> [Item] {
+        let ids = row.showing(shown, offered: offered.map(\.id)).ids
+        return ids.compactMap { id in
+            designs.first { item in
+                switch item.kind {
+                case .offered(let choice): choice.id == id
+                case .kept: id == shown
+                case .designsOwn: false
+                }
+            }
+        }
     }
 
     /// The items of a part: the design's own first when the part has one, the offered choices in the app's order, and

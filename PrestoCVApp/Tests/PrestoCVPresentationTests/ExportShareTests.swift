@@ -27,6 +27,23 @@ struct ExportShareTests {
         #expect(sheet.shareOutcome == outcome)
     }
 
+    @Test("Each save that goes through is counted, for the haptic that confirms it; a send, a cancel, a failure are not")
+    func eachSaveIsCounted() async throws {
+        let world = SheetWorld()
+        let sheet = await exported(in: world)
+        let pdf = try #require(sheet.documentID)
+        #expect(sheet.savesWentThrough == 0)
+
+        sheet.shareEnded(.saved, of: pdf)
+        #expect(sheet.savesWentThrough == 1)
+        sheet.shareEnded(.sent, of: pdf)
+        sheet.shareEnded(.cancelled, of: pdf)
+        sheet.shareEnded(.failed, of: pdf)
+        #expect(sheet.savesWentThrough == 1)
+        sheet.shareEnded(.saved, of: pdf)
+        #expect(sheet.savesWentThrough == 2, "a second save of the same PDF is confirmed too")
+    }
+
     @Test("A cancelled share changes nothing: no outcome, the same PDF and status")
     func cancelledShareChangesNothing() async throws {
         let world = SheetWorld()
