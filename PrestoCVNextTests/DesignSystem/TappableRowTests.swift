@@ -111,7 +111,7 @@ struct TappableRowTests {
     }
 
     /// Its form with a sign leaves the width and the height to the row of the form it stands in (#696): the system's
-    /// row is at least a tap target tall and takes the tap anywhere on it, which `EditorRowsUITests` measures in the
+    /// row is at least a tap target tall and takes the tap anywhere on it, which `EditorRowsUITests` checks in the
     /// editor.
     @Test("An action row with a sign is as wide as its words, narrower than its column")
     func signedRowFitsItsWords() throws {

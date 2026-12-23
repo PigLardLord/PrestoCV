@@ -85,7 +85,8 @@ struct EditorRowsTests {
         }
     }
 
-    @Test("Each section adds an entry with its own name, on a page of its own where it has one", arguments: Added.all)
+    @Test("Each section adds an entry with the cursor in its first field, on its own page where it has one",
+          arguments: Added.all)
     func sectionsAdd(_ added: Added) async throws {
         try await ShellInProcess.show([.foreman], in: .longForm) { app in
             let editor = try await app.openFirst()
@@ -93,7 +94,18 @@ struct EditorRowsTests {
             let field = Self.words("editor.field." + added.field)
             try app.screen.tap(Self.words("editor.add." + added.name))
             try await app.screen.wait("The first field of the row shows") { app.screen.text(in: field) == "" }
+            try await app.screen.wait("The cursor is in that field") { app.screen.hasTheCursor(field) }
             #expect((editor.openedEntry != nil) == added.hasPage)
+            if added.section == .education {
+                #expect(app.screen.text(in: Self.words("editor.field.description")) == "",
+                        "A new study shows its empty description")
+            }
+            if added.section == .certifications {
+                #expect(app.screen.text(in: Self.words("editor.field.year")) == "",
+                        "A new certification has no year yet")
+                #expect(app.screen.prompt(in: Self.words("editor.field.year")) == Self.words("editor.field.year"),
+                        "The empty year shows its prompt")
+            }
             try app.screen.type("Northwind", into: field)
             if added.hasPage {
                 editor.closeEntry()
