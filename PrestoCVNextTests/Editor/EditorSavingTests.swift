@@ -149,6 +149,7 @@ struct EditorSavingTests {
     @Test("Changed in another window: Save as a copy keeps both versions, and the editor goes on with the copy")
     func conflictIsKeptAsACopy() async throws {
         try await blocked(by: "conflict", saying: "editor.status.conflict") { app in
+            checkButtons(["editor.action.reload", "editor.action.saveAsCopy"], on: app.screen)
             // Rows read before the copy was made would close its editor (issue 890).
             try await app.waitForList(["Site Foreman"])
             try app.screen.tap(String(localized: "editor.action.saveAsCopy"))
@@ -173,6 +174,7 @@ struct EditorSavingTests {
     func deletedElsewhereIsKeptAsACopy() async throws {
         try await blocked(by: "deleted", saying: "editor.status.deletedElsewhere") { app in
             try await app.waitForList([])
+            checkButtons(["editor.action.discard", "editor.action.saveAsCopy"], on: app.screen)
             try app.screen.tap(String(localized: "editor.action.saveAsCopy"))
             try await app.screen.wait("The editor holds the copy") { app.screen.text(in: titleField) == copyTitle }
             try await app.screen.waitToRead(saved)
@@ -273,6 +275,20 @@ struct EditorSavingTests {
         try app.screen.type("Site Foreman Lead", into: titleField)
         #expect(app.shell.deselect() == .left)
         try await app.screen.waitToRead(String(localized: "list.kept.failed"))
+    }
+
+    /// The buttons of a notice are tall enough to tap.
+    private func checkButtons(
+        _ keys: [String.LocalizationValue], on screen: ScreenInProcess,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        for key in keys {
+            let name = String(localized: key)
+            // A frame comes as a float: 44 points read 43.99…
+            #expect(
+                screen.frame(of: name).height > 43.99, "\(name) is tall enough to tap: \(screen.frame(of: name))",
+                sourceLocation: sourceLocation)
+        }
     }
 
     /// Opens the foreman's CV, types at the end of its title, and runs `body` once the change another window made to

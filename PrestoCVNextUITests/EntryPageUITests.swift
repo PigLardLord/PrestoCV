@@ -1,11 +1,11 @@
 import XCTest
 
 /// The page of a row on a narrow screen. A new job opens on a page titled for it, with the cursor in its first field
-/// and the save status at the top; back shows it in the form as a line that names it, and a new job goes first. With
-/// a row the section says how to move or delete one. The page deletes its row once the person confirms, and closes.
-/// A language's line shows its level, and its context menu names it. The menu of the back button goes from a page
-/// straight to the list, and a CV tapped right after it opens and stays open. The edge swipe goes back from a page as
-/// Back does, and the CV stays open. On a wide screen the rows stay in the form, so these tests are skipped there.
+/// and the save status at the top; back shows it in the form as a line that names it. The page deletes its row once the
+/// person confirms, and closes. A language's line shows its level, and its context menu names it. The menu of the back
+/// button goes from a page straight to the list, and a CV tapped right after it opens and stays open. The edge swipe
+/// goes back from a page as Back does, and the CV stays open. On a wide screen the rows stay in the form, so these
+/// tests are skipped there. The section's hint is in `EditorFormTests`, the order of its rows in `MoveRowTests`.
 final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
     private let identity = "3F6B9D2A-7C41-4E8B-A5D0-6E2C8B1F9A47"
@@ -19,46 +19,21 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// A store folder of its own with one CV whose sections are empty, in English, opened; with `another`, a second CV
-    /// beside it. Skips the test unless the rows open on a page here.
+    /// The Crane Operator with `sections`, in English, opened; with `another`, a second CV beside it. Skips the test
+    /// unless the rows open on a page here.
     @MainActor
-    private func launchAndOpen(withAnother another: Bool = false) throws -> XCUIApplication {
-        let app = XCUIApplication()
-        // The store reads a CV from the file named by its identity; the fixture takes a JSON map from file name to
-        // content, in base 64
-        var files = ["\(identity).cv.json": cv(identity: identity, title: title, name: "Tobias Renn")]
+    private func launchAndOpen(
+        sections: [String: String] = [:], withAnother another: Bool = false
+    ) throws -> XCUIApplication {
+        var cvs = [(identity, XCUIApplication.storedCV(identity: identity, title: title, sections: sections))]
         if another {
-            files["\(otherIdentity).cv.json"] = cv(identity: otherIdentity, title: otherTitle, name: "Dario Venn")
+            cvs.append((otherIdentity, XCUIApplication.storedCV(identity: otherIdentity, title: otherTitle)))
         }
-        let seed = try JSONEncoder().encode(files).base64EncodedString()
-        app.launchArguments += [
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
-            "-PrestoCVNextSeed", seed,
-        ]
+        let app = try XCUIApplication.seeded(cvs)
         app.launch()
         try XCTSkipUnless(app.opensOnAPage("experiences"), "A wide screen keeps the rows in the form")
-        let row = row(titled: title, in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)")
-        row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(title) opens")
+        app.openCV(titled: title)
         return app
-    }
-
-    /// A stored CV whose sections are empty.
-    private func cv(identity: String, title: String, name: String) -> String {
-        """
-        {"schemaVersion":1,"id":"\(identity)","revision":1,
-         "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","title":"\(title)",
-         "personal":{"fullName":"\(name)","professionalTitle":"","location":"","summary":""},
-         "experiences":[],"education":[],"skills":[],"languages":[],"certifications":[],"profiles":[],"interests":[]}
-        """
-    }
-
-    /// The row of the list that shows the CV titled `title`.
-    @MainActor
-    private func row(titled title: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "shell.row")
-            .matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
     }
 
     // MARK: Rows
@@ -74,20 +49,13 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(keyboard.waitForExistence(timeout: 30), "A new row of \(section) takes the keyboard")
     }
 
-    /// Adds a row, types in its first field, puts the keyboard away, and goes back to the CV's form.
+    /// Opens the page of the only row of `section` from the CV's form, above or below what the form shows.
     @MainActor
-    private func addRow(to section: String, typing text: String, in app: XCUIApplication) {
-        addRow(to: section, in: app)
-        app.typeText(text)
-        putKeyboardAway(in: app)
-        app.leaveEntryPage()
-    }
-
-    /// The lines of the section's rows in the form, from the top.
-    @MainActor
-    private func rows(of section: String, in app: XCUIApplication) -> [XCUIElement] {
-        app.buttons.matching(identifier: "editor.entry.\(section)").allElementsBoundByIndex
-            .sorted { $0.frame.minY < $1.frame.minY }
+    private func openRow(of section: String, forward: Bool, in app: XCUIApplication) {
+        let row = app.buttons["editor.entry.\(section)"]
+        app.scrollForm(until: row, named: "The row of \(section)", forward: forward)
+        row.tap()
+        XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "A tap on the row opens its page")
     }
 
     @MainActor
@@ -178,69 +146,87 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         start.press(forDuration: 0.05, thenDragTo: end)
     }
 
-    // MARK: Adding
+    // MARK: A job
 
     /// A new job opens on its page: the bar says Job, the cursor is in its role, and the save status stands at the top
-    /// of the page. Back shows the job in the form as a line that names it.
+    /// of the page. The menu of the back button goes from there straight to the list, and the CV tapped right after it,
+    /// another one or the same, opens and stays open: no late write of the list's selection closes it. The edge swipe
+    /// goes back from the page to the CV's form, as Back does. The page's Delete names what goes; the row goes only
+    /// once the person confirms, and the page closes; Cancel keeps the page open.
     @MainActor
-    func testAddedJobOpensItsPage() throws {
-        let app = try launchAndOpen()
-        addRow(to: "experiences", in: app)
-
-        XCTAssertTrue(app.navigationBars.staticTexts["Job"].waitForExistence(timeout: 30), "The bar says Job")
-        app.typeText("Foreman")
+    func testAJobOnItsPage() throws {
+        let app = try launchAndOpen(withAnother: true)
+        let job = app.buttons["editor.entry.experiences"]
         let role = app.textFields["editor.field.experienceRole"]
-        XCTAssertEqual(role.value as? String, "Foreman", "The role has the cursor")
-        // The CV's form, under the page, has a status of its own
-        // Read by type: on iOS 26.5 XCUITest also lists the hidden words that WholeWordsText measures, as Other
-        // elements with the status's identifier and no frame
-        let status = app.entryPage.staticTexts["editor.status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 30), "The page shows the save status")
-        XCTAssertLessThan(status.frame.midY, role.frame.minY, "The save status comes before the fields")
-        putKeyboardAway(in: app)
 
-        app.leaveEntryPage()
-        let job = app.buttons["editor.entry.experiences"]
-        app.scrollForm(until: job, named: "The row of the job", forward: false)
-        XCTAssertTrue(job.label.contains("Foreman"), "\(job.label) names the job")
+        XCTContext.runActivity(named: "A new job") { _ in
+            addRow(to: "experiences", in: app)
+            XCTAssertTrue(app.navigationBars.staticTexts["Job"].waitForExistence(timeout: 30), "The bar says Job")
+            app.typeText("Foreman")
+            XCTAssertEqual(role.value as? String, "Foreman", "The role has the cursor")
+            // The CV's form, under the page, has a status of its own
+            // Read by type: on iOS 26.5 XCUITest also lists the hidden words that WholeWordsText measures, as Other
+            // elements with the status's identifier and no frame
+            let status = app.entryPage.staticTexts["editor.status"]
+            XCTAssertTrue(status.waitForExistence(timeout: 30), "The page shows the save status")
+            XCTAssertLessThan(status.frame.midY, role.frame.minY, "The save status comes before the fields")
+            putKeyboardAway(in: app)
+        }
+
+        XCTContext.runActivity(named: "To the list, then another CV") { _ in
+            backToTheList(in: app)
+            openRightAway(otherTitle, in: app)
+            app.backButton.tap()
+        }
+
+        XCTContext.runActivity(named: "The edge swipe") { _ in
+            let row = app.listRow(titled: title)
+            XCTAssertTrue(waitUntilHittable(row), "Back shows the list")
+            row.tap()
+            XCTAssertTrue(waitUntilHittable(app.textFields["editor.field.title"]), "The row opens \(title)")
+            openRow(of: "experiences", forward: true, in: app)
+            XCTAssertEqual(role.value as? String, "Foreman", "The page holds the job left by the menu")
+
+            swipeBackFromTheLeftEdge(in: app)
+            XCTAssertTrue(waitUntilGone(app.entryPage), "The swipe closes the page")
+            let form = cvForm(in: app)
+            XCTAssertTrue(form.exists, "The CV's form shows")
+            XCTAssertTrue(stays(form), "The CV stays open")
+            XCTAssertTrue(job.label.contains("Foreman"), "\(job.label) names the job")
+        }
+
+        XCTContext.runActivity(named: "To the list, then the same CV") { _ in
+            openRow(of: "experiences", forward: false, in: app)
+            backToTheList(in: app)
+            XCTAssertTrue(waitUntilGone(cvForm(in: app)), "No CV is open")
+            openRightAway(title, in: app)
+        }
+
+        try XCTContext.runActivity(named: "Delete") { _ in
+            openRow(of: "experiences", forward: true, in: app)
+            try deleteTheJob(in: app)
+            XCTAssertTrue(waitUntilGone(job), "The row goes once the person confirms")
+        }
     }
 
-    /// A new job goes first. With no row the section says nothing about editing; with one it says how to move or
-    /// delete a row, since edit mode (Reorder, in the menu of the bar) deletes it, and with two it still does.
+    /// Opens the CV titled `title` as soon as the list shows, and checks that it stays open.
     @MainActor
-    func testEditHintShowsWithARow() throws {
-        let app = try launchAndOpen()
-        let hint = app.staticTexts["editor.rows.hint.experiences"]
+    private func openRightAway(_ title: String, in app: XCUIApplication) {
+        let row = app.listRow(titled: title)
+        XCTAssertTrue(waitUntilHittable(row), "The list shows \(title)")
+        row.tap()
 
-        app.scrollForm(until: app.buttons["editor.add.experiences"], named: "The add button of the jobs")
-        XCTAssertFalse(hint.exists, "No row needs no hint")
-
-        addRow(to: "experiences", typing: "Foreman", in: app)
-        app.scrollForm(until: hint, named: "The hint of the jobs")
-        XCTAssertEqual(hint.label, "To move or delete an entry, tap More actions, then Reorder.")
-
-        addRow(to: "experiences", typing: "Rigger", in: app)
-        app.scrollForm(until: hint, named: "The hint of the jobs")
-        XCTAssertEqual(hint.label, "To move or delete an entry, tap More actions, then Reorder.")
-        let labels = rows(of: "experiences", in: app).map(\.label)
-        XCTAssertEqual(labels.count, 2, "\(labels)")
-        XCTAssertTrue(labels.first?.contains("Rigger") ?? false, "The new job goes first: \(labels)")
+        let name = app.navigationBars.staticTexts[title].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 30), "The row opens \(title)")
+        XCTAssertTrue(stays(name), "\(title) stays open")
+        let opened = app.textFields["editor.field.title"]
+        XCTAssertTrue(waitUntilHittable(opened), "The form of \(title) still shows")
+        XCTAssertEqual(opened.value as? String, title, "The form is the one of \(title)")
     }
 
-    // MARK: Removing
-
-    /// The page's Delete names what goes; the row goes only once the person confirms, and the page closes. Cancel keeps
-    /// the page open.
+    /// Deletes the job from its open page, after a Cancel.
     @MainActor
-    func testDeleteFromThePage() throws {
-        let app = try launchAndOpen()
-        addRow(to: "experiences", typing: "Foreman", in: app)
-        let job = app.buttons["editor.entry.experiences"]
-        app.scrollForm(until: job, named: "The row of the job", forward: false)
-        job.tap()
-        XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "A tap on the row opens its page")
-        XCTAssertEqual(app.textFields["editor.field.experienceRole"].value as? String, "Foreman")
-
+    private func deleteTheJob(in app: XCUIApplication) throws {
         let delete = app.buttons["editor.entry.delete"]
         app.scrollForm(until: delete, named: "The Delete of the page")
         XCTAssertEqual(delete.label, "Delete job")
@@ -260,7 +246,6 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(question.waitForExistence(timeout: 30))
         confirmDelete(in: app)
         XCTAssertTrue(waitUntilGone(app.entryPage), "The page closes once the row goes")
-        XCTAssertTrue(waitUntilGone(job), "The row goes once the person confirms")
     }
 
     // MARK: The line of a row
@@ -269,16 +254,15 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
     /// names it, offers no move for a single row, and deletes it once the person confirms.
     @MainActor
     func testLanguageLineShowsItsLevelAndItsMenu() throws {
-        let app = try launchAndOpen()
-        addRow(to: "languages", in: app)
+        let app = try launchAndOpen(sections: ["languages": #"[{"language":"German","proficiency":"a2"}]"#])
+        openRow(of: "languages", forward: true, in: app)
         XCTAssertTrue(app.navigationBars.staticTexts["Language"].waitForExistence(timeout: 30), "The bar says Language")
-        app.typeText("German")
-        putKeyboardAway(in: app)
         let menu = app.buttons.matching(identifier: "editor.field.languageProficiency").firstMatch
         app.scrollForm(until: menu, named: "The menu Proficiency")
         menu.tap()
         let level = "B2 – Upper intermediate"
         XCTAssertTrue(app.buttons[level].waitForExistence(timeout: 30), "The menu offers \(level)")
+        XCTAssertTrue(app.buttons["Not set"].exists, "The menu offers no level")
         app.buttons[level].tap()
         app.leaveEntryPage()
 
@@ -297,85 +281,5 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         confirmDelete(in: app)
         XCTAssertTrue(waitUntilGone(language), "The row goes once the person confirms")
         XCTAssertFalse(app.entryPage.exists, "Deleting from the form opens no page")
-    }
-
-    // MARK: Going back
-
-    /// The menu of the back button goes from a row's page straight to the list: the CV closes, and its row opens it
-    /// again.
-    @MainActor
-    func testBackToTheListFromAPage() throws {
-        let app = try launchAndOpen()
-        addRow(to: "experiences", in: app)
-        putKeyboardAway(in: app)
-
-        backToTheList(in: app)
-
-        let row = row(titled: title, in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)")
-        XCTAssertTrue(waitUntilGone(cvForm(in: app)), "No CV is open")
-        row.tap()
-        let opened = app.textFields["editor.field.title"]
-        XCTAssertTrue(opened.waitForExistence(timeout: 30), "The row opens \(title) again")
-    }
-
-    /// Once the back button's menu showed the list, a tap on the CV that was open opens it again, and it stays open:
-    /// no late write of the list's selection closes it.
-    @MainActor
-    func testTheSameCVOpensRightAfterTheList() throws {
-        let app = try launchAndOpen()
-        addRow(to: "experiences", in: app)
-        putKeyboardAway(in: app)
-
-        backToTheList(in: app)
-        let row = row(titled: title, in: app)
-        XCTAssertTrue(waitUntilHittable(row), "The list shows \(title)")
-        row.tap()
-
-        let opened = app.textFields["editor.field.title"]
-        XCTAssertTrue(waitUntilHittable(opened), "The row opens \(title) again")
-        XCTAssertTrue(stays(cvForm(in: app)), "\(title) stays open")
-        XCTAssertTrue(opened.isHittable, "The form of \(title) still shows")
-    }
-
-    /// Once the back button's menu showed the list, a tap on another CV opens that one, and it stays open: no late
-    /// write of the list's selection closes it.
-    @MainActor
-    func testAnotherCVOpensRightAfterTheList() throws {
-        let app = try launchAndOpen(withAnother: true)
-        addRow(to: "experiences", in: app)
-        putKeyboardAway(in: app)
-
-        backToTheList(in: app)
-        let row = row(titled: otherTitle, in: app)
-        XCTAssertTrue(waitUntilHittable(row), "The list shows \(otherTitle)")
-        row.tap()
-
-        // The bar may hold the name twice while it moves between its large and small styles
-        let name = app.navigationBars.staticTexts[otherTitle].firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 30), "The row opens \(otherTitle)")
-        XCTAssertTrue(stays(name), "\(otherTitle) stays open")
-        let opened = app.textFields["editor.field.title"]
-        XCTAssertTrue(waitUntilHittable(opened), "The form of \(otherTitle) still shows")
-        XCTAssertEqual(opened.value as? String, otherTitle, "The form is the one of \(otherTitle)")
-    }
-
-    /// The edge swipe goes back from a row's page to the CV's form, as Back does, and the CV stays open.
-    @MainActor
-    func testSwipeBackFromAPageKeepsTheCV() throws {
-        let app = try launchAndOpen()
-        addRow(to: "experiences", in: app)
-        app.typeText("Foreman")
-        putKeyboardAway(in: app)
-
-        swipeBackFromTheLeftEdge(in: app)
-
-        XCTAssertTrue(waitUntilGone(app.entryPage), "The swipe closes the page")
-        let form = cvForm(in: app)
-        XCTAssertTrue(form.exists, "The CV's form shows")
-        XCTAssertTrue(stays(form), "The CV stays open")
-        let job = app.buttons["editor.entry.experiences"]
-        app.scrollForm(until: job, named: "The row of the job", forward: false)
-        XCTAssertTrue(job.label.contains("Foreman"), "\(job.label) names the job")
     }
 }
