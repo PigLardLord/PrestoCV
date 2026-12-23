@@ -54,6 +54,15 @@ struct TradeSearchTests {
         #expect(found("tricista").isEmpty)
     }
 
+    @Test("Names that differ only in case or accents keep one order, and equal names go by the trade's id")
+    func tiesHaveOneOrder() {
+        let list = [("d", "caf\u{E9}"), ("c", "cafe"), ("b", "Cafe"), ("a", "cafe")].map {
+            TradeEntry(trade: $0.0, names: TradeNames(shown: $0.1, aliases: []))
+        }
+        #expect(found("", in: list) == ["b", "a", "c", "d"])
+        #expect(found("", in: list.reversed()) == ["b", "a", "c", "d"])
+    }
+
     @Test("A search with no match gives an empty list")
     func noMatch() {
         #expect(found("astronauta").isEmpty)

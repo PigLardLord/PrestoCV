@@ -66,4 +66,16 @@ struct CertificationReaderTests {
         #expect(result.unplaced.isEmpty)
         #expect(result.ungrounded.isEmpty)
     }
+
+    @Test("With the dates first, a year alone at the end dates the certification above it only when that has none")
+    func lastLoneYear() {
+        let undated = read("Certifications\n2021\nFirst Aid at Work\nForklift Licence\n2023")
+        #expect(undated.cv.certifications.map(\.name.value) == ["First Aid at Work", "Forklift Licence"])
+        #expect(undated.cv.certifications.map { $0.year?.value } == [2021, 2023])
+        #expect(undated.unplaced.isEmpty)
+
+        let dated = read("Certifications\n2021\nFirst Aid at Work\n2022\nForklift Licence\n2023")
+        #expect(dated.cv.certifications.map { $0.year?.value } == [2021, 2022])
+        #expect(dated.unplaced.map(\.text) == ["2023"])
+    }
 }

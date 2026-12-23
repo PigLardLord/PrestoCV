@@ -11,8 +11,9 @@ import SwiftUI
 /// (`.secondary`), as the CV list drew them before this row existed (#694).
 ///
 /// Its form with a leading piece shows a piece in front of the texts, a case of `ListRowLeading`: a small page of a CV
-/// beside the texts; a large page above them, centred, as the page of the one CV. At the accessibility text sizes every
-/// piece stands above the texts, so that the words take the whole width. VoiceOver skips the piece.
+/// beside the texts; a large page above them, centred, as the page of the one CV; the tile of a symbol beside the
+/// texts. At the accessibility text sizes every piece stands above the texts, so that the words take the whole width.
+/// VoiceOver skips the piece.
 struct ListRow: View {
     private let title: String
     private let detail: String
@@ -65,6 +66,16 @@ struct ListRow: View {
                 CVPageThumbnail(look, size: size)
                 texts(alignment: .leading)
             }
+        case .tile(let symbol, let colour) where textSize.isAccessibilitySize:
+            VStack(alignment: .leading, spacing: Spacing.small) {
+                SymbolTile(symbol, colour: colour, size: .row)
+                texts(alignment: .leading)
+            }
+        case .tile(let symbol, let colour):
+            HStack(spacing: Spacing.medium) {
+                SymbolTile(symbol, colour: colour, size: .row)
+                texts(alignment: .leading)
+            }
         }
     }
 
@@ -89,9 +100,11 @@ struct ListRow: View {
     }
 }
 
-/// The piece in front of the texts of a `ListRow`. A case lands with its first user: the tile of a symbol comes with
-/// the row "Duplicate and adapt" of the CV list (#694).
+/// The piece in front of the texts of a `ListRow`. A case lands with its first user.
 enum ListRowLeading: Equatable {
     /// The page of a CV, drawn at the size the row shows it; the look is nil until it is known
     case page(PageLook?, PageThumbnailSize)
+    /// The symbol of what the row stands for, on a tile of a colour that tells the rows of a list apart, as the
+    /// tiles of the system's Settings do (#702: a notice among the licences, a run of the diagnostics)
+    case tile(Symbol, TileColour)
 }

@@ -136,7 +136,9 @@ struct ScreenWalkDocsTests {
         let stops = Self.stops(in: try Repository.text(Self.walkFile))
 
         #expect(stops.names.count >= 70, "Only \(stops.names.count) stops read from \(Self.walkFile)")
-        #expect(stops.names.isSuperset(of: ["01a-firstrun", "03e-editor-skill-level-menu", "08a-launch-failed"]))
+        #expect(stops.names.isSuperset(of: [
+            "01a-firstrun", "03e-editor-skill-level-menu", "05d-export-all-designs", "08a-launch-failed",
+        ]))
         #expect(stops.numbered == ["03b-editor-scroll-", "05b-export-lower-"])
     }
 

@@ -263,6 +263,20 @@ struct DiagnosticsViewModelTests {
         #expect(diagnostics.shareFiles.isEmpty)
     }
 
+    @Test("a cancelled copy is no failure: nothing is offered to share, and the run stays chosen")
+    func cancelledCopyIsNoFailure() async {
+        let reading = DiagnosticsFake(runs: [newer, older])
+        reading.cancelCopies(of: older.id)
+        let diagnostics = DiagnosticsViewModel(reading: reading)
+        await diagnostics.load()
+
+        await diagnostics.select(older.id)
+
+        #expect(!diagnostics.copiesFailed)
+        #expect(diagnostics.shareFiles.isEmpty)
+        #expect(diagnostics.selection == older.id)
+    }
+
     @Test("a newer choice clears a failed copy")
     func newerChoiceClearsAFailedCopy() async {
         let reading = DiagnosticsFake(runs: [newer, older])

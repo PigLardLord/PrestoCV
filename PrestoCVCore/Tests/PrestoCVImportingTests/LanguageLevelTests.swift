@@ -204,4 +204,18 @@ struct LanguageLevelTests {
         #expect(result.cv.languages.map(\.name.value) == ["German", "English"])
         #expect(result.cv.languages.map(\.heading) == ["LANGUAGES", "LANGUAGES"])
     }
+
+    @Test("A language has one level: a second one on its row stays visible as text not imported")
+    func secondLevel() {
+        let found = read("Languages\nEnglish: C1, B2\nSpanish: B1")
+        #expect(summary(found) == ["English=c1", "Spanish=b1"])
+        #expect(found.unplaced.map(\.text).joined().contains("B2"))
+    }
+
+    @Test("Words beside the level on the line under a language stay visible, and the level is read")
+    func wordsBesideTheLevelBelow() {
+        let found = read("Languages\nEnglish\nB2 good\nSpanish\nB1")
+        #expect(summary(found) == ["English=b2", "Spanish=b1"])
+        #expect(found.unplaced.map(\.text).joined().contains("good"))
+    }
 }

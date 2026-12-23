@@ -127,25 +127,37 @@ struct ExportSheetViewTests {
         }
     }
 
+    @Test("At the largest text the colours are one under the other, and another can be chosen")
+    func coloursAtTheLargestText() async throws {
+        try await export(.foreman, in: .longFormAtTheLargestText) { app, sheet in
+            let colours = try #require(sheet.lookPicker.groups.first { $0.part == .palette }).items
+            let frames = colours.map { app.screen.frame(of: name(of: $0)) }
+            #expect(frames.count > 2 && frames.allSatisfy { $0.height > 0 }, "\(frames)")
+            for (upper, lower) in zip(frames, frames.dropFirst()) {
+                #expect(lower.minX == upper.minX && lower.minY >= upper.maxY, "\(upper) then \(lower)")
+            }
+            let new = try #require(colours.last { !$0.isSelected })
+            try app.screen.tap(name(of: new))
+            try await app.screen.wait("The new colour is chosen") { app.screen.isSelected(name(of: new)) }
+        }
+    }
+
     @Test("The headings' language is named, and another one chosen is named in its place over a new PDF")
     func headingsLanguage() async throws {
         try await export(.foreman) { app, sheet in
             let change = String(localized: "export.headings.change.label")
-            let before = try #require(app.screen.value(of: change))
-            #expect(before == "English")
-            // The control is read once, not as a text and then a button
-            let named = VoiceOverTree.elements(under: app.screen.front).filter { $0.accessibilityLabel == change }
-            #expect(named.count == 1)
+            // The menu is read once, its name and then the language in use, not as a text and then a button
+            let named = VoiceOverTree.elements(under: app.screen.front)
+                .filter { $0.accessibilityLabel?.hasPrefix(change) == true }
+            #expect(named.map(\.accessibilityLabel) == ["\(change), English"])
             #expect(named.allSatisfy { $0.accessibilityTraits.contains(.button) })
-            #expect(app.screen.reads(String(localized: "export.headings \(before)")))
+            #expect(app.screen.shows(String(localized: "export.headings.menu")))
             #expect(app.screen.reads(String(localized: "export.headings.notTranslated")))
             let italian = try #require(sheet.offeredLanguages.first { $0.tag == "it" })
             let firstPDF = try await madePDF(app, sheet)
             sheet.select(language: italian)
-            try await app.screen.wait("The language changes") { app.screen.value(of: change) != before }
-            let after = try #require(app.screen.value(of: change))
-            #expect(app.screen.reads(String(localized: "export.headings \(after)")))
-            #expect(!app.screen.reads(String(localized: "export.headings \(before)")))
+            try await app.screen.waitToRead("\(change), Italian")
+            #expect(!app.screen.reads("\(change), English"))
             #expect(try await madePDF(app, sheet) != firstPDF, "The PDF is made again")
         }
     }
@@ -188,7 +200,7 @@ struct ExportSheetViewTests {
 
             let change = String(localized: "export.headings.change.label")
             try await expectInReach(change, app)
-            #expect(app.screen.value(of: change) == "English")
+            #expect(app.screen.reads("\(change), English"))
         }
     }
 
@@ -198,6 +210,7 @@ struct ExportSheetViewTests {
         let export: String
         let share: String
         let headings: String
+        let language: String
         let open: String
         let done: String
     }
@@ -207,15 +220,18 @@ struct ExportSheetViewTests {
         arguments: [
             Words(
                 tag: "it", export: "Esporta PDF, Site Foreman", share: "Invia o salva il PDF",
-                headings: "Titoli in inglese", open: "Mostra il PDF completo, 1 pagina", done: "Fine"),
+                headings: "Lingua dei titoli", language: ", Inglese", open: "Mostra il PDF completo, 1 pagina",
+                done: "Fine"),
             Words(
                 tag: "de", export: "PDF exportieren, Site Foreman", share: "PDF senden oder speichern",
-                headings: "Überschriften auf Englisch", open: "Gesamtes PDF anzeigen, 1 Seite", done: "Fertig"),
+                headings: "Sprache der Überschriften", language: ", Englisch",
+                open: "Gesamtes PDF anzeigen, 1 Seite", done: "Fertig"),
         ])
     func phoneLanguage(words: Words) async throws {
         try await ShellInProcess.show([.foreman], locale: Locale(identifier: words.tag)) { app in
             try await app.screen.tap(exactly: words.export)
             try await app.screen.waitToRead(words.headings)
+            #expect(app.screen.reads(words.language))
             try await app.screen.wait("The PDF is made", seconds: 60) { app.screen.isEnabled(words.share) }
             try await app.screen.tap(exactly: words.open)
             try await app.screen.wait(for: words.done)
