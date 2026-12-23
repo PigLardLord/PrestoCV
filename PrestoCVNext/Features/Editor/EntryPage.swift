@@ -19,6 +19,19 @@ struct EntryPage: View {
     }
 
     var body: some View {
+        // The title and the identifier are on a stack around the form and its Done bar, as in the editor: on the form
+        // itself they took the Done button out of the hit test at the largest text size
+        VStack(spacing: 0) {
+            form
+        }
+        .navigationTitle(Text(entry.section.entryWords.title))
+        .inlineNavigationTitle()
+        // Holding its children: an identifier alone would replace the Done button's own
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("editor.entry.page")
+    }
+
+    private var form: some View {
         Form {
             // In the form, not in the bar: a bar does not grow with the text size, and a long status would be cut there
             Section {
@@ -44,9 +57,6 @@ struct EntryPage: View {
         }
         .formStyle(.grouped)
         .readableScrollContent()
-        .navigationTitle(Text(entry.section.entryWords.title))
-        .inlineNavigationTitle()
-        .accessibilityIdentifier("editor.entry.page")
         .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: fieldFocus), afterDone: $afterDone)
         // A problem with a field's text is named once the person leaves it, as in the form
         .onChange(of: focus) { left, _ in

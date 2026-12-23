@@ -56,30 +56,32 @@ private struct AboveTheKeyboard<Bar: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         let inView = fold.isInView(shown: shown)
-        content
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                bar
-                    .frame(height: inView ? nil : 0, alignment: .top)
-                    .clipped()
-                    .opacity(inView ? 1 : 0)
-                    .allowsHitTesting(shown)
-            }
-            .onChange(of: shown, initial: true) { _, shown in fold.shownChanged(to: shown) }
-            .onChange(of: inView) { _, isInView in
-                if !isInView { folded() }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                fold.keyboardWillShow(shown: shown)
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-                fold.keyboardDidShow(shown: shown)
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                fold.keyboardWillHide()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
-                fold.keyboardDidHide()
-            }
+        // Below the content, not over it as a safe area inset: on a pushed page at the largest text size, the
+        // hit test did not find the Done button of an inset (EditorDetailsUITests)
+        VStack(spacing: 0) {
+            content
+            bar
+                .frame(height: inView ? nil : 0, alignment: .top)
+                .clipped()
+                .opacity(inView ? 1 : 0)
+                .allowsHitTesting(shown)
+        }
+        .onChange(of: shown, initial: true) { _, shown in fold.shownChanged(to: shown) }
+        .onChange(of: inView) { _, isInView in
+            if !isInView { folded() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            fold.keyboardWillShow(shown: shown)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            fold.keyboardDidShow(shown: shown)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            fold.keyboardWillHide()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+            fold.keyboardDidHide()
+        }
     }
 }
 #endif

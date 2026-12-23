@@ -359,13 +359,19 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
     }
 
     /// Scrolls the form back in steps shorter than the screen until the element shows, to be read, not tapped. Not
-    /// `scrollForm`, whose drag back starts higher, at three tenths of the editor: this one starts at its middle, below
-    /// the notice above the form, which scrolls by itself where the form is short of room and would keep the drag.
+    /// `scrollForm`, whose drag back starts higher, at three tenths of the editor: this one starts below the notice
+    /// above the form, which scrolls by itself where the form is short of room and would keep the drag.
     @MainActor
     private func scrollBackUntilHittable(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
         let form = self.element("shell.detail.opened", in: app)
-        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
+        let area = form.frame
+        let start = max(area.midY, notice.exists ? notice.frame.maxY + 24 : area.midY)
+        let end = area.minY + area.height * 0.9
+        XCTAssertGreaterThan(end, start, "The form shows below the notice")
+        let corner = form.coordinate(withNormalizedOffset: .zero)
+        let from = corner.withOffset(CGVector(dx: area.width / 2, dy: start - area.minY))
+        let to = corner.withOffset(CGVector(dx: area.width / 2, dy: end - area.minY))
         for _ in 0..<15 where !(element.exists && element.isHittable) {
             // Held at the end, so the form does not glide on
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
