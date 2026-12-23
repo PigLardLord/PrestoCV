@@ -85,6 +85,8 @@ enum Symbol: CaseIterable, Sendable {
     case saving
     /// A row that opens a page
     case opensPage
+    /// The language a text is written in, such as the headings of the PDF
+    case language
 
     /// The name of the system's symbol.
     var name: String {
@@ -129,6 +131,7 @@ enum Symbol: CaseIterable, Sendable {
         case .reorder: "arrow.up.arrow.down"
         case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
+        case .language: "globe"
         }
     }
 }

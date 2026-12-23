@@ -92,6 +92,17 @@ struct TappableRowTests {
         #expect(width >= TapTarget.minimumHeight, Comment(rawValue: message))
     }
 
+    @Test("The words that open a page beside its subject are at least a tap target tall and wide",
+          arguments: DynamicTypeSize.allCases)
+    func pageLinkButtonIsATapTarget(_ textSize: DynamicTypeSize) throws {
+        let size = try laidOutSize(of: PageLinkButton("look.seeAll", page: "look.all.title") {}, at: textSize)
+        let message = "`PageLinkButton` at `\(textSize)`: `\(size)`; a tap target is at least "
+            + "`\(TapTarget.minimumHeight)` on each side."
+
+        let isATapTarget = size.height >= TapTarget.minimumHeight && size.width >= TapTarget.minimumHeight
+        #expect(isATapTarget, Comment(rawValue: message))
+    }
+
     @Test("An action row takes the width of its column")
     func actionRowTakesTheWidth() throws {
         let width = try laidOutSize(of: ActionRow("support.with") {}, at: .large).width
