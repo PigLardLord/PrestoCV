@@ -290,8 +290,10 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func scrollBackUntilHittable(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
         let form = self.element("shell.detail.opened", in: app)
-        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        // At the largest text the notice takes up to the upper half and scrolls by itself: a drag that starts
+        // on it leaves the form where it is
+        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
         for _ in 0..<15 {
             if element.exists && element.isHittable { return }
             // Held at the end, so the form does not glide on
