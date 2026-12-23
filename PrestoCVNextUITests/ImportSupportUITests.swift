@@ -66,7 +66,9 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
     private func turnOn(_ toggle: XCUIElement) {
         XCTAssertTrue(toggle.waitForExistence(timeout: 30))
         toggle.switches.firstMatch.tap()
-        XCTAssertEqual(toggle.value as? String, "1", "The switch is on")
+        // The value follows the tap a moment later on a busy Mac.
+        let on = expectation(for: NSPredicate(format: "value == %@", "1"), evaluatedWith: toggle)
+        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "The switch is on")
     }
 
     /// Contact Support in the alert, and the sheet that follows.
