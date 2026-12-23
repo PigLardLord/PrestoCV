@@ -21,9 +21,9 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         let rows = skills.map { "{\"name\":\"\($0)\"}" }
         let cv = XCUIApplication.storedCV(
             identity: identity, title: title, sections: ["skills": "[\(rows.joined(separator: ","))]"])
-        let app = try XCUIApplication.seeded([(identity, cv)])
+        let app = try XCUIApplication.seeded([(identity, cv)], startsInFirst: true)
         app.launch()
-        app.openCV(titled: title)
+        app.waitForForm(of: title)
         app.scrollForm(until: field("Research", in: app), named: "The last skill")
         XCTAssertTrue(waitForOrder(skills, in: app), "The skills stand as stored: \(order(in: app))")
         return app
