@@ -150,6 +150,46 @@ struct ExportSheetViewTests {
         }
     }
 
+    @Test("At the largest text the look and the language scroll whole between the bar and Share")
+    func atTheLargestText() async throws {
+        try await export(.foreman, in: .phoneAtTheLargestText) { app, sheet in
+            let window = app.screen.window
+            let tall = window.frame
+            window.frame.size.height = 844
+            defer {
+                window.frame = tall
+                window.layoutIfNeeded()
+            }
+            window.setNeedsLayout()
+            window.layoutIfNeeded()
+            let size = app.screen.front.traitCollection.preferredContentSizeCategory
+            #expect(size == .accessibilityExtraExtraExtraLarge)
+            for bar in [String(localized: "export.close"), share] {
+                let frame = app.screen.frame(of: bar)
+                #expect(!frame.isEmpty && window.bounds.contains(frame), "\(bar): \(frame)")
+            }
+
+            let designs = try #require(sheet.lookPicker.groups.first { $0.part == .design })
+            let chosenDesign = try #require(designs.items.first { $0.isSelected })
+            let design = name(of: chosenDesign)
+            try await expectInReach(design, app)
+            #expect(app.screen.isSelected(design))
+            let colours = try #require(sheet.lookPicker.groups.first { $0.part == .palette })
+            let otherColour = try #require(colours.items.last { !$0.isSelected })
+            let colour = name(of: otherColour)
+            try await expectInReach(colour, app)
+            let firstPDF = try await madePDF(app, sheet)
+            try app.screen.tap(colour)
+            try await app.screen.wait("The new colour is chosen") { app.screen.isSelected(colour) }
+            let secondPDF = try await madePDF(app, sheet)
+            #expect(secondPDF != firstPDF, "The PDF is made again")
+
+            let change = String(localized: "export.headings.change.label")
+            try await expectInReach(change, app)
+            #expect(app.screen.value(of: change) == "English")
+        }
+    }
+
     /// The words of the sheet of an English CV on a phone in another language.
     struct Words {
         let tag: String
@@ -249,9 +289,10 @@ struct ExportSheetViewTests {
 
     /// Shows the list, opens the sheet of `cv` from its card's Export, and runs `body` once its PDF is there.
     private func export(
-        _ cv: SeededCV, _ body: (ShellInProcess, ExportSheetViewModel) async throws -> Void
+        _ cv: SeededCV, in shape: ScreenShape = .phone,
+        _ body: (ShellInProcess, ExportSheetViewModel) async throws -> Void
     ) async throws {
-        try await ShellInProcess.show([cv], arguments: ["-PrestoCVNextShareStandIn"]) { app in
+        try await ShellInProcess.show([cv], arguments: ["-PrestoCVNextShareStandIn"], in: shape) { app in
             let sheet = try await openSheet(app)
             try await waitForThePDF(app, sheet)
             try await body(app, sheet)
@@ -277,6 +318,34 @@ struct ExportSheetViewTests {
     private func madePDF(_ app: ShellInProcess, _ sheet: ExportSheetViewModel) async throws -> ExportID {
         try await waitForThePDF(app, sheet)
         return try #require(sheet.documentID)
+    }
+
+    /// Scrolls the sheet until `name` is on it, and expects it whole between the bar and Share.
+    private func expectInReach(
+        _ name: String, _ app: ShellInProcess, sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws {
+        let screen = app.screen
+        let sheet = try #require(
+            Self.scrollViews(in: screen.front).max { $0.contentSize.height < $1.contentSize.height },
+            sourceLocation: sourceLocation)
+        let top = screen.frame(of: String(localized: "export.close")).maxY
+        let bottom = screen.frame(of: share).minY
+        let lowest = sheet.contentSize.height + sheet.adjustedContentInset.bottom - sheet.bounds.height
+        sheet.contentOffset.y = min(lowest, sheet.contentOffset.y + screen.frame(of: name).midY - (top + bottom) / 2)
+        // The frames follow the scroll a moment later
+        var frame = CGRect.zero
+        for _ in 0..<80 where !(frame.minY >= top && frame.maxY <= bottom && !frame.isEmpty) {
+            try await Task.sleep(for: .milliseconds(25))
+            frame = screen.frame(of: name)
+        }
+        let room = "\(name): \(frame), between \(top) and \(bottom)"
+        #expect(!frame.isEmpty, "\(room)", sourceLocation: sourceLocation)
+        #expect(frame.minY >= top && frame.maxY <= bottom, "\(room)", sourceLocation: sourceLocation)
+        #expect(frame.minX >= 0 && frame.maxX <= screen.window.bounds.maxX, "\(room)", sourceLocation: sourceLocation)
+    }
+
+    private static func scrollViews(in view: UIView) -> [UIScrollView] {
+        view.subviews.flatMap { scrollViews(in: $0) } + [view as? UIScrollView].compactMap { $0 }
     }
 
     private func shareEnding(_ way: String, on app: ShellInProcess) async throws {

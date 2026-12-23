@@ -4,8 +4,8 @@ import XCTest
 /// designs, then the colours, then the fonts, each a row of cards that scrolls sideways, on every device. A tap on a card
 /// chooses it at once, the PDF is made again, and the CV keeps the choice. The launch is a first install, with the real
 /// check of the bundled designs: the app checks them once it is open, and each joins the look once it passes (#566).
-/// The look of a CV that leaves it to the design, or keeps one from an earlier version, `ExportSheetViewTests` reads in
-/// process, and the look at the largest text size is in `ExportSheetUITests`.
+/// The look of a CV that leaves it to the design, or keeps one from an earlier version, and the look at the largest
+/// text size, `ExportSheetViewTests` reads in process.
 final class ExportLookUITests: RuntimeIssueFailingTestCase {
 
     /// A CV the launch fixture stores before the app starts, in English, with its look.
