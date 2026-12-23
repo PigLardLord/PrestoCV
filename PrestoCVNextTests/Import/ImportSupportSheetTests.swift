@@ -106,18 +106,19 @@ struct ImportSupportSheetTests {
         }
     }
 
-    @Test("At the largest text size the texts wrap, and the switch, Cancel and Write to Support stay within the width")
+    @Test("At the largest text size the texts, the switch and Write to Support show whole, and the sheet scrolls")
     func theLargestText() async throws {
         try await afterAPDF(mail: "standIn", in: .longFormAtTheLargestText) { page in
             try await page.screen.wait(for: write)
             page.expectTheSheetAtTheLargestText()
-            page.expectToWrap(line)
-            page.expectToWrap(String(localized: "import.support.attach.footer"))
-            for name in [attachPDF, write, cancel] {
-                page.expectWithinTheWidth(name)
-            }
+            page.expectWhole(line)
+            page.expectWhole(String(localized: "import.support.attach.footer"), style: .footnote)
+            page.expectWhole(attachPDF)
+            page.expectWhole(write)
+            page.expectWithinTheWidth(cancel)
             #expect(page.screen.isEnabled(attachPDF))
             #expect(page.screen.isEnabled(cancel))
+            try page.expectTheSheetToScroll()
             try page.screen.tap(write)
             try await page.screen.wait(for: "PrestoCV-support.txt")
         }

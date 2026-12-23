@@ -56,14 +56,43 @@ struct ImportScreen {
                 "The sheet has the largest text size", sourceLocation: sourceLocation)
     }
 
-    /// Checks that the long text `name` takes several lines at the largest text size. A row's frame is cut at the row's
-    /// own edge, so a text that runs past it on one line shows only in its height.
-    func expectToWrap(_ name: String, sourceLocation: SourceLocation = #_sourceLocation) {
-        let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
-        let line = UIFont.preferredFont(forTextStyle: .body, compatibleWith: largest).lineHeight
-        let frame = screen.frame(of: name)
-        #expect(frame.height > line * 2, "\(name) wraps: \(frame)", sourceLocation: sourceLocation)
+    /// Checks that `name` shows whole at the largest text size: as tall as all its words need at the width it has. A
+    /// row's frame is cut at the row's own edge, so words that run past it, or are cut short, show only in the height.
+    func expectWhole(
+        _ name: String, style: UIFont.TextStyle = .body, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
         expectWithinTheWidth(name, sourceLocation: sourceLocation)
+        let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
+        let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: largest)
+        let frame = screen.frame(of: name)
+        let room = CGSize(width: frame.width + 1, height: .greatestFiniteMagnitude)
+        let needed = name.boundingRect(
+            with: room, options: .usesLineFragmentOrigin, attributes: [.font: font], context: nil
+        ).height
+        #expect(frame.height > needed - font.lineHeight / 2, "\(name) needs \(needed) points: \(frame)",
+                sourceLocation: sourceLocation)
+    }
+
+    /// Checks that the sheet over the import scrolls when it is as tall as a phone, too short for its content.
+    func expectTheSheetToScroll(sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let window = screen.window
+        let whole = window.frame
+        window.frame.size.height = 844
+        defer {
+            window.frame = whole
+            window.layoutIfNeeded()
+        }
+        window.setNeedsLayout()
+        window.layoutIfNeeded()
+        let presented = window.rootViewController?.presentedViewController
+        let sheet = try #require(presented?.view, sourceLocation: sourceLocation)
+        let form = Self.scrollViews(in: sheet).max { $0.contentSize.height < $1.contentSize.height }
+        let scrolls = form.map { $0.isScrollEnabled && $0.contentSize.height > $0.bounds.height }
+        #expect(scrolls == true, "The sheet scrolls: \(String(describing: form))", sourceLocation: sourceLocation)
+    }
+
+    private static func scrollViews(in view: UIView) -> [UIScrollView] {
+        view.subviews.flatMap { scrollViews(in: $0) } + [view as? UIScrollView].compactMap { $0 }
     }
 
     /// Checks that `name` shows and stays within the screen's width.
