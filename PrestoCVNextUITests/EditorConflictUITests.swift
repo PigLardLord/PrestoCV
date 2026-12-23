@@ -5,8 +5,9 @@ import XCTest
 /// it, and nothing typed is lost. The launch fixture `-PrestoCVNextOtherWindow` makes the first write of the open CV
 /// meet the other window's change.
 ///
-/// VoiceOver's announcement of a new status cannot be observed from a UI test; `testConflictReload` checks that the
-/// status line the announcement reads changes instead.
+/// VoiceOver's announcement of a new status cannot be observed from a UI test; `testWhileBlockedOnlyTheNoticeLetsLeave`
+/// checks that the status line the announcement reads changes instead. What each way out stores is in
+/// `EditorSavingTests`, with the size of the notice's buttons.
 final class EditorConflictUITests: RuntimeIssueFailingTestCase {
     /// A CV the launch fixture stores before the app starts.
     private struct StoredCV {
@@ -46,28 +47,30 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Conflict
 
+    /// While the text cannot be stored there is no way out of the editor but the notice's: no Back, no swipe from the
+    /// edge, no other row of the list. Save as a copy stores the text as a CV of its own, which the editor then holds,
+    /// and the editor can be left again.
     @MainActor
-    func testConflictReload() throws {
+    func testWhileBlockedOnlyTheNoticeLetsLeave() throws {
         let app = try launch(otherWindow: "conflict")
         try blocked(by: changedElsewhere, in: app)
-        let reload = app.buttons["editor.notice.reload"]
-        assertTall(reload, named: "Reload")
-        assertTall(app.buttons["editor.notice.saveAsCopy"], named: "Save as a copy")
         keepScreenshot("The notice of a conflict", of: app)
 
-        reload.tap()
-
-        XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The stored version is saved and shown")
-        XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
+        if isCompact(app) {
+            XCTAssertFalse(
+                app.backButton.exists, "No Back while the text cannot be stored: the bar holds \(app.barButtonIdentifiers)")
+            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+            let farEdge = app.coordinate(withNormalizedOffset: CGVector(dx: XCUIApplication.edgeSwipeEnd, dy: 0.5))
+            edge.press(forDuration: 0.05, thenDragTo: farEdge)
+            XCTAssertTrue(element("editor.notice", in: app).exists, "The swipe from the edge does not leave the editor")
+            let list = row(titled: dataAnalyst.title, in: app)
+            XCTAssertFalse(list.exists && list.isHittable, "The list does not come into view")
+        } else {
+            row(titled: dataAnalyst.title, in: app).tap()
+            XCTAssertTrue(element("editor.notice", in: app).exists, "Another row does not replace the editor")
+        }
         XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, backendEngineer.title,
-            "Reload shows the stored title, without the change typed here")
-    }
-
-    @MainActor
-    func testConflictSaveAsCopy() throws {
-        let app = try launch(otherWindow: "conflict")
-        try blocked(by: changedElsewhere, in: app)
+            textInput("editor.field.title", in: app).value as? String, edited, "The text typed is still in the editor")
 
         app.buttons["editor.notice.saveAsCopy"].tap()
 
@@ -82,30 +85,13 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(row(titled: copyTitle, in: app).waitForExistence(timeout: 30), "The list shows the copy")
         XCTAssertTrue(
             row(titled: backendEngineer.title, in: app).exists, "The CV the other window changed is still listed")
+        open(dataAnalyst, in: app)
+        XCTAssertTrue(
+            textInput("editor.field.title", in: app).waitUntil(holds: dataAnalyst.title),
+            "Another CV opens once the editor can be left")
     }
 
     // MARK: Deleted elsewhere
-
-    @MainActor
-    func testDeletedElsewhereSaveAsCopy() throws {
-        let app = try launch(otherWindow: "deleted")
-        try blocked(by: deletedElsewhere, in: app)
-        let copy = app.buttons["editor.notice.saveAsCopy"]
-        assertTall(copy, named: "Save as a copy")
-        assertTall(app.buttons["editor.notice.discard"], named: "Discard")
-        keepScreenshot("The notice of a CV deleted elsewhere", of: app)
-
-        copy.tap()
-
-        XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The copy is saved")
-        XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the copy is saved")
-        XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, copyTitle, "The editor now holds the copy")
-        showList(in: app)
-        XCTAssertTrue(row(titled: copyTitle, in: app).waitForExistence(timeout: 30), "The list shows the copy")
-        XCTAssertTrue(
-            waitUntilGone(row(titled: backendEngineer.title, in: app)), "The CV the other window deleted is not listed")
-    }
 
     @MainActor
     func testDeletedElsewhereDiscard() throws {
@@ -127,111 +113,55 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(row(titled: copyTitle, in: app).exists, "Discard stores nothing")
     }
 
-    // MARK: Leaving
+    // MARK: Large text
 
+    /// At the largest text size, upright, the notice drawn as a card takes at most half the editor, so that the form
+    /// stays in reach (#682), and the way to take, Save as a copy, may stand below its lower edge on first view: it
+    /// comes into view by a scroll inside the notice and can be tapped there (#702), on an iPhone and an iPad.
+    ///
+    /// In landscape, which only an iPhone gives a compact height, every action of the notice comes into
+    /// reach inside it: the notice stays in a band of its own above the form, and the form does not carry it under its
+    /// bar (Reload was not hittable when the notice sat in the form's top inset, #641). Reload shows the stored text.
     @MainActor
-    func testBackIsHiddenWhileBlocked() throws {
-        let app = try launch(otherWindow: "conflict")
-        try blocked(by: changedElsewhere, in: app)
-
-        if isCompact(app) {
-            XCTAssertFalse(
-                app.backButton.exists, "No Back while the text cannot be stored: the bar holds \(app.barButtonIdentifiers)")
-            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-            let farEdge = app.coordinate(withNormalizedOffset: CGVector(dx: XCUIApplication.edgeSwipeEnd, dy: 0.5))
-            edge.press(forDuration: 0.05, thenDragTo: farEdge)
-            XCTAssertTrue(element("editor.notice", in: app).exists, "The swipe from the edge does not leave the editor")
-            let list = row(titled: dataAnalyst.title, in: app)
-            XCTAssertFalse(list.exists && list.isHittable, "The list does not come into view")
-        } else {
-            row(titled: dataAnalyst.title, in: app).tap()
-            XCTAssertTrue(element("editor.notice", in: app).exists, "Another row does not replace the editor")
-        }
-        XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, edited, "The text typed is still in the editor")
-
-        app.buttons["editor.notice.reload"].tap()
-        XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The stored version is saved and shown")
-        if isCompact(app) {
-            let back = app.backButton
-            XCTAssertTrue(
-                back.waitForExistence(timeout: 30),
-                "Back comes back once the text is stored: the bar holds \(app.barButtonIdentifiers)")
-            back.tap()
-        }
-        open(dataAnalyst, in: app)
-        XCTAssertEqual(
-            textInput("editor.field.title", in: app).value as? String, dataAnalyst.title,
-            "Another CV opens once the editor can be left")
-    }
-
-    @MainActor
-    func testNoticeScrollsInLandscape() throws {
+    func testNoticeKeepsItsActionsInReachAtTheLargestTextSize() throws {
         let app = try launch(otherWindow: "conflict", largestText: true)
-        try XCTSkipUnless(isCompact(app), "Only an iPhone has a compact height on its side")
         try blocked(by: changedElsewhere, in: app)
+        let editor = element("shell.detail.opened", in: app)
+        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
+        let saveAsCopy = app.buttons["editor.notice.saveAsCopy"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
+        assertNotice(notice, of: editor, takesAtMost: 0.5, in: app)
+        guard scrollNotice(notice, toShow: saveAsCopy, named: "Save as a copy", in: app) else { return }
+        XCTAssertTrue(saveAsCopy.isHittable, "Save as a copy comes into view inside the notice and can be tapped")
+        guard isCompact(app) else { return }
 
         XCTAssertTrue(app.turn(to: .landscapeLeft), "The screen turned")
         XCTAssertEqual(app.windows.firstMatch.verticalSizeClass, .compact, "The iPhone turned")
 
-        let editor = element("shell.detail.opened", in: app)
-        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
         // At the largest text size the notice takes half the editor, on its side too (#682)
         assertNotice(notice, of: editor, takesAtMost: 0.5, in: app)
+        // With the form scrolled, its rows pass under whatever lies over the top of it: the notice stays in reach
+        let from = editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        let to = editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<3 { from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2) }
         let reload = app.buttons["editor.notice.reload"]
-        guard scrollNotice(notice, toShow: reload, named: "Reload", in: app) else { return }
-        XCTAssertTrue(reload.isHittable, "Reload comes into view inside the notice")
-        assertTall(reload, named: "Reload")
+        for (button, name) in [(saveAsCopy, "Save as a copy"), (reload, "Reload")] {
+            guard scrollNotice(notice, toShow: button, named: name, in: app) else { return }
+            XCTAssertTrue(
+                button.isHittable, "\(name) is in reach in landscape: \(button.frame), notice \(notice.frame)")
+            assertTall(button, named: name)
+        }
         keepScreenshot("The notice in landscape at the largest text size", of: app)
-        app.scrollForm(until: textInput("editor.field.title", in: app), named: "The title field")
+        app.scrollForm(until: textInput("editor.field.title", in: app), named: "The title field", forward: false)
 
         reload.tap()
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
-    }
-
-    /// At the largest text size, upright, the notice drawn as a card takes at most half the editor, so that the form stays
-    /// in reach (#682), and the way to take, Save as a copy, may stand below its lower edge on first view: it comes into
-    /// view by a scroll inside the notice and can be tapped there (#702), on an iPhone and an iPad.
-    @MainActor
-    func testPreferredActionIsReachableAtTheLargestTextSize() throws {
-        let app = try launch(otherWindow: "conflict", largestText: true)
-        try blocked(by: changedElsewhere, in: app)
-
-        let editor = element("shell.detail.opened", in: app)
-        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
-        assertNotice(notice, of: editor, takesAtMost: 0.5, in: app)
-        let saveAsCopy = app.buttons["editor.notice.saveAsCopy"]
-        guard scrollNotice(notice, toShow: saveAsCopy, named: "Save as a copy", in: app) else { return }
-        XCTAssertTrue(saveAsCopy.isHittable, "Save as a copy comes into view inside the notice and can be tapped")
-    }
-
-    /// With the notice above the form in landscape at the largest text size, every action of the notice comes into
-    /// reach inside it: the notice stays in a band of its own above the form, and the form does not carry it under its
-    /// bar (Reload was not hittable when the notice sat in the form's top inset, #641).
-    @MainActor
-    func testEveryNoticeButtonIsHittableInLandscape() throws {
-        let app = try launch(otherWindow: "conflict", largestText: true)
-        try XCTSkipUnless(isCompact(app), "Only an iPhone has a compact height on its side")
-        try blocked(by: changedElsewhere, in: app)
-
-        XCTAssertTrue(app.turn(to: .landscapeLeft), "The screen turned")
-        XCTAssertEqual(app.windows.firstMatch.verticalSizeClass, .compact, "The iPhone turned")
-
-        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
-        let band = notice.exists ? notice : element("editor.notice", in: app)
-        XCTAssertTrue(band.waitForExistence(timeout: 30), "The notice shows above the form")
-        // With the form scrolled, its rows pass under whatever lies over the top of it: the notice stays in reach
-        let form = element("shell.detail.opened", in: app)
-        let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
-        let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        for _ in 0..<3 { from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2) }
-        for (identifier, name) in [("editor.notice.reload", "Reload"), ("editor.notice.saveAsCopy", "Save as a copy")] {
-            let button = app.buttons[identifier]
-            guard scrollNotice(band, toShow: button, named: name, in: app) else { return }
-            XCTAssertTrue(button.isHittable, "\(name) is in reach in landscape: \(button.frame), notice \(band.frame)")
-        }
+        XCTAssertTrue(
+            app.backButton.waitForExistence(timeout: 30),
+            "Back comes back once the text is stored: the bar holds \(app.barButtonIdentifiers)")
+        XCTAssertTrue(
+            textInput("editor.field.title", in: app).waitUntil(holds: backendEngineer.title),
+            "Reload shows the stored title, without the change typed here")
     }
 
     // MARK: Helpers
@@ -245,7 +175,6 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         open(backendEngineer, in: app)
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), "The CV opens stored")
         let title = textInput("editor.field.title", in: app)
-        app.scrollForm(until: title, named: "The title field")
         append(typed, to: title)
         XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The notice says what to do")
         let done = app.buttons["keyboard.done"]
@@ -363,7 +292,8 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         let form = self.element("shell.detail.opened", in: app)
         let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-        for _ in 0..<15 where !(element.exists && element.isHittable) {
+        for _ in 0..<15 {
+            if element.exists && element.isHittable { return }
             // Held at the end, so the form does not glide on
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
