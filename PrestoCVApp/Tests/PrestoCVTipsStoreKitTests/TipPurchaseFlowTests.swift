@@ -3,6 +3,7 @@ import AppKit
 import DiagnosticLogging
 import PrestoCVPresentation
 import PrestoCVWorkflowPorts
+import StoreKit
 import Testing
 @testable import PrestoCVTipsStoreKit
 
@@ -79,6 +80,25 @@ private func gatedFlow(_ gate: LookupGate, counting starts: Starts) -> TipPurcha
         read: { _ in .cancelled })
 }
 
+/// A purchase that calls no store, in a window that stays open: the product lookup answers at once.
+@MainActor
+private func openFlow(
+    counting starts: Starts, lookup: @escaping @MainActor () async throws -> String?
+) -> TipPurchaseFlow<String, NSWindow, String> {
+    TipPurchaseFlow(
+        lookup: { _ in try await lookup() },
+        isOpen: { _ in true },
+        startIn: { _, _ in
+            starts.inWindow += 1
+            return "started in the window"
+        },
+        start: { _ in
+            starts.storePicks += 1
+            return "started where the store picks"
+        },
+        read: { _ in .cancelled })
+}
+
 @MainActor
 @Suite("The purchase of a tip when its Mac window closes")
 struct TipPurchaseFlowTests {
@@ -136,6 +156,65 @@ struct TipPurchaseFlowTests {
         #expect(starts.storePicks == 0)
         if case .windowClosed = answer {} else { Issue.record("expected the window-closed answer, got \(answer)") }
         withExtendedLifetime(tapped) {}
+    }
+
+    @Test("a tap in a window that stays open starts the purchase in that window")
+    func openWindowStartsThere() async {
+        let tapped = retainedWindow()
+        let starts = Starts()
+
+        let answer = await openFlow(counting: starts) { "tip" }
+            .answer(buying: .small, in: TipWindowWatch.started(on: TipWindow(weak: tapped)))
+
+        #expect(starts.inWindow == 1)
+        #expect(starts.storePicks == 0)
+        if case .cancelled = answer {} else { Issue.record("expected what the store answered, got \(answer)") }
+        withExtendedLifetime(tapped) {}
+    }
+
+    @Test("a tap whose window is not known starts the purchase where the store picks")
+    func unknownWindowLeavesTheChoiceToTheStore() async {
+        let starts = Starts()
+
+        let answer = await openFlow(counting: starts) { "tip" }.answer(buying: .small, in: .unknown)
+
+        #expect(starts.inWindow == 0)
+        #expect(starts.storePicks == 1)
+        if case .cancelled = answer {} else { Issue.record("expected what the store answered, got \(answer)") }
+    }
+
+    @Test("a tip the store does not sell is refused, and starts no purchase")
+    func missingProductIsRefused() async {
+        let starts = Starts()
+
+        let answer = await openFlow(counting: starts) { nil }.answer(buying: .small, in: .unknown)
+
+        #expect(starts.inWindow + starts.storePicks == 0)
+        if case .refused(.failed) = answer {} else { Issue.record("expected a refusal, got \(answer)") }
+    }
+
+    @Test("a lookup that the person cancels is a cancelled purchase, and starts nothing")
+    func cancelledLookupIsCancelled() async {
+        let starts = Starts()
+
+        let answer = await openFlow(counting: starts) { throw StoreKitError.userCancelled }
+            .answer(buying: .small, in: .unknown)
+
+        #expect(starts.inWindow + starts.storePicks == 0)
+        if case .cancelled = answer {} else { Issue.record("expected the cancelled answer, got \(answer)") }
+    }
+
+    @Test("the store's flow reads a cancelled and a waiting purchase, and a window never shown as closed")
+    func storeFlowReadsTheAnswers() {
+        _ = NSApplication.shared
+        let flow = StoreKitTips.storeFlow
+        let hidden = retainedWindow()
+
+        #expect(!flow.isOpen(hidden))
+        let cancelled = flow.read(.userCancelled)
+        if case .cancelled = cancelled {} else { Issue.record("expected the cancelled answer, got \(cancelled)") }
+        let waiting = flow.read(.pending)
+        if case .pending = waiting {} else { Issue.record("expected the waiting answer, got \(waiting)") }
     }
 }
 #endif

@@ -63,7 +63,7 @@ struct ShellInProcess {
     /// more, so how many writes a step makes depends on when the list is read.
     func refusingWrites(_ body: () async throws -> Void) async throws {
         let folder = Self.storeFolder(of: try #require(storage)).path()
-        try await screen.wait("The list has read the store") { !list.rows.isEmpty }
+        try await listIsShown()
         let files = FileManager.default
         try files.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
         defer {
@@ -78,7 +78,7 @@ struct ShellInProcess {
 
     /// Opens the only CV or the latest one, once the list shows it, and gives back its editor once its form is there.
     func openFirst(sourceLocation: SourceLocation = #_sourceLocation) async throws -> EditorViewModel {
-        try await screen.wait("The list has a CV", sourceLocation: sourceLocation) { !list.rows.isEmpty }
+        try await listIsShown(sourceLocation: sourceLocation)
         let row = try #require(list.latest ?? list.rows.first, sourceLocation: sourceLocation)
         _ = shell.open(.stored(row.reference))
         return try await openEditor(sourceLocation: sourceLocation)
@@ -87,20 +87,32 @@ struct ShellInProcess {
     /// The editor on screen, once its form shows.
     func openEditor(sourceLocation: SourceLocation = #_sourceLocation) async throws -> EditorViewModel {
         let title = String(localized: "editor.field.title")
-        try await screen.wait("The form opens", sourceLocation: sourceLocation) { screen.text(in: title) != nil }
+        try await screen.wait(
+            "The form opens; the shell has \(shell.editor == nil ? "no" : "an") editor in \(shell.preferredColumn)",
+            sourceLocation: sourceLocation
+        ) { screen.text(in: title) != nil }
         return try #require(shell.editor, sourceLocation: sourceLocation)
     }
 
     /// Reads the store again and waits until the list holds just the CVs titled `titles`. A read that a newer one
     /// overtakes shows nothing, so the end of `load()` alone does not say that the list is up to date.
-    ///
-    /// The shell acts on a change of the rows (it closes the editor of a CV that has gone) in SwiftUI's next update, so
-    /// that update runs before this returns: later it would act on what the test does next.
     func waitForList(_ titles: Set<String>, sourceLocation: SourceLocation = #_sourceLocation) async throws {
         await list.load()
         try await screen.wait("The list holds \(titles.sorted())", sourceLocation: sourceLocation) {
             Set(list.rows.map(\.title)) == titles
         }
+        showRows()
+    }
+
+    /// Waits until the list has read a store that holds CVs, and shows them.
+    private func listIsShown(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await screen.wait("The list has a CV", sourceLocation: sourceLocation) { !list.rows.isEmpty }
+        showRows()
+    }
+
+    /// Runs the update that SwiftUI owes after the rows changed. The first rows take the place of the loading
+    /// view, and the shell closes the editor of a CV that has gone: later, either would act on what the test does next.
+    private func showRows() {
         screen.window.setNeedsLayout()
         screen.window.rootViewController?.view.setNeedsLayout()
         screen.window.layoutIfNeeded()

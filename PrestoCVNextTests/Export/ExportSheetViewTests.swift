@@ -110,16 +110,18 @@ struct ExportSheetViewTests {
     func headingsLanguage() async throws {
         try await export(.foreman) { app, sheet in
             let change = String(localized: "export.headings.change.label")
-            let before = try #require(app.screen.value(of: change))
-            #expect(app.screen.reads(String(localized: "export.headings \(before)")))
+            // The menu is read once, its name and then the language in use, not as a text and then a button
+            let named = VoiceOverTree.elements(under: app.screen.front)
+                .filter { $0.accessibilityLabel?.hasPrefix(change) == true }
+            #expect(named.map(\.accessibilityLabel) == ["\(change), English"])
+            #expect(named.allSatisfy { $0.accessibilityTraits.contains(.button) })
+            #expect(app.screen.shows(String(localized: "export.headings.menu")))
             #expect(app.screen.reads(String(localized: "export.headings.notTranslated")))
             let italian = try #require(sheet.offeredLanguages.first { $0.tag == "it" })
             let firstPDF = try await madePDF(app, sheet)
             sheet.select(language: italian)
-            try await app.screen.wait("The language changes") { app.screen.value(of: change) != before }
-            let after = try #require(app.screen.value(of: change))
-            #expect(app.screen.reads(String(localized: "export.headings \(after)")))
-            #expect(!app.screen.reads(String(localized: "export.headings \(before)")))
+            try await app.screen.waitToRead("\(change), Italian")
+            #expect(!app.screen.reads("\(change), English"))
             #expect(try await madePDF(app, sheet) != firstPDF, "The PDF is made again")
         }
     }

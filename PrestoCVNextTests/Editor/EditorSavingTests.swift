@@ -149,6 +149,8 @@ struct EditorSavingTests {
     @Test("Changed in another window: Save as a copy keeps both versions, and the editor goes on with the copy")
     func conflictIsKeptAsACopy() async throws {
         try await blocked(by: "conflict", saying: "editor.status.conflict") { app in
+            // Rows read before the copy was made would close its editor (issue 890).
+            try await app.waitForList(["Site Foreman"])
             try app.screen.tap(String(localized: "editor.action.saveAsCopy"))
             try await app.screen.wait("The editor holds the copy") { app.screen.text(in: titleField) == copyTitle }
             try await app.screen.waitToRead(saved)

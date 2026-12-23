@@ -72,6 +72,19 @@ struct CatalogTests {
     ])
     func hidingRejected(css: String) { #expect(rejected(css)) }
 
+    @Test("what the policy does not name is refused with the rule it breaks", arguments: [
+        (".cv{color:\u{E9}}", "non-ASCII or control character outside comments"),
+        (".cv{border:1pt solid 2pt}", "border value not allowed"),
+        ("@media tv{.cv{color:var(--color-text)}}", "only @media print, screen or all"),
+        ("[data-section]{color:var(--color-text)}", "attribute selector not allowed"),
+    ])
+    func refusedByItsRule(css: String, reason: String) {
+        let rejection = #expect(throws: DesignPackageRejected.self) {
+            try DesignPackageValidator().validate(designData(css))
+        }
+        #expect(rejection?.violations == [.css(reason)])
+    }
+
     @Test("a design styles a skill's level through the level's own contract class (#619)", arguments: [
         ".cv-skill-level{color:var(--color-primary);font-weight:600}", ".cv-skill .cv-skill-level{font-size:9pt}",
         ".cv-skill[data-rating=\"5\"]>.cv-skill-level{font-style:italic}",

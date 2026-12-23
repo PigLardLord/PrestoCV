@@ -46,59 +46,44 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
     /// The row, after swiping the sheet up until it shows: an iPad's form sheet may end above the last rows, and a row
     /// below its end is not made until it shows.
     private func reveal(_ row: XCUIElement, in app: XCUIApplication) -> XCUIElement {
-        for _ in 0..<3 where !(row.exists && row.isHittable) {
+        var swipes = 0
+        while swipes < 3, !(row.exists && row.isHittable) {
             app.swipeUp()
+            swipes += 1
         }
         return row
     }
 
-    // MARK: The sheet
+    // MARK: The way through Settings
 
-    /// The gear opens Settings with its title, and Done closes it: the list and the gear show again.
+    /// One way through the sheet. The gear opens it with its title. Contact support and Licences stay in the app, with
+    /// the address of support under its row; Licences lists the app's own notice with its licence, says that nothing
+    /// by others is included, and opens the notice's text, from which Back returns to the list and to Settings. The
+    /// privacy policy and the source code open in the browser: a link in a form row reaches the test as a button, so
+    /// the browser coming forward is what shows that it leaves the app. Done closes the sheet over the list.
     @MainActor
-    func testTheGearOpensSettingsAndDoneClosesIt() throws {
+    func testSettingsOpensItsRowsAndDoneClosesIt() throws {
         let app = try openSettings()
-
-        XCTAssertTrue(app.navigationBars["Settings"].exists)
         let done = app.buttons["settings.done"]
+        XCTAssertTrue(app.navigationBars["Settings"].exists)
         XCTAssertTrue(done.isHittable)
-        done.tap()
+        XCTAssertTrue(app.buttons["settings.contactSupport"].isHittable)
+        XCTAssertTrue(element("settings.support.footer", in: app).label.contains("support@prestocv.app"))
 
+        assertLicencesShowTheNoticeAndItsText(in: app)
+        for row in ["settings.privacy", "settings.source"] {
+            assertTheBrowserOpens(from: row, in: app)
+        }
+
+        done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 30))
         XCTAssertTrue(app.buttons["settings.open"].isHittable)
         XCTAssertTrue(element("shell.row", in: app).exists)
     }
 
-    /// Privacy policy and Source code leave the app; Contact support and Licences stay in it. The address of support
-    /// shows under its row. The privacy policy and the source code open in the browser: a link in a form row reaches
-    /// the test as a button, so the browser coming forward is what shows that it leaves the app.
     @MainActor
-    func testTheLinkRowsLeaveTheAppForTheBrowser() throws {
-        let app = try openSettings()
-
-        XCTAssertTrue(app.buttons["settings.contactSupport"].isHittable)
-        XCTAssertTrue(element("settings.support.footer", in: app).label.contains("support@prestocv.app"))
-        XCTAssertTrue(app.buttons["settings.licences"].exists)
-        let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        for row in ["settings.privacy", "settings.source"] {
-            let link = reveal(element(row, in: app), in: app)
-            XCTAssertTrue(link.isHittable, "\(row) shows")
-            link.tap()
-            XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30), "\(row) opens the browser")
-            app.activate()
-            XCTAssertTrue(app.buttons["settings.done"].waitForExistence(timeout: 30), "Settings is still open")
-        }
-    }
-
-    // MARK: Licences
-
-    /// Licences lists the app's own notice with its licence, and says that nothing by others is included. The notice
-    /// opens with its text, and Back returns to the list and then to Settings.
-    @MainActor
-    func testLicencesShowThePrestoCVNoticeAndItsText() throws {
-        let app = try openSettings()
+    private func assertLicencesShowTheNoticeAndItsText(in app: XCUIApplication) {
         app.buttons["settings.licences"].tap()
-
         let row = app.buttons["settings.licences.row.prestocv"]
         XCTAssertTrue(row.waitForExistence(timeout: 30))
         XCTAssertTrue(row.label.contains("PrestoCV") && row.label.contains("Apache License 2.0"), row.label)
@@ -116,5 +101,19 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 30))
         app.backButton.tap()
         XCTAssertTrue(app.buttons["settings.licences"].waitForExistence(timeout: 30))
+    }
+
+    /// The app is brought back only once it has gone behind the browser: asked while it is still leaving, the system
+    /// takes half a minute to answer.
+    @MainActor
+    private func assertTheBrowserOpens(from row: String, in app: XCUIApplication) {
+        let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        let link = reveal(element(row, in: app), in: app)
+        XCTAssertTrue(link.isHittable, "\(row) shows")
+        link.tap()
+        XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30), "\(row) opens the browser")
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 30), "The app goes behind the browser")
+        app.activate()
+        XCTAssertTrue(app.buttons["settings.done"].waitForExistence(timeout: 30), "Settings is still open")
     }
 }
