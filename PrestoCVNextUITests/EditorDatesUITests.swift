@@ -24,9 +24,9 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func launch(with row: String, in section: String) throws -> XCUIApplication {
         let cv = XCUIApplication.storedCV(identity: identity, title: title, sections: [section: "[\(row)]"])
-        let app = try XCUIApplication.seeded([(identity, cv)])
+        let app = try XCUIApplication.seeded([(identity, cv)], startsInFirst: true)
         app.launch()
-        app.openCV(titled: title)
+        app.waitForForm(of: title)
         guard app.opensOnAPage(section) else { return app }
         let entry = app.element("editor.entry.\(section)")
         app.scrollForm(until: entry, named: "The row of \(section)")

@@ -105,9 +105,9 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
         let pause = seconds.map { ["-PrestoCVNextAutosavePause", $0] } ?? []
         let app = try XCUIApplication.seeded(
             [foreman, surveyor].map { ($0.identity, XCUIApplication.storedCV(identity: $0.identity, title: $0.title)) },
-            arguments: ["-PrestoCVNextFailWrites", count] + pause)
+            startsInFirst: true, arguments: ["-PrestoCVNextFailWrites", count] + pause)
         app.launch()
-        app.openCV(titled: foreman.title)
+        app.waitForForm(of: foreman.title)
         return app
     }
 

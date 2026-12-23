@@ -229,14 +229,15 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale, "-PrestoCVNextEmptyStorage",
-            "-PrestoCVNextReadyDesigns", "-PrestoCVNextSeed", seed,
+            "-PrestoCVNextReadyDesigns", "-PrestoCVNextSeed", seed, "-PrestoCVNextStartInCV",
+            engineer.identity,
         ]
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        app.openCV(titled: title)
+        app.waitForForm(of: title)
         return app
     }
 }

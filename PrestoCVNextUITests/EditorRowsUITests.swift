@@ -39,9 +39,10 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
     ) throws -> XCUIApplication {
         let cv = XCUIApplication.storedCV(identity: identity, title: title, sections: sections)
         let pause = autosavePause.map { ["-PrestoCVNextAutosavePause", $0] } ?? []
-        let app = try XCUIApplication.seeded([(identity, cv)], largestText: largestText, arguments: pause)
+        let app = try XCUIApplication.seeded(
+            [(identity, cv)], largestText: largestText, startsInFirst: true, arguments: pause)
         app.launch()
-        app.openCV(titled: title)
+        app.waitForForm(of: title)
         return app
     }
 

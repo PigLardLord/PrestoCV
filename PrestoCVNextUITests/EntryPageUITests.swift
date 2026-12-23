@@ -29,10 +29,10 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         if another {
             cvs.append((otherIdentity, XCUIApplication.storedCV(identity: otherIdentity, title: otherTitle)))
         }
-        let app = try XCUIApplication.seeded(cvs)
+        let app = try XCUIApplication.seeded(cvs, startsInFirst: true)
         app.launch()
         try XCTSkipUnless(app.opensOnAPage("experiences"), "A wide screen keeps the rows in the form")
-        app.openCV(titled: title)
+        app.waitForForm(of: title)
         return app
     }
 
