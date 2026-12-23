@@ -90,7 +90,7 @@ struct ExportSheetViewTests {
             var card = CGRect.zero
             for _ in 0..<80 {
                 card = app.screen.frame(of: kept)
-                if card.minX >= screen.minX, card.maxX <= screen.maxX { break }
+                if card.width > 0, card.minX >= screen.minX, card.maxX <= screen.maxX { break }
                 try await Task.sleep(for: .milliseconds(25))
             }
             #expect(card.width > 0)
@@ -193,14 +193,13 @@ struct ExportSheetViewTests {
             #expect(app.screen.isEnabled(share))
             #expect(app.screen.shows(String(localized: "export.close")))
 
-            try await shareEnding("Save", on: app)
-            try await app.screen.waitToRead(saved)
+            try await shareEnding("Send", on: app)
+            try await app.screen.waitToRead(sent)
             #expect(!app.screen.reads(failed))
             #expect(app.screen.shows(String(localized: "export.done")))
 
-            try await shareEnding("Send", on: app)
-            try await app.screen.waitToRead(sent)
-            #expect(app.screen.shows(String(localized: "export.done")))
+            try await shareEnding("Save", on: app)
+            try await app.screen.waitToRead(saved)
         }
     }
 

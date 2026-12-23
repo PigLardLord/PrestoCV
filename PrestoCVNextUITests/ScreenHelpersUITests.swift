@@ -26,36 +26,37 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     func testAnElementThatFitsIsWhollyBetweenTheBarAndTheKeyboard() throws {
         let app = try launchAndOpen(largestText: true)
         XCTAssertFalse(app.keyboards.firstMatch.exists, "The form opens with the keyboard down")
-        let email = app.textInput("editor.field.email")
+        let website = app.textInput("editor.field.website")
         let bar = app.navigationBars.firstMatch
-        app.scrollForm(until: email, named: "The email")
-        XCTAssertEqual(email.place(in: app), .inside, "The field is inside the window")
-        XCTAssertTrue(email.canBeTapped(in: app), "A tap reaches the field")
-        XCTAssertGreaterThanOrEqual(email.frame.midY, bar.frame.maxY, "The field is not under the bar")
+        XCTAssertFalse(website.exists && website.canBeTapped(in: app), "The field needs a drag to come into reach")
+        app.scrollForm(until: website, named: "The website")
+        XCTAssertEqual(website.place(in: app), .inside, "The field is inside the window")
+        XCTAssertTrue(website.canBeTapped(in: app), "A tap reaches the field")
+        XCTAssertGreaterThanOrEqual(website.frame.midY, bar.frame.maxY, "The field is not under the bar")
 
         let title = app.textInput("editor.field.title")
         app.scrollForm(until: title, named: "The title", forward: false)
         title.tap()
         XCTAssertTrue(title.waitUntilFocused(), "The first field takes the keyboard")
 
-        app.scrollForm(until: email, named: "The email")
+        app.scrollForm(until: website, named: "The website")
 
-        XCTAssertEqual(email.place(in: app), .inside, "The field is inside the window")
-        XCTAssertTrue(email.canBeTapped(in: app), "A tap reaches the field")
-        XCTAssertGreaterThanOrEqual(email.frame.midY, bar.frame.maxY, "The field is not under the bar")
+        XCTAssertEqual(website.place(in: app), .inside, "The field is inside the window")
+        XCTAssertTrue(website.canBeTapped(in: app), "A tap reaches the field")
+        XCTAssertGreaterThanOrEqual(website.frame.midY, bar.frame.maxY, "The field is not under the bar")
         let keyboard = app.keyboards.firstMatch
         if keyboard.exists {
-            XCTAssertLessThan(email.frame.midY, keyboard.frame.minY, "The field is not under the keyboard")
+            XCTAssertLessThan(website.frame.midY, keyboard.frame.minY, "The field is not under the keyboard")
         }
         let done = app.buttons["keyboard.done"]
         if done.exists, done.isHittable {
-            XCTAssertLessThan(email.frame.midY, done.frame.minY, "The field is not under the Done button")
+            XCTAssertLessThan(website.frame.midY, done.frame.minY, "The field is not under the Done button")
         }
-        XCTAssertEqual(email.place(within: app.tapRoom(in: app.openForm)), .inside,
+        XCTAssertEqual(website.place(within: app.tapRoom(in: app.openForm)), .inside,
                        "The field lies in the room the form leaves for a tap")
 
-        email.tap()
-        XCTAssertTrue(email.waitUntilFocused(), "A tap on the field gives it the keyboard")
+        website.tap()
+        XCTAssertTrue(website.waitUntilFocused(), "A tap on the field gives it the keyboard")
     }
 
     /// A button whose middle lies in the band along the window's bottom edge, where the home indicator sits, is not in
