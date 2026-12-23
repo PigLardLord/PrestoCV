@@ -389,6 +389,35 @@ struct LaunchFixturesTests {
         }
     }
 
+    @Test("The CV to start in is read by its identity")
+    func startingCV() throws {
+        let identity = UUID()
+        let fixtures = try LaunchFixtures.parse(
+            [Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextStartInCV", identity.uuidString]
+        )
+
+        #expect(fixtures.startingCV == identity)
+        #expect(fixtures.unknownArguments.isEmpty)
+        #expect(fixtures.startingCVFixture()?.cv == CVReference(identity: identity))
+        let plain = try LaunchFixtures.parse([Self.program])
+        #expect(plain.startingCV == nil)
+        #expect(plain.startingCVFixture() == nil)
+    }
+
+    @Test("A CV to start in that is no identity is a failure of the launch", arguments: ["", "first", "1234"])
+    func unreadableStartingCV(_ value: String) {
+        #expect(throws: LaunchFixtures.Failure.unreadableStartingCV) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextEmptyStorage", "-PrestoCVNextStartInCV", value])
+        }
+    }
+
+    @Test("A CV of the device's own store is never started in: the argument needs a folder")
+    func startingCVWithoutFolder() {
+        #expect(throws: LaunchFixtures.Failure.startingCVWithoutFolder) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextStartInCV", UUID().uuidString])
+        }
+    }
+
     @Test("The text to put on the clipboard is read from base 64, and needs no folder: it writes no file")
     func pasteboard() throws {
         let text = "Ada Lovelace\nAnalyst at Example Engines"
@@ -906,6 +935,28 @@ struct LaunchFixturesTests {
             return
         }
         #expect(composition.pasteboardFixture?.text == text)
+        #expect(composition.startingCVFixture == nil)
+    }
+
+    @MainActor
+    @Test("A launch with the CV to start in gives a composition whose shell opens that CV", .printsForReal)
+    func launchStartsInACV() async throws {
+        let name = Self.unique()
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let identity = UUID()
+
+        let state = await Composition.launch(
+            arguments: try Self.arguments(storage: name) + ["-PrestoCVNextStartInCV", identity.uuidString],
+            settlement: TraceSettlement(), backgroundTime: NoBackgroundTime(), mail: NoMail(), scanning: NoScanning()
+        )
+
+        guard case .ready(let composition) = state else {
+            Issue.record("expected ready, got \(state)")
+            return
+        }
+        #expect(composition.startingCVFixture?.cv == CVReference(identity: identity))
     }
 }
 #endif

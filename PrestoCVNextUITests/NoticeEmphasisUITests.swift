@@ -138,15 +138,15 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// Opens the Backend Engineer, types at the end of its title, and waits for the notice the other window's change
-    /// gives. The keyboard is put away, so that nothing covers the notice.
+    /// Starts in the Backend Engineer, types at the end of its title, and waits for the notice the other window's
+    /// change gives. The keyboard is put away, so that nothing covers the notice.
     @MainActor
     private func blocked(by change: String) throws -> XCUIApplication {
         let app = try XCUIApplication.seeded(
             [backend, analyst].map { ($0.identity, XCUIApplication.storedCV(identity: $0.identity, title: $0.title)) },
-            arguments: ["-PrestoCVNextOtherWindow", change])
+            startsInFirst: true, arguments: ["-PrestoCVNextOtherWindow", change])
         app.launch()
-        app.openCV(titled: backend.title)
+        app.waitForForm(of: backend.title)
         app.textInput("editor.field.title").append(" Lead")
         XCTAssertTrue(app.element("editor.notice").waitForExistence(timeout: 30), "The notice says what to do")
         let done = app.buttons["keyboard.done"]
