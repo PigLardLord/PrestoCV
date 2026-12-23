@@ -46,7 +46,7 @@ struct DiagnosticsView: View {
 
     private var notice: some View {
         Section {
-            InlineNotice(actions: []) {
+            InlineNotice(tone: diagnostics.state.noticeTone?.look, actions: []) {
                 WholeWordsText("diagnostics.notice")
             }
         }
@@ -82,7 +82,8 @@ struct DiagnosticsView: View {
     }
 }
 
-/// One run: what it was, then when it began and how it ended. The chosen run has a check mark and the selected trait.
+/// One run: a tile of its kind, what it was, then when it began and how it ended. The chosen run has a check mark and
+/// the selected trait.
 private struct RunRow: View {
     let row: DiagnosticsRow
     let isSelected: Bool
@@ -90,32 +91,41 @@ private struct RunRow: View {
 
     var body: some View {
         TickRow(isSelected: isSelected, action: choose) {
-            VStack(alignment: .leading) {
-                kind
-                HStack(spacing: Spacing.small) {
-                    Text(row.started.formatted(date: .abbreviated, time: .shortened))
-                    outcome
-                }
-                .font(.note)
-                .foregroundStyle(.secondary)
-            }
+            ListRow(
+                String(localized: row.kind.words), detail: row.started.formatted(date: .abbreviated, time: .shortened),
+                note: row.outcome.words, status: nil, leading: .tile(row.kind.symbol, TileColour.azure)
+            )
         }
         .accessibilityIdentifier("diagnostics.run")
     }
+}
 
-    private var kind: Text {
-        switch row.kind {
-        case .aiDraft: Text("diagnostics.run.draft")
-        case .textImport: Text("diagnostics.run.import")
+extension DiagnosticsRow.Kind {
+    /// What the run was
+    var words: LocalizedStringResource {
+        switch self {
+        case .aiDraft: "diagnostics.run.draft"
+        case .textImport: "diagnostics.run.import"
         }
     }
 
-    private var outcome: Text {
-        switch row.outcome {
-        case .finished: Text("diagnostics.run.outcome.finished")
-        case .failed: Text("diagnostics.run.outcome.failed")
-        case .cancelled: Text("diagnostics.run.outcome.cancelled")
-        case .unfinished: Text("diagnostics.run.outcome.unfinished")
+    /// The symbol on the tile of the run: a new CV for an AI draft, a CV brought in for an import
+    var symbol: Symbol {
+        switch self {
+        case .aiDraft: Symbol.newDocument
+        case .textImport: Symbol.importCV
+        }
+    }
+}
+
+extension DiagnosticsRow.Outcome {
+    /// How the run ended
+    var words: LocalizedStringResource {
+        switch self {
+        case .finished: "diagnostics.run.outcome.finished"
+        case .failed: "diagnostics.run.outcome.failed"
+        case .cancelled: "diagnostics.run.outcome.cancelled"
+        case .unfinished: "diagnostics.run.outcome.unfinished"
         }
     }
 }
