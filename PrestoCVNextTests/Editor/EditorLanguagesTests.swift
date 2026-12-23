@@ -23,11 +23,15 @@ struct EditorLanguagesTests {
             ] {
                 #expect(app.screen.text(in: label(field)) == value, "\(field) of \(cv.title)")
             }
+            // The person lives where the first job was: another place in the form tells its field from the job's.
+            try app.screen.type(Self.elsewhere, into: label("location"))
             for entry in try entries(of: cv) {
                 try await check(entry, on: app.screen, editor: editor)
             }
         }
     }
+
+    private static let elsewhere = "Elsewhere"
 
     // MARK: The entries that open on a page
 
@@ -82,7 +86,10 @@ struct EditorLanguagesTests {
         }
         try screen.tap(row)
         let first = try #require(entry.fields.first)
-        try await screen.wait("The page of \(start) opens") { screen.text(in: label(first.name)) == first.value }
+        try await screen.wait("The page of \(start) opens") {
+            screen.text(in: label(first.name)) == first.value
+                && !entry.fields.contains { screen.text(in: label($0.name)) == Self.elsewhere }
+        }
         #expect(editor.openedEntry != nil)
         for field in entry.fields {
             #expect(screen.text(in: label(field.name)) == field.value, "\(field.name) of \(start)")
