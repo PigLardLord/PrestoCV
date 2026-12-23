@@ -1,5 +1,6 @@
 #if os(iOS)
 import Testing
+import UIKit
 
 /// One test at a time holds a thing the whole process shares, whatever suite it is in. A test takes one such thing at
 /// most: two tests that each held one and waited for the other's would wait for ever.
@@ -11,13 +12,17 @@ struct SharedThingToItself: SuiteTrait, TestTrait, TestScoping {
         for test: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void
     ) async throws {
         await Turns.take(thing)
+        if thing == .keyboard { await RealKeyboard.watch() }
+        let ended: Result<Void, any Error>
         do {
-            try await function()
+            ended = .success(try await function())
         } catch {
-            await Turns.pass(thing)
-            throw error
+            ended = .failure(error)
         }
+        // The test's window has gone, and the keyboard it brought can still be on its way down
+        if thing == .keyboard { await RealKeyboard.waitUntilDown() }
         await Turns.pass(thing)
+        try ended.get()
     }
 }
 
@@ -32,6 +37,44 @@ extension Trait where Self == SharedThingToItself {
 
 private enum SharedThing: Sendable {
     case keyboard, pasteboard
+}
+
+/// Whether UIKit's own keyboard is up, as its notices tell. Those carry the screen they come from; the ones a test posts
+/// (`KeyboardNotices`) carry no object, and do not count.
+@MainActor
+private final class RealKeyboard: NSObject {
+    private static let shared = RealKeyboard()
+    private var isUp = false
+
+    /// Starts to listen, once for the process.
+    static func watch() {
+        _ = shared
+    }
+
+    /// Waits for the notice that the keyboard is down, five seconds at most: the next test would take it for its own.
+    static func waitUntilDown() async {
+        for _ in 0..<500 where shared.isUp {
+            do { try await Task.sleep(for: .milliseconds(10)) } catch { return }
+        }
+        if shared.isUp { Issue.record("The test's keyboard is still up five seconds after the test") }
+    }
+
+    override private init() {
+        super.init()
+        let notices = NotificationCenter.default
+        notices.addObserver(
+            self, selector: #selector(comesUp), name: UIResponder.keyboardWillShowNotification, object: nil)
+        notices.addObserver(
+            self, selector: #selector(isDown), name: UIResponder.keyboardDidHideNotification, object: nil)
+    }
+
+    @objc private func comesUp(_ notice: Notification) {
+        if notice.object != nil { isUp = true }
+    }
+
+    @objc private func isDown(_ notice: Notification) {
+        if notice.object != nil { isUp = false }
+    }
 }
 
 /// Whose turn it is to have each thing: the tests that wait get it in the order they asked.
