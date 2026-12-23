@@ -26,9 +26,11 @@ extension XCUIApplication {
     }
 
     /// An app that starts in English on a store folder of its own, seeded with `cvs` (each file named by its identity),
-    /// with `arguments` after them. The caller launches it.
+    /// with `arguments` after them. With `startsInFirst` it opens the first of them by itself, for a test that is not
+    /// about the list: `waitForForm` then waits for its form. The caller launches it.
     static func seeded(
-        _ cvs: [(identity: String, json: String)], largestText: Bool = false, arguments: [String] = []
+        _ cvs: [(identity: String, json: String)], largestText: Bool = false,
+        startsInFirst: Bool = false, arguments: [String] = []
     ) throws -> XCUIApplication {
         let app = XCUIApplication()
         var files: [String: String] = [:]
@@ -39,6 +41,9 @@ extension XCUIApplication {
         ]
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        if startsInFirst, let first = cvs.first {
+            app.launchArguments += ["-PrestoCVNextStartInCV", first.identity]
         }
         app.launchArguments += arguments
         return app
@@ -70,6 +75,12 @@ extension XCUIApplication {
         let row = listRow(titled: title)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)", file: file, line: line)
         row.tap()
+        waitForForm(of: title, file: file, line: line)
+    }
+
+    /// Waits for the form of the CV titled `title`, which a tap on its row or `startsInFirst` opens.
+    @MainActor
+    func waitForForm(of title: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(
             textInput("editor.field.title").waitForExistence(timeout: 30), "The form of \(title) opens", file: file,
             line: line)
