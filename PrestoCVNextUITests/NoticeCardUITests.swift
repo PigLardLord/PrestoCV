@@ -3,7 +3,7 @@ import XCTest
 
 /// A notice is a card with a tile in the colour of its tone (#702). The notice of the files the store could not open is
 /// a problem: its tile is red, VoiceOver reads "Problem" in the tile's place before the notice's words, and the X at the
-/// card's top trailing corner hides it. The colours are read from the screen, as `EntryRowColourUITests` does: a role in
+/// card's top trailing corner hides it. The colours are read from the screen, as `Picture` does: a role in
 /// the code says nothing of what the person sees. A UI test draws in light mode only, whatever the launch asks, so the
 /// colours of dark mode are read by `NoticeCardTests`, in a window of the test's own.
 final class NoticeCardUITests: RuntimeIssueFailingTestCase {

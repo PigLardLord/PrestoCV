@@ -4,7 +4,7 @@ import XCTest
 /// A notice shows which way is safe (#643, HIG: Buttons): the way that drops the changes typed here is red, the way that
 /// keeps them is filled, and each is Apple's large button. The launch fixture `-PrestoCVNextOtherWindow` makes the first
 /// write of the open CV meet another window's change or deletion. The test reads the colours the screen shows, as
-/// `EntryRowColourUITests` does: a role or a style in the code says nothing of what the person sees.
+/// `Picture` does: a role or a style in the code says nothing of what the person sees.
 final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
     private let backend = (identity: "4A7C1E2B-8D3F-4B6A-9C1D-2E3F4A5B6C01", title: "Backend Engineer")
     private let analyst = (identity: "5B8D2F3C-9E4A-4C7B-8D2E-3F4A5B6C7D02", title: "Data Analyst")
