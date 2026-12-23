@@ -165,8 +165,10 @@ struct ExportSheetViewTests {
             let size = app.screen.front.traitCollection.preferredContentSizeCategory
             #expect(size == .accessibilityExtraExtraExtraLarge)
             for bar in [String(localized: "export.close"), share] {
-                let frame = app.screen.frame(of: bar)
-                #expect(!frame.isEmpty && window.bounds.contains(frame), "\(bar): \(frame)")
+                try await app.screen.wait("\(bar) is on the screen") {
+                    let frame = app.screen.frame(of: bar)
+                    return !frame.isEmpty && window.bounds.contains(frame)
+                }
             }
 
             let designs = try #require(sheet.lookPicker.groups.first { $0.part == .design })
@@ -330,8 +332,11 @@ struct ExportSheetViewTests {
             sourceLocation: sourceLocation)
         let top = screen.frame(of: String(localized: "export.close")).maxY
         let bottom = screen.frame(of: share).minY
-        let lowest = sheet.contentSize.height + sheet.adjustedContentInset.bottom - sheet.bounds.height
-        sheet.contentOffset.y = min(lowest, sheet.contentOffset.y + screen.frame(of: name).midY - (top + bottom) / 2)
+        // Only as far as a finger can leave it
+        let highest = -sheet.adjustedContentInset.top
+        let lowest = max(highest, sheet.contentSize.height + sheet.adjustedContentInset.bottom - sheet.bounds.height)
+        let centred = sheet.contentOffset.y + screen.frame(of: name).midY - (top + bottom) / 2
+        sheet.contentOffset.y = min(lowest, max(highest, centred))
         // The frames follow the scroll a moment later
         var frame = CGRect.zero
         for _ in 0..<80 where !(frame.minY >= top && frame.maxY <= bottom && !frame.isEmpty) {
