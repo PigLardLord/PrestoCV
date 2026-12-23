@@ -72,9 +72,9 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
         let skills = "[" + names.prefix(count).map { #"{"name":"\#($0)"}"# }.joined(separator: ",") + "]"
         let json = XCUIApplication.storedCV(
             identity: engineer.identity, title: engineer.title, sections: ["skills": skills])
-        let app = try XCUIApplication.seeded([(engineer.identity, json)])
+        let app = try XCUIApplication.seeded([(engineer.identity, json)], startsInFirst: true)
         app.launch()
-        app.openCV(titled: engineer.title)
+        app.waitForForm(of: engineer.title)
         let add = app.buttons["editor.add.skills"]
         app.scrollForm(until: add, named: "The add button of the skills")
 
@@ -149,9 +149,10 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func launchAndOpen(largestText: Bool) throws -> XCUIApplication {
         let json = XCUIApplication.storedCV(identity: engineer.identity, title: engineer.title)
-        let app = try XCUIApplication.seeded([(engineer.identity, json)], largestText: largestText)
+        let app = try XCUIApplication.seeded(
+            [(engineer.identity, json)], largestText: largestText, startsInFirst: true)
         app.launch()
-        app.openCV(titled: engineer.title)
+        app.waitForForm(of: engineer.title)
         return app
     }
 }
