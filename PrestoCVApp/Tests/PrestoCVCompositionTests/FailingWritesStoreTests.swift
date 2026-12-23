@@ -54,7 +54,13 @@ struct FailingWritesStoreTests {
         #expect(try await inner.load(stored.id) == stored, "Nothing changed while the writes failed")
 
         _ = try await store.update(stored)
-        #expect(try await inner.load(stored.id).revision == stored.revision + 1, "The write after the count is stored")
+        let current = try await inner.load(stored.id)
+        #expect(current.revision == stored.revision + 1, "The write after the count is stored")
+
+        try await store.delete(current.id, revision: current.revision)
+        await #expect(throws: RepositoryError.self, "The deletion after the count is done") {
+            try await inner.load(stored.id)
+        }
     }
 
     @Test("A count that never runs out never succeeds")

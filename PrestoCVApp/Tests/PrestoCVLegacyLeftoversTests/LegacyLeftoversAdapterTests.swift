@@ -148,6 +148,21 @@ struct LegacyLeftoversAdapterTests {
         #expect(paths.templateCache.path == "/support/TemplateCache")
         #expect(paths.exportPreferences.path == "/support/PrestoCV/export-preferences.json")
     }
+
+    // MARK: Log codes
+
+    @Test("a removal that fails is logged by the kind of its failure, or as other", arguments: [
+        (CocoaError(.fileWriteNoPermission), "noPermission"),
+        (CocoaError(.fileWriteVolumeReadOnly), "readOnly"),
+        (CocoaError(.fileNoSuchFile), "notFound"),
+        (CocoaError(.fileWriteUnknown), "other"),
+        (Unknown(), "other"),
+    ] as [(any Error, String)])
+    func failuresAreNamedByKind(_ error: any Error, _ code: String) {
+        #expect(LegacyLeftoverError(error).logCode.description == code)
+    }
+
+    private struct Unknown: Error {}
 }
 
 private struct World {

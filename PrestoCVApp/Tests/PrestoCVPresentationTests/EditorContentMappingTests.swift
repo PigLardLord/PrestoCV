@@ -101,6 +101,25 @@ struct EditorContentMappingTests {
         #expect(content.unreadable.map(\.field) == [.languageProficiency, .profileLink])
     }
 
+    @Test("a certification keeps its name when its date and its link cannot be read, and both are named")
+    func certificationWithUnreadableFields() {
+        var ids = RowIDs()
+        var content = EditorContent.empty
+        content.certifications = [
+            CertificationRow(
+                id: ids.make(), name: "First aid", issuer: "",
+                issued: DateParts(year: "soon", month: nil), link: "not a link", description: ""
+            ),
+        ]
+
+        let cv = content.applied(to: CV(id: SequentialIDGenerator().next()))
+
+        #expect(content.unreadable.map(\.field) == [.certificationIssued, .certificationLink])
+        #expect(cv.sections.certifications.map(\.name) == ["First aid"])
+        #expect(cv.sections.certifications.first?.issued == nil)
+        #expect(cv.sections.certifications.first?.link == nil)
+    }
+
     @Test("text that cannot be read as an address is a field code; the rest is stored and the text stays in the form")
     func unreadableAddressIsAFieldCode() async throws {
         let world = Editing()

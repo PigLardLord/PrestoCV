@@ -1,18 +1,17 @@
 import SwiftUI
 import PrestoCVPresentation
 
-/// The language of the PDF's headings, and the way to change it (#407): "Headings in English", then Change, which lists
-/// the languages the sheet offers with the one in use marked. The choice goes to the sheet, which keeps it in the CV, and
-/// VoiceOver tells the row's sentence again for each pick. A line under them says the person's text is not translated.
-/// Until the sheet has read the CV, the same lines stand unseen in the app's language, so that what stands below does
-/// not move when they appear.
+/// The language of the PDF's headings, and the way to change it (#407, #699), in a card of its own: a globe on a tile,
+/// "Headings language", and a menu that shows the language in use and lists the languages the sheet offers. The choice
+/// goes to the sheet, which keeps it in the CV, and VoiceOver tells the sentence "Headings in …" for each pick. A line
+/// under them says the person's text is not translated. Until the sheet has read the CV, the same card stands unseen
+/// with the first language offered, so that what stands below does not move when it appears.
 struct HeadingsLanguageLine: View {
     let sheet: ExportSheetViewModel
     @Environment(\.locale) private var locale
 
     var body: some View {
         content
-            .frame(maxWidth: .infinity, alignment: .leading)
             .announce(sheet.languageToAnnounce) { chosen in
                 let name = LanguageName.inSentence(chosen.language.tag, in: locale)
                 return "export.headings \(name)"
@@ -22,65 +21,46 @@ struct HeadingsLanguageLine: View {
     @ViewBuilder
     private var content: some View {
         if let language = sheet.effectiveLanguage {
-            let name = LanguageName.inSentence(language.tag, in: locale)
-            lines(named: name) { change(language, named: name) }
-        } else {
-            lines(named: LanguageName.appLanguage(in: locale)) {
-                changeLabel
-            }
-            .hidden()
-            .accessibilityHidden(true)
+            card(language)
+        } else if let first = sheet.offeredLanguages.first {
+            card(first)
+                .hidden()
+                .accessibilityHidden(true)
         }
     }
 
-    /// "Headings in …" with Change beside it, or under it at the accessibility sizes, then the line on the person's text
-    private func lines(named name: String, @ViewBuilder change: () -> some View) -> some View {
+    /// The card: the tile and the name with the menu beside them, or under them at the accessibility sizes, then the
+    /// line on the person's text
+    private func card(_ language: ExportLanguage) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             SideBySide(.rowParts) {
-                WholeWordsText("export.headings \(name)")
-                    .footerTextStyle()
+                SymbolTile(.language, colour: TileColour.azure, size: .row)
+                WholeWordsText("export.headings.menu")
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("export.headings")
-                change()
+                change(language)
             }
             WholeWordsText("export.headings.notTranslated")
                 .footerTextStyle()
                 .accessibilityIdentifier("export.headings.notTranslated")
         }
+        .card()
     }
 
-    /// Change: a menu of the offered languages, the one in use marked. Picking one hands it to the sheet, which keeps it
-    /// as the CV's language.
-    private func change(_ language: ExportLanguage, named name: String) -> some View {
-        Menu {
-            Section {
-                Picker(selection: Binding(get: { language }, set: { sheet.select(language: $0) })) {
-                    ForEach(sheet.offeredLanguages, id: \.self) { offered in
-                        Text(verbatim: LanguageName.alone(offered.tag, in: locale)).tag(offered)
-                    }
-                } label: {
-                    Text("export.headings.menu")
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } header: {
-                Text("export.headings.menu")
+    /// The menu of the offered languages, which shows the one in use. VoiceOver reads it once, as what it changes,
+    /// with the language in use as its value: the menu's name is the words VoiceOver reads, and its label stays hidden,
+    /// as the card's name stands beside it. Picking one hands it to the sheet, which keeps it as the CV's language.
+    private func change(_ language: ExportLanguage) -> some View {
+        ValueMenu(
+            "export.headings.change.label", selection: Binding(get: { language }, set: { sheet.select(language: $0) }),
+            form: .valueAlone
+        ) {
+            ForEach(sheet.offeredLanguages, id: \.self) { offered in
+                Text(verbatim: LanguageName.alone(offered.tag, in: locale)).tag(offered)
             }
-        } label: {
-            changeLabel
         }
-        .accessibilityLabel(Text("export.headings.change.label"))
-        .accessibilityValue(Text(verbatim: name))
         .accessibilityHint(Text("export.headings.change.hint"))
         .accessibilityInputLabels([Text("export.headings.change"), Text("export.headings.change.label")])
         .accessibilityIdentifier("export.headings.change")
-    }
-
-    /// The word Change, a tap target high and at least as wide
-    private var changeLabel: some View {
-        Text("export.headings.change")
-            .font(.note)
-            .frame(minWidth: TapTarget.minimumHeight, minHeight: TapTarget.minimumHeight)
-            .contentShape(Rectangle())
     }
 }

@@ -131,7 +131,7 @@ struct EditorSavingTests {
             try app.screen.tap(String(localized: "list.kept.retry.label \("Night Supervisor")"))
             try await app.waitForList(["Site Foreman", "Night Supervisor"])
             try await app.screen.wait("The notice goes") { !app.screen.reads(String(localized: "list.kept.failed")) }
-            #expect(try await app.stored("Night Supervisor").content.title == "Night Supervisor")
+            #expect(try await app.stored("Night Supervisor").content.fullName == "Dario Oak")
         }
     }
 

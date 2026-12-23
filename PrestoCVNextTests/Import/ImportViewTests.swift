@@ -3,6 +3,7 @@
 import PrestoCVPresentation
 import SwiftUI
 import Testing
+import UIKit
 
 /// The import's screen, from the text or the file the person gives to the draft or to the reason there is none. The
 /// system's paste button, its file picker, the camera and the keyboard stay with the UI tests.
@@ -123,6 +124,21 @@ struct ImportViewTests {
             try await page.screen.stays("No picker opens") {
                 window.rootViewController?.presentedViewController == nil
             }
+            #expect(page.screen.shows(choosePDF))
+            #expect(page.importer.status == .idle)
+        }
+    }
+
+    @Test("Choose a PDF opens the picker of files, and nothing changes when it goes")
+    func thePickerOfPDFs() async throws {
+        try await ImportScreen.open([]) { page in
+            let window = page.screen.window
+            try page.screen.tap(choosePDF)
+            try await page.screen.wait("The picker opens") {
+                window.rootViewController?.presentedViewController is UIDocumentPickerViewController
+            }
+            window.rootViewController?.dismiss(animated: false)
+            try await page.screen.wait("The picker goes") { window.rootViewController?.presentedViewController == nil }
             #expect(page.screen.shows(choosePDF))
             #expect(page.importer.status == .idle)
         }
