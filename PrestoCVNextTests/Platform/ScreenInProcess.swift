@@ -81,13 +81,14 @@ final class ScreenInProcess {
 
     /// Waits until `condition` holds, `seconds` at most; a wait that ends without it tells what the screen reads.
     func wait(
-        _ what: String, seconds: Int = 5, sourceLocation: SourceLocation = #_sourceLocation, until condition: () -> Bool
+        _ what: @autoclosure () -> String, seconds: Int = 5, sourceLocation: SourceLocation = #_sourceLocation,
+        until condition: () -> Bool
     ) async throws {
         for _ in 0..<(seconds * 40) {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(25))
         }
-        try #require(condition(), "\(what); the screen reads \(names)", sourceLocation: sourceLocation)
+        try #require(condition(), "\(what()); the screen reads \(names)", sourceLocation: sourceLocation)
     }
 
     /// Checks that `condition` holds for half a second on end: what must not come could still be on its way.

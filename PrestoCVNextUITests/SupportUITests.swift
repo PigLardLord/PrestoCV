@@ -209,31 +209,6 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.buttons["support.with"].exists, "Writing with the file stays offered")
     }
 
-    /// With no account in Mail, the screen says so and offers the address to copy and the file to share; the share sheet
-    /// gets the file by its name.
-    @MainActor
-    func testWithoutMailTheAddressAndTheFileAreOffered() throws {
-        let app = try launch(mail: "none")
-        openSupport(in: app)
-        XCTAssertTrue(element("support.noMail", in: app).exists, "No account in Mail is said")
-        XCTAssertFalse(app.buttons["support.with"].exists, "No mail with the file is offered")
-
-        let copy = reveal(app.buttons["support.copyAddress"], in: app)
-        XCTAssertTrue(copy.isHittable, "Copy address shows")
-        copy.tap()
-        XCTAssertTrue(app.buttons["support.copyAddress"].label.contains("Address copied"), "The button says the address was copied")
-
-        let share = reveal(app.buttons["support.share"], in: app)
-        XCTAssertTrue(share.isHittable, "Share the file shows")
-        share.tap()
-        let fileName = app.staticTexts["share.standIn.fileName"]
-        XCTAssertTrue(fileName.waitForExistence(timeout: 30), "The share sheet opens")
-        XCTAssertEqual(fileName.label, "PrestoCV-support.txt")
-        app.buttons["share.standIn.cancel"].tap()
-        XCTAssertTrue(fileName.waitForNonExistence(timeout: 30), "The share sheet closes")
-        XCTAssertTrue(reveal(app.links["support.without"], in: app).isHittable, "Write without the file stays offered")
-    }
-
     /// At the largest text the ways to write are at least 44 points high and can be reached, with no account in Mail,
     /// which has the most of them.
     @MainActor

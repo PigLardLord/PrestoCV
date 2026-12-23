@@ -1,12 +1,12 @@
 import XCTest
 
-/// Contact Support from a failed import (#680): where the app may be at fault, the alert has Contact Support beside OK. It
-/// opens a sheet with the line about the support file and, for a scan or a PDF, a switch that attaches the CV, off. Write
-/// to Support opens the mail, whose stand-in lists each attachment: the support file, and with the switch on, `cv.pdf`.
-/// A camera that stopped has no CV to attach. The system's composer runs in another process, so the device's answer
-/// about Mail is given (`-PrestoCVNextMail`) and the composer is a stand-in.
-/// The PDF with no text is handed to the app as if another app opened it there (`-PrestoCVNextOpenedFile`), so the
-/// import fails with no paste and no file picker.
+/// Contact Support from a failed import (#680): where the app may be at fault, the alert has Contact Support beside
+/// OK. It opens a sheet with the line about the support file and a switch that attaches the CV, off. Write to Support
+/// opens the mail, whose stand-in lists each attachment: the support file, and with the switch on, `cv.pdf`. The
+/// sheet after a scan is tested in process (`ImportSupportSheetTests`). The system's composer runs in another
+/// process, so the device's answer about Mail is given (`-PrestoCVNextMail`) and the composer is a stand-in. The PDF
+/// with no text is handed to the app as if another app opened it there (`-PrestoCVNextOpenedFile`), so the import
+/// fails with no paste and no file picker.
 final class ImportSupportUITests: RuntimeIssueFailingTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -40,30 +40,6 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.staticTexts["mail.standIn.fileName.2"].exists, "No CV is attached")
         app.buttons["mail.standIn.send"].tap()
         XCTAssertTrue(app.switches["import.support.attach"].waitForNonExistence(timeout: 30), "The sheet closes")
-    }
-
-    /// A scan that read nothing: the switch speaks of the scanned CV.
-    @MainActor
-    func testAScanSpeaksOfTheScannedCV() {
-        let app = openImport(scanning: "blank", mail: "standIn")
-        openCamera(in: app).buttons["scan.standIn.save"].tap()
-        openSheet(in: app)
-
-        XCTAssertTrue(app.switches["import.support.attach"].label.contains("Also attach the scanned CV"))
-        app.buttons["import.support.cancel"].tap()
-        XCTAssertTrue(app.buttons["import.support.write"].waitForNonExistence(timeout: 30), "Cancel closes the sheet")
-    }
-
-    /// A camera that stopped has no CV: the sheet has no switch.
-    @MainActor
-    func testACameraThatStoppedHasNoSwitch() {
-        let app = openImport(scanning: "europass", mail: "standIn")
-        openCamera(in: app).buttons["scan.standIn.fail"].tap()
-        openSheet(in: app)
-
-        XCTAssertFalse(app.switches["import.support.attach"].exists)
-        XCTAssertTrue(app.buttons["import.support.write"].exists)
-        app.buttons["import.support.cancel"].tap()
     }
 
     /// With no account in Mail, the sheet offers the address and the share, with the CV too when the switch is on.
@@ -144,39 +120,18 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.buttons["import.support.cancel"].waitForExistence(timeout: 30), "The sheet opens")
     }
 
-    /// The import with the camera's stand-in, or, with no pages to scan, the app handed a PDF with no text.
+    /// The app handed a PDF with no text, whose import fails.
     @MainActor
-    private func openImport(scanning pages: String? = nil, largestText: Bool = false, mail: String) -> XCUIApplication {
+    private func openImport(largestText: Bool = false, mail: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
-            "-PrestoCVNextMail", mail, "-PrestoCVNextShareStandIn",
+            "-PrestoCVNextMail", mail, "-PrestoCVNextShareStandIn", "-PrestoCVNextOpenedFile", "blank",
         ]
-        if let pages {
-            app.launchArguments += ["-PrestoCVNextScanPages", pages]
-        } else {
-            app.launchArguments += ["-PrestoCVNextOpenedFile", "blank"]
-        }
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
-        guard pages != nil else { return app }
-        let start = app.buttons["start.import"]
-        XCTAssertTrue(start.waitForExistence(timeout: 30), "The first run offers the import")
-        start.tap()
-        XCTAssertTrue(app.importBox.waitForExistence(timeout: 30), "The import opens")
-        return app
-    }
-
-    /// Taps "Scan a CV" and waits for the camera's stand-in.
-    @MainActor
-    @discardableResult
-    private func openCamera(in app: XCUIApplication) -> XCUIApplication {
-        let scan = app.buttons["import.scan.button"]
-        app.scrollImport(until: scan, named: "Scan a CV")
-        scan.tap()
-        XCTAssertTrue(app.buttons["scan.standIn.save"].waitForExistence(timeout: 30), "The camera opens")
         return app
     }
 
