@@ -8,13 +8,11 @@ import Testing
 @Suite("Tones: no two tones show the same symbol")
 @MainActor
 struct ToneTests {
-    /// The pairs of tones that still show one symbol, each with the issue that will part them. The list only shrinks.
-    /// The entry `{ PrestoCVNext/DesignSystem/Tone.swift, tone, 1, 702 }` of docs/design/look-pending.json records the
-    /// same fact for the check on Linux: two records of one fact. Neither file reads the other, and each fails in its
-    /// own place when the pair parts.
-    private static let pending: [(first: Tone, second: Tone, issue: Int)] = [
-        (first: .problem, second: .caution, issue: 702),
-    ]
+    /// The pairs of tones that still show one symbol, each with the issue that will part them. The list only shrinks,
+    /// and it is empty since #702 gave the caution a symbol of its own. A pair here has its entry in
+    /// docs/design/look-pending.json too, for the check on Linux: two records of one fact. Neither file reads the
+    /// other, and each fails in its own place when the pair parts.
+    private static let pending: [(first: Tone, second: Tone, issue: Int)] = []
 
     /// Whether the pair of two tones is in `pending`, in either order.
     private static func isPending(_ a: Tone, _ b: Tone) -> Bool {
@@ -40,8 +38,8 @@ struct ToneTests {
         }
     }
 
-    @Test("The test walks the tones: Tone has at least 3 of them")
+    @Test("The test walks the tones: Tone has at least 4 of them")
     func walksTheTones() {
-        #expect(Tone.allCases.count >= 3, "Only \(Tone.allCases.count) tones")
+        #expect(Tone.allCases.count >= 4, "Only \(Tone.allCases.count) tones")
     }
 }
