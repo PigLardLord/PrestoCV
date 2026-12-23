@@ -51,6 +51,17 @@ struct RunMarkerKeeperTests {
         #expect(try stored() == "launching")
     }
 
+    @Test("The app's own marker, with the system's protection, tells the next launch how the run ended")
+    func systemProtection() throws {
+        let first = RunMarkerKeeper(file: file, logger: log)
+        #expect(first.begin(isBackground: false) == .none)
+        first.told(.foreground)
+
+        #expect(RunMarkerKeeper(file: file, logger: log).begin(isBackground: true) == .unexpected(.foreground))
+        #expect(try stored() == "background")
+        #expect(log.entries.isEmpty)
+    }
+
     @Test("A launch in the background marks itself background at once")
     func backgroundLaunch() throws {
         #expect(keeper().begin(isBackground: true) == .none)

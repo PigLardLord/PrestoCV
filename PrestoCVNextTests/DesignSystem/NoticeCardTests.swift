@@ -5,9 +5,10 @@ import UIKit
 @testable import PrestoCV
 
 /// A notice is a card with a tile at its head (#702), drawn in a window of the test's own as `StatusLineTests` draws a
-/// line. The tile keeps its colour in each appearance: red for a problem, a deep orange for a warning, and the white
-/// symbol reads on both. The card stands out from its ground: white on the grey of a list or a form, a light grey on
-/// the plain ground of a screen that stands alone, and the system's dark grey on black in dark mode.
+/// line. The tile keeps its colour in each appearance: red for a problem, a deep orange for a warning, a deep azure for
+/// information, and the white symbol reads on each. The card stands out from its ground: white on the grey of a list or
+/// a form, a light grey on the plain ground of a screen that stands alone, and the system's dark grey on black in dark
+/// mode.
 ///
 /// The window is drawn in the screen's wide colour space, so a pixel is not the exact value of its colour set: the
 /// tests read what the colour says (its hue) and what it must do (white on it reaches 3:1), not its code.
@@ -40,6 +41,16 @@ struct NoticeCardTests {
         let tile = try Shade(toned.mostColourful)
         #expect(tile.isRed, "A notice of tone problem shows a red tile in \(style.name): `\(tile)`.")
         #expect(plain.mostColourful.chroma < 0.12, "A notice with no tone shows `\(plain.mostColourful.hex)`.")
+    }
+
+    @Test("A notice that informs shows an azure tile, on which white reads",
+          arguments: [UIUserInterfaceStyle.light, .dark])
+    func informationTile(style: UIUserInterfaceStyle) throws {
+        let notice = InlineNotice(tone: .information, actions: []) { Text(verbatim: "Words") }
+        let tile = try Shade(Pixels(of: Self.grouped(notice), in: style).mostColourful)
+
+        #expect(tile.isAzure, "A notice of tone information shows an azure tile in \(style.name): `\(tile)`.")
+        #expect(tile.contrastWithWhite >= 3, "White on the tile `\(tile)` reaches 3:1 in \(style.name).")
     }
 
     @Test("A card stands out from the grey of a list or a form", arguments: [UIUserInterfaceStyle.light, .dark])
@@ -103,7 +114,7 @@ private struct Shade: CustomStringConvertible {
         description = colour.hex
     }
 
-    /// The hue, in degrees from 0 (red) through 30 (orange) and 120 (green)
+    /// The hue, in degrees from 0 (red) through 30 (orange), 120 (green) and 210 (azure)
     private var hue: Double {
         let top = max(red, green, blue)
         let span = top - min(red, green, blue)
@@ -120,6 +131,7 @@ private struct Shade: CustomStringConvertible {
 
     var isRed: Bool { chroma > 0.5 && (hue < 12 || hue > 348) }
     var isOrange: Bool { chroma > 0.5 && hue > 18 && hue < 45 }
+    var isAzure: Bool { chroma > 0.5 && hue > 195 && hue < 225 }
 
     var contrastWithWhite: Double {
         func linear(_ channel: Double) -> Double {
