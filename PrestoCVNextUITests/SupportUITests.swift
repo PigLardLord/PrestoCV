@@ -62,6 +62,7 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         app.importButton.tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "The import fails")
+        XCTAssertFalse(alert.buttons["Contact Support"].exists, "A text too long says what to do: no Contact Support")
         alert.buttons.firstMatch.tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
         if app.isCompactWidth { app.backButton.tap() }
@@ -134,23 +135,7 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [none], timeout: 30), .completed, "The file holds no events: \(emptied.label)")
         XCTAssertTrue(reveal(element("support.empty", in: app), in: app).exists, "The record is empty")
         XCTAssertFalse(app.buttons["support.clear"].exists)
-    }
-
-    /// Once the record is emptied there is nothing to clear, and writing without the file stays offered. A launch may
-    /// record a notice of its own (the AI draft unavailable on this device), so the test empties the record first.
-    @MainActor
-    func testAnEmptiedRecordOffersNoClearAndWritingStaysOffered() throws {
-        let app = try launch()
-        openSupport(in: app)
-        let clear = app.buttons["support.clear"]
-        if clear.exists {
-            reveal(clear, in: app).tap()
-            XCTAssertTrue(clear.waitForNonExistence(timeout: 30), "Clear empties the record")
-        }
-
-        XCTAssertTrue(reveal(element("support.empty", in: app), in: app).exists, "The record is empty")
-        XCTAssertTrue(reveal(app.links["support.without"], in: app).isHittable, "Write without the file shows")
-        XCTAssertTrue(openFile(in: app).label.contains("\nEvents: none"))
+        XCTAssertTrue(reveal(app.links["support.without"], in: app).isHittable, "Write without the file stays offered")
     }
 
     // MARK: The last run's end

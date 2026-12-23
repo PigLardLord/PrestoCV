@@ -136,6 +136,72 @@ struct TraceFileStoreTests {
         #expect(entry.value("error") == .error(type: "TraceStoreError", code: "corruptRun"))
     }
 
+    @Test("Session events that do not read are logged, and the next event starts the file again")
+    func corruptSessionEvents() async throws {
+        let place = try ScratchFolder()
+        let logger = RecordingLogger()
+        try FileManager.default.createDirectory(at: place.diagnostics, withIntermediateDirectories: true)
+        let file = place.diagnostics.appendingPathComponent(TraceSessionLog.fileName)
+        try Data("not json".utf8).write(to: file)
+        let store = place.store(logger: logger)
+
+        store.save(sessionEvent: .stored(line: "after"))
+        await store.flush()
+
+        let entry = try #require(logger.entry("trace.readFailed"))
+        #expect(entry.value("error") == .error(type: "TraceStoreError", code: "corruptRun"))
+        #expect(try TraceSessionLog.events(document: Data(contentsOf: file)).map(\.line) == ["after"])
+    }
+
+    @Test("A folder of runs that cannot be listed gives no runs, and is logged",
+          .enabled(if: geteuid() != 0, "the superuser lists any folder"))
+    func folderThatCannotBeListed() async throws {
+        let place = try ScratchFolder()
+        let logger = RecordingLogger()
+        let store = place.store(logger: logger)
+        store.save(TraceRun.stored(day: 1, outcome: .finished))
+        await store.flush()
+        try place.setMode(0o300, of: place.diagnostics)
+
+        let hidden = await store.runs()
+        try place.setMode(0o700, of: place.diagnostics)
+        let runs = await store.runs()
+
+        #expect(hidden.isEmpty)
+        let entry = try #require(logger.entry("trace.readFailed"))
+        #expect(entry.value("error") == .error(type: "TraceStoreError", code: "write"))
+        #expect(runs.count == 1)
+    }
+
+    @Test("Runs and copies that cannot be removed are logged, and stay",
+          .enabled(if: geteuid() != 0, "the superuser removes any file"))
+    func removalsThatFail() async throws {
+        let place = try ScratchFolder()
+        let logger = RecordingLogger()
+        let store = place.store(logger: logger)
+        let run = TraceRun.stored(day: 1, outcome: .finished)
+        store.save(run)
+        await store.flush()
+        let copies = try await store.shareCopies(of: run.id)
+        let set = try #require(copies.first).deletingLastPathComponent()
+        try place.setMode(0o500, of: set)
+
+        await store.discardCopies()
+
+        try place.setMode(0o700, of: set)
+        let shareEntry = try #require(logger.entry("trace.shareFailed"))
+        #expect(shareEntry.value("error") == .error(type: "TraceStoreError", code: "share"))
+        #expect(place.shareFiles() == copies.map(\.lastPathComponent).sorted())
+
+        try place.setMode(0o500, of: place.diagnostics)
+        await store.purge()
+        try place.setMode(0o700, of: place.diagnostics)
+
+        let entry = try #require(logger.entry("trace.writeFailed"))
+        #expect(entry.value("error") == .error(type: "TraceStoreError", code: "write"))
+        #expect(place.names() == [run.fileStem + ".json", run.fileStem + ".txt"])
+    }
+
     @Test("The share copies hold the stored bytes, in a temporary folder that is removed on close")
     func shareCopies() async throws {
         let place = try ScratchFolder()
@@ -359,6 +425,10 @@ private final class ScratchFolder {
 
     func store(logger: any DiagnosticLogger = SilentLogger(), protection: any TraceFolderProtecting) -> TraceFileStore {
         TraceFileStore(directory: diagnostics, shareDirectory: share, logger: logger, protection: protection)
+    }
+
+    func setMode(_ mode: Int, of folder: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: folder.path)
     }
 
     /// The names of the files in the store's folder, sorted.
