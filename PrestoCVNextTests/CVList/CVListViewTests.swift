@@ -27,6 +27,54 @@ struct CVListViewTests {
         }
     }
 
+    @Test("The CVs stand from the latest saved, each with its person, its role, its design and when it was saved")
+    func rowsInOrder() async throws {
+        let person = "Ines Calloway"
+        let cvs = [
+            SeededCV(id: Self.identity(1), title: "Cost Estimator", name: person, role: "Surveyor", savedOn: 1),
+            SeededCV(id: Self.identity(2), title: "Site Manager", name: person, role: "Supervisor", savedOn: 5),
+            SeededCV(id: Self.identity(3), title: "Project Planner", name: person, role: "Scheduler", savedOn: 3),
+        ]
+        try await ShellInProcess.show(cvs) { app in
+            try await app.screen.wait(for: "Cost Estimator")
+            let rows = app.screen.names.filter { $0.contains(person) }
+            let ago = RelativeDateTimeFormatter()
+            ago.dateTimeStyle = .named
+            ago.formattingContext = .middleOfSentence
+            let design = String(localized: "design.modern")
+            let expected = try [
+                ("Site Manager", "Supervisor", 5), ("Project Planner", "Scheduler", 3),
+                ("Cost Estimator", "Surveyor", 1),
+            ].map { title, role, day in
+                let date = try Date("2026-01-0\(day)T00:00:00Z", strategy: .iso8601)
+                let saved = String(
+                    localized: "list.row.lookSaved \(design) \(ago.localizedString(for: date, relativeTo: .now))")
+                return "\(title), \(person) · \(role), \(saved)"
+            }
+            #expect(rows == expected)
+        }
+    }
+
+    @Test("Titles that differ only by case are numbered on their rows, the same after the list is read again")
+    func alikeTitles() async throws {
+        let cvs = [
+            SeededCV(id: Self.identity(1), title: "Site Manager", savedOn: 1),
+            SeededCV(id: Self.identity(2), title: "site manager", savedOn: 3),
+            SeededCV(id: Self.identity(3), title: "SITE MANAGER", savedOn: 2),
+        ]
+        let second = String(localized: "shell.numbered \("site manager") \(2)")
+        let third = String(localized: "shell.numbered \("SITE MANAGER") \(3)")
+        try await ShellInProcess.show(cvs) { app in
+            @MainActor func titles() -> [String] {
+                app.screen.names.filter { $0.contains("Dario Venn") }.map { String($0.prefix { $0 != "," }) }
+            }
+            try await app.screen.wait(for: second)
+            #expect(titles() == [second, third, "Site Manager"])
+            await app.list.load()
+            try await app.screen.stays("The numbers stay") { titles() == [second, third, "Site Manager"] }
+        }
+    }
+
     @Test("The only CV has no header, and its Edit opens the editor")
     func onlyCVIsEdited() async throws {
         try await ShellInProcess.show([.foreman]) { app in
@@ -34,6 +82,7 @@ struct CVListViewTests {
             try await app.screen.wait(for: edit)
             #expect(!app.screen.shows(String(localized: "list.latest.header")))
             #expect(!app.screen.shows(String(localized: "list.others.header")))
+            #expect(app.screen.shows(String(localized: "list.action.export.label \("Site Foreman")")))
             try app.screen.tap(edit)
             let editor = try await app.openEditor()
             #expect(editor.content.title == "Site Foreman")
@@ -127,6 +176,34 @@ struct CVListViewTests {
         }
     }
 
+    @Test("Two renames that fail together are said in a notice each, hidden one by one with a button that names its CV")
+    func twoRefusedRenames() async throws {
+        let failed = String(localized: "list.status.failed")
+        let foreman = String(localized: "list.rowFailure.hide \("Site Foreman")")
+        let surveyor = String(localized: "list.rowFailure.hide \("Land Surveyor")")
+        try await ShellInProcess.show([.foreman, .surveyor], arguments: ["-PrestoCVNextFailRenamesInPairs"]) { app in
+            @MainActor func said() -> Int { app.screen.names.count(where: { $0.contains(failed) }) }
+            try await app.screen.wait(for: "Land Surveyor")
+            for title in ["Site Foreman", "Land Surveyor"] {
+                try app.screen.perform(rename, on: title)
+                try await app.screen.waitToBeAsked(String(localized: "list.rename.title"))
+                let field = try #require(app.screen.question?.textFields?.first)
+                field.text = "Works Planner"
+                field.sendActions(for: .editingChanged)
+                try await app.screen.answer(rename)
+            }
+            try await app.screen.wait("Both failures are said") { said() == 2 }
+            #expect(app.screen.shows(foreman) && app.screen.shows(surveyor))
+
+            try app.screen.tap(foreman)
+            try await app.screen.wait("One notice goes") { !app.screen.shows(foreman) }
+            #expect(app.screen.shows(surveyor) && said() == 1, "The other CV's notice stays")
+
+            try app.screen.tap(surveyor)
+            try await app.screen.wait("Nothing is left to say") { !app.screen.shows(surveyor) && said() == 0 }
+        }
+    }
+
     @Test("After the import of old CVs, the one that lost details is marked, and the files left out are said")
     func oldCVs() async throws {
         let old = #"{"id":"5A000000-0000-4000-8000-000000000001","createdAt":"2026-01-01T00:00:00Z","#
@@ -185,6 +262,7 @@ struct CVListViewTests {
             try await app.screen.waitToRead(String(localized: "list.notice \(3)"))
             #expect(app.screen.reads(String(localized: "list.notice.corrupt")))
             #expect(app.screen.reads(String(localized: "list.notice.upgradeRequired")))
+            #expect(!app.screen.reads(".json") && !app.screen.reads("9E4C9F41"), "The notice names no file")
             for other in ["list.notice.unreadable", "list.notice.tooLarge", "list.notice.quarantineFailed"] {
                 #expect(!app.screen.reads(String(localized: String.LocalizationValue(other))), "\(other) is not said")
             }
@@ -299,6 +377,10 @@ struct CVListViewTests {
         for status in [SaveStatus.saving, .saved, .notEnoughContent] {
             #expect(english(status.keptWords) == english(status.words))
         }
+    }
+
+    private static func identity(_ number: Int) -> String {
+        "2B000000-0000-4000-8000-00000000000\(number)"
     }
 
     private func permit(_ permissions: Int, _ file: URL) throws {

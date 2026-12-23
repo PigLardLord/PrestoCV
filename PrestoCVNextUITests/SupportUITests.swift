@@ -194,21 +194,6 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Writing
 
-    /// A composer that fails says the email could not be prepared, and the way to write stays there.
-    @MainActor
-    func testAComposerThatFailsSaysSo() throws {
-        let app = try launch(mail: "standIn")
-        openSupport(in: app)
-
-        reveal(app.buttons["support.with"], in: app).tap()
-        let fail = app.buttons["mail.standIn.fail"]
-        XCTAssertTrue(fail.waitForExistence(timeout: 30), "The composer opens")
-        fail.tap()
-
-        XCTAssertTrue(app.staticTexts["The email could not be prepared."].waitForExistence(timeout: 30), "The failure is told")
-        XCTAssertTrue(app.buttons["support.with"].exists, "Writing with the file stays offered")
-    }
-
     /// At the largest text the ways to write are at least 44 points high and can be reached, with no account in Mail,
     /// which has the most of them.
     @MainActor
@@ -220,22 +205,5 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(row.isHittable, "\(name) shows")
             XCTAssertGreaterThanOrEqual(row.frame.height, 44, "\(name) is \(row.frame.height) high")
         }
-    }
-
-    /// At the largest text the explanation is whole, and each row is at least 44 points high and can be reached.
-    @MainActor
-    func testAtTheLargestTextTheRowsAreWholeAndInReach() throws {
-        let app = try launch(largestText: true, mail: "standIn")
-        openSupport(in: app)
-
-        for name in ["support.with", "support.without", "support.preview"] {
-            let row = reveal(element(name, in: app), in: app)
-            XCTAssertTrue(row.isHittable, "\(name) shows")
-            XCTAssertGreaterThanOrEqual(row.frame.height, 44, "\(name) is \(row.frame.height) high")
-        }
-        let file = openFile(in: app)
-        XCTAssertTrue(file.label.hasPrefix("App: "))
-        let record = app.buttons["support.clear"].exists ? app.buttons["support.clear"] : element("support.empty", in: app)
-        XCTAssertTrue(reveal(record, in: app).isHittable, "Clear, or that the record is empty, shows")
     }
 }

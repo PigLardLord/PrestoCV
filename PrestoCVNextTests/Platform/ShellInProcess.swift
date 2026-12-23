@@ -45,6 +45,7 @@ struct ShellInProcess {
             licences: settings.makeLicences(), diagnostics: settings.makeDiagnostics(), tips: settings.makeTips(),
             support: settings.makeSupport(subject: subject))
             .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
+            .environment(\.cameraStandIn, composition.scanFixture?.pages)
             .environment(\.scenePhase, .active)
             .environment(\.locale, locale)
         try await ScreenInProcess.show(view, in: shape) { screen in
