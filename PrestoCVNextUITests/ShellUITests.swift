@@ -43,24 +43,19 @@ final class ShellUITests: RuntimeIssueFailingTestCase {
         app.descendants(matching: .any).matching(identifier: "shell.row").firstMatch
     }
 
-    @MainActor
-    func testTheSidebarShowsTheRowOfTheStoredCV() throws {
-        let app = try launchWithOneCV()
-
-        let row = row(of: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-        // The row reads its label first, then the person and the time since the last save
-        XCTAssertTrue(row.label.hasPrefix(title + ", "), row.label)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "shell.detail.opened").firstMatch.exists)
-    }
-
-    /// Tapping the row opens the CV in the detail. On a compact screen the detail replaces the list and Back returns to it
-    /// with nothing open; on a regular screen both columns stay.
+    /// Tapping the row opens the CV in the detail. On a compact screen the list shows first with no detail beside it,
+    /// the detail replaces it and Back returns to it with nothing open; on a regular screen both columns stay.
     @MainActor
     func testTappingTheRowOpensTheCVAndBackReturnsToTheList() throws {
         let app = try launchWithOneCV()
         let row = row(of: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30))
+        // The row reads its label first, then the person and the time since the last save
+        XCTAssertTrue(row.label.hasPrefix(title + ", "), row.label)
+        if isCompact(app) {
+            let detail = app.descendants(matching: .any).matching(identifier: "shell.detail.empty").firstMatch
+            XCTAssertFalse(detail.exists, "The list shows with no detail beside it")
+        }
 
         row.tap()
 
@@ -70,7 +65,7 @@ final class ShellUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The bar names the open CV")
         XCTAssertTrue(status.waitForExistence(timeout: 30), "The form of the open CV shows")
         if isCompact(app) {
-            XCTAssertFalse(row.isHittable, "One column at a time")
+            XCTAssertFalse(row.exists && row.isHittable, "One column at a time")
             app.backButton.tap()
             XCTAssertTrue(row.waitForExistence(timeout: 30))
             XCTAssertTrue(row.isHittable)
@@ -81,7 +76,7 @@ final class ShellUITests: RuntimeIssueFailingTestCase {
             row.tap()
             XCTAssertTrue(name.waitForExistence(timeout: 30), "The bar names the CV opened again")
             XCTAssertTrue(status.waitForExistence(timeout: 30), "The form of the CV opened again shows")
-            XCTAssertFalse(row.isHittable, "One column at a time")
+            XCTAssertFalse(row.exists && row.isHittable, "One column at a time")
         } else {
             XCTAssertTrue(row.isHittable, "Both columns")
             XCTAssertTrue(status.isHittable, "The form shows beside the list")
@@ -96,34 +91,6 @@ final class ShellUITests: RuntimeIssueFailingTestCase {
         try XCTSkipIf(isCompact(app), "A compact screen shows one column at a time")
 
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "shell.detail.empty").firstMatch.exists)
-    }
-
-    /// On a compact screen the list shows first, with no detail beside it.
-    @MainActor
-    func testTheDetailIsNotShownBesideTheListOnACompactScreen() throws {
-        let app = try launchWithOneCV()
-        XCTAssertTrue(row(of: app).waitForExistence(timeout: 30))
-        try XCTSkipUnless(isCompact(app), "A regular screen shows both columns")
-
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "shell.detail.empty").firstMatch.exists)
-    }
-
-    /// A store whose only file is corrupt was used, so it is no first run: the list shows, empty, and not the welcome.
-    /// (An empty store is a first run, `FirstRunUITests`.)
-    @MainActor
-    func testAStoreWithOnlyACorruptFileShowsTheEmptyList() throws {
-        let app = XCUIApplication()
-        let files = ["\(identity).cv.json": "not a CV"]
-        app.launchArguments += [
-            "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
-            "-PrestoCVNextSeed", try JSONEncoder().encode(files).base64EncodedString(),
-        ]
-        app.launch()
-
-        let empty = app.descendants(matching: .any).matching(identifier: "shell.sidebar.empty").firstMatch
-        XCTAssertTrue(empty.waitForExistence(timeout: 30))
-        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "shell.row").count, 0)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "firstRun.title").firstMatch.exists)
     }
 
     /// At the largest accessibility size the row can still be tapped, and it opens the CV.

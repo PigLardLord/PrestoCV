@@ -82,8 +82,10 @@ extension XCUIApplication {
     @MainActor
     func scrollImport(until element: XCUIElement, named name: String, file: StaticString = #filePath,
                       line: UInt = #line) {
-        for _ in 0..<12 where !element.canBeTapped(in: self) {
+        var drags = 0
+        while drags < 12, !element.canBeTapped(in: self) {
             dragImport(showingBelow: element.place(in: self) != .above)
+            drags += 1
         }
         XCTAssertTrue(element.canBeTapped(in: self), "\(name) comes into view", file: file, line: line)
     }

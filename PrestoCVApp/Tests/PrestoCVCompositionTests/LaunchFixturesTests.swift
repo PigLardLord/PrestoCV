@@ -289,11 +289,12 @@ struct LaunchFixturesTests {
         }
     }
 
-    @Test("The file a window is handed as if another app opened it, a PDF or LinkedIn's archive, is read, and needs no folder: it writes nothing")
+    @Test("The file a window is handed as if another app opened it, a PDF, LinkedIn's archive or a PDF with no text, is read, and needs no folder: it writes nothing")
     func openedFile() throws {
         let resources = URL(filePath: "/bundle/Resources", directoryHint: .isDirectory)
         let expected: [(LaunchFixtures.OpenedFile, String, String)] = [
             (.linkedin, "linkedin", "linkedin.pdf"), (.archive, "archive", "archive-linkedin.zip"),
+            (.blank, "blank", "blank.pdf"),
         ]
         #expect(expected.map(\.0) == LaunchFixtures.OpenedFile.allCases)
         for (file, argument, name) in expected {
@@ -487,6 +488,22 @@ struct LaunchFixturesTests {
         fixtures.storage = .empty
         #expect(fixtures.paths(device: Self.device, fresh: Self.fresh).root.path
             == "/tmp/t/PrestoCVNextFixture-00000000-0000-0000-0000-000000000001")
+    }
+
+    @Test("Each fixture storage keeps its copies to share in its own folder, which another one's launch leaves alone")
+    func sharesOfTheirOwn() {
+        let paths = ["one", "two"].map { name in
+            var fixtures = LaunchFixtures()
+            fixtures.storage = .named(name)
+            return fixtures.paths(device: Self.device, fresh: Self.fresh)
+        }
+        for path in paths {
+            for share in [path.traceShare, path.exportShare, path.supportShare] {
+                #expect(share.path.hasPrefix(path.root.path + "/"))
+            }
+        }
+        #expect(paths[0].shares != paths[1].shares)
+        #expect(Self.device.shares == Self.device.temporary)
     }
 
     @Test("The examples come from the bundle, or without examples from a folder of the fixture that nothing makes")
