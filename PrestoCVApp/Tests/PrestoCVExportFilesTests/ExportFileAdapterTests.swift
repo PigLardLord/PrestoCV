@@ -202,6 +202,26 @@ struct ExportFileAdapterTests {
         #expect(world.logger.entries.isEmpty)
     }
 
+    @Test("leftovers that cannot be listed are logged by the kind of failure, and stay for a later launch",
+          .enabled(if: geteuid() != 0, "the superuser lists any folder"))
+    func leftoversThatCannotBeListed() throws {
+        let world = World()
+        defer { world.remove() }
+        try FileManager.default.createDirectory(at: world.shares, withIntermediateDirectories: true)
+        try Self.pdf.write(to: world.shares.appendingPathComponent("stray.pdf"))
+        try FileManager.default.setAttributes([.posixPermissions: 0o300], ofItemAtPath: world.shares.path)
+        defer { world.allowWrites(world.shares) }
+
+        _ = world.newAdapter()
+
+        let entries = world.logger.entries("export.share.notRemoved")
+        #expect(entries.count == 1)
+        #expect(entries.first?.value("of") == .token("leftover"))
+        #expect(entries.first?.value("error") == .error(type: "ExportFileError", code: "noPermission"))
+        world.allowWrites(world.shares)
+        #expect(try world.names(in: world.shares) == ["stray.pdf"])
+    }
+
     @Test("writes that start together all keep their files, each in a folder of its own")
     func concurrentWritesKeepTheirFiles() async throws {
         let world = World()

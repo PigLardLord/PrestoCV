@@ -53,8 +53,8 @@ final class LanguagePassUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Checks
 
-    /// Launches on an empty store in `language` and waits for the first run's import button, whose label is the text
-    /// written above for that language.
+    /// Launches on an empty store in `language` and waits for the first run's import button, whose label begins with
+    /// the text written above for that language.
     @MainActor
     private func assertTheFirstRunSpeaks(language: String, locale: String) throws {
         XCTAssertEqual(
@@ -67,7 +67,9 @@ final class LanguagePassUITests: RuntimeIssueFailingTestCase {
 
         let importing = app.buttons["start.import"]
         XCTAssertTrue(importing.waitForExistence(timeout: 30), "The first run offers the import in \"\(language)\"")
-        XCTAssertEqual(
-            importing.label, expected, "The import is offered in \"\(language)\": it reads \"\(importing.label)\"")
+        // The way to start reads its title, then the line under it: the title alone is checked
+        XCTAssertTrue(
+            importing.label.hasPrefix(expected + ", "),
+            "The import is offered in \"\(language)\": it reads \"\(importing.label)\"")
     }
 }
