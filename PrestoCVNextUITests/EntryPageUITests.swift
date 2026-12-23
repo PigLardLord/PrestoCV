@@ -5,7 +5,7 @@ import XCTest
 /// person confirms, and closes. A language's line shows its level, and its context menu names it. The menu of the back
 /// button goes from a page straight to the list, and a CV tapped right after it opens and stays open. The edge swipe
 /// goes back from a page as Back does, and the CV stays open. On a wide screen the rows stay in the form, so these
-/// tests are skipped there. The section's hint and the order of its rows are in `EditorFormTests`.
+/// tests are skipped there. The section's hint is in `EditorFormTests`, the order of its rows in `MoveRowTests`.
 final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
     private let identity = "3F6B9D2A-7C41-4E8B-A5D0-6E2C8B1F9A47"

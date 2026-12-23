@@ -61,15 +61,18 @@ struct EditorFormTests {
     func phoneWithoutDigits() async throws {
         let phone = String(localized: "editor.field.phone")
         let note = String(localized: "editor.note.phone")
+        let unreadable = String(localized: "editor.status.unreadable")
         try await open(.foreman) { screen, editor in
             try screen.type("abc", into: phone)
             // Not `saveNow()`, the person's own attempt to store, which names every problem at once
             await editor.saveWhatItShows()
-            #expect(!screen.notes.contains(note), "A phone being typed gets no note")
-            #expect(!screen.reads(String(localized: "editor.status.unreadable")))
+            try await screen.waitToRead(String(localized: "editor.status.pending"))
+            try await screen.stays("A phone being typed gets no note") {
+                !screen.notes.contains(note) && !screen.reads(unreadable)
+            }
             try await screen.leaveTheField()
             try await screen.waitForNote(note)
-            try await screen.waitToRead(String(localized: "editor.status.unreadable"))
+            try await screen.waitToRead(unreadable)
 
             try screen.type("+49 30 1234", into: phone)
             try await screen.leaveTheField()
@@ -80,20 +83,26 @@ struct EditorFormTests {
     }
 
     /// The status tells the person to look for a note, which stands under the link and not in sight of the bar.
-    @Test("A link that is no address is noted once it is left, not while it is typed; a right one is stored")
-    func linkThatIsNoAddress() async throws {
+    @Test("A link that is no address is noted once it is left, not while it is typed; a right one is stored",
+          arguments: [EditorSection.certifications, .profiles])
+    func linkThatIsNoAddress(in section: EditorSection) async throws {
         let link = String(localized: "editor.field.link")
         let note = String(localized: "editor.note.link")
+        let unreadable = String(localized: "editor.status.unreadable")
         try await open(.foreman(holding: Self.two)) { screen, editor in
-            editor.openEntry(in: .certifications, id: try #require(editor.content.certifications.first).id)
-            try await screen.wait("The certification's page opens") { screen.text(in: link) == "" }
+            let profile = try #require(editor.content.profiles.first)
+            let certification = try #require(editor.content.certifications.first)
+            editor.openEntry(in: section, id: section == .profiles ? profile.id : certification.id)
+            let stored = section == .profiles ? profile.link : ""
+            try await screen.wait("The page of \(section) opens") { screen.text(in: link) == stored }
             try screen.type("not an address", into: link)
             await editor.saveWhatItShows()
-            #expect(!screen.notes.contains(note), "A link being typed gets no note")
-            #expect(!screen.reads(String(localized: "editor.status.unreadable")))
+            try await screen.stays("A link being typed gets no note") {
+                !screen.notes.contains(note) && !screen.reads(unreadable)
+            }
             try await screen.leaveTheField()
             try await screen.waitForNote(note)
-            try await screen.waitToRead(String(localized: "editor.status.unreadable"))
+            try await screen.waitToRead(unreadable)
 
             try screen.type("https://example.com", into: link)
             try await screen.leaveTheField()
@@ -118,6 +127,8 @@ struct EditorFormTests {
             try await screen.wait("The text arrives") { editor.content.fullName.hasSuffix("Team of six.") }
             #expect(editor.content.fullName == oneLine)
             try await screen.wait("The field shows \(oneLine), not \(field.text ?? "")") { field.text == oneLine }
+            try await screen.leaveTheField()
+            try await screen.waitToRead(String(localized: "editor.status.saved"))
         }
     }
 
@@ -200,9 +211,16 @@ struct EditorFormTests {
     struct Page: Sendable, CustomTestStringConvertible {
         let section: EditorSection
         let fields: [String]
+        var dates: [String] = []
+        var names: [String] {
+            fields.map { String(localized: String.LocalizationValue("editor.field." + $0)) }
+                + dates.map { String(localized: String.LocalizationValue("editor.period." + $0)) }
+        }
         var testDescription: String { "\(section)" }
 
         static let all = [
+            Page(section: .experiences, fields: ["role", "company", "location"],
+                 dates: ["startMonth", "startYear", "endMonth", "endYear"]),
             Page(section: .education, fields: ["degree", "school"]),
             Page(section: .languages, fields: ["language", "proficiency"]),
             Page(section: .certifications, fields: ["certification", "month", "year"]),
@@ -217,7 +235,8 @@ struct EditorFormTests {
         shape.width = width
         try await open(.foreman(holding: Self.two), in: shape) { screen, editor in
             let ids = [
-                EditorSection.education: editor.content.education.first?.id,
+                EditorSection.experiences: editor.content.experiences.first?.id,
+                .education: editor.content.education.first?.id,
                 .languages: editor.content.languages.first?.id,
                 .certifications: editor.content.certifications.first?.id,
                 .profiles: editor.content.profiles.first?.id,
@@ -227,8 +246,7 @@ struct EditorFormTests {
             editor.openEntry(in: page.section, id: try #require(ids[page.section] ?? nil))
             try await screen.wait("The page is pushed") { Self.pageInFront(on: screen).map { $0 !== form } ?? false }
             let front = try #require(Self.pageInFront(on: screen))
-            for field in page.fields {
-                let name = String(localized: String.LocalizationValue("editor.field." + field))
+            for name in page.names {
                 try await screen.wait("The page shows \(name)") { !Self.place(of: name, under: front).isEmpty }
                 let frame = Self.place(of: name, under: front)
                 // A frame comes as a float: 44 points read 43.99…
@@ -239,7 +257,7 @@ struct EditorFormTests {
             }
             // The views themselves: a row cuts the frames VoiceOver gets at its own edge
             let controls = Self.cells(under: front).flatMap(Self.controls(under:))
-            #expect(controls.count >= page.fields.count, "The controls of the page: \(controls)")
+            #expect(controls.count >= page.names.count, "The controls of the page: \(controls)")
             for control in controls {
                 let frame = control.convert(control.bounds, to: nil)
                 #expect(frame.minX >= -0.5 && frame.maxX <= width + 0.5, "\(control) fits the screen: \(frame)")
@@ -343,6 +361,9 @@ struct EditorFormTests {
         #expect(!first.isEmpty && !second.isEmpty && !row.isEmpty, "All three show", sourceLocation: sourceLocation)
         #expect(
             abs(first.midY - second.midY) < 2, "\(month) \(first), \(year) \(second)",
+            sourceLocation: sourceLocation)
+        #expect(
+            first.height < max(second.height, 44) + 12, "\(month) stays on one line: \(first), \(year) \(second)",
             sourceLocation: sourceLocation)
         #expect(first.maxX <= second.minX + 0.5, "\(month) stands before \(year)", sourceLocation: sourceLocation)
         #expect(
