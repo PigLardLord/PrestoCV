@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The helpers the screens' tests share to scroll the form and to say where an element lies (5-15c): `place(in:)` reads
@@ -19,19 +20,29 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     /// keyboard and of the Done button over it where they show (a simulator with a hardware keyboard shows none), and a
     /// tap on it gives it the keyboard. XCTest's own `isHittable` said yes for the field under the Done button's strip,
     /// where the tap reached nothing.
+    ///
+    /// Without the keyboard, before it, the same field is brought inside the window, below the bar.
     @MainActor
     func testAnElementThatFitsIsWhollyBetweenTheBarAndTheKeyboard() throws {
         let app = try launchAndOpen(largestText: true)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "The form opens with the keyboard down")
+        let website = app.textInput("editor.field.website")
+        let bar = app.navigationBars.firstMatch
+        XCTAssertFalse(website.exists && website.canBeTapped(in: app), "The field needs a drag to come into reach")
+        app.scrollForm(until: website, named: "The website")
+        XCTAssertEqual(website.place(in: app), .inside, "The field is inside the window")
+        XCTAssertTrue(website.canBeTapped(in: app), "A tap reaches the field")
+        XCTAssertGreaterThanOrEqual(website.frame.midY, bar.frame.maxY, "The field is not under the bar")
+
         let title = app.textInput("editor.field.title")
+        app.scrollForm(until: title, named: "The title", forward: false)
         title.tap()
         XCTAssertTrue(title.waitUntilFocused(), "The first field takes the keyboard")
 
-        let website = app.textInput("editor.field.website")
         app.scrollForm(until: website, named: "The website")
 
         XCTAssertEqual(website.place(in: app), .inside, "The field is inside the window")
         XCTAssertTrue(website.canBeTapped(in: app), "A tap reaches the field")
-        let bar = app.navigationBars.firstMatch
         XCTAssertGreaterThanOrEqual(website.frame.midY, bar.frame.maxY, "The field is not under the bar")
         let keyboard = app.keyboards.firstMatch
         if keyboard.exists {
@@ -48,41 +59,17 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(website.waitUntilFocused(), "A tap on the field gives it the keyboard")
     }
 
-    /// Without the keyboard, a field far down the form is brought inside the window, below the bar.
-    @MainActor
-    func testWithoutTheKeyboardAnElementComesToTheUpperHalf() throws {
-        let app = try launchAndOpen(largestText: true)
-        XCTAssertFalse(app.keyboards.firstMatch.exists, "The form opens with the keyboard down")
-
-        let summary = app.textInput("editor.field.summary")
-        app.scrollForm(until: summary, named: "The summary")
-
-        XCTAssertEqual(summary.place(in: app), .inside, "The field is inside the window")
-        XCTAssertTrue(summary.canBeTapped(in: app), "A tap reaches the field")
-        XCTAssertGreaterThanOrEqual(
-            summary.frame.midY, app.navigationBars.firstMatch.frame.maxY, "The field is not under the bar")
-    }
-
-    /// An element that is not in the app is nowhere, and no tap reaches it.
-    @MainActor
-    func testAnElementThatIsNotInTheAppIsNeverInReach() throws {
-        let app = try launchAndOpen(largestText: false)
-        let missing = app.buttons["An element that is not in the app"]
-
-        XCTAssertEqual(missing.place(in: app), .missing, "An element that is not there has no place")
-        XCTAssertFalse(missing.canBeTapped(in: app), "A tap cannot reach it")
-    }
-
     /// A button whose middle lies in the band along the window's bottom edge, where the home indicator sits, is not in
     /// the room for a tap: XCTest's `isHittable` says yes there, and a tap reaches nothing (the add button of the
     /// skills, its middle at y 866.7 of an 874 pt iPhone, added no row and brought no keyboard). `scrollForm` brings it
-    /// up, where a tap adds a skill that takes the keyboard. The CV has a dozen skills, so that the form is long enough
-    /// on an iPad too.
+    /// up, where a tap adds a skill that takes the keyboard. The CV has a dozen skills on an iPad, so that the form is
+    /// longer than its screen; two are enough on an iPhone, where each one more is a drag more.
     @MainActor
     func testAButtonInTheBandAtTheBottomEdgeIsOutOfTheRoomForATap() throws {
         let names = ["Welding", "Rigging", "Surveying", "Scaffolding", "Bricklaying", "Plastering", "Tiling", "Roofing",
                      "Glazing", "Joinery", "Paving", "Drywalling"]
-        let skills = "[" + names.map { #"{"name":"\#($0)"}"# }.joined(separator: ",") + "]"
+        let count = UIDevice.current.userInterfaceIdiom == .pad ? names.count : 2
+        let skills = "[" + names.prefix(count).map { #"{"name":"\#($0)"}"# }.joined(separator: ",") + "]"
         let json = XCUIApplication.storedCV(
             identity: engineer.identity, title: engineer.title, sections: ["skills": skills])
         let app = try XCUIApplication.seeded([(engineer.identity, json)])
@@ -106,16 +93,19 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     }
 
     /// A scroll that ends without the element where a tap lands on it fails the test, instead of letting the next tap
-    /// land elsewhere.
+    /// land elsewhere. An element that is not in the app is nowhere, and no tap reaches it.
     @MainActor
     func testAScrollThatCannotReachTheElementFailsTheTest() throws {
         let app = try launchAndOpen(largestText: false)
+        let missing = app.buttons["An element that is not in the app"]
+        XCTAssertEqual(missing.place(in: app), .missing, "An element that is not there has no place")
+        XCTAssertFalse(missing.canBeTapped(in: app), "A tap cannot reach it")
 
         // Only the failure of the scroll is expected: any other, as a drag that fails, fails the test
         let options = XCTExpectedFailure.Options()
         options.issueMatcher = { $0.compactDescription.contains("comes into view") }
         XCTExpectFailure("The element is not in the app", options: options) {
-            app.scrollForm(until: app.buttons["An element that is not in the app"], named: "The element")
+            app.scrollForm(until: missing, named: "The element", drags: 2)
         }
     }
 

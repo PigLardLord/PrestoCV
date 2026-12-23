@@ -993,4 +993,33 @@ struct TableHeaderTests {
         #expect(jobs.allSatisfy { $0.check == nil })
         noLoss(result)
     }
+
+    @Test("Jobs in a table whose columns have unknown names are read by their order, to check")
+    func unknownColumnsOfJobs() throws {
+        let result = try importText("""
+        Work Experience
+        | Zorb | Blick | Frum |
+        |---|---|---|
+        | 2015 – 2018 | Technician | Harbor Systems |
+        | 2012 – 2015 | Welder | Northgate Works |
+        """)
+        #expect(result.cv.experience.map { $0.role?.value } == ["Technician", "Welder"])
+        #expect(result.cv.experience.map(\.check) == [.roleOrEmployerByOrder, .roleOrEmployerByOrder])
+        noLoss(result)
+    }
+
+    @Test("Studies in a table whose columns have unknown names are read by their order, to check")
+    func unknownColumnsOfStudies() throws {
+        let result = try importText("""
+        Education
+        | Zorb | Blick | Frum |
+        |---|---|---|
+        | 2015 – 2018 | Diploma in Mechanics | Riverside College |
+        | 2012 – 2015 | Certificate in Welding | Northgate Academy |
+        """)
+        #expect(result.cv.education.map { $0.degree?.value } == ["Diploma in Mechanics", "Certificate in Welding"])
+        #expect(result.cv.education.map { $0.school?.value } == ["Riverside College", "Northgate Academy"])
+        #expect(result.cv.education.map(\.check) == [.roleOrEmployerByOrder, .roleOrEmployerByOrder])
+        noLoss(result)
+    }
 }

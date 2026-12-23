@@ -74,6 +74,36 @@ struct DateReaderTests {
         #expect(DateReader.periods(in: "8001 Zürich").isEmpty)
     }
 
+    @Test("A full date gives its month, whichever of the day and the month comes first", arguments: [
+        ("25/03/2019", 3), ("03/25/2019", 3), ("12.03.2019", 3),
+    ])
+    func fullDates(text: String, month: Int) throws {
+        let (read, period) = try #require(firstPeriod(text))
+        #expect(read == text)
+        #expect(period.start == ym(2019, month))
+    }
+
+    @Test("A range drawn as an arrow is read as a range")
+    func arrow() throws {
+        let (read, period) = try #require(firstPeriod("2016 -> 2020"))
+        #expect(read == "2016 -> 2020")
+        #expect(period == ImportedPeriod(start: ym(2016), end: .date(ym(2020))))
+    }
+
+    @Test("A range whose end follows \"up to the\" is read as a range",
+          arguments: ["2016 fino al 2020", "2016 bis zum 2020"])
+    func upToThe(text: String) throws {
+        let (read, period) = try #require(firstPeriod(text))
+        #expect(read == text)
+        #expect(period == ImportedPeriod(start: ym(2016), end: .date(ym(2020))))
+    }
+
+    @Test("Words that only start like those of a current period do not make it current")
+    func almostCurrent() throws {
+        let (_, period) = try #require(firstPeriod("2019 – to be agreed"))
+        #expect(period == ImportedPeriod(start: ym(2019), end: nil))
+    }
+
     @Test("Several periods in a text are read in order")
     func severalPeriods() {
         let periods = DateReader.periods(in: "2012 – 2016 Bachelor, 2016 – 2018 Master")
@@ -107,6 +137,7 @@ struct DateReaderTests {
         "10.50–12.50 €/h", "10.50–12.50 € / h", "10.50–12.50 per hour", "10.50–12.50 pro Stunde",
         "10.50–12.50 all'ora", "10.50–12.50 l'heure", "10.50–12.50 por hora", "10.50–12.50 EUR/h", "10.50–12.50 USD per hour",
         "10.50–12.50 % margin", "10.50–12.50 k",
+        "09/12–11/15% of the target",
     ])
     func shortRangeBesideAUnit(text: String) {
         #expect(DateReader.periods(in: text).isEmpty)

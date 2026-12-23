@@ -88,6 +88,13 @@ public final class ExportSheetViewModel {
     /// True when the sheet closes as Done: a share of its PDF went through.
     public var closesAsDone: Bool { shareOutcome != nil }
 
+    /// Counts the saves of the PDF that went through, so that each one is a new value: the sheet confirms each with a
+    /// haptic. A send is not counted.
+    public private(set) var savesWentThrough = 0
+
+    /// True while the page of all the designs is open, in the sheet's own stack (#699).
+    public private(set) var showsAllDesigns = false
+
     // MARK: - State
 
     @ObservationIgnored private let exporter: any CVExporting
@@ -133,6 +140,9 @@ public final class ExportSheetViewModel {
     @ObservationIgnored private var pickedExport: Int?
     /// Counts the PDFs made again after a pick, so that each one is a new value.
     @ObservationIgnored private var remakes = 0
+    /// The designs the row shows, in its order: it changes only when designs join or leave, or when a design chosen
+    /// among all of them is not in it (#699).
+    private var designRow: DesignRow
 
     /// - Parameters:
     ///   - files: Writes the PDF as a file for the share sheet, and removes it when the share ends.
@@ -176,6 +186,8 @@ public final class ExportSheetViewModel {
         self.lookChoices = LookChoices(options)
         self.shownLook = look ?? Self.defaultLook(of: options)
         self.showsTheDefaultLook = look == nil
+        let first = (look ?? Self.defaultLook(of: options)).design
+        self.designRow = DesignRow(first: first, offered: options.designs.map(\.id))
         self.onLookChosen = onLookChosen
         self.pauseFromNow = Self.pause(pause, on: clock)
     }
@@ -219,6 +231,7 @@ public final class ExportSheetViewModel {
             if choices != lookChoices {
                 tell(lookChoices.designsChange(to: choices))
                 lookChoices = choices
+                designRow = designRow.following(choices.designs.map(\.id))
             }
             if showsTheDefaultLook { shownLook = Self.defaultLook(of: options) }
         }
@@ -257,8 +270,10 @@ public final class ExportSheetViewModel {
     /// Exports again, with the CV as it stands now: the screen calls it when the look changes while the sheet is open.
     public func refresh() { begin(afterAPick: false) }
 
-    /// Exports with `design`, shows it and takes it to the CV; the palette and fonts stay as shown.
+    /// Exports with `design`, shows it and takes it to the CV; the palette and fonts stay as shown. A design the row
+    /// does not show starts it.
     public func choose(design: String) {
+        designRow = designRow.showing(design, offered: lookChoices.designs.map(\.id))
         choose(.design, EditorLook(design: design, palette: shownLook.palette, fonts: shownLook.fonts))
     }
 
@@ -273,7 +288,13 @@ public final class ExportSheetViewModel {
     }
 
     /// The look picker for the look shown: its groups, their items and the one chosen in each.
-    public var lookPicker: LookPickerModel { LookPickerModel(choices: lookChoices, shown: shownLook) }
+    public var lookPicker: LookPickerModel { LookPickerModel(choices: lookChoices, shown: shownLook, row: designRow) }
+
+    /// Opens the page of all the designs, where a design chosen applies at once, as in the row.
+    public func openAllDesigns() { showsAllDesigns = true }
+
+    /// The page of all the designs closes, back to the sheet.
+    public func closeAllDesigns() { showsAllDesigns = false }
 
     /// A tap on an item of the look picker: a choice the app offers chooses that part, the design's own leaves the part
     /// to the design, and the kept choice, already the look of the PDF, changes nothing.
@@ -317,6 +338,7 @@ public final class ExportSheetViewModel {
         replaced = nil
         suggestedFileName = nil
         fullPDF = nil
+        showsAllDesigns = false
         openShare = nil
         writing = false
         shareFailure = nil
@@ -390,6 +412,7 @@ public final class ExportSheetViewModel {
     private func wentThrough(_ outcome: ShareOutcome) {
         shareOutcome = outcome
         shareFailure = nil
+        if outcome == .saved { savesWentThrough += 1 }
     }
 
     private func markShareFailed() {

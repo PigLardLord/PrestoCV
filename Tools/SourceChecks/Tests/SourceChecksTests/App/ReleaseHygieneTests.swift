@@ -365,6 +365,23 @@ struct ReleaseHygieneTests {
         #expect(offenders.isEmpty, "The clipboard fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
     }
 
+    /// A UI test of the editor starts in a stored CV; a Release build opens a CV only when the person asks for it, and
+    /// gets its references to stored CVs from the list.
+    @Test("The fixture that starts the app in a stored CV is read only by Debug builds")
+    func theFixtureThatStartsInACVIsReadOnlyInDebugBuilds() {
+        let names = [
+            "startingCV", "StartingCV", "StartInCV", "CVReference(identity", "init(identity: UUID)",
+        ]
+        let lines = Self.shippedLines()
+
+        for name in names {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
+    }
+
     /// A UI test scans through a stand-in of the camera, which hands over a scan of the corpus, as the simulator has no
     /// camera (#167); no Release build may offer a camera the device lacks, or import pages the person did not scan.
     @Test("The fixture and the stand-in of the camera are read, passed on and shown only by Debug builds")

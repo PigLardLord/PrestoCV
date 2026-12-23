@@ -43,8 +43,8 @@ struct ExportSheetDesignsTests {
         #expect(sheet.lookPicker.groups.map(\.checksMore) == [false, false, false])
     }
 
-    @Test("A design that joins before the kept design moves the chosen card on, and the row is told so: it brings the card in sight again")
-    func aJoinBeforeTheKeptDesignMovesTheChosenCard() async {
+    @Test("A design that joins does not move the row: the kept design stays first, the one that joins takes the end")
+    func aJoinKeepsTheKeptDesignFirst() async {
         let options = DrivenLookOptions(Self.options(["classic"], .checking))
         let world = Self.world(options)
         world.cv = SheetWorld.cv(design: "retro")
@@ -52,14 +52,42 @@ struct ExportSheetDesignsTests {
         let watch = Task { await sheet.watchDesigns() }
         defer { watch.cancel() }
 
-        let before = sheet.lookPicker.groups.first?.chosen
+        let before = sheet.lookPicker.groups.first?.items.map(\.id)
         await waitUntil("the sheet watches the designs") { options.watching == 1 }
         options.tell(Self.options(["classic", "modern"], .ready))
         await waitUntil("modern joins") { sheet.lookChoices.designs.count == 2 }
 
-        #expect(before == LookPickerModel.ChosenCard(id: .kept, place: 1))
-        #expect(sheet.lookPicker.groups.first?.chosen == LookPickerModel.ChosenCard(id: .kept, place: 2),
-                "the kept design stood second and now stands third")
+        #expect(before == [.kept, .offered("classic")])
+        #expect(sheet.lookPicker.groups.first?.items.map(\.id) == [.kept, .offered("classic"), .offered("modern")])
+        #expect(sheet.lookPicker.groups.first?.chosen == LookPickerModel.ChosenCard(id: .kept, place: 0))
+    }
+
+    @Test("Designs that join take the end of the row in the order they join, so that no card the row shows moves")
+    func joinsTakeTheEndOfTheRow() async {
+        let names = ["a", "b", "c"]
+        func offering(_ ids: [String], _ status: LookOptionsStatus) -> LookOptions {
+            LookOptions(
+                designs: names.filter(ids.contains).map { LookOption(id: $0, nameCode: "design.\($0)") },
+                palettes: Self.all.palettes, fontSchemes: Self.all.fontSchemes, defaultDesign: "a", ownLooks: [:],
+                status: status
+            )
+        }
+        let options = DrivenLookOptions(offering(["c"], .checking))
+        let world = Self.world(options)
+        world.cv = SheetWorld.cv(design: "c")
+        let sheet = world.sheet()
+        let watch = Task { await sheet.watchDesigns() }
+        defer { watch.cancel() }
+
+        await waitUntil("the sheet watches the designs") { options.watching == 1 }
+        options.tell(offering(["b", "c"], .checking))
+        await waitUntil("b joins") { sheet.lookChoices.designs.count == 2 }
+        options.tell(offering(["a", "b", "c"], .ready))
+        await waitUntil("a joins") { sheet.lookChoices.designs.count == 3 }
+
+        #expect(sheet.lookPicker.groups.first?.items.map(\.id) == [.offered("c"), .offered("b"), .offered("a")])
+        #expect(sheet.lookPicker.groups.first?.all.map(\.id) == [.offered("a"), .offered("b"), .offered("c")],
+                "all the designs keep the app's order")
     }
 
     @Test("The look of a CV that keeps none takes the default design's own palette and fonts once the check finds them; a look chosen in the sheet stays")

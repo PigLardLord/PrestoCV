@@ -54,7 +54,7 @@ struct CompositionFailureTests {
         case unreadableTips, unreadableMail, seedWithoutFolder, unreadableLegacySeed, legacySeedWithoutFolder, samplesWithoutFolder
         case failuresWithoutFolder, unreadableOtherWindow, otherWindowWithoutFolder, unreadableFailWrites
         case failWritesWithoutFolder, unreadableAutosavePause, unreadableOpenedFile, unreadableScanPages
-        case unreadablePickedArchive, unreadablePasteboard
+        case unreadablePickedArchive, unreadablePasteboard, unreadableStartingCV, startingCVWithoutFolder
         case traceRunsWithoutFolder, readyDesignsWithoutFolder, seedUnwritable, unsafeFolder
     }
 
@@ -81,6 +81,8 @@ struct CompositionFailureTests {
         case .unreadableScanPages: .unreadableScanPages
         case .unreadablePickedArchive: .unreadablePickedArchive
         case .unreadablePasteboard: .unreadablePasteboard
+        case .unreadableStartingCV: .unreadableStartingCV
+        case .startingCVWithoutFolder: .startingCVWithoutFolder
         case .traceRunsWithoutFolder: .traceRunsWithoutFolder
         case .readyDesignsWithoutFolder: .readyDesignsWithoutFolder
         case .seedUnwritable: .seedUnwritable
@@ -111,6 +113,8 @@ struct CompositionFailureTests {
         case .unreadableScanPages: .unreadableScanPages
         case .unreadablePickedArchive: .unreadablePickedArchive
         case .unreadablePasteboard: .unreadablePasteboard
+        case .unreadableStartingCV: .unreadableStartingCV
+        case .startingCVWithoutFolder: .startingCVWithoutFolder
         case .traceRunsWithoutFolder: .traceRunsWithoutFolder
         case .readyDesignsWithoutFolder: .readyDesignsWithoutFolder
         case .seedUnwritable: .seedUnwritable

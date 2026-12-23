@@ -43,6 +43,15 @@ struct TraceDocumentTests {
         #expect(throws: (any Error).self) { try TraceRun(document: Data("not json".utf8)) }
     }
 
+    @Test("A run with a field that has a key and no value does not read, and the error says so")
+    func fieldWithoutAValue() throws {
+        let text = String(decoding: try TraceRun.sample(outcome: .finished).document(), as: UTF8.self)
+        let emptied = text.replacingOccurrences(of: #""flag" : true"#, with: #""other" : true"#)
+        #expect(emptied != text)
+
+        #expect(throws: TraceDocumentError.unreadable) { try TraceRun(document: Data(emptied.utf8)) }
+    }
+
     @Test("An open run has no outcome in its document")
     func openRun() throws {
         let read = try TraceRun(document: TraceRun.sample(outcome: nil).document())

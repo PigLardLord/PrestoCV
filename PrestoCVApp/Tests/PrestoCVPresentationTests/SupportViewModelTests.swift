@@ -14,6 +14,7 @@ final class SupportFake: SupportFileReading {
         var reads = 0
         var clears = 0
         var failsClear = false
+        var cancelsClear = false
         var failsCopy = false
         var copied: [String] = []
         var copiedCVs: [Data] = []
@@ -42,6 +43,7 @@ final class SupportFake: SupportFileReading {
     var removed: [SharedFile] { state.withLock { $0.removed } }
 
     func failClear() { state.withLock { $0.failsClear = true } }
+    func cancelClear() { state.withLock { $0.cancelsClear = true } }
     func failCopy() { state.withLock { $0.failsCopy = true } }
 
     func file() async -> SupportFile {
@@ -57,6 +59,7 @@ final class SupportFake: SupportFileReading {
         state.withLock { $0.clears += 1 }
         await clearing.pass()
         if state.withLock({ $0.failsClear }) { throw ClearFailed() }
+        if state.withLock({ $0.cancelsClear }) { throw CancellationError() }
     }
 
     /// Each copy is a file of its own, numbered from one, named as the adapter names it.
@@ -194,6 +197,21 @@ struct SupportViewModelTests {
         #expect(support.record == .holdsEvents)
         #expect(support.cleared == 0)
         #expect(reading.reads == 1)
+    }
+
+    @Test("A cancelled Clear is neither done nor failed: the file stays, and nothing is told")
+    func aCancelledClearSaysNothing() async {
+        let reading = SupportFake([.failedImport, .empty])
+        reading.cancelClear()
+        let support = SupportViewModel.over(reading)
+        await support.load()
+
+        await support.clear()
+
+        #expect(!support.clearFailed)
+        #expect(support.cleared == 0)
+        #expect(support.file == SupportFile.failedImport.text)
+        #expect(support.offersClear)
     }
 
     @Test("Each Clear that fails is counted, so that the view tells each one, and a Clear that works is not one of them")
