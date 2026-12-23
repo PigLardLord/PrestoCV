@@ -91,6 +91,21 @@ struct ExportSheetViewTests {
         }
     }
 
+    @Test("At the largest text the colours are one under the other, and another can be chosen")
+    func coloursAtTheLargestText() async throws {
+        try await export(.foreman, in: .longFormAtTheLargestText) { app, sheet in
+            let colours = try #require(sheet.lookPicker.groups.first { $0.part == .palette }).items
+            let frames = colours.map { app.screen.frame(of: name(of: $0)) }
+            #expect(frames.count > 2 && frames.allSatisfy { $0.height > 0 }, "\(frames)")
+            for (upper, lower) in zip(frames, frames.dropFirst()) {
+                #expect(lower.minX == upper.minX && lower.minY >= upper.maxY, "\(upper) then \(lower)")
+            }
+            let new = try #require(colours.last { !$0.isSelected })
+            try app.screen.tap(name(of: new))
+            try await app.screen.wait("The new colour is chosen") { app.screen.isSelected(name(of: new)) }
+        }
+    }
+
     @Test("The headings' language is named, and another one chosen is named in its place over a new PDF")
     func headingsLanguage() async throws {
         try await export(.foreman) { app, sheet in
@@ -159,9 +174,10 @@ struct ExportSheetViewTests {
 
     /// Shows the list, opens the sheet of `cv` from its card's Export, and runs `body` once its PDF is there.
     private func export(
-        _ cv: SeededCV, _ body: (ShellInProcess, ExportSheetViewModel) async throws -> Void
+        _ cv: SeededCV, in shape: ScreenShape = .phone,
+        _ body: (ShellInProcess, ExportSheetViewModel) async throws -> Void
     ) async throws {
-        try await ShellInProcess.show([cv], arguments: ["-PrestoCVNextShareStandIn"]) { app in
+        try await ShellInProcess.show([cv], arguments: ["-PrestoCVNextShareStandIn"], in: shape) { app in
             let sheet = try await openSheet(app)
             try await waitForThePDF(app, sheet)
             try await body(app, sheet)
