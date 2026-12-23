@@ -1,4 +1,5 @@
 #if os(iOS)
+@testable import PrestoCV
 import Testing
 
 /// The fields of the details, one line each: Return leads through them in the order of the form.
@@ -31,6 +32,38 @@ struct EditorDetailsTests {
             try await app.screen.wait("The cursor moves on") { app.screen.hasTheCursor(professionalTitle) }
             #expect(editor.content.fullName == "Dario Oak")
             #expect(app.screen.text(in: fullName) == "Dario Oak")
+        }
+    }
+
+    @Test("The Rename action puts the cursor in the title")
+    func renameGoesToTheTitle() async throws {
+        try await ShellInProcess.show([.foreman], in: .longForm) { app in
+            let title = String(localized: "editor.field.title")
+            let editor = try await app.openFirst()
+            #expect(!app.screen.hasTheCursor(title))
+            editor.perform(.rename)
+            try await app.screen.wait("The cursor goes to the title") { app.screen.hasTheCursor(title) }
+            #expect(editor.fieldToFocus == nil)
+        }
+    }
+
+    /// Both fields are left in one turn, so that one announcement holds both.
+    @Test("Of two fields that cannot be read, VoiceOver tells the first with the status and the second by its note")
+    func twoProblemsAreTold() async throws {
+        try await ShellInProcess.show([.foreman], in: .longForm) { app in
+            let editor = try await app.openFirst()
+            editor.content.email = "no address"
+            editor.content.website = "no site"
+            editor.fieldWasLeft(.email)
+            editor.fieldWasLeft(.website)
+            let announcement = try #require(editor.announcement)
+            let told = announcement.sentences(in: .current).map { String(localized: $0) }
+            #expect(announcement.status == .unreadable(.email))
+            #expect(told.count > 1)
+            #expect(told.first == String(localized: "editor.status.unreadable"))
+            #expect(told.last == String(localized: "editor.note.website"))
+            #expect(!told.contains(String(localized: "editor.note.email")))
+            try await app.screen.wait("The view tells it") { editor.announcement == nil }
         }
     }
 }

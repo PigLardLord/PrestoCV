@@ -197,6 +197,16 @@ struct DesignBootstrapTests {
         #expect(logger.entry("designs.unavailable") == nil)
     }
 
+    @Test("A check cancelled while it reads the default design says it was interrupted, not that the design is missing")
+    func cancelledAtTheDefaultDesign() async {
+        let logger = RecordingLogger()
+
+        await Self.bootstrap(store: InterruptedStore(), gate: FakeRenderingGate(), logger: logger).check { _, _ in }
+
+        #expect(logger.entry("designs.interrupted")?.level == .info)
+        #expect(logger.entry("designs.unavailable") == nil)
+    }
+
     @Test("A design the store cannot read is left out, and the others are offered")
     func unreadableDesign() async throws {
         let logger = RecordingLogger()
@@ -369,6 +379,23 @@ private actor HeldStore: DesignStore {
     @discardableResult func save(_ design: ValidatedDesign) async throws -> ImportSave { try await store.save(design) }
     func saveIfNewer(_ design: ValidatedDesign) async throws -> ConditionalSave { try await store.saveIfNewer(design) }
     func design(id: String) async throws -> ValidatedDesign? { try await store.design(id: id) }
+    func installedOrigins() async throws -> [String: DesignOrigin] { try await store.installedOrigins() }
+    func adoptAsBundled(_ design: ValidatedDesign) async throws -> Bool { try await store.adoptAsBundled(design) }
+    func replaceBundled(_ design: ValidatedDesign) async throws -> Bool { try await store.replaceBundled(design) }
+}
+
+/// A store whose read of the default design is cancelled.
+private struct InterruptedStore: DesignStore {
+    private let store = InMemoryDesignStore()
+
+    func design(id: String) async throws -> ValidatedDesign? {
+        if id == "professional" { throw CancellationError() }
+        return try await store.design(id: id)
+    }
+
+    func installedDesigns() async throws -> [DesignManifest] { try await store.installedDesigns() }
+    @discardableResult func save(_ design: ValidatedDesign) async throws -> ImportSave { try await store.save(design) }
+    func saveIfNewer(_ design: ValidatedDesign) async throws -> ConditionalSave { try await store.saveIfNewer(design) }
     func installedOrigins() async throws -> [String: DesignOrigin] { try await store.installedOrigins() }
     func adoptAsBundled(_ design: ValidatedDesign) async throws -> Bool { try await store.adoptAsBundled(design) }
     func replaceBundled(_ design: ValidatedDesign) async throws -> Bool { try await store.replaceBundled(design) }

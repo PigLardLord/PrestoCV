@@ -147,6 +147,13 @@ struct FileCVRepositoryEraseAllTests {
         await #expect(throws: RepositoryError.unreadable(file: FileCVRepository.eraseGenerationName)) { _ = try await r.beginImport() }
         await #expect(throws: RepositoryError.self) { _ = try await r.eraseAll(keepingLedger: false) }
         #expect(try await r.list().cvs.map(\.id) == [id1], "an erase that cannot move the generation removes nothing")
+
+        try FileManager.default.removeItem(at: generation)
+        let outside = dir.appendingPathComponent("outside")
+        try Data([0x2E]).write(to: outside)
+        try FileManager.default.createSymbolicLink(at: generation, withDestinationURL: outside)
+        await #expect(throws: RepositoryError.unreadable(file: FileCVRepository.eraseGenerationName),
+                      "a link is not followed") { _ = try await r.beginImport() }
     }
 
     @Test("eraseAll with a quarantine that cannot be changed reports its files and removes the rest; a rerun finishes",
