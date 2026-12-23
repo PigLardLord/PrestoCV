@@ -110,4 +110,21 @@ struct EditorDetailsPageTests {
         editor.closeDetails()
         #expect(!editor.showsAPage)
     }
+
+    @Test("the stack holds the details page while it is open, and Back out of it closes the page with its focus")
+    func detailsInTheStack() {
+        let editor = Editing().editor(.blank)
+        #expect(editor.pages.isEmpty)
+
+        editor.perform(.rename)
+        #expect(editor.pages == [.details])
+        editor.pagesChanged(to: [.details])
+        #expect(editor.isDetailsOpen, "a write of the page that is there changes nothing")
+        #expect(editor.fieldToFocus == .title)
+
+        editor.pagesChanged(to: [])
+        #expect(editor.pages.isEmpty)
+        #expect(!editor.isDetailsOpen)
+        #expect(editor.fieldToFocus == nil)
+    }
 }

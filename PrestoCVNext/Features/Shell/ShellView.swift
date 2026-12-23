@@ -63,7 +63,7 @@ struct ShellView: View {
                 }
         } detail: {
             // A destination pushes only inside a stack: in a detail column without one, it replaces the column
-            NavigationStack {
+            NavigationStack(path: pages) {
                 detail
             }
         }
@@ -95,6 +95,15 @@ struct ShellView: View {
             set: { shown in
                 if !shown { report.close() }
             }
+        )
+    }
+
+    /// The pages over the open CV's form, read from its editor. The path, not a destination shown by a flag: on an
+    /// iPhone, Back from a page shown by a flag pushed the form a second time, and the list took two more taps (#696).
+    private var pages: Binding<[EditorPage]> {
+        Binding(
+            get: { shell.editor?.pages ?? [] },
+            set: { pages in shell.editor?.pagesChanged(to: pages) }
         )
     }
 

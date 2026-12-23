@@ -92,7 +92,9 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
     @MainActor
     private func putKeyboardAway(in app: XCUIApplication) {
-        app.buttons["keyboard.done"].tap()
+        let done = app.buttons["keyboard.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10) && done.isHittable, "Done answers the hit test")
+        done.tap()
         XCTAssertTrue(waitUntilGone(app.keyboards.firstMatch), "Done puts the keyboard away")
     }
 
@@ -300,6 +302,37 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
     }
 
     // MARK: Going back
+
+    /// Back from a row's page shows the form, and one more Back shows the list: the form does not come up a second time.
+    @MainActor
+    func testBackTwiceFromAPageShowsTheList() throws {
+        let app = try launchAndOpen()
+        addRow(to: "experiences", in: app)
+        putKeyboardAway(in: app)
+
+        app.backButton.tap()
+        XCTAssertTrue(app.entryPage.waitForNonExistence(timeout: 30), "Back closes the page")
+        backFromTheFormToTheList(in: app)
+    }
+
+    /// The same from the page of the personal details, which the card opens.
+    @MainActor
+    func testBackTwiceFromTheDetailsShowsTheList() throws {
+        let app = try launchAndOpen()
+        app.openDetails()
+        app.leaveDetailsPage()
+        backFromTheFormToTheList(in: app)
+    }
+
+    /// One tap of Back on the form shows the list. One tap only: the fault this guards against needed two.
+    @MainActor
+    private func backFromTheFormToTheList(in app: XCUIApplication) {
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(title) is under the page")
+        app.backButton.tap()
+        XCTAssertTrue(waitUntilGone(cvForm(in: app)), "One Back closes the form")
+        XCTAssertTrue(row(titled: title, in: app).waitForExistence(timeout: 30), "The list shows \(title)")
+        XCTAssertTrue(app.buttons["shell.add"].isHittable, "The list answers taps")
+    }
 
     /// The menu of the back button goes from a row's page straight to the list: the CV closes, and its row opens it
     /// again.

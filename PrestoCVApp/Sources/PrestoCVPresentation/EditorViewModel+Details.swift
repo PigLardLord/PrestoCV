@@ -57,7 +57,7 @@ extension EditorViewModel {
     /// Whether a page stands over the form: a row's, or the personal details'. While one does, the system's Back leads
     /// to the form, not to the list.
     public var showsAPage: Bool {
-        openedEntry != nil || isDetailsOpen
+        !pages.isEmpty
     }
 
     /// `text` without the spaces and line breaks around it, nil when nothing else is left.

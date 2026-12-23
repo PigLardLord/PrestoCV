@@ -199,12 +199,12 @@ struct EditorView: View {
                     withAnimation { proxy.scrollTo(added) }
                 }
             }
-            .navigationDestination(item: openedEntry) { entry in
-                EntryPage(editor: editor, entry: entry)
-            }
-            // Rename opens it with the focus in the title field, which takes it once it is on screen (DetailsSection)
-            .navigationDestination(isPresented: detailsOpen) {
-                DetailsPage(editor: editor)
+            .navigationDestination(for: EditorPage.self) { page in
+                switch page {
+                // Rename opens it with the focus in the title field, which takes it once it is on screen (DetailsSection)
+                case .details: DetailsPage(editor: editor)
+                case .entry(let entry): EntryPage(editor: editor, entry: entry)
+                }
             }
         }
     }
@@ -221,23 +221,5 @@ struct EditorView: View {
     /// What the card shows, from the form's text now.
     private var card: NameCardContent {
         editor.nameCard
-    }
-
-    /// Whether the page of the personal details is open; going back to the form closes it.
-    private var detailsOpen: Binding<Bool> {
-        Binding {
-            editor.isDetailsOpen
-        } set: { open in
-            if open { editor.openDetails() } else { editor.closeDetails() }
-        }
-    }
-
-    /// The row whose page is open; going back to the form closes it.
-    private var openedEntry: Binding<EditorEntry?> {
-        Binding {
-            editor.openedEntry
-        } set: { entry in
-            if entry == nil { editor.closeEntry() }
-        }
     }
 }
