@@ -8,8 +8,9 @@ import SwiftUI
 extension ShapeStyle where Self == Color {
     /// The mark of something that went wrong: a field that cannot be read, a share that did not go through
     static var statusProblem: Color { .red }
-    /// The mark of something that works and lacks a part, such as a CV whose import left details out
-    static var statusCaution: Color { .orange }
+    /// The mark of something that works and lacks a part, such as a CV whose import left details out: an amber deep
+    /// enough to reach 3:1 on a row in light, and the system's orange in dark (`CautionMarkColor`, #702)
+    static var statusCaution: Color { Color(ColorResource(name: "CautionMarkColor", bundle: .main)) }
     /// The fill of a swipe action that removes what the person made. The system draws its symbol in white.
     static var destructiveFill: Color { .red }
     /// The bin of a row that removes an entry: the red of the system's role that removes, which draws the row's words
