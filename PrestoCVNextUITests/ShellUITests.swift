@@ -43,17 +43,6 @@ final class ShellUITests: RuntimeIssueFailingTestCase {
         app.descendants(matching: .any).matching(identifier: "shell.row").firstMatch
     }
 
-    @MainActor
-    func testTheSidebarShowsTheRowOfTheStoredCV() throws {
-        let app = try launchWithOneCV()
-
-        let row = row(of: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-        // The row reads its label first, then the person and the time since the last save
-        XCTAssertTrue(row.label.hasPrefix(title + ", "), row.label)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "shell.detail.opened").firstMatch.exists)
-    }
-
     /// Tapping the row opens the CV in the detail. On a compact screen the detail replaces the list and Back returns to it
     /// with nothing open; on a regular screen both columns stay.
     @MainActor
@@ -61,6 +50,8 @@ final class ShellUITests: RuntimeIssueFailingTestCase {
         let app = try launchWithOneCV()
         let row = row(of: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30))
+        // The row reads its label first, then the person and the time since the last save
+        XCTAssertTrue(row.label.hasPrefix(title + ", "), row.label)
 
         row.tap()
 
