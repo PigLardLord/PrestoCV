@@ -109,9 +109,9 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
     }
 
     /// Rename, in the menu of the bar, takes the person to the CV's title field with the keyboard, also from the end of
-    /// a long form. Reorder turns on edit mode: each row shows the minus that deletes it, and the bar shows Done, which
-    /// turns edit mode off. Rename in edit mode gives the title field the keyboard, and Done still leaves edit mode: a
-    /// test once reached this by a tap meant to close the menu, and Done stayed.
+    /// a long form. Reorder turns on edit mode, and the bar shows Done. Rename in edit mode gives the title field the
+    /// keyboard, and Done still leaves edit mode: a test once reached this by a tap meant to close the menu, and Done
+    /// stayed. The rows' controls in edit mode are checked in process.
     @MainActor
     func testRenameAndReorderInTheMenuOfTheBar() throws {
         let app = try launchAndOpen(title: engineer.title, skills: 15)
@@ -123,14 +123,10 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(field.value as? String, engineer.title, "The field holds the name to change")
 
         XCTAssertFalse(app.editModeDone.exists, "Done shows only in edit mode")
+        // The keyboard goes first, so that only the second Rename can bring it back
+        app.buttons["keyboard.done"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitUntilGone(), "Done puts the keyboard away")
         let done = app.startReordering()
-        let minus = app.deleteControl(ofRow: "editor.field.skillName", holding: "Skill 1")
-        app.scrollForm(until: minus, named: "The minus of the first skill")
-        done.tap()
-        XCTAssertTrue(minus.waitUntilGone(), "Done leaves edit mode")
-        XCTAssertTrue(done.waitUntilGone(), "Done goes with edit mode")
-
-        app.startReordering()
         app.moreActionsItem("Rename").tap()
         XCTAssertTrue(field.waitUntilFocused(), "The title field takes the keyboard in edit mode")
         done.tap()
