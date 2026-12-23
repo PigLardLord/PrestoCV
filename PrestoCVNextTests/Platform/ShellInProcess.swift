@@ -15,6 +15,8 @@ struct ShellInProcess {
     let screen: ScreenInProcess
     /// The name of the store, when the test gave it one.
     let storage: String?
+    /// The scene the app stands in: in front until a test sends it to the background.
+    let scene: SceneInProcess
 
     /// `storage` names a store whose folder a test reaches with `storeFolder(of:)`; without it the store has no name.
     static func show(
@@ -40,23 +42,30 @@ struct ShellInProcess {
             fileNamePattern: { ExportTitlePattern.pattern(in: $0) },
             support: { settings.makeSupport(subject: subject) })
         shell.legacyReport = report
-        let view = ShellView(
+        let scene = SceneInProcess()
+        let view = InScene(scene: scene, content: ShellView(
             shell: shell, list: list, firstRun: firstRun, report: report, settings: settings.makeSettings(),
             licences: settings.makeLicences(), diagnostics: settings.makeDiagnostics(), tips: settings.makeTips(),
-            support: settings.makeSupport(subject: subject))
+            support: settings.makeSupport(subject: subject)))
             .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
             .environment(\.cameraStandIn, composition.scanFixture?.pages)
-            .environment(\.scenePhase, .active)
             .environment(\.locale, locale)
         try await ScreenInProcess.show(view, in: shape) { screen in
             try await body(ShellInProcess(
-                composition: composition, shell: shell, list: list, screen: screen, storage: storage))
+                composition: composition, shell: shell, list: list, screen: screen, storage: storage,
+                scene: scene))
         }
     }
 
     /// The folder of the CV files of the store a launch names `storage`.
     static func storeFolder(of storage: String) -> URL {
         FileManager.default.temporaryDirectory.appending(path: "PrestoCVNextFixture-\(storage)/Store")
+    }
+
+    /// Writes `cv` into the store, which the launch named, without telling the app.
+    func putInTheStore(_ cv: SeededCV) throws {
+        let folder = Self.storeFolder(of: try #require(storage))
+        try Data(try cv.file().utf8).write(to: folder.appending(path: cv.fileName))
     }
 
     /// Runs `body` while the store, which the launch named, can be read and refuses every write, then lets it write
@@ -132,5 +141,20 @@ struct ShellInProcess {
         await reader.load()
         return reader
     }
+}
+
+/// The scene of an app shown in process, whose phase a test changes.
+@MainActor
+@Observable
+final class SceneInProcess {
+    var phase = ScenePhase.active
+}
+
+/// `content` in the phase its scene is in.
+private struct InScene<Content: View>: View {
+    let scene: SceneInProcess
+    let content: Content
+
+    var body: some View { content.environment(\.scenePhase, scene.phase) }
 }
 #endif

@@ -17,7 +17,9 @@ struct ShellViewTests {
         try await ShellInProcess.show([]) { app in
             try await app.screen.waitToRead(String(localized: "firstRun.message"))
             for way in ["start.import", "start.examples", "start.blank"] {
-                try await app.screen.wait(for: String(localized: String.LocalizationValue(way)))
+                let words = String(localized: String.LocalizationValue(way))
+                try await app.screen.wait(for: words)
+                #expect(app.screen.frame(of: words).height >= 44, "\(words) is a tap target")
             }
             try app.screen.tap(blank)
             let editor = try await app.openEditor()

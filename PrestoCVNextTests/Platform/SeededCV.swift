@@ -31,12 +31,16 @@ struct SeededCV {
     /// The launch arguments that put `cvs`, and the files `others` by name, into the store before it opens.
     static func arguments(_ cvs: [SeededCV], others: [String: String] = [:]) throws -> [String] {
         var files = others
-        for cv in cvs { files["\(cv.id).cv.json"] = try cv.file() }
+        for cv in cvs { files[cv.fileName] = try cv.file() }
         let map = try JSONSerialization.data(withJSONObject: files, options: .sortedKeys)
         return ["-PrestoCVNextSeed", map.base64EncodedString()]
     }
 
-    private func file() throws -> String {
+    /// The name of its file in the store.
+    var fileName: String { "\(id).cv.json" }
+
+    /// Its file, as the store writes it.
+    func file() throws -> String {
         var cv: [String: Any] = [
             "schemaVersion": 1, "id": id, "revision": 1, "createdAt": "2026-01-01T00:00:00Z",
             "updatedAt": "2026-01-0\(savedOn)T00:00:00Z", "title": title, "language": "en", "design": look,

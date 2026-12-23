@@ -79,6 +79,19 @@ struct CVListViewTests {
         }
     }
 
+    @Test("A CV that reached the store while the app was away is in the list once the app is back")
+    func readOnReturn() async throws {
+        try await ShellInProcess.show([.foreman], storage: "return-\(UUID().uuidString)") { app in
+            try await app.screen.wait(for: String(localized: "list.action.edit.label \("Site Foreman")"))
+            app.scene.phase = .background
+            try app.putInTheStore(.surveyor)
+            try await app.screen.stays("Away, the list is not read") { !app.screen.shows("Land Surveyor") }
+            app.scene.phase = .active
+            try await app.screen.wait(for: "Land Surveyor")
+            #expect(app.list.rows.count == 2)
+        }
+    }
+
     @Test("The only CV has no header, and its Edit opens the editor")
     func onlyCVIsEdited() async throws {
         try await ShellInProcess.show([.foreman]) { app in
@@ -266,7 +279,8 @@ struct CVListViewTests {
             try await app.screen.waitToRead(String(localized: "list.notice \(3)"))
             #expect(app.screen.reads(String(localized: "list.notice.corrupt")))
             #expect(app.screen.reads(String(localized: "list.notice.upgradeRequired")))
-            #expect(!app.screen.reads(".json") && !app.screen.reads("9E4C9F41"), "The notice names no file")
+            let namesAFile = [".json", "9E4C9F41", "/"].contains { app.screen.reads($0) }
+            #expect(!namesAFile, "The notice names no file")
             for other in ["list.notice.unreadable", "list.notice.tooLarge", "list.notice.quarantineFailed"] {
                 #expect(!app.screen.reads(String(localized: String.LocalizationValue(other))), "\(other) is not said")
             }
