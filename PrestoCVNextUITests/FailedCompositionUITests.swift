@@ -65,7 +65,8 @@ final class FailedCompositionUITests: RuntimeIssueFailingTestCase {
         XCTAssertGreaterThan(app.staticTexts["error.message"].frame.height, normal * 2, "The largest size took effect")
         let retry = app.buttons["error.retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 30))
-        for _ in 0..<5 where !retry.canBeTapped(in: app) {
+        for _ in 0..<5 {
+            if retry.canBeTapped(in: app) { break }
             app.swipeUp()
         }
         XCTAssertTrue(retry.canBeTapped(in: app))

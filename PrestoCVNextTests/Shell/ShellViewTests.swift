@@ -17,12 +17,30 @@ struct ShellViewTests {
         try await ShellInProcess.show([]) { app in
             try await app.screen.waitToRead(String(localized: "firstRun.message"))
             for way in ["start.import", "start.examples", "start.blank"] {
-                try await app.screen.wait(for: String(localized: String.LocalizationValue(way)))
+                let words = String(localized: String.LocalizationValue(way))
+                try await app.screen.wait(for: words)
+                #expect(app.screen.frame(of: words).height >= 44, "\(words) is a tap target")
             }
             try app.screen.tap(blank)
             let editor = try await app.openEditor()
             #expect(editor.content.fullName.isEmpty)
             #expect(!app.screen.reads(String(localized: "firstRun.message")))
+        }
+    }
+
+    @Test("The welcome reads first, then the import, the examples and an empty CV, and no list shows")
+    func welcomeOrder() async throws {
+        try await ShellInProcess.show([]) { app in
+            // The welcome shows before the examples are read: their row is the last to come
+            try await app.screen.wait(for: examples)
+            let order = ["firstRun.title", "start.import", "start.examples", "start.blank"].map { key in
+                let words = String(localized: String.LocalizationValue(key))
+                return app.screen.names.firstIndex { $0.hasPrefix(words) }
+            }
+            let found = order.compactMap(\.self)
+            #expect(found.count == 4 && found == found.sorted(), "\(app.screen.names)")
+            #expect(!app.screen.shows(String(localized: "shell.empty.title")))
+            #expect(!app.screen.shows(String(localized: "shell.add")))
         }
     }
 
@@ -48,12 +66,14 @@ struct ShellViewTests {
         }
     }
 
-    @Test("With no example to offer, the first run says so and keeps the other ways")
+    @Test("With no example to offer, the first run says so, and an empty CV still opens the editor")
     func noExamples() async throws {
         try await ShellInProcess.show([], arguments: ["-PrestoCVNextNoSamples"]) { app in
             try await app.screen.waitToRead(String(localized: "start.examples.unavailable"))
             #expect(!app.screen.shows(examples))
-            #expect(app.screen.shows(blank))
+            try app.screen.tap(blank)
+            let editor = try await app.openEditor()
+            #expect(editor.content.fullName.isEmpty)
         }
     }
 
