@@ -14,10 +14,15 @@ struct EditorLanguagesTests {
         let cv = language.cv(saved: .now)
         try await ShellInProcess.show([], files: try files(of: cv), in: .longForm) { app in
             let editor = try await app.openFirst()
+            // The card comes first: the form can still be laying out the sections under it, the interests last
+            let interest = try #require(cv.interests.first)
+            try await app.screen.wait("The form shows its last section") {
+                app.screen.text(in: label("interest")) == interest
+            }
             expect(
                 [
                     ("summary", cv.personal.summary), ("skill", try #require(cv.skills.first).name),
-                    ("interest", try #require(cv.interests.first)),
+                    ("interest", interest),
                 ], on: app.screen)
             try await app.screen.openDetails(of: editor)
             let person = cv.personal
