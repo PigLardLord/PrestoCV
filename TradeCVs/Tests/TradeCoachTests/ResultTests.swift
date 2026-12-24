@@ -61,8 +61,9 @@ struct ResultTests {
         let result = try finished(CoachFixtures.maintenance, Self.maintenanceAnswers)
         #expect(result.facts == PersonFacts(
             name: "Anna Rossi", role: "Manutentrice elettromeccanica",
-            jobs: [
-                Job(role: "Manutentrice elettromeccanica", company: "Ospedale Maggiore", city: "Parma", start: 2016, end: .current),
+            latestJob: Job(role: "Manutentrice elettromeccanica", company: "Ospedale Maggiore", city: "Parma",
+                           start: 2016, end: .current),
+            earlierJobs: [
                 Job(role: "Elettricista", company: "Impianti Bassi", city: "Reggio Emilia", start: 2010, end: .year(2015)),
                 Job(role: "Apprendista", company: nil, city: nil, start: nil, end: .unknown),
             ],
