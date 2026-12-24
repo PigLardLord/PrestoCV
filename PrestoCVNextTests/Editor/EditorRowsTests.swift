@@ -41,7 +41,7 @@ struct EditorRowsTests {
             }
             // A menu reads what is chosen in it after its name
             let level = String(localized: "editor.field.level") + ", " + String(localized: "editor.level \(4) \(5)")
-            #expect(screen.names.contains(level), "\(level) is read among \(screen.names)")
+            try await screen.wait("\(level) is read") { screen.names.contains(level) }
         }
     }
 
@@ -175,7 +175,7 @@ struct EditorRowsTests {
             try screen.tap("Foreman")
             try await screen.wait("The page opens") { screen.text(in: endYear) == "2019" }
             let month = String(localized: "editor.period.startMonth") + ", " + String(localized: "editor.date.noMonth")
-            #expect(screen.names.contains(month), "\(month) is read among \(screen.names)")
+            try await screen.wait("\(month) is read") { screen.names.contains(month) }
             try screen.type("2012", into: endYear)
             try await screen.leaveTheField()
             try await screen.waitForNote(note)
