@@ -919,4 +919,35 @@ struct HeaderReaderTests {
         let number = SourceSpan(0, "+49 170 1234567".unicodeScalars.count)
         #expect(Remainder.lost(in: after, by: [number]).isEmpty)
     }
+
+    @Test("A form that repeats a label keeps the first of each, and shows the second as not imported")
+    func repeatedLabels() {
+        let found = header("""
+        Name: Anna Weber
+        Name: Anna Maria Weber
+        Address: Musterstraße 5, 04109 Leipzig
+        Address: Beispielweg 7, 01067 Dresden
+        Phone: 0341 1234567
+        Phone: 0351 7654321
+        """)
+        #expect(found.cv.person.name?.value == "Anna Weber")
+        #expect(found.cv.person.location?.value == "Musterstraße 5, 04109 Leipzig")
+        #expect(found.cv.person.phone?.value.value == "0341 1234567")
+        let unplaced = found.unplaced.map(\.text).joined(separator: "\n")
+        #expect(unplaced.contains("Anna Maria Weber"))
+        #expect(unplaced.contains("Beispielweg 7, 01067 Dresden"))
+        #expect(unplaced.contains("0351 7654321"))
+    }
+
+    @Test("A placeholder left from a template is left out, and is not the name")
+    func placeholder() {
+        let found = header("""
+        [Your photo here]
+        Anna Weber
+        anna.weber@example.com
+        """)
+        #expect(found.cv.person.name?.value == "Anna Weber")
+        #expect(found.leftOut.map(\.reason) == [.placeholder])
+        #expect(found.leftOut.map(\.text) == ["[Your photo here]"])
+    }
 }

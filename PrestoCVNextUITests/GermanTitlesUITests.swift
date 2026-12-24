@@ -29,13 +29,18 @@ final class GermanTitlesUITests: RuntimeIssueFailingTestCase {
     // MARK: Tests
 
     /// A blank draft from the first run, at the normal text size: the title stands between Back and the bar's
-    /// buttons.
+    /// buttons. The first run it starts from offers its import in German: the app speaks the device's language, not one
+    /// it fell back to and not the key.
     @MainActor
     func testTheTitleOfANewCVIsWhole() throws {
         let storage = ["-PrestoCVNextEmptyStorage"]
         let app = launchInGerman(arguments: storage)
         let blank = app.buttons["start.blank"]
         XCTAssertTrue(blank.waitForExistence(timeout: 30), "The first run offers a blank CV")
+        XCTAssertEqual(
+            app.buttons["start.import"].label,
+            "Lebenslauf einfügen oder importieren, Aus einer PDF oder einem kopierten Text",
+            "The first run speaks the device's language")
         blank.tap()
 
         assertTheTitleIsWhole(Self.newCV, in: app)
@@ -74,16 +79,23 @@ final class GermanTitlesUITests: RuntimeIssueFailingTestCase {
     }
 
     /// The title of the editor's bar is drawn as wide as its text needs, over the top of the form and once the form
-    /// has scrolled to its end: the bar that carries it is the one with Export, which on a wide screen tells it from
-    /// the sidebar's bar beside it.
+    /// has scrolled: the bar that carries it is the one with Export, which on a wide screen tells it from
+    /// the sidebar's bar beside it. An iPad turns on its side before the scroll: upright, its screen holds the whole
+    /// form of a new CV, and nothing scrolls.
     @MainActor
     private func assertTheTitleIsWhole(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.editorBar
         XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar", file: file, line: line)
         assertDrawnWhole(text, in: bar, context: "over the top of the form", file: file, line: line)
 
-        app.scrollForm(until: app.buttons["editor.add.interests"], named: "The end of the form", file: file, line: line)
-        assertDrawnWhole(text, in: bar, context: "over the end of the form", file: file, line: line)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(app.turn(to: .landscapeLeft), "The app turns to landscape", file: file, line: line)
+        }
+        let first = app.editorCard
+        let top = first.frame.minY
+        app.scrollForm(
+            until: { !first.exists || first.frame.minY < top - 40 }, named: "The scrolled form", file: file, line: line)
+        assertDrawnWhole(text, in: bar, context: "once the form has scrolled", file: file, line: line)
     }
 
     /// The copies of the title the bar shows are as wide as the text needs in the bar's line. A copy that has moved out

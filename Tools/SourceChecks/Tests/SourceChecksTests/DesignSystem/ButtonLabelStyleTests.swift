@@ -38,10 +38,6 @@ struct ButtonLabelStyleTests {
     /// entry whose file has no hit (no hierarchical style, status line or footer text style in a label), or is gone,
     /// fails: it would hide the next hit in that file (`staleEntries`).
     private static let allowed: [String: String] = [
-        "PrestoCVNext/Features/Settings/DiagnosticsView.swift":
-            "The rows of the diagnostics list pick a run to read; they carry no text the person wrote. The row is "
-            + "a TickRow, whose button is plain, so its label is not drawn in the tint. #702 gives the row its final "
-            + "label",
         "PrestoCVNext/Features/Settings/TipJarView.swift":
             "A tip's price shows beside its name on a row that buys it; no text the person wrote. Left as it is by "
             + "#622; #701 gives the tip jar its final look",

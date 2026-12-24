@@ -131,11 +131,44 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
 
     // MARK: The sheet
 
-    /// The sheet, titled once in its bar, names each detail left out; Not now keeps the old copy, so the sheet is back at
-    /// the next launch, until the person removes it and confirms.
+    /// The sheet, titled once in its bar, names each detail left out. Cancelling the question, Not now and pulling
+    /// the sheet down all keep the old copy, so the sheet is back at the next launch, until the person asks not to be
+    /// reminded; the list marks the CV all along. One story on one folder: each launch starts from what the one
+    /// before left.
     @MainActor
-    func testTheSheetComesBackUntilTheOldCopyIsRemoved() throws {
+    func testTheSheetComesBackUntilThePersonAsksNotToBeReminded() throws {
         var app = try launch(legacy: backend)
+        try assertTheReportAndItsQuestion(in: app)
+        app.buttons["legacyImport.notNow"].tap()
+        XCTAssertTrue(waitUntilGone(element("legacyImport.row", in: app)), "Not now closes the sheet")
+        XCTAssertTrue(listRow(in: app).exists, "The imported CV is listed")
+        XCTAssertTrue(waitUntilRow(in: app, isMarked: true), "The list marks the CV while its old copy stays")
+
+        app = try relaunch(app)
+        let remove = app.buttons["legacyImport.remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 30), "Not now kept the old copy, so the sheet is back")
+        XCTAssertEqual(remove.label, "Remove the old copies")
+        pullTheSheetDown(in: app)
+
+        app = try relaunch(app)
+        let check = element("legacyImport.remindNoMore", in: app)
+        XCTAssertTrue(
+            check.waitForExistence(timeout: 30),
+            "Pulling the sheet down kept the old copy: the sheet is back"
+        )
+        flip(check)
+        app.buttons["legacyImport.notNow"].tap()
+        XCTAssertTrue(waitUntilGone(check), "Not now closes the sheet")
+
+        app = try relaunch(app)
+        assertListWithoutSheet(app)
+        XCTAssertTrue(waitUntilRow(in: app, isMarked: true), "The old copy stays, so the list still marks the CV")
+    }
+
+    /// The sheet's title and row, and the question of its button, which stands by it and which Cancel answers with
+    /// nothing removed.
+    @MainActor
+    private func assertTheReportAndItsQuestion(in app: XCUIApplication) throws {
         let row = element("legacyImport.row", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The sheet shows over the list")
         XCTAssertEqual(row.label, "Backend, left out Design and Email")
@@ -143,33 +176,9 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.navigationBars.staticTexts[title].waitForExistence(timeout: 5), "The title is in the sheet's bar")
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", title)).count, 1, "and only there")
 
-        app.buttons["legacyImport.notNow"].tap()
-        XCTAssertTrue(waitUntilGone(row), "Not now closes the sheet")
-        XCTAssertTrue(listRow(in: app).exists, "The imported CV is listed")
-        XCTAssertTrue(waitUntilRow(in: app, isMarked: true), "The list marks the CV while its old copy stays")
-
-        app = try relaunch(app)
-        let remove = app.buttons["legacyImport.remove"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 30), "The old copy stayed, so the sheet is back")
-        XCTAssertEqual(remove.label, "Remove the old copies")
-        _ = askToRemove(in: app)
-        XCTAssertTrue(app.staticTexts["Your CVs stay in the app. This cannot be undone."].exists)
-        try XCTUnwrap(answerRemove(in: app), "The question offers to remove the old copies").tap()
-        XCTAssertTrue(waitUntilGone(remove), "The sheet closes once the old copy is removed")
-        XCTAssertTrue(waitUntilRow(in: app, isMarked: false), "The removal takes the mark away")
-
-        app = try relaunch(app)
-        assertListWithoutSheet(app)
-        XCTAssertTrue(waitUntilRow(in: app, isMarked: false), "No mark once the old copy is gone")
-    }
-
-    /// Remove the old copies asks first, in a popover from the button with no Cancel: a tap outside it keeps the old copy,
-    /// so the sheet stays, and is back at the next launch.
-    @MainActor
-    func testCancellingTheQuestionKeepsTheOldCopy() throws {
-        var app = try launch(legacy: backend)
         let remove = app.buttons["legacyImport.remove"]
         let asked = askToRemove(in: app)
+        XCTAssertTrue(app.staticTexts["Your CVs stay in the app. This cannot be undone."].exists)
         let answer = try XCTUnwrap(answerRemove(in: app), "The question offers to remove the old copies")
         // Two tap heights at most: a question asked from elsewhere stands half a screen away
         let distance = gap(between: remove, andTheQuestion: asked, answer: answer)
@@ -177,61 +186,44 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
 
         app.cancelDialog(showing: asked)
         XCTAssertTrue(remove.exists, "Cancel keeps the sheet on the report")
-        XCTAssertTrue(element("legacyImport.row", in: app).exists)
-
-        app = try relaunch(app)
-        let back = app.buttons["legacyImport.remove"]
-        XCTAssertTrue(back.waitForExistence(timeout: 30), "The old copy stayed, so the sheet is back")
+        XCTAssertTrue(row.exists)
     }
 
-    /// With "Don't remind me again", Not now keeps the old copy and the sheet does not come back.
+    /// Pulls the sheet to the foot of the screen, held before it ends: a short swipe on the row moves the sheet about
+    /// 30 pt, and whether iOS then closes it depends on the speed at release (0 of 8 slow swipes closed it, 6 of 8
+    /// fast ones).
     @MainActor
-    func testDontRemindMeAgain() throws {
-        let app = try launch(legacy: backend)
-        let check = element("legacyImport.remindNoMore", in: app)
-        XCTAssertTrue(check.waitForExistence(timeout: 30))
-
-        flip(check)
-        app.buttons["legacyImport.notNow"].tap()
-        XCTAssertTrue(waitUntilGone(check))
-
-        let again = try relaunch(app)
-        assertListWithoutSheet(again)
-        XCTAssertTrue(waitUntilRow(in: again, isMarked: true), "The old copy stays, so the list still marks the CV")
-    }
-
-    /// Pulling the sheet down closes it as Not now does: it never removes the old copy.
-    @MainActor
-    func testPullingTheSheetDownDoesNotRemove() throws {
-        let app = try launch(legacy: backend)
+    private func pullTheSheetDown(in app: XCUIApplication) {
         let row = element("legacyImport.row", in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-
-        // A pull to the foot of the screen, held before it ends: a short swipe on the row moves the sheet about 30 pt, and
-        // whether iOS then closes it depends on the speed at release (0 of 8 slow swipes closed it, 6 of 8 fast ones)
         let from = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let foot = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
         from.press(forDuration: 0.1, thenDragTo: foot, withVelocity: .default, thenHoldForDuration: 0.5)
         XCTAssertTrue(waitUntilGone(row), "The sheet closes")
-
-        XCTAssertTrue(element("legacyImport.row", in: try relaunch(app)).waitForExistence(timeout: 30), "The sheet is back")
     }
 
     /// At the largest accessibility text size Remove the old copies is the last item of the sheet: it scrolls into reach,
-    /// and its question can be answered.
+    /// and its question can be answered. The removal closes the sheet and takes the list's mark away,
+    /// in the next launch too.
     @MainActor
     func testRemoveCanBeTappedAtTheLargestTextSize() throws {
         let app = try launch(legacy: backend, largestText: true)
         let remove = app.buttons["legacyImport.remove"]
         XCTAssertTrue(remove.waitForExistence(timeout: 30))
 
-        for _ in 0..<5 where !remove.canBeTapped(in: app) {
+        var swipes = 0
+        while swipes < 5, !remove.canBeTapped(in: app) {
             app.swipeUp()
+            swipes += 1
         }
         XCTAssertTrue(remove.canBeTapped(in: app), "Remove the old copies scrolls into reach")
         _ = askToRemove(in: app)
         try XCTUnwrap(answerRemove(in: app), "The question's Remove the old copies can be tapped").tap()
-        XCTAssertTrue(waitUntilGone(remove))
+        XCTAssertTrue(waitUntilGone(remove), "The sheet closes once the old copy is removed")
+        XCTAssertTrue(waitUntilRow(in: app, isMarked: false), "The removal takes the mark away")
+
+        let next = try relaunch(app)
+        assertListWithoutSheet(next)
+        XCTAssertTrue(waitUntilRow(in: next, isMarked: false), "The next launch finds no old copy to tell of")
     }
 
     // MARK: CVs not imported

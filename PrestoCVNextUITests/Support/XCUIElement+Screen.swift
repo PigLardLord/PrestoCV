@@ -235,12 +235,12 @@ extension XCUIApplication {
     /// lies below the room, back while above, towards the middle of the room while something else covers it. One the
     /// form has not built is looked for `forward`, or back. The drag stays in the form, away from the list beside it.
     /// An element a bar holds, such as the save status under the CV's name while the bar can hold it (#696), stays on
-    /// screen whatever the form's scroll: there is nothing to scroll.
+    /// screen whatever the form's scroll: there is nothing to scroll. It gives up after `drags` drags.
     @MainActor
-    func scrollForm(until element: XCUIElement, named name: String, forward: Bool = true,
+    func scrollForm(until element: XCUIElement, named name: String, forward: Bool = true, drags: Int = 15,
                     file: StaticString = #filePath, line: UInt = #line) {
         if isInABar(element) { return }
-        for _ in 0..<15 {
+        for _ in 0..<drags {
             let room = tapRoom(in: openForm)
             let place = element.place(within: room)
             if place == .inside, element.isHittable { break }

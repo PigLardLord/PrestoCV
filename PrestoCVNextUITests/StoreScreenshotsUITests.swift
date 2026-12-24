@@ -58,7 +58,9 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(row.label.startsWithText(cv.title), "The row in this place is \(cv.title): \(row.label)")
         }
         let complete = cvs[0]
-        let saved = try texts.format("list.row.saved %@", with: [""]).trimmingCharacters(in: .whitespacesAndNewlines)
+        // The row's last line is its look and when it was saved: without the two, what is left is the word for saved
+        let saved = try texts.format("list.row.lookSaved %@ %@", with: ["", ""])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let first = rows.element(boundBy: 0)
         for part in [complete.personal.fullName, complete.personal.professionalTitle, saved] {
             XCTAssertTrue(first.label.mentions(part), "The row of the complete CV says \(part): \(first.label)")

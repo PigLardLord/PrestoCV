@@ -13,6 +13,10 @@ enum Symbol: CaseIterable, Sendable {
     case alert
     /// Something a reader would look for is missing
     case advice
+    /// It works, and a part is missing: the mark of a CV whose import left details out, the tile of a warning
+    case caution
+    /// A fact to know, with nothing wrong, such as the tile of a notice that informs
+    case information
     /// A piece of work went through
     case done
     /// The badge on the chosen tile of a group
@@ -103,6 +107,8 @@ enum Symbol: CaseIterable, Sendable {
     case saving
     /// A row that opens a page
     case opensPage
+    /// The language a text is written in, such as the headings of the PDF
+    case language
 
     /// The name of the system's symbol.
     var name: String {
@@ -111,6 +117,8 @@ enum Symbol: CaseIterable, Sendable {
         case .addEntry: "plus.circle.fill"
         case .alert: "exclamationmark.triangle"
         case .advice: "exclamationmark.circle"
+        case .caution: "exclamationmark.circle"
+        case .information: "info.circle.fill"
         case .done: "checkmark.circle.fill"
         case .selectedBadge: "checkmark.circle.fill"
         case .confirm: "checkmark"
@@ -156,6 +164,7 @@ enum Symbol: CaseIterable, Sendable {
         case .reorder: "arrow.up.arrow.down"
         case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
+        case .language: "globe"
         }
     }
 }

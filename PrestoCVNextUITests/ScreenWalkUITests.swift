@@ -494,8 +494,8 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         app.openCV(titled: cvs[0].title)
         guard openExport(in: app) else { return }
         shot("05a-export")
-        // Down the sheet, each page from an element's own frame
-        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        // Down the sheet, each page from an element's own frame: on a wide screen, down the column beside the page
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
         for part in 1...4 {
             guard sheet.exists, moved({ pageOn(sheet, in: app) }) else { break }
             shot(String(format: "05b-export-lower-%02d", part))
@@ -506,6 +506,20 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         reveal(fonts, in: app, scrolling: sheet)
         if need(fonts, "The fonts of the look") {
             shot("05c-export-look")
+        }
+
+        // All the designs, on a page of the sheet's own stack, and back (#699)
+        let seeAll = app.buttons["look.seeAll"]
+        reveal(seeAll, in: app, scrolling: sheet)
+        if need(seeAll, "See all of the designs") {
+            seeAll.tap()
+            if need(app.buttons["look.all.design.modern"], "The page of all the designs") {
+                pause(1)
+                shot("05d-export-all-designs")
+                // The page's own bar, by its title: the editor's bar under the sheet has a Back too
+                app.navigationBars["All templates"].buttons["BackButton"].tap()
+                _ = seeAll.waitForExistence(timeout: 10)
+            }
         }
 
         // The language of the headings
@@ -547,7 +561,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         let app = try launch([complete], extra: ["-PrestoCVNextShareStandIn"])
         app.openCV(titled: complete.title)
         guard openExport(in: app) else { return }
-        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
 
         answerShare("share.standIn.fail", in: app)
         let failed = app.element("export.share.failed")
@@ -576,7 +590,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         let app = try launch(extra: ["-PrestoCVNextSeed", try XCUIApplication.seed(["\(identity).cv.json": json])])
         app.openCV(titled: "Foreman – Venn Build")
         guard openExport(in: app, inkToTheBottom: false) else { return }
-        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
         let missing = app.element("export.missing.warning.phone")
         if need(missing, "The line of the missing phone") {
             reveal(missing, in: app, scrolling: sheet)

@@ -634,7 +634,8 @@ struct LookValuesTests {
             Self.toneProblems(in: LookSources.File(path: path, source: source), systemNames: Self.plantedNames,
                               permanent: [], pending: pending)
         }
-        let real = try Self.toneProblems(in: LookSources.repository(), permanent: [], pending: one)
+        // Since #702 the real switch gives each tone a symbol of its own: it passes with no entry
+        let real = try Self.toneProblems(in: LookSources.repository(), permanent: [], pending: [])
 
         #expect(real == [])
         #expect(problems(nextLine.source, []) == [])
@@ -794,11 +795,11 @@ struct LookValuesTests {
         let warned = try Self.toneProblems(in: repository.planting([tone: UnnamedToneRoles.samples[0].tone]),
                                            permanent: [], pending: one)
         let nameless = try Self.toneProblems(in: repository.planting([symbols: UnnamedToneRoles.nameless]),
-                                             permanent: [], pending: one)
+                                             permanent: [], pending: [])
 
         #expect(UnnamedToneRoles.samples[0].tone.contains("static var warning: Symbol { .alert }"))
         #expect(warned == [Self.unnamedRole(5, "warning")])
-        #expect(realCases.count == 2)
+        #expect(realCases.count == 4)
         #expect(nameless == realCases)
     }
 }
