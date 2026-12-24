@@ -14,20 +14,22 @@ struct CVListViewTests {
     private let duplicate = String(localized: "list.action.duplicate")
     private let copy = String(localized: "list.copy.title \("Site Foreman")")
 
-    @Test("The latest CV stands on a card with its actions, and the others under a header of their own")
+    @Test("On a phone the latest CV stands on a card with its actions, the others under a header; an iPad has rows alone")
     func latestAndOthers() async throws {
         try await ShellInProcess.show([.surveyor, .foreman]) { app in
+            let onCard = ListDevice.current == .phone
             try await app.screen.wait(for: "Land Surveyor")
             #expect(app.screen.shows("Site Foreman"))
-            #expect(app.screen.shows(String(localized: "list.latest.header")))
-            #expect(app.screen.shows(String(localized: "list.others.header")))
-            #expect(app.screen.shows(String(localized: "list.action.duplicate.label \("Site Foreman")")))
+            #expect(app.screen.shows(String(localized: "list.latest.header")) == onCard)
+            #expect(app.screen.shows(String(localized: "list.others.header")) == onCard)
+            #expect(app.screen.shows(String(localized: "list.action.duplicate.label \("Site Foreman")")) == onCard)
             #expect(!app.screen.shows(String(localized: "list.action.duplicate.label \("Land Surveyor")")))
             #expect(app.screen.element("Site Foreman")?.accessibilityLabel?.contains("Dario Venn") == true)
         }
     }
 
-    @Test("The only CV has no header, and its Edit opens the editor")
+    @Test("The only CV has no header, and its Edit opens the editor",
+          .enabled("The list of an iPad has rows and no card") { await ListDevice.current == .phone })
     func onlyCVIsEdited() async throws {
         try await ShellInProcess.show([.foreman]) { app in
             let edit = String(localized: "list.action.edit.label \("Site Foreman")")
@@ -40,7 +42,8 @@ struct CVListViewTests {
         }
     }
 
-    @Test("Duplicate on the card adds a copy with the same content and leaves the original")
+    @Test("Duplicate on the card adds a copy with the same content and leaves the original",
+          .enabled("The list of an iPad has rows and no card") { await ListDevice.current == .phone })
     func duplicates() async throws {
         try await ShellInProcess.show([.foreman, .surveyor]) { app in
             let button = String(localized: "list.action.duplicate.label \("Site Foreman")")

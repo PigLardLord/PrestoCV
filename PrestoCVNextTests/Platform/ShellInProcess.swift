@@ -88,6 +88,17 @@ struct ShellInProcess {
         return try await openEditor(sourceLocation: sourceLocation)
     }
 
+    /// Opens the export of the latest CV with `button`, the Export PDF of its card. The list of an iPad has rows and no
+    /// card: there the shell does what the button asks of it.
+    func exportLatest(with button: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await listIsShown(sourceLocation: sourceLocation)
+        if ListDevice.current == .phone {
+            try await screen.tap(exactly: button, sourceLocation: sourceLocation)
+        } else {
+            shell.openThenExport(try #require(list.latest, sourceLocation: sourceLocation).reference)
+        }
+    }
+
     /// The editor on screen, once its form shows.
     func openEditor(sourceLocation: SourceLocation = #_sourceLocation) async throws -> EditorViewModel {
         let title = String(localized: "editor.field.title")
