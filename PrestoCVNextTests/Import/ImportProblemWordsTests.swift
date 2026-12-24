@@ -1,3 +1,4 @@
+import PrestoCVPresentation
 import SwiftUI
 import Testing
 @testable import PrestoCV
@@ -23,6 +24,33 @@ struct ImportProblemWordsTests {
     ])
     func aPasswordIsInTheTitle(language: String, title: String) {
         #expect(Self.text(of: ImportProblemAlert.title(of: .encrypted), in: language) == title)
+    }
+
+    @Test("A PDF that gives no text says what to do instead", arguments: [
+        ("en", "No Text in This PDF",
+         "No text could be read in this PDF. Choose a sharper copy, or paste your CV’s text.",
+         "This PDF is protected by a password. Save it again without a password and choose it here."),
+        ("it", "Nessun testo in questo PDF",
+         "In questo PDF non si legge testo. Scegli una copia più nitida o incolla il testo del CV.",
+         "Questo PDF è protetto da password. Salvalo di nuovo senza password e sceglilo qui."),
+    ])
+    func aPDFThatCannotBeReadSaysWhatToDo(language: String, noText: String, noTextMessage: String, locked: String) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: .noText), in: language) == noText)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .noText), in: language) == noTextMessage)
+        #expect(Self.text(of: ImportProblemAlert.message(of: .encrypted), in: language) == locked)
+    }
+
+    @Test("A scan that gives no CV says how to scan again", arguments: [
+        ("en", ImportProblem.scanEmpty, "No Text Found", "Scan your CV again, flat, in good light."),
+        ("en", .scanFailed, "Scan Not Saved", "The camera stopped. Try again."),
+        ("en", .scanTooManyPages, "Too Many Pages Scanned", "Scan only your CV, at most 10 pages."),
+        ("it", .scanEmpty, "Nessun testo trovato", "Scansiona di nuovo il CV, disteso e con buona luce."),
+        ("it", .scanFailed, "Scansione non salvata", "La fotocamera si è fermata. Riprova."),
+        ("it", .scanTooManyPages, "Troppe pagine scansionate", "Scansiona solo il CV, al massimo 10 pagine."),
+    ])
+    func aScanWithoutACVSaysHowToScanAgain(language: String, problem: ImportProblem, title: String, message: String) {
+        #expect(Self.text(of: ImportProblemAlert.title(of: problem), in: language) == title)
+        #expect(Self.text(of: ImportProblemAlert.message(of: problem), in: language) == message)
     }
 
     @Test("LinkedIn's archive says in the title whether the ZIP is not LinkedIn's, cannot be read or is too large", arguments: [
