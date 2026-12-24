@@ -119,14 +119,16 @@ struct EditorFormTests {
     func pastedBreakBecomesASpace() async throws {
         let oneLine = "Payments platform. Team of six."
         try await open(.foreman, in: .longFormAtTheLargestText) { screen, editor in
-            try screen.type("", into: String(localized: "editor.field.fullName"))
+            let name = String(localized: "editor.field.fullName")
+            try screen.type("", into: name)
             try await screen.wait("The name is empty") { editor.content.fullName.isEmpty }
             let field = try #require(Self.textViews(under: screen.window).first { $0.isFirstResponder })
             UIPasteboard.general.string = "Payments platform.\nTeam of six."
             field.paste(nil)
             try await screen.wait("The text arrives") { editor.content.fullName.hasSuffix("Team of six.") }
             #expect(editor.content.fullName == oneLine)
-            try await screen.wait("The field shows \(oneLine), not \(field.text ?? "")") { field.text == oneLine }
+            // Read from the screen: the form can make the field anew, and the one pasted into is then gone with its break
+            try await screen.wait("The field on the screen shows \(oneLine)") { screen.text(in: name) == oneLine }
             try await screen.leaveTheField()
             try await screen.waitToRead(String(localized: "editor.status.saved"))
         }
@@ -300,14 +302,18 @@ struct EditorFormTests {
         try await screen.wait("A field that wraps holds “\(text)”", sourceLocation: sourceLocation) {
             (field()?.bounds.height ?? 0) > 0
         }
+        let height = { (view: UITextView) in
+            view.sizeThatFits(CGSize(width: view.bounds.width, height: .greatestFiniteMagnitude)).height
+        }
+        // The text comes first, and the field grows with it at the next layout
+        try await screen.wait("The field grows to the whole of “\(text)”", sourceLocation: sourceLocation) {
+            field().map { $0.bounds.height >= height($0) - 1 } ?? false
+        }
         let view = try #require(field(), sourceLocation: sourceLocation)
         let line = try #require(view.font, sourceLocation: sourceLocation).lineHeight
-        let needed = view.sizeThatFits(CGSize(width: view.bounds.width, height: .greatestFiniteMagnitude)).height
+        let needed = height(view)
         #expect(
             needed > line * (lines + 0.5), "“\(text)” takes more than \(lines) lines",
-            sourceLocation: sourceLocation)
-        #expect(
-            view.bounds.height >= needed - 1, "“\(text)” needs \(needed), its field has \(view.bounds.height)",
             sourceLocation: sourceLocation)
     }
 
