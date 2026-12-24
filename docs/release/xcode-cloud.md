@@ -47,6 +47,8 @@ A Main build takes the project's version (`MARKETING_VERSION`), and its build nu
 
 The Release workflow tests the exact commit it archives. Its Test action is required to pass, so a failing test, package test or architecture check fails the build, and nothing reaches TestFlight, even for a tag on a commit that never went through a pull request. This is the one Xcode Cloud run that tests the tree on machines without the repository. It archives the version the tag or branch names, so a tag `v1.2.3` or a branch `release/1.2.3` gives version 1.2.3. Nothing submits a build for App Review: the maintainer does it by hand.
 
+After the archive of either workflow, `ci_scripts/ci_post_xcodebuild.sh` checks it ([Continuous integration](../ci.md)): the identity, privacy manifest and document types of the app (`Tools/Release/check-archive.sh`), and the trade CVs it holds, which must be the forms the owner approved in `approved.json`, byte for byte (#873). A failure stops the build before TestFlight.
+
 ## One-time setup
 
 1. In Xcode 27, open Settings → Accounts and add your Apple ID (the account of the Apple Developer Program) and your GitHub account.
