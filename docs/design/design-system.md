@@ -437,6 +437,9 @@ other than 0 and 1: it names a token. The row of an enum says what its tokens me
 | `CornerRadius.control` | 12 | A control, such as a large button. | `PrestoCVNext/DesignSystem/Tokens.swift` |
 | `CornerRadius.page` | 4 | A small page, such as a design's sample in the look picker or the preview of the PDF. | `PrestoCVNext/DesignSystem/LookCard.swift` |
 | `CornerRadius.tile` | 8 | A symbol tile at the head of a notice card. | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
+| `EditorInset` | — | The room the system's text editor leaves around its text, as a field of several lines measures it. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
+| `EditorInset.horizontal` | 5 | That room on the left and on the right. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
+| `EditorInset.vertical` | 8 | That room above and under the text. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
 | `IconSize` | — | The size of the symbol that opens a screen, at the default text size. | `PrestoCVNext/DesignSystem/Glyph.swift` |
 | `IconSize.state` | 48 | A state screen: empty, failed. | `PrestoCVNext/DesignSystem/Glyph.swift` |
 | `ImportBoxHeight` | — | The height of the box that holds the text of a CV to import, at the default text size. It grows with the text size. | `PrestoCVNext/Features/Import/ImportView.swift` |
@@ -526,7 +529,7 @@ screen that uses it.
 | `FieldLabel` | The label above a field. | It is for the eye only: the field carries the label for VoiceOver. A tap on it goes through to the field. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
 | `FieldNote` | A note under a field about the text in it: a warning symbol and what to do. | The field carries the note's words for VoiceOver, so they are read once. A symbol and words carry the meaning, never the colour alone. The note takes the height its lines need. | `PrestoCVNext/Features/Editor/DateFields.swift` |
 | `FirstRunHeader` | The welcome of the first run on the brand's green, with three CV covers that open like a fan once, and the ways to start under it. The caller gives the welcome's words and the ways. | At the accessibility text sizes and in compact height the ways come first and the welcome follows without its covers, so that each way can be tapped without scrolling. The covers are hidden from VoiceOver, and with Reduce Motion they are open from the start. | `PrestoCVNext/Features/FirstRun/FirstRunView.swift` |
-| `focusingOnTap(_:as:)` | Moves the focus to a labeled field on a tap anywhere in it that its text input does not take itself. | The whole field, with its label, is the tap area. The tap area is hidden from VoiceOver. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
+| `focusingOnTap(_:)` | Moves the focus to a labeled field on a tap anywhere in it that its text input does not take itself. | The whole field, with its label, is the tap area. The tap area is hidden from VoiceOver. | `PrestoCVNext/DesignSystem/ParagraphField.swift` |
 | `footerTextStyle()` | The look of a note under a list or a group of controls: small and secondary. | It follows the text size. It is not for the label of a button: a hierarchical style takes the button's tint there. | `PrestoCVNext/Features/Editor/SaveStatusLine.swift` |
 | `Glyph` | A large symbol that opens a screen or stands where content will be. | It grows with the person's text size, and VoiceOver skips it: the words beside it say what it shows. | `PrestoCVNext/DesignSystem/PagePreview.swift` |
 | `Glyph.Size` | How large a glyph is at the default text size. | — | `PrestoCVNext/DesignSystem/Glyph.swift` |
@@ -576,7 +579,7 @@ screen that uses it.
 | `PageThumbnailSize.card` | In the card of the CV saved last. | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `PageThumbnailSize.large` | The page of the one CV, in the middle of the screen. | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `PageThumbnailSize.small` | Beside the words of a row. | — | `PrestoCVNext/Features/CVList/CVRowView.swift` |
-| `ParagraphField` | A field of several lines under its label. Its return key starts a new line. | VoiceOver reads the label as the field's name. The field is a few lines tall before the person writes, and taller at a larger text size. | `PrestoCVNext/Features/Editor/SummarySection.swift` |
+| `ParagraphField` | A field of several lines under its label. Its return key starts a new line, and it shows its whole text: the form scrolls, not the field. | VoiceOver reads the label as the field's name. The field is a few lines tall before the person writes, and taller at a larger text size. | `PrestoCVNext/Features/Editor/SummarySection.swift` |
 | `QuietCapsuleButton` | A quiet button of the approved designs: a symbol and words on a grey capsule, as wide as its column, such as Export PDF on the card of the latest CV. It takes its own tap, so in a row of a list it never selects the row. | It is at least a tap target tall and grows with the text. VoiceOver reads the label the caller gives, which names what the button acts on; Voice Control takes the words on screen too. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `ReadableMargins` | The leading and trailing margins that keep the rows of a scrolling form at the readable width. | — | `PrestoCVNext/DesignSystem/ReadableWidthModifier.swift` |
 | `readableScrollContent()` | Keeps the rows of a scrolling list or form at the readable width, centred, while its background fills the space. | Where the space is narrower, the rows keep the system's margins. | `PrestoCVNext/Features/Editor/EditorView.swift` |

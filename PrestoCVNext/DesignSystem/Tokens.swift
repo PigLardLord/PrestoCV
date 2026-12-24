@@ -79,6 +79,13 @@ enum ParagraphHeight {
     static let minimum: CGFloat = 96
 }
 
+/// The room the system's text editor leaves between its edges and its text. It is the system's, not ours to choose: a
+/// field of several lines measures its text with it.
+enum EditorInset {
+    static let vertical: CGFloat = 8
+    static let horizontal: CGFloat = 5
+}
+
 /// The height of the box that holds the text of a CV to import, at the default text size. It grows with the text size
 /// up to a share of the screen's height, and a long CV scrolls inside it, so that the buttons under it stay one swipe
 /// away.
