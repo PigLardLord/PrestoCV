@@ -2,8 +2,9 @@
 import Testing
 import UIKit
 
-/// One test at a time holds a thing the whole process shares, whatever suite it is in. A test takes one such thing at
-/// most: two tests that each held one and waited for the other's would wait for ever.
+/// One test at a time holds a thing the whole process shares, whatever suite it is in. A test that needs both takes the
+/// keyboard first, by its suite's trait, and then the pasteboard: two tests that each held one and waited for the
+/// other's would wait for ever.
 struct SharedThingToItself: SuiteTrait, TestTrait, TestScoping {
     fileprivate let thing: SharedThing
     let isRecursive = true
@@ -15,7 +16,9 @@ struct SharedThingToItself: SuiteTrait, TestTrait, TestScoping {
         if thing == .keyboard { await RealKeyboard.watch() }
         let ended: Result<Void, any Error>
         do {
-            ended = .success(try await function())
+            ended = .success(try await SharedThing.$held.withValue(SharedThing.held.union([thing])) {
+                try await function()
+            })
         } catch {
             ended = .failure(error)
         }
@@ -28,7 +31,8 @@ struct SharedThingToItself: SuiteTrait, TestTrait, TestScoping {
 
 extension Trait where Self == SharedThingToItself {
     /// A field a test types in brings the keyboard's own notices to every view of the process, and a view that waits
-    /// for a keyboard would take them for its own.
+    /// for a keyboard would take them for its own. A test that opens an alert or a sheet
+    /// has the trait too, so that none opens beside a test that types.
     static var keyboardToItself: Self { SharedThingToItself(thing: .keyboard) }
 
     /// A test that reads what a button copied would read what another test's button copied.
@@ -37,6 +41,24 @@ extension Trait where Self == SharedThingToItself {
 
 private enum SharedThing: Sendable {
     case keyboard, pasteboard
+
+    /// The things the running test has to itself.
+    @TaskLocal static var held: Set<SharedThing> = []
+}
+
+extension UIWindow {
+    /// Whether the running test has the keyboard to itself.
+    static var testHasTheKeyboard: Bool { SharedThing.held.contains(.keyboard) }
+
+    /// Shows a test's window. It becomes the key window only when the test has the keyboard to itself: the process has
+    /// one key window, and a test that took it would take the cursor and the keyboard from the test that types.
+    func showForTheTest() {
+        if Self.testHasTheKeyboard {
+            makeKeyAndVisible()
+        } else {
+            isHidden = false
+        }
+    }
 }
 
 /// Whether UIKit's own keyboard is up, as its notices tell. Those carry the screen they come from; the ones a test posts

@@ -7,7 +7,7 @@ import Testing
 /// The report of what the import of the released app's store left out, as the app makes it over old files. The list's
 /// marks and the sheet's own closing are in `LegacyImportReportUITests`.
 @MainActor
-@Suite("The report of the old copies removes them only when the person confirms")
+@Suite("The report of the old copies removes them only when the person confirms", .keyboardToItself)
 struct LegacyImportReportViewTests {
     private let remove = String(localized: "legacyImport.remove")
     private let removeTitle = String(localized: "legacyImport.remove.title")

@@ -8,7 +8,7 @@ import Testing
 /// The runs a TestFlight install records, as the app makes them. The gate that hides them from an App Store install,
 /// and the way in from Settings, are in `DiagnosticsUITests`.
 @MainActor
-@Suite("Diagnostics lists the runs and shares the chosen one")
+@Suite("Diagnostics lists the runs and shares the chosen one", .keyboardToItself)
 struct DiagnosticsViewTests {
     private let draft = String(localized: "diagnostics.run.draft")
     private let textImport = String(localized: "diagnostics.run.import")

@@ -32,7 +32,7 @@ struct PDFPagesTests {
         let host = UIHostingController(rootView: pages)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.showForTheTest()
         host.view.layoutIfNeeded()
         defer { window.isHidden = true }
         guard let found = find(in: host.view) else { return nil }
@@ -83,7 +83,7 @@ struct PDFPagesTests {
         let host = UIHostingController(rootView: PDFPages(pdf: pdf(pages: 1), id: 1, isForTheEyeOnly: true, shown: nil))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.showForTheTest()
         defer { window.isHidden = true }
         host.view.layoutIfNeeded()
         let pages = try #require(find(in: host.view), "The pages are shown")
@@ -114,7 +114,7 @@ struct PDFPagesTests {
         let host = UIHostingController(rootView: PDFPages(pdf: pdf(pages: 1), id: 1, isForTheEyeOnly: true, shown: say))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.showForTheTest()
         defer { window.isHidden = true }
         host.view.layoutIfNeeded()
         let pages = try #require(find(in: host.view), "The pages are shown")

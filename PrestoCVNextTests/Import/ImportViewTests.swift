@@ -8,7 +8,7 @@ import UIKit
 /// The import's screen, from the text or the file the person gives to the draft or to the reason there is none. The
 /// system's paste button, its file picker, the camera and the keyboard stay with the UI tests.
 @MainActor
-@Suite("The import reads what the person gives, or says why not")
+@Suite("The import reads what the person gives, or says why not", .keyboardToItself)
 struct ImportViewTests {
     private let importButton = String(localized: "import.button")
     private let choosePDF = String(localized: "import.pdf.button")

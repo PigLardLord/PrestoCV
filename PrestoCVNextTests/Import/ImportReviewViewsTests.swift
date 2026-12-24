@@ -7,7 +7,7 @@ import Testing
 /// The review of an import: the notice above the form and the sheet it opens, up to the first edit, which ends it. That
 /// both stay in reach upright, on its side and at the largest text size is in `ImportReviewUITests`.
 @MainActor
-@Suite("The review of an import says what to check and gives back what fits no field")
+@Suite("The review of an import says what to check and gives back what fits no field", .keyboardToItself)
 struct ImportReviewViewsTests {
     private let checkTitle = String(localized: "import.review.checkTitle")
     private let notImportedTitle = String(localized: "import.review.notImportedTitle")
