@@ -35,7 +35,7 @@ struct SeededCV {
         return ["-PrestoCVNextSeed", map.base64EncodedString()]
     }
 
-    private func file() throws -> String {
+    func file() throws -> String {
         var cv: [String: Any] = [
             "schemaVersion": 1, "id": id, "revision": 1, "createdAt": "2026-01-01T00:00:00Z",
             "updatedAt": "2026-01-0\(savedOn)T00:00:00Z", "title": title, "language": "en", "design": look,

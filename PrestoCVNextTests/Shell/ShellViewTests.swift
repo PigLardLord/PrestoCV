@@ -72,6 +72,21 @@ struct ShellViewTests {
         }
     }
 
+    @Test("The sheet of the ways to start closes by its button, and opens nothing")
+    func newCVSheetCloses() async throws {
+        let footer = String(localized: "start.footer")
+        try await ShellInProcess.show([.foreman]) { app in
+            try await app.screen.wait(for: "Site Foreman")
+            try app.screen.tap(String(localized: "shell.add"))
+            try await app.screen.waitToRead(footer)
+            #expect(app.shell.showsNewCV)
+            try app.screen.tap(String(localized: "export.close"))
+            try await app.screen.wait("The sheet goes") { !app.shell.showsNewCV && !app.screen.reads(footer) }
+            #expect(app.shell.editor == nil)
+            #expect(app.shell.importer == nil)
+        }
+    }
+
     @Test("The import chosen in the sheet takes the detail's place")
     func importFromTheSheet() async throws {
         try await ShellInProcess.show([.foreman]) { app in
@@ -136,13 +151,16 @@ struct ShellViewTests {
         }
     }
 
-    @Test("Settings opens from the bar")
+    @Test("Settings opens from the bar, and Done closes it")
     func settings() async throws {
         try await ShellInProcess.show([.foreman]) { app in
             try await app.screen.wait(for: "Site Foreman")
-            #expect(!app.screen.shows(String(localized: "settings.privacy")))
+            let privacy = String(localized: "settings.privacy")
+            #expect(!app.screen.shows(privacy))
             try app.screen.tap(String(localized: "settings.open"))
-            try await app.screen.wait(for: String(localized: "settings.privacy"))
+            try await app.screen.wait(for: privacy)
+            try app.screen.tap(String(localized: "settings.done"))
+            try await app.screen.wait("Settings goes") { !app.shell.showsSettings && !app.screen.shows(privacy) }
         }
     }
 
@@ -157,13 +175,17 @@ struct ShellViewTests {
     @Test(
         "The first run reads in the language of the person",
         arguments: [
-            ("en", "Paste or import a CV"), ("es", "Pega o importa un CV"), ("fr", "Coller ou importer un CV"),
-            ("de", "Lebenslauf einfügen oder importieren"), ("it", "Incolla o importa un CV"),
-            ("pt", "Colar ou importar um CV"),
+            ("en", "Paste or import a CV", "From a PDF or a copied text"),
+            ("es", "Pega o importa un CV", "Desde un PDF o un texto copiado"),
+            ("fr", "Coller ou importer un CV", "À partir d’un PDF ou d’un texte copié"),
+            ("de", "Lebenslauf einfügen oder importieren", "Aus einer PDF oder einem kopierten Text"),
+            ("it", "Incolla o importa un CV", "Da un PDF o da un testo copiato"),
+            ("pt", "Colar ou importar um CV", "De um PDF ou de um texto copiado"),
         ])
-    func languages(tag: String, offer: String) async throws {
+    func languages(tag: String, offer: String, detail: String) async throws {
         try await ShellInProcess.show([], locale: Locale(identifier: tag)) { app in
             try await app.screen.waitToRead(offer)
+            #expect(app.screen.reads(detail))
         }
     }
 

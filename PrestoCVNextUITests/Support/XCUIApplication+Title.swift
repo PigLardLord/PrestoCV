@@ -16,4 +16,23 @@ extension XCUIApplication {
             return "bar \(bar.identifier) \(bar.frame), \(title) at \(copies.map(\.frame))"
         }.joined(separator: "; ")
     }
+
+    /// The editor offers to preview and export once, in its bar, and leaves no bar below the form: the form reaches the
+    /// bottom of the screen, save the strip of the home indicator, which is narrower than any button.
+    @MainActor
+    func assertOneExportControlInTheNavigationBar(
+        context: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(
+            navigationBars.buttons["editor.export"].waitForExistence(timeout: 10),
+            "The bar offers to preview and export \(context)", file: file, line: line)
+        XCTAssertEqual(
+            buttons.matching(identifier: "editor.export").count, 1,
+            "The editor offers to preview and export only once \(context)", file: file, line: line)
+        let form = openForm
+        XCTAssertTrue(form.exists, "The editor shows its form \(context)", file: file, line: line)
+        XCTAssertGreaterThan(
+            form.frame.maxY, windows.firstMatch.frame.maxY - 44, "Nothing sits below the form \(context)",
+            file: file, line: line)
+    }
 }

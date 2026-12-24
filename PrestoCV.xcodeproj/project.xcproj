@@ -57,6 +57,8 @@
     { "path": "PrestoCVCore/Tests/ImportFixtures/scans/it-giulia-europass.pdf", "target-membership": [ "PrestoCVNextUITests/resources", "PrestoCV/resources" ] },
     { "path": "PrestoCVCore/Tests/ImportFixtures/scans/it-marco-blurred.pdf", "target-membership": [ "PrestoCV/resources" ] },
     { "kind": "folder", "path": "PrestoCVNextUITests", "target-membership": [ "PrestoCVNextUITests" ] },
+    { "path": "PrestoCVNextUITests/LaunchSeed.swift", "target-membership": [ "PrestoCVNextTests/compile-sources" ] },
+    { "path": "PrestoCVNextUITests/ScreenshotPeople.swift", "target-membership": [ "PrestoCVNextTests/compile-sources" ] },
     { "kind": "folder", "path": "PrestoCVNextTests", "target-membership": [ "PrestoCVNextTests" ] },
     { "path": "<PRODUCTS>/PrestoCV.app", "id": "237D7D9E2E91379300212357", "type": "wrapper.application", "index": false },
     { "path": "<PRODUCTS>/PrestoCVNextUITests.xctest", "id": "7A71942C8E7312A468EF0C65", "type": "wrapper.cfbundle", "index": false },

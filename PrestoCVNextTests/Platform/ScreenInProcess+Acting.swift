@@ -66,6 +66,11 @@ extension ScreenInProcess {
         return input.textRange(from: input.beginningOfDocument, to: input.endOfDocument).flatMap(input.text(in:))
     }
 
+    /// The grey prompt an empty field named `label` shows; nil when no field has that name.
+    func prompt(in label: String) -> String? {
+        inputs(named: label).lazy.compactMap { ($0 as? UITextField)?.placeholder }.first
+    }
+
     /// Puts the cursor in the field named `label` and types `text` over what it holds, as the keyboard does.
     func type(_ text: String, into label: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
         let input = try #require(

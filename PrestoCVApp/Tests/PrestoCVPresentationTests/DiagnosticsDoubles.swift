@@ -11,6 +11,7 @@ final class DiagnosticsFake: DiagnosticsReading {
         var available: Bool
         var stored: [DiagnosticRun]
         var failing: Set<UUID> = []
+        var cancelled: Set<UUID> = []
         var asked = 0
         var calls: [Call] = []
         var folder: [URL] = []
@@ -45,6 +46,9 @@ final class DiagnosticsFake: DiagnosticsReading {
     func setRuns(_ runs: [DiagnosticRun]) { state.withLock { $0.stored = runs } }
     func failCopies(of id: UUID) { state.withLock { _ = $0.failing.insert(id) } }
 
+    /// The copy of this run is cancelled by the system.
+    func cancelCopies(of id: UUID) { state.withLock { _ = $0.cancelled.insert(id) } }
+
     func isAvailable() async -> Bool {
         state.withLock { $0.asked += 1 }
         await answer.pass()
@@ -68,6 +72,7 @@ final class DiagnosticsFake: DiagnosticsReading {
             $0.copiesAtOnce -= 1
             $0.folder = []
             guard !$0.failing.contains(id) else { throw CopyFailed() }
+            guard !$0.cancelled.contains(id) else { throw CancellationError() }
             $0.folder = Self.files(of: id)
             $0.calls.append(.copied(id))
             return $0.folder
