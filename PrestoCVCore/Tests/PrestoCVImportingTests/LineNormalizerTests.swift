@@ -110,4 +110,15 @@ struct LineNormalizerTests {
         #expect(LineNormalizer.normalize("Verantwortung als Projekt\u{AD}").lineEnd == .softHyphen)
         #expect(LineNormalizer.normalize("2019 -").lineEnd == .plain)
     }
+
+    @Test("Control characters and the marks of the writing direction go")
+    func controlCharacters() {
+        #expect(LineNormalizer.normalize("\u{202A}Anna\u{0007} Weber\u{202C}").text == "Anna Weber")
+    }
+
+    @Test("A code mark that stands alone is text, and a pair after it is still markup")
+    func loneCodeMark() {
+        #expect(LineNormalizer.normalize("Lift of 5 ` height").text == "Lift of 5 ` height")
+        #expect(LineNormalizer.normalize("Lift of 5 ` height, `Swift`").text == "Lift of 5 ` height, Swift")
+    }
 }

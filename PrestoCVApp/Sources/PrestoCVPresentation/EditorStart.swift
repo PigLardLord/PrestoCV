@@ -1,3 +1,6 @@
+#if DEBUG
+public import Foundation
+#endif
 internal import PrestoCVDomain
 import PrestoCVWorkflowPorts
 
@@ -13,6 +16,12 @@ public struct CVReference: Hashable, Sendable {
     let id: CVID
 
     init(id: CVID) { self.id = id }
+
+    #if DEBUG
+    /// The stored CV of this identity, for a UI test that starts in it. A Release build gets its references from the
+    /// list.
+    public init(identity: UUID) { self.init(id: CVID(identity)) }
+    #endif
 }
 
 /// A CV made by the app and not stored yet, such as an import or an example. The editor stores it under its own identity

@@ -3,9 +3,10 @@ import Testing
 import PrestoCVDomain
 @testable import PrestoCVPresentation
 
-/// Each notice of the list and of the editor names its tone (#702): the view draws it as the colour of the notice's tile
-/// and VoiceOver reads it first. Something that went wrong is a problem; something that worked and left a part out, or
-/// out of date, is a warning. The tone keeps what the notice means today.
+/// Each notice names its tone (#702): the view draws it as the colour of the notice's tile and VoiceOver reads it
+/// first. Something that went wrong is a problem; something that worked and left a part out, or out of date, is a
+/// warning; a fact the person should know, with nothing wrong, is information. The tone keeps what the notice means
+/// today.
 @Suite("Tones of the notices")
 struct NoticeToneTests {
     private static let reference = CVReference(id: CVID(UUID(uuidString: "00000000-0000-0000-0000-000000000702")!))
@@ -54,5 +55,51 @@ struct NoticeToneTests {
     ])
     func legacyNoticeTone(_ notice: LegacyImportNotice, _ expected: NoticeTone) {
         #expect(notice.tone == expected)
+    }
+
+    @Test("Licences that could not be read are a problem; a list loading or loaded shows no notice", arguments: [
+        (LicencesState.failed, NoticeTone?.some(.problem)),
+        (.loading, nil),
+        (.loaded, nil),
+    ])
+    func licencesNoticeTone(_ state: LicencesState, _ expected: NoticeTone?) {
+        #expect(state.noticeTone == expected)
+    }
+
+    @Test("The notice of the diagnostics informs, over the runs and over none; the screen that loads shows none",
+          arguments: [
+        (DiagnosticsState.empty, NoticeTone?.some(.information)),
+        (.listed, .information),
+        (.loading, nil),
+    ])
+    func diagnosticsNoticeTone(_ state: DiagnosticsState, _ expected: NoticeTone?) {
+        #expect(state.noticeTone == expected)
+    }
+
+    @Test("An export no design can print is a problem; no other status of the export raises a notice", arguments: [
+        (ExportStatus.designsUnavailable, NoticeTone?.some(.problem)),
+        (.idle, nil),
+        (.exporting, nil),
+        (.done(pages: 2), nil),
+        (.truncated(pages: 1, required: 2), nil),
+        (.notReady, nil),
+        (.unsupportedLanguage, nil),
+        (.invalid, nil),
+        (.incomplete(missing: 1), nil),
+        (.textNotVisible(lines: 1), nil),
+        (.failed, nil),
+    ])
+    func exportNoticeTone(_ status: ExportStatus, _ expected: NoticeTone?) {
+        #expect(status.noticeTone == expected)
+    }
+
+    @Test("A mail handed to Mail informs; a mail that could not be prepared and a share that failed are problems",
+          arguments: [
+        (SupportNotice.Kind.mailSent, NoticeTone.information),
+        (.mailFailed, .problem),
+        (.shareFailed, .problem),
+    ])
+    func supportNoticeTone(_ kind: SupportNotice.Kind, _ expected: NoticeTone) {
+        #expect(SupportNotice(kind: kind, ordinal: 1).tone == expected)
     }
 }

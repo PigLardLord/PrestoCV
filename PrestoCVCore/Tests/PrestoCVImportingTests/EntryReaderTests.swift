@@ -1054,4 +1054,19 @@ struct EntryReaderTests {
         let entry = try #require(result.cv.experience.first)
         #expect(entry.details.isEmpty)
     }
+
+    @Test("The duration of a job shorter than a year is left out like any other computed duration")
+    func lessThanAYear() throws {
+        let found = read("""
+        ## Experience
+        Beispiel GmbH
+        Developer
+        March 2016 - December 2016 (less than a year)
+        """)
+        let job = try #require(found.cv.experience.first)
+        #expect(job.role?.value == "Developer")
+        #expect(job.period?.value == ImportedPeriod(start: ym(2016, 3), end: .date(ym(2016, 12))))
+        #expect(found.leftOut.filter { $0.reason == .computedDuration }.map(\.text) == ["(less than a year)"])
+        #expect(found.unplaced.isEmpty)
+    }
 }

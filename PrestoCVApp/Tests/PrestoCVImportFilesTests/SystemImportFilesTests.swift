@@ -1,4 +1,5 @@
 import DiagnosticLogging
+import DiagnosticLoggingTestSupport
 import Foundation
 #if canImport(Glibc)
 import Glibc
@@ -91,6 +92,18 @@ struct SystemImportFilesTests {
         }
     }
 
+    /// The kernel lets a process open its own memory, and refuses to read the page at address zero.
+    @Test("a disk that fails during the read is an error with the system's own code",
+          .enabled(if: FileManager.default.fileExists(atPath: "/proc/self/mem"), "only Linux has such a file"))
+    func readThatFails() throws {
+        let memory = URL(fileURLWithPath: "/proc/self/mem")
+        let identity = try #require(files.identity(ofResolved: memory))
+
+        #expect(throws: ImportFileError.system(EIO)) {
+            try files.read(memory, identity: identity, atMost: 1_000)
+        }
+    }
+
     @Test("a file one byte above the bound is not read; one at the bound is")
     func readAtTheBound() throws {
         let scratch = try Scratch()
@@ -153,6 +166,21 @@ struct SystemImportFilesTests {
         try files.remove(file, identity: #require(scratch.identity(of: file)))
 
         #expect(try scratch.names(in: scratch.inbox) == [])
+    }
+
+    @Test(
+        "a file whose folder takes no change is not removed, and the system's reason is told",
+        .enabled(if: geteuid() != 0, "the superuser removes any file"))
+    func removeInALockedFolder() throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let file = try scratch.file("cv.pdf", in: scratch.inbox)
+        let identity = try #require(scratch.identity(of: file))
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: scratch.inbox.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: scratch.inbox.path) }
+
+        #expect(throws: ImportFileError.system(EACCES)) { try files.remove(file, identity: identity) }
+        #expect(try scratch.names(in: scratch.inbox) == ["cv.pdf"])
     }
 
     @Test("a file that took the name is put back, untouched")
@@ -233,6 +261,32 @@ struct SystemImportFilesTests {
         try files.remove(file, identity: identity)
 
         #expect(try scratch.names(in: scratch.inbox) == [])
+    }
+
+    // MARK: Through the adapter
+
+    @Test("an import from the device's files reads what was received, then deletes the copy and keeps the chosen file")
+    func importFromTheDevice() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let logger = RecordingLogger()
+        let adapter = ImportFileAdapter(
+            files: files, copyFolders: scratch.copyFolders, maximumBytes: 1_000, maximumArchiveBytes: 1_000,
+            logger: logger
+        )
+        let copy = await adapter.receive(try scratch.file("copy.pdf", in: scratch.inbox, "%PDF-copy"))
+        let chosen = await adapter.receive(try scratch.file("chosen.pdf", in: scratch.chosen, "%PDF-chosen"))
+
+        let copied = try await adapter.readPDF(of: copy)
+        let read = try await adapter.readPDF(of: chosen)
+        #expect(String(decoding: copied, as: UTF8.self) == "%PDF-copy")
+        #expect(String(decoding: read, as: UTF8.self) == "%PDF-chosen")
+
+        await adapter.release(copy)
+        await adapter.release(chosen)
+        #expect(try scratch.names(in: scratch.inbox) == [])
+        #expect(try scratch.names(in: scratch.chosen) == ["chosen.pdf"])
+        #expect(logger.entries.isEmpty)
     }
 
     // MARK: Log codes

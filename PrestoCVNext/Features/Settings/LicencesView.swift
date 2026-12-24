@@ -1,8 +1,9 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The notices the app ships, each with the name of its licence, and a line under them while none is about the work of
-/// others. A notice opens with its text and the text of its licence. Settings reads the notices when it opens.
+/// The notices the app ships, each a row with a tile, its title over the name of its licence, and a line under them
+/// while none is about the work of others. A notice opens with its text and the text of its licence. Settings reads the
+/// notices when it opens.
 struct LicencesView: View {
     let licences: LicencesViewModel
 
@@ -20,7 +21,8 @@ struct LicencesView: View {
         case .failed:
             Form {
                 InlineNotice(actionTitle: "settings.licences.retry", actionIdentifier: "settings.licences.retry",
-                             emphasis: .preferred, action: { Task { await licences.load() } }) {
+                             emphasis: .preferred, tone: licences.state.noticeTone?.look,
+                             action: { Task { await licences.load() } }) {
                     WholeWordsText("settings.licences.failed")
                 }
             }
@@ -34,16 +36,11 @@ struct LicencesView: View {
         Form {
             Section {
                 ForEach(licences.rows) { row in
-                    NavigationLink {
+                    PageLinkRow(
+                        verbatim: row.title, detail: row.licenceName, leading: .tile(Symbol.document, TileColour.grey)
+                    ) {
                         if let detail = licences.detail(of: row.id) {
                             LicenceDetailView(detail: detail)
-                        }
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(verbatim: row.title)
-                            Text(verbatim: row.licenceName)
-                                .font(.detail)
-                                .foregroundStyle(.secondary)
                         }
                     }
                     .accessibilityIdentifier("settings.licences.row.\(row.id)")

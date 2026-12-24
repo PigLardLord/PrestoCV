@@ -13,7 +13,7 @@ struct ExportStatusView: View {
         if let words = status.words, status.offersRetry {
             InlineNotice(
                 actionTitle: "export.designs.retry", actionIdentifier: "export.designs.retry", emphasis: .preferred,
-                action: retry
+                tone: status.noticeTone?.look, action: retry
             ) {
                 WholeWordsText(words)
                     .footerTextStyle()

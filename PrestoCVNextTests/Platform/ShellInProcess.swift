@@ -27,13 +27,17 @@ struct ShellInProcess {
             (storage.map { ["-PrestoCVNextStorage", $0] } ?? ["-PrestoCVNextEmptyStorage"]) + seed + arguments)
         let screens = composition.screens
         let settings = composition.settings
-        let untitled = String(localized: "shell.untitled")
+        // The titles of a nameless CV and of a new one, in the language of the screens, as the app's scene gives them
+        func words(_ key: String.LocalizationValue) -> String {
+            String(localized: LocalizedStringResource(key, locale: locale))
+        }
+        let untitled = words("shell.untitled")
         let numbered: @MainActor (String, Int) -> String = { String(localized: "shell.numbered \($0) \($1)") }
         let subject: (String, String) -> String = { String(localized: "support.mail.subject \($0) \($1)") }
         let firstRun = screens.makeFirstRun()
         let list = screens.makeCVList(
-            untitled: untitled, barUntitled: String(localized: "shell.bar.untitled"),
-            barNewCV: String(localized: "shell.bar.new"), numbered: numbered)
+            untitled: untitled, barUntitled: words("shell.bar.untitled"),
+            barNewCV: words("shell.bar.new"), numbered: numbered)
         let report = screens.makeLegacyImportReport(untitled: untitled, numbered: numbered)
         let shell = screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { String(localized: "list.copy.title \($0)") },
@@ -66,13 +70,14 @@ struct ShellInProcess {
         try await listIsShown()
         let files = FileManager.default
         try files.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
-        do {
-            try await body()
-        } catch {
-            try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
-            throw error
+        defer {
+            do {
+                try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+            } catch {
+                Issue.record(error, "The store's folder stays closed to writes")
+            }
         }
-        try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+        try await body()
     }
 
     /// Opens the only CV or the latest one, once the list shows it, and gives back its editor once its form is there.

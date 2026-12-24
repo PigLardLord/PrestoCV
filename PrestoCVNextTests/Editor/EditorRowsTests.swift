@@ -85,7 +85,8 @@ struct EditorRowsTests {
         }
     }
 
-    @Test("Each section adds an entry with its own name, on a page of its own where it has one", arguments: Added.all)
+    @Test("Each section adds an entry with the cursor in its first field, on its own page where it has one",
+          arguments: Added.all)
     func sectionsAdd(_ added: Added) async throws {
         try await ShellInProcess.show([.foreman], in: .longForm) { app in
             let editor = try await app.openFirst()
@@ -93,7 +94,18 @@ struct EditorRowsTests {
             let field = Self.words("editor.field." + added.field)
             try app.screen.tap(Self.words("editor.add." + added.name))
             try await app.screen.wait("The first field of the row shows") { app.screen.text(in: field) == "" }
+            try await app.screen.wait("The cursor is in that field") { app.screen.hasTheCursor(field) }
             #expect((editor.openedEntry != nil) == added.hasPage)
+            if added.section == .education {
+                #expect(app.screen.text(in: Self.words("editor.field.description")) == "",
+                        "A new study shows its empty description")
+            }
+            if added.section == .certifications {
+                #expect(app.screen.text(in: Self.words("editor.field.year")) == "",
+                        "A new certification has no year yet")
+                #expect(app.screen.prompt(in: Self.words("editor.field.year")) == Self.words("editor.field.year"),
+                        "The empty year shows its prompt")
+            }
             try app.screen.type("Northwind", into: field)
             if added.hasPage {
                 editor.closeEntry()
@@ -127,14 +139,26 @@ struct EditorRowsTests {
             #expect(screen.text(in: String(localized: "editor.field.role")) == "Foreman")
             #expect(screen.text(in: String(localized: "editor.period.startYear")) == "2015")
             #expect(screen.text(in: String(localized: "editor.period.endYear")) == "2019")
+            let page = try #require(Self.pageInFront(of: screen))
+            let pageTitle = try #require(page.navigationItem.title)
+            #expect(pageTitle == String(localized: "editor.entry.title.experience"))
+            // The status is looked up in the page alone: the form under it has one of its own
+            let saved = String(localized: "editor.status.saved")
+            let status = try #require(VoiceOverTree.element(named: saved, under: page.view), "The page has a status")
+            let roleField = String(localized: "editor.field.role")
+            let role = try #require(VoiceOverTree.element(named: roleField, under: page.view))
+            #expect(status.accessibilityFrame.maxY <= role.accessibilityFrame.minY, "The status comes first")
             try screen.type("Venn & Sons", into: company)
             #expect(editor.content.experiences.first?.company == "Venn & Sons")
 
             try await screen.leaveTheField()
             try screen.tap(String(localized: "editor.entry.delete.experience"))
             try await screen.waitToBeAsked(String(localized: "editor.row.delete.title \("Foreman")"))
+            let message = try #require(screen.question?.message)
+            #expect(message == String(localized: "editor.row.delete.message"))
             try await screen.answer(String(localized: "editor.cancel"))
             #expect(editor.content.experiences.count == 2)
+            #expect(editor.openedEntry != nil && screen.text(in: company) != nil, "Cancel keeps the page")
             try screen.tap(String(localized: "editor.entry.delete.experience"))
             try await screen.waitToBeAsked(String(localized: "editor.row.delete.title \("Foreman")"))
             try await screen.answer(delete)
@@ -303,6 +327,12 @@ struct EditorRowsTests {
             #expect(!yearFrame.isEmpty && !monthFrame.isEmpty)
             #expect((yearFrame.minX < monthFrame.minX) == yearFirst, "Year \(yearFrame), month \(monthFrame)")
         }
+    }
+
+    /// The page pushed over the form of the CV; nil while the form is in front.
+    private static func pageInFront(of screen: ScreenInProcess) -> UIViewController? {
+        screen.window.rootViewController.map(navigation(under:))?.last { $0.viewControllers.count > 1 }?
+            .topViewController
     }
 
     private static func navigation(under controller: UIViewController) -> [UINavigationController] {
