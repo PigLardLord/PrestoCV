@@ -109,7 +109,7 @@ func useEveryPublicMember(of editor: EditorViewModel) async {
     editor.fieldWasFocused()
     let _: Bool = editor.isReordering
     editor.stopReordering()
-    for section in editor.formSections as [EditorFormSection] {
+    for section in EditorFormSection.allCases {
         let _: Int? = editor.count(of: section)
         let _: EditorSection? = section.rows
         let _: SectionHue = section.hue

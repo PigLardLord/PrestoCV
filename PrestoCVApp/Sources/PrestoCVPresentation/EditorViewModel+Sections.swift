@@ -1,6 +1,5 @@
-/// A section of the editor's form (#696), in the order the form shows them: the summary, a field of its own, then the
-/// sections of rows in the order the form has always shown them, interests last. It is the code the view gives a
-/// symbol, the colour of a tile and words (R13).
+/// A section of the editor's form (#696): the summary, a field of its own, and the seven sections of rows. It is the
+/// code the view gives a symbol, the colour of a tile and words (R13); the view alone sets the order on the screen.
 public enum EditorFormSection: Hashable, Sendable, CaseIterable {
     case summary
     case experiences, education, skills, languages, certifications, profiles, interests
@@ -55,11 +54,6 @@ public enum SectionHue: Hashable, Sendable, CaseIterable {
 }
 
 extension EditorViewModel {
-
-    /// The sections of the form, in the order it shows them.
-    public var formSections: [EditorFormSection] {
-        EditorFormSection.allCases
-    }
 
     /// The number the header of `section` shows: its rows; nil when it has none, so that an empty section shows no
     /// count, and for the summary, which is a field.

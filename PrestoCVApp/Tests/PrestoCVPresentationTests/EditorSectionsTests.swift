@@ -1,22 +1,12 @@
 import Testing
 import PrestoCVPresentation
 
-/// The sections of the editor's form (#696): the summary, then the seven sections of rows in the order the form has
-/// always shown them, each with the code of its tile's colour and the count its header shows; and the counters of the
+/// The sections of the editor's form (#696): the summary and the seven sections of rows,
+/// each with the code of its tile's colour and the count its header shows; and the counters of the
 /// rows added and removed, which play the haptics.
 @MainActor
 @Suite("Editor sections")
 struct EditorSectionsTests {
-
-    @Test("the form shows the summary first, then the sections of rows in today's order, interests last")
-    func order() {
-        let editor = Editing().editor(.blank)
-
-        #expect(editor.formSections == [
-            .summary, .experiences, .education, .skills, .languages, .certifications, .profiles, .interests,
-        ])
-        #expect(editor.formSections.map(\.rows) == [nil] + EditorSection.allCases.map(Optional.some))
-    }
 
     @Test("each section of rows is the form section of its rows")
     func rowsSections() {
@@ -40,7 +30,7 @@ struct EditorSectionsTests {
     @Test("a header counts the rows of its section, shows no count at none, and the summary never has one")
     func counts() {
         let editor = Editing().editor(.blank)
-        for section in editor.formSections {
+        for section in EditorFormSection.allCases {
             #expect(editor.count(of: section) == nil, "\(section) has no row")
         }
 
