@@ -28,12 +28,14 @@ struct RootView: View {
             #if DEBUG
             // A Debug build launched for the UI tests shares and writes to support through stand-ins they can read,
             // scans through a stand-in of the camera, chooses LinkedIn's archive through a stand-in of the picker of
-            // files, is handed a file as if another app opened it, and puts a text on the clipboard as its own copy
+            // files, is handed a file as if another app opened it, puts a text on the clipboard as its own copy, and
+            // starts in a stored CV
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
                 .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
                 .environment(\.mailsWithStandIn, composition.mailsWithStandIn)
                 .environment(\.cameraStandIn, composition.scanFixture?.pages)
                 .environment(\.archivePickerStandIn, composition.archiveFixture?.file)
+                .environment(\.startingCV, composition.startingCVFixture)
                 .modifier(OpenedFileDelivery(fixture: composition.openedFile, inbox: opened.inbox))
                 .modifier(PasteboardFixtureFill(fixture: composition.pasteboardFixture))
             #else
@@ -124,10 +126,33 @@ private struct ReadyShell: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("root.ready")
             .task { inbox.shellReady(models.shell) }
+            #if DEBUG
+            .modifier(StartInCV(shell: models.shell))
+            #endif
     }
 }
 
 #if DEBUG
+extension EnvironmentValues {
+    /// The stored CV the shell opens once it shows, in a Debug build launched with `-PrestoCVNextStartInCV`.
+    @Entry fileprivate var startingCV: StartingCVFixture?
+}
+
+/// Opens the CV of the fixture the first time the shell shows, and never again: the way back to the list stays.
+private struct StartInCV: ViewModifier {
+    let shell: ShellNavigationModel
+    @Environment(\.startingCV) private var startingCV
+    @State private var hasStarted = false
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            guard !hasStarted else { return }
+            hasStarted = true
+            startingCV?.open(in: shell)
+        }
+    }
+}
+
 /// Hands the window the PDF of a Debug build launched with `-PrestoCVNextOpenedFile` each time it becomes active, as if
 /// another app opened it there; the fixture decides, the view forwards the phase.
 private struct OpenedFileDelivery: ViewModifier {

@@ -3,6 +3,7 @@
 import PrestoCVPresentation
 import SwiftUI
 import Testing
+import UIKit
 
 /// The import's screen, from the text or the file the person gives to the draft or to the reason there is none. The
 /// system's paste button, its file picker, the camera and the keyboard stay with the UI tests.
@@ -178,12 +179,50 @@ struct ImportViewTests {
         }
     }
 
+    @Test("At the largest text size the row and the steps show whole, the sheet scrolls, and Choose the ZIP works")
+    func theGuideAtTheLargestText() async throws {
+        let fixtures = ["-PrestoCVNextArchive", "linkedin"]
+        try await ImportScreen.open(fixtures, in: .longFormAtTheLargestText) { page in
+            page.expectWhole(chooseArchive)
+            try page.screen.tap(chooseArchive)
+            try await page.screen.wait(for: firstStep)
+            page.expectTheSheetAtTheLargestText()
+            let steps: [LocalizedStringResource] = [
+                "import.linkedin.step1", "import.linkedin.step2", "import.linkedin.step3", "import.linkedin.step4",
+            ]
+            for step in steps {
+                page.expectWhole(String(localized: step))
+            }
+            page.expectWhole(chooseZIP)
+            #expect(page.screen.frame(of: chooseZIP).height > 43.99, "Choose the ZIP is as tall as a tap target")
+            #expect(page.screen.isEnabled(chooseZIP))
+            try page.expectTheSheetToScroll()
+            try page.screen.tap(chooseZIP)
+            try await page.screen.wait(for: "Fail")
+        }
+    }
+
     /// OK closes the alert, and the form is back with the text the person had.
     private func backToTheText(_ page: ImportScreen) async throws {
         try page.screen.tap(okay)
         try await page.screen.wait("The form is ready again") { page.importer.status == .idle }
         try await page.screen.wait(for: choosePDF)
         #expect(page.importer.text == "Leeds", "The text stays")
+    }
+
+    @Test("Choose a PDF opens the picker of files, and nothing changes when it goes")
+    func thePickerOfPDFs() async throws {
+        try await ImportScreen.open([]) { page in
+            let window = page.screen.window
+            try page.screen.tap(choosePDF)
+            try await page.screen.wait("The picker opens") {
+                window.rootViewController?.presentedViewController is UIDocumentPickerViewController
+            }
+            window.rootViewController?.dismiss(animated: false)
+            try await page.screen.wait("The picker goes") { window.rootViewController?.presentedViewController == nil }
+            #expect(page.screen.shows(choosePDF))
+            #expect(page.importer.status == .idle)
+        }
     }
 
     /// Goes through the guide to the stand-in of the file picker.

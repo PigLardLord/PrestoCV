@@ -18,7 +18,8 @@ struct StartScanViewTests {
     func welcome() async throws {
         try await ShellInProcess.show([], arguments: camera) { app in
             try await app.screen.waitToRead(String(localized: "firstRun.message"))
-            try await app.screen.wait(for: scan)
+            // The welcome shows before the examples are read: their row is the last to come
+            try await app.screen.wait(for: examples)
             expectOrder(in: app.screen)
         }
     }
@@ -63,6 +64,7 @@ struct StartScanViewTests {
         try await app.screen.wait(for: "Site Foreman")
         try app.screen.tap(String(localized: "shell.add"))
         try await app.screen.wait(for: importing)
+        try await app.screen.wait(for: examples)
     }
 
     /// The ways to start as VoiceOver reads them, and each one under the one before.

@@ -3,8 +3,8 @@ import XCTest
 
 /// LinkedIn's data archive (#166): the import offers "Choose LinkedIn's archive", which shows the four steps to
 /// download the archive from LinkedIn in a sheet, whose Choose the ZIP opens the picker of files, and the ZIP chosen
-/// opens in the editor with its review; Cancel in the sheet or in the picker changes nothing. At the largest text size
-/// every step and Choose the ZIP stay in reach.
+/// opens in the editor with its review; Cancel in the sheet or in the picker changes nothing. The steps at the largest
+/// text size are tested in process (`ImportViewTests`).
 ///
 /// The simulator's picker of files shows only the files of its own folders: the tests launch with
 /// `-PrestoCVNextArchive`, which puts in its place a stand-in whose Choose hands over a ZIP of the corpus
@@ -79,37 +79,12 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         done.tap()
     }
 
-    // MARK: The largest text size
-
-    /// At the largest text size the steps open in a sheet that fills the screen, each step wraps within its width and
-    /// can be scrolled to, and Choose the ZIP comes into reach, as tall as a tap target, and opens the picker.
-    @MainActor
-    func testStepsAtTheLargestTextSize() {
-        let app = openImport(largestText: true)
-        let choose = openGuide(in: app)
-        let window = app.windows.firstMatch.frame
-        keepScreenshot("linkedin-guide-largest-text", of: app)
-
-        for index in 1...steps.count {
-            let step = app.staticTexts["import.linkedin.step\(index)"]
-            scrollSteps(in: app, toward: step) { step.place(in: app) == .inside }
-            XCTAssertEqual(step.place(in: app), .inside, "Step \(index) comes into view")
-            XCTAssertLessThanOrEqual(step.frame.maxX, window.maxX + 0.5, "Step \(index) wraps within the screen")
-        }
-        scrollSteps(in: app, toward: choose) { choose.canBeTapped(in: app) }
-        XCTAssertTrue(choose.canBeTapped(in: app), "Choose the ZIP comes into reach")
-        XCTAssertGreaterThan(choose.frame.height, 43.99, "Choose the ZIP is as tall as a tap target")
-        XCTAssertLessThanOrEqual(choose.frame.maxX, window.maxX + 0.5, "Choose the ZIP stays within the screen")
-        choose.tap()
-        XCTAssertTrue(app.buttons["archive.standIn.choose"].waitForExistence(timeout: 30), "The picker opens")
-    }
-
     // MARK: Helpers
 
     /// Launches on an empty store with the picker's stand-in handing over Emily Carter's archive, and opens the import
     /// from the first run; with a text, the app copies it at launch.
     @MainActor
-    private func openImport(largestText: Bool = false, copying text: String? = nil) -> XCUIApplication {
+    private func openImport(copying text: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
@@ -117,9 +92,6 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         ]
         if let text {
             app.copiesAtLaunch(text)
-        }
-        if largestText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
         let start = app.buttons["start.import"]
@@ -130,8 +102,7 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
     }
 
     /// Taps the row and waits for the steps, by their Cancel in the bar and their first step; returns their Choose the
-    /// ZIP. At the largest text size on an iPhone the steps fill more than the screen, and the list builds Choose the
-    /// ZIP only once it is scrolled near.
+    /// ZIP.
     @MainActor
     @discardableResult
     private func openGuide(in app: XCUIApplication) -> XCUIElement {
@@ -152,22 +123,6 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(choose.waitForNonExistence(timeout: 30), "The steps close")
         XCTAssertTrue(app.buttons["archive.standIn.choose"].waitForExistence(timeout: 30),
                       "The picker of files opens once the steps closed")
-    }
-
-    /// Drags the list of the steps slowly, up to twelve times, until `reached`: toward what is below while `element` is
-    /// below the screen or not built yet (a list builds only the rows near the screen), toward what is above once it is
-    /// above. A slow drag never flings a whole step past the screen.
-    @MainActor
-    private func scrollSteps(in app: XCUIApplication, toward element: XCUIElement, until reached: () -> Bool) {
-        let list = app.descendants(matching: .any).matching(identifier: "import.linkedin.steps").firstMatch
-        for _ in 0..<12 {
-            if reached() { break }
-            let below = element.place(in: app) != .above
-            let low = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            let high = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
-            (below ? low : high).press(forDuration: 0.05, thenDragTo: below ? high : low, withVelocity: .slow,
-                                       thenHoldForDuration: 0.2)
-        }
     }
 
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {

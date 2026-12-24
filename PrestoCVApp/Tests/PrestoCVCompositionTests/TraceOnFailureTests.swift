@@ -29,6 +29,7 @@ struct TraceOnFailureTests {
         settlement: TraceSettlement = TraceSettlement(),
         settleDeadline: @escaping @Sendable () async -> Void = TraceOnFailureTests.neverFires,
         check: @escaping @MainActor () throws(CompositionFailure) -> Void = TraceOnFailureTests.passes,
+        prepare: @escaping @MainActor () throws(CompositionFailure) -> Void = TraceOnFailureTests.passes,
         compileRules: @escaping Composition.CompileRules
     ) -> Composition.Inputs {
         Composition.Inputs(
@@ -46,7 +47,7 @@ struct TraceOnFailureTests {
             makeGate: { _, _, _ in FakeRenderingGate() },
             settleDeadline: settleDeadline,
             check: check,
-            prepare: {},
+            prepare: prepare,
             wrapListEditing: { $0 },
             wrapStore: { $0 },
             wrapImport: { $0 },
@@ -72,6 +73,23 @@ struct TraceOnFailureTests {
 
     private static let failingRules: Composition.CompileRules = {
         @MainActor () async throws(SecureWebViewConfiguration.Failure) -> WKContentRuleList in throw .contentRulesUnavailable
+    }
+
+    @Test("A launch whose fixtures are refused fails before the content rules are compiled")
+    func refusedPreparationFails() async {
+        let base = Self.base()
+        defer { try? FileManager.default.removeItem(at: base) }
+        let paths = AppPaths(root: base.appendingPathComponent("Root", isDirectory: true), temporary: base)
+        let inputs = Self.inputs(
+            paths, prepare: { () throws(CompositionFailure) in throw .launchFixturesRejected },
+            compileRules: Self.failingRules)
+
+        let state = await Composition.make(inputs)
+
+        guard case .failed(.launchFixturesRejected) = state else {
+            Issue.record("expected the launch refused for its fixtures, got \(state)")
+            return
+        }
     }
 
     /// Stores one run, as an earlier TestFlight install did.
