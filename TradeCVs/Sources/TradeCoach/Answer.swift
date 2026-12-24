@@ -60,6 +60,28 @@ public enum AnswerProblem: Error, Hashable, Sendable {
     case yearOutOfRange(ClosedRange<Int>)
     /// An end year before its start year.
     case endBeforeStart
+    /// Words the CV could not hold in one of its texts: over `AnswerLimits.maxCharacters` characters or
+    /// `AnswerLimits.maxBytes` UTF-8 bytes.
+    case tooLong
+    /// Words that would bring the session's answers together over `AnswerLimits.maxAllWordsBytes`.
+    case answersTooLong
+}
+
+/// The most an answer holds, so that a finished session always makes a CV the save rule takes (#874): one answer as one
+/// text of the CV, all the answers together within a quarter of the CV's texts, and as many items in a pick as the
+/// session's file keeps. TradeCoach does not see the CV's limits (`CVLimits`, in the app's domain): a test where both
+/// are visible holds these numbers to them.
+public enum AnswerLimits {
+    /// The characters of one answer's words, or of one item of a pick: `CVLimits.maxTextCharacters`.
+    public static let maxCharacters = 10_000
+    /// The UTF-8 bytes of one answer's words, or of one item of a pick: `CVLimits.maxTextBytes`.
+    public static let maxBytes = 16_384
+    /// The UTF-8 bytes of the words of all the answers kept together: a quarter of `CVLimits.maxTotalTextBytes`. The
+    /// role is written twice (the title and the latest job), an answer no field or proposal holds once beside the CV
+    /// and in no field, and the rest is left to the trade's lines.
+    public static let maxAllWordsBytes = 65_536
+    /// The items of a multiple pick, whatever its own maximum: the picks the session's file keeps of one answer.
+    public static let maxPicks = 100
 }
 
 // MARK: - Checking an answer against its question
@@ -73,7 +95,7 @@ extension Answer {
     func checked(for kind: QuestionKind, thisYear: Int) throws(AnswerProblem) -> Answer? {
         switch (kind, self) {
         case (.open, .text(let words)):
-            return words.trimmed.isEmpty ? nil : .text(words.trimmed)
+            return try Self.fitting(words.trimmed).map(Answer.text)
         case (.number(let range), .text(let digits)):
             return try Self.number(digits.trimmed, in: range).map { .text(String($0)) }
         case (.year, .text(let digits)):
@@ -86,11 +108,32 @@ extension Answer {
         case (.pick(_, let allowsOwn), .ownWords(let words)):
             if words.trimmed.isEmpty { return nil }
             guard allowsOwn else { throw .ownWordsNotAllowed }
-            return .ownWords(words.trimmed)
+            return try Self.fitting(words.trimmed).map(Answer.ownWords)
         case (.multiPick(let options, let max, let allowsOwn), .picks(let picks)):
             return try Self.picks(picks, options: options, max: max, allowsOwn: allowsOwn)
         default:
             throw .wrongKind
+        }
+    }
+
+    /// The words, nil when there are none; throws when the CV could not hold them in one text.
+    private static func fitting(_ words: String) throws(AnswerProblem) -> String? {
+        if words.isEmpty { return nil }
+        guard fits(words) else { throw .tooLong }
+        return words
+    }
+
+    /// Whether words fit one text of the CV: as many characters and UTF-8 bytes as `AnswerLimits` allows.
+    static func fits(_ words: String) -> Bool {
+        words.utf8.count <= AnswerLimits.maxBytes && words.count <= AnswerLimits.maxCharacters
+    }
+
+    /// The UTF-8 bytes of the answer's words: its text, its own words or the words of its picks.
+    var wordBytes: Int {
+        switch self {
+        case .text(let words), .ownWords(let words): words.utf8.count
+        case .picks(let picks): picks.reduce(0) { $0 + $1.text.utf8.count }
+        case .yes, .no, .choice: 0
         }
     }
 
@@ -129,11 +172,13 @@ extension Answer {
                 guard allowsOwn else { throw .ownWordsNotAllowed }
             }
             guard !pick.text.isEmpty else { throw .blankPick }
+            guard fits(pick.text) else { throw .tooLong }
             guard words.insert(Folding.folded(pick.text)).inserted else { throw .repeatedPick }
             kept.append(pick)
         }
         if kept.isEmpty { return nil }
-        if let max, kept.count > max { throw .tooManyPicks(max: max) }
+        let most = min(max ?? AnswerLimits.maxPicks, AnswerLimits.maxPicks)
+        if kept.count > most { throw .tooManyPicks(max: most) }
         return .picks(kept)
     }
 

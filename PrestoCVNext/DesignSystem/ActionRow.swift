@@ -6,6 +6,12 @@ import SwiftUI
 /// the action. A row that removes takes the system's destructive role. The hint, the identifier and what the action
 /// presents stay with the caller.
 ///
+/// Its form with a sign (`init(_:sign:action:)`) is a row of a form or a list as wide as its words, with a sign in
+/// front (`RowSign`), such as the row that adds an entry in the editor (#696) and the row that removes one (#698), which
+/// takes the destructive role and stands in the middle of the row. It sets no height of its own: the system's row gives
+/// it its height, at least a tap target, and takes the tap anywhere on the row, where the frame of the other forms
+/// would make the row 22 points taller.
+///
 /// A label written by the caller is words, words with a symbol, or one view of this folder: the label family of
 /// `LookValuesTests` reads it as it reads the label of a `Button`.
 ///
@@ -15,6 +21,8 @@ struct ActionRow<Label: View>: View {
     private let role: ButtonRole?
     private let action: () -> Void
     private let label: Label
+    /// The form with a sign: the system's row gives it its height and its tap area.
+    private var isInASystemRow = false
 
     /// A row whose label changes with a state: the caller writes each state as words or as words with a symbol.
     init(action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
@@ -25,9 +33,13 @@ struct ActionRow<Label: View>: View {
 
     var body: some View {
         Button(role: role, action: action) {
-            label
-                .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
-                .contentShape(Rectangle())
+            if isInASystemRow {
+                label
+            } else {
+                label
+                    .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
         }
     }
 }
@@ -54,5 +66,17 @@ extension ActionRow where Label == SwiftUI.Label<Text, Image> {
         role = nil
         self.action = action
         label = SwiftUI.Label(words, symbol: symbol)
+    }
+}
+
+extension ActionRow where Label == SignedWords {
+    /// A row of a form or a list as wide as its words, with a sign in front, such as the row that adds an entry or the
+    /// one that removes it. The sign gives the role. The system's row gives it its height and takes the tap anywhere on
+    /// the row.
+    init(_ words: LocalizedStringResource, sign: RowSign, action: @escaping () -> Void) {
+        role = sign.role
+        self.action = action
+        label = SignedWords(words: words, sign: sign)
+        isInASystemRow = true
     }
 }

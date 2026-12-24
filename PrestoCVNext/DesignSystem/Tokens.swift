@@ -44,8 +44,6 @@ enum Opacity {
 enum IconSize {
     /// A state screen: empty, failed
     static let state: CGFloat = 48
-    /// The welcome of the first run
-    static let hero: CGFloat = 64
 }
 
 /// The smallest height a control may have and still be easy to tap; a control that is a symbol alone takes it as its
@@ -58,6 +56,8 @@ enum TapTarget {
 enum TileSide {
     /// A tile at the head of a notice card, and the round backing of the card's dismiss button, which stands level with it
     static let notice: CGFloat = 30
+    /// A tile at the head of a row, such as a way to start a CV
+    static let row: CGFloat = 32
 }
 
 /// The round backing of a symbol button laid over content, such as the corner button over the PDF's pages; its tap
@@ -89,10 +89,10 @@ enum ImportBoxHeight {
     static let maximumShare: CGFloat = 0.6
 }
 
-/// The room the preview of the PDF takes in the export sheet
+/// The room the preview of the PDF takes in the export sheet: a small first page, with the look under it
 enum PreviewHeight {
     /// The share of the sheet's height
-    static let share: CGFloat = 0.6
+    static let share: CGFloat = 0.25
 }
 
 /// The shape of a page of the PDF, its width over its height (A4)
@@ -100,19 +100,18 @@ enum PageShape {
     static let a4: CGFloat = 210.0 / 297.0
 }
 
-/// The narrowest a tile of the look picker may be: a design or a font scheme, and a colour. A design's name must stay
-/// whole in its tile, and "Professionale" and "Professionnel" are the widest, 82 points at the usual text size and 93 at
-/// the next one up (#644). At the usual size or smaller a tile may be 83 points wide, which lets the four designs share
-/// one line on an iPhone 390 points wide or more (4 × 83 + 3 × 8 + 2 × 16 = 388), so that the fonts start above the fold
-/// of the sheet's first height; on a 375-point iPhone, 80 points at most would fit four, and cut those two names, so
-/// there the designs take two lines. At the larger sizes a tile keeps 96 points.
+/// The narrowest a card of the look picker with a name may be: a design or a font scheme. A design's name must stay
+/// whole in its card, and "Professionale" and "Professionnel" are the widest, 82 points at the usual text size and 93 at
+/// the next one up (#644). At the usual size or smaller a card is 83 points wide at least, and at the larger sizes 96;
+/// the cards stand in a row that scrolls sideways (#699), so a longer name only makes its card wider.
 enum LookTile {
     static let minimumWidth: CGFloat = 96
-    /// The least width of a design or font tile at the usual text size or smaller
+    /// The least width of a design or font card at the usual text size or smaller
     static let usualSizeMinimumWidth: CGFloat = 83
-    static let colorMinimumWidth: CGFloat = 72
+    /// The width of a design's page in its card
+    static let pageWidth: CGFloat = 52
 
-    /// The least width of a design or font tile at `size`, as wide as the names: a colour's is `colorMinimumWidth`.
+    /// The least width of a design or font card at `size`, as wide as the names.
     static func minimumWidth(at size: DynamicTypeSize) -> CGFloat {
         size <= .large ? usualSizeMinimumWidth : minimumWidth
     }

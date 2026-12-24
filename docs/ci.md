@@ -132,8 +132,7 @@ Before the walk came into the repository, four iPad stops stopped a few points h
 
 - `03b-editor-scroll-01`: 9 points on the iPhone at both text sizes (13% of the pixels), 3 to 3.5 points on the iPad (5 to 14%);
 - on the iPad at the usual text size, 3.5 to 4 points: `03d-editor-editrows-higher` (3 to 4%), `03e-editor-skill-level-menu` (4 to 5%), `03f-editor-keyboard` (6 to 10%) and `04g-entry-language-level-menu` (7 to 8%);
-- on the iPad at the large text size: `03b-editor-scroll-05`, 6 points (9%), `05b-export-lower-01`, 3.5 points (2.5%), and `05g-system-share-sheet`, 3 points (4 to 5%);
-- on the iPhone at the large text size, `05d-look-sheet-lower-01`: 7 points (7%).
+- on the iPad at the large text size: `03b-editor-scroll-05`, 6 points (9%), `05b-export-lower-01`, 3.5 points (2.5%), and `05g-system-share-sheet`, 3 points (4 to 5%).
 
 `03b-editor-scroll-06` no longer moves. Some pictures also change with nothing moved: the iPad's glass sidebar at every editor stop (up to 3%: its background, and the text on it, follow what lies behind it), the dimmed list behind a sheet on the iPad (0.4%), and the Dynamic Island, shown at three iPhone stops in one walk only (1.25%). The noise walk masks all of these, so a comparison sees no change inside them.
 

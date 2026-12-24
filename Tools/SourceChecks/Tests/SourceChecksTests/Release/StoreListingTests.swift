@@ -287,7 +287,7 @@ struct StoreListingRetiredWordsTests {
         #expect(!(try StoreListingFixture.retiredErrors("pt-PT", "Keywords", "ia")).isEmpty)
     }
 
-    @Test("The camera is allowed in every language, in its forms: 1.1.2 scans a printed CV with it", arguments: [
+    @Test("The camera is allowed in every language, in its forms: 1.1.3 scans a printed CV with it", arguments: [
         ("en-US", "Scan your CV with the camera"), ("en-US", "Use the camera"),
         ("en-GB", "Photograph it with your camera"), ("en-US", "Cameras too"),
         ("de-DE", "mit der Kamera"), ("de-DE", "Handykamera"), ("it", "con la fotocamera"), ("it", "le fotocamere"),
@@ -298,7 +298,7 @@ struct StoreListingRetiredWordsTests {
         #expect(try StoreListingFixture.retiredErrors(locale, "Description", text) == [], "\(text)")
     }
 
-    @Test("A scanned PDF is allowed: 1.1.2 reads it on the device", arguments: [
+    @Test("A scanned PDF is allowed: 1.1.3 reads it on the device", arguments: [
         ("en-US", "a scanned PDF is read on your device"), ("de-DE", "ein gescanntes PDF"), ("it", "un PDF scansionato"),
         ("es-ES", "un PDF escaneado"), ("fr-FR", "un PDF numérisé"), ("pt-BR", "um PDF digitalizado"),
     ])
@@ -306,7 +306,7 @@ struct StoreListingRetiredWordsTests {
         #expect(try StoreListingFixture.retiredErrors(locale, "Description", text) == [], "\(text)")
     }
 
-    @Test("LinkedIn is allowed in every language: 1.1.2 imports its data archive", arguments: [
+    @Test("LinkedIn is allowed in every language: 1.1.3 imports its data archive", arguments: [
         ("en-US", "Import from LinkedIn"), ("en-GB", "Choose LinkedIn’s archive"), ("en-US", "Import from Linked-In"),
         ("de-DE", "Ihre LinkedIn-Daten"), ("it", "l’archivio di LinkedIn"), ("es-ES", "tus datos de LinkedIn"),
         ("fr-FR", "votre profil LinkedIn"), ("pt-PT", "os dados do LinkedIn"), ("pt-BR", "seu perfil do LinkedIn"),

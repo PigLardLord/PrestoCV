@@ -1,10 +1,10 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The period of a job or a study: its start, whether it goes on, and its end, which shows only while it does not. A
-/// note under it says why the period is not stored, once the editor names a problem; VoiceOver reads the note with each
-/// of its controls. Its identifiers are the field's, followed by `.start`, `.current` and `.end`: a date's month menu is a
-/// button and its year a text field.
+/// The period of a job or a study, as rows: its start, whether it goes on, and its end, which shows only while it does
+/// not and comes and goes with a short motion. A note under them says why the period is not stored, once the editor names
+/// a problem; VoiceOver reads the note with each of its controls. Its identifiers are the field's, followed by `.start`,
+/// `.current` and `.end`: a date's month menu is a button and its year a text field, under the identifier of the date.
 struct PeriodField: View {
     @Binding var period: PeriodParts
     let field: EditorField
@@ -18,31 +18,32 @@ struct PeriodField: View {
 
     var body: some View {
         let note = noteWords(of: problem, field: field)
-        VStack(alignment: .leading, spacing: Spacing.medium) {
-            DateField(
-                date: $period.start, month: "editor.period.startMonth", year: "editor.period.startYear", focus: focus,
+        Group {
+            DateRow(
+                "editor.period.start", date: $period.start, month: "editor.period.startMonth",
+                year: "editor.period.startYear", field: field, part: .start, focus: focus,
                 name: RowFocus(row: row, field: field), picked: picked
             )
-            .accessibilityIdentifier("editor.field.\(field).start")
             SwitchRow(isOn: $period.isCurrent) { Text(current) }
                 .accessibilityIdentifier("editor.field.\(field).current")
             if period.asksForEnd {
-                DateField(
-                    date: $period.end, month: "editor.period.endMonth", year: "editor.period.endYear", focus: focus,
+                DateRow(
+                    "editor.period.end", date: $period.end, month: "editor.period.endMonth",
+                    year: "editor.period.endYear", field: field, part: .end, focus: focus,
                     name: RowFocus(row: row, field: field, isEnd: true), picked: picked
                 )
-                .accessibilityIdentifier("editor.field.\(field).end")
             }
             if let note {
                 FieldNote(note)
             }
         }
         .groupNote(note)
+        .motion(.quick, value: period.asksForEnd)
     }
 }
 
-/// The date a certification was issued, with the note under it once the editor names a problem. Its identifier is the
-/// field's: the month menu is a button and the year a text field.
+/// The date a certification was issued, as a row, with the note under it once the editor names a problem. Its
+/// identifier is the field's: the month menu is a button and the year a text field.
 struct IssuedField: View {
     @Binding var date: DateParts
     let problem: FieldProblem.Code?
@@ -53,9 +54,10 @@ struct IssuedField: View {
 
     var body: some View {
         let note = noteWords(of: problem, field: .certificationIssued)
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            DateField(
-                date: $date, month: "editor.field.month", year: "editor.field.year", focus: focus,
+        Group {
+            DateRow(
+                "editor.field.issued", date: $date, month: "editor.field.month", year: "editor.field.year",
+                field: .certificationIssued, part: .whole, focus: focus,
                 name: RowFocus(row: row, field: .certificationIssued), picked: picked
             )
             if let note {
@@ -63,25 +65,74 @@ struct IssuedField: View {
             }
         }
         .groupNote(note)
-        .accessibilityIdentifier("editor.field.certificationIssued")
     }
 }
 
-/// A date: a menu of the months, "no month" first, and the year, typed on the number pad. The months are named in the
-/// person's language, in the Gregorian calendar the CV keeps; month and year stand in the order of the person's locale,
-/// side by side, and one under the other at the accessibility sizes.
-private struct DateField: View {
+/// Which date of a field a row shows, for its identifier.
+private enum DatePart {
+    /// The start of a period
+    case start
+    /// The end of a period
+    case end
+    /// The field's only date
+    case whole
+}
+
+/// A date as one row: its name at the leading edge, and at the trailing side a menu of the months, "no month" first, and
+/// the year, typed on the number pad, both in grey, the person's own words. The months are named in the person's
+/// language, in the Gregorian calendar the CV keeps; month and year stand in the order of the person's locale. At the
+/// accessibility sizes the components put the month and the year under the name, one under the other. The name is for
+/// the eye: the month and the year carry it for VoiceOver ("Start month", "Start year").
+private struct DateRow: View {
+    let rowName: LocalizedStringResource
     @Binding var date: DateParts
     let month: LocalizedStringResource
     let year: LocalizedStringResource
+    let field: EditorField
+    let part: DatePart
     let focus: FieldFocus<RowFocus>
     let name: RowFocus
     /// Told after the person picks a month, never when the editor changes the date itself.
     let picked: () -> Void
     @Environment(\.locale) private var locale
 
+    init(
+        _ rowName: LocalizedStringResource, date: Binding<DateParts>, month: LocalizedStringResource,
+        year: LocalizedStringResource, field: EditorField, part: DatePart, focus: FieldFocus<RowFocus>, name: RowFocus,
+        picked: @escaping () -> Void
+    ) {
+        self.rowName = rowName
+        _date = date
+        self.month = month
+        self.year = year
+        self.field = field
+        self.part = part
+        self.focus = focus
+        self.name = name
+        self.picked = picked
+    }
+
     var body: some View {
-        SideBySide(.fieldsInARow) {
+        NameAndValue {
+            Text(rowName)
+                .accessibilityHidden(true)
+        } value: {
+            identified
+        }
+    }
+
+    /// The month and the year under the identifier of the date, which stays off the name.
+    @ViewBuilder
+    private var identified: some View {
+        switch part {
+        case .start: monthAndYear.accessibilityIdentifier("editor.field.\(field).start")
+        case .end: monthAndYear.accessibilityIdentifier("editor.field.\(field).end")
+        case .whole: monthAndYear.accessibilityIdentifier("editor.field.\(field)")
+        }
+    }
+
+    private var monthAndYear: some View {
+        SideBySide(.rowParts) {
             if MonthOrder.monthBeforeYear(in: locale) {
                 monthMenu
                 yearField
@@ -92,14 +143,12 @@ private struct DateField: View {
         }
     }
 
+    /// The month in grey: the row's name says what it is, so the menu shows only its value.
     private var monthMenu: some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            FieldLabel(month)
-            ValueMenu(name: month, selection: pickedMonth, form: .nameHidden) {
-                Text("editor.date.noMonth").tag(Int?.none)
-                ForEach(EditorChoices.months, id: \.self) { number in
-                    Text(verbatim: monthNames[number - 1]).tag(Int?.some(number))
-                }
+        ValueMenu(name: month, selection: pickedMonth, form: .valueAlone) {
+            Text("editor.date.noMonth").tag(Int?.none)
+            ForEach(EditorChoices.months, id: \.self) { number in
+                Text(verbatim: monthNames[number - 1]).tag(Int?.some(number))
             }
         }
     }
@@ -116,7 +165,7 @@ private struct DateField: View {
     }
 
     private var yearField: some View {
-        LabeledField(year, text: $date.year, focus: focus, as: name)
+        LabeledField(rowValue: year, prompt: "editor.field.year", text: $date.year, focus: focus, as: name)
             .fieldInput(.year)
     }
 

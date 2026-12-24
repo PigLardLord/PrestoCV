@@ -74,6 +74,43 @@ public struct CoachSession: Sendable, Equatable {
         return .text(script.searchedFor)
     }
 
+    // MARK: Keeping and resuming
+
+    /// The answers kept, by question: with `skipped`, all that a session closed halfway keeps (#874).
+    public var answers: [QuestionID: Answer] { book.answers }
+
+    /// The questions the person skipped.
+    public var skipped: Set<QuestionID> { book.skipped }
+
+    /// A session resumed from the answers and skips a session kept, over `script`, which may differ from the one they
+    /// were given in: an app update can change a trade's form, or stop bundling it (#874). Each question of the path
+    /// takes its saved answer, else its skip, in the order of the path, so that a condition sees the answers before it,
+    /// and an answer goes through the checks it went through when given (`handle(_:thisYear:)`). An answer its question
+    /// no longer takes, and one to a question the script does not ask, are dropped as if never given: a question on the
+    /// path is then asked again. Only the answers on the path are taken: one that a changed answer hid (the end year
+    /// once "Ci lavori ancora?" turned to yes), which a live session keeps until it finishes, is dropped, and its
+    /// question is asked again if the path brings it back. The session is not editing, and its result shows once every
+    /// question is settled.
+    public init(script: Script, answers: [QuestionID: Answer], skipped: Set<QuestionID>, thisYear: Int) {
+        self.script = script
+        var tried: Set<QuestionID> = []
+        // Each pass settles at most one question of the path, which may change the path; each question is tried once
+        while let question = script.path(book).first(where: { !tried.contains($0.id) && !book.settles($0.id) }) {
+            tried.insert(question.id)
+            if let saved = answers[question.id] {
+                do throws(AnswerProblem) {
+                    let kept = try saved.checked(for: question.kind, thisYear: thisYear)
+                    if let kept, book.problem(of: kept, for: question.id) != nil { continue }
+                    try book.keepWithinLimits(kept, for: question.id)
+                } catch {
+                    continue
+                }
+            } else if skipped.contains(question.id) {
+                book.keep(nil, for: question.id)
+            }
+        }
+    }
+
     // MARK: Events
 
     /// Applies an event. `thisYear` is the year it is, read by the caller from the app's clock: a year answer may not
@@ -90,7 +127,11 @@ public struct CoachSession: Sendable, Equatable {
                 throw .invalid(error)
             }
             if let kept, let problem = book.problem(of: kept, for: question.id) { throw .invalid(problem) }
-            book.keep(kept, for: question.id)
+            do throws(AnswerProblem) {
+                try book.keepWithinLimits(kept, for: question.id)
+            } catch {
+                throw .invalid(error)
+            }
             editing = nil
         case .skip:
             book.keep(nil, for: try answering().id)
@@ -162,6 +203,14 @@ struct AnswerBook: Sendable, Equatable {
     mutating func keep(_ answer: Answer?, for id: QuestionID) {
         answers[id] = answer
         if answer == nil { skipped.insert(id) } else { skipped.remove(id) }
+    }
+
+    /// Keeps an answer in place of the one kept for its question, unless the words of all the answers, those off the
+    /// path included, would then be over `AnswerLimits.maxAllWordsBytes`.
+    mutating func keepWithinLimits(_ answer: Answer?, for id: QuestionID) throws(AnswerProblem) {
+        let others = answers.reduce(0) { $0 + ($1.key == id ? 0 : $1.value.wordBytes) }
+        guard others + (answer?.wordBytes ?? 0) <= AnswerLimits.maxAllWordsBytes else { throw .answersTooLong }
+        keep(answer, for: id)
     }
 
     /// Drops what belongs to no question of `ids`.

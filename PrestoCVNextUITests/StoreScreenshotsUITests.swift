@@ -58,7 +58,9 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(row.label.startsWithText(cv.title), "The row in this place is \(cv.title): \(row.label)")
         }
         let complete = cvs[0]
-        let saved = try texts.format("list.row.saved %@", with: [""]).trimmingCharacters(in: .whitespacesAndNewlines)
+        // The row's last line is its look and when it was saved: without the two, what is left is the word for saved
+        let saved = try texts.format("list.row.lookSaved %@ %@", with: ["", ""])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let first = rows.element(boundBy: 0)
         for part in [complete.personal.fullName, complete.personal.professionalTitle, saved] {
             XCTAssertTrue(first.label.mentions(part), "The row of the complete CV says \(part): \(first.label)")
@@ -151,7 +153,8 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         // page's text on the screen itself: before that, it would show an empty page
         let corner = app.buttons["export.preview.open"]
         XCTAssertTrue(corner.waitForExistence(timeout: 60), "The preview lays the PDF's pages out")
-        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: share.frame.maxY)
+        let barBottom = app.buttons["export.close"].frame.maxY
+        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: barBottom)
         XCTAssertTrue(waitUntilDrawn(text, of: app, timeout: 60), "The preview draws the PDF's first page")
         // The made-up person gives every detail the export asks for, the phone number too: the sheet asks for nothing
         let asking = NSPredicate(format: "identifier BEGINSWITH %@", "export.missing.")

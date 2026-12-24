@@ -29,7 +29,8 @@ struct EraseDuringImportTests {
         let pausing = PausingAfterReading(inner: DirectoryLegacyStore(directory: legacy, clock: SteppingClock()), read: read, release: release)
         let importing = Task { try await ImportLegacyStore(source: pausing, target: repo(store), removingVerifiedSources: true).run() }
         await read.wait()
-        let outcome = try await EraseEverything(maintenance: repo(store), legacy: DirectoryLegacyStore(directory: legacy, clock: SteppingClock()))()
+        let source = DirectoryLegacyStore(directory: legacy, clock: SteppingClock())
+        let outcome = try await EraseEverything(maintenance: repo(store), legacy: source, others: [])()
         guard case .erased = outcome else { Issue.record("the erase did not finish: \(outcome)"); return LegacyImportReport() }
         await release.open()
         return try await importing.value

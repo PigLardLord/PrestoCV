@@ -15,7 +15,7 @@ struct TipJarView: View {
             .inlineNavigationTitle()
             .task { await tips.load() }
             .announce(tips.attempt, sentences: \.sentences, told: { _ in })
-            .sensoryFeedback(.success, trigger: tips.attempt) { _, new in new == .thanked }
+            .haptic(.success, trigger: tips.attempt) { _, new in new == .thanked }
     }
 
     @ViewBuilder

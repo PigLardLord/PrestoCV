@@ -46,11 +46,14 @@ struct ShellView: View {
                 list: list, report: report, firstRun: firstRun, selection: selection, choose: start,
                 kept: list.keptNotices(shell.keptEditors),
                 retryKept: { id in Task { await shell.retryKept(id) } },
-                openKept: { id in _ = shell.openKept(id) }
+                openKept: { id in _ = shell.openKept(id) },
+                export: { reference in _ = shell.openThenExport(reference) }
             )
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
+                        // Grey: "+" is the only control of the list in the accent (#694)
                         Button { shell.showsSettings = true } label: { Label("settings.open", symbol: .settings) }
+                            .tint(Color.secondary)
                             .accessibilityIdentifier("settings.open")
                     }
                     ToolbarItem(placement: .primaryAction) {

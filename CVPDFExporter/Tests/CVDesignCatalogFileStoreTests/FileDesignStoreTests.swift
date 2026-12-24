@@ -375,6 +375,19 @@ struct FileDesignStoreTests {
         }
     }
 
+    @Test("a store folder that exists before the first save is empty, and takes the first design")
+    func emptyFolder() async throws {
+        try await inTemporaryStore { dir in
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let store = FileDesignStore(directory: dir)
+            let before = try await store.installedDesigns().map(\.id)
+            #expect(before.isEmpty)
+            try await store.save(DesignStoreContract.design(id: "clean"))
+            let after = try await store.installedDesigns().map(\.id)
+            #expect(after == ["clean"])
+        }
+    }
+
     @Test("a store path that is a file is unavailable, never empty")
     func notADirectory() async throws {
         try await inTemporaryStore { parent in

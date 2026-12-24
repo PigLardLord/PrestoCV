@@ -147,6 +147,13 @@ struct FileCVRepositoryEraseAllTests {
         await #expect(throws: RepositoryError.unreadable(file: FileCVRepository.eraseGenerationName)) { _ = try await r.beginImport() }
         await #expect(throws: RepositoryError.self) { _ = try await r.eraseAll(keepingLedger: false) }
         #expect(try await r.list().cvs.map(\.id) == [id1], "an erase that cannot move the generation removes nothing")
+
+        try FileManager.default.removeItem(at: generation)
+        let outside = dir.appendingPathComponent("outside")
+        try Data([0x2E]).write(to: outside)
+        try FileManager.default.createSymbolicLink(at: generation, withDestinationURL: outside)
+        await #expect(throws: RepositoryError.unreadable(file: FileCVRepository.eraseGenerationName),
+                      "a link is not followed") { _ = try await r.beginImport() }
     }
 
     @Test("eraseAll with a quarantine that cannot be changed reports its files and removes the rest; a rerun finishes",
@@ -215,14 +222,15 @@ struct EraseEverythingTests {
         _ = try await r.create(named("Valid", id: id1))
         let directoryStore = DirectoryLegacyStore(directory: legacy, clock: SteppingClock())
 
-        let outcome = try await EraseEverything(maintenance: r, legacy: ChangingSource(base: directoryStore, directory: legacy, changing: b))()
+        let source = ChangingSource(base: directoryStore, directory: legacy, changing: b)
+        let outcome = try await EraseEverything(maintenance: r, legacy: source, others: [])()
         #expect(outcome == .partial(erased: 2, remaining: [RemainingItem(kind: .legacySource, name: b)]))
         #expect(try Set(FileManager.default.contentsOfDirectory(atPath: legacy.path)) == [b, "notes.txt"])
         #expect(try Data(contentsOf: legacy.appendingPathComponent(b)) == Data("{\"changed\":true}".utf8))
         #expect(try Set(FileManager.default.contentsOfDirectory(atPath: store.path)) == [FileCVRepository.eraseGenerationName, ".lock"])
 
         // The source that changed is a file the person's old app wrote; a rerun reads it as it is now, and it is not a CV: it stays named.
-        let again = try await EraseEverything(maintenance: r, legacy: directoryStore)()
+        let again = try await EraseEverything(maintenance: r, legacy: directoryStore, others: [])()
         #expect(again == .erased(1))
         #expect(try Set(FileManager.default.contentsOfDirectory(atPath: legacy.path)) == ["notes.txt"])
     }
@@ -235,7 +243,7 @@ struct EraseEverythingTests {
         let r = repo(store)
         _ = try await r.create(named("Valid", id: id1))
         let tiny = DirectoryLegacyStore(directory: legacy, clock: SteppingClock(), maxFileBytes: 10)
-        let outcome = try await EraseEverything(maintenance: r, legacy: tiny)()
+        let outcome = try await EraseEverything(maintenance: r, legacy: tiny, others: [])()
         #expect(outcome == .partial(erased: 1, remaining: [RemainingItem(kind: .legacySource, name: a)]))
         #expect(FileManager.default.fileExists(atPath: legacy.appendingPathComponent(a).path))
     }
@@ -246,7 +254,7 @@ struct EraseEverythingTests {
         let r = repo(store)
         _ = try await r.create(named("Valid", id: id1))
         let none = DirectoryLegacyStore(directory: tempDir(), clock: SteppingClock())
-        #expect(try await EraseEverything(maintenance: r, legacy: none)() == .erased(1))
-        #expect(try await EraseEverything(maintenance: r, legacy: none)() == .erased(0))
+        #expect(try await EraseEverything(maintenance: r, legacy: none, others: [])() == .erased(1))
+        #expect(try await EraseEverything(maintenance: r, legacy: none, others: [])() == .erased(0))
     }
 }

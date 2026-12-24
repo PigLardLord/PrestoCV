@@ -1,8 +1,9 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The line under the CV's title that says where the person's text stands with the store. Every status has its words,
-/// so nothing is left unsaid.
+/// The line that says where the person's text stands with the store, in full: at the top of an entry's page, and as the
+/// form's first line where the editor's bar cannot hold the status (`SaveStatusInForm`). Every status has its words, so
+/// nothing is left unsaid.
 struct SaveStatusLine: View {
     let status: SaveStatus
 

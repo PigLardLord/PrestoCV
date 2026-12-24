@@ -11,6 +11,15 @@ struct AppPaths: Equatable, Sendable {
     let root: URL
     /// The folder of what may be lost with the app: the copies of a trace and the PDFs of an export made to share
     let temporary: URL
+    /// The folder that holds the copies made to share: the temporary folder, or a fixture's own. A launch removes the
+    /// copies left there, so two storages in one process must not share it.
+    let shares: URL
+
+    init(root: URL, temporary: URL, shares: URL? = nil) {
+        self.root = root
+        self.temporary = temporary
+        self.shares = shares ?? temporary
+    }
 
     /// The CVs, one file each
     var store: URL { root.appendingPathComponent("Store", isDirectory: true) }
@@ -27,15 +36,17 @@ struct AppPaths: Equatable, Sendable {
     var runMarker: URL {
         root.appendingPathComponent("Run", isDirectory: true).appendingPathComponent("phase", isDirectory: false)
     }
+    /// The coach's session closed halfway and its quarantine (#874), made by its store at the first save
+    var coach: URL { root.appendingPathComponent("Coach", isDirectory: true) }
     /// The runs of the trace, made by its store on the first run the gate lets through
     var trace: URL { root.appendingPathComponent("Diagnostics", isDirectory: true) }
     /// The copies of a run made to share
-    var traceShare: URL { temporary.appendingPathComponent("DiagnosticsShare", isDirectory: true) }
+    var traceShare: URL { shares.appendingPathComponent("DiagnosticsShare", isDirectory: true) }
     /// The PDFs written for an export's share, each in a folder of its own; the next launch removes what is left
-    var exportShare: URL { temporary.appendingPathComponent("ExportShare", isDirectory: true) }
+    var exportShare: URL { shares.appendingPathComponent("ExportShare", isDirectory: true) }
     /// The copies of the support file that a mail attaches or the share sheet sends (#621), each in a folder of its own; the
     /// next launch removes what is left
-    var supportShare: URL { temporary.appendingPathComponent("SupportShare", isDirectory: true) }
+    var supportShare: URL { shares.appendingPathComponent("SupportShare", isDirectory: true) }
 
     /// Makes the root and the store; making them again changes nothing. It waits for the file system, so it runs off the
     /// main actor (R19) while the app shows that it is loading.

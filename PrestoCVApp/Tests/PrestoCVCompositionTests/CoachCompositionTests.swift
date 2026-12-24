@@ -1,0 +1,59 @@
+import Foundation
+import PrestoCVApplication
+import PrestoCVCoachFiles
+import PrestoCVDomain
+import PrestoCVWorkflowPorts
+import Testing
+import TradeCVs
+import TradeCVsBundled
+import TradeCoach
+@testable import PrestoCVComposition
+
+/// The coach as the composition builds it (#874): its forms from the app's bundle, its session in a folder of the
+/// app's, and "Erase everything" reaching that session.
+@MainActor
+@Suite("The coach in the composition")
+struct CoachCompositionTests {
+    private func composition(_ paths: AppPaths) async throws -> Composition {
+        let counter = CompositionTests.CompileCounter()
+        return try CompositionTests.ready(await Composition.make(
+            CompositionTests.inputs(paths, compileRules: CompositionTests.counting(counter))))
+    }
+
+    /// No test here checks that the coach stays off the network: the import rules of
+    /// `Tools/ArchitectureCheck/rules.json` do, as they let `PrestoCVCoachFiles` import no network module
+    /// (`FoundationNetworking`) and no port that reaches one. Foundation's own `URLSession` on Apple's platforms is
+    /// left to review.
+    @Test("The coach lists the trades the app bundles, in every market")
+    func coachIsLocal() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let composition = try await composition(paths)
+
+        for market in Market.allCases {
+            let bundled = await BundledTradeForms().trades(in: market)
+            let listed = await composition.coachForms.trades(in: market)
+            #expect(listed.map(\.trade) == bundled.trades.map(\.id), "\(market)")
+        }
+    }
+
+    @Test("Erase everything removes the coach's session closed halfway")
+    func eraseEverythingRemovesTheSession() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let composition = try await composition(paths)
+        var session = CoachSession(script: Script.withoutForm(searchedFor: ""))
+        try session.handle(.answer(.text("Marta Galli")), thisYear: 2026)
+        let pending = PendingCoachSession(market: .italy, seed: CVID(UUID()), form: nil, session: session,
+                                          started: Date(timeIntervalSince1970: 1_797_000_000),
+                                          changed: Date(timeIntervalSince1970: 1_797_000_060))
+        try await composition.coachSessions.save(pending)
+        #expect(try await composition.coachSessions.load(thisYear: 2026) == pending)
+        #expect(FileManager.default.fileExists(atPath: paths.coach.appendingPathComponent("session.json").path),
+                "the session is kept in the app's coach folder")
+
+        #expect(try await composition.eraseEverything() == .erased(1))
+        #expect(try await composition.coachSessions.load(thisYear: 2026) == nil)
+        #expect(!FileManager.default.fileExists(atPath: paths.coach.appendingPathComponent("session.json").path))
+    }
+}

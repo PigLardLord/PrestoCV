@@ -345,6 +345,24 @@ struct CVListPresentationTests {
         #expect(list.rowStatuses.isEmpty)
     }
 
+    @Test("a cancelled change of language is no failure: the row says nothing, and the next change is stored")
+    func cancelledLanguageChangeIsNoFailure() async throws {
+        let world = Browsing()
+        let cv = try await world.stored(title: "Backend")
+        let list = await world.loadedList()
+        world.editing.restyleErrors.withLock { $0 = [CancellationError()] }
+
+        await list.setDocumentLanguage(world.reference(cv), to: "de")
+        #expect(failures(of: list).isEmpty)
+        #expect(list.rowStatuses.isEmpty)
+        let untouched = try await world.editing.inStore(cv.id).language
+        #expect(untouched == nil)
+
+        await list.setDocumentLanguage(world.reference(cv), to: "de")
+        let stored = try await world.editing.inStore(cv.id).language
+        #expect(stored == DocumentLanguage("de"))
+    }
+
     @Test("a later action that fails for another reason after a delete removed the row keeps its alert by the label the row had")
     func laterFailureAfterDeleteKeepsTheAlert() async throws {
         let world = Browsing()

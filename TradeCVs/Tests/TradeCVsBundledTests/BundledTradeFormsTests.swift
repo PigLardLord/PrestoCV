@@ -132,6 +132,21 @@ struct BundledTradeFormsTests {
         #expect(form.vocabulary.flags == ["haccp"])
     }
 
+    @Test("A form opened with its hash carries the SHA-256 of its file's bytes, the name of the form of its lines")
+    func opensHashedForm() async throws {
+        let data = FormFixture.json(trade: "cook", flags: ["haccp"])
+        let folder = try FormsFolder().write("it-IT/cook.json", data).write("it-IT/baker.json", "[]")
+        let forms = BundledTradeForms(root: folder.root)
+        let hashed = try await forms.hashedForm(of: "cook", in: .italy)
+        #expect(hashed.form == (try await forms.form(of: "cook", in: .italy)))
+        #expect(hashed.sha256 == SHA256.hex(data))
+        #expect(hashed.sha256.count == 64)
+        await #expect(throws: BundledFormError(file: "it-IT/pastry-cook.json", reason: .missing)) {
+            try await forms.hashedForm(of: "pastry-cook", in: .italy)
+        }
+        await #expect(throws: BundledFormError.self) { try await forms.hashedForm(of: "baker", in: .italy) }
+    }
+
     @Test("A trade the market has no form of, and an unreadable form, are typed errors that name the file")
     func openingFails() async throws {
         let folder = try FormsFolder().write("it-IT/broken.json", "[]")
@@ -169,6 +184,29 @@ struct BundledTradeFormsTests {
         #expect(list.trades.isEmpty)
         #expect(list.unreadable.map(\.file) == ["nowhere"])
         #expect((await forms.rawForms()).unreadable.count == 1, "said once, not once for each market")
+    }
+
+    /// The mode each entry gets, and the file the listing then names; a listing of nothing would hide the fault.
+    @Test("A form, a market's folder or a root the system refuses to read is reported by name, the rest lists",
+          .enabled(if: geteuid() != 0, "the superuser reads any file"), arguments: [
+              ("it-IT/cook.json", 0o000, "it-IT/cook.json", ["baker", "cuisinier"]),
+              ("it-IT", 0o300, "it-IT", ["cuisinier"]),
+              ("", 0o300, "Forms", ["baker", "cook", "cuisinier"]),
+          ])
+    func refusedBySystem(entry: String, mode: Int, reported: String, listed: [String]) async throws {
+        let folder = try FormsFolder().form("cook").form("baker").form("cuisinier", market: "fr-FR")
+        let path = folder.root.appendingPathComponent(entry).path
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: path)
+
+        let listing = await BundledTradeForms(root: folder.root).rawForms()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path)
+
+        #expect(listing.forms.map(\.trade).sorted() == listed)
+        #expect(listing.unreadable.map(\.file) == [reported])
+        guard case .unreadable = listing.unreadable.first?.reason else {
+            Issue.record("expected an unreadable entry, got \(listing.unreadable)")
+            return
+        }
     }
 
     @Test("The bundled resources read: no form of the release fails to open")

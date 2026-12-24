@@ -165,13 +165,16 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
     func test02TheListItsActionsAndSettings() throws {
         let cvs = ScreenshotLanguage.english.listCVs(now: .now)
         let app = try launch(cvs)
-        guard need(app.listRow(titled: cvs[3].title), "The list") else { return }
+        // The CV saved last, at the top: on a phone at the large text size its card fills the screen, and the list does
+        // not build the rows below the fold until it moves to them
+        guard need(app.listRow(titled: cvs[0].title), "The list") else { return }
         if isPad { _ = need(app.element("shell.detail.empty"), "The detail with no CV open") }
         shot("02a-list")
 
         // The row's menu first: on an iPad a swipe left does not close a row's open leading actions, and the long press
         // that follows only closes them
         let third = app.listRow(titled: cvs[2].title)
+        revealRow(third, in: app)
         third.press(forDuration: 1.2)
         if need(app.buttons["Rename"], "The row's menu") {
             shot("02d-list-menu")
@@ -186,6 +189,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
 
         let second = app.listRow(titled: cvs[1].title)
+        revealRow(second, in: app)
         second.swipeLeft()
         if need(app.buttons["Delete"], "The row's trailing swipe") {
             shot("02b-list-swipe-trailing")
@@ -205,6 +209,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         pause(1)
 
         let last = app.listRow(titled: cvs[3].title)
+        revealRow(last, in: app)
         last.swipeLeft()
         if need(app.buttons["Delete"], "Delete in the swipe") {
             app.buttons["Delete"].tap()
@@ -235,14 +240,30 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    /// A store that was used and holds no CV any more.
+    /// Two CVs, then the one CV with its page, then a store that was used and holds no CV any more (#694).
     @MainActor
     func test02bTheEmptyList() throws {
         let identity = "3D5A1F20-6C4B-4E2A-8B19-7F0E6D5C4B3A"
+        let older = "4E6B2031-7D5C-4F3B-9C2A-801F7E6D5C4B"
         let json = XCUIApplication.storedCV(identity: identity, title: "Site Foreman", person: "Dario Venn")
-        let app = try launch(extra: ["-PrestoCVNextSeed", try XCUIApplication.seed(["\(identity).cv.json": json])])
+        let olderJSON = XCUIApplication.storedCV(
+            identity: older, title: "Site Supervisor", person: "Dario Venn", updated: "2025-11-02T00:00:00Z"
+        )
+        let seed = try XCUIApplication.seed(["\(identity).cv.json": json, "\(older).cv.json": olderJSON])
+        let app = try launch(extra: ["-PrestoCVNextSeed", seed])
         let row = app.listRow(titled: "Site Foreman")
-        guard need(row, "The one CV") else { return }
+        guard need(row, "The CV saved last") else { return }
+        shot("02l-list-two-cvs")
+
+        let other = app.listRow(titled: "Site Supervisor")
+        other.swipeLeft()
+        guard need(app.buttons["Delete"], "Delete in the swipe of the other CV") else { return }
+        app.buttons["Delete"].tap()
+        guard need(app.buttons["Delete CV"], "The delete question of the other CV") else { return }
+        app.buttons["Delete CV"].tap()
+        _ = other.waitForNonExistence(timeout: 30)
+        if need(row, "The one CV") { shot("02k-list-one-cv") }
+
         row.swipeLeft()
         guard need(app.buttons["Delete"], "Delete in the swipe") else { return }
         app.buttons["Delete"].tap()
@@ -344,17 +365,21 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
             shot(String(format: "03b-editor-scroll-%02d", page))
         }
 
-        // The rows' edit mode, at the bottom and higher up
-        let edit = app.buttons["editor.edit"]
-        if need(edit, "Edit") {
-            edit.tap()
-            pause(1)
-            shot("03c-editor-editrows-bottom")
-            _ = moved({ pageUp(app.openForm) })
-            _ = moved({ pageUp(app.openForm) })
-            shot("03d-editor-editrows-higher")
-            edit.tap()
-            pause(1)
+        // The rows' edit mode, from the menu's Reorder, at the bottom and higher up
+        app.moreActions.tap()
+        let reorder = app.buttons.matching(NSPredicate(format: "label == %@", "Reorder")).firstMatch
+        if need(reorder, "The menu's Reorder") {
+            reorder.tap()
+            let done = app.editModeDone
+            if need(done, "Done of edit mode") {
+                pause(1)
+                shot("03c-editor-editrows-bottom")
+                _ = moved({ pageUp(app.openForm) })
+                _ = moved({ pageUp(app.openForm) })
+                shot("03d-editor-editrows-higher")
+                done.tap()
+                pause(1)
+            }
         }
 
         // The level of a skill
@@ -459,28 +484,31 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         app.openCV(titled: cvs[0].title)
         guard openExport(in: app) else { return }
         shot("05a-export")
-        // Down the sheet, each page from an element's own frame
-        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        // Down the sheet, each page from an element's own frame: on a wide screen, down the column beside the page
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
         for part in 1...4 {
             guard sheet.exists, moved({ pageOn(sheet, in: app) }) else { break }
             shot(String(format: "05b-export-lower-%02d", part))
         }
 
-        // The look: a line that opens the picker in a sheet on an iPhone; in the sheet itself on an iPad
-        if !isPad {
-            let look = app.buttons["export.look"]
-            reveal(look, in: app, scrolling: sheet)
-            look.tap()
-            let lookDone = app.buttons["look.done"]
-            if need(lookDone, "The look picker") {
-                shot("05c-look-sheet")
-                let picker = app.scrollViews.containing(.any, identifier: "look.footer").firstMatch
-                for part in 1...3 {
-                    guard picker.exists, moved({ picker.swipeUp(velocity: .slow) }) else { break }
-                    shot(String(format: "05d-look-sheet-lower-%02d", part))
-                }
-                lookDone.tap()
-                _ = lookDone.waitForNonExistence(timeout: 30)
+        // The look under the preview, in one card: the designs, the colours, the fonts (#699)
+        let fonts = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "look.fonts.")).firstMatch
+        reveal(fonts, in: app, scrolling: sheet)
+        if need(fonts, "The fonts of the look") {
+            shot("05c-export-look")
+        }
+
+        // All the designs, on a page of the sheet's own stack, and back (#699)
+        let seeAll = app.buttons["look.seeAll"]
+        reveal(seeAll, in: app, scrolling: sheet)
+        if need(seeAll, "See all of the designs") {
+            seeAll.tap()
+            if need(app.buttons["look.all.design.modern"], "The page of all the designs") {
+                pause(1)
+                shot("05d-export-all-designs")
+                // The page's own bar, by its title: the editor's bar under the sheet has a Back too
+                app.navigationBars["All templates"].buttons["BackButton"].tap()
+                _ = seeAll.waitForExistence(timeout: 10)
             }
         }
 
@@ -523,7 +551,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         let app = try launch([complete], extra: ["-PrestoCVNextShareStandIn"])
         app.openCV(titled: complete.title)
         guard openExport(in: app) else { return }
-        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
 
         answerShare("share.standIn.fail", in: app)
         let failed = app.element("export.share.failed")
@@ -552,7 +580,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         let app = try launch(extra: ["-PrestoCVNextSeed", try XCUIApplication.seed(["\(identity).cv.json": json])])
         app.openCV(titled: "Foreman – Venn Build")
         guard openExport(in: app, inkToTheBottom: false) else { return }
-        let sheet = app.scrollViews.containing(.staticText, identifier: "export.pages").firstMatch
+        let sheet = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
         let missing = app.element("export.missing.warning.phone")
         if need(missing, "The line of the missing phone") {
             reveal(missing, in: app, scrolling: sheet)
@@ -1115,6 +1143,17 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
     }
 
+    /// Brings a row of the CV list where it can be tapped. The list builds only the rows on the screen, so a row that
+    /// does not exist may lie above or below: the list goes back to its top first, then down to the row.
+    @MainActor
+    private func revealRow(_ row: XCUIElement, in app: XCUIApplication) {
+        let list = app.element("shell.sidebar.list")
+        for _ in 0..<4 where !row.exists {
+            list.swipeDown(velocity: .slow)
+        }
+        reveal(row, in: app, scrolling: list)
+    }
+
     /// Opens the menu of a picker, shoots it, and closes it on the choice it holds, so nothing changes.
     @MainActor
     private func shootMenu(_ menu: XCUIElement, identifier: String, as name: String, in app: XCUIApplication) {
@@ -1246,7 +1285,8 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
         let corner = app.buttons["export.preview.open"]
         guard need(corner, "The preview's pages", timeout: 60) else { return false }
-        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: share.frame.maxY)
+        let barBottom = app.buttons["export.close"].frame.maxY
+        let text = ExportPreviewPage.textArea(corner: corner.frame, pageCount: pages.frame, barBottom: barBottom)
         guard inkToTheBottom else {
             settle(within: 20)
             return true

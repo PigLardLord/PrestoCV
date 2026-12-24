@@ -1,8 +1,8 @@
 import XCTest
 
-/// The list column shows the stored CVs, most recently saved first, each with its label, the person and role, and the time
-/// since its last save. A row is renamed, duplicated or deleted from its menu, a swipe or the actions of VoiceOver; files
-/// the store could not open are counted in a notice that names no file.
+/// The gestures and the system's menus of the list column: a row is deleted by a swipe and renamed from the menu of a
+/// long press, and the card opens the export. What the rows, the notices and the actions of VoiceOver say is in
+/// `CVListViewTests`.
 final class CVListUITests: RuntimeIssueFailingTestCase {
 
     /// A CV the launch fixture stores before the app starts.
@@ -23,15 +23,14 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
 
     /// A store folder of its own with the given CVs, and files that are not CVs under the given identities.
     @MainActor
-    private func launch(_ cvs: [StoredCV], corrupt: [String] = [], largestText: Bool = false, failingRenames: Bool = false) throws -> XCUIApplication {
+    private func launch(
+        _ cvs: [StoredCV], corrupt: [String] = [], largestText: Bool = false
+    ) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns", "-PrestoCVNextSeed", try seed(cvs, corrupt: corrupt),
         ]
-        if failingRenames {
-            app.launchArguments += ["-PrestoCVNextFailRenamesInPairs"]
-        }
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -62,9 +61,6 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
     private let costEstimator = StoredCV(
         identity: "1A000000-0000-4000-8000-000000000001", title: "Cost Estimator",
         person: "Ines Calloway", role: "Quantity Surveyor", saved: "2026-01-05T00:00:00Z")
-    private let projectPlanner = StoredCV(
-        identity: "3C000000-0000-4000-8000-000000000003", title: "Project Planner",
-        person: "Ines Calloway", role: "Scheduler", saved: "2026-02-05T00:00:00Z")
 
     // MARK: Elements
 
@@ -76,14 +72,6 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
     /// its last save.
     private func row(titled title: String, in app: XCUIApplication) -> XCUIElement {
         rows(of: app).matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
-    }
-
-    /// The label of each row, in the order the list shows them.
-    @MainActor
-    private func titles(of app: XCUIApplication) -> [String] {
-        rows(of: app).allElementsBoundByIndex.map { row in
-            String(row.label.prefix { $0 != "," })
-        }
     }
 
     private func isCompact(_ app: XCUIApplication) -> Bool {
@@ -109,138 +97,35 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    // MARK: Rows
+    // MARK: The card and the page of the one CV (#694)
 
+    /// On a phone the CV saved last is a card under its header, over the other CVs; its Export PDF opens the CV and
+    /// then its export, and a line under the CVs says they stay on the phone.
     @MainActor
-    func testListShowsRowsInOrder() throws {
-        let app = try launch([costEstimator, siteManager, projectPlanner])
+    func testCardExportOpensTheCVThenItsExport() throws {
+        let app = try launch([costEstimator, siteManager])
         XCTAssertTrue(row(titled: "Site Manager", in: app).waitForExistence(timeout: 30))
+        try XCTSkipIf(!isCompact(app), "Beside the editor the CVs are rows")
+        XCTAssertTrue(app.staticTexts["Last edited"].exists, "The card has its header")
+        XCTAssertTrue(app.staticTexts["Other CVs"].exists, "The other CVs have theirs")
+        XCTAssertTrue(app.staticTexts["No account. Your CVs stay on this iPhone."].exists, "The line under the CVs")
 
-        XCTAssertEqual(titles(of: app), ["Site Manager", "Project Planner", "Cost Estimator"], "Most recently saved first")
-        for cv in [siteManager, projectPlanner, costEstimator] {
-            let label = row(titled: cv.title, in: app).label
-            XCTAssertTrue(label.hasPrefix("\(cv.title), Ines Calloway · \(cv.role), Saved "), label)
-            XCTAssertTrue(label.hasSuffix(" ago"), label)
-        }
+        let export = app.buttons["list.card.export"]
+        XCTAssertTrue(export.exists, "The card offers Export PDF")
+        XCTAssertEqual(export.label, "Export PDF, Site Manager", "VoiceOver hears which CV it exports")
+        export.tap()
+
+        XCTAssertTrue(app.buttons["export.close"].waitForExistence(timeout: 60), "The export of the CV opens")
+        XCTAssertTrue(app.staticTexts["editor.status"].exists, "Over the CV it exports")
     }
 
-    /// Titles that differ only by case are told apart by a number, given in the order of the CVs' identities, so the
-    /// same CV keeps its number when the list is read again.
+    // MARK: Delete and rename
+
+    /// A swipe offers delete; the app asks first, naming the CV, and then the row leaves and the other CV stays. The
+    /// other's menu, opened by a long press, holds every action; its rename starts from the stored title, and the row
+    /// shows the new one.
     @MainActor
-    func testAlikeTitlesAreNumbered() throws {
-        let app = try launch([
-            StoredCV(identity: "1D000000-0000-4000-8000-000000000001", title: "Site Manager", saved: "2026-01-10T00:00:00Z"),
-            StoredCV(identity: "2D000000-0000-4000-8000-000000000002", title: "site manager", saved: "2026-03-10T00:00:00Z"),
-            StoredCV(identity: "3D000000-0000-4000-8000-000000000003", title: "SITE MANAGER", saved: "2026-02-10T00:00:00Z"),
-        ])
-        XCTAssertTrue(row(titled: "Site Manager", in: app).waitForExistence(timeout: 30))
-        let expected = ["site manager (2)", "SITE MANAGER (3)", "Site Manager"]
-        XCTAssertEqual(titles(of: app), expected)
-
-        // Back from the background, the list is read again
-        XCUIDevice.shared.press(.home)
-        app.activate()
-
-        XCTAssertTrue(row(titled: "Site Manager", in: app).waitForExistence(timeout: 30))
-        XCTAssertEqual(titles(of: app), expected)
-    }
-
-    // MARK: Rename, duplicate, delete
-
-    /// The rename starts from the stored title, and the row shows the new one.
-    @MainActor
-    func testRenameShowsTheNewTitle() throws {
-        let app = try launch([siteManager])
-        let row = row(titled: "Site Manager", in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-
-        _ = openMenu(of: row, in: app)
-        app.buttons["Rename"].tap()
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 30))
-        let field = alert.textFields.firstMatch
-        XCTAssertEqual(field.value as? String, "Site Manager")
-        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) {
-            field.tap()
-        }
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "Works Planner")
-        alert.buttons["Rename"].tap()
-
-        XCTAssertTrue(self.row(titled: "Works Planner", in: app).waitForExistence(timeout: 30))
-        XCTAssertFalse(self.row(titled: "Site Manager", in: app).exists)
-    }
-
-    /// Two renames that fail together leave two failures pending. Both show at once, each as a notice of its own that
-    /// names its CV; hiding one leaves the other, and hiding both leaves nothing.
-    @MainActor
-    func testTwoFailuresShowTwoNoticesThatAreHiddenOneByOne() throws {
-        let app = try launch([siteManager, costEstimator], failingRenames: true)
-        let first = row(titled: "Site Manager", in: app)
-        XCTAssertTrue(first.waitForExistence(timeout: 30))
-
-        rename(titled: "Site Manager", to: "Works Planner", in: app)
-        rename(titled: "Cost Estimator", to: "Bid Manager", in: app)
-
-        let notices = app.descendants(matching: .any).matching(identifier: "list.rowFailure")
-        let hides = app.buttons.matching(identifier: "list.rowFailure.hide")
-        XCTAssertTrue(hides.firstMatch.waitForExistence(timeout: 30), "A failure is told")
-        XCTAssertEqual(hides.count, 2, "Both failures are told at once, each with its own button")
-        XCTAssertEqual(notices.count, 2, "Each failure is a notice of its own")
-        let labels = [siteManagerHide, costEstimatorHide]
-        XCTAssertEqual(
-            Set(hides.allElementsBoundByIndex.map(\.label)), Set(labels),
-            "VoiceOver tells which CV each button hides the notice of"
-        )
-
-        let hidden = hides.firstMatch.label
-        hides.firstMatch.tap()
-        XCTAssertTrue(app.buttons.matching(identifier: "list.rowFailure.hide").element(boundBy: 1).waitForNonExistence(timeout: 10))
-        XCTAssertEqual(hides.count, 1, "Hiding one leaves the other")
-        XCTAssertEqual(hides.firstMatch.label, labels.first { $0 != hidden }, "The notice left is the other CV's")
-
-        hides.firstMatch.tap()
-        XCTAssertTrue(hides.firstMatch.waitForNonExistence(timeout: 10), "Nothing is left to tell")
-        XCTAssertEqual(notices.count, 0)
-    }
-
-    private let siteManagerHide = "Hide the notice about “Site Manager”"
-    private let costEstimatorHide = "Hide the notice about “Cost Estimator”"
-
-    /// The rename alert of the row titled `title`, filled with `name`.
-    @MainActor
-    private func rename(titled title: String, to name: String, in app: XCUIApplication) {
-        let row = row(titled: title, in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-        _ = openMenu(of: row, in: app)
-        app.buttons["Rename"].tap()
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 30))
-        let field = alert.textFields.firstMatch
-        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) {
-            field.tap()
-        }
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + name)
-        alert.buttons["Rename"].tap()
-    }
-
-    /// The copy is a new row whose title says what it copies.
-    @MainActor
-    func testDuplicateAddsARow() throws {
-        let app = try launch([siteManager])
-        let row = row(titled: "Site Manager", in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-
-        _ = openMenu(of: row, in: app)
-        app.buttons["Duplicate"].tap()
-
-        XCTAssertTrue(self.row(titled: "Copy of Site Manager", in: app).waitForExistence(timeout: 30))
-        XCTAssertTrue(self.row(titled: "Site Manager", in: app).exists)
-        XCTAssertEqual(rows(of: app).count, 2)
-    }
-
-    /// A swipe offers delete; the app asks first, naming the CV, and then the row leaves. The other CV stays.
-    @MainActor
-    func testDeleteAsksAndRemoves() throws {
+    func testDeleteAsksAndRemovesThenRenameShowsTheNewTitle() throws {
         let app = try launch([siteManager, costEstimator])
         let row = row(titled: "Site Manager", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30))
@@ -255,7 +140,26 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         app.buttons["Delete CV"].tap()
 
         XCTAssertTrue(row.waitForNonExistence(timeout: 30))
-        XCTAssertTrue(self.row(titled: "Cost Estimator", in: app).exists)
+        let other = self.row(titled: "Cost Estimator", in: app)
+        XCTAssertTrue(other.exists)
+
+        _ = openMenu(of: other, in: app)
+        for action in ["Duplicate", "Rename", "Delete"] {
+            XCTAssertTrue(app.buttons[action].exists, "\(action) is in the menu")
+        }
+        app.buttons["Rename"].tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 30))
+        let field = alert.textFields.firstMatch
+        XCTAssertEqual(field.value as? String, "Cost Estimator")
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) {
+            field.tap()
+        }
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "Works Planner")
+        alert.buttons["Rename"].tap()
+
+        XCTAssertTrue(self.row(titled: "Works Planner", in: app).waitForExistence(timeout: 30))
+        XCTAssertFalse(other.exists)
     }
 
     /// Deleting the CV that is open closes it: the detail says no CV is open.
@@ -279,44 +183,7 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.staticTexts["editor.status"].exists)
     }
 
-    // MARK: Files the store could not open
-
-    /// The notice counts the files and names none of them; the other CVs show, and the notice can be hidden.
-    @MainActor
-    func testUnreadableNoticeShowsCountAndDismisses() throws {
-        let app = try launch(
-            [siteManager], corrupt: ["4E000000-0000-4000-8000-000000000001", "4E000000-0000-4000-8000-000000000002"])
-        let notice = app.descendants(matching: .any).matching(identifier: "list.notice").firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 30))
-
-        XCTAssertEqual(app.staticTexts["list.notice.count"].label, "2 CVs could not be opened.")
-        for text in notice.staticTexts.allElementsBoundByIndex {
-            XCTAssertFalse(text.label.contains(".json") || text.label.contains("/"), "A notice names no file: \(text.label)")
-        }
-        XCTAssertTrue(row(titled: "Site Manager", in: app).exists)
-
-        notice.buttons["Hide"].tap()
-
-        XCTAssertTrue(notice.waitForNonExistence(timeout: 30))
-        XCTAssertTrue(row(titled: "Site Manager", in: app).exists)
-    }
-
     // MARK: Accessibility
-
-    /// Every action of a row is in its menu, not only behind a swipe. The actions of VoiceOver are the same list as the
-    /// menu's (`CVListViewModel.rowActions`), which a UI test cannot invoke: XCUITest has no call for a custom action.
-    @MainActor
-    func testRowActionsByAccessibilityActions() throws {
-        let app = try launch([siteManager])
-        let row = row(titled: "Site Manager", in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-
-        _ = openMenu(of: row, in: app)
-
-        for action in ["Duplicate", "Rename", "Delete"] {
-            XCTAssertTrue(app.buttons[action].exists, "\(action) is in the menu")
-        }
-    }
 
     /// At the largest accessibility size the notice and its button, the row, its menu and the rename stay usable.
     @MainActor

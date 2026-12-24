@@ -6,6 +6,8 @@ public enum NoticeTone: Hashable, Sendable {
     case problem
     /// It worked, and a part is missing or out of date.
     case warning
+    /// A fact the person should know, with nothing wrong, such as what a record holds or that a mail went to Mail.
+    case information
 }
 
 extension ListNotice {
@@ -37,6 +39,51 @@ extension LegacyImportNotice {
         switch self {
         case .notImported: .warning
         case .didNotRun: .problem
+        }
+    }
+}
+
+extension LicencesState {
+    /// The licences could not be read: a problem, with Try again. Nil for a list that loads or is shown.
+    public var noticeTone: NoticeTone? {
+        switch self {
+        case .failed: .problem
+        case .loading, .loaded: nil
+        }
+    }
+}
+
+extension DiagnosticsState {
+    /// What the summary holds and where it stays: a fact to know, over the runs and over none. Nil while the screen
+    /// loads, which shows no notice.
+    public var noticeTone: NoticeTone? {
+        switch self {
+        case .empty, .listed: .information
+        case .loading: nil
+        }
+    }
+}
+
+extension ExportStatus {
+    /// No design can print the PDF: a problem, with Try again. Nil for every other status, which shows a plain line or
+    /// nothing.
+    public var noticeTone: NoticeTone? {
+        switch self {
+        case .designsUnavailable: .problem
+        case .idle, .exporting, .done, .truncated, .notReady, .unsupportedLanguage, .invalid, .incomplete,
+             .textNotVisible, .failed:
+            nil
+        }
+    }
+}
+
+extension SupportNotice {
+    /// A mail handed to Mail is a fact to know; a mail that could not be prepared, or a share that did not go through,
+    /// is a problem.
+    public var tone: NoticeTone {
+        switch kind {
+        case .mailSent: .information
+        case .mailFailed, .shareFailed: .problem
         }
     }
 }

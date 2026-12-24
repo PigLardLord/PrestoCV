@@ -31,16 +31,6 @@ enum LookName {
         }
     }
 
-    /// The chosen item of each group, named in `locale` and joined in the groups' order: "Professional, Serif, Ocean".
-    static func chosen(_ picker: LookPickerModel, in locale: Locale) -> String {
-        picker.chosen.map { item in
-            var name = of(item)
-            name.locale = locale
-            return String(localized: name)
-        }
-        .joined(separator: ", ")
-    }
-
     /// The part of an accessibility identifier that names an item within its group.
     static func identifier(_ item: LookPickerModel.Item) -> String {
         switch item.id {

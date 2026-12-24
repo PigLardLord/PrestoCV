@@ -127,7 +127,8 @@ public final class ScreenFactory {
     ) -> CVListViewModel {
         let clock = clock
         return CVListViewModel(
-            browsing: browsing, editing: listEditing, untitled: untitled, barUntitled: barUntitled, barNewCV: barNewCV,
+            browsing: browsing, editing: listEditing, lookOptions: lookOptions, untitled: untitled, barUntitled: barUntitled,
+            barNewCV: barNewCV,
             numbered: numbered, now: { clock.now() },
             editorsStored: { [weak self] in await self?.storeEditors() }
         )

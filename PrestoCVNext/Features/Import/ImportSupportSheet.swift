@@ -55,7 +55,7 @@ struct ImportSupportSheet: View {
     private var writing: some View {
         let support = request.support
         if let notice = support.notice {
-            InlineNotice(actions: []) {
+            InlineNotice(tone: notice.tone.look, actions: []) {
                 WholeWordsText(notice.words)
             }
             .accessibilityIdentifier("import.support.notice")

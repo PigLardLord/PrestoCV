@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import PrestoCVApplication
 import PrestoCVDomain
@@ -279,6 +280,37 @@ struct FirstRunViewModelTests {
         #expect(firstRun.entries.count == 3)
     }
 
+    @Test("each way to start is a row of its kind, in the order of the entries: import, scan, examples, blank")
+    func theRowsComeInTheirOrder() async {
+        let world = Browsing()
+        samples(world, ["Nurse"])
+        let firstRun = world.firstRun(offersScan: true)
+        await firstRun.load()
+
+        #expect(firstRun.entries.map(\.row) == [.importCV, .scan, .examples, .blank])
+    }
+
+    @Test("where no camera scans, no row is the scan")
+    func noScanRowWithoutACamera() async {
+        let world = Browsing()
+        samples(world, ["Nurse"])
+        let firstRun = world.firstRun(offersScan: false)
+        await firstRun.load()
+
+        #expect(firstRun.entries.compactMap(\.row) == [.importCV, .examples, .blank])
+    }
+
+    @Test("the reason the examples are missing stays a line: it is no row")
+    func theExamplesIssueIsNoRow() async {
+        let world = Browsing()
+        world.browsing.samplesError.withLock { $0 = .unavailable }
+        let firstRun = world.firstRun(offersScan: true)
+        await firstRun.load()
+
+        #expect(firstRun.entries.map(\.row) == [.importCV, .scan, nil, .blank])
+        #expect(StartEntry.examplesIssue(.failed).row == nil)
+    }
+
     @Test("a cancelled load is no failure")
     func cancelledLoadIsNoFailure() async {
         let world = Browsing()
@@ -290,5 +322,48 @@ struct FirstRunViewModelTests {
         await loading.value
 
         #expect(firstRun.state != .failed)
+    }
+
+    // MARK: The lead of an example
+
+    /// An example with this summary.
+    private func example(_ summary: String) -> ExampleChoice {
+        ExampleChoice(title: "Nurse", summary: summary, id: CVID(UUID(uuidString: "00000000-0000-0000-0000-000000000695")!))
+    }
+
+    @Test("an example's row shows the first sentence of its summary, which tells two examples apart")
+    func theLeadIsTheFirstSentence() {
+        #expect(example("Ward nurse with 10+ years of night shifts. Trained new staff. Led audits.").lead == "Ward nurse with 10+ years of night shifts.")
+    }
+
+    @Test("a summary of one sentence, or one without a full stop, is its own lead, without the spaces around it")
+    func aSummaryOfOneSentenceIsItsLead() {
+        #expect(example("  Electrician on building sites.\n").lead == "Electrician on building sites.")
+        #expect(example("Electrician, 5 years").lead == "Electrician, 5 years")
+        #expect(example("").lead == "")
+    }
+
+    @Test("a full stop inside a number or a name ends no sentence, and a question or an exclamation ends one")
+    func onlyASentenceEndEndsTheLead() {
+        #expect(example("Rated 4.5 by clients.example.com users. More.").lead == "Rated 4.5 by clients.example.com users.")
+        #expect(example("Need a welder? Ten years on ships.").lead == "Need a welder?")
+        #expect(example("Builder!\nTwenty sites.").lead == "Builder!")
+    }
+
+    @Test("the full stop of an abbreviation ends no sentence, and a word in capitals still ends one")
+    func anAbbreviationEndsNoSentence() {
+        #expect(example("Sr. site foreman, ten years. Twenty sites.").lead == "Sr. site foreman, ten years.")
+        #expect(example("Ing. civile, cantieri stradali. Dieci anni.").lead == "Ing. civile, cantieri stradali.")
+        #expect(example("Welder, e.g. on ships and rigs. More.").lead == "Welder, e.g. on ships and rigs.")
+        #expect(example("Maurer, z. B. im Hochbau. Mehr.").lead == "Maurer, z. B. im Hochbau.")
+        #expect(example("Nurse in the UK. Night shifts.").lead == "Nurse in the UK.")
+        #expect(example("Electrician in Rome. Ten years.").lead == "Electrician in Rome.")
+    }
+
+    @Test("a full stop before a small letter ends no sentence, so a small abbreviation such as etc. ends one only before a capital")
+    func aSmallLetterContinuesTheSentence() {
+        #expect(example("Experienced in welding, fitting, etc. on ships. Available now.").lead == "Experienced in welding, fitting, etc. on ships.")
+        #expect(example("Saldatura, carpenteria ecc. in cantiere. Disponibile subito.").lead == "Saldatura, carpenteria ecc. in cantiere.")
+        #expect(example("Welding, fitting, etc. Available now.").lead == "Welding, fitting, etc.")
     }
 }

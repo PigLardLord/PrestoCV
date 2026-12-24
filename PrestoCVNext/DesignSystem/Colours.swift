@@ -8,10 +8,17 @@ import SwiftUI
 extension ShapeStyle where Self == Color {
     /// The mark of something that went wrong: a field that cannot be read, a share that did not go through
     static var statusProblem: Color { .red }
-    /// The mark of something that works and lacks a part, such as a CV whose import left details out
-    static var statusCaution: Color { .orange }
+    /// The mark of something that works and lacks a part, such as a CV whose import left details out: an amber deep
+    /// enough to reach 3:1 on a row in light, and the system's orange in dark (`CautionMarkColor`, #702)
+    static var statusCaution: Color { Color(ColorResource(name: "CautionMarkColor", bundle: .main)) }
     /// The fill of a swipe action that removes what the person made. The system draws its symbol in white.
     static var destructiveFill: Color { .red }
+    /// The bin of a row that removes an entry: the red of the system's role that removes, which draws the row's words
+    static var removalMark: Color { .red }
+    /// The sign of a row that adds an entry: a green deep enough to reach 3:1 on a row (`PositiveMarkColor`, #696)
+    static var addMark: Color { Color(ColorResource(name: "PositiveMarkColor", bundle: .main)) }
+    /// The mark of work the store holds, beside "Saved on this device" in the editor's bar: the same green, on the bar
+    static var savedMark: Color { Color(ColorResource(name: "PositiveMarkColor", bundle: .main)) }
     /// The fill of a swipe action that does not remove, such as Duplicate in the CV list. The system draws its symbol
     /// in white, so the fill is one deep teal in every appearance: white on the bright accent of dark mode reaches
     /// about 1.8:1.
@@ -19,16 +26,40 @@ extension ShapeStyle where Self == Color {
     /// The ink on the accent, such as the tick on the circle that marks the chosen design: white in light mode, and a
     /// deep ink in dark mode, where the accent is bright.
     static var accentInk: Color { Color(ColorResource(name: "OnAccentColor", bundle: .main)) }
+    /// The tile of a row in azure, such as the scan among the ways to start: one deep value in every appearance, on
+    /// which the white symbol reads
+    static var azureTile: Color { Color(ColorResource(name: "AzureTileFill", bundle: .main)) }
+    /// The ground of the app's welcome, the deep green of the brand, on which white words read
+    static var brand: Color { Color(ColorResource(name: "BrandFill", bundle: .main)) }
+    /// The white of a page, as it prints, such as the page of a design's sample in the look picker. It stays white in
+    /// dark mode, as the page does.
+    static var paper: Color { .white }
     /// The ground of a card that stands on the grey of a grouped list or form: the ground of the list's own rows, so
     /// that a card in a section of its own reads as that section
     static var cardGround: Color { .groupedRowBackground }
     /// The ground of a card that stands on the plain ground of a screen alone, such as the empty list, where white
     /// would not show on white
     static var plainCardGround: Color { .plainRaisedBackground }
+    /// The tile of a row in grey, such as the blank CV among the ways to start: one value in every appearance, on
+    /// which the white symbol reads
+    static var greyTile: Color { Color(ColorResource(name: "GreyTileFill", bundle: .main)) }
     /// The tile of a notice of something that went wrong
     static var problemTile: Color { Color(ColorResource(name: "ProblemTileFill", bundle: .main)) }
     /// The tile of a notice of something that works and lacks a part
     static var warningTile: Color { Color(ColorResource(name: "WarningTileFill", bundle: .main)) }
-    /// The symbol on a tile, which reaches 3:1 on the colour of every tile
+    /// The symbol on a tile, which reaches 3:1 on the colour of every tile; also the white words of the welcome on the
+    /// brand's green
     static var tileSymbol: Color { .white }
+}
+
+extension PagePalette {
+    /// The two colours of a CV's own palette, from the red, green and blue the palette gives for each, from 0 to 1. They
+    /// are content of the CV, drawn as its PDF prints them, so no role names them.
+    init(ink: (red: Double, green: Double, blue: Double), page: (red: Double, green: Double, blue: Double)) {
+        self.init(ink: Self.colour(ink), page: Self.colour(page))
+    }
+
+    private static func colour(_ rgb: (red: Double, green: Double, blue: Double)) -> Color {
+        Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
 }
