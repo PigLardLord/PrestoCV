@@ -1,31 +1,13 @@
 import XCTest
 
-/// The new app makes its one composition from the arguments it was launched with, and its first screen names the state the
-/// composition reached: ready, or failed with the failure's code.
+/// The app's first launch in dark mode, in landscape and in German.
 final class LaunchUITests: RuntimeIssueFailingTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
 
-    /// On an empty store of its own, the composition is ready.
-    @MainActor
-    func testALaunchOnAnEmptyStoreIsReady() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["-PrestoCVNextEmptyStorage"]
-        app.launch()
-        XCTAssertEqual(reachedState(of: app), "root.ready")
-    }
-
-    /// A launch argument the app cannot read fails the launch with its code, and the app makes nothing.
-    @MainActor
-    func testAnUnreadableLaunchArgumentFailsTheLaunchWithItsCode() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["-PrestoCVNextStorage", "../outside"]
-        app.launch()
-        XCTAssertEqual(reachedState(of: app), "root.failed.launchFixturesRejected")
-    }
-
-    // MARK: One launch in dark mode and one in landscape (#416; the launch in each language is LanguagePassUITests)
+    // MARK: One launch in dark mode, one in landscape (#416) and one in German
+    // The other languages are checked in process, by ShellViewTests.languages and BarTitleTests.
 
     /// The tests that run next start upright, also after a test that turned the device stopped on a failure.
     override func tearDown() async throws {
@@ -33,15 +15,20 @@ final class LaunchUITests: RuntimeIssueFailingTestCase {
         try await super.tearDown()
     }
 
-    /// Launches on an empty store and waits for the first run's welcome, as the English catalog writes it.
+    /// Launches on an empty store in a language of the phone and waits for the first run's welcome, as the catalog of
+    /// that language writes it.
     @MainActor
-    private func launchFirstRun() -> XCUIApplication {
+    private func launchFirstRun(
+        language: String = "en", locale: String = "en_US", welcome: String = "Welcome to PrestoCV"
+    ) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage"]
+        app.launchArguments += [
+            "-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-PrestoCVNextEmptyStorage",
+        ]
         app.launch()
         let title = app.descendants(matching: .any).matching(identifier: "firstRun.title").firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 30), "The first run should show its welcome")
-        XCTAssertEqual(title.label, "Welcome to PrestoCV")
+        XCTAssertEqual(title.label, welcome)
         return app
     }
 
@@ -70,20 +57,10 @@ final class LaunchUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.buttons["start.blank"].exists, "The first run should offer its ways to start in landscape")
     }
 
-    /// The identifier of the first screen once the composition is no longer loading. When it never gets there, the
-    /// identifier the first screen still shows (`root.loading` for a composition that never ends), or nil when there is no
-    /// first screen at all.
+    /// The phone's language reaches the texts of the app: no in-process test can see it.
     @MainActor
-    private func reachedState(of app: XCUIApplication) -> String? {
-        let reached = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'root.' AND identifier != 'root.loading'"))
-            .firstMatch
-        guard reached.waitForExistence(timeout: 30) else {
-            let shown = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH 'root.'"))
-                .firstMatch
-            return shown.exists ? shown.identifier : nil
-        }
-        return reached.identifier
+    func testLaunchesInGerman() {
+        let app = launchFirstRun(language: "de", locale: "de_DE", welcome: "Willkommen bei PrestoCV")
+        XCTAssertTrue(app.buttons["start.import"].label.contains("Lebenslauf einfügen oder importieren"))
     }
 }

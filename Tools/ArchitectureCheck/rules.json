@@ -1893,7 +1893,9 @@
     "SwiftUI",
     "UIKit",
     "PrestoCV",
-    "PrestoCVPresentation"
+    "PrestoCVComposition",
+    "PrestoCVPresentation",
+    "PrestoCVWorkflowPorts"
    ],
    "rules": [
     "R16"

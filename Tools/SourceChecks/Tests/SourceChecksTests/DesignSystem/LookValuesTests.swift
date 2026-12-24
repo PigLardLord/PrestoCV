@@ -422,11 +422,11 @@ struct LookValuesTests {
         #expect(problems == [sample.message], "\(sample.source): expected \(sample.message), read \(problems)")
     }
 
-    private static let permanentEntry = #"{ "file": "PrestoCVNext/Features/Export/LookSample.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044", "reason": "The scheme's own face." }"#
+    private static let permanentEntry = #"{ "file": "PrestoCVNext/DesignSystem/LookCard.swift", "family": "type", "hits": 2, "kind": "sample", "adr": "0044", "reason": "The scheme's own face." }"#
     private static let pendingEntry = #"{ "file": "PrestoCVNext/Features/CVList/CVRowView.swift", "family": "colour", "hits": 1, "issue": 704 }"#
     private static let familiesLine = #""families": ["type", "colour", "number", "motion", "surface", "control", "#
         + #""textSize", "clamp", "colourSet", "symbol", "tone", "tapTarget", "label", "systemControl"]"#
-    private static let tracked = ["PrestoCVNext/Features/Export/LookSample.swift", "PrestoCVNext/Features/CVList/CVRowView.swift",
+    private static let tracked = ["PrestoCVNext/DesignSystem/LookCard.swift", "PrestoCVNext/Features/CVList/CVRowView.swift",
                                   "PrestoCVNext/Features/Editor/EditorNotices.swift",
                                   "PrestoCVNext/Features/Import/ImportingOverlay.swift",
                                   "PrestoCVNext/Features/Export/ExportSheetView.swift",
@@ -634,7 +634,8 @@ struct LookValuesTests {
             Self.toneProblems(in: LookSources.File(path: path, source: source), systemNames: Self.plantedNames,
                               permanent: [], pending: pending)
         }
-        let real = try Self.toneProblems(in: LookSources.repository(), permanent: [], pending: one)
+        // Since #702 the real switch gives each tone a symbol of its own: it passes with no entry
+        let real = try Self.toneProblems(in: LookSources.repository(), permanent: [], pending: [])
 
         #expect(real == [])
         #expect(problems(nextLine.source, []) == [])
@@ -794,11 +795,11 @@ struct LookValuesTests {
         let warned = try Self.toneProblems(in: repository.planting([tone: UnnamedToneRoles.samples[0].tone]),
                                            permanent: [], pending: one)
         let nameless = try Self.toneProblems(in: repository.planting([symbols: UnnamedToneRoles.nameless]),
-                                             permanent: [], pending: one)
+                                             permanent: [], pending: [])
 
         #expect(UnnamedToneRoles.samples[0].tone.contains("static var warning: Symbol { .alert }"))
         #expect(warned == [Self.unnamedRole(5, "warning")])
-        #expect(realCases.count == 2)
+        #expect(realCases.count == 4)
         #expect(nameless == realCases)
     }
 }

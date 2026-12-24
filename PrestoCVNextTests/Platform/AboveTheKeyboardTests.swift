@@ -39,10 +39,11 @@ private struct ViewWithTheBar: View {
 }
 
 /// One test at a time: the keyboard's notices go to every view on screen, so a test that posts them would keep the bar
-/// of another test's view in place. The tests of `doneAboveTheKeyboard`, which post them too, are nested in it.
+/// of another test's view in place, and a field another suite types in brings a real keyboard. The tests of
+/// `doneAboveTheKeyboard`, which post them too, are nested in it.
 @Suite(
     "aboveTheKeyboard: VoiceOver reaches the Done button while the bar is shown or rides down with the keyboard",
-    .serialized
+    .serialized, .keyboardToItself
 )
 @MainActor
 struct AboveTheKeyboardTests {

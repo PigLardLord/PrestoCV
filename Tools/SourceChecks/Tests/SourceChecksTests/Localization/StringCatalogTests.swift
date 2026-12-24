@@ -24,7 +24,9 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // Spanish, French and Italian say "CV" as English does; French counts pages with the English word. German names
             // the designs "Minimal" and "Modern" and the fonts "System" as English does, and French the design "Compact".
             // An alert's "OK" reads the same in all but Spanish. German, French and Italian say "Build", German and French
-            // "Version", German "Support", French "Licences", and French and Italian "Open source".
+            // "Version", German "Support", French "Licences", and French and Italian "Open source". German names the tone
+            // of a notice that went wrong "Problem", as English does, and German and French the tone of a notice that
+            // informs "Information".
             sameInSomeLanguages: [
                 "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt"], "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
@@ -32,7 +34,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "editor.entry.title.certification": ["fr"], "import.review.field.certification %lld": ["fr"],
                 "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt"],
-                "legacyImport.detail.website": ["de"],
+                "legacyImport.detail.website": ["de"], "notice.tone.info": ["de", "fr"], "notice.tone.problem": ["de"],
                 "settings.about.build": ["de", "fr", "it"], "settings.about.version": ["de", "fr"],
                 "settings.support.header": ["de"], "settings.licences.title": ["fr"], "settings.openSource.licences": ["fr"],
                 "settings.openSource.header": ["fr", "it"],
@@ -56,6 +58,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "import.linkedin.step2": ["Richiedi", "Seleccionar", "Demander", "Solicitar"],
                 "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
                 "settings.openSource.statement": ["Apache"],
+                // The footnote of the CV list names the device by the name Apple gives it
+                "list.footer.device.mac": ["Mac"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
@@ -73,6 +77,11 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"support.mail.subject \(version) \(build)"#: ValueTypes(["%@", "%@"], "makeSupport's subject takes the version and the build as Strings"),
                 #"failed.code \(failure.rawValue)"#: ValueTypes(["%@"], "CompositionFailure's raw value is a String"),
                 #"list.row.saved \(saved)"#: ValueTypes(["%@"], "RelativeDateTimeFormatter gives a String"),
+                #"list.row.lookSaved \(design) \(saved)"#: ValueTypes(["%@", "%@"], "the design and the time: Strings"),
+                #"list.action.duplicate.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
+                #"list.action.edit.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
+                #"list.action.export.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
+                #"list.footer.private \(deviceWord)"#: ValueTypes(["%@"], "the device's word is a String"),
                 #"editor.entry.since \(since)"#: ValueTypes(["%@"], "EntryYears' first year is a String"),
                 #"list.delete.title \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.copy.title \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
@@ -120,9 +129,9 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"legacyImport.failed.damaged \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
                 #"legacyImport.failed.notSaved \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
             ],
-            // The design system's views take a key, as does the bar's BarButtonLabel; the screens hand one to
-            // ErrorStateView as title:, message:, code: and retryTitle:.
-            extraViews: ["ActionButton", "ScreenTitle", "LoadingView", "WholeWordsText", "BarButtonLabel"],
+            // The design system's views take a key; the screens hand one to ErrorStateView as title:, message:,
+            // code: and retryTitle:.
+            extraViews: ["ActionButton", "ScreenTitle", "LoadingView", "WholeWordsText", "BottomButton"],
             extraArguments: ["title", "message", "code", "retryTitle"],
             symbolNameFiles: [
                 "PrestoCVNext/DesignSystem/Symbols.swift":

@@ -5,12 +5,18 @@ import SwiftUI
 /// symbol today and part later. A role lands here with its first user; a unit test loads every role's symbol
 /// (`SymbolTests`).
 enum Symbol: CaseIterable, Sendable {
-    /// Adds a row or a CV
+    /// Adds a CV
     case add
+    /// The sign of a row that adds an entry to a section
+    case addEntry
     /// Something went wrong, or a part without which the thing does not work is missing
     case alert
     /// Something a reader would look for is missing
     case advice
+    /// It works, and a part is missing: the mark of a CV whose import left details out, the tile of a warning
+    case caution
+    /// A fact to know, with nothing wrong, such as the tile of a notice that informs
+    case information
     /// A piece of work went through
     case done
     /// The badge on the chosen tile of a group
@@ -35,6 +41,8 @@ enum Symbol: CaseIterable, Sendable {
     case duplicate
     /// Changes a name
     case rename
+    /// Opens a CV to change it
+    case edit
     /// Moves a row up
     case moveUp
     /// Moves a row down
@@ -49,8 +57,12 @@ enum Symbol: CaseIterable, Sendable {
     case archive
     /// The page of a design that has no picture
     case samplePage
+    /// The fonts the design sets a CV in, among the font schemes of the look
+    case designsFonts
     /// Scans a printed CV with the camera
     case scan
+    /// Brings in the person's own CV, pasted or from a file
+    case importCV
     /// An example CV
     case example
     /// A new, blank CV
@@ -63,15 +75,28 @@ enum Symbol: CaseIterable, Sendable {
     case opensOutside
     /// Opens the settings
     case settings
+    /// What stays on the device, with no account
+    case lock
+    /// Opens the menu of a screen's other actions
+    case moreActions
+    /// Turns on the moving and the deleting of rows
+    case reorder
+    /// A save under way
+    case saving
     /// A row that opens a page
     case opensPage
+    /// The language a text is written in, such as the headings of the PDF
+    case language
 
     /// The name of the system's symbol.
     var name: String {
         switch self {
         case .add: "plus"
+        case .addEntry: "plus.circle.fill"
         case .alert: "exclamationmark.triangle"
         case .advice: "exclamationmark.circle"
+        case .caution: "exclamationmark.circle"
+        case .information: "info.circle.fill"
         case .done: "checkmark.circle.fill"
         case .selectedBadge: "checkmark.circle.fill"
         case .confirm: "checkmark"
@@ -84,6 +109,7 @@ enum Symbol: CaseIterable, Sendable {
         case .copy: "doc.on.doc"
         case .duplicate: "plus.square.on.square"
         case .rename: "pencil"
+        case .edit: "square.and.pencil"
         case .moveUp: "arrow.up"
         case .moveDown: "arrow.down"
         case .missingDocument: "doc.questionmark"
@@ -91,14 +117,21 @@ enum Symbol: CaseIterable, Sendable {
         case .file: "doc"
         case .archive: "doc.zipper"
         case .samplePage: "doc"
+        case .designsFonts: "doc.richtext"
         case .scan: "doc.viewfinder"
-        case .example: "doc.text.image"
+        case .importCV: "doc.on.clipboard"
+        case .example: "doc.richtext"
         case .newDocument: "doc.badge.plus"
         case .preview: "doc.text.magnifyingglass"
         case .expand: "arrow.up.left.and.arrow.down.right"
         case .opensOutside: "arrow.up.right"
         case .settings: "gearshape"
+        case .lock: "lock.fill"
+        case .moreActions: "ellipsis"
+        case .reorder: "arrow.up.arrow.down"
+        case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
+        case .language: "globe"
         }
     }
 }

@@ -3,9 +3,10 @@ import SwiftUI
 
 /// What the import of the released app's CVs left out, in a sheet over the list: the CVs that lost details, those that
 /// keep details for the person to check, the CVs not imported by cause, and Remove the old copies, which asks first and
-/// removes them once the person confirms. Not now keeps them; with "Don't remind me again" the sheet does not come back.
-/// The view model decides what shows and when; this view picks the words. At the accessibility sizes the button is the
-/// last item of the scroll, so it never fills the screen.
+/// removes them once the person confirms. Not now keeps them; with "Don't remind me again" the sheet does not come
+/// back. The view model decides what shows and when; this view picks the words. Each group is a card on the grey of the
+/// sheet, a CV a row of it. At the accessibility sizes the button is the last item of the scroll, so it never fills the
+/// screen.
 struct LegacyImportReportView: View {
     @Bindable var report: LegacyImportReportViewModel
     @Environment(\.dynamicTypeSize) private var textSize
@@ -25,6 +26,7 @@ struct LegacyImportReportView: View {
                 }
                 .screenColumn(.content)
             }
+            .background(Color.groupedBackground)
             .scrollBounceBehavior(.basedOnSize)
             .navigationTitle(Text("legacyImport.title"))
             .inlineNavigationTitle()
@@ -53,10 +55,13 @@ struct LegacyImportReportView: View {
         if !report.leftOut.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 WholeWordsText("legacyImport.summary \(report.leftOut.count)")
-                header("legacyImport.header.leftOut")
-                ForEach(report.leftOut) { row in
-                    reportRow(row) { name, details in Text("legacyImport.row.label \(name) \(details)") }
+                VStack(alignment: .leading, spacing: Spacing.small) {
+                    header("legacyImport.header.leftOut")
+                    ForEach(report.leftOut) { row in
+                        reportRow(row) { name, details in Text("legacyImport.row.label \(name) \(details)") }
+                    }
                 }
+                .card()
             }
         }
     }
@@ -64,7 +69,7 @@ struct LegacyImportReportView: View {
     @ViewBuilder
     private var toCheck: some View {
         if !report.toCheck.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.medium) {
+            VStack(alignment: .leading, spacing: Spacing.small) {
                 header("legacyImport.header.toCheck")
                 WholeWordsText("legacyImport.toCheck.note")
                     .footerTextStyle()
@@ -72,6 +77,7 @@ struct LegacyImportReportView: View {
                     reportRow(row) { name, details in Text("legacyImport.row.toCheck \(name) \(details)") }
                 }
             }
+            .card()
         }
     }
 
@@ -82,6 +88,7 @@ struct LegacyImportReportView: View {
                 header("legacyImport.header.failed")
                 LegacyNotImportedLines(report: report)
             }
+            .card()
         }
     }
 
@@ -91,22 +98,12 @@ struct LegacyImportReportView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// The CV's name as the list shows it, then one line per detail. VoiceOver reads the row as one element: the name, then
-    /// the details as a list in the screen's language.
+    /// The CV's name as the list shows it, over its details as a list in the screen's language. VoiceOver reads the row
+    /// as one element, in the words of the group: the name, then the details.
     private func reportRow(_ row: LegacyReportRow, label: (String, String) -> Text) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            Text(verbatim: row.label)
-                .font(.lead)
-            ForEach(row.details, id: \.self) { detail in
-                WholeWordsText(Self.name(of: detail))
-                    .font(.detail)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label(row.label, details(of: row)))
-        .accessibilityIdentifier("legacyImport.row")
+        ListRow(row.label, detail: details(of: row), note: nil, status: nil)
+            .accessibilityLabel(label(row.label, details(of: row)))
+            .accessibilityIdentifier("legacyImport.row")
     }
 
     private func details(of row: LegacyReportRow) -> String {
@@ -133,6 +130,7 @@ struct LegacyImportReportView: View {
                 }
                 .disabled(report.isBusy)
                 .accessibilityIdentifier("legacyImport.remindNoMore")
+                .card()
             }
         case .hidden, .removed, .keptSome:
             EmptyView()

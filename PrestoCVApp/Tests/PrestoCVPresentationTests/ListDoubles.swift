@@ -123,9 +123,13 @@ struct Browsing {
     static let barUntitled = "Untitled"
     static let barNewCV = "New"
 
-    func list() -> CVListViewModel {
+    func list() -> CVListViewModel { list(looks: LookOptionsFake()) }
+
+    /// A list whose rows take their looks from `looks`.
+    func list(looks: any LookOptionsProviding) -> CVListViewModel {
         CVListViewModel(
-            browsing: browsing, editing: editing, untitled: Self.untitled, barUntitled: Self.barUntitled, barNewCV: Self.barNewCV, numbered: { "\($0) (\($1))" },
+            browsing: browsing, editing: editing, lookOptions: looks, untitled: Self.untitled, barUntitled: Self.barUntitled,
+            barNewCV: Self.barNewCV, numbered: { "\($0) (\($1))" },
             now: { [moment] in moment.date },
             editorsStored: { [storedGate] in await storedGate.pass() }
         )

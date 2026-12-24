@@ -1,9 +1,8 @@
 import XCTest
 
 /// The order of a section's rows: a row moves up or down from its context menu, which stands in for its VoiceOver
-/// actions (XCUITest has no call for a custom action), or by a drag of its handle once the person taps Edit. A move the
-/// row cannot make is not offered. Edit is on once a section has a row, which it can delete; a handle shows only in a
-/// section of two rows or more.
+/// actions (XCUITest has no call for a custom action), or by a drag of its handle once the person chooses Reorder in
+/// the menu of the bar. A move the row cannot make is not offered.
 final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     private let identity = "5B0C2F7E-91D4-4C6A-8E3B-2A7D9F1C4E60"
@@ -16,40 +15,17 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// A store folder of its own with one CV whose sections are empty, in English, opened.
-    @MainActor
-    private func launchAndOpen() throws -> XCUIApplication {
-        let app = XCUIApplication()
-        // The store reads a CV from the file named by its identity; the fixture takes a JSON map from file name to
-        // content, in base 64
-        let cv = """
-        {"schemaVersion":1,"id":"\(identity)","revision":1,
-         "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","title":"\(title)",
-         "personal":{"fullName":"Dario Venn","professionalTitle":"","location":"","summary":""},
-         "experiences":[],"education":[],"skills":[],"languages":[],"certifications":[],"profiles":[],"interests":[]}
-        """
-        let seed = try JSONEncoder().encode(["\(identity).cv.json": cv]).base64EncodedString()
-        app.launchArguments += [
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
-            "-PrestoCVNextSeed", seed,
-        ]
-        app.launch()
-        let row = app.descendants(matching: .any).matching(identifier: "shell.row")
-            .matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(title)")
-        row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(title) opens")
-        return app
-    }
-
-    /// The CV opened, with the three skills added.
+    /// A CV with the three skills, in English, opened and scrolled until the last one is in view.
     @MainActor
     private func launchWithSkills() throws -> XCUIApplication {
-        let app = try launchAndOpen()
-        for skill in skills {
-            addSkill(skill, in: app)
-        }
-        XCTAssertTrue(waitForOrder(skills, in: app), "A new skill goes last: \(order(in: app))")
+        let rows = skills.map { "{\"name\":\"\($0)\"}" }
+        let cv = XCUIApplication.storedCV(
+            identity: identity, title: title, sections: ["skills": "[\(rows.joined(separator: ","))]"])
+        let app = try XCUIApplication.seeded([(identity, cv)], startsInFirst: true)
+        app.launch()
+        app.waitForForm(of: title)
+        app.scrollForm(until: field("Research", in: app), named: "The last skill")
+        XCTAssertTrue(waitForOrder(skills, in: app), "The skills stand as stored: \(order(in: app))")
         return app
     }
 
@@ -65,42 +41,18 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(waitUntilGone(app.keyboards.firstMatch), "Done puts the keyboard away")
     }
 
-    // MARK: Edit
-
-    /// Edit is off while no section has a row. One skill turns it on: in Edit the lone row shows the minus that deletes
-    /// it and no handle, since it has nowhere to move. With a second skill, Edit shows the handles.
-    @MainActor
-    func testEditNeedsARow() throws {
-        let app = try launchAndOpen()
-        let edit = app.buttons["editor.edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
-        XCTAssertFalse(edit.isEnabled, "No row: nothing to move or delete")
-
-        addSkill(skills[0], in: app)
-        let on = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: edit)
-        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "One row can be deleted")
-        edit.tap()
-        let minus = app.deleteControl(ofRow: "editor.field.skillName", holding: skills[0])
-        XCTAssertTrue(minus.waitForExistence(timeout: 30), "The lone skill shows its minus")
-        XCTAssertFalse(app.reorderHandles.firstMatch.exists, "One row cannot move: no handle")
-        edit.tap()
-        XCTAssertTrue(waitUntilGone(minus), "Done leaves Edit")
-
-        addSkill(skills[1], in: app)
-        edit.tap()
-        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30),
-                      "Two rows can move: Edit shows handles")
-        edit.tap()
-    }
-
     // MARK: Moving
 
     /// The last skill offers Move up and no Move down, and moves one place up. Before each event XCTest waits, for up to
     /// two minutes, until the app's animations have ended: a row that could be dragged with edit mode off was lifted for
     /// a drag by the long press, and the lift stayed paused under the menu, so the tap on Move up waited the whole time
     /// (#584).
+    ///
+    /// Then, once the person chooses Reorder, a drag of the last skill's handle onto the first one's puts it first, and
+    /// the editor holds it. The skills are brought clear of the form's edges first: a drag that ends near an edge
+    /// scrolls the form instead of moving the row.
     @MainActor
-    func testMoveByAccessibilityAction() throws {
+    func testRowsMoveByTheMenuAndByADrag() throws {
         let app = try launchWithSkills()
         let research = field("Research", in: app)
 
@@ -113,42 +65,32 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         up.tap()
         let waited = Date().timeIntervalSince(tapped)
         XCTAssertLessThan(waited, 60, "The tap on Move up waits for no animation that never ends: \(Int(waited)) s")
+        let movedUp = ["Sketching", "Research", "Prototyping"]
+        guard waitForOrder(movedUp, in: app) else {
+            XCTFail("Research moves one place up: \(order(in: app))")
+            return
+        }
 
-        let moved = ["Sketching", "Research", "Prototyping"]
-        XCTAssertTrue(waitForOrder(moved, in: app), "Research moves one place up: \(order(in: app))")
-    }
-
-    /// Once the person taps Edit, a drag of the last skill's handle onto the first one's puts it first, and the editor
-    /// holds it. The skills are brought clear of the form's edges first: the last one added stays in view above the
-    /// keyboard, which leaves the first above the screen, and a drag that ends near an edge scrolls the form instead of
-    /// moving the row.
-    @MainActor
-    func testDragReorders() throws {
-        let app = try launchWithSkills()
         let keyboardsPutAway = bringClearOfTheEdges(
-            from: field("Sketching", in: app), to: field("Research", in: app), in: app)
-        let edit = app.buttons["editor.edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 30), "The bar has Edit")
-        edit.tap()
-
-        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Edit shows the handles of the rows")
-        let moved = ["Research", "Sketching", "Prototyping"]
-        if let failure = drag("Research", onto: "Sketching", until: moved, keyboardsPutAway: keyboardsPutAway, in: app) {
+            from: field("Sketching", in: app), to: field("Prototyping", in: app), in: app)
+        let done = app.startReordering()
+        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Reorder shows the rows' handles")
+        let moved = ["Prototyping", "Sketching", "Research"]
+        if let failure = drag(
+            "Prototyping", onto: "Sketching", until: moved, keyboardsPutAway: keyboardsPutAway, in: app) {
             XCTFail(failure)
             return
         }
-        edit.tap()
+        done.tap()
         // Done takes the handles away; the order the app shows then is still the moved one, not one it went back to
-        XCTAssertTrue(waitUntilGone(app.reorderHandles.firstMatch), "Done leaves Edit")
-        XCTAssertEqual(order(in: app), moved, "The move stays once Edit is left")
+        XCTAssertTrue(waitUntilGone(app.reorderHandles.firstMatch), "Done leaves edit mode")
+        XCTAssertEqual(order(in: app), moved, "The move stays once edit mode is left")
 
         // A row the list moved on its own and the editor never took would show where it was set down. A new skill makes
         // the list show the editor's order, in which the skill added goes last; the form scrolls to it, so the first
         // rows may be off the screen
         addSkill("Design", in: app)
-        XCTAssertTrue(app.textFields.matching(identifier: "editor.field.skillName")
-            .matching(NSPredicate(format: "value == %@", "Design")).firstMatch.waitForExistence(timeout: 30),
-                      "The new skill shows in the list")
+        XCTAssertTrue(field("Design", in: app).waitForExistence(timeout: 30), "The new skill shows in the list")
         XCTAssertTrue(waitForOrderOfThoseOnScreen(moved + ["Design"], in: app),
                       "The editor holds the move: \(order(in: app))")
     }
@@ -254,7 +196,8 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         var keyboardsPutAway = 0
         let topIsClear = { top.exists && top.isHittable && top.frame.minY > upper }
         let bottomIsClear = { bottom.exists && bottom.isHittable && bottom.frame.maxY < lower }
-        for _ in 0..<20 where !(topIsClear() && bottomIsClear()) {
+        for _ in 0..<20 {
+            if topIsClear() && bottomIsClear() { break }
             // A press that the starved app took for a tap has put a field in focus: Done puts the keyboard away
             if app.keyboards.firstMatch.exists {
                 app.buttons["keyboard.done"].tap()

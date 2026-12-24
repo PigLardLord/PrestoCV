@@ -47,9 +47,10 @@ import PrestoCVWorkflowPorts
 ///   took. It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextHoldImport`: a read of the import never ends by itself, and ends as cancelled when the person cancels it.
 ///   It writes nothing, so it needs no folder.
-/// - `-PrestoCVNextOpenedFile <linkedin|archive>`: each time a window becomes active, it is handed a file of the
+/// - `-PrestoCVNextOpenedFile <linkedin|archive|blank>`: each time a window becomes active, it is handed a file of the
 ///   corpus, which only a Debug build carries, as if another app opened it there: the PDF of Emily Carter's LinkedIn
-///   profile, or her LinkedIn data archive, a ZIP (#166). It writes nothing, so it needs no folder.
+///   profile, her LinkedIn data archive, a ZIP (#166), or a PDF of a scan with no text. It writes nothing, so it
+///   needs no folder.
 /// - `-PrestoCVNextArchive <linkedin|foreign|damaged>`: the import's picker of LinkedIn's archive is a stand-in that
 ///   hands over, on its Choose, the ZIP of the corpus of that name, which only a Debug build carries: Emily Carter's
 ///   LinkedIn data archive, a ZIP with none of LinkedIn's files, or the first half of the first (#166). The simulator's
@@ -63,6 +64,9 @@ import PrestoCVWorkflowPorts
 /// - `-PrestoCVNextPasteboard <base 64>`: once the shell shows, the app puts that UTF-8 text on the clipboard as its
 ///   own copy, so that a paste of it is the app's and the system shows no notice of a paste from another app over a
 ///   store screenshot (#408). It writes no file, so it needs no folder.
+/// - `-PrestoCVNextStartInCV <identity>`: once the shell shows, it opens the stored CV of that identity, as a tap on
+///   its row does, so that a UI test of the editor does not wait for the list first. It needs one of the two storage
+///   arguments, as the seed does: a CV of the device's own store is the person's to open.
 /// - `-PrestoCVNextReadyDesigns`: the bundled designs are accepted without the renders that check them (`AcceptedDesigns`),
 ///   so that a UI test that is not about the designs or the first launch does not wait for those renders when it exports
 ///   soon after a launch of an empty folder: the app opens before the check, and an export waits for its design (#566). The sync, its validator and the design store stay the real ones. It needs one of the two storage
@@ -103,12 +107,15 @@ struct LaunchFixtures: Equatable, Sendable {
         case linkedin
         /// Her LinkedIn data archive, a ZIP
         case archive
+        /// A PDF of a scan, with no text to read
+        case blank
 
         /// Its name in the bundle
         var fileName: String {
             switch self {
             case .linkedin: "linkedin.pdf"
             case .archive: "archive-linkedin.zip"
+            case .blank: "blank.pdf"
             }
         }
     }
@@ -159,6 +166,8 @@ struct LaunchFixtures: Equatable, Sendable {
         case unreadableScanPages
         case unreadablePickedArchive
         case unreadablePasteboard
+        case unreadableStartingCV
+        case startingCVWithoutFolder
         case traceRunsWithoutFolder
         case readyDesignsWithoutFolder
         case seedUnwritable
@@ -184,6 +193,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let scanPagesArgument = "-PrestoCVNextScanPages"
     static let archivePickArgument = "-PrestoCVNextArchive"
     static let pasteboardArgument = "-PrestoCVNextPasteboard"
+    static let startingCVArgument = "-PrestoCVNextStartInCV"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
     static let readyDesignsArgument = "-PrestoCVNextReadyDesigns"
     private static let prefix = "-PrestoCVNext"
@@ -222,6 +232,8 @@ struct LaunchFixtures: Equatable, Sendable {
     var pickedArchive: PickedArchive?
     /// The text the app puts on the clipboard as its own copy once its shell shows, nil when none
     var pasteboardText: String?
+    /// The identity of the stored CV the shell opens once it shows, nil when it shows the list
+    var startingCV: UUID?
     /// Two invented runs of the diagnostics are stored before the app starts
     var storesTraceRuns = false
     /// The bundled designs are accepted without the renders that check them
@@ -308,6 +320,11 @@ struct LaunchFixtures: Equatable, Sendable {
                 guard let data = Data(base64Encoded: try value(after: argument, in: arguments, at: &index)),
                       let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw .unreadablePasteboard }
                 fixtures.pasteboardText = text
+            case startingCVArgument:
+                guard let identity = UUID(uuidString: try value(after: argument, in: arguments, at: &index)) else {
+                    throw .unreadableStartingCV
+                }
+                fixtures.startingCV = identity
             case readyDesignsArgument:
                 fixtures.acceptsBundledDesigns = true
             case _ where argument.hasPrefix(prefix):
@@ -331,6 +348,7 @@ struct LaunchFixtures: Equatable, Sendable {
         if fixtures.writesToFail != nil && fixtures.storage == .device { throw .failWritesWithoutFolder }
         if fixtures.storesTraceRuns && fixtures.storage == .device { throw .traceRunsWithoutFolder }
         if fixtures.acceptsBundledDesigns && fixtures.storage == .device { throw .readyDesignsWithoutFolder }
+        if fixtures.startingCV != nil && fixtures.storage == .device { throw .startingCVWithoutFolder }
         return fixtures
     }
 
@@ -344,7 +362,8 @@ struct LaunchFixtures: Equatable, Sendable {
         case .named(let given): name = given
         }
         let root = device.temporary.appendingPathComponent("PrestoCVNextFixture-\(name)", isDirectory: true)
-        return AppPaths(root: root, temporary: device.temporary)
+        let shares = root.appendingPathComponent("Shares", isDirectory: true)
+        return AppPaths(root: root, temporary: device.temporary, shares: shares)
     }
 
     /// The folder the examples are read from: the bundle's, or without examples a folder of the fixture that nothing makes.
@@ -419,6 +438,11 @@ struct LaunchFixtures: Equatable, Sendable {
     /// What the app puts on the clipboard as its own copy once its shell shows: the text of the argument.
     func pasteboardFixture() -> PasteboardFixture? {
         pasteboardText.map { PasteboardFixture(text: $0) }
+    }
+
+    /// The stored CV the shell opens once it shows: the one of the argument.
+    func startingCVFixture() -> StartingCVFixture? {
+        startingCV.map { StartingCVFixture(cv: CVReference(identity: $0)) }
     }
 
     /// What checks a bundled design before the sync saves it: the gate it is given, or with the fixture one that accepts
@@ -505,7 +529,7 @@ struct LaunchFixtures: Equatable, Sendable {
     private static func requirePlainFolders(of paths: AppPaths) throws(Failure) {
         let temporary = paths.temporary.standardizedFileURL.path
         let legacyApp = LegacyLeftoverPaths(applicationSupport: legacySupport(of: paths)).appFolder
-        for folder in [paths.store, paths.designs, paths.trace, legacyFolder(of: paths), legacyApp] {
+        for folder in [paths.store, paths.designs, paths.trace, paths.shares, legacyFolder(of: paths), legacyApp] {
             var url = folder.standardizedFileURL
             while url.path.hasPrefix(temporary + "/") {
                 if isLink(url) { throw .unsafeFolder }

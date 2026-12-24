@@ -53,13 +53,15 @@ enum CheckSample {
     }
 
     static func cv(
-        market: Market = .italy, language: String = "it", names: TradeNames = names, summary: [SummaryBand] = summary,
+        market: Market = .italy, language: String = "it", names: TradeNames = names,
+        roleNames: [String: RoleName] = [:], employerTypes: [String] = ["impresa"], summary: [SummaryBand] = summary,
         roles: [Line] = [role], skills: [Line] = [skill], norms: [NormRef] = [norm]
     ) -> TradeCV {
         TradeCV(
-            trade: "piastrellista", market: market, language: language, names: names,
+            trade: "piastrellista", market: market, language: language, names: names, roleNames: roleNames,
             vocabulary: Vocabulary(
-                slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: ["impresa"], acronyms: ["DPI"]),
+                slots: ["anni"], flags: ["patente"], roles: ["capocantiere"], employerTypes: employerTypes,
+                acronyms: ["DPI", "CQC"]),
             summary: summary, roles: roles,
             skills: skills, norms: norms,
             provenance: TradeFixtures.provenance)
@@ -84,6 +86,14 @@ enum CheckSample {
     static func coreSkills(_ count: Int) -> [Line] {
         let names = ["Marmo", "Granito", "Cotto", "Mosaico", "Resina", "Ardesia", "Travertino", "Porfido", "Clinker"]
         return names.prefix(count).enumerated().map { TradeFixtures.skill("k\($0.offset)", $0.element, core: true) }
+    }
+
+    /// A role on the person's one workplace, `only:type` or its negation, whose three wordings of kerbs laid in `place`
+    /// share more than half their words with those of any other place (#864).
+    static func kerbs(_ id: String, in place: String, only type: String, negated: Bool = false) -> Line {
+        TradeFixtures.line(id, TradeFixtures.neutral(
+            "Posa di cordoli stradali in \(place)", "Montaggio di cordoli stradali in \(place)",
+            "Sistemazione di cordoli stradali in \(place)"), requires: [Requirement(.only, type, negated: negated)])
     }
 
     /// The tiler of the Italian market, written in another language, with one more role.
@@ -321,6 +331,10 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "refused: a brace left open", CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da {anni")),
             kinds: [.undeclaredToken]),
+        CheckRow(
+            "refused: a brace closed and never opened",
+            CheckSample.cv(adding: "r2", .neutral("Rivestimento di bagni da anni}")),
+            kinds: [.undeclaredToken]),
         // A number slot with its noun, singular after one
         CheckRow(
             "kept: a number slot with its noun in the singular and the plural",
@@ -359,6 +373,39 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
                 "r2", CheckSample.three(.neutral("Guida del furgone per {anni} anni")),
                 requires: [Requirement(.flag, "patente", negated: true), Requirement(.had, "impresa", negated: false),
                            Requirement(.role, "capocantiere", negated: false)])), kinds: []),
+        CheckRow(
+            "refused: a condition on the one workplace, an employer type the vocabulary does not declare",
+            CheckSample.cv(adding: TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Posa di cordoli stradali")),
+                requires: [Requirement(.only, "cantiere", negated: true)])), kinds: [.undeclaredToken]),
+        CheckRow(
+            "kept: a condition on the one workplace, a declared employer type",
+            CheckSample.cv(adding: TradeFixtures.line(
+                "r2", CheckSample.three(.neutral("Posa di cordoli stradali")),
+                requires: [Requirement(.only, "impresa", negated: false)])), kinds: []),
+        CheckRow(
+            "kept: a line on the one workplace and a line on its negation, alike, as no person gets both",
+            CheckSample.cv(roles: [
+                CheckSample.role, CheckSample.kerbs("r2", in: "cantiere", only: "impresa"),
+                CheckSample.kerbs("r3", in: "strada", only: "impresa", negated: true),
+            ]), kinds: []),
+        CheckRow(
+            "kept: lines on two different one workplaces, alike, as a person has one", CheckSample.cv(
+                employerTypes: ["impresa", "strade"], roles: [
+                    CheckSample.role, CheckSample.kerbs("r2", in: "cantiere", only: "impresa"),
+                    CheckSample.kerbs("r3", in: "strada", only: "strade"),
+                ]), kinds: []),
+        CheckRow(
+            "refused: two lines on the same one workplace, alike", CheckSample.cv(roles: [
+                CheckSample.role, CheckSample.kerbs("r2", in: "cantiere", only: "impresa"),
+                CheckSample.kerbs("r3", in: "strada", only: "impresa"),
+            ]), kinds: [.repeatsALine]),
+        CheckRow(
+            "refused: a line on one workplace and a line that negates another, alike, as one person gets both",
+            CheckSample.cv(employerTypes: ["impresa", "strade"], roles: [
+                CheckSample.role, CheckSample.kerbs("r2", in: "cantiere", only: "impresa"),
+                CheckSample.kerbs("r3", in: "strada", only: "strade", negated: true),
+            ]), kinds: [.repeatsALine]),
         // The wordings of a line
         CheckRow(
             "refused: a summary sentence with one wording", CheckSample.cv(summary: [
@@ -426,6 +473,79 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "refused: a declared acronym joined to other letters", CheckSample.cv(adding: "r2", .neutral("Uso dei DPIx")),
             kinds: [.statesAFact]),
+        // A driving-licence category after the market's word for a driving licence (#857)
+        CheckRow(
+            "kept: a skill of a licence category after the licence word, beside a declared acronym",
+            CheckSample.cv(skills: [CheckSample.skill, TradeFixtures.skill("k2", "Patente C e CQC merci")]), kinds: []),
+        CheckRow(
+            "kept: a category of two letters after the licence word",
+            CheckSample.cv(adding: "r2", .neutral("Patente CE")), kinds: []),
+        CheckRow(
+            "kept: a category after the licence word in lower case, inside a sentence",
+            CheckSample.cv(adding: "r2", .neutral("Guida di autotreni con patente CE")), kinds: []),
+        CheckRow(
+            "kept: two categories after the plural licence word, joined by «e»",
+            CheckSample.cv(adding: "r2", .neutral("Patenti C e CE")), kinds: []),
+        CheckRow(
+            "kept: two categories joined by a comma, one with a digit",
+            CheckSample.cv(adding: "r2", .neutral("Patente B, C1")), kinds: []),
+        CheckRow(
+            "kept: two categories with digits joined by a slash",
+            CheckSample.cv(adding: "r2", .neutral("Patente C1/C1E")), kinds: []),
+        CheckRow(
+            "kept: two categories joined by a slash with spaces around it",
+            CheckSample.cv(adding: "r2", .neutral("Patente C / CE")), kinds: []),
+        CheckRow(
+            "kept: a category before «e» that ends the line",
+            CheckSample.cv(adding: "r2", .neutral("Patente C e")), kinds: []),
+        CheckRow(
+            "kept: a category before a comma that ends the line",
+            CheckSample.cv(adding: "r2", .neutral("Patente B,")), kinds: []),
+        CheckRow(
+            "refused: a capitalised word joined to a category by «e»",
+            CheckSample.cv(adding: "r2", .neutral("Patente C e Roma")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a year after a category, not joined to it",
+            CheckSample.cv(adding: "r2", .neutral("Patente C 2019")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a year after a category with a digit, not joined to it",
+            CheckSample.cv(adding: "r2", .neutral("Patente C1 2020")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after a word for another permit",
+            CheckSample.cv(adding: "r2", .neutral("Brevetto C")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after a word that starts like the licence word",
+            CheckSample.cv(adding: "r2", .neutral("Patentino C")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after a word that shares the licence word's stem",
+            CheckSample.cv(adding: "r2", .neutral("Patentata C")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after another word than the licence's",
+            CheckSample.cv(adding: "r2", .neutral("Categoria C")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category of two letters after another word than the licence's",
+            CheckSample.cv(adding: "r2", .neutral("Classe CE")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category with a digit and no licence word",
+            CheckSample.cv(adding: "r2", .neutral("C1 in corso")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a letter after the licence word that is no category",
+            CheckSample.cv(adding: "r2", .neutral("Patente Z")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a letter and a digit after the licence word that are no category",
+            CheckSample.cv(adding: "r2", .neutral("Patente C2")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category before the licence word",
+            CheckSample.cv(adding: "r2", .neutral("Guida con la C in patente")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a second category not joined to the first",
+            CheckSample.cv(adding: "r2", .neutral("Patente C CE")), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a category after the Italian licence word in a market whose licence word is not declared",
+            CheckSample.cv(
+                market: .france, language: "fr",
+                roles: [TradeFixtures.line("r1", CheckSample.three(.neutral("Patente C1")))], norms: []),
+            lists: [], kinds: [.statesAFact]),
         // Bands
         CheckRow(
             "kept: a condition on a band, negated", CheckSample.cv(adding: TradeFixtures.line(
@@ -460,6 +580,46 @@ struct CheckRow: Sendable, CustomTestStringConvertible {
         CheckRow(
             "refused: a feminine name written as a list",
             CheckSample.cv(names: CheckSample.gendered("Posatore", "Posatrice, mosaicista")), kinds: [.notAShortName]),
+        // The names of the job at a workplace
+        CheckRow(
+            "kept: a name of the job at an employer type of the vocabulary, other than the trade's",
+            CheckSample.cv(roleNames: ["impresa": RoleName(shown: "Mosaicista")]), kinds: []),
+        CheckRow(
+            "kept: a job named as the trade for a person with no gender, and otherwise for a man and a woman",
+            CheckSample.cv(roleNames: [
+                "impresa": RoleName(
+                    shown: "Piastrellista", gendered: GenderedName(masculine: "Mosaicista", feminine: "Mosaicista")),
+            ]), kinds: []),
+        CheckRow(
+            "kept: a job named as the trade for a woman only",
+            CheckSample.cv(names: CheckSample.gendered("Posatore", "Posatrice"), roleNames: [
+                "impresa": RoleName(
+                    shown: "Posatore/posatrice",
+                    gendered: GenderedName(masculine: "Mosaicista", feminine: "Posatrice")),
+            ]), kinds: []),
+        CheckRow(
+            "refused: a name of the job at a workplace the vocabulary does not declare",
+            CheckSample.cv(roleNames: ["cantiere": RoleName(shown: "Mosaicista")]), kinds: [.undeclaredToken]),
+        CheckRow(
+            "refused: a blank name of the job", CheckSample.cv(roleNames: ["impresa": RoleName(shown: " ")]),
+            kinds: [.notAShortName]),
+        CheckRow(
+            "refused: an empty feminine name of the job",
+            CheckSample.cv(roleNames: [
+                "impresa": RoleName(shown: "Mosaicista", gendered: GenderedName(masculine: "Mosaicista", feminine: "")),
+            ]), kinds: [.notAShortName]),
+        CheckRow(
+            "refused: a name of the job with a brand in it",
+            CheckSample.cv(roleNames: ["impresa": RoleName(shown: "Posatore Mapei")]), kinds: [.statesAFact]),
+        CheckRow(
+            "refused: a name of the job that is the trade's, which changes nothing",
+            CheckSample.cv(roleNames: ["impresa": RoleName(shown: "Piastrellista")]), kinds: [.sameAsTheTrade]),
+        CheckRow(
+            "refused: names of the job that are the trade's for every reader, which change nothing",
+            CheckSample.cv(names: CheckSample.gendered("Posatore", "Posatrice"), roleNames: [
+                "impresa": RoleName(
+                    shown: "Posatore/posatrice", gendered: GenderedName(masculine: "Posatore", feminine: "Posatrice")),
+            ]), kinds: [.sameAsTheTrade]),
         // The core of the trade
         CheckRow(
             "refused: more core roles than a job prints", CheckSample.cv(roles: CheckSample.coreRoles(9)),
@@ -550,6 +710,24 @@ struct CheckTests {
         #expect(found.map(\.kind) == row.kinds, "\(found.map { "\($0.place): \($0.reason)" })")
     }
 
+    @Test("Each category of Directive 2006/126/EC is no fact after the licence word", arguments: [
+        "AM", "A1", "A2", "A", "B1", "B", "BE", "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE",
+    ])
+    func acceptsACategory(category: String) {
+        let found = faults(of: CheckSample.cv(adding: "r2", .neutral("Patente \(category)")), norms: [CheckSample.list])
+
+        #expect(found.isEmpty, "\(found.map { "\($0.place): \($0.reason)" })")
+    }
+
+    @Test(
+        "Letters, or letters and digits, that the directive does not list stay a fact after the licence word",
+        arguments: ["E", "B2", "CE1", "AB", "M"])
+    func refusesWhatIsNoCategory(written: String) {
+        let found = faults(of: CheckSample.cv(adding: "r2", .neutral("Patente \(written)")), norms: [CheckSample.list])
+
+        #expect(found.map(\.kind) == [.statesAFact], "\(found.map { "\($0.place): \($0.reason)" })")
+    }
+
     @Test("The two fixtures pass, with a warning for each line that has gendered wordings only")
     func theFixturesPass() {
         let italian = faults(of: TradeFixtures.italian, norms: [NormList(
@@ -606,6 +784,28 @@ struct CheckTests {
                 + "declare it among the acronyms if it is one of the trade's",
             "norms[0]: N-1 is named \"Norma 1\", and the list names it \"Norma N-1\"",
         ])
+    }
+
+    @Test("The names of the job at each workplace are checked as the trade's names are, and each fault says why")
+    func roleNamesSayWhy() {
+        let cv = CheckSample.cv(roleNames: [
+            "impresa": RoleName(shown: "Piastrellista"),
+            "cantiere": RoleName(
+                shown: "Mosaicista",
+                gendered: GenderedName(masculine: "Mosaicista Mapei", feminine: "Mosaicista, posatrice")),
+        ])
+
+        let found = faults(of: cv, norms: [CheckSample.list])
+
+        #expect(found.map { "\($0.place) \($0.kind): \($0.reason)" } == [
+            "roleNames.cantiere undeclaredToken: the employer type cantiere is not in the vocabulary",
+            "roleNames.cantiere.masculine statesAFact: \"Mapei\" in \"Mosaicista Mapei\" is a fact only the person can "
+                + "state: make it a slot, or declare it among the acronyms if it is one of the trade's",
+            "roleNames.cantiere.feminine notAShortName: \"Mosaicista, posatrice\" reads as a sentence or a list: a "
+                + "short name names one thing, with no . , ; or :",
+            "roleNames.impresa sameAsTheTrade: the job is named as the trade for every reader, which changes nothing: "
+                + "leave the employer type out of roleNames",
+        ], "the employer types in order, and for each its key, then its names, then what it changes")
     }
 
     @Test("A norm list with a key it does not have is refused, with the path of the key")

@@ -8,14 +8,15 @@ struct RowFocus: Hashable {
     var isEnd = false
 }
 
-/// A section of rows: its rows, each in a `ForEach` over its id, and the button that adds one, below them. A row shows its
-/// fields in place, or, where the editor says the section's rows open on a page of their own, a line that opens it. A
-/// section with a row says under its rows how to move or delete one (on iOS, where the Edit button does it). A row moves
-/// by a drag (on iOS only once the person taps Edit), which the editor takes as a move of the section's rows; a section
-/// with one row shows no handle. In edit mode each row shows the system's delete control, which `onDelete` turns on: a
-/// tap on it opens the row to the Delete of its swipe (iOS 26 and 27), so the row goes as a swipe makes it go. A delete
-/// the system reports by places goes to the editor, which finds the rows' ids before it removes any. The editor adds,
-/// opens, moves and removes the rows; the section only shows them.
+/// A section of rows: its rows, each in a `ForEach` over its id, and the row that adds one, below them, as wide as its
+/// words with a green plus (#696). A row shows its fields in place, or, where the editor says the section's rows open
+/// on a page of their own, a line that opens it. A section with a row says under its rows how to move or delete one (on
+/// iOS, where the menu's Reorder turns edit mode on). A row moves by a drag (on iOS only in edit mode), which the
+/// editor takes as a move of the section's rows; a section with one row shows no handle. In edit mode each row shows
+/// the system's delete control, which `onDelete` turns on: a tap on it opens the row to the Delete of its swipe (iOS 26
+/// and 27), so the row goes as a swipe makes it go. A delete the system reports by places goes to the editor, which
+/// finds the rows' ids before it removes any. The editor adds, opens, moves and removes the rows; the section only
+/// shows them.
 struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID {
     let editor: EditorViewModel
     let section: EditorSection
@@ -51,12 +52,9 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
             .onDelete { offsets in
                 editor.removeRows(in: section, at: offsets)
             }
-            Button {
+            ActionRow(section.words.add, sign: .add) {
                 editor.addRow(to: section)
-            } label: {
-                Label(Text(section.words.add), symbol: .add)
             }
-            .frame(minHeight: TapTarget.minimumHeight)
             .accessibilityIdentifier("editor.add.\(section)")
         } header: {
             Text(section.words.title)
@@ -64,7 +62,7 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
             if editor.showsEditHint(in: section) {
                 Text("editor.rows.hint")
                     .accessibilityIdentifier("editor.rows.hint.\(section)")
-                    .besideTheEditButton()
+                    .whereRowsMoveInEditMode()
             }
         }
     }

@@ -10,7 +10,7 @@ struct KeptNoticeView: View {
     let open: (Int) -> Void
 
     var body: some View {
-        InlineNotice(actions: actions) {
+        InlineNotice(tone: notice.tone.look, actions: actions) {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 Text(verbatim: notice.label)
                     .font(.lead)

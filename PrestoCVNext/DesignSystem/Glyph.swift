@@ -7,13 +7,10 @@ struct Glyph: View {
     enum Size: CaseIterable {
         /// A state screen: empty, failed, not ready yet
         case state
-        /// The welcome of the first run
-        case hero
 
         fileprivate var points: CGFloat {
             switch self {
             case .state: IconSize.state
-            case .hero: IconSize.hero
             }
         }
     }

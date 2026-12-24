@@ -11,9 +11,9 @@ public struct EditorChrome: Hashable, Sendable {
     /// room for a notice's first sentence, which says what to do, with the form still in reach (#682).
     public static let noticeShareAtAccessibilitySizes = 0.5
 
-    /// The least change of the room the form shows its rows in that counts, in points. While the bar's large title
-    /// grows or shrinks, the form's insets wobble by a fraction of a point (372.00000000000006 for 372), which is no
-    /// change of room; the keyboard and the Done bar take tens of points.
+    /// The least change of the room the form shows its rows in that counts, in points. The form's insets may wobble by
+    /// a fraction of a point in rounding (372.00000000000006 for 372, as once while the bar's large title grew), which
+    /// is no change of room; the keyboard and the Done bar take tens of points.
     public static let leastChangeOfRoom = 1.0
 
     /// Whether the editor's height is compact (an unknown size class is not).

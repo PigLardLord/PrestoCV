@@ -87,8 +87,8 @@ struct EntryPageTests {
         #expect(ids(editor, .education).count == 2)
     }
 
-    @Test("the hint to tap Edit shows under every section with a row, on a narrow or a wide screen, and goes with the row")
-    func editHint() throws {
+    @Test("the hint to move or delete a row through Reorder shows under every section with a row, on a narrow or a wide screen, and goes with the row")
+    func reorderHint() throws {
         for narrow in [true, false] {
             let editor = editor(narrow: narrow)
             for section in EditorSection.allCases {

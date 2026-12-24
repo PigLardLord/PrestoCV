@@ -7,13 +7,17 @@ enum Tone: Hashable, Sendable, CaseIterable {
     case problem
     /// It works, and a part is missing
     case caution
+    /// A fact to know, with nothing wrong
+    case information
     /// A piece of work went through
     case done
 
     /// The symbol of the mark.
     var symbol: Symbol {
         switch self {
-        case .problem, .caution: Symbol.alert
+        case .problem: Symbol.alert
+        case .caution: Symbol.caution
+        case .information: Symbol.information
         case .done: Symbol.done
         }
     }
@@ -23,7 +27,28 @@ enum Tone: Hashable, Sendable, CaseIterable {
         switch self {
         case .problem: AnyShapeStyle(Color.statusProblem)
         case .caution: AnyShapeStyle(Color.statusCaution)
-        case .done: AnyShapeStyle(.secondary)
+        case .information, .done: AnyShapeStyle(.secondary)
+        }
+    }
+
+    /// The colour of the tile at the head of a notice of this tone; nil for a tone no notice takes.
+    var tile: TileColour? {
+        switch self {
+        case .problem: TileColour.problem
+        case .caution: TileColour.warning
+        case .information: TileColour.azure
+        case .done: nil
+        }
+    }
+
+    /// What VoiceOver reads in place of the tile of a notice of this tone, which says what its colour says; nil for a
+    /// tone no notice takes.
+    var noticeWord: LocalizedStringResource? {
+        switch self {
+        case .problem: "notice.tone.problem"
+        case .caution: "notice.tone.warning"
+        case .information: "notice.tone.info"
+        case .done: nil
         }
     }
 }
