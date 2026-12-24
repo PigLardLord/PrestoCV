@@ -1,13 +1,12 @@
 import XCTest
 
-/// "Scan a CV" among the ways to start (#679): on a device whose camera scans, the New CV sheet and the welcome of a first
-/// run offer it right under "Paste or import a CV". A tap closes the sheet and opens the camera over the import screen;
-/// the pages saved open in the editor with their review, as a scan started from the import screen does, and Cancel in the
-/// camera leaves the import screen.
+/// "Scan a CV" among the ways to start (#679): on a device whose camera scans, the New CV sheet of "+" offers it. A tap
+/// closes the sheet and opens the camera over the import screen; Cancel in the camera leaves the import screen, whose
+/// own "Scan a CV" opens the camera again, and the pages saved open in the editor under the notice of their review. The
+/// row's place, words and size, on the welcome and at the largest text too, are in `StartScanViewTests`.
 ///
-/// The simulator has no camera, so it offers no scan (the first test). The other tests launch with
-/// `-PrestoCVNextScanPages europass`, which gives the app a camera that scans and, in its place, a stand-in whose Save
-/// hands over a scan of the corpus and whose Cancel ends it as the camera can.
+/// The simulator has no camera: `-PrestoCVNextScanPages europass` gives the app a camera that scans and, in its place,
+/// a stand-in whose Save hands over a scan of the corpus and whose Cancel ends it as the camera can.
 final class StartScanUITests: RuntimeIssueFailingTestCase {
     private let identity = "6B2E9C41-7D35-4A8F-9E10-3C5B7D9A1F24"
 
@@ -17,23 +16,14 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// Launches in English over a store of its own, with one stored CV unless it is a first run, and with the camera's
-    /// stand-in when `scanning` is true.
+    /// Launches in English over a store of its own, with one stored CV and the camera's stand-in.
     @MainActor
-    private func launch(firstRun: Bool = false, scanning: Bool = true, largestText: Bool = false) throws -> XCUIApplication {
+    private func launch() throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
+            "-PrestoCVNextSeed", try seed(), "-PrestoCVNextScanPages", "europass",
         ]
-        if !firstRun {
-            app.launchArguments += ["-PrestoCVNextSeed", try seed()]
-        }
-        if scanning {
-            app.launchArguments += ["-PrestoCVNextScanPages", "europass"]
-        }
-        if largestText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        }
         app.launch()
         return app
     }
@@ -61,114 +51,101 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
         return sheet
     }
 
-    /// The identifiers of the ways to start, in the order VoiceOver reads them.
+    // MARK: The journey
+
+    /// "+" opens the ways to start at half height on an iPhone, with an X at the leading side of the bar that reads
+    /// "Close" and closes the sheet (#695). Then the scan: Cancel in the camera changes nothing, Save opens the CV the
+    /// pages hold.
     @MainActor
-    private func readOrder(in container: XCUIElement) -> [String] {
-        let identifiers = ["start.import", "start.scan", "start.examples", "start.blank"]
-        let read = container.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", identifiers))
-            .allElementsBoundByIndex.map(\.identifier)
-        return read.reduce(into: [String]()) { order, id in if !order.contains(id) { order.append(id) } }
-    }
-
-    // MARK: Where it shows
-
-    /// Without a camera that scans, as on the simulator and on a Mac, the sheet offers the three ways of before.
-    @MainActor
-    func testNoScanWithoutACamera() throws {
-        let app = try launch(scanning: false)
-        let sheet = openSheet(in: app)
-
+    func testNewCVFromTheSheetThroughTheCameraToTheReview() throws {
+        let app = try launch()
+        let welcome = app.descendants(matching: .any).matching(identifier: "firstRun.title").firstMatch
+        var sheet = openSheet(in: app)
+        XCTAssertFalse(welcome.exists, "The store was used: no welcome")
         XCTAssertTrue(sheet.buttons["start.examples"].exists)
-        XCTAssertFalse(sheet.buttons["start.scan"].exists, "No camera, no scan")
-    }
+        let close = app.buttons["start.cancel"]
+        XCTAssertTrue(close.waitForExistence(timeout: 30))
+        XCTAssertEqual(close.label, "Close", "The X reads its words")
+        XCTAssertLessThan(close.frame.midX, sheet.frame.midX, "The X stands at the leading side of the bar")
+        let window = app.windows.firstMatch
+        if window.horizontalSizeClass != .regular {
+            XCTAssertGreaterThan(close.frame.minY, window.frame.height / 3, "Half height: the bar is low")
+        }
+        close.tap()
+        XCTAssertTrue(app.buttons["start.blank"].waitForNonExistence(timeout: 30), "The X closes the sheet")
 
-    /// In the New CV sheet "Scan a CV" sits right under "Paste or import a CV", above the examples, and VoiceOver reads
-    /// it there, with a hint that says the camera opens.
-    @MainActor
-    func testTheSheetOffersScanRightUnderTheImport() throws {
-        let app = try launch()
-        let sheet = openSheet(in: app)
-        let importing = sheet.buttons["start.import"]
-        let scan = sheet.buttons["start.scan"]
-        let examples = sheet.buttons["start.examples"]
-
-        XCTAssertTrue(scan.waitForExistence(timeout: 30), "A camera that scans offers the scan")
-        XCTAssertEqual(scan.label, "Scan a CV, With the camera, page by page", "The title first, then its line")
-        XCTAssertGreaterThanOrEqual(scan.frame.minY, importing.frame.maxY - 1, "Under Paste or import a CV")
-        XCTAssertLessThanOrEqual(scan.frame.maxY, examples.frame.minY + 1, "Above the examples")
-        XCTAssertEqual(scan.frame.width, importing.frame.width, accuracy: 1, "As wide as the other ways")
-        XCTAssertGreaterThan(scan.frame.height, 43.99, "At least the smallest tap target")
-        XCTAssertEqual(readOrder(in: sheet), ["start.import", "start.scan", "start.examples", "start.blank"])
-    }
-
-    /// The welcome of a first run offers the same four ways, the scan right under the import. The welcome is the only
-    /// screen then, so the buttons are looked for in the whole app: the welcome's own identifier does not reach
-    /// XCUITest's tree, where the root's scroll view stands in its place.
-    @MainActor
-    func testTheWelcomeOffersScanRightUnderTheImport() throws {
-        let app = try launch(firstRun: true)
-        let scan = app.buttons["start.scan"]
-
-        XCTAssertTrue(scan.waitForExistence(timeout: 30), "A camera that scans offers the scan")
-        XCTAssertTrue(app.staticTexts["firstRun.title"].exists, "The welcome shows")
-        XCTAssertEqual(readOrder(in: app), ["start.import", "start.scan", "start.examples", "start.blank"])
-        XCTAssertGreaterThanOrEqual(scan.frame.minY, app.buttons["start.import"].frame.maxY - 1)
-    }
-
-    /// At the largest text size "Scan a CV" in the sheet keeps its words whole within the screen's width, is at least as
-    /// tall as the smallest tap target, and can be tapped.
-    @MainActor
-    func testScanIsReachableAtTheLargestTextSize() throws {
-        let app = try launch(largestText: true)
-        let sheet = openSheet(in: app)
-        let scan = sheet.buttons["start.scan"]
-
-        XCTAssertTrue(scan.waitForExistence(timeout: 30))
-        XCTAssertGreaterThan(scan.frame.height, 43.99)
-        XCTAssertLessThanOrEqual(scan.frame.maxX, app.windows.firstMatch.frame.maxX + 0.5, "Within the screen")
-        XCTAssertTrue(scan.canBeTapped(in: app), "Reached without scrolling past the import")
-        scan.tap()
-        XCTAssertTrue(app.buttons["scan.standIn.save"].waitForExistence(timeout: 30), "The camera opens")
-    }
-
-    // MARK: What a tap does
-
-    /// A tap closes the sheet and opens the camera at once; the pages saved open in the editor with the review's notice.
-    @MainActor
-    func testScanFromTheSheetOpensTheCameraThenTheReview() throws {
-        let app = try launch()
-        let sheet = openSheet(in: app)
+        sheet = openSheet(in: app)
         sheet.buttons["start.scan"].tap()
+        let cancel = app.buttons["scan.standIn.cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30), "The camera opens at once")
+        XCTAssertFalse(close.exists, "The sheet has closed")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 30), "The camera closes")
+        XCTAssertTrue(app.importBox.waitForExistence(timeout: 30), "The import screen shows")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "Cancel is no problem")
+        XCTAssertFalse(app.buttons["import.cancel"].exists, "Nothing is read")
+        XCTAssertFalse(close.exists, "The sheet stays closed")
 
+        let again = app.buttons["import.scan.button"]
+        XCTAssertTrue(again.exists, "The import screen offers the scan again")
+        app.scrollImport(until: again, named: "Scan a CV")
+        again.tap()
         let save = app.buttons["scan.standIn.save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 30), "The camera opens at once")
-        XCTAssertFalse(app.buttons["start.cancel"].exists, "The sheet has closed")
+        XCTAssertTrue(save.waitForExistence(timeout: 30), "The camera opens again")
         save.tap()
 
         let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The scan is read and opens in the editor")
         XCTAssertTrue(name.label.contains("Giulia"), "The card names the person: \(name.label)")
-        XCTAssertTrue(app.buttons["import.review.notice.review"].waitForExistence(timeout: 30),
-                      "The notice offers the review")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "No alert refuses the scan")
+        XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
+        let notice = checkScanNotice(in: app)
+        XCTAssertLessThanOrEqual(notice.frame.maxY, name.frame.minY + 1, "The notice stands above the form")
+        keepScreenshot("scan-europass-editor")
+
+        app.buttons["import.review.notice.dismiss"].tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 30), "Dismiss ends the review")
     }
 
-    /// Cancel in the camera leaves the import screen, with no alert and nothing read, and its own "Scan a CV" to try
-    /// again.
+    /// The notice of the scan's review: its words are one element that VoiceOver reads first, then Review, then
+    /// Dismiss, in that order on the screen too. Review opens the sheet with a value to check or the text to copy.
     @MainActor
-    func testCancelInTheCameraLeavesTheImportScreen() throws {
-        let app = try launch()
-        let sheet = openSheet(in: app)
-        sheet.buttons["start.scan"].tap()
+    private func checkScanNotice(in app: XCUIApplication) -> XCUIElement {
+        let words = "Check every field before you send your CV. It was imported from a scan, so some words may be "
+            + "misread or missing. Text that fits no field was not added; you can copy it."
+        let notice = app.descendants(matching: .any).matching(identifier: "import.review.notice").firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The scan opens with its notice")
+        // XCUITest also lists each button's title as a text inside the notice, after the words
+        let texts = notice.staticTexts.allElementsBoundByIndex
+        let labels = texts.map(\.label)
+        XCTAssertEqual(labels.first, words, "The notice's words come first")
+        XCTAssertEqual(labels.filter { $0 == words }.count, 1, "The notice's words are one element: \(labels)")
+        let buttons = notice.buttons.allElementsBoundByIndex
+        XCTAssertEqual(
+            buttons.map(\.identifier), ["import.review.notice.review", "import.review.notice.dismiss"],
+            "The notice's actions, in the order VoiceOver reads them")
+        if let first = buttons.first, let text = texts.first {
+            XCTAssertLessThanOrEqual(text.frame.maxY, first.frame.minY + 1, "The words stand above the actions")
+        }
+        app.buttons["import.review.notice.review"].tap()
+        let done = app.buttons["import.review.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 30), "Review opens the sheet")
+        let listed = ["import.review.entry.1", "import.review.notImported"].contains {
+            app.descendants(matching: .any).matching(identifier: $0).firstMatch.exists
+        }
+        XCTAssertTrue(listed, "The sheet shows a value to check or the text to copy")
+        keepScreenshot("scan-review-sheet")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 30), "Done closes the sheet")
+        return notice
+    }
 
-        let cancel = app.buttons["scan.standIn.cancel"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 30), "The camera opens at once")
-        cancel.tap()
-
-        XCTAssertTrue(cancel.waitForNonExistence(timeout: 30), "The camera closes")
-        XCTAssertTrue(app.importBox.waitForExistence(timeout: 30), "The import screen shows")
-        XCTAssertFalse(app.alerts.firstMatch.exists, "Cancel is no problem")
-        XCTAssertFalse(app.buttons["import.cancel"].exists, "Nothing is read")
-        XCTAssertFalse(app.buttons["start.cancel"].exists, "The sheet stays closed")
-        XCTAssertTrue(app.buttons["import.scan.button"].exists, "The import screen offers the scan again")
+    /// Keeps a picture of the whole screen, for the review of what the person sees.
+    @MainActor
+    private func keepScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }

@@ -2,7 +2,9 @@
 import UIKit
 
 /// How the window of a screen shown in process differs from a phone in portrait at the default text size. It is taller
-/// than any device, since a form builds only the rows near the screen: a long form needs more height still.
+/// than any device, since a form builds only the rows near the screen: a long form needs more height still. It is narrow
+/// for SwiftUI at any width and on any simulator, as a phone is in both orientations: a wide window of an iPad would
+/// show the list beside the editor.
 struct ScreenShape {
     var width: CGFloat = 390
     var height: CGFloat = 2400
@@ -18,6 +20,7 @@ struct ScreenShape {
     @MainActor
     func fit(_ window: UIWindow) {
         window.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        window.traitOverrides.horizontalSizeClass = .compact
         window.traitOverrides.preferredContentSizeCategory = textSize
         window.overrideUserInterfaceStyle = style
     }

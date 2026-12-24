@@ -17,7 +17,43 @@ struct ImportViewTests {
     private let firstStep = String(localized: "import.linkedin.step1")
     private let reading = String(localized: "import.reading")
     private let cancel = String(localized: "import.cancel")
+    private let scan = String(localized: "import.scan.button")
     private let okay = String(localized: "import.error.ok")
+
+    @Test("The ways to import stand from the text to the files, all named, and the placeholder is not read")
+    func theRowsInOrder() async throws {
+        try await ImportScreen.open(["-PrestoCVNextScanPages", "europass"]) { page in
+            let rows = [
+                importButton, String(localized: "import.text.title"), choosePDF, scan, chooseArchive,
+                String(localized: "import.pdf.footer"), String(localized: "import.privacy"),
+            ]
+            #expect(Set(rows).isSubset(of: page.screen.names), "The screen reads \(page.screen.names)")
+            // The names come in the order UIKit keeps its views, so the frames tell what stands above what
+            let places = rows.map { page.screen.frame(of: $0).minY }
+            #expect(zip(places, places.dropFirst()).allSatisfy { $0 < $1 }, "\(rows) stand at \(places)")
+            #expect(!page.screen.reads(String(localized: "import.text.placeholder")), "The placeholder is for the eye")
+            // The header has the same words, so the box is asked for by its own name
+            #expect(page.screen.text(in: String(localized: "import.text.title")) != nil, "The box has its name")
+        }
+    }
+
+    @Test("Without a camera that scans there is no row for it")
+    func noScanWithoutACamera() async throws {
+        try await ImportScreen.open([]) { page in
+            #expect(page.screen.shows(choosePDF))
+            #expect(!page.screen.shows(scan))
+        }
+    }
+
+    @Test("Digits alone start no import, and a letter does")
+    func digitsAreNoCV() async throws {
+        try await ImportScreen.open([]) { page in
+            page.importer.text = "2019 2024 +44"
+            try await page.screen.stays("Import waits for a letter") { !page.screen.isEnabled(importButton) }
+            page.importer.text = "2019 2024 +44 L"
+            try await page.screen.wait("Import can be chosen") { page.screen.isEnabled(importButton) }
+        }
+    }
 
     @Test("Import waits for a letter, then reads the text into a draft")
     func aTextBecomesADraft() async throws {
@@ -51,29 +87,37 @@ struct ImportViewTests {
     @Test("A PDF without text says what to do, and OK goes back to the form")
     func aPDFWithoutText() async throws {
         try await ImportScreen.open([]) { page in
+            page.importer.text = "Leeds"
             page.importer.paste([], pdfs: [ImportScreen.pdfWithoutText()])
             try await page.waitForAlert(of: .noText)
+            #expect(!page.screen.shows(String(localized: "import.error.openSettings")), "Settings cannot help here")
             try page.screen.tap(okay)
             try await page.screen.wait("The form is ready again") { page.importer.status == .idle }
             try await page.screen.wait(for: choosePDF)
+            #expect(page.importer.text == "Leeds", "The text stays")
         }
     }
 
-    @Test("A scan that gives no CV says why", arguments: [
-        ("blank", "Save", ImportProblem.scanEmpty), ("europass", "Fail", .scanFailed),
+    @Test("A scan that gives no CV says why and keeps the text", arguments: [
+        ("blank", "Save", ImportProblem.scanEmpty), ("eleven", "Save", .scanTooManyPages),
+        ("europass", "Fail", .scanFailed),
     ])
     func aScanWithoutACV(pages: String, button: String, problem: ImportProblem) async throws {
         try await ImportScreen.open(["-PrestoCVNextScanPages", pages]) { page in
+            page.importer.text = "Leeds"
             try await page.scan(thenTap: button)
             try await page.waitForAlert(of: problem)
+            try await backToTheText(page)
         }
     }
 
     @Test("Cancelling the camera leaves the import as it was")
     func theCameraIsCancelled() async throws {
         try await ImportScreen.open(["-PrestoCVNextScanPages", "europass"]) { page in
+            page.importer.text = "Leeds"
             try await page.scan(thenTap: "Cancel")
             try await page.screen.wait(for: choosePDF)
+            #expect(page.importer.text == "Leeds", "The text stays")
             #expect(!page.importer.isScanning)
             #expect(page.importer.status == .idle)
         }
@@ -84,9 +128,12 @@ struct ImportViewTests {
     ])
     func theCameraMayNotBeUsed(access: String, problem: ImportProblem, offersSettings: Bool) async throws {
         try await ImportScreen.open(["-PrestoCVNextScanPages", access]) { page in
-            try page.screen.tap(String(localized: "import.scan.button"))
+            page.importer.text = "Leeds"
+            try page.screen.tap(scan)
             try await page.waitForAlert(of: problem)
             #expect(page.screen.shows(String(localized: "import.error.openSettings")) == offersSettings)
+            #expect(!page.importer.isScanning, "No camera opens")
+            try await backToTheText(page)
         }
     }
 
@@ -106,9 +153,12 @@ struct ImportViewTests {
     ])
     func anArchiveWithoutACV(archive: String, button: String, problem: ImportProblem) async throws {
         try await ImportScreen.open(["-PrestoCVNextArchive", archive]) { page in
+            page.importer.text = "Leeds"
             try await openThePicker(page)
             try page.screen.tap(button)
             try await page.waitForAlert(of: problem)
+            try await backToTheText(page)
+            #expect(page.screen.isEnabled(chooseArchive), "The archive can be chosen again")
         }
     }
 
@@ -127,6 +177,37 @@ struct ImportViewTests {
             #expect(page.screen.shows(choosePDF))
             #expect(page.importer.status == .idle)
         }
+    }
+
+    @Test("At the largest text size the row and the steps show whole, the sheet scrolls, and Choose the ZIP works")
+    func theGuideAtTheLargestText() async throws {
+        let fixtures = ["-PrestoCVNextArchive", "linkedin"]
+        try await ImportScreen.open(fixtures, in: .longFormAtTheLargestText) { page in
+            page.expectWhole(chooseArchive)
+            try page.screen.tap(chooseArchive)
+            try await page.screen.wait(for: firstStep)
+            page.expectTheSheetAtTheLargestText()
+            let steps: [LocalizedStringResource] = [
+                "import.linkedin.step1", "import.linkedin.step2", "import.linkedin.step3", "import.linkedin.step4",
+            ]
+            for step in steps {
+                page.expectWhole(String(localized: step))
+            }
+            page.expectWhole(chooseZIP)
+            #expect(page.screen.frame(of: chooseZIP).height > 43.99, "Choose the ZIP is as tall as a tap target")
+            #expect(page.screen.isEnabled(chooseZIP))
+            try page.expectTheSheetToScroll()
+            try page.screen.tap(chooseZIP)
+            try await page.screen.wait(for: "Fail")
+        }
+    }
+
+    /// OK closes the alert, and the form is back with the text the person had.
+    private func backToTheText(_ page: ImportScreen) async throws {
+        try page.screen.tap(okay)
+        try await page.screen.wait("The form is ready again") { page.importer.status == .idle }
+        try await page.screen.wait(for: choosePDF)
+        #expect(page.importer.text == "Leeds", "The text stays")
     }
 
     @Test("Choose a PDF opens the picker of files, and nothing changes when it goes")

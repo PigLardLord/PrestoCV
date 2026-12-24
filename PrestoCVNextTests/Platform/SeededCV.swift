@@ -10,6 +10,7 @@ struct SeededCV {
     var name = "Dario Venn"
     var email = "dario.venn@example.com"
     var phone = "+49 30 3456789"
+    var role = ""
     /// The day of January 2026 it was last saved: the latest one leads the list.
     var savedOn = 2
     var look: [String: String] = ["design": "modern", "palette": "ocean", "fonts": "serif"]
@@ -30,17 +31,21 @@ struct SeededCV {
     /// The launch arguments that put `cvs`, and the files `others` by name, into the store before it opens.
     static func arguments(_ cvs: [SeededCV], others: [String: String] = [:]) throws -> [String] {
         var files = others
-        for cv in cvs { files["\(cv.id).cv.json"] = try cv.file() }
+        for cv in cvs { files[cv.fileName] = try cv.file() }
         let map = try JSONSerialization.data(withJSONObject: files, options: .sortedKeys)
         return ["-PrestoCVNextSeed", map.base64EncodedString()]
     }
 
+    /// The name of its file in the store.
+    var fileName: String { "\(id).cv.json" }
+
+    /// Its file, as the store writes it.
     func file() throws -> String {
         var cv: [String: Any] = [
             "schemaVersion": 1, "id": id, "revision": 1, "createdAt": "2026-01-01T00:00:00Z",
             "updatedAt": "2026-01-0\(savedOn)T00:00:00Z", "title": title, "language": "en", "design": look,
         ]
-        var personal = ["fullName": name, "professionalTitle": "", "location": "", "summary": ""]
+        var personal = ["fullName": name, "professionalTitle": role, "location": "", "summary": ""]
         if !email.isEmpty { personal["email"] = email }
         if !phone.isEmpty { personal["phone"] = phone }
         cv["personal"] = personal

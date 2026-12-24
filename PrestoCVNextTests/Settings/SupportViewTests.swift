@@ -164,6 +164,24 @@ struct SupportViewTests {
             try await screen.wait(for: empty)
         }
     }
+
+    @Test("At the largest text every row is tall enough to tap, and the file opens under its own", arguments: [
+        ("standIn", ["support.with", "support.without", "support.preview"]),
+        ("none", ["support.noMail", "support.copyAddress", "support.share", "support.without", "support.preview"]),
+    ])
+    func rowsAtTheLargestText(mail: String, rows: [String]) async throws {
+        try await open(["-PrestoCVNextMail", mail], size: .accessibility5) { screen, support in
+            for key in rows {
+                let height = screen.frame(of: String(localized: String.LocalizationValue(key))).height
+                #expect(height >= TapTarget.minimumHeight, "\(key) is \(height) points tall")
+            }
+            #expect(screen.reads(String(localized: "support.explain")), "The explanation is whole")
+            #expect(screen.shows(clear) || screen.reads(empty), "Clear, or that the record is empty, shows")
+            try screen.tap(String(localized: "support.preview"))
+            try await screen.wait(for: "App: ")
+            #expect(screen.names.contains(support.file))
+        }
+    }
 }
 
 /// A device that says it can write a mail, whatever the simulator answers.

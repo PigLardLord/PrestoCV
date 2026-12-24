@@ -34,32 +34,33 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Tests
 
-    /// Keep editing closes the question and leaves the editor as it was, with its notice and the text the person typed;
-    /// nothing of the PDF opens.
+    /// The question says why the text is not stored and what importing does, each answer at least as tall as the
+    /// smallest tap target. Keep editing closes it and leaves the editor as it was, with its notice and the text the
+    /// person typed. The PDF opened once more asks again, and Discard my edits and import drops the edits the store
+    /// does not have and opens the PDF in the editor; the CV keeps what was stored.
     @MainActor
-    func testKeepEditingKeepsTheEditor() throws {
+    func testKeepEditingKeepsTheEditorThenDiscardOpensTheDraft() throws {
         let app = try launch()
-        asked(in: app)
+        makeTextThatCannotBeStored(in: app)
+        openThePDFAgain(in: app)
+        XCTAssertTrue(
+            app.staticTexts[message].exists, "The message says why the text is not stored, and what importing does")
+        for words in [discard, keepEditing] {
+            XCTAssertGreaterThanOrEqual(
+                answer(words, in: app).frame.height, 43.99, "\(words) is at least 44 points tall")
+        }
+        keepScreenshot("The question over the editor that cannot store", of: app)
 
         answer(keepEditing, in: app).tap()
-
         XCTAssertTrue(waitUntilGone(app.staticTexts[question]), "The question closes")
         XCTAssertTrue(element("editor.notice", in: app).exists, "The editor still says its text is not stored")
         let name = fullName(in: app)
         app.scrollForm(until: name, named: "The card", forward: false)
         XCTAssertTrue(name.label.hasPrefix(editedName), "The text the person typed stays in the editor: \(name.label)")
         XCTAssertFalse(app.importBox.exists, "The import does not show")
-    }
 
-    /// Discard my edits and import drops the edits the store does not have and opens the PDF in the editor; the CV
-    /// keeps what was stored.
-    @MainActor
-    func testDiscardAndImportOpensTheDraft() throws {
-        let app = try launch()
-        asked(in: app)
-
+        openThePDFAgain(in: app)
         answer(discard, in: app).tap()
-
         XCTAssertTrue(waitUntilGone(app.staticTexts[question]), "The question closes")
         XCTAssertTrue(waitUntil(fullName(in: app), holds: importedName), "The PDF is read and opens in the editor")
         XCTAssertFalse(element("editor.notice", in: app).exists, "The draft of the PDF has no notice")
@@ -69,30 +70,12 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(stored.label.contains(editedName), "The discarded edit is not stored: \(stored.label)")
     }
 
-    /// VoiceOver reads the question as it shows: its title; why the text cannot be stored and what importing does, in
-    /// one message; and each answer by its words, on a button at least as tall as the smallest tap target.
-    @MainActor
-    func testQuestionLabelsForVoiceOver() throws {
-        let app = try launch()
-        asked(in: app)
-
-        XCTAssertTrue(
-            app.staticTexts[message].exists, "The message says why the text is not stored, and what importing does")
-        for words in [discard, keepEditing] {
-            let button = answer(words, in: app)
-            XCTAssertTrue(button.exists, "VoiceOver reads the answer as “\(words)”")
-            XCTAssertGreaterThanOrEqual(button.frame.height, 43.99, "\(words) is at least 44 points tall")
-        }
-        keepScreenshot("The question over the editor that cannot store", of: app)
-    }
-
     // MARK: Helpers
 
-    /// Leaves the draft of the PDF opened at launch for Backend Engineer, types at the end of its name, which another
-    /// window's save keeps from being stored, and comes back from the background, which hands the window the PDF again:
-    /// the question shows over the editor.
+    /// Leaves the draft of the PDF opened at launch for Backend Engineer, and types at the end of its name, which
+    /// another window's save keeps from being stored.
     @MainActor
-    private func asked(in app: XCUIApplication) {
+    private func makeTextThatCannotBeStored(in app: XCUIApplication) {
         let name = fullName(in: app)
         XCTAssertTrue(waitUntil(name, holds: importedName), "The PDF opened at launch is in the editor")
         showList(in: app)
@@ -113,8 +96,12 @@ final class ImportOpenedFileQuestionUITests: RuntimeIssueFailingTestCase {
         if done.exists, done.isHittable { done.tap() }
         app.leaveDetailsPage()
         XCTAssertTrue(element("editor.notice", in: app).waitForExistence(timeout: 30), "The text cannot be stored")
+    }
 
-        // Back from the background, the window is handed the PDF again, as when another app opens it there
+    /// Comes back from the background, which hands the window the PDF again, as when another app opens it there: the
+    /// question shows over the editor, with both answers.
+    @MainActor
+    private func openThePDFAgain(in app: XCUIApplication) {
         XCUIDevice.shared.press(.home)
         app.activate()
 

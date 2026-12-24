@@ -231,9 +231,9 @@ struct ExportSheetViewTests {
         ])
     func phoneLanguage(words: Words) async throws {
         try await ShellInProcess.show([.foreman], locale: Locale(identifier: words.tag)) { app in
-            try await app.screen.tap(exactly: words.export)
+            try await app.exportLatest(with: words.export)
             try await app.screen.waitToRead(words.headings)
-            #expect(app.screen.reads(words.language))
+            try await app.screen.waitToRead(words.language)
             try await app.screen.wait("The PDF is made", seconds: 60) { app.screen.isEnabled(words.share) }
             try await app.screen.tap(exactly: words.open)
             try await app.screen.wait(for: words.done)
@@ -320,9 +320,7 @@ struct ExportSheetViewTests {
     }
 
     private func openSheet(_ app: ShellInProcess) async throws -> ExportSheetViewModel {
-        let button = String(localized: "list.action.export.label \("Site Foreman")")
-        try await app.screen.wait(for: button)
-        try app.screen.tap(button)
+        try await app.exportLatest(with: String(localized: "list.action.export.label \("Site Foreman")"))
         try await app.screen.wait(for: share)
         return try #require(app.shell.exportSheet)
     }

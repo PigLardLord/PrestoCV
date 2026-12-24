@@ -15,6 +15,8 @@ struct ShellInProcess {
     let screen: ScreenInProcess
     /// The name of the store, when the test gave it one.
     let storage: String?
+    /// The scene the app stands in: in front until a test sends it to the background.
+    let scene: SceneInProcess
 
     /// `storage` names a store whose folder a test reaches with `storeFolder(of:)`; without it the store has no name.
     static func show(
@@ -27,35 +29,47 @@ struct ShellInProcess {
             (storage.map { ["-PrestoCVNextStorage", $0] } ?? ["-PrestoCVNextEmptyStorage"]) + seed + arguments)
         let screens = composition.screens
         let settings = composition.settings
-        let untitled = String(localized: "shell.untitled")
+        // The titles of a nameless CV and of a new one, in the language of the screens, as the app's scene gives them
+        func words(_ key: String.LocalizationValue) -> String {
+            String(localized: LocalizedStringResource(key, locale: locale))
+        }
+        let untitled = words("shell.untitled")
         let numbered: @MainActor (String, Int) -> String = { String(localized: "shell.numbered \($0) \($1)") }
         let subject: (String, String) -> String = { String(localized: "support.mail.subject \($0) \($1)") }
         let firstRun = screens.makeFirstRun()
         let list = screens.makeCVList(
-            untitled: untitled, barUntitled: String(localized: "shell.bar.untitled"),
-            barNewCV: String(localized: "shell.bar.new"), numbered: numbered)
+            untitled: untitled, barUntitled: words("shell.bar.untitled"),
+            barNewCV: words("shell.bar.new"), numbered: numbered)
         let report = screens.makeLegacyImportReport(untitled: untitled, numbered: numbered)
         let shell = screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { String(localized: "list.copy.title \($0)") },
             fileNamePattern: { ExportTitlePattern.pattern(in: $0) },
             support: { settings.makeSupport(subject: subject) })
         shell.legacyReport = report
-        let view = ShellView(
+        let scene = SceneInProcess()
+        let view = InScene(scene: scene, content: ShellView(
             shell: shell, list: list, firstRun: firstRun, report: report, settings: settings.makeSettings(),
             licences: settings.makeLicences(), diagnostics: settings.makeDiagnostics(), tips: settings.makeTips(),
-            support: settings.makeSupport(subject: subject))
+            support: settings.makeSupport(subject: subject)))
             .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
-            .environment(\.scenePhase, .active)
+            .environment(\.cameraStandIn, composition.scanFixture?.pages)
             .environment(\.locale, locale)
         try await ScreenInProcess.show(view, in: shape) { screen in
             try await body(ShellInProcess(
-                composition: composition, shell: shell, list: list, screen: screen, storage: storage))
+                composition: composition, shell: shell, list: list, screen: screen, storage: storage,
+                scene: scene))
         }
     }
 
     /// The folder of the CV files of the store a launch names `storage`.
     static func storeFolder(of storage: String) -> URL {
         FileManager.default.temporaryDirectory.appending(path: "PrestoCVNextFixture-\(storage)/Store")
+    }
+
+    /// Writes `cv` into the store, which the launch named, without telling the app.
+    func putInTheStore(_ cv: SeededCV) throws {
+        let folder = Self.storeFolder(of: try #require(storage))
+        try Data(try cv.file().utf8).write(to: folder.appending(path: cv.fileName))
     }
 
     /// Runs `body` while the store, which the launch named, can be read and refuses every write, then lets it write
@@ -82,6 +96,17 @@ struct ShellInProcess {
         let row = try #require(list.latest ?? list.rows.first, sourceLocation: sourceLocation)
         _ = shell.open(.stored(row.reference))
         return try await openEditor(sourceLocation: sourceLocation)
+    }
+
+    /// Opens the export of the latest CV with `button`, the Export PDF of its card. The list of an iPad has rows and no
+    /// card: there the shell does what the button asks of it.
+    func exportLatest(with button: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await listIsShown(sourceLocation: sourceLocation)
+        if ListDevice.current == .phone {
+            try await screen.tap(exactly: button, sourceLocation: sourceLocation)
+        } else {
+            shell.openThenExport(try #require(list.latest, sourceLocation: sourceLocation).reference)
+        }
     }
 
     /// The editor on screen, once its form shows: the card of the person is always its first row.
@@ -159,5 +184,20 @@ extension ScreenInProcess {
     static func card(of editor: EditorViewModel) -> String {
         editor.nameCard.spoken(placeholder: String(localized: "editor.card.placeholder"))
     }
+}
+
+/// The scene of an app shown in process, whose phase a test changes.
+@MainActor
+@Observable
+final class SceneInProcess {
+    var phase = ScenePhase.active
+}
+
+/// `content` in the phase its scene is in.
+private struct InScene<Content: View>: View {
+    let scene: SceneInProcess
+    let content: Content
+
+    var body: some View { content.environment(\.scenePhase, scene.phase) }
 }
 #endif
