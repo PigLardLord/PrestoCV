@@ -179,7 +179,7 @@ struct EditorFormTests {
             try screen.tap(current)
             try await screen.wait("The end comes back empty") { screen.text(in: year) == "" }
             let none = month + ", " + String(localized: "editor.date.noMonth")
-            #expect(screen.names.contains(none), "\(none) is read among \(screen.names)")
+            try await screen.wait("\(none) is read") { screen.names.contains(none) }
         }
     }
 

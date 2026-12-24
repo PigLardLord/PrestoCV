@@ -202,7 +202,7 @@ struct ExportSheetViewTests {
 
             let change = String(localized: "export.headings.change.label")
             try await expectInReach(change, app)
-            #expect(app.screen.reads("\(change), English"))
+            try await app.screen.waitToRead("\(change), English")
         }
     }
 
@@ -233,6 +233,7 @@ struct ExportSheetViewTests {
         try await ShellInProcess.show([.foreman], locale: Locale(identifier: words.tag)) { app in
             try await app.exportLatest(with: words.export)
             try await app.screen.waitToRead(words.headings)
+            // The menu reads its value a moment after its name
             try await app.screen.waitToRead(words.language)
             try await app.screen.wait("The PDF is made", seconds: 60) { app.screen.isEnabled(words.share) }
             try await app.screen.tap(exactly: words.open)
