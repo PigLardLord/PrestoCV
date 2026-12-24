@@ -305,16 +305,20 @@ struct EditorFormTests {
         try await screen.wait("A field that wraps holds “\(text)”", sourceLocation: sourceLocation) {
             (field()?.bounds.height ?? 0) > 0
         }
-        let height = { (view: UITextView) in
-            view.sizeThatFits(CGSize(width: view.bounds.width, height: .greatestFiniteMagnitude)).height
+        // Where the last line ends, once the text is laid out: the size that fits a view also counts the empty room
+        // under that line, which a field doesn't need
+        let height = { (view: UITextView) -> CGFloat? in
+            guard let layout = view.textLayoutManager else { return nil }
+            layout.ensureLayout(for: layout.documentRange)
+            return view.textContainerInset.top + layout.usageBoundsForTextContainer.maxY
         }
         // The text comes first, and the field grows with it at the next layout
         try await screen.wait("The field grows to the whole of “\(text)”", sourceLocation: sourceLocation) {
-            field().map { $0.bounds.height >= height($0) - 1 } ?? false
+            field().map { view in height(view).map { view.bounds.height >= $0 - 1 } ?? false } ?? false
         }
         let view = try #require(field(), sourceLocation: sourceLocation)
         let line = try #require(view.font, sourceLocation: sourceLocation).lineHeight
-        let needed = height(view)
+        let needed = try #require(height(view), sourceLocation: sourceLocation)
         #expect(
             needed > line * (lines + 0.5), "“\(text)” takes more than \(lines) lines",
             sourceLocation: sourceLocation)
