@@ -130,7 +130,7 @@ products.append(.library(name: "PrestoCVComposition", targets: ["PrestoCVComposi
 targets.append(.target(name: "PrestoCVComposition", dependencies: [
     "PrestoCVImportFiles", "PrestoCVExportFiles", "PrestoCVLegacyLeftovers", "PrestoCVIntegration", "PrestoCVPresentation", "PrestoCVWorkflowPorts",
     "PrestoCVTipsStoreKit", "PrestoCVCoachFiles",
-    tradeCVs, .product(name: "TradeCVsBundled", package: "TradeCVs"),
+    .product(name: "TradeCVsBundled", package: "TradeCVs"),
     .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
     .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
     .product(name: "PrestoCVImporting", package: "PrestoCVCore"),
