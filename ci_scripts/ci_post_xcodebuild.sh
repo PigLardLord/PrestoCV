@@ -12,7 +12,9 @@
 # beside the other jobs its tests went from 150 s to 573 s and a print ran out of time. A stop from outside (TERM from the
 # gate's watchdog on a hung step, Ctrl-C, HUP) ends the steps still running, with what they started, prints the logs the
 # same way, the unfinished steps as "did not end", and fails; a step that had not started is not listed.
-#   archive            checks the archive, so one that is wrong never reaches TestFlight;
+#   archive            checks the archive, so one that is wrong never reaches TestFlight, and the trade CVs it holds
+#                      (#873): the tests of TradeCVs hold the sources' forms to the hashes the owner approved, and
+#                      check-archive-trade-forms.sh holds the archive's forms to the sources', byte for byte;
 #   build-for-testing  checks the Swift against .swift-version (ADR 0026), then runs what ADR 0006 needs on a Mac beyond
 #                      the app tests: the package tests, the architecture check
 #                      and its self-test (they see the Apple-only branches of the manifests), the self-tests of the archive
@@ -158,7 +160,13 @@ report() {
 
 case "$ACTION" in
   archive)
-    job "$ROOT/Tools/Release/check-archive.sh" "${CI_ARCHIVE_PATH:?ci_post_xcodebuild: CI_ARCHIVE_PATH is not set}"
+    archive="${CI_ARCHIVE_PATH:?ci_post_xcodebuild: CI_ARCHIVE_PATH is not set}"
+    job "$ROOT/Tools/Release/check-archive.sh" "$archive"
+    # A trade CV the owner did not approve never ships (#873). The whole package runs, not a filter that a renamed test
+    # would leave matching nothing: its approved list and token keys (TradeCVsBundledTests) read the forms of this
+    # checkout, which the archive was built from, and the next step reads the forms the archive holds.
+    job swift test --package-path "$ROOT/TradeCVs"
+    job "$ROOT/Tools/Release/check-archive-trade-forms.sh" "$archive"
     ;;
   build-for-testing)
     job "$ROOT/Tools/check-toolchain.sh"

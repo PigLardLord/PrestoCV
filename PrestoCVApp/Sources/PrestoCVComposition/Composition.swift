@@ -14,6 +14,7 @@ import DiagnosticTraceDistribution
 import Foundation
 import PrestoCVApplication
 import PrestoCVApplicationNaturalLanguage
+import PrestoCVCoachFiles
 import PrestoCVDomain
 import PrestoCVExportFiles
 import PrestoCVImportFiles
@@ -27,6 +28,7 @@ import PrestoCVPresentation
 import PrestoCVTipsStoreKit
 import PrestoCVWorkflowPorts
 import Synchronization
+import TradeCVsBundled
 import WebKit
 #if os(iOS)
 import CVRenderingIOS
@@ -44,8 +46,8 @@ public enum CompositionState: Sendable {
 
 /// The one place that creates infrastructure (R4, ADR 0008): the paths, the repository, the platform renderer over the
 /// content rules compiled once, the design store and the check of the bundled designs, started once and held for as long
-/// as the app runs, the import's PDF reader and file port, the reader of a text's language, the clock, the ids, the log and
-/// the trace.
+/// as the app runs, the import's PDF reader and file port, the reader of a text's language, the coach's bundled forms
+/// and session store, the clock, the ids, the log and the trace.
 @MainActor
 public final class Composition {
     /// Compiles the content rules of every web view. The composition calls it once, so a test counts the calls.
@@ -181,6 +183,13 @@ public final class Composition {
     #endif
     /// What listens to the store's tip transactions: started once at launch, and held for as long as the app runs
     let tips: any TipsListening
+    /// The trades' forms the coach reads: those that ship in the app's bundle. No network reaches the coach (#874).
+    let coachForms: BundledCoachForms
+    /// The coach's session closed halfway, in its own folder on this device, over the bundled forms (#874)
+    let coachSessions: CoachSessionFiles
+    /// Erases everything the app keeps about the person: the CVs with every copy, the released app's files, and the
+    /// coach's session closed halfway (R12)
+    let eraseEverything: EraseEverything
 
     /// What `assemble` made before the composition: the rendering, and the designs with what the export offers.
     private struct Parts {
@@ -213,6 +222,11 @@ public final class Composition {
         tracer = trace.tracer
         traceAccess = trace.access
         sharesWithStandIn = inputs.sharesWithStandIn
+        coachForms = BundledCoachForms(forms: BundledTradeForms(), logger: trace.logger)
+        coachSessions = CoachSessionFiles(
+            folder: inputs.paths.coach, forms: coachForms, logger: trace.logger, clock: inputs.clock
+        )
+        eraseEverything = EraseEverything(maintenance: repository, legacy: inputs.legacyStore, others: [coachSessions])
         settings = SettingsFactory(
             facts: inputs.settings, trace: trace.access, tips: tips,
             support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock, copies: supportFiles),

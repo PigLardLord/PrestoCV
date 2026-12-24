@@ -1,0 +1,1494 @@
+{
+ "language": "it",
+ "market": "it-IT",
+ "names": {
+  "aliases": [
+   "muratore",
+   "muratrice",
+   "muratore edile",
+   "muratrice edile",
+   "aiuto muratore",
+   "aiuto muratrice",
+   "muratore qualificato",
+   "muratrice qualificata",
+   "muratore specializzato",
+   "muratrice specializzata"
+  ],
+  "feminine": "Muratrice",
+  "masculine": "Muratore",
+  "shown": "Muratore/muratrice"
+ },
+ "norms": [
+  {
+   "id": "urn:nir:stato:decreto.legislativo:2008-04-09;81",
+   "list": "Normattiva",
+   "name": "D.Lgs. 81/2008",
+   "requires": [
+    "flag:scaffolding"
+   ],
+   "title": "DECRETO LEGISLATIVO 9 aprile 2008, n. 81"
+  },
+  {
+   "id": "urn:nir:stato:decreto.legislativo:2008-04-09;81",
+   "list": "Normattiva",
+   "name": "D.Lgs. 81/2008",
+   "requires": [
+    "flag:work-at-height",
+    "!flag:scaffolding"
+   ],
+   "title": "DECRETO LEGISLATIVO 9 aprile 2008, n. 81"
+  }
+ ],
+ "provenance": {
+  "date": "2026-12-20",
+  "inputsHash": "f3749a227fbb1c73ca5f9c076364d82d839b6a11cec0e5dcd6bffc0615689687",
+  "promptVersion": "trade-cv-9"
+ },
+ "roles": [
+  {
+   "forms": [
+    {
+     "neutral": "Guida della squadra e divisione del lavoro."
+    },
+    {
+     "neutral": "Assegnazione dei compiti alla squadra e controllo delle lavorazioni."
+    },
+    {
+     "neutral": "Coordinamento della squadra, con assegnazione dei compiti e controllo del lavoro."
+    }
+   ],
+   "id": "r4",
+   "origin": "model",
+   "requires": [
+    "role:team-lead",
+    "band:experienced"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Programmazione dei lavori della squadra: compiti, materiali e tempi."
+    },
+    {
+     "neutral": "Organizzazione della squadra: compiti, materiali e tempi di consegna."
+    },
+    {
+     "neutral": "Assegnazione dei lavori alla squadra e controllo della qualità prima della consegna."
+    }
+   ],
+   "id": "r4s",
+   "origin": "model",
+   "requires": [
+    "role:team-lead",
+    "band:senior"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Posa di cordoli, pozzetti e chiusini nei cantieri stradali."
+    },
+    {
+     "neutral": "Cordoli, pozzetti e chiusini: posa e allineamento nelle opere stradali."
+    },
+    {
+     "neutral": "Costruzione di pozzetti e posa di cordoli e chiusini nei lavori stradali."
+    }
+   ],
+   "id": "cw",
+   "origin": "model",
+   "requires": [
+    "had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "core": true,
+   "forms": [
+    {
+     "neutral": "Posa di mattoni e blocchi con malta, a piombo e in bolla."
+    }
+   ],
+   "id": "c1",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Montaggio e disarmo delle casseforme per i getti di calcestruzzo."
+    },
+    {
+     "neutral": "Casseforme per i getti di calcestruzzo: montaggio, getto e disarmo."
+    },
+    {
+     "neutral": "Montaggio delle casseforme, getto del calcestruzzo e disarmo."
+    }
+   ],
+   "id": "fw",
+   "origin": "ESCO",
+   "requires": [
+    "flag:formwork",
+    "!band:junior"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Collaborazione al montaggio delle casseforme e al getto del calcestruzzo."
+    },
+    {
+     "neutral": "Collaborazione ai getti di calcestruzzo e al montaggio delle casseforme."
+    },
+    {
+     "neutral": "Collaborazione al montaggio e al disarmo delle casseforme per i getti."
+    }
+   ],
+   "id": "fwj",
+   "origin": "ESCO",
+   "requires": [
+    "flag:formwork",
+    "band:junior"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Intonaci interni ed esterni: rinzaffo, arriccio e finitura."
+    },
+    {
+     "neutral": "Stesura di intonaci interni ed esterni, dal rinzaffo alla finitura."
+    },
+    {
+     "neutral": "Esecuzione di intonaci interni ed esterni, con rinzaffo, arriccio e finitura."
+    }
+   ],
+   "id": "pl",
+   "origin": "model",
+   "requires": [
+    "flag:plastering",
+    "!band:junior",
+    "!had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Collaborazione all'esecuzione degli intonaci interni ed esterni."
+    },
+    {
+     "neutral": "Collaborazione alla stesura degli intonaci interni ed esterni."
+    },
+    {
+     "neutral": "Collaborazione agli intonaci interni ed esterni, accanto agli intonacatori."
+    }
+   ],
+   "id": "plj",
+   "origin": "model",
+   "requires": [
+    "flag:plastering",
+    "band:junior",
+    "!had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Posa di pavimenti e rivestimenti in piastrelle, con stuccatura delle fughe."
+    },
+    {
+     "neutral": "Pavimenti e rivestimenti in piastrelle: posa e stuccatura delle fughe."
+    },
+    {
+     "neutral": "Posa di piastrelle e stuccatura delle fughe."
+    }
+   ],
+   "id": "ti",
+   "origin": "O*NET",
+   "requires": [
+    "flag:tiling",
+    "!had:civil-works"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Montaggio di pareti e controsoffitti in cartongesso."
+    },
+    {
+     "neutral": "Pareti e controsoffitti in cartongesso: orditura metallica e posa delle lastre."
+    },
+    {
+     "neutral": "Realizzazione di pareti e controsoffitti in cartongesso, dall'orditura alle lastre."
+    }
+   ],
+   "id": "dw",
+   "origin": "model",
+   "requires": [
+    "flag:drywall",
+    "!had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Tamponamenti e tramezzi in laterizio negli edifici di nuova costruzione."
+    },
+    {
+     "neutral": "Costruzione di tamponamenti e tramezzi negli edifici nuovi."
+    },
+    {
+     "neutral": "Murature di tamponamento e tramezzi nei cantieri di nuova costruzione."
+    }
+   ],
+   "id": "nb",
+   "origin": "model",
+   "requires": [
+    "had:new-build"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Demolizioni e rifacimento di tramezzi nelle ristrutturazioni di appartamenti."
+    },
+    {
+     "neutral": "Ristrutturazioni di appartamenti e case: demolizioni e nuovi tramezzi."
+    },
+    {
+     "neutral": "Lavori di ristrutturazione in appartamenti: demolizioni e rifacimento dei tramezzi."
+    }
+   ],
+   "id": "rn",
+   "origin": "model",
+   "requires": [
+    "had:renovation"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Consolidamento di murature storiche con cuci-scuci e malte di calce."
+    },
+    {
+     "neutral": "Recupero di murature storiche: cuci-scuci, consolidamento e malte di calce."
+    },
+    {
+     "neutral": "Cuci-scuci e consolidamento di murature antiche con malte di calce."
+    }
+   ],
+   "id": "rs",
+   "origin": "model",
+   "requires": [
+    "had:restoration",
+    "!band:junior"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Collaborazione al consolidamento di murature storiche con malte di calce."
+    },
+    {
+     "neutral": "Collaborazione al recupero di murature storiche con malte di calce."
+    },
+    {
+     "neutral": "Collaborazione al cuci-scuci e al consolidamento di murature antiche."
+    }
+   ],
+   "id": "rsj",
+   "origin": "model",
+   "requires": [
+    "had:restoration",
+    "band:junior"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Posa di cordoli, pozzetti e chiusini nei cantieri stradali."
+    },
+    {
+     "neutral": "Cordoli, pozzetti e chiusini: posa e allineamento nelle opere stradali."
+    },
+    {
+     "neutral": "Costruzione di pozzetti e posa di cordoli e chiusini nei lavori stradali."
+    }
+   ],
+   "id": "cwm",
+   "origin": "model",
+   "requires": [
+    "had:civil-works",
+    "!had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Protezione di pavimenti e arredi durante i lavori e pulizia a fine giornata."
+    },
+    {
+     "neutral": "Copertura di pavimenti e arredi durante i lavori, con pulizia a fine giornata."
+    },
+    {
+     "neutral": "Protezione delle superfici durante i lavori e pulizia dei locali a fine giornata."
+    }
+   ],
+   "id": "rn2",
+   "origin": "model",
+   "requires": [
+    "had:renovation"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Costruzione di muretti di contenimento e di recinzione in blocchi."
+    },
+    {
+     "neutral": "Muretti di contenimento e di recinzione in blocchi lungo le strade."
+    },
+    {
+     "neutral": "Muretti di sostegno e di recinzione: costruzione in blocchi."
+    }
+   ],
+   "id": "cw2",
+   "origin": "model",
+   "requires": [
+    "had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Riparazione di murature lesionate, con sostituzione degli elementi rovinati."
+    },
+    {
+     "neutral": "Ripristino di murature lesionate e sostituzione dei mattoni danneggiati."
+    },
+    {
+     "neutral": "Riparazione delle murature lesionate, con sostituzione degli elementi danneggiati."
+    }
+   ],
+   "id": "s3",
+   "origin": "O*NET",
+   "requires": [
+    "band:senior",
+    "had:renovation",
+    "!had:restoration"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Posa di soglie, davanzali e controtelai."
+    },
+    {
+     "neutral": "Posa e fissaggio di soglie, davanzali e controtelai."
+    },
+    {
+     "neutral": "Soglie, davanzali e controtelai: posa e fissaggio."
+    }
+   ],
+   "id": "g2n",
+   "origin": "model",
+   "requires": [
+    "had:new-build"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Posa di soglie, davanzali e controtelai."
+    },
+    {
+     "neutral": "Posa e fissaggio di soglie, davanzali e controtelai."
+    },
+    {
+     "neutral": "Soglie, davanzali e controtelai: posa e fissaggio."
+    }
+   ],
+   "id": "g2r",
+   "origin": "model",
+   "requires": [
+    "had:renovation",
+    "!had:new-build"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Collaborazione alla costruzione di piccole murature."
+    },
+    {
+     "neutral": "Aiuto nella realizzazione di piccole murature."
+    },
+    {
+     "neutral": "Aiuto nella costruzione e rifinitura di piccole murature."
+    }
+   ],
+   "id": "mnj",
+   "origin": "ESCO",
+   "requires": [
+    "band:junior",
+    "!had:new-build",
+    "!had:renovation",
+    "!had:restoration",
+    "!had:civil-works"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Costruzione e modifica di murature."
+    },
+    {
+     "neutral": "Realizzazione e modifica di murature."
+    },
+    {
+     "neutral": "Costruzione e ripristino di murature."
+    }
+   ],
+   "id": "mne",
+   "origin": "ESCO",
+   "requires": [
+    "band:experienced",
+    "!had:new-build",
+    "!had:renovation",
+    "!had:restoration",
+    "!had:civil-works"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Costruzione e modifica di murature."
+    },
+    {
+     "neutral": "Realizzazione e modifica di murature."
+    },
+    {
+     "neutral": "Costruzione e ripristino di murature."
+    }
+   ],
+   "id": "mns",
+   "origin": "ESCO",
+   "requires": [
+    "band:senior",
+    "!had:new-build",
+    "!had:renovation",
+    "!had:restoration",
+    "!had:civil-works"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Preparazione della malta in betoniera e a mano."
+    },
+    {
+     "neutral": "Impasto della malta in betoniera o a mano, secondo le dosi."
+    },
+    {
+     "neutral": "Preparazione della malta a mano e in betoniera, secondo le dosi."
+    }
+   ],
+   "id": "j1",
+   "origin": "ESCO",
+   "requires": [
+    "band:junior"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Taglio dei laterizi con flessibile e taglierina."
+    },
+    {
+     "neutral": "Taglio dei laterizi a misura, con flessibile o taglierina."
+    },
+    {
+     "neutral": "Taglio di mattoni e blocchi a misura, con flessibile o taglierina."
+    }
+   ],
+   "id": "j2",
+   "origin": "O*NET",
+   "requires": [
+    "band:junior"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Rifornimento di malta e laterizi ai muratori durante la posa."
+    },
+    {
+     "neutral": "Approvvigionamento di malta e laterizi ai piani di lavoro."
+    },
+    {
+     "neutral": "Movimentazione di laterizi e malta nel cantiere."
+    }
+   ],
+   "id": "j3",
+   "origin": "ESCO",
+   "requires": [
+    "band:junior"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Tracciamento di murature e aperture sul posto, secondo il disegno."
+    },
+    {
+     "neutral": "Tracciamento sul posto di muri e aperture, secondo il disegno."
+    },
+    {
+     "neutral": "Tracciamento a terra di muri e vani, secondo il disegno."
+    }
+   ],
+   "id": "e1",
+   "origin": "O*NET",
+   "requires": [
+    "band:experienced",
+    "!had:civil-works"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Tracciamento a terra dei lavori, secondo il disegno."
+    },
+    {
+     "neutral": "Tracciamento dei lavori secondo il disegno, con picchetti e fili."
+    },
+    {
+     "neutral": "Tracciamento dei lavori sul posto, secondo il disegno."
+    }
+   ],
+   "id": "e1c",
+   "origin": "O*NET",
+   "requires": [
+    "band:experienced",
+    "had:civil-works"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Formazione di vani nelle murature, con posa degli architravi."
+    },
+    {
+     "neutral": "Formazione di vani porta e finestra, con posa degli architravi."
+    },
+    {
+     "neutral": "Vani porta e finestra: formazione delle spallette e posa degli architravi."
+    }
+   ],
+   "id": "e2",
+   "origin": "model",
+   "requires": [
+    "band:experienced",
+    "!had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Stesura di massetti e sottofondi per pavimenti, a livello."
+    },
+    {
+     "neutral": "Esecuzione di massetti e sottofondi a livello per i pavimenti."
+    },
+    {
+     "neutral": "Massetti e sottofondi per i pavimenti: stesura e livellamento."
+    }
+   ],
+   "id": "e3",
+   "origin": "model",
+   "requires": [
+    "!band:junior",
+    "!had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Lettura dei disegni esecutivi e tracciamento dei lavori sul posto."
+    },
+    {
+     "neutral": "Tracciamento dei lavori sul posto a partire dai disegni esecutivi."
+    },
+    {
+     "neutral": "Lettura dei disegni esecutivi, con tracciamento di quote e allineamenti."
+    }
+   ],
+   "id": "s1",
+   "origin": "O*NET",
+   "requires": [
+    "band:senior"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Formazione dei vani porta e finestra, con spallette e architravi."
+    },
+    {
+     "neutral": "Formazione di vani porta e finestra e posa degli architravi."
+    },
+    {
+     "neutral": "Vani porta e finestra: spallette, architravi e chiusura dei vani."
+    }
+   ],
+   "id": "e2s",
+   "origin": "model",
+   "requires": [
+    "band:senior",
+    "!had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Calcolo delle quantità di materiale necessarie per ogni lavoro."
+    },
+    {
+     "neutral": "Calcolo dei materiali necessari per ogni lavoro, dalla malta ai laterizi."
+    },
+    {
+     "neutral": "Calcolo di mattoni, blocchi e malta che servono per ogni lavoro."
+    }
+   ],
+   "id": "s2",
+   "origin": "O*NET",
+   "requires": [
+    "band:senior"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Chiusura delle tracce per gli impianti, a filo del muro."
+    },
+    {
+     "neutral": "Ripristino delle tracce degli impianti dopo il passaggio dei tubi."
+    },
+    {
+     "neutral": "Chiusura delle tracce degli impianti dopo la posa dei tubi."
+    }
+   ],
+   "id": "g1",
+   "origin": "model",
+   "requires": [
+    "!had:civil-works"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Stilatura dei giunti e pulizia della malta in eccesso."
+    },
+    {
+     "neutral": "Rifinitura dei giunti di malta e pulizia delle superfici."
+    },
+    {
+     "neutral": "Pulizia della malta in eccesso e stilatura dei giunti."
+    }
+   ],
+   "id": "g3",
+   "origin": "O*NET",
+   "requires": [],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Controllo del materiale in arrivo e segnalazione dei pezzi rotti."
+    },
+    {
+     "neutral": "Controllo del materiale in arrivo, con segnalazione dei pezzi rotti."
+    },
+    {
+     "neutral": "Controllo dei materiali in arrivo e segnalazione dei pezzi rotti."
+    }
+   ],
+   "id": "g4m",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "core": true,
+   "forms": [
+    {
+     "neutral": "Organizzazione del lavoro giornaliero della squadra come caposquadra."
+    }
+   ],
+   "id": "r4j",
+   "origin": "model",
+   "requires": [
+    "role:team-lead",
+    "!band:experienced",
+    "!band:senior"
+   ],
+   "source": "model"
+  },
+  {
+   "core": true,
+   "forms": [
+    {
+     "neutral": "Uso dei DPI e rispetto delle procedure di sicurezza in cantiere."
+    }
+   ],
+   "id": "c2",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  }
+ ],
+ "schemaVersion": 2,
+ "skills": [
+  {
+   "core": true,
+   "id": "k1",
+   "name": "Lettura del disegno edile",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "core": true,
+   "id": "k2",
+   "name": "Cazzuola e filo a piombo",
+   "origin": "O*NET",
+   "requires": [],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "core": true,
+   "id": "k3",
+   "name": "Tipi di malta e dosaggio degli impasti",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "id": "k4",
+   "name": "Livella laser",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "id": "k5",
+   "name": "Betoniera e miscelatore",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "id": "k6",
+   "name": "Martello demolitore e tassellatore",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k7",
+   "name": "Battifilo e squadra",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "id": "k8",
+   "name": "Staggia e frattazzo",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k9",
+   "name": "Murature faccia a vista",
+   "origin": "O*NET",
+   "requires": [
+    "!band:junior"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "id": "k10",
+   "name": "Murature portanti in blocchi",
+   "origin": "ESCO",
+   "requires": [
+    "!band:junior"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "id": "k11",
+   "name": "Ammorsature e ancoraggi delle murature",
+   "origin": "O*NET",
+   "requires": [
+    "!band:junior"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "id": "k12",
+   "name": "Mazzetta e scalpello",
+   "origin": "O*NET",
+   "requires": [],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "id": "k13",
+   "name": "Trapano e avvitatore",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k14",
+   "name": "Puntelli e sbadacchi",
+   "origin": "model",
+   "requires": [
+    "!band:junior"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "kpl",
+   "name": "Intonaci interni ed esterni",
+   "origin": "model",
+   "requires": [
+    "had:civil-works",
+    "flag:plastering",
+    "!flag:tiling",
+    "!flag:drywall"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "kti",
+   "name": "Posa di pavimenti e rivestimenti in piastrelle",
+   "origin": "O*NET",
+   "requires": [
+    "had:civil-works",
+    "flag:tiling",
+    "!flag:plastering",
+    "!flag:drywall"
+   ],
+   "source": "https://www.onetonline.org/link/summary/47-2021.00"
+  },
+  {
+   "id": "kdw",
+   "name": "Pareti e controsoffitti in cartongesso",
+   "origin": "model",
+   "requires": [
+    "had:civil-works",
+    "flag:drywall",
+    "!flag:plastering",
+    "!flag:tiling"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "kpt",
+   "name": "Intonaci e posa di piastrelle",
+   "origin": "model",
+   "requires": [
+    "had:civil-works",
+    "flag:plastering",
+    "flag:tiling",
+    "!flag:drywall"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "kpd",
+   "name": "Intonaci e pareti in cartongesso",
+   "origin": "model",
+   "requires": [
+    "had:civil-works",
+    "flag:plastering",
+    "flag:drywall",
+    "!flag:tiling"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "ktd",
+   "name": "Piastrelle e pareti in cartongesso",
+   "origin": "model",
+   "requires": [
+    "had:civil-works",
+    "flag:tiling",
+    "flag:drywall",
+    "!flag:plastering"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "kptd",
+   "name": "Intonaci e lavori in piastrelle e cartongesso",
+   "origin": "model",
+   "requires": [
+    "had:civil-works",
+    "flag:plastering",
+    "flag:tiling",
+    "flag:drywall"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "ksc",
+   "name": "Corso ponteggi (PIMUS)",
+   "origin": "ESCO",
+   "requires": [
+    "flag:scaffolding"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "id": "kwh",
+   "name": "Corso lavori in quota e DPI anticaduta",
+   "origin": "ESCO",
+   "requires": [
+    "flag:work-at-height"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  },
+  {
+   "id": "kem",
+   "name": "Patentino macchine movimento terra",
+   "origin": "model",
+   "requires": [
+    "flag:earthmoving"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "ksf",
+   "name": "Formazione sicurezza lavoratori (rischio alto)",
+   "origin": "ESCO",
+   "requires": [
+    "flag:safety-course"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+  }
+ ],
+ "summary": [
+  {
+   "band": "junior",
+   "sentences": [
+    {
+     "forms": [
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza."
+      },
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza nel mestiere.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza nel mestiere."
+      },
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza nelle opere murarie.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza nelle opere murarie."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nelle opere murarie."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nei lavori di muratura."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nella realizzazione di opere murarie."
+      }
+     ],
+     "id": "sj1",
+     "origin": "model",
+     "requires": [],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nelle ristrutturazioni e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nelle ristrutturazioni sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nelle ristrutturazioni, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "sjmrn",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:renovation"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nelle nuove costruzioni e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nelle nuove costruzioni sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nelle nuove costruzioni, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "sjmnb",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:new-build",
+      "!had:renovation"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nel recupero di edifici storici e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nel recupero di edifici storici sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nel recupero di edifici storici, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "sjmrs",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:restoration",
+      "!had:renovation",
+      "!had:new-build"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Lavoro in affiancamento a muratori più esperti."
+      },
+      {
+       "neutral": "Lavoro al fianco dei muratori più esperti."
+      },
+      {
+       "neutral": "Lavoro insieme ai muratori più esperti."
+      }
+     ],
+     "id": "sj2",
+     "origin": "model",
+     "requires": [
+      "!role:team-lead"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Pratica in tutte le fasi della costruzione di un muro, dal tracciamento alla stilatura."
+      },
+      {
+       "neutral": "Buona mano in tutte le fasi della costruzione di un muro, fino alla stilatura dei giunti."
+      },
+      {
+       "neutral": "Dimestichezza con tutte le fasi della costruzione di un muro, dal tracciamento alla stilatura."
+      }
+     ],
+     "id": "sj2l",
+     "origin": "model",
+     "requires": [
+      "role:team-lead"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Abitudine al lavoro all'aperto e ai ritmi del cantiere."
+      },
+      {
+       "neutral": "Abitudine ai ritmi del cantiere e al lavoro all'aperto, anche con caldo e freddo."
+      },
+      {
+       "neutral": "Resistenza alla fatica e abitudine al lavoro all'aperto."
+      }
+     ],
+     "id": "sj3",
+     "origin": "model",
+     "requires": [],
+     "source": "model"
+    }
+   ]
+  },
+  {
+   "band": "experienced",
+   "sentences": [
+    {
+     "forms": [
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza."
+      },
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza nel mestiere.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza nel mestiere."
+      },
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza nelle opere murarie.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza nelle opere murarie."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nelle opere murarie."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nei lavori di muratura."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nella realizzazione di opere murarie."
+      }
+     ],
+     "id": "se1",
+     "origin": "model",
+     "requires": [],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nelle ristrutturazioni e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nelle ristrutturazioni sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nelle ristrutturazioni, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "semrn",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:renovation"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nelle nuove costruzioni e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nelle nuove costruzioni sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nelle nuove costruzioni, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "semnb",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:new-build",
+      "!had:renovation"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nel recupero di edifici storici e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nel recupero di edifici storici sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nel recupero di edifici storici, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "semrs",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:restoration",
+      "!had:renovation",
+      "!had:new-build"
+     ],
+     "source": "model"
+    },
+    {
+     "core": true,
+     "forms": [
+      {
+       "neutral": "Esperienza come caposquadra."
+      }
+     ],
+     "id": "sel",
+     "origin": "model",
+     "requires": [
+      "role:team-lead"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Lavoro in autonomia, dal tracciamento alla rifinitura delle murature."
+      },
+      {
+       "neutral": "Esecuzione delle murature in autonomia, dal tracciamento alla rifinitura."
+      },
+      {
+       "neutral": "Murature in autonomia, dal tracciamento alla rifinitura."
+      }
+     ],
+     "id": "se2",
+     "origin": "model",
+     "requires": [
+      "!role:team-lead"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Controllo degli allineamenti e degli squadri."
+      },
+      {
+       "neutral": "Cura degli allineamenti e degli squadri delle murature."
+      },
+      {
+       "neutral": "Precisione negli allineamenti e negli squadri delle murature."
+      }
+     ],
+     "id": "se3b",
+     "origin": "ESCO",
+     "requires": [],
+     "source": "http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"
+    }
+   ]
+  },
+  {
+   "band": "senior",
+   "sentences": [
+    {
+     "forms": [
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza."
+      },
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza nel mestiere.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza nel mestiere."
+      },
+      {
+       "feminine": "Muratrice con {years|anno|anni} di esperienza nelle opere murarie.",
+       "masculine": "Muratore con {years|anno|anni} di esperienza nelle opere murarie."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nelle opere murarie."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nei lavori di muratura."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nella realizzazione di opere murarie."
+      }
+     ],
+     "id": "ss1",
+     "origin": "model",
+     "requires": [],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nelle ristrutturazioni e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nelle ristrutturazioni sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nelle ristrutturazioni, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "ssmrn",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:renovation"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nelle nuove costruzioni e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nelle nuove costruzioni sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nelle nuove costruzioni, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "ssmnb",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:new-build",
+      "!had:renovation"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza nel recupero di edifici storici e nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza sia nel recupero di edifici storici sia nei cantieri stradali e civili."
+      },
+      {
+       "neutral": "Esperienza nel recupero di edifici storici, oltre che nei cantieri stradali e civili."
+      }
+     ],
+     "id": "ssmrs",
+     "origin": "model",
+     "requires": [
+      "had:civil-works",
+      "had:restoration",
+      "!had:renovation",
+      "!had:new-build"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esecuzione dei lavori complessi in piena autonomia."
+      },
+      {
+       "neutral": "Esecuzione in piena autonomia dei lavori più complessi."
+      },
+      {
+       "neutral": "Piena autonomia anche nei lavori più complessi."
+      }
+     ],
+     "id": "ss2",
+     "origin": "model",
+     "requires": [],
+     "source": "model"
+    },
+    {
+     "core": true,
+     "forms": [
+      {
+       "neutral": "Esperienza come caposquadra, responsabile del lavoro della squadra."
+      }
+     ],
+     "id": "ss3l",
+     "origin": "model",
+     "requires": [
+      "role:team-lead"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Lavori su murature fuori squadra e soluzione dei problemi di cantiere."
+      },
+      {
+       "neutral": "Interventi su murature fuori squadra e sui casi più difficili di cantiere."
+      },
+      {
+       "neutral": "Lavori su murature fuori squadra."
+      }
+     ],
+     "id": "ss3",
+     "origin": "model",
+     "requires": [
+      "!role:team-lead"
+     ],
+     "source": "model"
+    }
+   ]
+  }
+ ],
+ "trade": "bricklayer",
+ "vocabulary": {
+  "acronyms": [
+   "DPI",
+   "PIMUS"
+  ],
+  "employerTypes": [
+   "new-build",
+   "renovation",
+   "restoration",
+   "civil-works"
+  ],
+  "flags": [
+   "formwork",
+   "plastering",
+   "tiling",
+   "drywall",
+   "scaffolding",
+   "work-at-height",
+   "earthmoving",
+   "safety-course"
+  ],
+  "roles": [
+   "team-lead"
+  ],
+  "slots": [
+   "years",
+   "employer",
+   "name"
+  ]
+ }
+}

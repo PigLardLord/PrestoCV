@@ -1,0 +1,92 @@
+import Foundation
+import PrestoCVDomain
+import TradeCVs
+import TradeCoach
+
+// MARK: - The trades' forms
+
+/// A trade's form, and the name of its file (ADR 0046) that each line the coach proposes from it keeps.
+public struct TradeForm: Sendable, Equatable {
+    public let cv: TradeCV
+    public let hash: FormHash
+
+    public init(cv: TradeCV, hash: FormHash) {
+        self.cv = cv
+        self.hash = hash
+    }
+}
+
+public enum TradeFormFailure: Error, Equatable, Sendable {
+    /// The market has no form of the trade, such as one an app update stopped bundling.
+    case missing
+    /// The form is there and cannot be read.
+    case unreadable
+}
+
+/// The forms of the trades the coach knows: those that ship with the app, read from its own bundle and never from the
+/// network (#874). Reading waits for the file system, so it runs off the main actor (R19). Its adapter is made by the
+/// composition over `BundledTradeForms` (`TradeCVsBundled`).
+public protocol TradeForms: Sendable {
+    /// The trades of a market whose form reads, for the search.
+    func trades(in market: Market) async -> [TradeEntry]
+    /// The form of one trade of a market.
+    func form(of trade: String, in market: Market) async throws(TradeFormFailure) -> TradeForm
+}
+
+// MARK: - The session closed halfway
+
+/// A coach session the person has not finished: kept when they close the questions, resumed when they come back
+/// (#874). Its session runs over `form`'s script, or over the script of "Il mio mestiere non c'è" when `form` is nil.
+public struct PendingCoachSession: Sendable, Equatable {
+    public let market: Market
+    /// The id of the CV the session makes, given when the session starts. The trade's lines pick their wording by it
+    /// (ADR 0036), so a resumed session proposes the same lines.
+    public let seed: CVID
+    public let form: TradeForm?
+    public var session: CoachSession
+    /// When the session started and last changed; the store keeps whole seconds (R12).
+    public let started: Date
+    public var changed: Date
+
+    public init(market: Market, seed: CVID, form: TradeForm?, session: CoachSession, started: Date, changed: Date) {
+        self.market = market
+        self.seed = seed
+        self.form = form
+        self.session = session
+        self.started = started
+        self.changed = changed
+    }
+}
+
+/// Why the session kept could not be read, written or removed (R12). The file is never named: the person's answers are
+/// in it.
+public enum CoachSessionFailure: Error, Equatable, Sendable {
+    /// The file was written by a newer app, in schema `version`: it is left as it is.
+    case upgradeRequired(version: Int)
+    /// The file cannot be read (a failure of the file system, or a link): it is left as it is.
+    case unreadable
+    /// The file is over the store's size cap: it is not read.
+    case tooLarge
+    /// The file does not decode: it was moved to the store's quarantine, unless the move failed too.
+    case corrupt(quarantined: Bool)
+    /// The session would not read back as it is: nothing was written, and the file kept what it held.
+    case wouldNotReadBack
+    /// The file could not be written or removed.
+    case writeFailed
+}
+
+/// The coach's session closed halfway, kept in one file between launches (R12). Its adapter is `CoachSessionFiles`, in
+/// `PrestoCVCoachFiles`, which "Erase everything" also empties. Every call waits for the file system, off the main
+/// actor (R19).
+public protocol CoachSessionStore: Sendable {
+    /// The session kept, resumed over the form its trade has now
+    /// (`CoachSession.init(script:answers:skipped:thisYear:)`), or nil when none is kept. A trade whose form is no
+    /// longer bundled resumes as no trade, with the answers its questions still take; an answer to a question the
+    /// session no longer asks is ignored. A trade whose form is there and does not read is `unreadable`: the session
+    /// stays as it was kept.
+    func load(thisYear: Int) async throws(CoachSessionFailure) -> PendingCoachSession?
+    /// Keeps the session in place of the one kept before.
+    func save(_ pending: PendingCoachSession) async throws(CoachSessionFailure)
+    /// Removes the session kept, once it became a CV or the person dropped it. Removing none is no failure.
+    func remove() async throws(CoachSessionFailure)
+}

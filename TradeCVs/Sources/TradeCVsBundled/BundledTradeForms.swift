@@ -43,11 +43,23 @@ public struct BundledTradeForms: Sendable {
     /// The form of one trade of a market.
     @concurrent
     public func form(of trade: String, in market: Market) async throws(BundledFormError) -> TradeCV {
+        try rawForm(of: trade, in: market).decoded()
+    }
+
+    /// The form of one trade of a market, with the SHA-256 of its file: the name of the form that a line the coach
+    /// proposes keeps (ADR 0046).
+    @concurrent
+    public func hashedForm(of trade: String, in market: Market) async throws(BundledFormError) -> HashedForm {
+        let raw = try rawForm(of: trade, in: market)
+        return HashedForm(form: try raw.decoded(), sha256: SHA256.hex(raw.data))
+    }
+
+    private func rawForm(of trade: String, in market: Market) throws(BundledFormError) -> RawForm {
         let file = RawForm.name(market: market, trade: trade)
         guard Self.isFileName(trade) else { throw BundledFormError(file: file, reason: .missing) }
         let url = root.appendingPathComponent(file)
         guard FileManager.default.fileExists(atPath: url.path) else { throw BundledFormError(file: file, reason: .missing) }
-        return try RawForm(market: market, trade: trade, data: Self.read(url, named: file)).decoded()
+        return RawForm(market: market, trade: trade, data: try Self.read(url, named: file))
     }
 
     /// The files of every market's forms as they are, with the ones that could not be read: what the checks over the
@@ -172,6 +184,17 @@ public struct TradeList: Sendable, Equatable {
     public init(trades: [BundledTrade], unreadable: [BundledFormError]) {
         self.trades = trades
         self.unreadable = unreadable
+    }
+}
+
+/// A form and the SHA-256 of its file, in 64 lowercase hexadecimal digits.
+public struct HashedForm: Sendable, Equatable {
+    public let form: TradeCV
+    public let sha256: String
+
+    public init(form: TradeCV, sha256: String) {
+        self.form = form
+        self.sha256 = sha256
     }
 }
 
