@@ -4,7 +4,8 @@ import SwiftUI
 /// The notice above the form while the review of an import is shown (#404, #700): a card with the tile of a caution,
 /// where the draft came from, what to check or copy, and an X that hides it. When the review has something to show, the
 /// row under a line opens its sheet, with the number of values to check. The notice goes with no announcement once the
-/// editor stored a change the person made or the person hid it, since the person's focus is in the form.
+/// person hid it, or once the editor stored a change they made before going from the review to a field, since the
+/// person's focus is in the form.
 struct ImportReviewNotice: View {
     let review: ImportReviewViewModel
 
