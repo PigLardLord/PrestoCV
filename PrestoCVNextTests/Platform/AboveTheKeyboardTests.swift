@@ -53,7 +53,7 @@ struct AboveTheKeyboardTests {
     /// tap reaches. UI tests cannot check it: XCUITest lists the folded button all the same.
     @Test("Shown, folded, shown again: VoiceOver finds the Done button, then not, then again")
     func voiceOverReachesDoneOnlyWhileShown() async throws {
-        let restore = try VoiceOverTree.turnOn()
+        let restore = try await VoiceOverTree.turnOn()
         defer { restore() }
         let shown = BarShown()
         let (host, window) = try await present(shown)
@@ -84,7 +84,7 @@ struct AboveTheKeyboardTests {
     /// the view's listeners read `shown` as of the last draw, and a notice posted before it finds the bar still shown.
     @Test("The bar stays while the keyboard goes down, through a late did-show, and folds once it is down")
     func barStaysWhileTheKeyboardGoesDown() async throws {
-        let restore = try VoiceOverTree.turnOn()
+        let restore = try await VoiceOverTree.turnOn()
         defer { restore() }
         let shown = BarShown()
         let (host, window) = try await present(shown)
@@ -113,7 +113,7 @@ struct AboveTheKeyboardTests {
     /// fold as soon as the focus left.
     @Test("The keyboard's will-show before the focus: the bar still stays while the keyboard goes down")
     func barStaysWhenTheKeyboardComesBeforeTheFocus() async throws {
-        let restore = try VoiceOverTree.turnOn()
+        let restore = try await VoiceOverTree.turnOn()
         defer { restore() }
         let shown = BarShown()
         shown.value = false
@@ -140,7 +140,7 @@ struct AboveTheKeyboardTests {
     /// notices, it would count the keyboard as down and fold the bar at once.
     @Test("The bar folds at the did-show of a keyboard kept up for another view's field")
     func barFoldsWhenTheKeyboardStaysUpForAnotherView() async throws {
-        let restore = try VoiceOverTree.turnOn()
+        let restore = try await VoiceOverTree.turnOn()
         defer { restore() }
         let shown = BarShown()
         let (host, window) = try await present(shown)
