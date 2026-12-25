@@ -38,7 +38,8 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
         let retry = app.buttons["editor.notice.retry"]
 
         XCTAssertTrue(app.element("editor.notice").waitForExistence(timeout: 30), "The notice says the text is not stored")
-        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: failed), "The status line says why")
+        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: failed), "The notice says why")
+        XCTAssertTrue(app.staticTexts["editor.status"].isHittable, "The reason shows without a scroll")
         XCTAssertEqual(app.textInput("editor.field.summary").value as? String, edited, "The text typed stays in the editor")
         XCTAssertTrue(retry.waitForExistence(timeout: 30), "The notice offers Try Again")
         XCTAssertGreaterThanOrEqual(retry.frame.height, 43.99, "Try Again is at least 44 points tall")

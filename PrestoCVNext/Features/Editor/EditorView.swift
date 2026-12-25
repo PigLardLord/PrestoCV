@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The open CV. Its name shows once, small in the middle of the bar, and under it where the text stands with the store
 /// (#696): the form is stored by itself as the person types. Where the bar cannot hold the status, at the accessibility
-/// text sizes or while the status explains a problem, the form's first line says it in full. The form is one form in
+/// text sizes or while the status explains a problem, the form's first line says it in full, or the notice above the
+/// form while the text cannot be stored (`StatusNotice`). The form is one form in
 /// the order the PDF shows it: the card of the person, which opens the page of the personal details, the summary, then
 /// the sections of rows, each under a header with its tile and the count of its rows. The bar offers a menu, with
 /// Rename, which opens the page of the personal details in the CV's title field, and Reorder, which turns on the rows'
@@ -108,8 +109,11 @@ struct EditorView: View {
     private var form: some View {
         ScrollViewReader { proxy in
             Form {
-                SaveStatusInForm(isBrief: editor.saveStatus.isBrief) {
-                    SaveStatusLine(status: editor.saveStatus)
+                // A status that keeps the person here says its words in the notice above the form (`StatusNotice`)
+                if !editor.saveStatus.blocksLeaving {
+                    SaveStatusInForm(isBrief: editor.saveStatus.isBrief) {
+                        SaveStatusLine(status: editor.saveStatus)
+                    }
                 }
                 Section {
                     NameCard(

@@ -154,24 +154,26 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
             assertTall(button, named: name)
         }
         keepScreenshot("The notice in landscape at the largest text size", of: app)
-        app.scrollForm(until: textInput("editor.field.summary", in: app), named: "The summary")
 
         reload.tap()
         XCTAssertTrue(waitUntilGone(element("editor.notice", in: app)), "The notice goes once the text is the stored one")
         XCTAssertTrue(
             app.backButton.waitForExistence(timeout: 30),
             "Back comes back once the text is stored: the bar holds \(app.barButtonIdentifiers)")
+        // The drags above passed the summary, near the top of the form. The way back to it is open now: a drag that
+        // starts where the notice was would have scrolled the notice
+        let summary = textInput("editor.field.summary", in: app)
+        app.scrollForm(until: summary, named: "The summary", forward: false)
         XCTAssertTrue(
-            textInput("editor.field.summary", in: app).waitUntil(holds: backendEngineer.summary),
+            summary.waitUntil(holds: backendEngineer.summary),
             "Reload shows the stored summary, without the change typed here")
     }
 
     // MARK: Helpers
 
     /// Opens Backend Engineer, types at the end of its summary, and waits for the status the other window's change gives,
-    /// with the notice above the form. The keyboard is put away, so that only the notice and the form remain. While the
-    /// person types, the form may scroll the status line at its top off the screen, where a form shows no row: it is
-    /// brought back before it is read.
+    /// in the notice above the form, on screen without a scroll. The keyboard is put away, so that only the notice and
+    /// the form remain.
     @MainActor
     private func blocked(by words: String, in app: XCUIApplication) throws {
         open(backendEngineer, in: app)
@@ -183,8 +185,8 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
         let done = app.buttons["keyboard.done"]
         // Folded away with the keyboard down, the button stays in the tree out of reach of a tap
         if done.exists, done.isHittable { done.tap() }
-        scrollBackUntilHittable(status(of: app), named: "The status line", in: app)
-        XCTAssertTrue(waitUntil(status(of: app), reads: words), "The status line says why the text is not stored")
+        XCTAssertTrue(waitUntil(status(of: app), reads: words), "The notice says why the text is not stored")
+        XCTAssertTrue(status(of: app).isHittable, "The reason shows without a scroll")
     }
 
     @MainActor
@@ -285,30 +287,6 @@ final class EditorConflictUITests: RuntimeIssueFailingTestCase {
     private func waitUntilGone(_ element: XCUIElement) -> Bool {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
         return XCTWaiter().wait(for: [gone], timeout: 30) == .completed
-    }
-
-    /// Scrolls the form back in steps shorter than the screen until the element shows, to be read, not tapped. Not
-    /// `scrollForm`, whose drag back starts higher, at three tenths of the editor: this one starts below the notice
-    /// above the form, which scrolls by itself where the form is short of room and would keep the drag.
-    @MainActor
-    private func scrollBackUntilHittable(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
-        let form = self.element("shell.detail.opened", in: app)
-        let notice = app.scrollViews.containing(.any, identifier: "editor.notice").firstMatch
-        let area = form.frame
-        // At the largest text the notice takes up to the upper half and scrolls by itself: a drag that starts
-        // on it leaves the form where it is
-        let start = max(area.midY, notice.exists ? notice.frame.maxY + 24 : area.midY)
-        let end = area.minY + area.height * 0.9
-        XCTAssertGreaterThan(end, start, "The form shows below the notice")
-        let corner = form.coordinate(withNormalizedOffset: .zero)
-        let from = corner.withOffset(CGVector(dx: area.width / 2, dy: start - area.minY))
-        let to = corner.withOffset(CGVector(dx: area.width / 2, dy: end - area.minY))
-        for _ in 0..<15 {
-            if element.exists && element.isHittable { return }
-            // Held at the end, so the form does not glide on
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        XCTAssertTrue(element.exists && element.isHittable, "\(name) comes into view")
     }
 
     /// Puts the cursor after the text of the field and types: a tap near its end, past the last word, and low in the
