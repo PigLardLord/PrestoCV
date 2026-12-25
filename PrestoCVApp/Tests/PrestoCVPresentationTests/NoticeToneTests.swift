@@ -102,4 +102,27 @@ struct NoticeToneTests {
     func supportNoticeTone(_ kind: SupportNotice.Kind, _ expected: NoticeTone) {
         #expect(SupportNotice(kind: kind, ordinal: 1).tone == expected)
     }
+
+    @Test("A tip that waits for approval informs, one that did not go through is a problem, and the rest has no tone",
+          arguments: [
+        (TipAttempt.pending, NoticeTone?.some(.information)),
+        (.failed, .problem),
+        (.unreachable, .problem),
+        (.idle, nil),
+        (.buying(.small), nil),
+        (.thanked, nil),
+    ])
+    func tipAttemptNoticeTone(_ attempt: TipAttempt, _ expected: NoticeTone?) {
+        #expect(attempt.noticeTone == expected)
+    }
+
+    @Test("Tips switched off on the device are a fact to know; tips that could not be read are a problem", arguments: [
+        (TipUnavailability.notAllowed, NoticeTone.information),
+        (.unreachable, .problem),
+        (.noOffers, .problem),
+        (.failed, .problem),
+    ])
+    func tipUnavailabilityTone(_ reason: TipUnavailability, _ expected: NoticeTone) {
+        #expect(reason.tone == expected)
+    }
 }

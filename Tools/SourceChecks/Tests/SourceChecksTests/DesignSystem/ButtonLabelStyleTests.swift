@@ -37,11 +37,7 @@ struct ButtonLabelStyleTests {
     /// own text. Each entry covers every hit of its file, so a new one in that file needs a new look at the entry. An
     /// entry whose file has no hit (no hierarchical style, status line or footer text style in a label), or is gone,
     /// fails: it would hide the next hit in that file (`staleEntries`).
-    private static let allowed: [String: String] = [
-        "PrestoCVNext/Features/Settings/TipJarView.swift":
-            "A tip's price shows beside its name on a row that buys it; no text the person wrote. Left as it is by "
-            + "#622; #701 gives the tip jar its final look",
-    ]
+    private static let allowed: [String: String] = [:]
 
     /// The controls the test reads by default: the system's button.
     static let button: [String: Set<String>] = ["Button": ["action:", "intent:"]]

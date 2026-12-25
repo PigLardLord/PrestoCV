@@ -26,6 +26,16 @@ struct TappableRowTests {
             (name: "SwitchRow", view: AnyView(SwitchRow(isOn: .constant(true)) { Text(verbatim: "a") })),
             (name: "LinkRow",
              view: AnyView(LinkRow("support.without", hint: "support.without.hint", destination: page))),
+            (name: "LinkRow with a tile",
+             view: AnyView(LinkRow("settings.privacy", symbol: .privacy, colour: TileColour.azure,
+                                   hint: "settings.privacy.hint", destination: page))),
+            (name: "ActionRow with a price", view: AnyView(Self.priced(isBuying: false))),
+            (name: "ActionRow while it buys", view: AnyView(Self.priced(isBuying: true))),
+            (name: "DisclosureRow closed",
+             view: AnyView(DisclosureRow("support.preview", identifier: "a", isExpanded: .constant(false)) {
+                 Text(verbatim: "b")
+             })),
+            (name: "RowText, which stands where a row was", view: AnyView(RowText("support.empty"))),
             (name: "OverlayIconButton", view: AnyView(Self.overlay)),
             (name: "ListRow with a title alone", view: AnyView(ListRow("a", detail: "", note: nil, status: nil))),
             (name: "ListRow with every line",
@@ -50,6 +60,14 @@ struct TappableRowTests {
             return (name: "ValueMenu \(form)", view: AnyView(menu))
         }
         return rows + menus
+    }
+
+    /// The row of a tip, as the tip page shows it
+    private static func priced(isBuying: Bool) -> some View {
+        ActionRow(action: {}) {
+            PricedWords("settings.tips.small", symbol: .smallTip, colour: TileColour.orange, price: "€1",
+                        isBuying: isBuying)
+        }
     }
 
     /// The button laid over content, as the corner of the PDF's pages shows it

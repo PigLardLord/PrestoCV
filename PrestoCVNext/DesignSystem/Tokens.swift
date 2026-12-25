@@ -25,6 +25,8 @@ enum CornerRadius {
     static let card: CGFloat = 26
     /// A symbol tile at the head of a notice card
     static let tile: CGFloat = 8
+    /// The large tile that opens a page, such as the heart of the tip page
+    static let openingTile: CGFloat = 18
     /// The corner of a small page, such as a design's sample in the look picker
     static let page: CGFloat = 4
 }
@@ -44,6 +46,8 @@ enum Opacity {
 enum IconSize {
     /// A state screen: empty, failed
     static let state: CGFloat = 48
+    /// The symbol in the large tile that opens a page
+    static let openingTile: CGFloat = 38
 }
 
 /// The smallest height a control may have and still be easy to tap; a control that is a symbol alone takes it as its
@@ -60,6 +64,13 @@ enum TileSide {
     static let row: CGFloat = 32
     /// A tile in front of the title of a section, such as a section of the editor
     static let header: CGFloat = 26
+    /// The tile that opens a page, over its title
+    static let opening: CGFloat = 72
+}
+
+/// The grey capsule that holds a price at the end of a row; the row around it is the tap target
+enum PriceCapsuleSize {
+    static let minimumHeight: CGFloat = 34
 }
 
 /// The round backing of a symbol button laid over content, such as the corner button over the PDF's pages; its tap

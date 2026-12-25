@@ -53,6 +53,10 @@ enum TileColour: CaseIterable {
     case pink
     /// A deep cyan, such as the profiles' in the editor
     case cyan
+    /// Near black, such as the source code's in the settings
+    case ink
+    /// A dark amber, such as the large tip's
+    case amber
 
     /// The colour itself, for the pieces of the folder that draw in the colour of a tile, such as the covers of the
     /// welcome
@@ -70,6 +74,8 @@ enum TileColour: CaseIterable {
         case .mint: Color.mintTile
         case .pink: Color.pinkTile
         case .cyan: Color.cyanTile
+        case .ink: Color.inkTile
+        case .amber: Color.amberTile
         }
     }
 }
@@ -82,18 +88,22 @@ enum TileSize: CaseIterable {
     case row
     /// In front of the title of a section, such as a section of the editor: smaller, with a smaller symbol
     case header
+    /// At the head of a page, over its title, such as the heart of the tip page
+    case opening
 
     fileprivate var side: CGFloat {
         switch self {
         case .notice: TileSide.notice
         case .row: TileSide.row
         case .header: TileSide.header
+        case .opening: TileSide.opening
         }
     }
 
     fileprivate var corner: CGFloat {
         switch self {
         case .notice, .row, .header: CornerRadius.tile
+        case .opening: CornerRadius.openingTile
         }
     }
 }
@@ -109,15 +119,29 @@ private struct TileFace: View {
         self.symbol = symbol
         self.colour = colour
         self.size = size
-        _side = ScaledMetric(wrappedValue: size.side, relativeTo: .headline)
+        switch size {
+        case .notice, .row, .header:
+            _side = ScaledMetric(wrappedValue: size.side, relativeTo: .headline)
+        // It grows with the largest title, as its symbol does: with the headline it would take the whole page
+        case .opening:
+            _side = ScaledMetric(wrappedValue: size.side, relativeTo: .largeTitle)
+        }
     }
 
     var body: some View {
-        Image(symbol: symbol)
-            // A header's tile is smaller, and so is its symbol
-            .font(size == .header ? .groupLabel : .lead)
+        mark
             .foregroundStyle(Color.tileSymbol)
             .frame(width: side, height: side)
             .background(colour.fill, in: .rect(cornerRadius: size.corner, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var mark: some View {
+        switch size {
+        case .notice, .row: Image(symbol: symbol).font(.lead)
+        // A header's tile is smaller, and so is its symbol
+        case .header: Image(symbol: symbol).font(.groupLabel)
+        case .opening: Glyph(symbol, size: .openingTile)
+        }
     }
 }

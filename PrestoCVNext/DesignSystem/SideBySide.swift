@@ -5,16 +5,19 @@ import SwiftUI
 enum SideBySidePieces: CaseIterable {
     /// The parts of one row, such as its texts and its level: centred on each other
     case rowParts
+    /// A tile, or the app's icon, and the words beside it
+    case tileAndWords
 
     fileprivate var alignment: VerticalAlignment {
         switch self {
-        case .rowParts: .center
+        case .rowParts, .tileAndWords: .center
         }
     }
 
     fileprivate var gap: CGFloat {
         switch self {
         case .rowParts: Spacing.small
+        case .tileAndWords: Spacing.medium
         }
     }
 }

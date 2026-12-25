@@ -92,7 +92,6 @@ struct PlantedFirstUser: Sendable, CustomStringConvertible {
             var body: some View { Text("a") }
         }
         """#
-    private static let settings = "PrestoCVNext/Features/Settings/SettingsView.swift"
 
     static let samples: [PlantedFirstUser] = [
         PlantedFirstUser("a font role whose only text is `.orphan` outside a font( call",
@@ -165,8 +164,8 @@ struct PlantedFirstUser: Sendable, CustomStringConvertible {
         PlantedFirstUser("a case `fieldsInARow` whose only text is `section.fieldsInARow` in a screen",
                          [folder + "Planted.swift": pieces, screen: "let f = section.fieldsInARow\nSide(.other)"],
                          name: "Pieces.fieldsInARow", .enumCase, hasNoUser: true),
-        PlantedFirstUser("a case `close` of `SheetBarButton` whose only text is `.close` after a label of another type",
-                         [:], replaced: [settings: ["button: .close", "role: .close"]],
-                         name: "SheetBarButton.close", .enumCase, hasNoUser: true),
+        PlantedFirstUser("a case `bad` of `Mood` whose only text is `.bad` after a label of another type",
+                         [folder + "Planted.swift": mood, screen: "MoodLine(mood: .fine)\nOther(role: .bad)"],
+                         name: "Mood.bad", .enumCase, hasNoUser: true),
     ]
 }
