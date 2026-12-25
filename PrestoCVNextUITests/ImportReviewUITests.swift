@@ -30,7 +30,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: English words
 
-    private let checkAndCopy = "Imported from your CV. Check every field before you send it. "
+    private let checkAndCopy = "Check every field before you send it. "
         + "Text that fits no field was not added; you can copy it."
 
     override func setUpWithError() throws {
@@ -158,8 +158,8 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     /// Before any scroll the notice shows its words from their top, over at least 0.4 of the room from there to the
     /// editor's end, or all of it when it is shorter: a quarter of the editor showed three words (#682). The frames of
-    /// the words and of Dismiss are whole, wherever the scroll view cuts them. XCUITest's bar reaches below the first
-    /// line, which the person sees through it.
+    /// the words and of the row under them are whole, wherever the scroll view cuts them. XCUITest's bar reaches below
+    /// the first line, which the person sees through it.
     @MainActor
     private func assertTheNoticeStartsWithItsWords(
         _ notice: XCUIElement, of editor: XCUIElement, in app: XCUIApplication
@@ -171,7 +171,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
                       "The check to make shows first: words \(words.frame), notice \(notice.frame)")
         let shown = notice.frame.maxY - words.frame.minY
         let room = editor.frame.maxY - words.frame.minY
-        let whole = app.buttons["import.review.notice.dismiss"].frame.maxY - words.frame.minY
+        let whole = app.buttons["import.review.notice.review"].frame.maxY - words.frame.minY
         XCTAssertGreaterThanOrEqual(shown, min(room * 0.4, whole) - 1,
                                     "The notice shows \(shown) of \(room) points below its first line, of \(whole) "
                                     + "it needs: words \(words.frame), notice \(notice.frame), editor \(editor.frame)")
