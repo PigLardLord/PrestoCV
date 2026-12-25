@@ -52,6 +52,8 @@
       "where": "the plus of the row that adds an entry in the editor (RowSign.swift)" },
     { "name": "savedMarkOnBar", "foreground": "PositiveMarkColor", "background": "editorBar", "floor": 3, "role": "savedMark",
       "where": "the tick beside the saved status in the editor's bar (SaveStatusTitle.swift)" },
+    { "name": "accentSymbolOnBar", "foreground": "AccentColor", "background": "editorBar", "floor": 3, "role": "startSymbol",
+      "where": "the plus that starts a CV, in the bar of the list (ShellView.swift)" },
     { "name": "accentTextOnRaisedRow", "foreground": "AccentColor", "background": "raisedRow", "floor": 4.5,
       "where": "text in the tint on a row of a sheet or on a card, such as the words of a row that acts on the support page" },
     { "name": "whiteOnProblemTile", "foreground": "white", "background": "ProblemTileFill", "floor": 3, "role": "tileSymbol",

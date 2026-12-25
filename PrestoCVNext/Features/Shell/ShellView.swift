@@ -58,6 +58,7 @@ struct ShellView: View {
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button { shell.showsNewCV = true } label: { Label("shell.add", symbol: .add) }
+                            .tint(.startSymbol)
                             .accessibilityIdentifier("shell.add")
                     }
                 }

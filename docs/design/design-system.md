@@ -183,6 +183,7 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | `problemTile` | `ProblemTileFill` | `#FF383C` | `#FF383C` | `#FF383C` | `#FF383C` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `removalMark` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/RowSign.swift` |
 | `savedMark` | `PositiveMarkColor` | `#248A3D` | `#30D158` | — | — | `PrestoCVNext/DesignSystem/SaveStatusTitle.swift` |
+| `startSymbol` | `AccentColor` | `#008575` | `#00DAC3` | `#008575` | `#54DFCB` | `PrestoCVNext/Features/Shell/ShellView.swift` |
 | `statusCaution` | `CautionMarkColor` | `#DB6700` | `#FF9230` | — | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `statusProblem` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/FieldNote.swift` |
 | `swipeFill` | `SwipeActionColor` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
@@ -244,6 +245,8 @@ What each role marks:
   red and leaves the icon of a label to the tint, so the bin takes this red itself.
 - `savedMark`: the mark of work the store holds, the tick beside "Saved on this device" in the editor's bar. The same
   green as `addMark`, on the bar.
+- `startSymbol`: the symbol of a bar's button that starts something new, such as the plus of the list: the accent, which
+  the system does not give to the symbols of a bar by itself.
 - `statusCaution`: the mark of something that works and lacks a part, such as a CV whose import left details out. An
   amber deeper than the system's orange in light, where the system's reaches 2.31:1 on a row, and the system's orange
   in dark.
@@ -358,6 +361,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 
 | Pair | Where | Floor | Light | Dark | Light with more contrast | Dark with more contrast | State |
 |---|---|---|---|---|---|---|---|
+| `accentSymbolOnBar` | The plus that starts a CV, in the bar of the list. | 3 | 4.08 | 9.57 | — | — | passes |
 | `accentTextOnKeyboardBar` | The Done of the keyboard bar in the editor. | 4.5 | 4.28 | 8.33 | — | — | pending, #748 |
 | `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the words of a row that acts on the support page. | 4.5 | 4.55 | 7.84 | — | — | passes |
 | `accentTextOnRow` | Text in the tint on a row, such as the tick of the chosen item in the look picker at the largest text sizes. | 4.5 | 4.55 | 9.57 | — | — | passes |
