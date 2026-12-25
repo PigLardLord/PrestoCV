@@ -78,7 +78,7 @@ extension AboveTheKeyboardTests {
         /// would have no field to go back to.
         @Test("Once the keyboard is down, not while it goes down, VoiceOver goes back to the field Done closed")
         func voiceOverGoesBackOnceTheKeyboardIsDown() async throws {
-            let restore = try VoiceOverTree.turnOn()
+            let restore = try await VoiceOverTree.turnOn()
             defer { restore() }
             let details = FieldsOnScreen(typing: "email")
             let (host, window) = try await present(details: details, rows: nil)
@@ -100,7 +100,7 @@ extension AboveTheKeyboardTests {
         /// to the field of the kind that had the keyboard. With no on-screen keyboard, the bar folds at once.
         @Test("With fields of two kinds, VoiceOver goes back to the field of the kind Done closed")
         func voiceOverGoesBackToTheKindDoneClosed() async throws {
-            let restore = try VoiceOverTree.turnOn()
+            let restore = try await VoiceOverTree.turnOn()
             defer { restore() }
             let details = FieldsOnScreen(typing: nil)
             let rows = FieldsOnScreen(typing: "title of row 2")
@@ -119,7 +119,7 @@ extension AboveTheKeyboardTests {
         /// reaches it (#608): it finds no field with the keyboard, and must not undo what the first one closed.
         @Test("Done activated again while the bar rides down still leaves VoiceOver on the field the first Done closed")
         func doneTwiceWhileTheBarRidesDown() async throws {
-            let restore = try VoiceOverTree.turnOn()
+            let restore = try await VoiceOverTree.turnOn()
             defer { restore() }
             let details = FieldsOnScreen(typing: "email")
             let (host, window) = try await present(details: details, rows: nil)

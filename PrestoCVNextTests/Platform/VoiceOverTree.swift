@@ -13,7 +13,11 @@ enum VoiceOverTree {
     /// Turns the tree on and gives back how to let it go: once the last test that holds it lets it go, the setting is
     /// put back as it was. With no assistive technology on, SwiftUI builds no tree, and a walk finds no element. The
     /// switch is the one VoiceOver turns on, in the simulator's accessibility library; it is for tests only.
-    static func turnOn() throws -> () -> Void {
+    ///
+    /// Comes back once UIKit's own part of the tree is loaded, a fifth of a second after the first switch of a process.
+    /// A bar button made before that keeps the name of its symbol, "selected" for a tick, in place of its words: a
+    /// person who has VoiceOver on when the app starts never meets it.
+    static func turnOn() async throws -> () -> Void {
         let root = ProcessInfo.processInfo.environment["IPHONE_SIMULATOR_ROOT"] ?? ""
         let library = try #require(dlopen(root + "/usr/lib/libAccessibility.dylib", RTLD_NOW), "The library opens")
         let turn = try #require(dlsym(library, "_AXSApplicationAccessibilitySetEnabled"), "The library turns it on")
@@ -28,10 +32,29 @@ enum VoiceOverTree {
             setOn(true)
         }
         holders += 1
-        return {
+        let letGo: () -> Void = {
             VoiceOverTree.holders -= 1
             if VoiceOverTree.holders == 0 { setOn(VoiceOverTree.wasOn) }
         }
+        do {
+            try await waitForUIKitsPart(under: root)
+        } catch {
+            letGo()
+            throw error
+        }
+        return letGo
+    }
+
+    /// Waits until the process has loaded what gives UIKit's controls their names, ten seconds at most.
+    private static func waitForUIKitsPart(under root: String) async throws {
+        let part = root + "/System/Library/AccessibilityBundles/UIKit.axbundle/UIKit"
+        // Asks whether it is loaded, and never loads it
+        func isLoaded() -> Bool { dlopen(part, RTLD_NOW | RTLD_NOLOAD) != nil }
+        for _ in 0..<1000 {
+            if isLoaded() { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(isLoaded(), "UIKit's part of the tree loads")
     }
 
     /// The names of the elements VoiceOver reaches under `view`: a node hidden with its children is skipped, and an
