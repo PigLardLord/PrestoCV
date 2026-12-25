@@ -20,6 +20,15 @@ public final class LivePreviewViewModel {
     /// True from a tap on Export until the PDF it sends is made.
     @ObservationIgnored private var sends = false
 
+    /// Whether a tap on Export still waits for its PDF.
+    var waitsToSend: Bool { sends }
+
+    /// Whether the person has something of the page open over the screen: the share, from the writing of its file, the
+    /// PDF on the whole screen or the designs.
+    var hasSomethingOpen: Bool {
+        sheet.writing || sheet.openShare != nil || sheet.fullPDF != nil || sheet.showsAllDesigns
+    }
+
     /// - Parameters:
     ///   - sheet: The export of the open CV, which reads the form at the start of each PDF.
     ///   - clock: The clock the pause is measured on.

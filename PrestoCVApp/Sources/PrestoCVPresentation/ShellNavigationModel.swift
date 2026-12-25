@@ -77,11 +77,15 @@ public final class ShellNavigationModel {
     @ObservationIgnored private var chosenInSheet: StartChoice?
 
     /// The page beside the open CV's form while the detail has room for it (`previewRoomChanged(to:)`), once the editor
-    /// has read its CV; nil otherwise (#703).
+    /// has read its CV; nil otherwise (#703). It outlives the room while something it opened is on the screen: whether
+    /// its column shows is `showsPreview`.
     public private(set) var preview: LivePreviewViewModel?
 
+    /// Whether the column of the page shows beside the form.
+    public var showsPreview: Bool { hasRoomForAPreview && preview != nil }
+
     /// Whether the detail has room for the page beside the form.
-    @ObservationIgnored private var hasRoomForAPreview = false
+    private var hasRoomForAPreview = false
 
     /// The editor whose export sheet opens once it has read its CV (`openThenExport(_:)`); nil when none waits.
     @ObservationIgnored private var pendingExport: EditorViewModel?
@@ -284,10 +288,30 @@ public final class ShellNavigationModel {
     }
 
     /// The detail has room for the page beside the form, or no longer: the page comes once the open CV is read and no
-    /// export sheet is over it, and goes with its running export.
+    /// export sheet is over it, and goes with its running export. Turning the iPad closes nothing the person is using:
+    /// what the page opened stays until they close it, and a tap on Export that still waits opens the export sheet.
     public func previewRoomChanged(to hasRoom: Bool) {
+        guard hasRoom != hasRoomForAPreview else { return }
         hasRoomForAPreview = hasRoom
-        if hasRoom { showPreview() } else { hidePreview() }
+        if hasRoom { return showPreview() }
+        let waitsToSend = preview?.waitsToSend == true
+        hidePreviewOnceUnused()
+        if waitsToSend { openExport() }
+    }
+
+    /// Drops the page that lost its room, once nothing it opened is on the screen; until then it looks again at each
+    /// change of that. Room that came back meanwhile keeps it.
+    private func hidePreviewOnceUnused() {
+        guard !hasRoomForAPreview, let preview else { return }
+        let isUsed = withObservationTracking {
+            preview.hasSomethingOpen
+        } onChange: { [weak self, weak preview] in
+            Task { @MainActor in
+                guard let self, let preview, self.preview === preview else { return }
+                self.hidePreviewOnceUnused()
+            }
+        }
+        if !isUsed { hidePreview() }
     }
 
     /// Shows the page of the open CV where there is room, once its editor has read it; until then it looks again at

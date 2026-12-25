@@ -42,7 +42,7 @@ struct LivePreviewBesideTheForm: ViewModifier {
         if ListDevice.current == .pad {
             content
                 .inspectorPanel(
-                    isShown: shell.preview != nil, roomChanged: { shell.previewRoomChanged(to: $0) }
+                    isShown: shell.showsPreview, roomChanged: { shell.previewRoomChanged(to: $0) }
                 ) {
                     if let preview = shell.preview, let editor = shell.editor {
                         LivePreviewColumn(preview: preview, editor: editor)

@@ -59,6 +59,70 @@ struct LivePreviewTests {
         #expect(open.shell.preview != nil, "the page is back at once: the CV is read")
     }
 
+    /// What the page opens over the screen.
+    enum Opened: CaseIterable, Sendable { case share, fullPDF, designs }
+
+    @Test("turning the iPad upright leaves open what the page opened, and the page goes once it is closed",
+          arguments: Opened.allCases)
+    func turningClosesNothingInUse(opened: Opened) async throws {
+        let open = try await open()
+        let sheet = open.preview.sheet
+        switch opened {
+        case .share:
+            open.shell.openExport()
+            await waitUntil("the share opens") { sheet.openShare != nil }
+        case .fullPDF: sheet.showFullPDF()
+        case .designs: sheet.openAllDesigns()
+        }
+
+        open.shell.previewRoomChanged(to: false)
+        #expect(!open.shell.showsPreview, "the column goes at once")
+        #expect(open.preview.hasSomethingOpen, "what the person is using stays")
+        #expect(open.shell.preview === open.preview, "and so does the page it belongs to")
+
+        switch opened {
+        case .share: sheet.shareEnded(try #require(sheet.openShare), with: .cancelled)
+        case .fullPDF: sheet.closeFullPDF()
+        case .designs: sheet.closeAllDesigns()
+        }
+        await waitUntil("the page goes") { open.shell.preview == nil }
+        #expect(sheet.document == nil, "its PDF is dropped")
+    }
+
+    @Test("turned back before it is closed, what the page opened leaves the page where it was")
+    func turningBackKeepsThePage() async throws {
+        let open = try await open()
+        open.preview.sheet.showFullPDF()
+        open.shell.previewRoomChanged(to: false)
+        open.shell.previewRoomChanged(to: true)
+        open.preview.sheet.closeFullPDF()
+        await Task.yield()
+        #expect(open.shell.showsPreview)
+        #expect(open.shell.preview === open.preview)
+        #expect(open.preview.sheet.document != nil, "its PDF is not made again")
+    }
+
+    @Test("the share still opens when the iPad turns while its file is written")
+    func turningWhileTheFileIsWritten() async throws {
+        let open = try await open()
+        open.shell.openExport()
+        #expect(open.preview.sheet.writing)
+        open.shell.previewRoomChanged(to: false)
+        await waitUntil("the share opens") { open.preview.sheet.openShare != nil }
+        #expect(open.shell.preview === open.preview)
+    }
+
+    @Test("a tap on Export that waits as the iPad turns upright opens the export sheet")
+    func aWaitingExportOpensTheSheet() async throws {
+        let open = try await open(makesThePDF: false)
+        open.shell.openExport()
+        #expect(open.preview.waitsToSend)
+
+        open.shell.previewRoomChanged(to: false)
+        #expect(open.shell.preview == nil)
+        #expect(open.shell.exportSheet != nil, "the tap is not lost")
+    }
+
     @Test("a burst of typing makes one PDF, of the form as it stands after the pause, saved or not")
     func aBurstMakesOnePDF() async throws {
         let open = try await open()

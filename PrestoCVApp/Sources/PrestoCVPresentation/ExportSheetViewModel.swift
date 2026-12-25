@@ -134,7 +134,7 @@ public final class ExportSheetViewModel {
     /// Counts the intents that start or end an export: a task publishes only while it holds the latest one.
     @ObservationIgnored private var generation = 0
     /// True while the file of a share is being written: a second tap writes nothing, and Share shows it is preparing.
-    private var writing = false
+    private(set) var writing = false
     /// The PDF that was on screen when the export that runs began, kept until that export ends; nil otherwise. It is
     /// shown only: it is not the PDF of the look or language the sheet shows now.
     private var replaced: (document: ExportedDocument, id: ExportID)?
