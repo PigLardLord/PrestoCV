@@ -136,4 +136,11 @@ final class ShellExports {
             languageDetector: detector, onLanguageFound: { _ in }, lookOptions: LookOptionsFake(), look: editor.look,
             onLookChosen: { _, _ in }, clock: clock, pause: SheetWorld.pause)
     }
+
+    /// The pause after typing, longer than the export's own.
+    static let previewPause = Duration.milliseconds(700)
+
+    func preview(of sheet: ExportSheetViewModel) -> LivePreviewViewModel {
+        LivePreviewViewModel(sheet: sheet, clock: clock, pause: Self.previewPause)
+    }
 }

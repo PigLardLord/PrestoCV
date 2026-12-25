@@ -1,0 +1,69 @@
+import PrestoCVPresentation
+import SwiftUI
+
+/// The CV's page beside its form on an iPad held sideways (#703): the first page of the PDF as it would be sent, how
+/// many pages it has, and under it the look and the language of the headings, as in the export sheet. It follows what
+/// the person types a short pause after they stop; the page on screen stays, undimmed, until the new one is made. See
+/// all opens the page of all the designs in a sheet. Export, in the editor's bar, opens the system's share sheet with
+/// the PDF. VoiceOver skips the page. The PDF, its timing and the look are the model's (R5).
+struct LivePreviewColumn: View {
+    let preview: LivePreviewViewModel
+    let editor: EditorViewModel
+
+    var body: some View {
+        let sheet = preview.sheet
+        VStack(spacing: Spacing.medium) {
+            ExportedPage(sheet: sheet, place: PagePreviewPlace.column, dimsReplaced: false)
+            PageCountLine(pages: sheet.preview.shownPDF?.pages)
+            ExportLines(sheet: sheet, saysItRuns: false)
+        }
+        .onChange(of: editor.content) { preview.contentChanged() }
+        .task { await sheet.watchDesigns() }
+        // Not the ends of the exports: one ends at each pause of the typing. A tap on Export that sends nothing is told
+        .announce(preview.unsent) { _ in "export.share.unavailable" }
+        .announce(sheet.shareOutcome) { $0.words }
+        .announce(sheet.shareFailure) { $0.words }
+        .announce(sheet.remadeToAnnounce) { $0.words }
+        .announce(sheet.designsToAnnounce) { $0.words }
+        .haptic(.success, trigger: sheet.savesWentThrough)
+    }
+}
+
+/// What the column opens over the screen: the system's share sheet, the PDF on the whole screen and the page of all the
+/// designs. They stand on the detail, not on the lines of the column, which the column makes as it scrolls.
+struct LivePreviewSheets: ViewModifier {
+    let sheet: ExportSheetViewModel?
+
+    func body(content: Content) -> some View {
+        content
+            .sharePresentation(sheet?.openShare)
+            .modifier(FullPDFOfPreview(sheet: sheet))
+            .sheet(isPresented: allDesigns) {
+                if let sheet {
+                    NavigationStack {
+                        AllDesignsView(sheet: sheet)
+                            .sheetTitleBar(
+                                Text("look.all.title"), button: .done, words: "export.done",
+                                actionIdentifier: "look.all.done", action: { sheet.closeAllDesigns() }
+                            )
+                    }
+                }
+            }
+    }
+
+    private var allDesigns: Binding<Bool> {
+        Binding(get: { sheet?.showsAllDesigns == true }, set: { shown in if !shown { sheet?.closeAllDesigns() } })
+    }
+}
+
+private struct FullPDFOfPreview: ViewModifier {
+    let sheet: ExportSheetViewModel?
+
+    func body(content: Content) -> some View {
+        content.background {
+            if let sheet {
+                Spacer().fullPDF(of: sheet)
+            }
+        }
+    }
+}

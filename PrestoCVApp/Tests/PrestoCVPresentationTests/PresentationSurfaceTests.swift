@@ -161,6 +161,13 @@ func useEveryPublicMember(of shell: ShellNavigationModel, rows: [CVRow]) async {
     if let row = rows.first {
         let _: LeaveVerdict = shell.openThenExport(row.reference)
     }
+    shell.previewRoomChanged(to: true)
+    if let preview = shell.preview as LivePreviewViewModel? {
+        let _: ExportSheetViewModel = preview.sheet
+        let _: UnsentPDF? = preview.unsent
+        preview.contentChanged()
+        preview.send()
+    }
     verdicts.append(shell.showImport())
     verdicts.append(shell.start(at: StartDestination?.none))
     verdicts.append(shell.start(at: .scan))

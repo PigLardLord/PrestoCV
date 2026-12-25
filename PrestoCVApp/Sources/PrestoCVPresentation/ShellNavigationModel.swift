@@ -76,6 +76,13 @@ public final class ShellNavigationModel {
     /// The way to start the person chose in that sheet, run once the sheet has gone (`sheetDismissed()`).
     @ObservationIgnored private var chosenInSheet: StartChoice?
 
+    /// The page beside the open CV's form while the detail has room for it (`previewRoomChanged(to:)`), once the editor
+    /// has read its CV; nil otherwise (#703).
+    public private(set) var preview: LivePreviewViewModel?
+
+    /// Whether the detail has room for the page beside the form.
+    @ObservationIgnored private var hasRoomForAPreview = false
+
     /// The editor whose export sheet opens once it has read its CV (`openThenExport(_:)`); nil when none waits.
     @ObservationIgnored private var pendingExport: EditorViewModel?
 
@@ -99,6 +106,7 @@ public final class ShellNavigationModel {
 
     @ObservationIgnored private let makeEditor: @MainActor (EditorStart, @escaping @MainActor () -> Void) -> EditorViewModel
     @ObservationIgnored private let makeExportSheet: @MainActor (EditorViewModel) -> ExportSheetViewModel?
+    @ObservationIgnored private let makePreview: @MainActor (ExportSheetViewModel) -> LivePreviewViewModel
     @ObservationIgnored private let makeImporter: @MainActor () -> ImportViewModel
     /// Holds a file opened in the app while its question shows, and lets go one no import takes (`receive(file:)`).
     @ObservationIgnored let files: FileHolder
@@ -160,6 +168,7 @@ public final class ShellNavigationModel {
     ///   - makeEditor: Makes the editor of what the detail opens, which calls the hook it is given as it calls its
     ///     `storeChanged`.
     ///   - makeExportSheet: Makes the export sheet over an editor; nil while the editor has not read its CV.
+    ///   - makePreview: Makes the page beside the form out of an export of its own.
     ///   - makeImporter: Makes the import the detail shows (`showImport()`).
     ///   - files: The files of the imports it makes, to hold a file opened in the app while its question shows, and to
     ///     let go one that none of them takes.
@@ -167,11 +176,13 @@ public final class ShellNavigationModel {
     public init(
         makeEditor: @escaping @MainActor (EditorStart, @escaping @MainActor () -> Void) -> EditorViewModel,
         makeExportSheet: @escaping @MainActor (EditorViewModel) -> ExportSheetViewModel?,
+        makePreview: @escaping @MainActor (ExportSheetViewModel) -> LivePreviewViewModel,
         makeImporter: @escaping @MainActor () -> ImportViewModel, files: any ImportFileReading,
         backgroundTime: any BackgroundTime
     ) {
         self.makeEditor = makeEditor
         self.makeExportSheet = makeExportSheet
+        self.makePreview = makePreview
         self.makeImporter = makeImporter
         self.files = FileHolder(files: files)
         self.backgroundTime = backgroundTime
@@ -218,6 +229,7 @@ public final class ShellNavigationModel {
             guard let shown, self?.review === shown, self?.editor?.storedAChange == true else { return }
             shown.editorStored()
         }
+        showPreview()
         return .left
     }
 
@@ -247,8 +259,13 @@ public final class ShellNavigationModel {
     // MARK: Export
 
     /// Opens the export sheet over the open CV and starts its export of the form as it stands, saved or not. Nothing opens
-    /// while no CV is open or its editor has not read it yet; while the sheet is open, the same sheet stays.
+    /// while no CV is open or its editor has not read it yet; while the sheet is open, the same sheet stays. With the
+    /// page beside the form, the look is chosen there: its PDF goes to the system's share at once (#703).
     public func openExport() {
+        if let preview {
+            preview.send()
+            return
+        }
         guard exportSheet == nil, let editor, let sheet = makeExportSheet(editor) else { return }
         exportSheet = sheet
         sheet.start()
@@ -258,6 +275,38 @@ public final class ShellNavigationModel {
     public func closeExport() {
         exportSheet?.stop()
         exportSheet = nil
+    }
+
+    /// The detail has room for the page beside the form, or no longer: the page comes once the open CV is read, and
+    /// goes with its running export.
+    public func previewRoomChanged(to hasRoom: Bool) {
+        hasRoomForAPreview = hasRoom
+        if hasRoom { showPreview() } else { hidePreview() }
+    }
+
+    /// Shows the page of the open CV where there is room, once its editor has read it; until then it looks again at
+    /// each change of what the editor holds.
+    private func showPreview() {
+        guard hasRoomForAPreview, preview == nil, let editor else { return }
+        guard let sheet = makeExportSheet(editor) else {
+            withObservationTracking {
+                _ = editor.exportSnapshot()
+            } onChange: { [weak self, weak editor] in
+                Task { @MainActor in
+                    guard let self, let editor, self.editor === editor else { return }
+                    self.showPreview()
+                }
+            }
+            return
+        }
+        let preview = makePreview(sheet)
+        self.preview = preview
+        preview.start()
+    }
+
+    private func hidePreview() {
+        preview?.stop()
+        preview = nil
     }
 
     /// Opens a stored CV as `open(_:)` does, then its export sheet, once its editor has read it (#694): "Export PDF" on
@@ -321,6 +370,7 @@ public final class ShellNavigationModel {
         kept[id] = nil
         detail = found.editor.storedReference.map { .stored($0) } ?? found.start
         editor = found.editor
+        showPreview()
         return .left
     }
 
@@ -543,6 +593,7 @@ public final class ShellNavigationModel {
         importer?.discard()
         importer = nil
         closeExport()
+        hidePreview()
         review = nil
         guard let left = editor else { return }
         let start = detail ?? .blank

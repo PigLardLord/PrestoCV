@@ -178,6 +178,8 @@ public final class ScreenFactory {
                     Task { await editor.changeLook(to: look, parts: parts) }
                 }
             )
+        }, makePreview: { sheet in
+            LivePreviewViewModel(sheet: sheet, clock: self.editorClock, pause: Self.previewPause)
         }, makeImporter: { self.makeImport(support: support) }, files: importFiles, backgroundTime: backgroundTime)
     }
 
@@ -231,6 +233,10 @@ public final class ScreenFactory {
 
     /// The pause of the export sheet after the last change, as in version 1: several quick changes make one export.
     static let exportPause = Duration.milliseconds(250)
+
+    /// How long after the last change of the form the page beside it is made again (#703): longer than the pause
+    /// between two words, so that typing a line makes one PDF.
+    static let previewPause = Duration.milliseconds(700)
 
     /// The export sheet of a CV open in an editor, or nil while the editor has not loaded it. Each export reads the CV as
     /// the editor shows it then, so the sheet holds the editor while the sheet lives; the editor never holds the sheet.
