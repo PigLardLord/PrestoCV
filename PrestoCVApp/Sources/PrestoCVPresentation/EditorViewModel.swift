@@ -31,6 +31,8 @@ public final class EditorViewModel {
     public internal(set) var fieldToFocus: EditorField?
     /// Whether the rows' edit mode is on: the menu's Reorder turned it on, and only `stopReordering()` turns it off.
     public internal(set) var isReordering = false
+    /// The chip whose sheet the person opened, which `openedChip` gives while its row is there (#697).
+    var chipShown: EditorEntry?
     /// Whether the page of the personal details is open: the card at the top of the form and the menu's Rename open
     /// it, on every screen (#696), and going back closes it (`closeDetails()`).
     public internal(set) var isDetailsOpen = false

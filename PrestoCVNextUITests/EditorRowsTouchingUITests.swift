@@ -4,8 +4,8 @@ import XCTest
 /// nothing beside a row deletes it.
 final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
 
-    /// The menus of a level, by section.
-    private let menus = ["skills": "editor.field.skillLevel", "languages": "editor.field.languageProficiency"]
+    /// The menu of a language's level.
+    private let level = "editor.field.languageProficiency"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -69,7 +69,7 @@ final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Touching a row
 
-    /// A tap anywhere on the field of a skill that is already in the list puts the cursor in it: on its label, above
+    /// A tap anywhere on the name of a language that is already in the list puts the cursor in it: on its label, above
     /// its text, on its text, and below it. Each tap is made with the keyboard away, so that the tap itself focuses.
     /// Taps beside a level, and a swipe that starts on a level or on a study's description, delete and change nothing.
     /// The swipe opens the row to Delete; a study and a language open on a page on a narrow screen, where a row has no
@@ -78,7 +78,6 @@ final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
     func testTouchingAnExistingRow() throws {
         let app = try XCUIApplication.openRows(holding: [
             "education": #"[{"degree":"Geodesy","school":"","description":"Thesis on triage","current":false}]"#,
-            "skills": #"[{"name":"Welding"},{"name":"Rigging"}]"#,
             "languages": #"[{"language":"German","proficiency":"b2"}]"#,
         ])
 
@@ -91,35 +90,20 @@ final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
             closeTheOpenRow(or: "education", in: app)
         }
 
-        let welding = app.skill("Welding")
-        // Two skills have a level each: the one beside Welding
-        let level = app.openForm.cells.containing(NSPredicate(format: "value == %@", "Welding"))
-            .buttons.matching(identifier: menus["skills"] ?? "").firstMatch
-        XCTContext.runActivity(named: "A skill and its level") { _ in
-            app.scrollForm(until: welding, named: "The skill Welding")
-            for (place, offset) in [
-                ("its upper part", 0.1), ("above its text", 0.3), ("its middle", 0.5), ("its lower part", 0.9),
-            ] {
-                app.assertATap(
-                    at: CGVector(dx: 0.5, dy: offset), of: welding, startsTyping: "\(place) of the skill")
-            }
-            app.scrollForm(until: level, named: "The level of Welding")
-            assertTapsBesideDeleteNothing(level, at: "Not set", in: app, kept: "Welding")
-        }
-
         XCTContext.runActivity(named: "A language's level") { _ in
             openPage(of: "languages", in: app)
-            let picker = app.buttons.matching(identifier: menus["languages"] ?? "").firstMatch
+            let name = app.textFields["editor.field.language"]
+            app.scrollForm(until: name, named: "The language German")
+            for (place, offset) in [("its upper part", 0.1), ("above its text", 0.3), ("its middle", 0.5),
+                                    ("its lower part", 0.9)] {
+                app.assertATap(at: CGVector(dx: 0.5, dy: offset), of: name, startsTyping: "\(place) of the language")
+            }
+            let picker = app.buttons.matching(identifier: level).firstMatch
             app.scrollForm(until: picker, named: "The level of German")
             assertTapsBesideDeleteNothing(picker, at: "B2 – Upper intermediate", in: app, kept: "German")
             assertSwipeFromOpensTheRowAndChangesNothing(
                 picker, in: app, kept: "German", opensActions: !app.opensOnAPage("languages"))
             closeTheOpenRow(or: "languages", in: app)
-        }
-
-        XCTContext.runActivity(named: "A swipe from a skill's level") { _ in
-            app.scrollForm(until: level, named: "The level of Welding", forward: false)
-            assertSwipeFromOpensTheRowAndChangesNothing(level, in: app, kept: "Welding", opensActions: true)
         }
     }
 
