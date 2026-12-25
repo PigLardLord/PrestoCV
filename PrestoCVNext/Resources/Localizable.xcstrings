@@ -15407,7 +15407,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una copia para cambiarla para otra oferta de empleo"
+            "value" : "Una copia para adaptarla a otra oferta de empleo"
           }
         },
         "fr" : {
@@ -15425,7 +15425,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma cópia para mudar para outra vaga"
+            "value" : "Uma cópia para adaptar a outra vaga"
           }
         }
       }

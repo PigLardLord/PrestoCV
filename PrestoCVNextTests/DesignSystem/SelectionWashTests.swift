@@ -19,9 +19,22 @@ struct SelectionWashTests {
         #expect(washed.brightest - washed.darkest > 0.5, "The lines stand out from the wash in \(style.name)")
     }
 
-    private func list(isSelected: Bool) -> some View {
+    /// With no title, whose words are in the colour of text on any row: the grey of the lines under it would not reach
+    /// 4.5 to 1 on the wash.
+    @Test("The lines under the title are in the colour of text", arguments: [UIUserInterfaceStyle.light, .dark])
+    func theLinesUnderTheTitleRead(style: UIUserInterfaceStyle) throws {
+        let washed = try Pixels(of: list(isSelected: true, title: ""), in: style)
+
+        if style == .light {
+            #expect(washed.darkest < 0.25, "The lines are as dark as text")
+        } else {
+            #expect(washed.brightest > 0.75, "The lines are as bright as text")
+        }
+    }
+
+    private func list(isSelected: Bool, title: String = "Site foreman") -> some View {
         List(selection: .constant(isSelected ? 1 : nil)) {
-            ListRow("Site foreman", detail: "2019 – 2023 · Rotterdam", note: "list.delete.message", status: nil)
+            ListRow(title, detail: "2019 – 2023 · Rotterdam", note: "list.delete.message", status: nil)
                 .tag(1)
                 .selectionWash(isSelected)
         }

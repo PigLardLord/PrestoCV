@@ -66,7 +66,7 @@ struct CVListView: View {
                 EmptyView()
             case .rows:
                 Section {
-                    cvs(list.rows, as: .row)
+                    cvs(list.rows, as: .row, besideTheirPage: true)
                 } footer: {
                     footnote
                 }
@@ -99,15 +99,15 @@ struct CVListView: View {
     }
 
     /// The CVs in one form, each tagged with its reference for the selection, with the notice of its kept editor under
-    /// it.
-    private func cvs(_ rows: [CVRow], as form: CVRowForm) -> some View {
+    /// it. `besideTheirPage` says the list stays beside the CV it opens, so that the selected row shows it.
+    private func cvs(_ rows: [CVRow], as form: CVRowForm, besideTheirPage: Bool = false) -> some View {
         ForEach(rows) { row in
             CVRowView(
                 list: list, row: row, incomplete: report.isIncomplete(row.reference), form: form,
                 open: { selection.wrappedValue = row.reference }, export: { export(row.reference) }
             )
                 .tag(row.reference)
-                .selectionWash(form == .row && selection.wrappedValue == row.reference)
+                .selectionWash(besideTheirPage && selection.wrappedValue == row.reference)
             if let notice = kept.under[row.reference] {
                 keptNotice(notice)
             }
