@@ -17,6 +17,9 @@ struct CVListView: View {
     let report: LegacyImportReportViewModel
     let firstRun: FirstRunViewModel
     let selection: Binding<CVReference?>
+    /// Whether the list stays beside the CV it opens, so that its selected row shows which one is open; on a narrow
+    /// screen the CV takes the list's place.
+    let isBesideThePage: Bool
     /// Opens the way to start the person chose in the empty list.
     let choose: (StartChoice) -> Void
     /// The notices of the editors the shell kept, where the list shows them
@@ -66,13 +69,21 @@ struct CVListView: View {
                 EmptyView()
             case .rows:
                 Section {
-                    cvs(list.rows, as: .row)
+                    // Two lists of rows, not one with a condition: a row made again takes the ground of its form
+                    if isBesideThePage {
+                        cvs(list.rows, as: .row, besideTheirPage: true)
+                    } else {
+                        cvs(list.rows, as: .row)
+                    }
                 } footer: {
                     footnote
                 }
             case .oneCV:
                 Section {
                     cvs(list.rows, as: .onlyCV)
+                }
+                Section {
+                    duplicateAndAdapt
                 } footer: {
                     footnote
                 }
@@ -96,17 +107,40 @@ struct CVListView: View {
     }
 
     /// The CVs in one form, each tagged with its reference for the selection, with the notice of its kept editor under
-    /// it.
-    private func cvs(_ rows: [CVRow], as form: CVRowForm) -> some View {
+    /// it. `besideTheirPage` says the list stays beside the CV it opens, so that the selected row shows it.
+    private func cvs(_ rows: [CVRow], as form: CVRowForm, besideTheirPage: Bool = false) -> some View {
         ForEach(rows) { row in
-            CVRowView(
+            let cv = CVRowView(
                 list: list, row: row, incomplete: report.isIncomplete(row.reference), form: form,
                 open: { selection.wrappedValue = row.reference }, export: { export(row.reference) }
             )
                 .tag(row.reference)
+            if besideTheirPage {
+                cv.selectionWash(selection.wrappedValue == row.reference)
+            } else {
+                cv
+            }
             if let notice = kept.under[row.reference] {
                 keptNotice(notice)
             }
+        }
+    }
+
+    /// Under the one CV: a copy of it to change for another job ad, which opens once the store holds it.
+    @ViewBuilder
+    private var duplicateAndAdapt: some View {
+        if let row = list.rows.first {
+            ChoiceRow(
+                "list.action.duplicateAndAdapt", detail: "list.action.duplicateAndAdapt.detail", symbol: .duplicate,
+                colour: .azure
+            ) {
+                let title = String(localized: "list.copy.title \(row.label)")
+                Task {
+                    guard let copy = await list.duplicate(row.reference, title: title) else { return }
+                    selection.wrappedValue = copy
+                }
+            }
+            .accessibilityIdentifier("list.duplicateAndAdapt")
         }
     }
 

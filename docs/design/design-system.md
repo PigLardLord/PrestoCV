@@ -159,6 +159,7 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | Role | Colour set or system colour | Light | Dark | Light with more contrast | Dark with more contrast | First user |
 |---|---|---|---|---|---|---|
 | `accentInk` | `OnAccentColor` | `#FFFFFF` | `#00201C` | — | — | `PrestoCVNext/DesignSystem/LookCard.swift` |
+| `accentWash` | `AccentWashFill` | `#E0F2F0` | `#12332F` | — | — | `PrestoCVNext/DesignSystem/SelectionWash.swift` |
 | `addMark` | `PositiveMarkColor` | `#248A3D` | `#30D158` | — | — | `PrestoCVNext/DesignSystem/RowSign.swift` |
 | `amberTile` | `AmberTileFill` | `#A67C00` | `#A67C00` | `#A67C00` | `#A67C00` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `azureTile` | `AzureTileFill` | `#0071E3` | `#0071E3` | `#0071E3` | `#0071E3` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
@@ -182,6 +183,7 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | `problemTile` | `ProblemTileFill` | `#FF383C` | `#FF383C` | `#FF383C` | `#FF383C` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `removalMark` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/RowSign.swift` |
 | `savedMark` | `PositiveMarkColor` | `#248A3D` | `#30D158` | — | — | `PrestoCVNext/DesignSystem/SaveStatusTitle.swift` |
+| `startSymbol` | `AccentColor` | `#008575` | `#00DAC3` | `#008575` | `#54DFCB` | `PrestoCVNext/Features/Shell/ShellView.swift` |
 | `statusCaution` | `CautionMarkColor` | `#DB6700` | `#FF9230` | — | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `statusProblem` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/FieldNote.swift` |
 | `swipeFill` | `SwipeActionColor` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
@@ -198,6 +200,8 @@ What each role marks:
 
 - `accentInk`: the ink on the accent: the tick in the circle that marks the chosen design in the look picker. White in
   light, and a deep ink in dark, where the accent is bright and white on it reaches about 1.8:1.
+- `accentWash`: the ground of the selected row of a list beside its page, such as the open CV in an iPad's sidebar: a light
+  wash of the accent, on which every line of the row is in the colour of text.
 - `addMark`: the sign of a row that adds an entry, a plus in a circle. A green deeper than the system's, so that it
   reaches 3:1 on a row in light, where the system's green reaches 2.22:1 on white.
 - `azureTile`: the tile of a row in azure, such as the scan among the ways to start: a deep azure, deeper than the
@@ -241,6 +245,8 @@ What each role marks:
   red and leaves the icon of a label to the tint, so the bin takes this red itself.
 - `savedMark`: the mark of work the store holds, the tick beside "Saved on this device" in the editor's bar. The same
   green as `addMark`, on the bar.
+- `startSymbol`: the symbol of a bar's button that starts something new, such as the plus of the list: the accent, which
+  the system does not give to the symbols of a bar by itself.
 - `statusCaution`: the mark of something that works and lacks a part, such as a CV whose import left details out. An
   amber deeper than the system's orange in light, where the system's reaches 2.31:1 on a row, and the system's orange
   in dark.
@@ -355,6 +361,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 
 | Pair | Where | Floor | Light | Dark | Light with more contrast | Dark with more contrast | State |
 |---|---|---|---|---|---|---|---|
+| `accentSymbolOnBar` | The plus that starts a CV, in the bar of the list. | 3 | 4.08 | 9.57 | — | — | passes |
 | `accentTextOnKeyboardBar` | The Done of the keyboard bar in the editor. | 4.5 | 4.28 | 8.33 | — | — | pending, #748 |
 | `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the words of a row that acts on the support page. | 4.5 | 4.55 | 7.84 | — | — | passes |
 | `accentTextOnRow` | Text in the tint on a row, such as the tick of the chosen item in the look picker at the largest text sizes. | 4.5 | 4.55 | 9.57 | — | — | passes |
@@ -366,6 +373,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `borderedLabelOnGround` | The label of a standard `ActionButton` on the ground of a form, as in a notice of the editor. | 4.5 | 3.40 | 8.49 | — | — | pending, #730 |
 | `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 3.76 | 8.49 | — | — | pending, #730 |
 | `cautionMark` | The mark of a CV in the list whose import left details out. | 3 | 3.53 | 7.62 | — | — | passes |
+| `cautionMarkOnAccentWash` | The mark of a CV whose import left details out, on the selected row of the list beside the editor. | 3 | 3.05 | 6.11 | — | — | passes |
 | `chipAddSymbol` | The plus of the chip that adds a skill or an interest in the editor, on the chip's ground. | 3 | 18.27 | 12.76 | — | — | passes |
 | `chipLevel` | The level of a skill after its name on its chip in the editor. | 4.5 | 5.21 | 5.77 | — | — | passes |
 | `chipWords` | The words of a chip, such as a skill in the editor. | 4.5 | 18.27 | 12.76 | — | — | passes |
@@ -380,6 +388,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `greyTileOnPlainCard` | The grey tile of a row in a card on the plain ground of a screen alone, such as the blank CV among the ways to start. | 3 | 3.73 | 4.09 | — | — | passes |
 | `greyTileOnRow` | The grey tile of a row of a list, such as a notice among the licences. | 3 | 4.16 | 4.09 | — | — | passes |
 | `irisTileOnFormGround` | The tile of the header of the summary in the editor, on the grey of the form. | 3 | 4.56 | 4.13 | — | — | passes |
+| `labelOnAccentWash` | The lines of the selected row of the list beside the editor. | 4.5 | 18.13 | 13.63 | — | — | passes |
 | `mintTileOnFormGround` | The tile of the header of the certifications in the editor, on the grey of the form. | 3 | 4.36 | 4.31 | — | — | passes |
 | `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 | — | — | passes |
 | `pinkTileOnFormGround` | The tile of the header of the interests in the editor, on the grey of the form. | 3 | 4.11 | 4.58 | — | — | passes |
@@ -656,6 +665,7 @@ screen that uses it.
 | `ScreenInset.standalone` | A screen that stands alone: an empty or failed state, the welcome, the ways to start (`Spacing.large`). | — | `PrestoCVNext/DesignSystem/EmptyStateView.swift` |
 | `ScreenTitle` | The headline of a screen. | VoiceOver announces it as a heading. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `SectionHeader` | The title of a section of a list: in the lead's type, in the secondary colour. The caller gives the words. | VoiceOver announces it as a heading. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `selectionWash(_:)` | The look of the selected row of a list beside its page: the ground `accentWash` in place of the system's full fill, and every line in the colour of text. The caller says whether the row is selected, and names the modifier only on rows that stand on the ground of a column, not on cards. | The words of the row reach 4.5:1 on the wash. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `SheetBarButton` | What the one button of a sheet's bar does. It decides the place of the button and whether it shows a symbol. | — | `PrestoCVNext/DesignSystem/SheetBar.swift` |
 | `SheetBarButton.cancel` | The sheet leaves and drops what was begun: words, at the place of a cancel. | — | `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift` |
 | `SheetBarButton.closeMark` | The sheet closes and nothing was begun in it: an X at the place of a cancel, whose words VoiceOver reads. | VoiceOver reads the words, and Voice Control takes them. | `PrestoCVNext/Features/Shell/NewCVSheet.swift` |
@@ -897,7 +907,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | Piece | Kind | Owner | Status | File | What it replaces |
 |---|---|---|---|---|---|
 | `accentInk` | colour role | #704 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | The ink on the accent: the colour set `OnAccentColor`, and the white tick on the tint in the look picker. |
-| `accentWash` | colour role | #694 | planned | — | Nothing today. Needed also by #711. |
+| `accentWash` | colour role | #694 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | Nothing today: the system's full fill on the selected CV. Needed also by #711. |
 | `AddChip` | a case of `Chip` | #710 | planned | — | Nothing today. |
 | `AppCard` | component | #701 | landed | `PrestoCVNext/DesignSystem/AppCard.swift` | Two rows that showed the version and the build at the end of the settings (`NamedValueRow`, gone with them). |
 | `ApplicationHeader` | component | #707 | planned | — | Nothing today. |
@@ -1036,6 +1046,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `ActionButtonTests` | a button with a bezel is never under the smallest tap target, at every text size |
 | `PageRowColourTests` | the texts of a page row are drawn as text, not in the tint |
 | `ListRowColourTests` | the texts of a list row are drawn as text in a list of the sidebar style, in light and in dark |
+| `SelectionWashTests` | the selected row of a list stands on a light wash of the accent, and its lines are text, in light and in dark |
 | `ListRowTests` | VoiceOver reads a list row as one element, the title first, with its note in the language the screen shows; a detail that is empty takes no line |
 | `WholeWordsTextSizeTests`, `WordFitTests` | a text never breaks inside a word |
 | `ReadableMarginsTests` | the margins that centre a readable column |

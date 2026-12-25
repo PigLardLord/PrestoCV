@@ -119,6 +119,24 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.staticTexts["editor.status"].exists, "Over the CV it exports")
     }
 
+    /// Under the one CV, Duplicate and adapt makes a copy and opens it, and the list then holds both.
+    @MainActor
+    func testDuplicateAndAdaptOpensTheCopy() throws {
+        let app = try launch([siteManager])
+        XCTAssertTrue(row(titled: "Site Manager", in: app).waitForExistence(timeout: 30))
+        try XCTSkipIf(!isCompact(app), "Beside the editor the CVs are rows")
+        let adapt = app.buttons["list.duplicateAndAdapt"]
+        scrollTo(adapt, in: app)
+        XCTAssertTrue(adapt.label.hasPrefix("Duplicate and adapt"), "VoiceOver hears the title first: \(adapt.label)")
+        adapt.tap()
+
+        let copy = app.staticTexts.matching(NSPredicate(format: "label == %@", "Copy of Site Manager")).firstMatch
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The copy opens")
+        XCTAssertTrue(copy.exists, "Under its own name")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Other CVs"].waitForExistence(timeout: 30), "The list holds the CV and its copy")
+    }
+
     // MARK: Delete and rename
 
     /// A swipe offers delete; the app asks first, naming the CV, and then the row leaves and the other CV stays. The
