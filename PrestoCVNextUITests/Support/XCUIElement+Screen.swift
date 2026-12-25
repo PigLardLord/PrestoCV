@@ -74,11 +74,12 @@ extension XCUIApplication {
         return descendants(matching: .any).matching(identifier: "shell.detail.opened").firstMatch
     }
 
-    /// The save status where the person reads it: on the page of the personal details while it is open, else in the
-    /// bar or at the top of the form. The form under the page keeps its own, which a test must not take.
+    /// The save status where the person reads it: in the bar, or, where the bar cannot hold it, at the top of the open
+    /// form. The form under a page keeps its own, which a test must not take.
     @MainActor
     var saveStatus: XCUIElement {
-        detailsPage.exists ? detailsPage.staticTexts["editor.status"] : staticTexts["editor.status"]
+        let inTheBar = navigationBars.staticTexts["editor.status"].firstMatch
+        return inTheBar.exists ? inTheBar : openForm.staticTexts["editor.status"]
     }
 
     /// Opens the page of the personal details from the card, which the form scrolls back to, and waits for the CV's

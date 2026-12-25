@@ -138,9 +138,7 @@ struct EditorView: View {
             }
             .formStyle(.grouped)
             .readableScrollContent()
-            .saveStatusTitle(
-                title, status: editor.saveStatus.words, isBrief: editor.saveStatus.isBrief,
-                mark: editor.saveStatus.progress?.mark, statusIdentifier: "editor.status")
+            .saveStatusTitle(title, of: editor)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {

@@ -1,10 +1,11 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The page of one row on a narrow screen: where the text stands, the row's fields in groups, and the row that deletes
-/// it. A row with something in it goes only once the person confirms, in a question that comes from that button. The
-/// row just added takes the focus in its first field, and VoiceOver's focus goes back to the field Done closed once the
-/// keyboard is gone (#479). The editor opens and closes the page; the page shows the row.
+/// The page of one row on a narrow screen: its title over the save status, as in the editor's bar (#698), the row's
+/// fields in groups, and the row that deletes it. A row with something in it goes only once the person confirms, in a
+/// question that comes from that button. The row just added takes the focus in its first field, and VoiceOver's focus
+/// goes back to the field Done closed once the keyboard is gone (#479). The editor opens and closes the page; the page
+/// shows the row.
 struct EntryPage: View {
     @Bindable var editor: EditorViewModel
     let entry: EditorEntry
@@ -25,6 +26,7 @@ struct EntryPage: View {
             form
         }
         .navigationTitle(Text(entry.section.entryWords.title))
+        .saveStatusTitle(Text(entry.section.entryWords.title), of: editor)
         .inlineNavigationTitle()
         // Holding its children: an identifier alone would replace the Done button's own
         .accessibilityElement(children: .contain)
@@ -45,8 +47,7 @@ struct EntryPage: View {
 
     private var page: some View {
         Form {
-            // In the form, not in the bar: a bar does not grow with the text size, and a long status would be cut there
-            Section {
+            SaveStatusInForm(isBrief: editor.saveStatus.isBrief) {
                 SaveStatusLine(status: editor.saveStatus)
             }
             fields
