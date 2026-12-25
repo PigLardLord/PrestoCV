@@ -135,10 +135,12 @@ struct ImportReviewViewsTests {
         try await ScreenInProcess.show(ImportReviewSheet(review: model, isNarrow: true)) { screen in
             try await screen.wait(for: notImportedTitle)
             #expect(screen.shows(notImported))
+            #expect(screen.names.contains(copy), "The button reads its word alone: \(screen.names)")
             UIPasteboard.general.string = ""
             try screen.tap(copy)
             #expect(UIPasteboard.general.string == notImported)
             try await screen.wait(for: String(localized: "import.review.copied"))
+            #expect(screen.names.contains(String(localized: "import.review.copied")), "\(screen.names)")
             #expect(!screen.shows(copy))
             UIPasteboard.general.string = ""
             #expect(screen.isEnabled(String(localized: "import.review.copied")))

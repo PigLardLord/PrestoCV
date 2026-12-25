@@ -22,6 +22,7 @@ struct CopyPill: View {
             // Not a `Label`: a list gives its symbol a column of its own and left the word no width (#700)
             HStack(spacing: Spacing.small) {
                 Image(symbol: isCopied ? .copied : .copy)
+                    .accessibilityHidden(true)
                 Text(isCopied ? copied : title)
             }
                 .font(.groupLabel)

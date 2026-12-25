@@ -116,7 +116,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     /// A detail to check opens the page of the personal details with the keyboard in its field, under the fold or not.
     /// The correction is saved and the review stays, so the next value leads on: a language the draft does not hold
-    /// brings the row that adds one into view, at the end of a form longer than the screen.
+    /// brings the row that adds one into view. On an iPhone that row lies past the screen before; an iPad may show it.
     @MainActor
     func testEachValueLeadsOnAfterACorrection() throws {
         let jobs = (1...6).map { number in
@@ -146,11 +146,20 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         // Read on the CV: the page's own line stands above the fields, out of the screen once an iPhone's page scrolls
         XCTAssertTrue(app.saveStatus.waitUntil(reads: "Saved on this device"), "The correction is saved")
 
-        choose("French", in: app)
         let add = app.buttons["editor.add.languages"]
-        XCTAssertTrue(add.waitForExistence(timeout: 30), "The form scrolls to the languages")
+        if app.windows.firstMatch.frame.width < 600 {
+            XCTAssertFalse(add.canBeTapped(in: app), "The languages lie past the screen before the review leads there")
+        }
+        choose("French", in: app)
+        XCTAssertTrue(waitUntil(add, canBeTappedIn: app), "The row that adds a language comes into view: \(add.frame)")
         keepScreenshot("The languages, chosen in the review", of: app)
-        XCTAssertTrue(add.canBeTapped(in: app), "The row that adds a language is in view: \(add.frame)")
+    }
+
+    /// Whether a tap reaches `element` within thirty seconds: the form may still be moving when the element appears.
+    @MainActor
+    private func waitUntil(_ element: XCUIElement, canBeTappedIn app: XCUIApplication) -> Bool {
+        let holds = NSPredicate { _, _ in element.canBeTapped(in: app) }
+        return XCTWaiter().wait(for: [expectation(for: holds, evaluatedWith: app)], timeout: 30) == .completed
     }
 
     /// Opens the review and taps the value that holds `words`; the sheet closes.
