@@ -26,6 +26,8 @@ extension ShapeStyle where Self == Color {
     /// The ink on the accent, such as the tick on the circle that marks the chosen design: white in light mode, and a
     /// deep ink in dark mode, where the accent is bright.
     static var accentInk: Color { Color(ColorResource(name: "OnAccentColor", bundle: .main)) }
+    /// The tile of the large tip, a dark amber: one value in every appearance, on which the white symbol reads
+    static var amberTile: Color { Color(ColorResource(name: "AmberTileFill", bundle: .main)) }
     /// The tile of a row in azure, such as the scan among the ways to start: one deep value in every appearance, on
     /// which the white symbol reads
     static var azureTile: Color { Color(ColorResource(name: "AzureTileFill", bundle: .main)) }
@@ -56,6 +58,8 @@ extension ShapeStyle where Self == Color {
     /// The tile of a row in grey, such as the blank CV among the ways to start: one value in every appearance, on
     /// which the white symbol reads
     static var greyTile: Color { Color(ColorResource(name: "GreyTileFill", bundle: .main)) }
+    /// The tile of the source code, near black: a lighter grey in dark mode, where the row itself is near black
+    static var inkTile: Color { Color(ColorResource(name: "InkTileFill", bundle: .main)) }
     /// The tile of a section in a blue violet, such as the summary's in the editor: one deep value in every appearance,
     /// on which the white symbol reads
     static var irisTile: Color { Color(ColorResource(name: "IrisTileFill", bundle: .main)) }

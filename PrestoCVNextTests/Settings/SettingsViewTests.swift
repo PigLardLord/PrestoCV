@@ -4,7 +4,7 @@ import PrestoCVComposition
 import SwiftUI
 import Testing
 
-/// The Settings sheet as the app makes it. That the gear opens it, Done closes it and a link leaves for the browser is
+/// The Settings sheet as the app makes it. That the gear opens it, its X closes it and a link leaves for the browser is
 /// in `SettingsUITests`.
 @MainActor
 @Suite("Settings shows its rows in order, and the tips row whatever the store answers")
@@ -30,26 +30,27 @@ struct SettingsViewTests {
     func rowsInOrder() async throws {
         try await open(tips: "offers") { screen in
             let rows = [
-                contact, tipsRow, privacy, String(localized: "settings.openSource.statement"),
-                String(localized: "settings.openSource.licences"), String(localized: "settings.openSource.source"),
-                String(localized: "settings.about.version"), String(localized: "settings.about.build"),
+                contact, tipsRow, privacy, String(localized: "settings.openSource.licences"),
+                String(localized: "settings.openSource.source"), String(localized: "settings.openSource.statement"),
             ]
             try await screen.wait(for: tipsRow)
-            try await screen.wait(for: rows[7])
+            try await screen.wait(for: rows[5])
             let shown = screen.names.compactMap { name in rows.first { name.hasPrefix($0) } }
             #expect(shown == rows, "The screen reads \(screen.names)")
         }
     }
 
-    @Test("Version and Build read a value after their name", arguments: [
-        "settings.about.version", "settings.about.build",
-    ])
-    func valuesShow(key: String) async throws {
-        let name = String(localized: String.LocalizationValue(key))
+    @Test("The card reads the app's name, its version with the build, and that it is free, before the rows")
+    func theCardOfTheApp() async throws {
+        let model = try await ScreenInProcess.composition(tips: "offers").settings.makeSettings()
+        let version = String(localized: "settings.about.versionBuild \(model.version) \(model.build)")
         try await open(tips: "offers") { screen in
-            try await screen.wait(for: name)
-            let label = try #require(screen.names.first { $0.hasPrefix(name) })
-            #expect(label.count > name.count + 2, "\(name) has a value: \(label)")
+            let card = try #require(screen.names.firstIndex { $0.contains(version) }, "No card in \(screen.names)")
+            let label = screen.names[card]
+            #expect(label.hasPrefix(model.appName), "The name comes first: \(label)")
+            #expect(label.contains(String(localized: "settings.about.tagline")), "\(label)")
+            let first = try #require(screen.names.firstIndex { $0.hasPrefix(contact) })
+            #expect(card < first, "The card comes before the rows")
         }
     }
 

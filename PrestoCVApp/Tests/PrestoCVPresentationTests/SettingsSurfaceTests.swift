@@ -45,16 +45,15 @@ func useEveryPublicMember(
         }
     }
     await support.clear()
-    let _: String = settings.appName + settings.supportAddress
+    let _: String = settings.appName + settings.version + settings.build + settings.supportAddress
     for group in settings.groups as [SettingsGroup] {
         switch group.kind {
-        case .support, .tips, .legal, .openSource, .about, .diagnostics: break
+        case .support, .tips, .legal, .openSource, .diagnostics: break
         }
         for row in group.rows as [SettingsRow] {
             switch row {
             case .privacyPolicy(let link), .sourceCode(let link): let _: URL = link
-            case .contactSupport, .openSourceStatement, .licences, .tips, .diagnostics: break
-            case .version(let text), .build(let text): let _: String = text
+            case .contactSupport, .licences, .tips, .diagnostics: break
             }
         }
     }

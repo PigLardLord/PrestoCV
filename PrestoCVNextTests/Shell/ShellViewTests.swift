@@ -171,7 +171,7 @@ struct ShellViewTests {
         }
     }
 
-    @Test("Settings opens from the bar, and Done closes it")
+    @Test("Settings opens from the bar, and its X closes it")
     func settings() async throws {
         try await ShellInProcess.show([.foreman]) { app in
             try await app.screen.wait(for: "Site Foreman")
@@ -179,7 +179,7 @@ struct ShellViewTests {
             #expect(!app.screen.shows(privacy))
             try app.screen.tap(String(localized: "settings.open"))
             try await app.screen.wait(for: privacy)
-            try app.screen.tap(String(localized: "settings.done"))
+            try app.screen.tap(String(localized: "export.close"))
             try await app.screen.wait("Settings goes") { !app.shell.showsSettings && !app.screen.shows(privacy) }
         }
     }

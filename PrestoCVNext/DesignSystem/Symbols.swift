@@ -109,6 +109,24 @@ enum Symbol: CaseIterable, Sendable {
     case opensPage
     /// The language a text is written in, such as the headings of the PDF
     case language
+    /// Writes to the support
+    case support
+    /// Supports the app with a tip
+    case tips
+    /// The privacy policy
+    case privacy
+    /// The licences of the app's open-source parts
+    case licences
+    /// The app's source code
+    case sourceCode
+    /// The app's own diagnostics, in TestFlight builds
+    case diagnostics
+    /// The small tip
+    case smallTip
+    /// The medium tip
+    case mediumTip
+    /// The large tip
+    case largeTip
 
     /// The name of the system's symbol.
     var name: String {
@@ -165,6 +183,15 @@ enum Symbol: CaseIterable, Sendable {
         case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
         case .language: "globe"
+        case .support: "envelope.fill"
+        case .tips: "heart.fill"
+        case .privacy: "hand.raised.fill"
+        case .licences: "doc.text.fill"
+        case .sourceCode: "chevron.left.forwardslash.chevron.right"
+        case .diagnostics: "stethoscope"
+        case .smallTip: "cup.and.saucer.fill"
+        case .mediumTip: "gift.fill"
+        case .largeTip: "star.fill"
         }
     }
 }

@@ -37,7 +37,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt"],
                 "legacyImport.detail.website": ["de"], "notice.tone.info": ["de", "fr"], "notice.tone.problem": ["de"],
-                "settings.about.build": ["de", "fr", "it"], "settings.about.version": ["de", "fr"],
+                "settings.about.versionBuild %@ %@": ["de", "fr"],
                 "settings.support.header": ["de"], "settings.licences.title": ["fr"], "settings.openSource.licences": ["fr"],
                 "settings.openSource.header": ["fr", "it"],
             ],
@@ -62,6 +62,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "settings.openSource.statement": ["Apache"],
                 // The footnote of the CV list names the device by the name Apple gives it
                 "list.footer.device.mac": ["Mac"],
+                "settings.tips.footer": ["App", "Store"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
@@ -106,7 +107,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"editor.row.delete.title \(removalName)"#: ValueTypes(["%@"], "EntryPage's removalName is a String"),
                 #"editor.row.moveUp.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
                 #"editor.row.moveDown.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
-                #"settings.about.header \(settings.appName)"#: ValueTypes(["%@"], "SettingsViewModel's appName is a String"),
+                #"settings.about.versionBuild \(settings.version) \(settings.build)"#:
+                    ValueTypes(["%@", "%@"], "SettingsViewModel's version and build are Strings"),
                 #"settings.support.footer \(settings.supportAddress)"#: ValueTypes(
                     ["%@"], "SettingsViewModel's supportAddress is a String"),
                 #"editor.level \(level) \(EditorChoices.skillLevels.count)"#: ValueTypes(

@@ -24,8 +24,6 @@ struct NoticeToneCallsTests {
     /// an entry whose file names the tone of every notice fails (`pendingFilesStillNeedTheirEntry`).
     private static let pending: [String: Int] = [
         "PrestoCVNext/Features/Import/ImportReviewNotice.swift": 700,
-        "PrestoCVNext/Features/Settings/SupportView.swift": 701,
-        "PrestoCVNext/Features/Settings/TipJarView.swift": 701,
     ]
 
     /// The lines of `source`, counted from 1, where a call of `InlineNotice` starts whose arguments in parentheses hold

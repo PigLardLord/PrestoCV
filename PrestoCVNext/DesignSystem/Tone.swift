@@ -31,7 +31,7 @@ enum Tone: Hashable, Sendable, CaseIterable {
         }
     }
 
-    /// The colour of the tile at the head of a notice of this tone; nil for a tone no notice takes.
+    /// The colour of the tile at the head of a notice of this tone; nil for thanks, whose notice shows its own mark.
     var tile: TileColour? {
         switch self {
         case .problem: TileColour.problem
@@ -41,8 +41,8 @@ enum Tone: Hashable, Sendable, CaseIterable {
         }
     }
 
-    /// What VoiceOver reads in place of the tile of a notice of this tone, which says what its colour says; nil for a
-    /// tone no notice takes.
+    /// What VoiceOver reads in place of the tile of a notice of this tone, which says what its colour says; nil for
+    /// a notice with no tile.
     var noticeWord: LocalizedStringResource? {
         switch self {
         case .problem: "notice.tone.problem"

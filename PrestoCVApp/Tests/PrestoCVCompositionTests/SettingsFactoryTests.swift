@@ -57,10 +57,11 @@ struct SettingsFactoryTests {
 
         #expect(settings.supportAddress == "help@example.org")
         #expect(settings.appName == "PrestoCV")
-        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about])
+        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource])
         let source = try #require(URL(string: "https://example.org/source"))
-        #expect(settings.groups[3].rows == [.openSourceStatement, .licences, .sourceCode(source)])
-        #expect(settings.groups[4].rows == [.version("1.0"), .build("1")])
+        #expect(settings.groups[3].rows == [.licences, .sourceCode(source)])
+        #expect(settings.version == "1.0")
+        #expect(settings.build == "1")
     }
 
     // MARK: The tips row (#737)
