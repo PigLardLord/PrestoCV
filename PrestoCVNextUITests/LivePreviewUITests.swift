@@ -60,23 +60,70 @@ final class LivePreviewUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(pages.waitForExistence(timeout: 60), "The sheet makes the PDF")
     }
 
-    /// See all, under the page, shows the page of all the designs, and Done takes it away.
+    /// Turning the iPad closes nothing the person is using: the designs, the PDF on the whole screen and the system's
+    /// share stay as it is turned upright, and the page goes. Turned back, the page stands beside the form again. The
+    /// share is the system's own, as it is the system that keeps a share open while the screen turns.
     @MainActor
-    func testSeeAllOpensTheDesignsOverTheForm() throws {
+    func testWhatThePageOpenedStaysAsTheIPadTurns() throws {
         let app = try XCUIApplication.seeded(
             [(identity, XCUIApplication.storedCV(identity: identity, title: "Site foreman"))], startsInFirst: true)
         app.launch()
         app.waitForForm(of: "Site foreman")
         let turned = try app.turnsToLandscape()
         XCTAssertTrue(turned, "The app turns with the iPad")
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The page shows beside the form")
 
+        // Held sideways, See all shows every design and Done takes them away, with the page still beside the form
+        let pages = app.staticTexts["export.pages"]
+        XCTAssertTrue(pages.waitForExistence(timeout: 60), "The page shows beside the form")
         app.buttons["look.seeAll"].tap()
         let done = app.buttons["look.all.done"]
         XCTAssertTrue(done.waitForExistence(timeout: 30), "The designs show in a sheet")
+        XCTAssertTrue(app.buttons["look.all.design.modern"].waitForExistence(timeout: 30), "The designs are listed")
         keepScreenshot("All the designs", of: app)
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 30), "Done takes the designs away")
+        XCTAssertTrue(pages.exists, "The page stays beside the form")
+
+        assertStaysAsTheIPadTurns("The designs", opening: app.buttons["look.seeAll"], in: app) {
+            app.buttons["look.all.done"]
+        } closing: { app.buttons["look.all.done"].tap() }
+
+        assertStaysAsTheIPadTurns("The PDF", opening: app.buttons["export.preview.open"], in: app) {
+            app.buttons["export.full.done"]
+        } closing: { app.buttons["export.full.done"].tap() }
+
+        assertStaysAsTheIPadTurns("The share", opening: app.buttons["editor.export"], in: app) {
+            app.otherElements["ActivityListView"]
+        } checkingUpright: {
+            let share = app.otherElements["ActivityListView"].frame
+            let export = app.buttons["editor.export"].frame
+            XCTAssertLessThan(share.minY, app.frame.midY, "The share hangs from Export: \(share), Export \(export)")
+        } closing: { app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap() }
+    }
+
+    /// Opens something from the page held sideways, turns the iPad upright, closes it, and turns the iPad back.
+    @MainActor
+    private func assertStaysAsTheIPadTurns(
+        _ name: String, opening button: XCUIElement, in app: XCUIApplication, shows: () -> XCUIElement,
+        checkingUpright: () -> Void = {}, closing: () -> Void
+    ) {
+        let pages = app.staticTexts["export.pages"]
+        XCTAssertTrue(pages.waitForExistence(timeout: 60), "The page shows beside the form")
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "\(name) can be opened")
+        button.tap()
+        let opened = shows()
+        XCTAssertTrue(opened.waitForExistence(timeout: 60), "\(name) opens")
+
+        XCTAssertTrue(app.turn(to: .portrait), "The app turns upright")
+        XCTAssertFalse(opened.waitForNonExistence(timeout: 3), "\(name) stays open upright")
+        keepScreenshot("\(name), turned upright", of: app)
+        checkingUpright()
+        closing()
+        XCTAssertTrue(opened.waitForNonExistence(timeout: 30), "\(name) closes")
+        XCTAssertTrue(pages.waitForNonExistence(timeout: 30), "Upright, the form stands alone")
+
+        XCTAssertTrue(app.turn(to: .landscapeLeft), "The app turns back")
+        XCTAssertTrue(pages.waitForExistence(timeout: 60), "The page is back beside the form")
     }
 
     @MainActor

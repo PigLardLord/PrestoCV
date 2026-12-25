@@ -143,7 +143,8 @@ struct ShellView: View {
             EditorView(
                 editor: editor, title: Text(verbatim: barTitle(of: editor)),
                 pageLook: shell.selectedRow(in: list.rows)?.pageLook, review: shell.review,
-                export: { shell.openExport() }, discard: { shell.discardEditor() }
+                export: { shell.openExport() }, share: shell.preview?.sheet.openShare,
+                discard: { shell.discardEditor() }
             )
                 .id(ObjectIdentifier(editor))
                 .navigationBarBackButtonHidden(!shell.canLeave)

@@ -16,6 +16,20 @@ extension View {
     func sharePresentation<Share: FileShare>(_ share: Share?) -> some View {
         modifier(SharePresentation(share: share))
     }
+
+    /// Shows the share sheet for `share` as `sharePresentation(_:)` does, pointing at the last button of the bar over
+    /// this view. A bar keeps nothing that lies behind its buttons, so a share set on the button itself never opened
+    /// (iOS 27.0): it points at the view's top corner, right under the button.
+    func sharePresentationFromTheLastBarButton<Share: FileShare>(_ share: Share?) -> some View {
+        overlay(alignment: .topTrailing) {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .padding(.trailing, Spacing.large)
+                .sharePresentation(share)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
 }
 
 private struct SharePresentation<Share: FileShare>: ViewModifier {

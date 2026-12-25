@@ -56,14 +56,14 @@ struct LivePreviewBesideTheForm: ViewModifier {
     }
 }
 
-/// What the column opens over the screen: the system's share sheet, the PDF on the whole screen and the page of all the
-/// designs. They stand on the screen, not on the lines of the column, which the column makes as it scrolls.
+/// What the column opens over the screen: the PDF on the whole screen and the page of all the designs. They stand on
+/// the screen, not on the lines of the column, which the column makes as it scrolls. The share hangs from Export, in
+/// the editor's bar (`EditorView.share`).
 private struct LivePreviewSheets: ViewModifier {
     let sheet: ExportSheetViewModel?
 
     func body(content: Content) -> some View {
         content
-            .sharePresentation(sheet?.openShare)
             .modifier(FullPDFOfPreview(sheet: sheet))
             .sheet(isPresented: allDesigns) {
                 if let sheet {
