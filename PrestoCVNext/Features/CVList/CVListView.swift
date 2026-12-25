@@ -73,6 +73,9 @@ struct CVListView: View {
             case .oneCV:
                 Section {
                     cvs(list.rows, as: .onlyCV)
+                }
+                Section {
+                    duplicateAndAdapt
                 } footer: {
                     footnote
                 }
@@ -104,9 +107,28 @@ struct CVListView: View {
                 open: { selection.wrappedValue = row.reference }, export: { export(row.reference) }
             )
                 .tag(row.reference)
+                .selectionWash(form == .row && selection.wrappedValue == row.reference)
             if let notice = kept.under[row.reference] {
                 keptNotice(notice)
             }
+        }
+    }
+
+    /// Under the one CV: a copy of it to change for another job ad, which opens once the store holds it.
+    @ViewBuilder
+    private var duplicateAndAdapt: some View {
+        if let row = list.rows.first {
+            ChoiceRow(
+                "list.action.duplicateAndAdapt", detail: "list.action.duplicateAndAdapt.detail", symbol: .duplicate,
+                colour: .azure
+            ) {
+                let title = String(localized: "list.copy.title \(row.label)")
+                Task {
+                    guard let copy = await list.duplicate(row.reference, title: title) else { return }
+                    selection.wrappedValue = copy
+                }
+            }
+            .accessibilityIdentifier("list.duplicateAndAdapt")
         }
     }
 

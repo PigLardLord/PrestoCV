@@ -1,0 +1,22 @@
+import SwiftUI
+
+extension View {
+    /// The look of the selected row of a list beside its page, such as the open CV in an iPad's sidebar: a light wash
+    /// of the accent in place of the system's full fill (#694). Its lines are all in the colour of text, because the
+    /// grey of the second lines reads under 4.5:1 on the wash. A row that is not selected stays as the system draws it.
+    func selectionWash(_ isSelected: Bool) -> some View {
+        modifier(SelectionWash(isSelected: isSelected))
+    }
+}
+
+private struct SelectionWash: ViewModifier {
+    let isSelected: Bool
+
+    func body(content: Content) -> some View {
+        content
+            // On its own full fill the system draws the texts of a selected row in white
+            .environment(\.backgroundProminence, .standard)
+            .foregroundStyle(Color.primary, isSelected ? Color.primary : Color.secondary)
+            .listRowBackground(isSelected ? Color.accentWash : nil)
+    }
+}

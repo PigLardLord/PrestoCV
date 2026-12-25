@@ -1,6 +1,7 @@
 {
   "system": {
     "white":                { "every": "#FFFFFF", "from": "the system draws the label of a filled control and the symbol of a swipe action white in every appearance" },
+    "label":                { "light": "#000000", "dark": "#FFFFFF", "from": "the system's colour of text" },
     "row":                  { "light": "#FFFFFF", "dark": "#1C1C1E", "from": "08d-list-incomplete-mark" },
     "borderedFillOnWhite":  { "light": "#E9E9EB", "dark": "#262629", "from": "01a-firstrun: a bordered button on the plain ground, white or black" },
     "borderedFillOnGround": { "light": "#DEDEE4", "dark": "#262629", "from": "06d-import-draft: a bordered button on the ground of a form, #F2F2F7 or black" },
@@ -103,6 +104,10 @@
       "where": "the tile of the header of the interests in the editor, on the grey of the form (TiledSectionHeader.swift)" },
     { "name": "cyanTileOnFormGround", "foreground": "CyanTileFill", "background": "formGround", "floor": 3, "role": "cyanTile",
       "where": "the tile of the header of the profiles in the editor, on the grey of the form (TiledSectionHeader.swift)" },
+    { "name": "labelOnAccentWash", "foreground": "label", "background": "AccentWashFill", "floor": 4.5, "role": "accentWash",
+      "where": "the lines of the selected row of the list beside the editor" },
+    { "name": "cautionMarkOnAccentWash", "foreground": "CautionMarkColor", "background": "AccentWashFill", "floor": 3,
+      "where": "the mark of a CV whose import left details out, on the selected row of the list beside the editor" },
     { "name": "cautionMark", "foreground": "CautionMarkColor", "background": "row", "floor": 3, "role": "statusCaution",
       "where": "the incomplete mark of a row of the CV list" },
     { "name": "azureTileOnCard", "foreground": "AzureTileFill", "background": "row", "floor": 3, "role": "azureTile",

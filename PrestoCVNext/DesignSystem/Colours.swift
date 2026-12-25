@@ -26,6 +26,8 @@ extension ShapeStyle where Self == Color {
     /// The ink on the accent, such as the tick on the circle that marks the chosen design: white in light mode, and a
     /// deep ink in dark mode, where the accent is bright.
     static var accentInk: Color { Color(ColorResource(name: "OnAccentColor", bundle: .main)) }
+    /// The ground of the selected row of a list beside its page: a light wash of the accent under the row's own words
+    static var accentWash: Color { Color(ColorResource(name: "AccentWashFill", bundle: .main)) }
     /// The tile of a row in azure, such as the scan among the ways to start: one deep value in every appearance, on
     /// which the white symbol reads
     static var azureTile: Color { Color(ColorResource(name: "AzureTileFill", bundle: .main)) }
