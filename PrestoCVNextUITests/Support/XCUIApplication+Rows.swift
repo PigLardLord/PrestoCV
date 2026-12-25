@@ -59,11 +59,19 @@ extension XCUIApplication {
         XCTAssertTrue(keyboards.firstMatch.waitUntilGone(), "Done puts the keyboard away")
     }
 
-    /// The field of the skill that reads `name`.
+    /// Taps Done in the sheet of the open chip and waits for the sheet to go.
+    @MainActor
+    func closeChip() {
+        let done = buttons["editor.chip.done"]
+        done.tap()
+        XCTAssertTrue(done.waitUntilGone(), "Done closes the sheet of the chip")
+    }
+
+    /// The chip of the skill called `name`, or its row while the sections are being reordered.
     @MainActor
     func skill(_ name: String) -> XCUIElement {
-        textFields.matching(identifier: "editor.field.skillName").matching(NSPredicate(format: "value == %@", name))
-            .firstMatch
+        descendants(matching: .any).matching(identifier: "editor.chip.skill")
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
     }
 
     /// Taps the field at the offset and checks that the tap puts the cursor in it, then puts the keyboard away.

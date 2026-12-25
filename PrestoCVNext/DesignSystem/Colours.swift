@@ -39,6 +39,13 @@ extension ShapeStyle where Self == Color {
     /// The ground of a card that stands on the grey of a grouped list or form: the ground of the list's own rows, so
     /// that a card in a section of its own reads as that section
     static var cardGround: Color { .groupedRowBackground }
+    /// The ground of a chip, such as a skill in the editor (#697): the grey of the system's quiet fill on a row, one
+    /// value for each mode
+    static var chipFill: Color { Color(ColorResource(name: "ChipGround", bundle: .main)) }
+    /// The words of a chip: the system's primary colour, black or white
+    static var chipInk: Color { .primary }
+    /// The level of a skill after its name on a chip: a grey deep enough to reach 4.5:1 on the chip's ground
+    static var chipLevelInk: Color { Color(ColorResource(name: "ChipLevelText", bundle: .main)) }
     /// The ground of a card that stands on the plain ground of a screen alone, such as the empty list, where white
     /// would not show on white
     static var plainCardGround: Color { .plainRaisedBackground }

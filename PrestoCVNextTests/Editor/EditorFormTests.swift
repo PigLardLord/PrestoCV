@@ -191,7 +191,8 @@ struct EditorFormTests {
         try await open(.foreman) { screen, editor in
             #expect(screen.shows(String(localized: "editor.add.interest")), "The form reaches its last section")
             #expect(!screen.reads(hint), "No row needs no hint")
-            editor.addRow(to: .interests)
+            editor.addRow(to: .profiles)
+            editor.closeEntry()
             try await screen.waitToRead(hint)
         }
     }
