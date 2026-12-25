@@ -40,6 +40,7 @@ struct EditorFormTests {
         let role = "Senior Backend Engineer, Payments Platform"
         try await open(cv, in: .longFormAtTheLargestText) { screen, editor in
             editor.content.professionalTitle = role
+            try await screen.openDetails(of: editor)
             for text in [cv.title, cv.email, role] { try await Self.showsWhole(text, over: 1, on: screen) }
         }
     }
@@ -63,6 +64,7 @@ struct EditorFormTests {
         let note = String(localized: "editor.note.phone")
         let unreadable = String(localized: "editor.status.unreadable")
         try await open(.foreman) { screen, editor in
+            try await screen.openDetails(of: editor)
             try screen.type("abc", into: phone)
             // Not `saveNow()`, the person's own attempt to store, which names every problem at once
             await editor.saveWhatItShows()
@@ -119,6 +121,7 @@ struct EditorFormTests {
     func pastedBreakBecomesASpace() async throws {
         let oneLine = "Payments platform. Team of six."
         try await open(.foreman, in: .longFormAtTheLargestText) { screen, editor in
+            try await screen.openDetails(of: editor)
             let name = String(localized: "editor.field.fullName")
             try screen.type("", into: name)
             try await screen.wait("The name is empty") { editor.content.fullName.isEmpty }
@@ -302,16 +305,20 @@ struct EditorFormTests {
         try await screen.wait("A field that wraps holds “\(text)”", sourceLocation: sourceLocation) {
             (field()?.bounds.height ?? 0) > 0
         }
-        let height = { (view: UITextView) in
-            view.sizeThatFits(CGSize(width: view.bounds.width, height: .greatestFiniteMagnitude)).height
+        // Where the last line ends, once the text is laid out: the size that fits a view also counts the empty room
+        // under that line, which a field doesn't need
+        let height = { (view: UITextView) -> CGFloat? in
+            guard let layout = view.textLayoutManager else { return nil }
+            layout.ensureLayout(for: layout.documentRange)
+            return view.textContainerInset.top + layout.usageBoundsForTextContainer.maxY
         }
         // The text comes first, and the field grows with it at the next layout
         try await screen.wait("The field grows to the whole of “\(text)”", sourceLocation: sourceLocation) {
-            field().map { $0.bounds.height >= height($0) - 1 } ?? false
+            field().map { view in height(view).map { view.bounds.height >= $0 - 1 } ?? false } ?? false
         }
         let view = try #require(field(), sourceLocation: sourceLocation)
         let line = try #require(view.font, sourceLocation: sourceLocation).lineHeight
-        let needed = height(view)
+        let needed = try #require(height(view), sourceLocation: sourceLocation)
         #expect(
             needed > line * (lines + 0.5), "“\(text)” takes more than \(lines) lines",
             sourceLocation: sourceLocation)

@@ -152,10 +152,11 @@ final class EditorRowsDeletingUITests: RuntimeIssueFailingTestCase {
         ]
         app.launch()
         app.openCV(titled: RowsCV.title)
+        app.openDetails()
         let field = app.textInput("editor.field.title")
         field.tap()
         field.append(" Lead")
-        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: "Saved on this device"), "The text is stored")
+        XCTAssertTrue(app.saveStatus.waitUntil(reads: "Saved on this device"), "The text is stored")
 
         app.terminate()
         app.launchArguments = [
@@ -176,11 +177,13 @@ final class EditorRowsDeletingUITests: RuntimeIssueFailingTestCase {
     func testTheEdgeSwipeBeforeThePauseStoresThenLeaves() throws {
         let app = try XCUIApplication.openRows(autosavePause: "600")
         try XCTSkipUnless(app.isCompactWidth, "Only a narrow window has the edge swipe")
+        app.openDetails()
         let field = app.textInput("editor.field.title")
         field.tap()
         field.append(" Lead")
-        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: "Unsaved changes"),
-                      "The text waits for the pause")
+        XCTAssertTrue(app.saveStatus.waitUntil(reads: "Unsaved changes"), "The text waits for the pause")
+        app.putKeyboardAway()
+        app.leaveDetailsPage()
 
         app.swipeBackFromTheLeftEdge()
 

@@ -71,8 +71,12 @@ extension ScreenInProcess {
         inputs(named: label).lazy.compactMap { ($0 as? UITextField)?.placeholder }.first
     }
 
-    /// Puts the cursor in the field named `label` and types `text` over what it holds, as the keyboard does.
+    /// Puts the cursor in the field named `label` and types `text` over what it holds, as the keyboard does. The test
+    /// has the keyboard to itself (`.keyboardToItself`), or another test's window could take the cursor from it.
     func type(_ text: String, into label: String, sourceLocation: SourceLocation = #_sourceLocation) throws {
+        try #require(
+            UIWindow.testHasTheKeyboard, "A test that types has the trait .keyboardToItself",
+            sourceLocation: sourceLocation)
         let input = try #require(
             inputs(named: label).first, "\(label) is a field; the screen reads \(names)",
             sourceLocation: sourceLocation)

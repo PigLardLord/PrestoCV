@@ -2,7 +2,7 @@
 @testable import PrestoCV
 import Testing
 
-/// The fields of the details, one line each: Return leads through them in the order of the form.
+/// The fields of the details, one line each, on the page the card opens: Return leads through them in their order.
 @MainActor
 @Suite("Editor details: Return moves on to the next field", .keyboardToItself)
 struct EditorDetailsTests {
@@ -13,6 +13,7 @@ struct EditorDetailsTests {
     func returnMovesOn() async throws {
         try await ShellInProcess.show([.foreman], in: .longForm) { app in
             let editor = try await app.openFirst()
+            try await app.screen.openDetails(of: editor)
             try app.screen.type("Dario Oak", into: fullName)
             try await app.screen.wait("The name is kept") { editor.content.fullName == "Dario Oak" }
             try app.screen.pressReturn(in: fullName)
@@ -26,6 +27,7 @@ struct EditorDetailsTests {
     func returnAtTheLargestText() async throws {
         try await ShellInProcess.show([.foreman], in: .longFormAtTheLargestText) { app in
             let editor = try await app.openFirst()
+            try await app.screen.openDetails(of: editor)
             try app.screen.type("Dario Oak", into: fullName)
             try await app.screen.wait("The name is kept") { editor.content.fullName == "Dario Oak" }
             try app.screen.typeReturn(into: fullName)
@@ -35,14 +37,15 @@ struct EditorDetailsTests {
         }
     }
 
-    @Test("The Rename action puts the cursor in the title")
+    @Test("The Rename action opens the page of the details with the cursor in the title")
     func renameGoesToTheTitle() async throws {
         try await ShellInProcess.show([.foreman], in: .longForm) { app in
             let title = String(localized: "editor.field.title")
             let editor = try await app.openFirst()
-            #expect(!app.screen.hasTheCursor(title))
+            #expect(app.screen.text(in: title) == nil)
             editor.perform(.rename)
             try await app.screen.wait("The cursor goes to the title") { app.screen.hasTheCursor(title) }
+            #expect(editor.showsAPage)
             #expect(editor.fieldToFocus == nil)
         }
     }

@@ -31,6 +31,14 @@ public final class EditorViewModel {
     public internal(set) var fieldToFocus: EditorField?
     /// Whether the rows' edit mode is on: the menu's Reorder turned it on, and only `stopReordering()` turns it off.
     public internal(set) var isReordering = false
+    /// Whether the page of the personal details is open: the card at the top of the form and the menu's Rename open
+    /// it, on every screen (#696), and going back closes it (`closeDetails()`).
+    public internal(set) var isDetailsOpen = false
+    /// How many rows the person added, for the haptic of an addition: it changes once for each row added.
+    public internal(set) var rowsAdded = 0
+    /// How many rows went, for the haptic of a removal: it changes once for each row taken out of the form, never for a
+    /// removal the person cancelled.
+    public internal(set) var rowsRemoved = 0
     /// Whether the screen is narrow (an iPhone), where a row with several fields opens on a page of its own.
     var isNarrow = false
 

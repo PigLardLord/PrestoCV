@@ -109,13 +109,12 @@ struct ShellInProcess {
         }
     }
 
-    /// The editor on screen, once its form shows.
+    /// The editor on screen, once its form shows: the card of the person is always its first row.
     func openEditor(sourceLocation: SourceLocation = #_sourceLocation) async throws -> EditorViewModel {
-        let title = String(localized: "editor.field.title")
         try await screen.wait(
             "The form opens; the shell has \(shell.editor == nil ? "no" : "an") editor in \(shell.preferredColumn)",
             sourceLocation: sourceLocation
-        ) { screen.text(in: title) != nil }
+        ) { shell.editor.map { screen.showsTheCard(of: $0) } ?? false }
         return try #require(shell.editor, sourceLocation: sourceLocation)
     }
 
@@ -156,6 +155,34 @@ struct ShellInProcess {
         let reader = composition.screens.makeEditor(start: .stored(row.reference), copyTitle: { $0 }, storeChanged: {})
         await reader.load()
         return reader
+    }
+}
+
+/// The page of the personal details, which the card at the top of the editor's form opens.
+extension ScreenInProcess {
+    /// Taps the card, and waits until the page shows the fields.
+    func openDetails(of editor: EditorViewModel, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await tap(exactly: Self.card(of: editor), sourceLocation: sourceLocation)
+        let title = String(localized: "editor.field.title")
+        try await wait("The page of the details opens", sourceLocation: sourceLocation) { self.text(in: title) != nil }
+    }
+
+    /// Goes back from the page, and waits until the form alone is on the screen.
+    func leaveDetails(of editor: EditorViewModel, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        editor.closeDetails()
+        let title = String(localized: "editor.field.title")
+        try await wait("The form is back", sourceLocation: sourceLocation) {
+            self.text(in: title) == nil && self.showsTheCard(of: editor)
+        }
+    }
+
+    func showsTheCard(of editor: EditorViewModel) -> Bool {
+        names.contains(Self.card(of: editor))
+    }
+
+    /// What VoiceOver reads of the card.
+    static func card(of editor: EditorViewModel) -> String {
+        editor.nameCard.spoken(placeholder: String(localized: "editor.card.placeholder"))
     }
 }
 

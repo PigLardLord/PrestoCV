@@ -55,8 +55,8 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
         XCTAssertTrue(notice.staticTexts[checkAndCopy].exists, "The notice says what to check and what to copy")
-        let name = textInput("editor.field.fullName", in: app)
-        XCTAssertLessThanOrEqual(notice.frame.maxY, name.frame.minY + 1, "The notice stands above the form")
+        let card = app.editorCard
+        XCTAssertLessThanOrEqual(notice.frame.maxY, card.frame.minY + 1, "The notice stands above the form")
         try assertVoiceOverReachesTheTitleThenTheNoticeThenTheForm(in: app)
 
         openReview(in: app)
@@ -89,7 +89,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
         XCTAssertTrue(review.isHittable, "Review comes into view inside the notice")
         assertTall(review, named: "Review")
-        app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
+        app.scrollForm(until: textInput("editor.field.summary", in: app), named: "The summary")
     }
 
     // MARK: Room
@@ -113,7 +113,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         guard scrollNotice(notice, toShow: dismiss, named: "Dismiss", in: app) else { return }
         XCTAssertTrue(dismiss.isHittable, "Dismiss comes into view inside the notice")
         assertTall(dismiss, named: "Dismiss")
-        app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
+        app.scrollForm(until: textInput("editor.field.summary", in: app), named: "The summary")
         assertTheDraftShowsItsNameOnce(in: app, context: "once the form has scrolled")
         guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
 
@@ -200,8 +200,8 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         app.pasteInImport(text)
         app.scrollImport(until: app.importButton, named: "Import")
         app.importButton.tap()
-        // At the largest text size the notice pushes the name below the screen, where the list makes no row yet
-        let opened = largestText ? element("shell.detail.opened", in: app) : textInput("editor.field.fullName", in: app)
+        // At the largest text size the notice pushes the card below the screen, where the list makes no row yet
+        let opened = largestText ? element("shell.detail.opened", in: app) : app.editorCard
         XCTAssertTrue(opened.waitForExistence(timeout: 30), "The draft opens")
         return app
     }

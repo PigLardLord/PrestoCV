@@ -14,9 +14,10 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
 
     private let saved = "Saved on this device"
     private let failed = "The last change could not be saved."
-    /// What the person types at the end of the title, and the title it makes.
-    private let typed = " Lead"
-    private let edited = "Site Foreman Lead"
+    /// What the person types into the empty summary, a field of the form (the CV's name is on the page of the personal
+    /// details, #696), and the summary it makes.
+    private let typed = "I run building sites."
+    private let edited = "I run building sites."
 
     /// Writes that never run out: more than any test makes.
     private let always = "1000000"
@@ -33,12 +34,13 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testAFailedSaveKeepsTheEditsAgainstTheEdgeSwipeAndTryAgainStoresThem() throws {
         let app = try launch(failingWrites: "1")
-        typeTheTitle(in: app)
+        typeTheSummary(in: app)
         let retry = app.buttons["editor.notice.retry"]
 
         XCTAssertTrue(app.element("editor.notice").waitForExistence(timeout: 30), "The notice says the text is not stored")
-        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: failed), "The status line says why")
-        XCTAssertEqual(app.textInput("editor.field.title").value as? String, edited, "The text typed stays in the editor")
+        XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: failed), "The notice says why")
+        XCTAssertTrue(app.staticTexts["editor.status"].isHittable, "The reason shows without a scroll")
+        XCTAssertEqual(app.textInput("editor.field.summary").value as? String, edited, "The text typed stays in the editor")
         XCTAssertTrue(retry.waitForExistence(timeout: 30), "The notice offers Try Again")
         XCTAssertGreaterThanOrEqual(retry.frame.height, 43.99, "Try Again is at least 44 points tall")
 
@@ -48,7 +50,7 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
             app.swipeBackFromTheLeftEdge()
             XCTAssertTrue(app.element("editor.notice").exists, "The swipe from the edge does not leave the editor")
             XCTAssertEqual(
-                app.textInput("editor.field.title").value as? String, edited, "The text typed stays in the editor")
+                app.textInput("editor.field.summary").value as? String, edited, "The text typed stays in the editor")
             let list = app.listRow(titled: surveyor.title)
             XCTAssertFalse(list.exists && list.isHittable, "The list does not come into view")
         }
@@ -57,12 +59,12 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: saved), "Try Again stores the text")
         XCTAssertTrue(app.element("editor.notice").waitUntilGone(), "The notice goes once the text is stored")
-        XCTAssertEqual(app.textInput("editor.field.title").value as? String, edited, "The text is still there")
+        XCTAssertEqual(app.textInput("editor.field.summary").value as? String, edited, "The text is still there")
         if app.isCompactWidth {
             XCTAssertTrue(app.backButton.waitForExistence(timeout: 30), "Back comes back once the text is stored")
             app.backButton.tap()
         }
-        XCTAssertTrue(app.listRow(titled: edited).waitForExistence(timeout: 30), "The list shows the stored title")
+        XCTAssertTrue(app.listRow(titled: foreman.title).waitForExistence(timeout: 30), "The list shows the stored CV")
     }
 
     @MainActor
@@ -71,7 +73,7 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
         // leaving hands the editor to its write at once. That write fails, so the shell keeps the editor and the list
         // says so, with Open. The editor, once opened, says why.
         let app = try launch(failingWrites: always, autosavePause: longPause)
-        typeTheTitle(in: app)
+        typeTheSummary(in: app)
 
         if app.isCompactWidth {
             app.backButton.tap()
@@ -83,7 +85,7 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
         open.tap()
 
         XCTAssertTrue(app.staticTexts["editor.status"].waitUntil(reads: failed), "The editor says that the text is not stored")
-        XCTAssertEqual(app.textInput("editor.field.title").value as? String, edited, "The text typed stays in the editor")
+        XCTAssertEqual(app.textInput("editor.field.summary").value as? String, edited, "The text typed stays in the editor")
         XCTAssertTrue(app.element("editor.notice").exists, "The notice says what to do")
         XCTAssertFalse(app.backButton.exists, "The list is not shown: the bar holds \(app.barButtonIdentifiers)")
 
@@ -93,7 +95,7 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
         app.listRow(titled: surveyor.title).tap()
         XCTAssertTrue(app.element("editor.notice").exists, "The editor keeps saying why")
         XCTAssertEqual(
-            app.textInput("editor.field.title").value as? String, edited, "The text typed stays in the editor")
+            app.textInput("editor.field.summary").value as? String, edited, "The text typed stays in the editor")
         XCTAssertFalse(app.element("shell.detail.empty").exists, "The editor is not replaced")
     }
 
@@ -111,9 +113,11 @@ final class EditorFailedSaveUITests: RuntimeIssueFailingTestCase {
         return app
     }
 
-    /// Types at the end of the title.
+    /// Types at the end of the summary.
     @MainActor
-    private func typeTheTitle(in app: XCUIApplication) {
-        app.textInput("editor.field.title").append(typed)
+    private func typeTheSummary(in app: XCUIApplication) {
+        let summary = app.textInput("editor.field.summary")
+        app.scrollForm(until: summary, named: "The summary")
+        summary.append(typed)
     }
 }

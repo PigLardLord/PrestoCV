@@ -230,14 +230,16 @@ struct EditorRowsTests {
         }
     }
 
-    @Test("At the largest text size every field, menu and button of the form is tall enough to tap and fits the screen")
+    @Test("At the largest text every field, menu and button of the editor is tall enough to tap and fits the screen")
     func largestText() async throws {
         let labels = [
-            "editor.field.title", "editor.field.fullName", "editor.field.professionalTitle", "editor.field.email",
-            "editor.field.phone", "editor.field.location", "editor.field.website", "editor.field.summary",
-            "editor.field.skill", "editor.field.level", "editor.field.interest",
+            "editor.field.summary", "editor.field.skill", "editor.field.level", "editor.field.interest",
             "editor.add.experience", "editor.add.education", "editor.add.skill", "editor.add.language",
             "editor.add.certification", "editor.add.profile", "editor.add.interest",
+        ].map(Self.words)
+        let details = [
+            "editor.field.title", "editor.field.fullName", "editor.field.professionalTitle", "editor.field.email",
+            "editor.field.phone", "editor.field.location", "editor.field.website",
         ].map(Self.words)
         let dates = [
             "editor.period.startMonth", "editor.period.startYear", "editor.period.current.job",
@@ -246,9 +248,13 @@ struct EditorRowsTests {
         try await open(in: .longFormAtTheLargestText) { screen, editor in
             // The status stands in the form, where a bar has no room for it
             #expect(screen.reads(String(localized: "editor.status.saved")))
-            for name in labels + ["Foreman", "Surveying", "German", "Crane licence", "Mastodon"] {
+            let rows = ["Foreman", "Surveying", "German", "Crane licence", "Mastodon"]
+            for name in [ScreenInProcess.card(of: editor)] + labels + rows {
                 try await Self.canBeTapped(name, on: screen)
             }
+            try await screen.openDetails(of: editor)
+            for name in details { try await Self.canBeTapped(name, on: screen) }
+            try await screen.leaveDetails(of: editor)
             let job = try #require(editor.content.experiences.first)
             editor.openEntry(in: .experiences, id: job.id)
             try await screen.wait(for: dates[0])
@@ -368,7 +374,11 @@ struct EditorRowsTests {
         _ name: String, on screen: ScreenInProcess, sourceLocation: SourceLocation = #_sourceLocation
     ) async throws {
         try await screen.wait(for: name, sourceLocation: sourceLocation)
-        let frame = screen.frame(of: name)
+        // The header of the summary has the name of its field, and is not what a person taps
+        let named = VoiceOverTree.elements(under: screen.front).filter { !$0.accessibilityTraits.contains(.header) }
+        let element = named.first { $0.accessibilityLabel == name }
+            ?? named.first { $0.accessibilityLabel?.hasPrefix(name) == true }
+        let frame = try #require(element, "\(name) can be tapped", sourceLocation: sourceLocation).accessibilityFrame
         // A frame comes as a float: 44 points read 43.99…
         #expect(frame.height > 43.99, "\(name) is tall enough to tap: \(frame)", sourceLocation: sourceLocation)
         #expect(

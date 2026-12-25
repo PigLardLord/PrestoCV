@@ -94,9 +94,9 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 30), "The camera opens again")
         save.tap()
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 60), "The scan is read and opens in the editor")
-        XCTAssertTrue((name.value as? String ?? "").contains("Giulia"), "The CV's name: \(name.value ?? "none")")
+        XCTAssertTrue(name.label.contains("Giulia"), "The card names the person: \(name.label)")
         XCTAssertFalse(app.alerts.firstMatch.exists, "No alert refuses the scan")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
         let notice = checkScanNotice(in: app)

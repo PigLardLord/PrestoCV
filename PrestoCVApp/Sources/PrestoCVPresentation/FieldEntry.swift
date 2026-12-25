@@ -38,8 +38,8 @@ public enum FieldEntry: Hashable, Sendable {
 }
 
 extension EditorField {
-    /// The field after this one in the details, in the order the form shows them; nil after the summary, the last, and
-    /// for the fields of the sections.
+    /// The field after this one on the page of the personal details, in the order it shows them; nil after the website,
+    /// the last, for the summary, which has a section of its own in the form (#696), and for the fields of the sections.
     public var nextDetail: EditorField? {
         switch self {
         case .title: .fullName
@@ -48,8 +48,7 @@ extension EditorField {
         case .email: .phone
         case .phone: .location
         case .location: .website
-        case .website: .summary
-        case .summary,
+        case .website, .summary,
              .experienceRole, .experienceCompany, .experienceLocation, .experienceDescription, .experiencePeriod,
              .educationDegree, .educationSchool, .educationDescription, .educationPeriod,
              .skillName, .skillLevel, .language, .languageProficiency,

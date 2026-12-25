@@ -24,7 +24,7 @@ final class ScreenInProcess {
         window.rootViewController = UIHostingController(rootView: screen)
         // A sheet takes half a second to come and to go: ten times as fast, in this window only
         window.layer.speed = 10
-        window.makeKeyAndVisible()
+        window.showForTheTest()
     }
 
     /// Shows `screen` while `body` runs, and closes its window when it ends, also by an error.
@@ -154,7 +154,12 @@ final class ScreenInProcess {
 
     /// Chooses a button of an alert. Its buttons answer only a finger, so this calls what the finger's lift calls: the
     /// alert closes, then runs the button's action. The method is UIKit's own, not a public one; it is for tests only.
+    /// Only for a test that has the keyboard to itself: UIKit can move the cursor as an alert comes and goes,
+    /// and must not do so while another test types.
     func answer(_ alert: UIAlertController, with title: String, sourceLocation: SourceLocation) throws {
+        try #require(
+            UIWindow.testHasTheKeyboard, "A test that answers an alert has the trait .keyboardToItself",
+            sourceLocation: sourceLocation)
         let action = try #require(
             alert.actions.first { $0.title == title }, "The alert offers \(title); it reads \(names)",
             sourceLocation: sourceLocation)

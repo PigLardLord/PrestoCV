@@ -24,7 +24,7 @@ enum ViewInWindow {
         let host = UIHostingController(rootView: view)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.showForTheTest()
         for _ in 0..<200 {
             NotificationCenter.default.post(name: ping, object: nil)
             if heard.value { break }

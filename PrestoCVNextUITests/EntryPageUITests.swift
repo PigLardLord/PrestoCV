@@ -4,7 +4,8 @@ import XCTest
 /// deletes its row once the person confirms, and closes. A language's line shows its level, and its context menu names
 /// it. The menu of the back button goes from a page straight to the list, and a CV tapped right after it opens and
 /// stays open. The edge swipe goes back from a page as Back does, and the CV stays open. On a wide screen the rows stay
-/// in the form, so these tests are skipped there. The page's title, its save status, the cursor of a new row and Cancel
+/// in the form, so these tests are skipped there. Back twice, from a row's page or from the page of the personal
+/// details, shows the list (#696). The page's title, its save status, the cursor of a new row and Cancel
 /// at the question are in `EditorRowsTests`, the section's hint is in `EditorFormTests`, the order of its rows in
 /// `MoveRowTests`.
 final class EntryPageUITests: RuntimeIssueFailingTestCase {
@@ -13,6 +14,9 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
     private let title = "Crane Operator"
     private let otherIdentity = "8C2E4F71-9A3B-4D56-B1E0-2F7A6C9D3E85"
     private let otherTitle = "Site Surveyor"
+    /// The job of the Crane Operator, as the store writes it.
+    private let foreman = #"{"role":"Foreman","company":"Venn Build","location":"","description":"","#
+        + #""start":{"year":2015},"end":{"year":2019},"current":false}"#
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -20,20 +24,25 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// The Crane Operator with `sections`, in English, opened; with `another`, a second CV beside it. Skips the test
-    /// unless the rows open on a page here.
+    /// The Crane Operator with `sections`, in English, opened; with `another`, a second CV beside it. The app starts
+    /// inside the CV; `fromTheList` starts it on the list and taps the row, as a person does. Skips the test unless the
+    /// rows open on a page here.
     @MainActor
     private func launchAndOpen(
-        sections: [String: String] = [:], withAnother another: Bool = false
+        sections: [String: String] = [:], withAnother another: Bool = false, fromTheList: Bool = false
     ) throws -> XCUIApplication {
         var cvs = [(identity, XCUIApplication.storedCV(identity: identity, title: title, sections: sections))]
         if another {
             cvs.append((otherIdentity, XCUIApplication.storedCV(identity: otherIdentity, title: otherTitle)))
         }
-        let app = try XCUIApplication.seeded(cvs, startsInFirst: true)
+        let app = try XCUIApplication.seeded(cvs, startsInFirst: !fromTheList)
         app.launch()
         try XCTSkipUnless(app.opensOnAPage("experiences"), "A wide screen keeps the rows in the form")
-        app.waitForForm(of: title)
+        if fromTheList {
+            app.openCV(titled: title)
+        } else {
+            app.waitForForm(of: title)
+        }
         return app
     }
 
@@ -138,8 +147,6 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
     /// goes; the row goes once the person confirms, and the page closes.
     @MainActor
     func testAJobOnItsPage() throws {
-        let foreman = #"{"role":"Foreman","company":"Venn Build","location":"","description":"","#
-            + #""start":{"year":2015},"end":{"year":2019},"current":false}"#
         let app = try launchAndOpen(sections: ["experiences": "[\(foreman)]"], withAnother: true)
         let job = app.buttons["editor.entry.experiences"]
         let role = app.textFields["editor.field.experienceRole"]
@@ -155,7 +162,7 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
             let row = app.listRow(titled: title)
             XCTAssertTrue(waitUntilHittable(row), "Back shows the list")
             row.tap()
-            XCTAssertTrue(waitUntilHittable(app.textFields["editor.field.title"]), "The row opens \(title)")
+            XCTAssertTrue(waitUntilHittable(app.editorCard), "The row opens \(title)")
             openRow(of: "experiences", forward: true, in: app)
             XCTAssertEqual(role.value as? String, "Foreman", "The page holds the job left by the menu")
 
@@ -191,9 +198,8 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         let name = app.navigationBars.staticTexts[title].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The row opens \(title)")
         XCTAssertTrue(stays(name), "\(title) stays open")
-        let opened = app.textFields["editor.field.title"]
-        XCTAssertTrue(waitUntilHittable(opened), "The form of \(title) still shows")
-        XCTAssertEqual(opened.value as? String, title, "The form is the one of \(title)")
+        XCTAssertTrue(waitUntilHittable(app.editorCard), "The form of \(title) still shows")
+        app.waitForForm(of: title)
     }
 
     /// Deletes the job from its open page.
@@ -246,5 +252,35 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         confirmDelete(in: app)
         XCTAssertTrue(waitUntilGone(language), "The row goes once the person confirms")
         XCTAssertFalse(app.entryPage.exists, "Deleting from the form opens no page")
+    }
+
+    // MARK: Going back
+
+    /// Back from a row's page shows the form, and one more Back shows the list: the form does not come up a second time.
+    @MainActor
+    func testBackTwiceFromAPageShowsTheList() throws {
+        let app = try launchAndOpen(sections: ["experiences": "[\(foreman)]"], fromTheList: true)
+        openRow(of: "experiences", forward: true, in: app)
+        app.leaveEntryPage()
+        backFromTheFormToTheList(in: app)
+    }
+
+    /// The same from the page of the personal details, which the card opens.
+    @MainActor
+    func testBackTwiceFromTheDetailsShowsTheList() throws {
+        let app = try launchAndOpen(fromTheList: true)
+        app.openDetails()
+        app.leaveDetailsPage()
+        backFromTheFormToTheList(in: app)
+    }
+
+    /// One tap of Back on the form shows the list. One tap only: the fault this guards against needed two.
+    @MainActor
+    private func backFromTheFormToTheList(in app: XCUIApplication) {
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(title) is under the page")
+        app.backButton.tap()
+        XCTAssertTrue(waitUntilGone(cvForm(in: app)), "One Back closes the form")
+        XCTAssertTrue(app.listRow(titled: title).waitForExistence(timeout: 30), "The list shows \(title)")
+        XCTAssertTrue(app.buttons["shell.add"].isHittable, "The list answers taps")
     }
 }

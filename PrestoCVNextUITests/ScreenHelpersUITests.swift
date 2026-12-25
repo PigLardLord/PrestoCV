@@ -14,6 +14,11 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
         continueAfterFailure = false
     }
 
+    override func tearDown() async throws {
+        await MainActor.run { XCUIDevice.shared.orientation = .portrait }
+        try await super.tearDown()
+    }
+
     // MARK: Tests
 
     /// With the keyboard up, a field the form brings into view lies in the room the form leaves for a tap, clear of the
@@ -21,11 +26,16 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     /// tap on it gives it the keyboard. XCTest's own `isHittable` said yes for the field under the Done button's strip,
     /// where the tap reached nothing.
     ///
-    /// Without the keyboard, before it, the same field is brought inside the window, below the bar.
+    /// Without the keyboard, before it, the same field is brought inside the window, below the bar. An iPad is on its
+    /// side: upright, its screen holds the whole page even at the largest text size, and nothing scrolls.
     @MainActor
     func testAnElementThatFitsIsWhollyBetweenTheBarAndTheKeyboard() throws {
         let app = try launchAndOpen(largestText: true)
-        XCTAssertFalse(app.keyboards.firstMatch.exists, "The form opens with the keyboard down")
+        app.openDetails()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(app.turn(to: .landscapeLeft), "The app turns to landscape")
+        }
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "The page opens with the keyboard down")
         let website = app.textInput("editor.field.website")
         let bar = app.navigationBars.firstMatch
         XCTAssertFalse(website.exists && website.canBeTapped(in: app), "The field needs a drag to come into reach")
@@ -111,19 +121,20 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Moving the form
 
-    /// Drags the form down, and up where it went too far, until the middle of `element` lies in the band `height` pt
-    /// high above `bottom`, the window's bottom edge. Far above the band a drag goes half the way; near it each drag is
-    /// shorter than the band, so that the middle cannot pass over it. An element the form no longer holds went below.
+    /// Drags the form until the middle of `element` lies in the band `height` pt high above `bottom`, the window's
+    /// bottom edge. Each drag covers the whole way to the middle of the band, measured again before it, so a drag that
+    /// glides on is made up for by the next one. An element the form no longer holds went below.
     @MainActor
     private func bring(_ element: XCUIElement, intoTheBandOf height: CGFloat, above bottom: CGFloat,
                        in app: XCUIApplication) {
-        let step: CGFloat = 24
+        // The form does not move for the first points of a drag, which the gesture needs to begin
+        let threshold: CGFloat = 14
         var middle: CGFloat { element.exists ? element.frame.midY : .infinity }
-        for _ in 0..<40 {
+        for _ in 0..<12 {
             let now = middle
             if now > bottom - height, now < bottom { break }
-            let gap = bottom - height / 2 - now
-            dragForm(by: now >= bottom ? -step : gap > 4 * step ? gap / 2 : step, in: app)
+            let gap = now.isFinite ? bottom - height / 2 - now : -200
+            dragForm(by: gap > 0 ? gap + threshold : gap - threshold, in: app)
         }
         let now = middle
         XCTAssertTrue(now > bottom - height && now < bottom,
@@ -131,16 +142,18 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     }
 
     /// One slow drag of the form by `distance`, down to show what lies above, in the room for a tap: from near its top
-    /// when the drag goes down, from its middle when it goes up. Held at the end, so the form does not glide on.
+    /// when the drag goes down, from its middle when it goes up, and never out of that room. Held at the end, so the
+    /// form does not glide on.
     @MainActor
     private func dragForm(by distance: CGFloat, in app: XCUIApplication) {
         let form = app.openForm
         let room = app.tapRoom(in: form)
         let frame = form.frame
         let start = distance > 0 ? room.minY + 40 : room.midY
+        let end = min(max(start + distance, room.minY + 10), room.maxY - 10)
         let origin = form.coordinate(withNormalizedOffset: .zero)
         let from = origin.withOffset(CGVector(dx: frame.width / 2, dy: start - frame.minY))
-        let to = origin.withOffset(CGVector(dx: frame.width / 2, dy: start + distance - frame.minY))
+        let to = origin.withOffset(CGVector(dx: frame.width / 2, dy: end - frame.minY))
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 

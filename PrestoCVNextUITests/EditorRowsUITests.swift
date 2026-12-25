@@ -2,8 +2,8 @@ import XCTest
 
 /// The rows a person adds to the open CV's sections. A new row comes into view with the cursor in its first field. The
 /// level of a skill and of a language are menus. On a narrow screen a new job, study, language, certification or
-/// profile opens on a page of its own, and its row in the form names what was typed. What a form shows without a touch,
-/// and at the largest text size, is in `EditorRowsTests` and `EditorFormTests`.
+/// profile opens on a page of its own, and its row in the form names what was typed. The header of a section counts its
+/// rows. What a form shows without a touch, and at the largest text size, is in `EditorRowsTests` and `EditorFormTests`.
 final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
     /// The menus of a level, by section.
@@ -148,6 +148,31 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 30), "The row of \(text) has the cursor")
         let inView = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: field)
         XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 30), .completed, "The row of \(text) is in view")
+    }
+
+    // MARK: Headers
+
+    /// The header of a section reads its title, and the number of its rows in words once it has one (#696). The
+    /// summary's header has no count.
+    @MainActor
+    func testAHeaderCountsTheRowsOfItsSection() throws {
+        let app = try XCUIApplication.openRows()
+        let summary = app.element("editor.header.summary")
+        app.scrollForm(until: summary, named: "The header of the summary")
+        XCTAssertEqual(summary.label, "Summary", "The summary has a header of its own")
+        XCTAssertEqual(summary.value as? String ?? "", "", "The summary's header has no count")
+        let skills = app.element("editor.header.skills")
+        app.scrollForm(until: skills, named: "The header of the skills")
+        XCTAssertEqual(skills.label, "Skills", "The header reads its title")
+        XCTAssertEqual(skills.value as? String ?? "", "", "An empty section shows no count")
+
+        for (text, count) in [("Welding", "1 entry"), ("Rigging", "2 entries")] {
+            app.addRow(to: "skills")
+            app.typeText(text)
+            app.putKeyboardAway()
+            app.scrollForm(until: skills, named: "The header of the skills", forward: false)
+            XCTAssertEqual(skills.value as? String, count, "The header counts the rows, \(text) the last")
+        }
     }
 
     // MARK: Return

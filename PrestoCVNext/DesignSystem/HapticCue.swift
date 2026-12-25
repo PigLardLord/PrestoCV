@@ -7,11 +7,14 @@ enum HapticCue: CaseIterable {
     case success
     /// Something the person asked to remove is gone, such as a CV: a light tap
     case removal
+    /// Something the person asked to add is there, such as a row of the editor: a light tap
+    case addition
 
     fileprivate var feedback: SensoryFeedback {
         switch self {
         case .success: .success
         case .removal: .impact(weight: .light)
+        case .addition: .impact(weight: .light)
         }
     }
 }

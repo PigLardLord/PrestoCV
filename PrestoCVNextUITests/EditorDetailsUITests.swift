@@ -1,12 +1,13 @@
 import UIKit
 import XCTest
 
-/// The open CV's details are stored by themselves as the person types, and the status says so. Leaving the CV right
-/// after an edit stores that edit. Each field has the keyboard of its text and a Done button above it. A field whose
-/// text cannot be read is named once the person leaves it, never while they type. At the largest text size a field of
-/// one line wraps: a drag on it scrolls the form, and its return key moves to the next field and keeps no line break.
-/// What the form shows without a touch, its labels, its heights and its wrapped texts, is in `EditorFormTests`,
-/// `EditorRowsTests` and `EditorSavingTests`; what a pasted text and a link that is no address become, in the first.
+/// The open CV's details, on the page the card at the top of the form opens (#696), are stored by themselves as the
+/// person types, and the status says so. Leaving the CV right after an edit stores that edit. Each field has the
+/// keyboard of its text and a Done button above it. A field whose text cannot be read is named once the person leaves
+/// it, never while they type. At the largest text size a field of one line wraps: a drag on it scrolls the form, and
+/// its return key moves to the next field and keeps no line break. What the page and the form show without a touch,
+/// their labels, their heights and their wrapped texts, is in `EditorFormTests`, `EditorRowsTests` and
+/// `EditorSavingTests`; what a pasted text and a link that is no address become, in the first.
 final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
 
     /// A CV the launch fixture stores before the app starts.
@@ -88,15 +89,16 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         return try JSONEncoder().encode(files).base64EncodedString()
     }
 
-    /// Opens the stored CV from its row and waits for its form.
+    /// Opens the stored CV from its row and waits for its form; then, unless `details` is false, opens the page of its
+    /// personal details from the card.
     @MainActor
-    private func open(_ cv: StoredCV, in app: XCUIApplication) {
+    private func open(_ cv: StoredCV, in app: XCUIApplication, details: Bool = true) {
         let name = cv.title.isEmpty ? untitled : cv.title
         let row = row(titled: name, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(name)")
         row.tap()
-        let title = textInput("editor.field.title", in: app)
-        XCTAssertTrue(title.waitForExistence(timeout: 30), "The form of \(name) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(name) opens")
+        if details { app.openDetails() }
     }
 
     // MARK: Elements
@@ -108,10 +110,6 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
     }
 
-    private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-    }
-
     /// The text input with this identifier, of either kind: a field of one line wraps at the largest text sizes, and
     /// XCUITest may then show it as a text view.
     private func textInput(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
@@ -121,8 +119,9 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         return app.descendants(matching: .any).matching(identifier: identifier).matching(kinds).firstMatch
     }
 
+    @MainActor
     private func status(of app: XCUIApplication) -> XCUIElement {
-        app.staticTexts["editor.status"]
+        app.saveStatus
     }
 
     /// What the status line reads, for a failure: asked of a line the form has scrolled off and no longer builds,
@@ -196,18 +195,23 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(status(of: app).label, saved, "Nothing is left to store")
 
         append(" Lead", to: title)
+        XCTAssertTrue(waitUntil(status(of: app), reads: saved), reading(status(of: app)))
+        XCTAssertEqual(title.value as? String, "Backend Engineer Lead")
+        app.leaveDetailsPage()
         XCTAssertTrue(
             app.navigationBars.staticTexts["Backend Engineer Lead"].firstMatch.waitForExistence(timeout: 30),
             "The screen's title follows the stored name")
-        XCTAssertTrue(waitUntil(status(of: app), reads: saved), reading(status(of: app)))
-        XCTAssertEqual(title.value as? String, "Backend Engineer Lead")
         if !isCompact(app) {
             XCTAssertTrue(
                 row(titled: "Backend Engineer Lead", in: app).waitForExistence(timeout: 30), "The list beside it too")
         }
 
+        app.openDetails()
         append(" II", to: title)
         if isCompact(app) {
+            // Back to the form, then back to the list
+            app.backButton.tap()
+            XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "Back leaves the page for the form")
             app.backButton.tap()
         } else {
             row(titled: dataAnalyst.title, in: app).tap()
@@ -225,8 +229,9 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         let blank = app.buttons["start.blank"]
         XCTAssertTrue(blank.waitForExistence(timeout: 30))
         blank.tap()
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "A blank CV opens its form")
+        app.openDetails()
         let title = app.textFields["editor.field.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 30), "A blank CV opens its form")
 
         title.tap()
         title.typeText("Night Shift Nurse")
@@ -237,17 +242,51 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         fullName.typeText("Ines Calloway")
 
         XCTAssertTrue(waitUntil(status(of: app), reads: saved), reading(status(of: app)))
+        app.leaveDetailsPage()
         if isCompact(app) {
             app.backButton.tap()
         }
         XCTAssertTrue(row(titled: "Night Shift Nurse", in: app).waitForExistence(timeout: 30), "The new CV is in the list")
     }
 
+    // MARK: The card
+
+    /// The card at the top of the form reads the person's name first, is at least as tall as the smallest tap target
+    /// at the default and the largest text size, and opens the page of the personal details; Back returns to the form
+    /// (#696).
+    @MainActor
+    func testTheCardNamesThePersonAndOpensTheDetails() throws {
+        for largestText in [false, true] {
+            let app = try launch([backendEngineer], largestText: largestText)
+            open(backendEngineer, in: app, details: false)
+            let card = app.editorCard
+            XCTAssertTrue(card.label.hasPrefix(backendEngineer.person), "The card names the person: \(card.label)")
+            // A frame comes as a float: 44 points read 43.99…
+            XCTAssertGreaterThan(card.frame.height, 43.99, "The card is tall enough to tap: \(card.frame)")
+
+            app.openDetails()
+            XCTAssertEqual(
+                textInput("editor.field.title", in: app).value as? String, backendEngineer.title,
+                "The page holds the CV's name")
+            app.leaveDetailsPage()
+            XCTAssertTrue(card.waitForExistence(timeout: 30), "Back returns to the form")
+            app.terminate()
+        }
+    }
+
+    /// A CV with no name shows the placeholder on its card, which VoiceOver reads too.
+    @MainActor
+    func testTheCardOfABlankCVReadsThePlaceholder() throws {
+        let app = try launch([blank], largestText: false)
+        open(blank, in: app, details: false)
+        XCTAssertEqual(app.editorCard.label, "Your name", "The card says what goes there")
+    }
+
     // MARK: Typing
 
     /// Each field brings up the keyboard of its text: the e-mail keyboard has "@", the phone pad digits and no letters,
-    /// a name the letters. Done puts the keyboard away, also from the summary, whose return key starts a new line.
-    /// iPad keyboards differ by model, so the keys are checked where one column shows.
+    /// a name the letters. Done puts the keyboard away, also from the summary in the form, whose return key starts a
+    /// new line. iPad keyboards differ by model, so the keys are checked where one column shows.
     ///
     /// An e-mail address being typed is not one yet: the status says the text is not stored, and names no problem. Once
     /// the person leaves the field (here with Done), the status points to the note under it. The note itself is hidden
@@ -279,6 +318,7 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
             XCTAssertFalse(key("q", in: app).exists, "The phone pad has no letters")
         }
         putAwayWithDone(from: "The phone", in: app)
+        app.leaveDetailsPage()
         tapAndCheckKeys(app.textViews["editor.field.summary"], named: "The summary", in: app) {}
         putAwayWithDone(from: "The summary", in: app)
     }
@@ -313,7 +353,7 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Moving between fields
 
-    /// The fields that take the keyboard one after the other, in the order of the form, with what the person types into
+    /// The fields that take the keyboard one after the other, in the order of the page, with what the person types into
     /// each: the keyboard changes between them (text, e-mail, phone, text, web address).
     private let typedFields: [(identifier: String, label: String, text: String)] = [
         ("editor.field.fullName", "Full name", "Maria Rossi"),
@@ -332,11 +372,12 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testTappingFromFieldToFieldInTurnKeepsTheEditorResponsive() throws {
         let app = try launch([blank], largestText: false)
-        open(blank, in: app)
+        open(blank, in: app, details: false)
         let name = app.editorBar.staticTexts.matching(NSPredicate(format: "label == %@", untitled)).firstMatch
         XCTAssertTrue(
             name.waitForExistence(timeout: 30),
             "The bar shows the word for a CV with no title: \(app.describeBars(showing: untitled))")
+        app.openDetails()
 
         // Then back to the field above the last one: the keyboard changes again, and the last field is left too
         let backToTheOneAbove = typedFields.dropLast().suffix(1)
@@ -417,6 +458,7 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         open(platformLead, in: app)
         checkADragScrollsTheForm(
             from: textInput("editor.field.professionalTitle", in: app), named: "The job title", in: app)
+        app.leaveDetailsPage()
         checkADragScrollsTheForm(from: app.textViews["editor.field.summary"], named: "The summary", in: app)
     }
 
@@ -432,7 +474,7 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
     ///   the form, so only a drag up shows whether it scrolls its own text.
     @MainActor
     private func checkADragScrollsTheForm(from field: XCUIElement, named name: String, in app: XCUIApplication) {
-        let form = element("shell.detail.opened", in: app)
+        let form = app.openForm
         app.scrollForm(
             until: {
                 guard field.exists else { return false }

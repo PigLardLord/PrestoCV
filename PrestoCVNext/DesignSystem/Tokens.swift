@@ -58,6 +58,8 @@ enum TileSide {
     static let notice: CGFloat = 30
     /// A tile at the head of a row, such as a way to start a CV
     static let row: CGFloat = 32
+    /// A tile in front of the title of a section, such as a section of the editor
+    static let header: CGFloat = 26
 }
 
 /// The round backing of a symbol button laid over content, such as the corner button over the PDF's pages; its tap
@@ -75,6 +77,13 @@ enum ReadableWidth {
 /// with the text size.
 enum ParagraphHeight {
     static let minimum: CGFloat = 96
+}
+
+/// The room the system's text editor leaves between its edges and its text. It is the system's, not ours to choose: a
+/// field of several lines measures its text with it.
+enum EditorInset {
+    static let vertical: CGFloat = 8
+    static let horizontal: CGFloat = 5
 }
 
 /// The height of the box that holds the text of a CV to import, at the default text size. It grows with the text size

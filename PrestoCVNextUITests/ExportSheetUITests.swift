@@ -58,7 +58,7 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         keepScreenshot("A saved PDF", of: app)
         close.tap()
         XCTAssertTrue(waitUntilGone(pages), "Done closes the sheet")
-        XCTAssertTrue(app.textFields["editor.field.title"].exists, "Done takes the person back to the form")
+        XCTAssertTrue(app.editorCard.exists, "Done takes the person back to the form")
 
         app.buttons["editor.export"].tap()
         XCTAssertTrue(pages.waitForExistence(timeout: 60), "The sheet counts the pages again")
@@ -66,7 +66,7 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(kept, "The CV keeps the language chosen")
         close.tap()
         XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
-        XCTAssertTrue(app.textFields["editor.field.title"].exists, "The form of the CV shows again")
+        XCTAssertTrue(app.editorCard.exists, "The form of the CV shows again")
     }
 
     // MARK: Steps of the export
@@ -192,7 +192,7 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", cv.title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
     }
 
     // MARK: Elements and waiting

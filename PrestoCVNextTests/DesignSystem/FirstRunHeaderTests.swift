@@ -32,8 +32,7 @@ struct FirstRunHeaderTests {
         let size = TextSizeSwitch()
         let screen = try HeaderScreen(size: size)
 
-        screen.settle(seconds: 1.5)
-        let open = screen.orangePixels()
+        let open = screen.orangePixelsAtRest(atLeast: 1000)
         #expect(open > 1000, "The covers opened when the welcome first appeared: \(open) orange pixels")
 
         size.value = .accessibility3
@@ -111,7 +110,23 @@ private struct HeaderScreen {
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
         window.overrideUserInterfaceStyle = .light
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.showForTheTest()
+    }
+
+    /// The orange of the covers once their fan has stopped: three pictures in a row that show the same, with at least
+    /// `least` pixels. A picture taken after a set time once showed the fan half way. A fan that never opens gives the
+    /// last picture after ten seconds.
+    func orangePixelsAtRest(atLeast least: Int) -> Int {
+        let deadline = Date().addingTimeInterval(10)
+        var last = orangePixels()
+        var same = 1
+        while (same < 3 || last < least) && Date() < deadline {
+            settle(seconds: 0.1)
+            let now = orangePixels()
+            same = now == last ? same + 1 : 1
+            last = now
+        }
+        return last
     }
 
     /// Lets the window lay out and draw what changed, for as long as an animation of the change may take.

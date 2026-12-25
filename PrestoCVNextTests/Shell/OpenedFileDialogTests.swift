@@ -7,7 +7,7 @@ import Testing
 /// The question about a file opened in the app while the open CV holds a text that cannot be stored, over the app's own
 /// shell. That the system hands the file over is in the UI tests.
 @MainActor
-@Suite("A file opened over edits that cannot be stored asks before it discards them")
+@Suite("A file opened over edits that cannot be stored asks before it discards them", .keyboardToItself)
 struct OpenedFileDialogTests {
     private let discard = String(localized: "import.opened.discard")
     private let keepEditing = String(localized: "import.opened.keepEditing")

@@ -7,7 +7,7 @@ import Testing
 /// The review of an import: the notice above the form and the sheet it opens, up to the first edit, which ends it. That
 /// both stay in reach upright, on its side and at the largest text size is in `ImportReviewUITests`.
 @MainActor
-@Suite("The review of an import says what to check and gives back what fits no field")
+@Suite("The review of an import says what to check and gives back what fits no field", .keyboardToItself)
 struct ImportReviewViewsTests {
     private let checkTitle = String(localized: "import.review.checkTitle")
     private let notImportedTitle = String(localized: "import.review.notImportedTitle")
@@ -162,9 +162,11 @@ struct ImportReviewViewsTests {
             try await app.screen.tap(exactly: String(localized: "import.button"))
             let editor = try await app.openEditor()
             try await app.screen.wait(for: review)
+            try await app.screen.openDetails(of: editor)
             #expect(app.screen.text(in: fullName) == "Ines Calloway")
 
             try app.screen.type("Ines Calloway Reed", into: fullName)
+            try await app.screen.leaveDetails(of: editor)
             try await app.screen.wait("The notice goes") {
                 !app.screen.shows(review) && !app.screen.reads(String(localized: "import.notice.checkAndCopy"))
             }

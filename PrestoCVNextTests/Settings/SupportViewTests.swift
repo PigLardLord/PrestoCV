@@ -8,7 +8,7 @@ import Testing
 /// Contact support as the app makes it: the record it keeps, the file it shows, and the mail or the share that takes
 /// the file away. Mail and the share sheet are the app's stand-ins; the way in from Settings is in `SupportUITests`.
 @MainActor
-@Suite("Contact support shows the record, sends it and clears it")
+@Suite("Contact support shows the record, sends it and clears it", .keyboardToItself)
 struct SupportViewTests {
     private let write = String(localized: "support.with")
     private let clear = String(localized: "support.clear")

@@ -123,6 +123,23 @@ final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
         }
     }
 
+    /// The first touch of a form is a tap on a field's label. With one study and one language on an iPad, the form's own
+    /// focus dropped what such a tap gave it, and no cursor came.
+    @MainActor
+    func testTheFirstTapOnAFieldsLabelStartsTyping() throws {
+        let app = try XCUIApplication.openRows(holding: [
+            "education": #"[{"degree":"Geodesy","school":"","description":"Thesis on triage","current":false}]"#,
+            "languages": #"[{"language":"German","proficiency":"b2"}]"#,
+        ])
+        openPage(of: "languages", in: app)
+        let language = app.textFields["editor.field.language"]
+        app.scrollForm(until: language, named: "The language German")
+        for time in ["the first time", "again, after Done"] {
+            app.assertATap(
+                at: CGVector(dx: 0.5, dy: 0.1), of: language, startsTyping: "the label of the language, \(time)")
+        }
+    }
+
     /// Opens the page of the section's row, where the section opens on one.
     @MainActor
     private func openPage(of section: String, in app: XCUIApplication) {

@@ -7,7 +7,7 @@ import Testing
 /// The sheet Contact Support opens from the import's alert: which CV it offers to attach, and what the mail or the
 /// share then holds. Mail and the share sheet are the app's stand-ins; the system's own stay with the UI tests.
 @MainActor
-@Suite("Contact Support, from an import that failed, sends the CV only when the person says so")
+@Suite("Contact Support, from an import that failed, sends the CV only when the person says so", .keyboardToItself)
 struct ImportSupportSheetTests {
     private let line = String(localized: "import.support.line")
     private let attachPDF = String(localized: "import.support.attach.pdf")

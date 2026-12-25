@@ -69,7 +69,7 @@ extension XCUIApplication {
             .matching(NSPredicate(format: "label BEGINSWITH %@", title + ", ")).firstMatch
     }
 
-    /// Opens the CV titled `title` from the list and waits for its form.
+    /// Opens the CV titled `title` from the list and waits for its form, whose first row is the card of the person.
     @MainActor
     func openCV(titled title: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = listRow(titled: title)
@@ -81,8 +81,10 @@ extension XCUIApplication {
     /// Waits for the form of the CV titled `title`, which a tap on its row or `startsInFirst` opens.
     @MainActor
     func waitForForm(of title: String, file: StaticString = #filePath, line: UInt = #line) {
-        let field = textInput("editor.field.title")
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "The form of \(title) opens", file: file, line: line)
-        XCTAssertEqual(field.value as? String, title, "The CV that opened", file: file, line: line)
+        XCTAssertTrue(editorCard.waitForExistence(timeout: 30), "The form of \(title) opens", file: file, line: line)
+        // The CV's name is a field of the page the card opens (#696): the bar over the form shows it
+        XCTAssertTrue(
+            editorBar.staticTexts[title].waitForExistence(timeout: 30),
+            "The CV that opened: \(describeBars(showing: title))", file: file, line: line)
     }
 }

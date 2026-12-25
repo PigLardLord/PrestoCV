@@ -92,6 +92,27 @@ struct TappableRowTests {
         #expect(width >= TapTarget.minimumHeight, Comment(rawValue: message))
     }
 
+    /// The card of the person at the top of the editor (#696), with no line under the name and with every line: an
+    /// `ActionRow`, never under the smallest tap target, and as wide as its column.
+    @Test("The name card is never under the smallest tap target and takes the width", arguments: DynamicTypeSize.allCases)
+    func nameCardIsTallAndWide(_ textSize: DynamicTypeSize) throws {
+        let cards = [
+            ("a name alone", NameCard(
+                name: nil, placeholder: "editor.card.placeholder", detail: nil, lines: [], look: nil, label: "a") {}),
+            ("every line", NameCard(
+                name: "a", placeholder: "editor.card.placeholder", detail: "b",
+                lines: [(symbol: .email, text: "c"), (symbol: .phone, text: "d"), (symbol: .location, text: "e")],
+                look: nil, label: "a") {}),
+        ]
+        for (name, card) in cards {
+            let size = try laidOutSize(of: card, at: textSize)
+
+            #expect(size.height >= TapTarget.minimumHeight,
+                    "`NameCard` with \(name) at `\(textSize)`: `\(size.height)` points tall.")
+            #expect(size.width == 360, "`NameCard` with \(name) is `\(size.width)` points wide in a column of 360.")
+        }
+    }
+
     @Test("The words that open a page beside its subject are at least a tap target tall and wide",
           arguments: DynamicTypeSize.allCases)
     func pageLinkButtonIsATapTarget(_ textSize: DynamicTypeSize) throws {

@@ -14,24 +14,36 @@ struct EditorLanguagesTests {
         let cv = language.cv(saved: .now)
         try await ShellInProcess.show([], files: try files(of: cv), in: .longForm) { app in
             let editor = try await app.openFirst()
-            let person = cv.personal
-            for (field, value) in [
-                ("title", cv.title), ("fullName", person.fullName), ("professionalTitle", person.professionalTitle),
-                ("email", person.email), ("phone", person.phone), ("location", person.location),
-                ("website", person.website), ("summary", person.summary),
-                ("skill", try #require(cv.skills.first).name), ("interest", try #require(cv.interests.first)),
-            ] {
-                #expect(app.screen.text(in: label(field)) == value, "\(field) of \(cv.title)")
+            // The card comes first: the form can still be laying out the sections under it, the interests last
+            let interest = try #require(cv.interests.first)
+            try await app.screen.wait("The form shows its last section") {
+                app.screen.text(in: label("interest")) == interest
             }
-            // The person lives where the first job was: another place in the form tells its field from the job's.
-            try app.screen.type(Self.elsewhere, into: label("location"))
+            expect(
+                [
+                    ("summary", cv.personal.summary), ("skill", try #require(cv.skills.first).name),
+                    ("interest", interest),
+                ], on: app.screen)
+            try await app.screen.openDetails(of: editor)
+            let person = cv.personal
+            expect(
+                [
+                    ("title", cv.title), ("fullName", person.fullName),
+                    ("professionalTitle", person.professionalTitle), ("email", person.email),
+                    ("phone", person.phone), ("location", person.location), ("website", person.website),
+                ], on: app.screen)
+            try await app.screen.leaveDetails(of: editor)
             for entry in try entries(of: cv) {
                 try await check(entry, on: app.screen, editor: editor)
             }
         }
     }
 
-    private static let elsewhere = "Elsewhere"
+    private func expect(_ fields: [(name: String, value: String)], on screen: ScreenInProcess) {
+        for (name, value) in fields {
+            #expect(screen.text(in: label(name)) == value, "\(name)")
+        }
+    }
 
     // MARK: The entries that open on a page
 
@@ -88,7 +100,6 @@ struct EditorLanguagesTests {
         let first = try #require(entry.fields.first)
         try await screen.wait("The page of \(start) opens") {
             screen.text(in: label(first.name)) == first.value
-                && !entry.fields.contains { screen.text(in: label($0.name)) == Self.elsewhere }
         }
         #expect(editor.openedEntry != nil)
         for field in entry.fields {

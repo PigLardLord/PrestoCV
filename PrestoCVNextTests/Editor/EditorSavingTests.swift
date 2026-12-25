@@ -17,6 +17,7 @@ struct EditorSavingTests {
     func typedTitleIsStored() async throws {
         try await ShellInProcess.show([.foreman, .surveyor], arguments: ["-PrestoCVNextAutosavePause", "1"]) { app in
             let editor = try await app.openFirst()
+            try await app.screen.openDetails(of: editor)
             #expect(app.screen.text(in: titleField) == "Site Foreman")
             #expect(app.screen.text(in: String(localized: "editor.field.email")) == "dario.venn@example.com")
 
@@ -25,6 +26,7 @@ struct EditorSavingTests {
             try await app.screen.waitToRead(String(localized: "editor.status.pending"))
             try await app.screen.waitToRead(saved)
 
+            try await app.screen.leaveDetails(of: editor)
             #expect(app.shell.deselect() == .left)
             try await app.screen.wait(for: "Site Foreman Lead")
             #expect(try await app.stored("Site Foreman Lead").content.fullName == "Dario Venn")
@@ -37,18 +39,22 @@ struct EditorSavingTests {
             ("editor.field.fullName", "Dario Venn Orsini"), ("editor.field.professionalTitle", "Foreman"),
             ("editor.field.email", "orsini@example.com"), ("editor.field.phone", "+49 30 1112223"),
             ("editor.field.location", "Leipzig"), ("editor.field.website", "https://example.com/orsini"),
-            ("editor.field.summary", "Runs crews of twelve."),
         ].map { (String(localized: String.LocalizationValue($0.0)), $0.1) }
         try await ShellInProcess.show([.foreman]) { app in
             let editor = try await app.openFirst()
+            try await app.screen.openDetails(of: editor)
             for (field, text) in typed { try app.screen.type(text, into: field) }
+            try await app.screen.leaveDetails(of: editor)
+            // The summary has its own section in the form
+            try app.screen.type("Runs crews of twelve.", into: String(localized: "editor.field.summary"))
             await editor.saveNow()
 
             let content = try await app.stored("Site Foreman").content
             #expect([
                 content.fullName, content.professionalTitle, content.email, content.phone, content.location,
-                content.website, content.summary,
+                content.website,
             ] == typed.map { $0.1 })
+            #expect(content.summary == "Runs crews of twelve.")
         }
     }
 
@@ -58,6 +64,7 @@ struct EditorSavingTests {
         let note = String(localized: "editor.note.email")
         try await ShellInProcess.show([.foreman]) { app in
             let editor = try await app.openFirst()
+            try await app.screen.openDetails(of: editor)
             try app.screen.type("dario.venn", into: email)
             try await app.screen.wait("The address is taken") { editor.content.email == "dario.venn" }
             try await app.screen.stays("No note while the field is typed in") { !app.screen.notes.contains(note) }
@@ -77,11 +84,13 @@ struct EditorSavingTests {
         try await savingOnlyWhenAsked { app in
             try await app.refusingWrites {
                 let editor = try await app.openFirst()
+                try await app.screen.openDetails(of: editor)
                 try app.screen.type("Site Foreman Lead", into: titleField)
                 await editor.saveNow()
                 try await app.screen.waitToRead(String(localized: "editor.status.failed"))
-                #expect(app.screen.reads(String(localized: "editor.notice.failed")))
                 #expect(app.screen.text(in: titleField) == "Site Foreman Lead")
+                try await app.screen.leaveDetails(of: editor)
+                try await app.screen.waitToRead(String(localized: "editor.notice.failed"))
             }
 
             try app.screen.tap(retry)
@@ -108,8 +117,10 @@ struct EditorSavingTests {
             try await app.refusingWrites {
                 try await leaveUnsaved(app)
                 try app.screen.tap(String(localized: "list.kept.open.label \("Site Foreman")"))
-                _ = try await app.openEditor()
+                let editor = try await app.openEditor()
+                try await app.screen.openDetails(of: editor)
                 #expect(app.screen.text(in: titleField) == "Site Foreman Lead")
+                try await app.screen.leaveDetails(of: editor)
                 try await app.screen.waitToRead(String(localized: "editor.notice.failed"))
             }
         }
@@ -120,10 +131,12 @@ struct EditorSavingTests {
         try await savingOnlyWhenAsked { app in
             try await app.refusingWrites {
                 #expect(app.shell.open(.blank) == .left)
-                _ = try await app.openEditor()
+                let editor = try await app.openEditor()
+                try await app.screen.openDetails(of: editor)
                 try app.screen.type("Night Supervisor", into: titleField)
                 // A title alone is not a CV yet, and nothing is kept of it: a name makes it one.
                 try app.screen.type("Dario Oak", into: String(localized: "editor.field.fullName"))
+                try await app.screen.leaveDetails(of: editor)
                 #expect(app.shell.deselect() == .left)
                 try await app.screen.waitToRead(String(localized: "list.kept.failed"))
             }
@@ -138,10 +151,10 @@ struct EditorSavingTests {
     @Test("Changed in another window: Reload shows the stored version and drops the text typed here")
     func conflictReloads() async throws {
         try await blocked(by: "conflict", saying: "editor.status.conflict") { app in
-            #expect(app.screen.reads(String(localized: "editor.notice.conflict")))
+            try await app.screen.waitToRead(String(localized: "editor.notice.conflict"))
             try app.screen.tap(String(localized: "editor.action.reload"))
             try await app.screen.waitToRead(saved)
-            #expect(app.screen.text(in: titleField) == "Site Foreman")
+            try await checkTitle("Site Foreman", in: app)
             try await app.waitForList(["Site Foreman"])
         }
     }
@@ -149,12 +162,13 @@ struct EditorSavingTests {
     @Test("Changed in another window: Save as a copy keeps both versions, and the editor goes on with the copy")
     func conflictIsKeptAsACopy() async throws {
         try await blocked(by: "conflict", saying: "editor.status.conflict") { app in
-            checkButtons(["editor.action.reload", "editor.action.saveAsCopy"], on: app.screen)
+            try await checkButtons(["editor.action.reload", "editor.action.saveAsCopy"], on: app.screen)
             // Rows read before the copy was made would close its editor (issue 890).
             try await app.waitForList(["Site Foreman"])
             try app.screen.tap(String(localized: "editor.action.saveAsCopy"))
-            try await app.screen.wait("The editor holds the copy") { app.screen.text(in: titleField) == copyTitle }
+            try await app.screen.wait("The editor holds the copy") { app.shell.editor?.content.title == copyTitle }
             try await app.screen.waitToRead(saved)
+            try await checkTitle(copyTitle, in: app)
             try await app.waitForList(["Site Foreman", copyTitle])
         }
     }
@@ -162,10 +176,12 @@ struct EditorSavingTests {
     @Test("Deleted in another window: Discard closes the editor and stores nothing")
     func deletedElsewhereIsDiscarded() async throws {
         try await blocked(by: "deleted", saying: "editor.status.deletedElsewhere") { app in
-            #expect(app.screen.reads(String(localized: "editor.notice.deletedElsewhere")))
+            try await app.screen.waitToRead(String(localized: "editor.notice.deletedElsewhere"))
+            let card = try ScreenInProcess.card(of: #require(app.shell.editor))
+            #expect(app.screen.shows(card))
             try app.screen.tap(String(localized: "editor.action.discard"))
             try await app.screen.wait("The editor closes") { app.shell.editor == nil }
-            try await app.screen.wait("The form goes") { app.screen.text(in: titleField) == nil }
+            try await app.screen.wait("The form goes") { !app.screen.shows(card) }
             try await app.waitForList([])
         }
     }
@@ -174,10 +190,11 @@ struct EditorSavingTests {
     func deletedElsewhereIsKeptAsACopy() async throws {
         try await blocked(by: "deleted", saying: "editor.status.deletedElsewhere") { app in
             try await app.waitForList([])
-            checkButtons(["editor.action.discard", "editor.action.saveAsCopy"], on: app.screen)
+            try await checkButtons(["editor.action.discard", "editor.action.saveAsCopy"], on: app.screen)
             try app.screen.tap(String(localized: "editor.action.saveAsCopy"))
-            try await app.screen.wait("The editor holds the copy") { app.screen.text(in: titleField) == copyTitle }
+            try await app.screen.wait("The editor holds the copy") { app.shell.editor?.content.title == copyTitle }
             try await app.screen.waitToRead(saved)
+            try await checkTitle(copyTitle, in: app)
             #expect(try await app.stored(copyTitle).content.fullName == "Dario Venn")
             #expect(app.list.rows.count == 1)
         }
@@ -221,8 +238,10 @@ struct EditorSavingTests {
         try await savingOnlyWhenAsked(in: .phoneAtTheLargestText) { app in
             try await app.refusingWrites {
                 let editor = try await app.openFirst()
+                try await app.screen.openDetails(of: editor)
                 try app.screen.type("Site Foreman Lead", into: titleField)
                 await editor.saveNow()
+                try await app.screen.leaveDetails(of: editor)
                 try await app.screen.waitToRead(String(localized: "editor.notice.failed"))
             }
             try app.screen.tap(retry)
@@ -254,7 +273,7 @@ struct EditorSavingTests {
             try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: store)
             try app.screen.tap(retry)
             _ = try await app.openEditor()
-            #expect(app.screen.text(in: titleField) == "Site Foreman")
+            try await checkTitle("Site Foreman", in: app)
         }
     }
 
@@ -271,19 +290,32 @@ struct EditorSavingTests {
     /// Types a title in the foreman's CV and leaves the editor before its save, until the list says the changes are
     /// not saved.
     private func leaveUnsaved(_ app: ShellInProcess) async throws {
-        _ = try await app.openFirst()
+        let editor = try await app.openFirst()
+        try await app.screen.openDetails(of: editor)
         try app.screen.type("Site Foreman Lead", into: titleField)
+        try await app.screen.leaveDetails(of: editor)
         #expect(app.shell.deselect() == .left)
         try await app.screen.waitToRead(String(localized: "list.kept.failed"))
     }
 
-    /// The buttons of a notice are tall enough to tap.
+    /// The title on the page of the details is `title`; the page is closed again.
+    private func checkTitle(
+        _ title: String, in app: ShellInProcess, sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws {
+        let editor = try #require(app.shell.editor, sourceLocation: sourceLocation)
+        try await app.screen.openDetails(of: editor, sourceLocation: sourceLocation)
+        #expect(app.screen.text(in: titleField) == title, sourceLocation: sourceLocation)
+        try await app.screen.leaveDetails(of: editor, sourceLocation: sourceLocation)
+    }
+
+    /// The buttons of a notice are there and tall enough to tap.
     private func checkButtons(
         _ keys: [String.LocalizationValue], on screen: ScreenInProcess,
         sourceLocation: SourceLocation = #_sourceLocation
-    ) {
+    ) async throws {
         for key in keys {
             let name = String(localized: key)
+            try await screen.wait(for: name, sourceLocation: sourceLocation)
             // A frame comes as a float: 44 points read 43.99…
             #expect(
                 screen.frame(of: name).height > 43.99, "\(name) is tall enough to tap: \(screen.frame(of: name))",
@@ -292,16 +324,18 @@ struct EditorSavingTests {
     }
 
     /// Opens the foreman's CV, types at the end of its title, and runs `body` once the change another window made to
-    /// the stored CV has stopped the save, with the text typed still on screen.
+    /// the stored CV has stopped the save, with the text typed still on the page and the form in front again.
     private func blocked(
         by change: String, saying status: String.LocalizationValue, _ body: (ShellInProcess) async throws -> Void
     ) async throws {
         try await ShellInProcess.show([.foreman], arguments: ["-PrestoCVNextOtherWindow", change]) { app in
             let editor = try await app.openFirst()
+            try await app.screen.openDetails(of: editor)
             try app.screen.type("Site Foreman Lead", into: titleField)
             await editor.saveNow()
             try await app.screen.waitToRead(String(localized: status))
             #expect(app.screen.text(in: titleField) == "Site Foreman Lead")
+            try await app.screen.leaveDetails(of: editor)
             try await body(app)
         }
     }

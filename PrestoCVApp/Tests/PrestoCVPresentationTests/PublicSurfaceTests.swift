@@ -109,6 +109,29 @@ func useEveryPublicMember(of editor: EditorViewModel) async {
     editor.fieldWasFocused()
     let _: Bool = editor.isReordering
     editor.stopReordering()
+    for section in EditorFormSection.allCases {
+        let _: Int? = editor.count(of: section)
+        let _: EditorSection? = section.rows
+        let _: SectionHue = section.hue
+    }
+    let _: EditorFormSection = EditorFormSection(.skills)
+    let _: [SectionHue] = SectionHue.allCases
+    let card: NameCardContent = editor.nameCard
+    let _: String? = card.name
+    let _: String? = card.professionalTitle
+    let _: String = card.spoken(placeholder: "")
+    for contact in card.contacts as [CardContact] {
+        let _: ContactKind = contact.kind
+        let _: String = contact.text
+    }
+    let _: [ContactKind] = ContactKind.allCases
+    let _: CardContact = CardContact(kind: .email, text: "")
+    editor.openDetails()
+    let _: Bool = editor.isDetailsOpen
+    let _: Bool = editor.showsAPage
+    editor.closeDetails()
+    let _: Int = editor.rowsAdded
+    let _: Int = editor.rowsRemoved
     let _: Bool = editor.saveStatus.isBrief
     let progress: [SaveProgress] = [.saving, .saved]
     let _: [SaveProgress?] = progress + [editor.saveStatus.progress]

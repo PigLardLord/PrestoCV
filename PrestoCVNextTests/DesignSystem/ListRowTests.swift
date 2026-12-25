@@ -76,7 +76,7 @@ struct ListRowTests {
         let host = UIHostingController(rootView: view)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.showForTheTest()
         defer { window.isHidden = true }
         var names = VoiceOverTree.names(under: host.view)
         for _ in 0..<200 {

@@ -103,8 +103,10 @@ struct ExportSheetViewTests {
         try await ShellInProcess.show([.foreman], in: ScreenShape(style: .dark)) { app in
             try await app.screen.wait(for: "Site Foreman")
             #expect(app.screen.front.traitCollection.userInterfaceStyle == .dark)
-            _ = try await app.openFirst()
+            let editor = try await app.openFirst()
+            try await app.screen.openDetails(of: editor)
             #expect(app.screen.text(in: String(localized: "editor.field.title")) == "Site Foreman")
+            try await app.screen.leaveDetails(of: editor)
             #expect(app.screen.front.traitCollection.userInterfaceStyle == .dark)
             try await app.screen.tap(exactly: String(localized: "editor.export"))
             try await app.screen.wait(for: share)

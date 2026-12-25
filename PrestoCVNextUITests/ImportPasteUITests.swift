@@ -242,9 +242,9 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard is still up")
         app.importButton.tap()
 
-        let name = app.textFields["editor.field.fullName"]
+        let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The draft opens in the editor")
-        XCTAssertEqual(name.value as? String, "Ada Lovelace")
+        XCTAssertTrue(name.label.hasPrefix("Ada Lovelace"), "The card names the person: \(name.label)")
         XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
 
         let rows = app.descendants(matching: .any).matching(identifier: "shell.row")
