@@ -49,6 +49,19 @@ struct ShellNavigationModelTests {
         #expect(shell.preferredColumn == .detail)
     }
 
+    @Test("The list does not say that there is no CV beside a draft it has no row for")
+    func anUnstoredDraftIsNoEmptyList() async throws {
+        let world = try await Self.world()
+        let shell = Self.shell()
+        #expect(!shell.showsAnUnstoredDraft, "nothing is open")
+
+        shell.open(.draft(world.draft))
+        #expect(shell.showsAnUnstoredDraft)
+
+        shell.open(.stored(world.rows[0].reference))
+        #expect(!shell.showsAnUnstoredDraft, "a stored CV has its row")
+    }
+
     @Test("A draft is not a stored CV: reconciling with the list keeps it and writes nothing")
     func reconcileKeepsADraft() async throws {
         let world = try await Self.world()

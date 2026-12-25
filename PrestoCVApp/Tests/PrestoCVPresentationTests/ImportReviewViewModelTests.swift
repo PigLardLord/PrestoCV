@@ -37,6 +37,22 @@ struct ImportReviewViewModelTests {
         #expect(model.entries == entries)
     }
 
+    @Test("a person who goes from the review to a value finds the others there after the correction is stored")
+    func correctingFromTheReviewKeepsIt() {
+        let model = review(entries, notImported: "Hobbies: chess")
+        model.openSheet()
+        model.choose(entries[0])
+
+        model.editorStored()
+
+        #expect(model.isShown)
+        model.openSheet()
+        #expect(model.isSheetShown, "the review opens again for the next value")
+        model.closeSheet()
+        model.dismiss()
+        #expect(model.isShown == false)
+    }
+
     @Test("once the person dismissed it the review ends")
     func dismissEndsTheReview() {
         let model = review(entries, notImported: "Hobbies: chess")

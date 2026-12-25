@@ -29,9 +29,20 @@ extension View {
         modifier(ReviewedPlaceTaker(isMeant: { $0.leads(to: field, row: row) }, focus: focus))
     }
 
-    /// When the review leads to a section with no row to show, the row that adds one flashes.
+    /// When the review leads to a section with no row to show, the row that adds one flashes, and VoiceOver goes to it.
     func takesReviewed(_ section: EditorSection) -> some View {
-        modifier(ReviewedPlaceTaker(isMeant: { $0.place == .section(section) }, focus: {}))
+        modifier(ReviewedSectionTaker(section: section))
+    }
+}
+
+private struct ReviewedSectionTaker: ViewModifier {
+    let section: EditorSection
+    @AccessibilityFocusState private var isRead: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityFocused($isRead)
+            .modifier(ReviewedPlaceTaker(isMeant: { $0.place == .section(section) }, focus: { isRead = true }))
     }
 }
 
