@@ -78,7 +78,7 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testAtTheLargestTextSizeTheStatusIsTheFormsFirstLine() throws {
         let long = "Senior Warehouse Logistics Coordinator for the Northern Distribution Hub"
-        let app = try launchAndOpen(title: long, skills: 15, largestText: true)
+        let app = try launchAndOpen(title: long, certifications: 15, largestText: true)
         let bar = app.editorBar
         XCTAssertTrue(bar.waitForExistence(timeout: 30), "The editor has its bar")
         let status = app.openForm.staticTexts["editor.status"]
@@ -97,7 +97,7 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
     @MainActor
     func testALongNameLeavesTheMenuAndExportWhole() throws {
         let long = "Fachkraft für Lagerlogistik im Zentrallager Musterstadt Nord"
-        let app = try launchAndOpen(title: long, skills: 15, language: ("de", "de_DE"))
+        let app = try launchAndOpen(title: long, certifications: 15, language: ("de", "de_DE"))
         XCTAssertTrue(app.editorBar.waitForExistence(timeout: 30), "The editor has its bar")
         assertTheMenuAndExportWhole(beside: long, in: app, context: "over the top of the form")
 
@@ -112,7 +112,7 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
     /// meant to close the menu, and Done stayed. The rows' controls in edit mode are checked in process.
     @MainActor
     func testRenameAndReorderInTheMenuOfTheBar() throws {
-        let app = try launchAndOpen(title: engineer.title, skills: 15)
+        let app = try launchAndOpen(title: engineer.title, certifications: 15)
         scrollToTheEnd(in: app)
         app.moreActionsItem("Rename").tap()
 
@@ -184,8 +184,8 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitUntilGone(), "Done puts the keyboard away")
     }
 
-    /// Scrolls the form to its last row, the interests' add row. Swipes glide on: the even steps of
-    /// `scrollForm(until:named:)` did not reach the end of fifteen skills on an iPhone.
+    /// Scrolls the form to its last row, the interests' add chip. Swipes glide on: the even steps of
+    /// `scrollForm(until:named:)` did not reach the end of fifteen certifications on an iPhone.
     @MainActor
     private func scrollToTheEnd(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let end = app.buttons["editor.add.interests"]
@@ -214,17 +214,17 @@ final class EditorTitleUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    /// A store folder of its own with one CV titled `title`, holding `skills` skills so that the form is longer than
-    /// any screen, in `language` and at the largest text size if asked, opened.
+    /// A store folder of its own with one CV titled `title`, holding `certifications` certifications so that the
+    /// form is longer than any screen, in `language` and at the largest text size if asked, opened.
     @MainActor
     private func launchAndOpen(
-        title: String, skills: Int = 0, largestText: Bool = false,
+        title: String, certifications: Int = 0, largestText: Bool = false,
         language: (code: String, locale: String) = ("en", "en_US")
     ) throws -> XCUIApplication {
-        let names = (0..<skills).map { "{\"name\":\"Skill \($0 + 1)\"}" }
+        let names = (0..<certifications).map { #"{"name":"Course \#($0 + 1)","issuer":"","description":""}"# }
         let json = XCUIApplication.storedCV(
             identity: engineer.identity, title: title,
-            sections: ["skills": "[\(names.joined(separator: ","))]"])
+            sections: ["certifications": "[\(names.joined(separator: ","))]"])
         let seed = try XCUIApplication.seed(["\(engineer.identity).cv.json": json])
         let app = XCUIApplication()
         app.launchArguments += [

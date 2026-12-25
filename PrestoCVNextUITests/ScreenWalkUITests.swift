@@ -386,8 +386,11 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
 
         // The level of a skill
         let level = app.buttons.matching(identifier: "editor.field.skillLevel").firstMatch
-        app.scrollForm(until: level, named: "The level of a skill", forward: false)
+        let chip = app.buttons.matching(identifier: "editor.chip.skill").firstMatch
+        app.scrollForm(until: chip, named: "The first skill", forward: false)
+        chip.tap()
         shootMenu(level, identifier: "editor.field.skillLevel", as: "03e-editor-skill-level-menu", in: app)
+        app.closeChip()
 
         // A field with the keyboard and its Done bar, from a field brought to rest at a fixed height
         let summary = app.textInput("editor.field.summary")

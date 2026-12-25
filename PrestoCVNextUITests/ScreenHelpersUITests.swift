@@ -72,21 +72,23 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     /// A button whose middle lies in the band along the window's bottom edge, where the home indicator sits, is not in
     /// the room for a tap: XCTest's `isHittable` says yes there, and a tap reaches nothing (the add button of the
     /// skills, its middle at y 866.7 of an 874 pt iPhone, added no row and brought no keyboard). `scrollForm` brings it
-    /// up, where a tap adds a skill that takes the keyboard. The CV has a dozen skills on an iPad, so that the form is
+    /// up, where a tap adds a certification that takes the keyboard. The CV has a dozen on an iPad, so that the form is
     /// longer than its screen; two are enough on an iPhone, where each one more is a drag more.
     @MainActor
     func testAButtonInTheBandAtTheBottomEdgeIsOutOfTheRoomForATap() throws {
         let names = ["Welding", "Rigging", "Surveying", "Scaffolding", "Bricklaying", "Plastering", "Tiling", "Roofing",
                      "Glazing", "Joinery", "Paving", "Drywalling"]
         let count = UIDevice.current.userInterfaceIdiom == .pad ? names.count : 2
-        let skills = "[" + names.prefix(count).map { #"{"name":"\#($0)"}"# }.joined(separator: ",") + "]"
+        let certifications = "[" + names.prefix(count).map {
+            #"{"name":"\#($0)","issuer":"","description":""}"#
+        }.joined(separator: ",") + "]"
         let json = XCUIApplication.storedCV(
-            identity: engineer.identity, title: engineer.title, sections: ["skills": skills])
+            identity: engineer.identity, title: engineer.title, sections: ["certifications": certifications])
         let app = try XCUIApplication.seeded([(engineer.identity, json)], startsInFirst: true)
         app.launch()
         app.waitForForm(of: engineer.title)
-        let add = app.buttons["editor.add.skills"]
-        app.scrollForm(until: add, named: "The add button of the skills")
+        let add = app.buttons["editor.add.certifications"]
+        app.scrollForm(until: add, named: "The add button of the certifications")
 
         let window = app.windows.firstMatch.frame
         // 34 pt: the home indicator's band on an iPhone upright, where the tap of the failing run went
@@ -96,10 +98,10 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
                        "The middle of the button, at y \(add.frame.midY) of a window \(window.height) pt high, lies "
                        + "below the room for a tap, from \(room.minY) to \(room.maxY)")
 
-        app.scrollForm(until: add, named: "The add button of the skills")
+        app.scrollForm(until: add, named: "The add button of the certifications")
         add.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30),
-                      "A tap adds a skill that takes the keyboard")
+                      "A tap adds a certification that takes the keyboard")
     }
 
     /// A scroll that ends without the element where a tap lands on it fails the test, instead of letting the next tap
