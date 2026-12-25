@@ -31,6 +31,18 @@ struct DetailsPage: View {
     }
 
     private var form: some View {
+        ScrollViewReader { proxy in
+            fields
+                .leadsToReviewed(editor)
+                // A field under the fold is on screen only once the form scrolls to it, and then takes the focus
+                .task(id: editor.spotToShow) {
+                    guard case .details(let field) = editor.spotToShow?.place else { return }
+                    proxy.scrollTo(field)
+                }
+        }
+    }
+
+    private var fields: some View {
         Form {
             // In the form, not in the bar: a bar does not grow with the text size, and a long status would be cut there
             Section {

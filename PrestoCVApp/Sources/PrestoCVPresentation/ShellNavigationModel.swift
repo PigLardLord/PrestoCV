@@ -135,6 +135,12 @@ public final class ShellNavigationModel {
             .map { KeptEditor(id: $0.key, editor: $0.value.editor) }
     }
 
+    /// Whether the detail shows a draft the store does not hold: the list has no row for it, and must not say that
+    /// there is no CV beside it (#700).
+    public var showsAnUnstoredDraft: Bool {
+        if case .draft = detail { selection == nil } else { false }
+    }
+
     /// The stored CV open in the detail: the one the detail opened, or the copy its editor was saved as since. Nil when
     /// none is open or the detail holds a draft, which has no row.
     public var selection: CVReference? {
@@ -423,6 +429,13 @@ public final class ShellNavigationModel {
             decideHeldFile()
             return hold.receipt
         }
+    }
+
+    /// The review's sheet is gone: when the person chose a value in it, the editor shows its field. The view calls it
+    /// once the sheet has left, so that the focus is not taken by a field under it.
+    public func reviewSheetWent() {
+        guard let entry = review?.takeChosen() else { return }
+        editor?.showReviewed(entry.field)
     }
 
     /// The export's sheet and the review's sheet over the editor close, so that the question about the file held shows.

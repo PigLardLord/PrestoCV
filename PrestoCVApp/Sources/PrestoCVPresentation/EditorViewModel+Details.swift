@@ -52,6 +52,7 @@ extension EditorViewModel {
     public func closeDetails() {
         isDetailsOpen = false
         fieldToFocus = nil
+        spotToShow = nil
     }
 
     /// Whether a page stands over the form: a row's, or the personal details'. While one does, the system's Back leads

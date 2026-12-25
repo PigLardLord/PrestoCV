@@ -10607,37 +10607,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Imported from your CV. Check every field before you send it. Text that fits no field was not added; you can copy it."
+            "value" : "Check every field before you send it. Text that fits no field was not added; you can copy it."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus Ihrem Lebenslauf importiert. Prüfen Sie jedes Feld, bevor Sie ihn versenden. Text, der in kein Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
+            "value" : "Prüfen Sie jedes Feld, bevor Sie den Lebenslauf versenden. Text, der in kein Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importado de tu CV. Revisa cada campo antes de enviarlo. El texto que no encaja en ningún campo no se añadió; puedes copiarlo."
+            "value" : "Revisa cada campo antes de enviarlo. El texto que no encaja en ningún campo no se añadió; puedes copiarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importé depuis votre CV. Vérifiez chaque champ avant de l’envoyer. Le texte qui ne correspond à aucun champ n’a pas été ajouté ; vous pouvez le copier."
+            "value" : "Vérifiez chaque champ avant de l’envoyer. Le texte qui ne correspond à aucun champ n’a pas été ajouté ; vous pouvez le copier."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importato dal tuo CV. Controlla ogni campo prima di inviarlo. Il testo che non entra in nessun campo non è stato aggiunto; puoi copiarlo."
+            "value" : "Controlla ogni campo prima di inviarlo. Il testo che non entra in nessun campo non è stato aggiunto; puoi copiarlo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importado do seu CV. Verifique cada campo antes de enviá-lo. O texto que não cabe em nenhum campo não foi adicionado; você pode copiá-lo."
+            "value" : "Verifique cada campo antes de enviá-lo. O texto que não cabe em nenhum campo não foi adicionado; você pode copiá-lo."
           }
         }
       }
@@ -10648,37 +10648,78 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Imported from your CV. Check every field before you send it."
+            "value" : "Check every field before you send it."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus Ihrem Lebenslauf importiert. Prüfen Sie jedes Feld, bevor Sie ihn versenden."
+            "value" : "Prüfen Sie jedes Feld, bevor Sie den Lebenslauf versenden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importado de tu CV. Revisa cada campo antes de enviarlo."
+            "value" : "Revisa cada campo antes de enviarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importé depuis votre CV. Vérifiez chaque champ avant de l’envoyer."
+            "value" : "Vérifiez chaque champ avant de l’envoyer."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importato dal tuo CV. Controlla ogni campo prima di inviarlo."
+            "value" : "Controlla ogni campo prima di inviarlo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importado do seu CV. Verifique cada campo antes de enviá-lo."
+            "value" : "Verifique cada campo antes de enviá-lo."
+          }
+        }
+      }
+    },
+    "import.notice.checks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu prüfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What to check"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué revisar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À vérifier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa controllare"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que verificar"
           }
         }
       }
@@ -10689,37 +10730,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Imported from your CV. Some text fits no field and was not added; you can copy it."
+            "value" : "Some text fits no field and was not added; you can copy it."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus Ihrem Lebenslauf importiert. Ein Teil des Textes passt in kein Feld und wurde nicht übernommen; Sie können ihn kopieren."
+            "value" : "Ein Teil des Textes passt in kein Feld und wurde nicht übernommen; Sie können ihn kopieren."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importado de tu CV. Parte del texto no encaja en ningún campo y no se añadió; puedes copiarlo."
+            "value" : "Parte del texto no encaja en ningún campo y no se añadió; puedes copiarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importé depuis votre CV. Une partie du texte ne correspond à aucun champ et n’a pas été ajoutée ; vous pouvez la copier."
+            "value" : "Une partie du texte ne correspond à aucun champ et n’a pas été ajoutée ; vous pouvez la copier."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importato dal tuo CV. Una parte del testo non entra in nessun campo e non è stata aggiunta; puoi copiarla."
+            "value" : "Una parte del testo non entra in nessun campo e non è stata aggiunta; puoi copiarla."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importado do seu CV. Parte do texto não cabe em nenhum campo e não foi adicionada; você pode copiá-la."
+            "value" : "Parte do texto não cabe em nenhum campo e não foi adicionada; você pode copiá-la."
           }
         }
       }
@@ -10802,129 +10843,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ocultar o aviso da importação"
-          }
-        }
-      }
-    },
-    "import.notice.linkedInCheckAndCopy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus Ihren LinkedIn-Daten importiert. Prüfen Sie jedes Feld, bevor Sie den Lebenslauf versenden. Text, der in kein Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imported from your LinkedIn data. Check every field before you send it. Text that fits no field was not added; you can copy it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importado de tus datos de LinkedIn. Revisa cada campo antes de enviarlo. El texto que no encaja en ningún campo no se añadió; puedes copiarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importé depuis vos données LinkedIn. Vérifiez chaque champ avant de l’envoyer. Le texte qui ne correspond à aucun champ n’a pas été ajouté ; vous pouvez le copier."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importato dai tuoi dati LinkedIn. Controlla ogni campo prima di inviarlo. Il testo che non entra in nessun campo non è stato aggiunto; puoi copiarlo."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importado dos seus dados do LinkedIn. Verifique cada campo antes de enviá-lo. O texto que não cabe em nenhum campo não foi adicionado; você pode copiá-lo."
-          }
-        }
-      }
-    },
-    "import.notice.linkedInCheckOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus Ihren LinkedIn-Daten importiert. Prüfen Sie jedes Feld, bevor Sie den Lebenslauf versenden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imported from your LinkedIn data. Check every field before you send it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importado de tus datos de LinkedIn. Revisa cada campo antes de enviarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importé depuis vos données LinkedIn. Vérifiez chaque champ avant de l’envoyer."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importato dai tuoi dati LinkedIn. Controlla ogni campo prima di inviarlo."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importado dos seus dados do LinkedIn. Verifique cada campo antes de enviá-lo."
-          }
-        }
-      }
-    },
-    "import.notice.linkedInCopyOnly" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus Ihren LinkedIn-Daten importiert. Ein Teil des Textes passt in kein Feld und wurde nicht übernommen; Sie können ihn kopieren."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imported from your LinkedIn data. Some text fits no field and was not added; you can copy it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importado de tus datos de LinkedIn. Parte del texto no encaja en ningún campo y no se añadió; puedes copiarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importé depuis vos données LinkedIn. Une partie du texte ne correspond à aucun champ et n’a pas été ajoutée ; vous pouvez la copier."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importato dai tuoi dati LinkedIn. Una parte del testo non entra in nessun campo e non è stata aggiunta; puoi copiarla."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importado dos seus dados do LinkedIn. Parte do texto não cabe em nenhum campo e não foi adicionada; você pode copiá-la."
           }
         }
       }
@@ -11089,6 +11007,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verifique cada campo antes de enviar seu CV. Ele foi importado de uma digitalização, então algumas palavras podem ter sido lidas incorretamente ou estar faltando."
+          }
+        }
+      }
+    },
+    "import.notice.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Ihrem Lebenslauf importiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported from your CV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado de tu CV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importé depuis votre CV"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importato dal tuo CV"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado do seu CV"
+          }
+        }
+      }
+    },
+    "import.notice.title.linkedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Ihren LinkedIn-Daten importiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported from your LinkedIn data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado de tus datos de LinkedIn"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importé depuis vos données LinkedIn"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importato dai tuoi dati LinkedIn"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importado dos seus dados do LinkedIn"
           }
         }
       }
@@ -11670,40 +11670,81 @@
     "import.review.copy" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy all"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alles kopieren"
+            "value" : "Kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copiar todo"
+            "value" : "Copiar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tout copier"
+            "value" : "Copier"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copia tutto"
+            "value" : "Copia"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copiar tudo"
+            "value" : "Copiar"
+          }
+        }
+      }
+    },
+    "import.review.entry.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet das Feld, um es zu korrigieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goes to the field to correct it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va al campo para corregirlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va au champ pour le corriger"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va al campo per correggerlo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai ao campo para corrigi-lo"
           }
         }
       }
@@ -12237,6 +12278,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Título profissional"
+          }
+        }
+      }
+    },
+    "import.review.footer.tap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen Sie auf eine Zeile, um zum Feld zu gelangen, das Sie korrigieren möchten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a row to go to the field to correct."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca una fila para ir al campo que quieres corregir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez une ligne pour aller au champ à corriger."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca una riga per andare al campo da correggere."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em uma linha para ir ao campo a corrigir."
           }
         }
       }

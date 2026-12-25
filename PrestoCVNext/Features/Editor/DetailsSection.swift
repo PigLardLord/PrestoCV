@@ -18,7 +18,6 @@ struct DetailsSection: View {
         Section {
             lineField("editor.field.title", .title, \.title)
                 .accessibilityIdentifier("editor.field.title")
-                .id(EditorField.title)
                 // The menu's Rename opens the page and asks for this field: it takes both focuses once it is on screen
                 .task(id: editor.fieldToFocus) {
                     guard editor.fieldToFocus == .title else { return }
@@ -61,6 +60,8 @@ struct DetailsSection: View {
         .fieldInput(field.input)
         .submitLabel(.next)
         .onSubmit { focus.keyboard.wrappedValue = field.nextDetail }
+        .takesReviewed(field) { focus.take(field) }
+        .id(field)
     }
 
     /// The field's text, through `FieldEntries`: the return key moves the focus on and leaves the text as it was, and the

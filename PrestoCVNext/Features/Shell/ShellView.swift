@@ -44,7 +44,8 @@ struct ShellView: View {
         NavigationSplitView(preferredCompactColumn: column) {
             CVListView(
                 list: list, report: report, firstRun: firstRun, selection: selection,
-                isBesideThePage: horizontalSizeClass != .compact, choose: start,
+                draftIsOpen: shell.showsAnUnstoredDraft, isBesideThePage: horizontalSizeClass != .compact,
+                choose: start,
                 kept: list.keptNotices(shell.keptEditors),
                 retryKept: { id in Task { await shell.retryKept(id) } },
                 openKept: { id in _ = shell.openKept(id) },
@@ -147,9 +148,7 @@ struct ShellView: View {
             )
                 .id(ObjectIdentifier(editor))
                 .navigationBarBackButtonHidden(!shell.canLeave)
-                .sheet(item: reviewSheet) { review in
-                    ImportReviewSheet(review: review)
-                }
+                .modifier(ReviewSheet(shell: shell, review: reviewSheet))
                 .modifier(OpenedFileDialog(shell: shell))
         } else if let importer = shell.importer {
             ImportView(importer: importer)

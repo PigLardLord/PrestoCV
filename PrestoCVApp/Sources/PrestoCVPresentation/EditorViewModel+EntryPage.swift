@@ -55,6 +55,7 @@ extension EditorViewModel {
     public func closeEntry() {
         if addedRow == openedEntry?.row { addedRow = nil }
         openedEntry = nil
+        spotToShow = nil
     }
 
     /// Whether the removal of the row with `id` waits for the person's answer on its page (`onItsPage`) or in the form:

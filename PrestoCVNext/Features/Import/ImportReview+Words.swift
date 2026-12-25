@@ -5,19 +5,24 @@ import SwiftUI
 // no screen until it has words.
 
 extension ReviewNoticeKind {
-    /// What the notice says: that the CV was imported, and what the review holds. It names no source, since a PDF was
-    /// never the person's text (#310), except a scan, whose words may be misread or missing (#682), and LinkedIn's
-    /// archive, which is the person's LinkedIn data and not a CV they wrote (#166).
+    /// The first line of the notice: that the CV was imported. It names no source, since a PDF was never the person's
+    /// text (#310), except LinkedIn's archive, which is the person's LinkedIn data and not a CV they wrote (#166).
+    var title: LocalizedStringResource {
+        switch self {
+        case .checkAndCopy, .checkOnly, .copyOnly, .scanCheckOnly, .scanCheckAndCopy: "import.notice.title"
+        case .linkedInCheckAndCopy, .linkedInCheckOnly, .linkedInCopyOnly: "import.notice.title.linkedIn"
+        }
+    }
+
+    /// What the notice says under its title: what to check and what to copy; for a scan, that its words may be misread
+    /// or missing (#682).
     var words: LocalizedStringResource {
         switch self {
-        case .checkAndCopy: "import.notice.checkAndCopy"
-        case .checkOnly: "import.notice.checkOnly"
-        case .copyOnly: "import.notice.copyOnly"
+        case .checkAndCopy, .linkedInCheckAndCopy: "import.notice.checkAndCopy"
+        case .checkOnly, .linkedInCheckOnly: "import.notice.checkOnly"
+        case .copyOnly, .linkedInCopyOnly: "import.notice.copyOnly"
         case .scanCheckOnly: "import.notice.scanCheckOnly"
         case .scanCheckAndCopy: "import.notice.scanCheckAndCopy"
-        case .linkedInCheckAndCopy: "import.notice.linkedInCheckAndCopy"
-        case .linkedInCheckOnly: "import.notice.linkedInCheckOnly"
-        case .linkedInCopyOnly: "import.notice.linkedInCopyOnly"
         }
     }
 }

@@ -70,7 +70,7 @@ struct ListRowTests {
     /// the next passes of the main run loop: the walk is repeated until it reaches the row's title, for five seconds at
     /// most, and the last walk is given back.
     private static func voiceOverNames(of view: some View) async throws -> [String] {
-        let restore = try VoiceOverTree.turnOn()
+        let restore = try await VoiceOverTree.turnOn()
         defer { restore() }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let host = UIHostingController(rootView: view)

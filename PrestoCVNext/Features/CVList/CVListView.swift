@@ -17,6 +17,9 @@ struct CVListView: View {
     let report: LegacyImportReportViewModel
     let firstRun: FirstRunViewModel
     let selection: Binding<CVReference?>
+    /// Whether a draft the store does not hold is open beside the list: an empty list then says where the CVs show, and
+    /// not that there is none.
+    let draftIsOpen: Bool
     /// Whether the list stays beside the CV it opens, so that its selected row shows which one is open; on a narrow
     /// screen the CV takes the list's place.
     let isBesideThePage: Bool
@@ -163,11 +166,15 @@ struct CVListView: View {
             VStack(spacing: Spacing.medium) {
                 notices
                 keptAbove
-                ScreenTitle("shell.empty.title")
+                if !draftIsOpen {
+                    ScreenTitle("shell.empty.title")
+                }
                 WholeWordsText("shell.empty.message")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                StartChoicesView(firstRun: firstRun, choose: choose)
+                if !draftIsOpen {
+                    StartChoicesView(firstRun: firstRun, choose: choose)
+                }
                 footnote
             }
             .screenColumn(.standalone)

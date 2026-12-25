@@ -16,9 +16,9 @@ final class ScreenInProcess {
     private let letTheTreeGo: () -> Void
 
     /// Shows `screen` in a window taller than a device, so that a form lays out all its rows with no scrolling.
-    private init<Screen: View>(_ screen: Screen, in shape: ScreenShape) throws {
+    private init<Screen: View>(_ screen: Screen, in shape: ScreenShape) async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        letTheTreeGo = try VoiceOverTree.turnOn()
+        letTheTreeGo = try await VoiceOverTree.turnOn()
         window = UIWindow(windowScene: scene)
         shape.fit(window)
         window.rootViewController = UIHostingController(rootView: screen)
@@ -31,7 +31,7 @@ final class ScreenInProcess {
     static func show<Screen: View>(
         _ screen: Screen, in shape: ScreenShape = .phone, _ body: (ScreenInProcess) async throws -> Void
     ) async throws {
-        let shown = try ScreenInProcess(screen, in: shape)
+        let shown = try await ScreenInProcess(screen, in: shape)
         defer { shown.close() }
         try await body(shown)
     }

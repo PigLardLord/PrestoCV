@@ -15,6 +15,8 @@ enum Symbol: CaseIterable, Sendable {
     case advice
     /// It works, and a part is missing: the mark of a CV whose import left details out, the tile of a warning
     case caution
+    /// A value to check, in front of its row in the import's review
+    case toCheck
     /// A fact to know, with nothing wrong, such as the tile of a notice that informs
     case information
     /// A piece of work went through
@@ -136,6 +138,7 @@ enum Symbol: CaseIterable, Sendable {
         case .alert: "exclamationmark.triangle"
         case .advice: "exclamationmark.circle"
         case .caution: "exclamationmark.circle"
+        case .toCheck: "exclamationmark.circle.fill"
         case .information: "info.circle.fill"
         case .done: "checkmark.circle.fill"
         case .selectedBadge: "checkmark.circle.fill"

@@ -119,6 +119,9 @@ private struct DateRow: View {
         } value: {
             identified
         }
+        // The review of an import leads to the start of a period, never to its end
+        .takesReviewed(field, row: part == .end ? nil : name.row) { focus.take(name) }
+        .id(name)
     }
 
     /// The month and the year under the identifier of the date, which stays off the name.

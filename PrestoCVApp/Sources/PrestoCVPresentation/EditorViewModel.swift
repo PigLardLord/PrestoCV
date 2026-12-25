@@ -29,6 +29,9 @@ public final class EditorViewModel {
     /// The field the menu's Rename asked for, which the view focuses and scrolls into view, then reports with
     /// `fieldWasFocused()`.
     public internal(set) var fieldToFocus: EditorField?
+    /// The place a value chosen in the import's review leads to (`showReviewed`), which the view brings into view and
+    /// focuses, then reports with `spotWasShown(_:)`.
+    public internal(set) var spotToShow: ReviewSpot?
     /// Whether the rows' edit mode is on: the menu's Reorder turned it on, and only `stopReordering()` turns it off.
     public internal(set) var isReordering = false
     /// The chip whose sheet the person opened, which `openedChip` gives while its row is there (#697).
@@ -134,6 +137,10 @@ public final class EditorViewModel {
     @ObservationIgnored var generation = 0
     /// The writes of the autosave the form stands on.
     @ObservationIgnored var writes = WritesInFlight()
+    /// The rows of each section as the CV opened, in their order, which the import's review counts by.
+    @ObservationIgnored private(set) var openingRows: [EditorSection: [RowID]] = [:]
+    /// Counts the places asked for (`spotToShow`), so that each request is told apart.
+    @ObservationIgnored var spotsAsked = 0
     /// Counts the edits that changed the form, so that a replacement can tell whether the person typed meanwhile, even
     /// if the text is back to what it was.
     @ObservationIgnored var formEdits = 0
@@ -201,6 +208,7 @@ public final class EditorViewModel {
     private func open(_ cv: CV, unchangedFrom unchanged: CV?, stored: CV?) {
         guard autosave == nil else { return }
         form = admit(EditorContent(cv, ids: &rowIDs), standingOn: cv)
+        openingRows = Dictionary(uniqueKeysWithValues: EditorSection.allCases.map { ($0, form.rowIDs(in: $0)) })
         pendingRemoval = nil
         openedEntry = nil
         standOn(cv, unchangedFrom: unchanged, writer: editing.autosaveWriter(startingFrom: stored), isStored: stored != nil)

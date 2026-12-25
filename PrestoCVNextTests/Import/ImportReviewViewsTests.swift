@@ -73,7 +73,7 @@ struct ImportReviewViewsTests {
     @Test("The sheet tells each value to check, its place, its text and why")
     func theValuesToCheck() async throws {
         let model = try await review(of: toCheckAndCopy)
-        try await ScreenInProcess.show(ImportReviewSheet(review: model)) { screen in
+        try await ScreenInProcess.show(ImportReviewSheet(review: model, isNarrow: true)) { screen in
             try await screen.wait(for: checkTitle)
             let role = [
                 String(localized: "import.review.field.experience \(1)"), "Baker — Example Bakery",
@@ -95,11 +95,12 @@ struct ImportReviewViewsTests {
     @Test("The sheet has the values to check, then the text not imported, each under its title")
     func theSheetInOrder() async throws {
         let model = try await review(of: toCheckAndCopy)
-        try await ScreenInProcess.show(ImportReviewSheet(review: model)) { screen in
+        try await ScreenInProcess.show(ImportReviewSheet(review: model, isNarrow: true)) { screen in
             try await screen.wait(for: checkTitle)
             let parts = [
                 checkTitle, String(localized: "import.review.field.experience \(1)"),
-                String(localized: "import.review.field.languageNotKept \(1)"), notImportedTitle, notImported, copy,
+                String(localized: "import.review.field.languageNotKept \(1)"),
+                String(localized: "import.review.footer.tap"), notImportedTitle, notImported,
                 String(localized: "import.review.notImportedFooter"),
             ]
             let names = screen.names
@@ -115,17 +116,31 @@ struct ImportReviewViewsTests {
         }
     }
 
-    @Test("Copy all copies the text that fits no field and says so, and Done closes the sheet", .pasteboardToItself)
+    @Test("A tap on a value closes the sheet with the value chosen")
+    func choosingAValue() async throws {
+        let model = try await review(of: toCheckAndCopy)
+        model.openSheet()
+        try await ScreenInProcess.show(ImportReviewSheet(review: model, isNarrow: true)) { screen in
+            try await screen.wait(for: checkTitle)
+            let row = try #require(screen.names.first { $0.contains("Baker — Example Bakery") }, "\(screen.names)")
+            try screen.tap(row)
+            #expect(!model.isSheetShown)
+        }
+    }
+
+    @Test("Copy copies the text that fits no field and says so, and Done closes the sheet", .pasteboardToItself)
     func theTextNotImported() async throws {
         let model = try await review(of: toCheckAndCopy)
         model.openSheet()
-        try await ScreenInProcess.show(ImportReviewSheet(review: model)) { screen in
+        try await ScreenInProcess.show(ImportReviewSheet(review: model, isNarrow: true)) { screen in
             try await screen.wait(for: notImportedTitle)
             #expect(screen.shows(notImported))
+            #expect(screen.names.contains(copy), "The button reads its word alone: \(screen.names)")
             UIPasteboard.general.string = ""
             try screen.tap(copy)
             #expect(UIPasteboard.general.string == notImported)
             try await screen.wait(for: String(localized: "import.review.copied"))
+            #expect(screen.names.contains(String(localized: "import.review.copied")), "\(screen.names)")
             #expect(!screen.shows(copy))
             UIPasteboard.general.string = ""
             #expect(screen.isEnabled(String(localized: "import.review.copied")))
@@ -140,13 +155,37 @@ struct ImportReviewViewsTests {
     @Test("A CV whose every line fits a field has nothing to copy")
     func nothingToCopy() async throws {
         let model = try await review(of: toCheck)
-        try await ScreenInProcess.show(ImportReviewSheet(review: model)) { screen in
+        try await ScreenInProcess.show(ImportReviewSheet(review: model, isNarrow: true)) { screen in
             try await screen.wait(for: checkTitle)
             let entries = screen.names.filter { $0.contains(needsACheck) }
             #expect(entries.count == 1, "One value to check: \(screen.names)")
             #expect(!screen.shows(String(localized: "import.review.field.languageNotKept \(1)")))
             #expect(!screen.shows(notImportedTitle))
             #expect(!screen.shows(copy))
+        }
+    }
+
+    @Test("A tap on a value of the review opens the page of its row, whose field takes it")
+    func aValueLeadsToItsField() async throws {
+        try await ShellInProcess.show([]) { app in
+            try await app.screen.wait(for: String(localized: "start.import"))
+            try app.screen.tap(String(localized: "start.import"))
+            try await app.screen.wait("The import opens") { app.shell.importer != nil }
+            try await app.screen.wait(for: String(localized: "import.pdf.button"))
+            app.shell.importer?.text = toCheckAndCopy
+            try await app.screen.tap(exactly: String(localized: "import.button"))
+            let editor = try await app.openEditor()
+            try await app.screen.wait(for: review)
+            try app.screen.tap(review)
+            try await app.screen.wait("The review shows the role") {
+                app.screen.names.contains { $0.contains("Baker — Example Bakery") }
+            }
+            let row = try #require(app.screen.names.first { $0.contains("Baker — Example Bakery") })
+            try app.screen.tap(row)
+
+            try await app.screen.wait("The page of the role opens") { editor.openedEntry != nil }
+            #expect(app.shell.reviewSheet == nil)
+            try await app.screen.wait("Its field takes the place asked for") { editor.spotToShow == nil }
         }
     }
 

@@ -69,6 +69,27 @@ extension ActionRow where Label == SwiftUI.Label<Text, Image> {
     }
 }
 
+extension ActionRow where Label == SwiftUI.Label<Text, Image> {
+    /// A row of a form or a list whose label is its words with the symbol of a role in front, such as the one that
+    /// chooses a PDF. The system's row gives it its height and takes the tap anywhere on the row.
+    init(inFormRow words: LocalizedStringKey, symbol: Symbol, action: @escaping () -> Void) {
+        role = nil
+        self.action = action
+        label = SwiftUI.Label(words, symbol: symbol)
+        isInASystemRow = true
+    }
+}
+
+extension ActionRow where Label == Text {
+    /// The same with its words alone.
+    init(inFormRow words: LocalizedStringKey, action: @escaping () -> Void) {
+        role = nil
+        self.action = action
+        label = Text(words)
+        isInASystemRow = true
+    }
+}
+
 extension ActionRow where Label == SignedWords {
     /// A row of a form or a list as wide as its words, with a sign in front, such as the row that adds an entry or the
     /// one that removes it. The sign gives the role. The system's row gives it its height and takes the tap anywhere on
