@@ -67,20 +67,10 @@ struct ShellView: View {
             NavigationStack(path: pages) {
                 detail
             }
-            // Beside the stack, not in it: the pages over the form keep the CV's page beside them (#703)
-            .inspectorPanel(
-                isShown: shell.preview != nil,
-                roomChanged: { hasRoom in shell.previewRoomChanged(to: hasRoom && ListDevice.current == .pad) }
-            ) {
-                if let preview = shell.preview, let editor = shell.editor {
-                    LivePreviewColumn(preview: preview, editor: editor)
-                        .id(ObjectIdentifier(preview))
-                }
-            }
-            .modifier(LivePreviewSheets(sheet: shell.preview?.sheet))
         }
         .onChange(of: list.rows) { _, rows in shell.reconcile(with: rows) }
         .navigationSplitViewStyle(.balanced)
+        .modifier(LivePreviewBesideTheForm(shell: shell))
         .sheet(isPresented: $shell.showsNewCV, onDismiss: startChosenInSheet) {
             NewCVSheet(firstRun: firstRun) { choice in shell.choose(choice) }
         }

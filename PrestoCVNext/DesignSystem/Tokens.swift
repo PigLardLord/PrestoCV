@@ -109,8 +109,9 @@ enum PreviewHeight {
 /// The column beside a page on a wide screen, such as the CV's page beside its form
 enum InspectorColumn {
     static let width: CGFloat = 366
-    /// The least width of the room for the page and the column together: the form keeps the width of an iPhone's
-    static let minimumRoom: CGFloat = 800
+    /// The least width of the room for the list, the page and the column together: with the list shown, the form keeps
+    /// the width of an iPhone's
+    static let minimumRoom: CGFloat = 1120
 
     /// Whether a room of `size` holds the column beside its page: it is wide enough, and wider than tall. An iPad held
     /// upright keeps its page alone, also with the list hidden.

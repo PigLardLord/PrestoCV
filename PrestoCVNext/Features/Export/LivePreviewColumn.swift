@@ -32,9 +32,33 @@ struct LivePreviewColumn: View {
     }
 }
 
+/// Puts the column beside the list and the open CV on an iPad; an iPhone never has the room, and its screen stays as it
+/// is. It goes around the split view, never around the stack of the form: there the system takes the column for a part
+/// of the form, and a page opened over the form took it away.
+struct LivePreviewBesideTheForm: ViewModifier {
+    let shell: ShellNavigationModel
+
+    func body(content: Content) -> some View {
+        if ListDevice.current == .pad {
+            content
+                .inspectorPanel(
+                    isShown: shell.preview != nil, roomChanged: { shell.previewRoomChanged(to: $0) }
+                ) {
+                    if let preview = shell.preview, let editor = shell.editor {
+                        LivePreviewColumn(preview: preview, editor: editor)
+                            .id(ObjectIdentifier(preview))
+                    }
+                }
+                .modifier(LivePreviewSheets(sheet: shell.preview?.sheet))
+        } else {
+            content
+        }
+    }
+}
+
 /// What the column opens over the screen: the system's share sheet, the PDF on the whole screen and the page of all the
-/// designs. They stand on the detail, not on the lines of the column, which the column makes as it scrolls.
-struct LivePreviewSheets: ViewModifier {
+/// designs. They stand on the screen, not on the lines of the column, which the column makes as it scrolls.
+private struct LivePreviewSheets: ViewModifier {
     let sheet: ExportSheetViewModel?
 
     func body(content: Content) -> some View {
