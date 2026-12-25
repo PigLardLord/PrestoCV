@@ -30,6 +30,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: English words
 
+    private let imported = "Imported from your CV"
     private let checkAndCopy = "Check every field before you send it. "
         + "Text that fits no field was not added; you can copy it."
 
@@ -115,6 +116,24 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Room
 
+    /// With the keyboard open the notice has less room, and its X must still come into view and hide the notice at a
+    /// tap: under the bar or the keys it would be out of a person's reach. The tap goes where the X shows, as a finger
+    /// does: the frame of the inline bar reaches over the X at this size, and `isHittable` says no while a tap lands.
+    @MainActor
+    private func assertDismissHidesTheNoticeOverTheKeyboard(_ notice: XCUIElement, in app: XCUIApplication) {
+        textInput("editor.field.summary", in: app).tap()
+        XCTAssertTrue(app.buttons["keyboard.done"].waitForExistence(timeout: 30), "The keyboard opens")
+        let dismiss = app.buttons["import.review.notice.dismiss"]
+        guard scrollNotice(notice, toShow: dismiss, named: "Dismiss, over the keyboard,", in: app) else { return }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Dismiss over the keyboard"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertLessThanOrEqual(dismiss.frame.maxY, app.keyboards.firstMatch.frame.minY, "Dismiss lies above the keys")
+        dismiss.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(dismiss.waitForNonExistence(timeout: 30), "A tap on Dismiss hides the notice")
+    }
+
     /// At the largest text size the notice takes at most half the editor and scrolls inside (#682), the form stays in
     /// reach, and the sheet opens tall, with every part and action in reach and the actions as tall as a tap target.
     /// The bar does not follow the form there: the draft's name stays in the bar, shown once.
@@ -132,7 +151,6 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         assertTall(review, named: "Review")
         let dismiss = app.buttons["import.review.notice.dismiss"]
         guard scrollNotice(notice, toShow: dismiss, named: "Dismiss", in: app) else { return }
-        XCTAssertTrue(dismiss.isHittable, "Dismiss comes into view inside the notice")
         assertTall(dismiss, named: "Dismiss")
         app.scrollForm(until: textInput("editor.field.summary", in: app), named: "The summary")
         assertTheDraftShowsItsNameOnce(in: app, context: "once the form has scrolled")
@@ -154,10 +172,12 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         }
         assertTall(app.buttons["import.review.copy"], named: "Copy")
         assertTakesATapInItsBand(done, named: "Done")
+        assertDismissHidesTheNoticeOverTheKeyboard(notice, in: app)
     }
 
-    /// Before any scroll the notice shows its words from their top, over at least 0.4 of the room from there to the
-    /// editor's end, or all of it when it is shorter: a quarter of the editor showed three words (#682). The frames of
+    /// Before any scroll the notice shows its words from their title, over at least 0.4 of the room from there to the
+    /// editor's end, or all of it when it is shorter: a quarter of the editor showed three words (#682). What to check
+    /// starts in view under the title. The frames of
     /// the words and of the row under them are whole, wherever the scroll view cuts them. XCUITest's bar reaches below
     /// the first line, which the person sees through it.
     @MainActor
@@ -169,12 +189,17 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(words.exists, "The notice reads \(notice.staticTexts.allElementsBoundByIndex.map(\.label))")
         XCTAssertTrue(words.frame.minY >= notice.frame.minY - 1 && words.frame.minY < notice.frame.maxY - 44,
                       "The check to make shows first: words \(words.frame), notice \(notice.frame)")
-        let shown = notice.frame.maxY - words.frame.minY
-        let room = editor.frame.maxY - words.frame.minY
-        let whole = app.buttons["import.review.notice.review"].frame.maxY - words.frame.minY
+        let title = notice.staticTexts[imported]
+        XCTAssertTrue(title.exists, "The notice says where the draft came from")
+        XCTAssertLessThan(title.frame.minY, words.frame.minY, "The title reads before what to check")
+        let start = title.frame.minY
+        let shown = notice.frame.maxY - start
+        let room = editor.frame.maxY - start
+        let whole = app.buttons["import.review.notice.review"].frame.maxY - start
         XCTAssertGreaterThanOrEqual(shown, min(room * 0.4, whole) - 1,
                                     "The notice shows \(shown) of \(room) points below its first line, of \(whole) "
-                                    + "it needs: words \(words.frame), notice \(notice.frame), editor \(editor.frame)")
+                                    + "it needs: title \(title.frame), words \(words.frame), notice \(notice.frame), "
+                                    + "editor \(editor.frame)")
     }
 
     // MARK: VoiceOver

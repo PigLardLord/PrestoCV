@@ -99,7 +99,8 @@ struct ImportReviewViewsTests {
             try await screen.wait(for: checkTitle)
             let parts = [
                 checkTitle, String(localized: "import.review.field.experience \(1)"),
-                String(localized: "import.review.field.languageNotKept \(1)"), notImportedTitle, notImported,
+                String(localized: "import.review.field.languageNotKept \(1)"),
+                String(localized: "import.review.footer.tap"), notImportedTitle, notImported,
                 String(localized: "import.review.notImportedFooter"),
             ]
             let names = screen.names
