@@ -42,8 +42,9 @@ struct ButtonLabelStyleTests {
     /// The pieces that keep a hierarchical style although a label shows them, each with why.
     private static let allowedPieces: [String: String] = [
         "PrestoCVNext/DesignSystem/ListRow.swift":
-            "Most of its rows stand in a list that selects them, where the style follows the selection. The rows of "
-                + "the examples sheet are buttons, and their titles are in the tint (`accentTextOnRaisedRow`).",
+            "Most of its rows stand in a list that selects them, where the style follows the selection. The buttons "
+                + "that show one set the style themselves: a row of the examples sheet takes `Color.primary`, and "
+                + "`TickRow` has the plain button style.",
     ]
 
     /// The controls the test reads by default: the system's button.

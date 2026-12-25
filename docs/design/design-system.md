@@ -348,7 +348,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | Pair | Where | Floor | Light | Dark | Light with more contrast | Dark with more contrast | State |
 |---|---|---|---|---|---|---|---|
 | `accentTextOnKeyboardBar` | The Done of the keyboard bar in the editor. | 4.5 | 4.28 | 8.33 | — | — | pending, #748 |
-| `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet. | 4.5 | 4.55 | 7.84 | — | — | passes |
+| `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the words of a row that acts on the support page. | 4.5 | 4.55 | 7.84 | — | — | passes |
 | `accentTextOnRow` | Text in the tint on a row, such as the tick of the chosen item in the look picker at the largest text sizes. | 4.5 | 4.55 | 9.57 | — | — | passes |
 | `accentTileOnPlainCard` | The accent tile of a row in a card on the plain ground of a screen alone, such as the import among the ways to start. | 3 | 4.08 | 3.74 | — | — | passes |
 | `addMarkOnRow` | The plus of the row that adds an entry in the editor. | 3 | 4.40 | 8.42 | — | — | passes |
