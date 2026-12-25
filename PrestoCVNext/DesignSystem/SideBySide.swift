@@ -7,10 +7,12 @@ enum SideBySidePieces: CaseIterable {
     case rowParts
     /// A text of several lines and the button that acts on it: level at the top
     case textAndButton
+    /// A tile, or the app's icon, and the words beside it
+    case tileAndWords
 
     fileprivate var alignment: VerticalAlignment {
         switch self {
-        case .rowParts: .center
+        case .rowParts, .tileAndWords: .center
         case .textAndButton: .top
         }
     }
@@ -18,6 +20,7 @@ enum SideBySidePieces: CaseIterable {
     fileprivate var gap: CGFloat {
         switch self {
         case .rowParts, .textAndButton: Spacing.small
+        case .tileAndWords: Spacing.medium
         }
     }
 }

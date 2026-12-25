@@ -87,3 +87,25 @@ extension SupportNotice {
         }
     }
 }
+
+extension TipAttempt {
+    /// A purchase that waits for an approval is a fact to know; one that failed, or that could not reach the store, is
+    /// a problem. Nil while nothing has gone out of the ordinary: the thanks carry their own mark.
+    public var noticeTone: NoticeTone? {
+        switch self {
+        case .pending: .information
+        case .failed, .unreachable: .problem
+        case .idle, .buying, .thanked: nil
+        }
+    }
+}
+
+extension TipUnavailability {
+    /// A device where purchases are switched off has nothing wrong; the other reasons are problems, with Try again.
+    public var tone: NoticeTone {
+        switch self {
+        case .notAllowed: .information
+        case .unreachable, .noOffers, .failed: .problem
+        }
+    }
+}

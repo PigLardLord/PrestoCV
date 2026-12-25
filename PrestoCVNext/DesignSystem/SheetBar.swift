@@ -9,17 +9,15 @@ enum SheetBarButton {
     case cancel
     /// The work of the sheet or the cover is done: a tick with its words, at the place of a confirmation
     case done
-    /// The sheet is a page of its own, such as the settings: the words that close it, at the place of a confirmation
-    case close
-    /// The sheet closes and nothing was begun in it, such as the ways to start a new CV: an X at the place of a cancel,
-    /// whose words VoiceOver reads
+    /// The sheet closes and nothing was begun in it, such as the settings: an X at the place of a cancel, whose words
+    /// VoiceOver reads
     case closeMark
 
     /// Where the system puts the button: a cancel at the leading side of the bar, a confirmation at the trailing side
     fileprivate var placement: ToolbarItemPlacement {
         switch self {
         case .cancel, .closeMark: .cancellationAction
-        case .done, .close: .confirmationAction
+        case .done: .confirmationAction
         }
     }
 }
@@ -36,7 +34,7 @@ extension View {
             .toolbar {
                 ToolbarItem(placement: button.placement) {
                     switch button {
-                    case .cancel, .close:
+                    case .cancel:
                         Button(words, action: action)
                             .accessibilityIdentifier(actionIdentifier)
                     case .done:

@@ -2,7 +2,8 @@ import XCTest
 
 /// The order of a section's rows: a row moves up or down from its context menu, which stands in for its VoiceOver
 /// actions (XCUITest has no call for a custom action), or by a drag of its handle once the person chooses Reorder in
-/// the menu of the bar. A move the row cannot make is not offered.
+/// the menu of the bar. A move the row cannot make is not offered. The skills are chips (#697): in edit mode they show
+/// as rows with their names, which move by their handles.
 final class EditorReorderUITests: RuntimeIssueFailingTestCase {
 
     private let identity = "5B0C2F7E-91D4-4C6A-8E3B-2A7D9F1C4E60"
@@ -29,16 +30,16 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         return app
     }
 
-    /// Adds a skill, types its name, and puts the keyboard away.
+    /// Adds a skill by its chip, types its name in the sheet the chip opens, and closes the sheet with its Done.
     @MainActor
     private func addSkill(_ name: String, in app: XCUIApplication) {
         let add = app.buttons["editor.add.skills"]
-        app.scrollForm(until: add, named: "The add button of the skills")
+        app.scrollForm(until: add, named: "The add chip of the skills")
         add.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "A new skill takes the keyboard")
         app.typeText(name)
-        app.buttons["keyboard.done"].tap()
-        XCTAssertTrue(waitUntilGone(app.keyboards.firstMatch), "Done puts the keyboard away")
+        app.buttons["editor.chip.done"].tap()
+        XCTAssertTrue(waitUntilGone(app.buttons["editor.chip.done"]), "Done closes the sheet of the skill")
     }
 
     // MARK: Moving
@@ -48,16 +49,15 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
     /// a drag by the long press, and the lift stayed paused under the menu, so the tap on Move up waited the whole time
     /// (#584).
     ///
-    /// Then, once the person chooses Reorder, a drag of the last skill's handle onto the first one's puts it first, and
-    /// the editor holds it. The skills are brought clear of the form's edges first: a drag that ends near an edge
+    /// Then, once the person chooses Reorder, the skills show as rows, and a drag of the last one's handle onto the
+    /// first one's puts it first, and the editor holds it. The rows are brought clear of the form's edges first: a drag that ends near an edge
     /// scrolls the form instead of moving the row.
     @MainActor
     func testRowsMoveByTheMenuAndByADrag() throws {
         let app = try launchWithSkills()
         let research = field("Research", in: app)
 
-        // The long press lands on the label above the field, away from its text
-        research.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.3)).press(forDuration: 1.2)
+        research.press(forDuration: 1.2)
         let up = app.buttons["Move Research Up"]
         XCTAssertTrue(up.waitForExistence(timeout: 30), "The menu names the row")
         XCTAssertFalse(app.buttons["Move Research Down"].exists, "The last row cannot move down")
@@ -71,10 +71,12 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
             return
         }
 
+        let done = app.startReordering()
         let keyboardsPutAway = bringClearOfTheEdges(
             from: field("Sketching", in: app), to: field("Prototyping", in: app), in: app)
-        let done = app.startReordering()
         XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Reorder shows the rows' handles")
+        // A skill added now would be a row with no name and no field to type one
+        XCTAssertFalse(app.buttons["editor.add.skills"].exists, "The rows of the chips add none while they move")
         let moved = ["Prototyping", "Sketching", "Research"]
         if let failure = drag(
             "Prototyping", onto: "Sketching", until: moved, keyboardsPutAway: keyboardsPutAway, in: app) {
@@ -87,28 +89,68 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(order(in: app), moved, "The move stays once edit mode is left")
 
         // A row the list moved on its own and the editor never took would show where it was set down. A new skill makes
-        // the list show the editor's order, in which the skill added goes last; the form scrolls to it, so the first
-        // rows may be off the screen
+        // the chips show the editor's order, in which the skill added goes last
         addSkill("Design", in: app)
-        XCTAssertTrue(field("Design", in: app).waitForExistence(timeout: 30), "The new skill shows in the list")
+        XCTAssertTrue(field("Design", in: app).waitForExistence(timeout: 30), "The new skill shows among the chips")
         XCTAssertTrue(waitForOrderOfThoseOnScreen(moved + ["Design"], in: app),
                       "The editor holds the move: \(order(in: app))")
     }
 
-    // MARK: Reading the order
-
+    /// Reorder shows the skills as rows, and Done brings the chips back: a chip tapped then opens its sheet, which stays
+    /// until the person closes it. The sheet belonged to the chips that Done brings back, and closed by itself within a
+    /// second of opening. It takes a form longer than the screen, reordered from its foot: a short one never showed it.
     @MainActor
-    private func field(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        app.textFields.matching(identifier: "editor.field.skillName")
-            .matching(NSPredicate(format: "value == %@", name)).firstMatch
+    func testAChipsSheetStaysOpenAfterReordering() throws {
+        let cvs = ScreenshotLanguage.english.listCVs(now: .now)
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage",
+            "-PrestoCVNextReadyDesigns",
+        ]
+        app.launchArguments += try LaunchSeed.arguments(cvs)
+        app.launch()
+        app.openCV(titled: cvs[0].title)
+
+        app.scrollForm(until: app.buttons["editor.add.interests"], named: "The add chip of the interests", drags: 40)
+        let done = app.startReordering()
+        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Reorder shows the rows' handles")
+        for _ in 0..<2 {
+            let form = app.openForm
+            form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).press(
+                forDuration: 0.05,
+                thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82)),
+                withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        done.tap()
+        XCTAssertTrue(waitUntilGone(app.reorderHandles.firstMatch), "Done leaves edit mode")
+        let chip = app.buttons.matching(identifier: "editor.chip.skill").firstMatch
+        app.scrollForm(until: chip, named: "The first skill", forward: false)
+        chip.tap()
+        let close = app.buttons["editor.chip.done"]
+        XCTAssertTrue(close.waitForExistence(timeout: 30), "The chip opens its sheet")
+        XCTAssertFalse(close.waitForNonExistence(timeout: 5), "The sheet stays open until the person closes it")
+        app.closeChip()
     }
 
-    /// The names of the skills on screen, from the top.
+    // MARK: Reading the order
+
+    /// The skill that names `name`: its chip, or its row in edit mode, whose label may hold more than the name. No name
+    /// of these tests holds another.
+    @MainActor
+    private func field(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "editor.chip.skill")
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
+    /// The names of the skills on screen, in reading order: from the top, and along a line of chips from its start. A
+    /// row of edit mode reads more than its name ("Remove, Research"), so each reads as the skill its label holds.
     @MainActor
     private func order(in app: XCUIApplication) -> [String] {
-        app.textFields.matching(identifier: "editor.field.skillName").allElementsBoundByIndex
-            .sorted { $0.frame.minY < $1.frame.minY }
-            .map { $0.value as? String ?? "" }
+        let names = skills + ["Design"]
+        return app.descendants(matching: .any).matching(identifier: "editor.chip.skill").allElementsBoundByIndex
+            .sorted { ($0.frame.minY.rounded(), $0.frame.minX) < ($1.frame.minY.rounded(), $1.frame.minX) }
+            .map(\.label)
+            .map { label in names.first { label.contains($0) } ?? label }
     }
 
     /// The handle on the row of the skill: the one whose middle is nearest the middle of its field.

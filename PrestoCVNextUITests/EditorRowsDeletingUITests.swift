@@ -12,6 +12,17 @@ final class EditorRowsDeletingUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Removing
 
+    /// The row of a certification: its field where the row holds it, the button of its page on a narrow window.
+    @MainActor
+    private func certification(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        guard app.opensOnAPage("certifications") else {
+            return app.textFields.matching(identifier: "editor.field.certificationName")
+                .matching(NSPredicate(format: "value == %@", name)).firstMatch
+        }
+        return app.buttons.matching(identifier: "editor.entry.certifications")
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
     /// Every Delete in the tree. One opened before and closed since may stay there: the one to tap is the one a tap
     /// reaches.
     @MainActor
@@ -53,7 +64,10 @@ final class EditorRowsDeletingUITests: RuntimeIssueFailingTestCase {
     func testDeletingRowsAsksFirst() throws {
         let app = try XCUIApplication.openRows(holding: [
             "education": #"[{"degree":"Geodesy","school":"","description":"","current":false}]"#,
-            "skills": #"[{"name":"Welding"},{"name":"Rigging"},{"name":"Surveying"},{"name":"Sketching"}]"#,
+            "skills": #"[{"name":"Surveying"},{"name":"Sketching"}]"#,
+            "certifications": "[" + ["Welding", "Rigging", "Crane"].map {
+                #"{"name":"\#($0)","issuer":"","description":""}"#
+            }.joined(separator: ",") + "]",
         ])
 
         XCTContext.runActivity(named: "The swipe of a study") { _ in
@@ -68,9 +82,9 @@ final class EditorRowsDeletingUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(study.waitUntilGone(), "The row goes once the person confirms")
         }
 
-        XCTContext.runActivity(named: "The swipe of a skill between two others") { _ in
-            let rigging = app.skill("Rigging")
-            app.scrollForm(until: rigging, named: "The skill Rigging")
+        XCTContext.runActivity(named: "The swipe of a certification between two others") { _ in
+            let rigging = certification("Rigging", in: app)
+            app.scrollForm(until: rigging, named: "The certification Rigging")
             rigging.swipeLeft()
             tapTheDelete(ofTheRowNamed: "Rigging", in: app)
             let question = assertTheDialog(names: "Rigging", in: app)
@@ -83,17 +97,18 @@ final class EditorRowsDeletingUITests: RuntimeIssueFailingTestCase {
             assertTheDialog(names: "Rigging", in: app)
             confirmDelete(in: app)
             XCTAssertTrue(rigging.waitUntilGone(), "The row goes")
-            XCTAssertTrue(app.skill("Welding").exists, "The row before stays")
-            XCTAssertTrue(app.skill("Surveying").exists, "The row after stays")
+            XCTAssertTrue(certification("Welding", in: app).exists, "The row before stays")
+            XCTAssertTrue(certification("Crane", in: app).exists, "The row after stays")
             XCTAssertFalse(deletes(in: app).allElementsBoundByIndex.contains { $0.canBeTapped(in: app) },
                            "The row that came up is closed")
         }
 
         // VoiceOver's action "Delete <name>" is the context menu's button, which a UI test can reach: XCUITest has no
-        // call for a custom action. The long press lands on the label above the field, away from its text
-        XCTContext.runActivity(named: "The menu of a skill") { _ in
-            let welding = app.skill("Welding")
-            welding.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.3)).press(forDuration: 1.2)
+        // call for a custom action. Where the row is a field, the long press lands on the label above it, not its text
+        XCTContext.runActivity(named: "The menu of a certification") { _ in
+            let welding = certification("Welding", in: app)
+            let height = app.opensOnAPage("certifications") ? 0.5 : -0.3
+            welding.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: height)).press(forDuration: 1.2)
             let delete = app.buttons["Delete Welding"]
             XCTAssertTrue(delete.waitForExistence(timeout: 30), "The menu names the row")
             delete.tap()
@@ -102,22 +117,29 @@ final class EditorRowsDeletingUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(welding.waitUntilGone(), "The row goes once the person confirms")
         }
 
-        XCTContext.runActivity(named: "The swipe of a blank skill") { _ in
-            app.addRow(to: "skills")
-            app.putKeyboardAway()
-            let blank = app.textFields.matching(identifier: "editor.field.skillName")
-                .matching(NSPredicate(format: "NOT (value IN %@)", ["Surveying", "Sketching"])).firstMatch
-            app.scrollForm(until: blank, named: "The blank skill")
+        XCTContext.runActivity(named: "The swipe of a blank certification") { _ in
+            app.addRow(to: "certifications")
+            let blank: XCUIElement
+            if app.opensOnAPage("certifications") {
+                app.leaveEntryPage()
+                blank = app.buttons.matching(identifier: "editor.entry.certifications")
+                    .matching(NSPredicate(format: "NOT (label CONTAINS %@)", "Crane")).firstMatch
+            } else {
+                app.putKeyboardAway()
+                blank = app.textFields.matching(identifier: "editor.field.certificationName")
+                    .matching(NSPredicate(format: "value != %@", "Crane")).firstMatch
+            }
+            app.scrollForm(until: blank, named: "The blank certification")
             blank.swipeLeft()
             tapTheDelete(ofTheRowNamed: "no name", in: app)
             XCTAssertTrue(blank.waitUntilGone(), "The blank row goes")
-            XCTAssertFalse(app.staticTexts["Delete “Unnamed skill”?"].exists, "No dialog asks")
+            XCTAssertFalse(app.staticTexts["Delete “Unnamed certification”?"].exists, "No dialog asks")
         }
 
         XCTContext.runActivity(named: "The minus of a skill") { _ in
             app.startReordering()
             let surveying = app.skill("Surveying")
-            let minus = app.deleteControl(ofRow: "editor.field.skillName", holding: "Surveying")
+            let minus = app.deleteControl(ofRow: "editor.chip.skill", holding: "Surveying")
             app.scrollForm(until: minus, named: "The minus of Surveying")
             minus.tap()
             tapTheDelete(ofTheRowNamed: "Surveying", in: app)

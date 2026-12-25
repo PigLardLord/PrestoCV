@@ -17,6 +17,8 @@ struct TipJarViewTests {
     private let intro = String(localized: "settings.tips.intro")
     private let retry = String(localized: "settings.tips.retry")
     private let thanks = String(localized: "settings.tips.thanks.title")
+    /// The title of the page after a tip
+    private let thanksTitle = String(localized: "settings.tips.thanks.short")
     private let pending = String(localized: "settings.tips.pending")
     private let purchaseFailed = String(localized: "settings.tips.purchaseFailed")
 
@@ -73,7 +75,7 @@ struct TipJarViewTests {
         try await open(answer: "cancelled") { screen, tips in
             try await buyTheSmallTip(screen, tips)
             #expect(tips.attempt == .idle, "The cancelled purchase is over")
-            for sentence in [thanks, pending, purchaseFailed, retry] {
+            for sentence in [thanks, thanksTitle, pending, purchaseFailed, retry] {
                 #expect(!screen.shows(sentence), "\(sentence) is not said")
             }
         }
@@ -105,6 +107,7 @@ struct TipJarViewTests {
             try await buyTheSmallTip(screen, tips)
             #expect(tips.attempt == .thanked)
             try await screen.wait(for: thanks)
+            #expect(screen.reads(thanksTitle), "The title over the offers thanks too")
             #expect(screen.reads(String(localized: "settings.tips.thanks.body")))
             for sentence in [pending, purchaseFailed, retry] {
                 #expect(!screen.shows(sentence), "\(sentence) is not said")

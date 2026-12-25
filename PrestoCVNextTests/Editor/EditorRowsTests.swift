@@ -39,9 +39,9 @@ struct EditorRowsTests {
                 let isRead = screen.names.contains { name in row.allSatisfy { name.contains($0) } }
                 #expect(isRead, "\(row) is read in one row among \(screen.names)")
             }
-            // A menu reads what is chosen in it after its name
-            let level = String(localized: "editor.field.level") + ", " + String(localized: "editor.level \(4) \(5)")
-            try await screen.wait("\(level) is read") { screen.names.contains(level) }
+            // A chip reads the level of its skill after its name
+            let level = String(localized: "editor.chip.level.spoken \(4) \(5)")
+            try await screen.wait("\(level) is read") { screen.value(of: "Welding") == level }
         }
     }
 
@@ -85,7 +85,7 @@ struct EditorRowsTests {
         }
     }
 
-    @Test("Each section adds an entry with the cursor in its first field, on its own page where it has one",
+    @Test("Each section adds an entry with the cursor in its first field, on its own page",
           arguments: Added.all)
     func sectionsAdd(_ added: Added) async throws {
         try await ShellInProcess.show([.foreman], in: .longForm) { app in
@@ -95,7 +95,7 @@ struct EditorRowsTests {
             try app.screen.tap(Self.words("editor.add." + added.name))
             try await app.screen.wait("The first field of the row shows") { app.screen.text(in: field) == "" }
             try await app.screen.wait("The cursor is in that field") { app.screen.hasTheCursor(field) }
-            #expect((editor.openedEntry != nil) == added.hasPage)
+            #expect(editor.openedEntry != nil)
             if added.section == .education {
                 #expect(app.screen.text(in: Self.words("editor.field.description")) == "",
                         "A new study shows its empty description")
@@ -107,10 +107,8 @@ struct EditorRowsTests {
                         "The empty year shows its prompt")
             }
             try app.screen.type("Northwind", into: field)
-            if added.hasPage {
-                editor.closeEntry()
-                try await app.screen.wait(for: "Northwind")
-            }
+            editor.closeEntry()
+            try await app.screen.wait(for: "Northwind")
             let remove = String(localized: "editor.row.delete.named \("Northwind")")
             try await app.screen.wait("The row is known by its text") { app.screen.actions.contains(remove) }
 
@@ -233,7 +231,7 @@ struct EditorRowsTests {
     @Test("At the largest text every field, menu and button of the editor is tall enough to tap and fits the screen")
     func largestText() async throws {
         let labels = [
-            "editor.field.summary", "editor.field.skill", "editor.field.level", "editor.field.interest",
+            "editor.field.summary",
             "editor.add.experience", "editor.add.education", "editor.add.skill", "editor.add.language",
             "editor.add.certification", "editor.add.profile", "editor.add.interest",
         ].map(Self.words)
@@ -248,7 +246,7 @@ struct EditorRowsTests {
         try await open(in: .longFormAtTheLargestText) { screen, editor in
             // The status stands in the form, where a bar has no room for it
             #expect(screen.reads(String(localized: "editor.status.saved")))
-            let rows = ["Foreman", "Surveying", "German", "Crane licence", "Mastodon"]
+            let rows = ["Foreman", "Surveying", "German", "Crane licence", "Mastodon", "Welding", "Rigging", "Cycling"]
             for name in [ScreenInProcess.card(of: editor)] + labels + rows {
                 try await Self.canBeTapped(name, on: screen)
             }
@@ -264,23 +262,20 @@ struct EditorRowsTests {
 
     // MARK: Helpers
 
-    /// A section, its first field and whether its entries have a page on a phone; `name` is how the words' keys call
-    /// it.
+    /// A section of rows and its first field; `name` is how the words' keys call it. The sections of chips are in
+    /// `EditorChipsUITests`.
     struct Added: Sendable, CustomTestStringConvertible {
         let section: EditorSection
         let name: String
         let field: String
-        let hasPage: Bool
         var testDescription: String { name }
 
         static let all = [
-            Added(section: .experiences, name: "experience", field: "role", hasPage: true),
-            Added(section: .education, name: "education", field: "degree", hasPage: true),
-            Added(section: .skills, name: "skill", field: "skill", hasPage: false),
-            Added(section: .languages, name: "language", field: "language", hasPage: true),
-            Added(section: .certifications, name: "certification", field: "certification", hasPage: true),
-            Added(section: .profiles, name: "profile", field: "platform", hasPage: true),
-            Added(section: .interests, name: "interest", field: "interest", hasPage: false),
+            Added(section: .experiences, name: "experience", field: "role"),
+            Added(section: .education, name: "education", field: "degree"),
+            Added(section: .languages, name: "language", field: "language"),
+            Added(section: .certifications, name: "certification", field: "certification"),
+            Added(section: .profiles, name: "profile", field: "platform"),
         ]
     }
 

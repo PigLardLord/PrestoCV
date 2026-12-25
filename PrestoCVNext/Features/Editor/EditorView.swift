@@ -167,6 +167,7 @@ struct EditorView: View {
             .rowEditing(isOn: reordering)
             .haptic(.addition, trigger: editor.rowsAdded)
             .haptic(.removal, trigger: editor.rowsRemoved)
+            .chipSheet(of: editor)
             // The Done bar and the keyboard take their room only after the focus lands in a new row, so a new row
             // near the bottom (a new skill goes last) would stay under them: once the room the form shows its rows in
             // shrinks, that row comes into view. The room is read from the form's scroll view, after it has taken the

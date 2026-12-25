@@ -17,13 +17,10 @@ struct EditorLanguagesTests {
             // The card comes first: the form can still be laying out the sections under it, the interests last
             let interest = try #require(cv.interests.first)
             try await app.screen.wait("The form shows its last section") {
-                app.screen.text(in: label("interest")) == interest
+                app.screen.names.contains(interest)
             }
-            expect(
-                [
-                    ("summary", cv.personal.summary), ("skill", try #require(cv.skills.first).name),
-                    ("interest", interest),
-                ], on: app.screen)
+            expect([("summary", cv.personal.summary)], on: app.screen)
+            #expect(app.screen.names.contains(try #require(cv.skills.first).name), "The first skill's chip")
             try await app.screen.openDetails(of: editor)
             let person = cv.personal
             expect(

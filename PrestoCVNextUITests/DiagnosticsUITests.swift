@@ -66,7 +66,7 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: The screen
 
-    /// On a TestFlight install the row comes after the build and opens the screen with its title and its notice.
+    /// On a TestFlight install the row is there and opens the screen with its title and its notice.
     /// The two runs stored list newest first, the newest chosen, with its summary and the share in the bar. Choosing the
     /// other moves the choice, and the share is still there after the screen closes and opens again.
     @MainActor
@@ -75,8 +75,8 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
         let row = reveal(element("settings.diagnostics", in: app), in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30))
         XCTAssertEqual(row.label, "Diagnostics")
-        let build = reveal(element("settings.build", in: app), in: app)
-        XCTAssertLessThan(build.frame.minY, reveal(row, in: app).frame.minY, "The row comes after the build")
+        let source = reveal(element("settings.source", in: app), in: app)
+        XCTAssertLessThan(source.frame.minY, reveal(row, in: app).frame.minY, "The row comes after the source code")
         openDiagnostics(in: app)
         let notice = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "stays on your device"))
         XCTAssertTrue(notice.firstMatch.exists, "The notice shows")
@@ -111,8 +111,9 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
     func testTheRunsOfAClosedGateAreGone() throws {
         let storage = ["-PrestoCVNextStorage", "closed-gate-\(UUID().uuidString)"]
         let closed = try openSettings(distribution: "production", traceRuns: true, storage: storage)
-        XCTAssertTrue(reveal(element("settings.build", in: closed), in: closed).waitForExistence(timeout: 30))
-        // The row would come after the build: looked for down to the end of the list, which makes its rows as they show
+        XCTAssertTrue(reveal(element("settings.source", in: closed), in: closed).waitForExistence(timeout: 30))
+        // The row would come after the source code: looked for down to the end of the list, which makes its rows as
+        // they show
         let row = reveal(element("settings.diagnostics", in: closed), in: closed)
         XCTAssertFalse(row.exists, "An App Store install shows no diagnostics")
         closed.terminate()
