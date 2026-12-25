@@ -142,9 +142,11 @@ struct EditorRowsTests {
             let page = try #require(Self.pageInFront(of: screen))
             let pageTitle = try #require(page.navigationItem.title)
             #expect(pageTitle == String(localized: "editor.entry.title.experience"))
-            // The status is looked up in the page alone: the form under it has one of its own
+            // The status is in the page's bar, under its title, and not in its form too
             let saved = String(localized: "editor.status.saved")
-            let status = try #require(VoiceOverTree.element(named: saved, under: page.view), "The page has a status")
+            let bar = try #require(page.navigationController?.navigationBar)
+            let status = try #require(VoiceOverTree.element(named: saved, under: bar), "The bar has a status")
+            #expect(VoiceOverTree.element(named: saved, under: page.view) == nil, "The form does not repeat it")
             let roleField = String(localized: "editor.field.role")
             let role = try #require(VoiceOverTree.element(named: roleField, under: page.view))
             #expect(status.accessibilityFrame.maxY <= role.accessibilityFrame.minY, "The status comes first")
