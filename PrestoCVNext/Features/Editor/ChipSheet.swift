@@ -43,6 +43,7 @@ struct ChipSheet: View {
             }
         }
         .sheetDetents()
+        .presentationSizing(.form)
         // A chip just added takes the cursor in its name; a chip the person tapped opens with the keyboard down
         .task {
             guard editor.addedRow == chip.row else { return }
@@ -113,4 +114,37 @@ struct ChipSheet: View {
             if !shown { editor.cancelRemoval() }
         }
     }
+}
+
+extension View {
+    /// The sheet of the open chip, of either section. It goes on the whole form: Reorder swaps the chips of a section
+    /// for rows and back, and a sheet of the section's own closed by itself once they had been swapped.
+    func chipSheet(of editor: EditorViewModel) -> some View {
+        modifier(OpenedChipSheet(editor: editor))
+    }
+}
+
+private struct OpenedChipSheet: ViewModifier {
+    let editor: EditorViewModel
+
+    func body(content: Content) -> some View {
+        content.sheet(item: openedChip) { opened in
+            ChipSheet(editor: editor, chip: opened.entry)
+        }
+    }
+
+    /// The chip whose sheet is open; closing the sheet closes the chip.
+    private var openedChip: Binding<OpenedChip?> {
+        Binding {
+            editor.openedChip.map(OpenedChip.init)
+        } set: { opened in
+            if opened == nil { editor.closeChip() }
+        }
+    }
+}
+
+/// The chip whose sheet is open, as a sheet's item: the sheet changes with the chip it shows.
+private struct OpenedChip: Identifiable {
+    let entry: EditorEntry
+    var id: EditorEntry { entry }
 }

@@ -19,7 +19,8 @@ struct ChipMenuItem {
 
 /// A small capsule that stands among others of its kind and opens what it names, such as a skill in the editor
 /// (#697): the person's text on one line, cut at its end where the line is too short, and a skill's level after it in
-/// grey; or a plus and the words that add one. The capsule is a little shorter than a tap target, and its tap target
+/// grey; or a plus and the words that add one. At the accessibility text sizes the text wraps instead, so that a large
+/// text hides none of it. The capsule is a little shorter than a tap target, and its tap target
 /// is a tap target tall and at least as wide: the whole chip and the room above and under it take the tap. It grows
 /// with the text. VoiceOver reads the text as the chip's name and the level as its value; Voice Control takes the words
 /// on screen too. Chips stand side by side in a `FlowLayout`. A chip with a menu opens it on a long press: the menu is
@@ -29,6 +30,7 @@ struct Chip: View {
     private let action: () -> Void
     /// What the chip's menu holds; empty for a chip with no menu.
     private let menu: [ChipMenuItem]
+    @Environment(\.dynamicTypeSize) private var textSize
 
     /// A chip that does `action` on a tap and, when `menu` has entries, opens them on a long press.
     init(_ content: ChipContent, menu: [ChipMenuItem] = [], action: @escaping () -> Void) {
@@ -73,12 +75,14 @@ struct Chip: View {
 
     private var capsule: some View {
         words
-            .lineLimit(1)
+            .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+            .multilineTextAlignment(.leading)
             .foregroundStyle(Color.chipInk)
             .padding(.horizontal, ChipSize.inset)
             .padding(.vertical, Spacing.tight)
             .frame(minWidth: TapTarget.minimumHeight, minHeight: ChipSize.height)
-            .background(Color.chipFill, in: .capsule)
+            // Round ends on one line; on more lines corners that leave the words clear
+            .background(Color.chipFill, in: .rect(cornerRadius: CornerRadius.card))
             .frame(minHeight: TapTarget.minimumHeight)
             .contentShape(.rect)
     }

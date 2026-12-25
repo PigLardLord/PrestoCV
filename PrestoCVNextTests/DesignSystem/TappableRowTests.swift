@@ -174,24 +174,50 @@ struct TappableRowTests {
             (name: "the chip that adds", content: .add("editor.chip.add", label: "editor.add.skill")),
         ]
         for chip in chips {
-            let size = try laidOutSize(of: Chip(chip.content) {}, at: textSize)
-            let message = "`Chip` (\(chip.name)) at `\(textSize)`: `\(size)`; a tap target is at least "
-                + "`\(TapTarget.minimumHeight)` each way."
+            for menu in [[], Self.chipMenu] {
+                let size = try laidOutSize(of: Chip(chip.content, menu: menu) {}, at: textSize)
+                let message = "`Chip` (\(chip.name), \(menu.count) menu entries) at `\(textSize)`: `\(size)`; a tap "
+                    + "target is at least `\(TapTarget.minimumHeight)` each way."
 
-            #expect(size.height >= TapTarget.minimumHeight && size.width >= TapTarget.minimumHeight,
-                    Comment(rawValue: message))
+                #expect(size.height >= TapTarget.minimumHeight && size.width >= TapTarget.minimumHeight,
+                        Comment(rawValue: message))
+            }
         }
+    }
+
+    /// A menu as the editor's chips have it, which makes the chip another control than a chip with none
+    private static var chipMenu: [ChipMenuItem] {
+        [ChipMenuItem(title: "editor.row.delete", symbol: .delete, role: .destructive) {}]
     }
 
     /// A chip whose text is longer than its line keeps to the line: its words are cut at their end, on one line.
     @Test("A chip with a long name keeps to one line as wide as its column")
     func longChipKeepsToItsLine() throws {
-        let name = String(repeating: "Gestione del magazzino ", count: 6)
-        let size = try laidOutSize(of: Chip(.item(name, level: nil, spokenLevel: nil)) {}, at: .large, width: 200)
+        for menu in [[], Self.chipMenu] {
+            let size = try laidOutSize(of: Chip(Self.longChip, menu: menu) {}, at: .large, width: 200)
 
-        #expect(size.width <= 200, "A long chip is `\(size.width)` points wide in a column of 200.")
-        #expect(size.height < 2 * TapTarget.minimumHeight, "A long chip is `\(size.height)` points tall: it wrapped.")
+            #expect(size.width <= 200, "A long chip is `\(size.width)` points wide in a column of 200.")
+            #expect(size.height < 2 * TapTarget.minimumHeight,
+                    "A long chip is `\(size.height)` points tall: it wrapped.")
+        }
     }
+
+    /// At the accessibility text sizes a cut line would hide most of a name, so the words wrap in their column.
+    @Test("A chip with a long name wraps at the accessibility text sizes",
+          arguments: DynamicTypeSize.allCases.filter(\.isAccessibilitySize))
+    func longChipWrapsAtAccessibilitySizes(_ textSize: DynamicTypeSize) throws {
+        let short = ChipContent.item("Go", level: nil, spokenLevel: nil)
+        for menu in [[], Self.chipMenu] {
+            let line = try laidOutSize(of: Chip(short, menu: menu) {}, at: textSize, width: 300).height
+            let size = try laidOutSize(of: Chip(Self.longChip, menu: menu) {}, at: textSize, width: 300)
+
+            #expect(size.width <= 300, "A long chip is `\(size.width)` points wide in a column of 300.")
+            #expect(size.height > 2 * line, "A long chip is `\(size.height)` points tall, one line `\(line)`: it is cut.")
+        }
+    }
+
+    private static let longChip = ChipContent.item(
+        String(repeating: "Gestione del magazzino ", count: 6), level: nil, spokenLevel: nil)
 
     /// The list row with a tile in front (#702), as the runs of the diagnostics and the licences show it
     private static var tiledRow: ListRow {

@@ -75,6 +75,8 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         let keyboardsPutAway = bringClearOfTheEdges(
             from: field("Sketching", in: app), to: field("Prototyping", in: app), in: app)
         XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Reorder shows the rows' handles")
+        // A skill added now would be a row with no name and no field to type one
+        XCTAssertFalse(app.buttons["editor.add.skills"].exists, "The rows of the chips add none while they move")
         let moved = ["Prototyping", "Sketching", "Research"]
         if let failure = drag(
             "Prototyping", onto: "Sketching", until: moved, keyboardsPutAway: keyboardsPutAway, in: app) {
@@ -92,6 +94,42 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(field("Design", in: app).waitForExistence(timeout: 30), "The new skill shows among the chips")
         XCTAssertTrue(waitForOrderOfThoseOnScreen(moved + ["Design"], in: app),
                       "The editor holds the move: \(order(in: app))")
+    }
+
+    /// Reorder shows the skills as rows, and Done brings the chips back: a chip tapped then opens its sheet, which stays
+    /// until the person closes it. The sheet belonged to the chips that Done brings back, and closed by itself within a
+    /// second of opening. It takes a form longer than the screen, reordered from its foot: a short one never showed it.
+    @MainActor
+    func testAChipsSheetStaysOpenAfterReordering() throws {
+        let cvs = ScreenshotLanguage.english.listCVs(now: .now)
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage",
+            "-PrestoCVNextReadyDesigns",
+        ]
+        app.launchArguments += try LaunchSeed.arguments(cvs)
+        app.launch()
+        app.openCV(titled: cvs[0].title)
+
+        app.scrollForm(until: app.buttons["editor.add.interests"], named: "The add chip of the interests", drags: 40)
+        let done = app.startReordering()
+        XCTAssertTrue(app.reorderHandles.firstMatch.waitForExistence(timeout: 30), "Reorder shows the rows' handles")
+        for _ in 0..<2 {
+            let form = app.openForm
+            form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).press(
+                forDuration: 0.05,
+                thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82)),
+                withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        done.tap()
+        XCTAssertTrue(waitUntilGone(app.reorderHandles.firstMatch), "Done leaves edit mode")
+        let chip = app.buttons.matching(identifier: "editor.chip.skill").firstMatch
+        app.scrollForm(until: chip, named: "The first skill", forward: false)
+        chip.tap()
+        let close = app.buttons["editor.chip.done"]
+        XCTAssertTrue(close.waitForExistence(timeout: 30), "The chip opens its sheet")
+        XCTAssertFalse(close.waitForNonExistence(timeout: 5), "The sheet stays open until the person closes it")
+        app.closeChip()
     }
 
     // MARK: Reading the order

@@ -28,21 +28,9 @@ struct ChipsSection: View {
                 .accessibilityIdentifier("editor.add.\(section)")
             }
             .motion(.quick, value: editor.chips(in: section))
-            .sheet(item: openedChip) { opened in
-                ChipSheet(editor: editor, chip: opened.entry)
-            }
         } header: {
             EditorFormSection(section).header(count: editor.count(of: EditorFormSection(section)))
                 .accessibilityIdentifier("editor.header.\(section)")
-        }
-    }
-
-    /// The chip of this section whose sheet is open; closing the sheet closes the chip.
-    private var openedChip: Binding<OpenedChip?> {
-        Binding {
-            editor.openedChip.flatMap { $0.section == section ? OpenedChip(entry: $0) : nil }
-        } set: { opened in
-            if opened == nil { editor.closeChip() }
         }
     }
 }
@@ -123,10 +111,4 @@ private struct ChipItem: View {
             if !shown { editor.cancelRemoval() }
         }
     }
-}
-
-/// The chip whose sheet is open, as a sheet's item: the sheet changes with the chip it shows.
-private struct OpenedChip: Identifiable {
-    let entry: EditorEntry
-    var id: EditorEntry { entry }
 }
