@@ -20,7 +20,10 @@ public final class SettingsViewModel {
     }
     /// Shown under the support row as written, also when it makes no mail link.
     public let supportAddress: String
+    /// The app's name, version and build stand on the card above the groups.
     public let appName: String
+    public let version: String
+    public let build: String
     private let fixedGroups: [SettingsGroup]
     private var isDiagnosticsOffered = false
     private var isAnswered = false
@@ -37,12 +40,13 @@ public final class SettingsViewModel {
         self.diagnostics = diagnostics
         self.supportAddress = supportAddress
         self.appName = appName
+        self.version = version
+        self.build = build
         let source = sourceCode.map { [SettingsRow.sourceCode($0)] } ?? []
         fixedGroups = [
             SettingsGroup(kind: .support, rows: [.contactSupport]),
             privacyPolicy.map { SettingsGroup(kind: .legal, rows: [.privacyPolicy($0)]) },
-            SettingsGroup(kind: .openSource, rows: [.openSourceStatement, .licences] + source),
-            SettingsGroup(kind: .about, rows: [.version(version), .build(build)]),
+            SettingsGroup(kind: .openSource, rows: [.licences] + source),
         ].compactMap { $0 }
     }
 
@@ -65,23 +69,19 @@ public final class SettingsViewModel {
 
 /// One group of the sheet: what it is about and its rows, in order.
 public struct SettingsGroup: Hashable, Sendable {
-    public enum Kind: Hashable, Sendable { case support, tips, legal, openSource, about, diagnostics }
+    public enum Kind: Hashable, Sendable { case support, tips, legal, openSource, diagnostics }
 
     public let kind: Kind
     public let rows: [SettingsRow]
 }
 
 /// A row of the sheet. A link opens outside the app; `contactSupport` opens the Contact support screen, `licences` the
-/// Licences screen, and `openSourceStatement` is a text with no action. `tips` opens the tip jar. `diagnostics` opens the
-/// Diagnostics screen of a test build.
+/// Licences screen and `tips` the tip jar. `diagnostics` opens the Diagnostics screen of a test build.
 public enum SettingsRow: Hashable, Sendable {
     case contactSupport
     case privacyPolicy(URL)
-    case openSourceStatement
     case licences
     case tips
     case sourceCode(URL)
-    case version(String)
-    case build(String)
     case diagnostics
 }

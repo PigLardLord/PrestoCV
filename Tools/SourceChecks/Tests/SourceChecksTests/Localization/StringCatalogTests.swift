@@ -18,16 +18,18 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
         name: "the catalog of the new app", catalog: "PrestoCVNext/Resources/Localizable.xcstrings",
         folders: ["PrestoCVNext"], rules: StringRules(
             // A format that carries only the order of its values and the punctuation, which a translation may still change.
-            sameInEveryLanguage: ["shell.numbered %@ %lld"],
+            // A skill's level on its chip ("4/5") is two numbers and a slash in every language.
+            sameInEveryLanguage: ["shell.numbered %@ %lld", "editor.chip.level %lld %lld"],
             // German writes "Website" and "Link" as English does, Italian and Portuguese "Link", and French "Description" and
             // "Certification". German also names the website a CV of the released app lost "Website".
             // Spanish, French and Italian say "CV" as English does; French counts pages with the English word. German names
             // the designs "Minimal" and "Modern" and the fonts "System" as English does, and French the design "Compact".
             // An alert's "OK" reads the same in all but Spanish. German, French and Italian say "Build", German and French
             // "Version", German "Support", French "Licences", and French and Italian "Open source". German names the tone
-            // of a notice that went wrong "Problem", as English does, and German and French the tone of a notice that
-            // informs "Information".
+            // of a notice that went wrong "Problem", as English does, German and French the tone of a notice that
+            // informs "Information", and German the name of a chip "Name".
             sameInSomeLanguages: [
+                "editor.chip.name": ["de"],
                 "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt"], "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
                 "export.file_name": ["es", "fr", "it"], "export.pages %lld": ["fr"],
@@ -35,7 +37,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt"],
                 "legacyImport.detail.website": ["de"], "notice.tone.info": ["de", "fr"], "notice.tone.problem": ["de"],
-                "settings.about.build": ["de", "fr", "it"], "settings.about.version": ["de", "fr"],
+                "settings.about.versionBuild %@ %@": ["de", "fr"],
                 "settings.support.header": ["de"], "settings.licences.title": ["fr"], "settings.openSource.licences": ["fr"],
                 "settings.openSource.header": ["fr", "it"],
             ],
@@ -60,6 +62,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "settings.openSource.statement": ["Apache"],
                 // The footnote of the CV list names the device by the name Apple gives it
                 "list.footer.device.mac": ["Mac"],
+                "settings.tips.footer": ["App", "Store"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
@@ -104,11 +107,16 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"editor.row.delete.title \(removalName)"#: ValueTypes(["%@"], "EntryPage's removalName is a String"),
                 #"editor.row.moveUp.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
                 #"editor.row.moveDown.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
-                #"settings.about.header \(settings.appName)"#: ValueTypes(["%@"], "SettingsViewModel's appName is a String"),
+                #"settings.about.versionBuild \(settings.version) \(settings.build)"#:
+                    ValueTypes(["%@", "%@"], "SettingsViewModel's version and build are Strings"),
                 #"settings.support.footer \(settings.supportAddress)"#: ValueTypes(
                     ["%@"], "SettingsViewModel's supportAddress is a String"),
                 #"editor.level \(level) \(EditorChoices.skillLevels.count)"#: ValueTypes(
                     ["%lld", "%lld"], "a skill level and the number of levels are Ints"),
+                #"editor.chip.level \(level.value) \(level.scale)"#: ValueTypes(
+                    ["%lld", "%lld"], "ChipLevel's value and scale are Ints"),
+                #"editor.chip.level.spoken \(level.value) \(level.scale)"#: ValueTypes(
+                    ["%lld", "%lld"], "ChipLevel's value and scale are Ints"),
                 #"import.review.field.experience \(entry)"#: ValueTypes(["%lld"], "ReviewedField's entry is an Int"),
                 #"import.review.field.experiencePeriod \(entry)"#: ValueTypes(["%lld"], "ReviewedField's entry is an Int"),
                 #"import.review.field.education \(entry)"#: ValueTypes(["%lld"], "ReviewedField's entry is an Int"),

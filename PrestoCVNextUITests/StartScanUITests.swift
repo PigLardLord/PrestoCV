@@ -107,8 +107,9 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(notice.waitForNonExistence(timeout: 30), "Dismiss ends the review")
     }
 
-    /// The notice of the scan's review: its words are one element that VoiceOver reads first, then Review, then
-    /// Dismiss, in that order on the screen too. Review opens the sheet with a value to check or the text to copy.
+    /// The notice of the scan's review: VoiceOver reads its title, then its words, one element, then the row that leads
+    /// to the review, then Dismiss, the X at the corner. The row stands under the words. It opens the sheet with a
+    /// value to check or the text to copy.
     @MainActor
     private func checkScanNotice(in app: XCUIApplication) -> XCUIElement {
         let words = "Check every field before you send your CV. It was imported from a scan, so some words may be "
@@ -118,14 +119,18 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
         // XCUITest also lists each button's title as a text inside the notice, after the words
         let texts = notice.staticTexts.allElementsBoundByIndex
         let labels = texts.map(\.label)
-        XCTAssertEqual(labels.first, words, "The notice's words come first")
+        let title = labels.firstIndex(of: "Imported from your CV")
+        let first = labels.firstIndex(of: words)
+        XCTAssertNotNil(title, "The notice has its title: \(labels)")
+        XCTAssertTrue((title ?? .max) < (first ?? .min), "The title comes before the words: \(labels)")
         XCTAssertEqual(labels.filter { $0 == words }.count, 1, "The notice's words are one element: \(labels)")
         let buttons = notice.buttons.allElementsBoundByIndex
         XCTAssertEqual(
             buttons.map(\.identifier), ["import.review.notice.review", "import.review.notice.dismiss"],
             "The notice's actions, in the order VoiceOver reads them")
-        if let first = buttons.first, let text = texts.first {
-            XCTAssertLessThanOrEqual(text.frame.maxY, first.frame.minY + 1, "The words stand above the actions")
+        if let first {
+            let review = app.buttons["import.review.notice.review"].frame
+            XCTAssertLessThanOrEqual(texts[first].frame.maxY, review.minY + 1, "The words stand above the row")
         }
         app.buttons["import.review.notice.review"].tap()
         let done = app.buttons["import.review.done"]

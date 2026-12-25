@@ -19,7 +19,12 @@ struct CopyPill: View {
 
     var body: some View {
         Button(action: action) {
-            Label(isCopied ? copied : title, symbol: isCopied ? .copied : .copy)
+            // Not a `Label`: a list gives its symbol a column of its own and left the word no width (#700)
+            HStack(spacing: Spacing.small) {
+                Image(symbol: isCopied ? .copied : .copy)
+                    .accessibilityHidden(true)
+                Text(isCopied ? copied : title)
+            }
                 .font(.groupLabel)
                 .foregroundStyle(Color.primary)
                 .padding(.horizontal, Spacing.medium)

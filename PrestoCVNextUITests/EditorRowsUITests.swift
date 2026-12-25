@@ -1,13 +1,10 @@
 import XCTest
 
 /// The rows a person adds to the open CV's sections. A new row comes into view with the cursor in its first field. The
-/// level of a skill and of a language are menus. On a narrow screen a new job, study, language, certification or
-/// profile opens on a page of its own, and its row in the form names what was typed. The header of a section counts its
-/// rows. What a form shows without a touch, and at the largest text size, is in `EditorRowsTests` and `EditorFormTests`.
+/// level of a language is a menu. On a narrow screen a new job, study, language, certification or profile opens on a
+/// page of its own, and its row in the form names what was typed. The header of a section counts its rows. Skills and
+/// interests are chips: `EditorChipsUITests`. What a form shows without a touch, and at the largest text size, is in `EditorRowsTests` and `EditorFormTests`.
 final class EditorRowsUITests: RuntimeIssueFailingTestCase {
-
-    /// The menus of a level, by section.
-    private let menus = ["skills": "editor.field.skillLevel", "languages": "editor.field.languageProficiency"]
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -15,11 +12,10 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Adding
 
-    /// A new study, skill, language and interest take the cursor in their first field: what the person types lands
-    /// there. A study opens on a page of its own: its description takes text, loses it letter by letter and takes new
-    /// text, and back shows the study in the form under what was typed. The level of a skill, a row of the form, and of
-    /// a language, on a page, are menus of words: "3 of 5", and the levels of the European framework. The add row takes
-    /// a tap past its words too. `EditorRowsTests` checks the first field, its cursor and its label in all seven
+    /// A new study and language take the cursor in their first field: what the person types lands there. A study opens on a page of its own: its description takes text, loses it letter by letter and takes new
+    /// text, and back shows the study in the form under what was typed. Return ends the entry of a language and
+    /// adds nothing. The level of a language is a menu of words, the levels of the European framework. The add row
+    /// takes a tap past its words too. `EditorRowsTests` checks the first field, its cursor and its label in all seven
     /// sections.
     @MainActor
     func testNewRowsTakeWhatIsTyped() throws {
@@ -31,27 +27,25 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         typeClearAndTypeAgain(in: description, app)
         leavePage(of: "education", naming: "Surveying", in: app)
 
-        // Checked while the new row is in view: the form loads only the rows on screen
-        addAndName("skills", in: "skillName", "Welding", app)
-        choose("3 of 5", in: "skills", label: "Level", app)
-
-        addAndName("languages", in: "language", "German", app)
-        choose("B2 – Upper intermediate", in: "languages", label: "Proficiency", app)
+        addAndName("languages", in: "language", "German", pastTheWords: true, endsWithReturn: true, app)
+        choose("B2 – Upper intermediate", label: "Proficiency", app)
         leavePage(of: "languages", naming: "German", in: app)
-
-        addAndName("interests", in: "interest", "Cycling", pastTheWords: true, app)
     }
 
     /// Adds a row to the section and types into it without a tap: the text lands in its first field.
     @MainActor
     private func addAndName(
-        _ section: String, in field: String, _ text: String, pastTheWords: Bool = false, _ app: XCUIApplication
+        _ section: String, in field: String, _ text: String, pastTheWords: Bool = false, endsWithReturn: Bool = false,
+        _ app: XCUIApplication
     ) {
         app.addRow(to: section, pastTheWords: pastTheWords)
         app.typeText(text)
-        XCTAssertTrue(
-            app.textFields["editor.field.\(field)"].waitUntil(holds: text), "The new row of \(section) has the cursor")
-        app.putKeyboardAway()
+        let first = app.textFields["editor.field.\(field)"]
+        XCTAssertTrue(first.waitUntil(holds: text), "The new row of \(section) has the cursor")
+        guard endsWithReturn else { return app.putKeyboardAway() }
+        app.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitUntilGone(), "Return closes the keyboard")
+        XCTAssertTrue(first.waitUntil(holds: text), "Return adds no line to the field")
     }
 
     /// Goes back from the page of a row, where one is open, and checks that the row in the form names `text`.
@@ -77,11 +71,11 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         app.putKeyboardAway()
     }
 
-    /// Opens the menu of the section's row, checks that it offers no level too, picks `choice`, and checks that the menu
+    /// Opens the menu of a language's level, checks that it offers no level too, picks `choice`, and checks that the menu
     /// shows it.
     @MainActor
-    private func choose(_ choice: String, in section: String, label: String, _ app: XCUIApplication) {
-        let menu = app.buttons.matching(identifier: menus[section] ?? "").firstMatch
+    private func choose(_ choice: String, label: String, _ app: XCUIApplication) {
+        let menu = app.buttons.matching(identifier: "editor.field.languageProficiency").firstMatch
         app.scrollForm(until: menu, named: "The menu \(label)")
         XCTAssertTrue(menu.label.contains(label), "\(menu.label) reads its name")
         menu.tap()
@@ -93,61 +87,6 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         }
         XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: shows, evaluatedWith: menu)], timeout: 30), .completed,
                        "The menu \(label) shows \(choice)")
-    }
-
-    /// Rows added one after another to a long section: the add button sits at the foot of the screen, and each new row
-    /// still comes into view above the keyboard, with the cursor in its first field. Return ends the entry and adds
-    /// nothing. A tap on a skill just typed puts the cursor in it. A row added while another is swiped open keeps both.
-    /// Skills stay in the form on every screen.
-    @MainActor
-    func testSkillsAddedOneAfterAnother() throws {
-        let app = try XCUIApplication.openRows()
-        let names = app.textFields.matching(identifier: "editor.field.skillName")
-
-        for number in 1...3 {
-            app.addRow(to: "skills")
-            assertTheNewSkillTakes("Welding \(number)", in: app)
-            if number < 3 { app.putKeyboardAway() }
-        }
-        let third = app.skill("Welding 3")
-        app.typeText("\n")
-        XCTAssertTrue(third.waitUntilUnfocused(), "Return ends the entry of the field")
-        XCTAssertTrue(app.keyboards.firstMatch.waitUntilGone(), "Return closes the keyboard")
-        XCTAssertTrue(third.exists, "Return adds no line to the field")
-        XCTAssertEqual(names.count, 3, "Return adds no row")
-
-        for number in 1...3 {
-            let field = app.skill("Welding \(number)")
-            app.scrollForm(until: field, named: "The skill Welding \(number)")
-            app.assertATap(at: CGVector(dx: 0.5, dy: 0.5), of: field, startsTyping: "Welding \(number)")
-        }
-
-        // Brought into reach before the swipe: a drag of the form would close the open row
-        let add = app.buttons["editor.add.skills"]
-        app.scrollForm(until: add, named: "The add button of skills")
-        third.swipeLeft()
-        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 30), "The row is open")
-        // The first tap beside an open row only closes it: the system swallows it, as for any swiped row. The next adds
-        add.tap()
-        XCTAssertTrue(app.buttons["Delete"].waitUntilGone(), "The first tap closes the open row")
-        XCTAssertEqual(names.count, 3, "The first tap adds no row")
-        add.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "The second tap adds a row")
-        assertTheNewSkillTakes("Welding 4", in: app)
-        // The form moves up for the new row and lets go of the first ones, so all four cannot be counted
-        XCTAssertEqual(
-            names.allElementsBoundByIndex.suffix(2).map { $0.value as? String }, ["Welding 3", "Welding 4"],
-            "The open row stays and one row is added after it")
-    }
-
-    /// Types `text` where the cursor is, and checks that a skill took it and stands above the keyboard.
-    @MainActor
-    private func assertTheNewSkillTakes(_ text: String, in app: XCUIApplication) {
-        app.typeText(text)
-        let field = app.skill(text)
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "The row of \(text) has the cursor")
-        let inView = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: field)
-        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 30), .completed, "The row of \(text) is in view")
     }
 
     // MARK: Headers
@@ -169,7 +108,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
         for (text, count) in [("Welding", "1 entry"), ("Rigging", "2 entries")] {
             app.addRow(to: "skills")
             app.typeText(text)
-            app.putKeyboardAway()
+            app.closeChip()
             app.scrollForm(until: skills, named: "The header of the skills", forward: false)
             XCTAssertEqual(skills.value as? String, count, "The header counts the rows, \(text) the last")
         }
@@ -179,7 +118,7 @@ final class EditorRowsUITests: RuntimeIssueFailingTestCase {
 
     /// Return in a field of a row ends the entry at the largest text size, where the field wraps: it lets go of the
     /// focus, the keyboard closes and no line and no row is added. The normal size is in
-    /// `testSkillsAddedOneAfterAnother`.
+    /// `testNewRowsTakeWhatIsTyped`, and the sheet of a chip in `EditorChipsUITests`.
     @MainActor
     func testReturnEndsTheEntryOfARowFieldAtTheLargestTextSize() throws {
         let app = try XCUIApplication.openRows(largestText: true)

@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The tip jar: what the store offers, or why it offers nothing. It reads the offers when it opens, and a failure that
 /// can change offers a new try. A row shows a size and its price as the store writes it, and buys that tip through the
-/// store's sheet; what became of the purchase shows above the offers until the screen closes.
+/// store's sheet; what became of the purchase shows above the offers until the screen closes. The heart over the page
+/// beats while no purchase runs, and bounces once when the store confirms a tip.
 struct TipJarView: View {
     let tips: TipJarViewModel
     @State private var anchor = TipWindowAnchor()
@@ -25,8 +26,8 @@ struct TipJarView: View {
             LoadingView("settings.tips.loading")
         case .offers(let rows):
             Form {
-                purchaseNotice
                 introduction
+                purchaseNotice
                 Section {
                     ForEach(rows) { row in
                         TipRowView(row: row, isBuying: tips.attempt == .buying(row.size)) {
@@ -36,6 +37,8 @@ struct TipJarView: View {
                         }
                         .disabled(tips.attempt.isBuying)
                     }
+                } footer: {
+                    Text("settings.tips.footer")
                 }
             }
             .formStyle(.grouped)
@@ -56,7 +59,7 @@ struct TipJarView: View {
             EmptyView()
         case .thanked:
             Section {
-                InlineNotice(actions: []) {
+                InlineNotice(tone: .done, actions: []) {
                     Label {
                         VStack(alignment: .leading, spacing: Spacing.small) {
                             WholeWordsText("settings.tips.thanks.title")
@@ -85,16 +88,24 @@ struct TipJarView: View {
     /// A notice with no button: the rows below are the new try.
     private func purchaseNotice(_ words: LocalizedStringResource) -> some View {
         Section {
-            InlineNotice(actions: []) {
+            InlineNotice(tone: tips.attempt.noticeTone?.look, actions: []) {
                 WholeWordsText(words)
             }
         }
     }
 
+    private var isThanking: Bool { tips.attempt == .thanked }
+
     private var introduction: some View {
         Section {
-            Text("settings.tips.intro")
-                .accessibilityIdentifier("settings.tips.intro")
+            PageOpening {
+                BeatingHeart(isThanking: isThanking, isCovered: tips.attempt.isBuying)
+            } title: {
+                Text(isThanking ? "settings.tips.thanks.short" : "settings.tips.title")
+            } detail: {
+                Text("settings.tips.intro")
+                    .accessibilityIdentifier("settings.tips.intro")
+            }
         }
     }
 
@@ -102,27 +113,28 @@ struct TipJarView: View {
     private func notice(for reason: TipUnavailability) -> some View {
         switch reason {
         case .notAllowed:
-            InlineNotice(actions: []) {
+            InlineNotice(tone: reason.tone.look, actions: []) {
                 WholeWordsText("settings.tips.notAllowed")
             }
             .accessibilityIdentifier("settings.tips.notAllowed")
         case .unreachable:
-            retryNotice { WholeWordsText("settings.tips.unreachable") }
+            retryNotice(reason) { WholeWordsText("settings.tips.unreachable") }
         case .noOffers:
-            retryNotice { WholeWordsText("settings.tips.noOffers") }
+            retryNotice(reason) { WholeWordsText("settings.tips.noOffers") }
         case .failed:
-            retryNotice { WholeWordsText("settings.tips.failed") }
+            retryNotice(reason) { WholeWordsText("settings.tips.failed") }
         }
     }
 
-    private func retryNotice(@ViewBuilder _ message: () -> some View) -> some View {
+    private func retryNotice(
+        _ reason: TipUnavailability, @ViewBuilder _ message: () -> some View
+    ) -> some View {
         InlineNotice(actionTitle: "settings.tips.retry", actionIdentifier: "settings.tips.retry", emphasis: .preferred,
-                     action: { Task { await tips.retry() } }, message: message)
+                     tone: reason.tone.look, action: { Task { await tips.retry() } }, message: message)
     }
 }
 
-/// A size and its price, one button that buys that tip. While it buys, a spinner takes the place of the price. The price
-/// goes under the name at the accessibility sizes.
+/// A size and its price, one button that buys that tip.
 private struct TipRowView: View {
     let row: TipRow
     let isBuying: Bool
@@ -130,17 +142,7 @@ private struct TipRowView: View {
 
     var body: some View {
         ActionRow(action: buy) {
-            NameAndValue {
-                Text(name)
-            } value: {
-                if isBuying {
-                    ProgressView()
-                } else {
-                    Text(verbatim: row.price)
-                        .figure()
-                        .foregroundStyle(.secondary)
-                }
-            }
+            PricedWords(name, symbol: symbol, colour: colour, price: row.price, isBuying: isBuying)
         }
         .accessibilityValue(isBuying ? Text("settings.tips.row.buying") : Text(verbatim: ""))
         .accessibilityHint(Text("settings.tips.row.hint"))
@@ -152,6 +154,22 @@ private struct TipRowView: View {
         case .small: "settings.tips.small"
         case .medium: "settings.tips.medium"
         case .large: "settings.tips.large"
+        }
+    }
+
+    private var symbol: Symbol {
+        switch row.size {
+        case .small: .smallTip
+        case .medium: .mediumTip
+        case .large: .largeTip
+        }
+    }
+
+    private var colour: TileColour {
+        switch row.size {
+        case .small: TileColour.orange
+        case .medium: TileColour.violet
+        case .large: TileColour.amber
         }
     }
 }

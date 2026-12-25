@@ -386,8 +386,11 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
 
         // The level of a skill
         let level = app.buttons.matching(identifier: "editor.field.skillLevel").firstMatch
-        app.scrollForm(until: level, named: "The level of a skill", forward: false)
+        let chip = app.buttons.matching(identifier: "editor.chip.skill").firstMatch
+        app.scrollForm(until: chip, named: "The first skill", forward: false)
+        chip.tap()
         shootMenu(level, identifier: "editor.field.skillLevel", as: "03e-editor-skill-level-menu", in: app)
+        app.closeChip()
 
         // A field with the keyboard and its Done bar, from a field brought to rest at a fixed height
         let summary = app.textInput("editor.field.summary")
@@ -769,14 +772,35 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
 
         let tips = app.element("settings.tips")
-        for _ in 0..<3 where !tips.canBeTapped(in: app) { app.swipeDown(velocity: .slow) }
+        bring(tips, under: app.buttons["settings.done"], missing: .above, in: app)
         if need(tips, "The tip jar's row") {
+            // An iPad's sheet is short: at the largest text its lower edge cuts the row until the form moves a little
+            let form = app.collectionViews.containing(.any, identifier: "settings.tips").firstMatch
+            let cut = tips.frame.maxY - form.frame.maxY
+            if cut > 0 {
+                let middle = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -cut - 30)),
+                             withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            pause(1)
+            shot("07o-settings-tips-row")
+            XCTAssertGreaterThanOrEqual(tips.frame.minY, app.buttons["settings.done"].frame.maxY,
+                                        "The tip jar's row lies whole under the bar")
+            XCTAssertLessThanOrEqual(tips.frame.maxY, form.frame.maxY, "The sheet's lower edge does not cut the row")
             tips.tap()
-            let small = app.buttons["settings.tips.row.small"]
-            if need(small, "The tips") {
+            if need(app.element("settings.tips.intro"), "The tips") {
+                pause(1)
                 shot("07h-tipjar")
+                // At the largest text the page's opening fills an iPhone, and the form builds a row as it comes near
+                let small = app.buttons["settings.tips.row.small"]
+                bring(small, under: app.backButton, missing: .below, in: app)
+                guard need(small, "The smallest tip") else { return }
                 small.tap()
-                if need(app.element("settings.tips.thanks"), "The thanks") { shot("07i-tipjar-thanks") }
+                pause(1.5)
+                // The thanks stand above the rows, right under the opening
+                let thanks = app.element("settings.tips.thanks")
+                bring(thanks, under: app.backButton, missing: .above, in: app)
+                if need(thanks, "The thanks") { shot("07i-tipjar-thanks") }
             }
         }
     }
@@ -1139,6 +1163,23 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         let low = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
         let high = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22))
         high.press(forDuration: 0.05, thenDragTo: low, withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// Swipes the open form, towards `row`, until the row's top is under `button`, a button of the bar over the form,
+    /// and its middle on the screen. A row whose middle lies on the screen but behind the bar takes no tap, though
+    /// `isHittable` says yes. A row the form has not built is looked for on the side `missing` names.
+    @MainActor
+    private func bring(_ row: XCUIElement, under button: XCUIElement, missing: ScreenPlace, in app: XCUIApplication) {
+        for _ in 0..<4 {
+            let place = row.place(in: app)
+            let isBehindTheBar = place != .missing && row.frame.minY < button.frame.maxY
+            if place == .inside, !isBehindTheBar { return }
+            if isBehindTheBar || (place == .missing && missing == .above) {
+                app.swipeDown(velocity: .slow)
+            } else {
+                app.swipeUp(velocity: .slow)
+            }
+        }
     }
 
     /// Swipes `area` until the element can be tapped, towards it.

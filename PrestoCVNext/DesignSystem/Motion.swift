@@ -39,6 +39,16 @@ extension View {
     func flash(on count: Int) -> some View {
         background { FlashLight(count: count) }
     }
+
+    /// Beats like a heart while `isBeating` is true and the app is in front. With Reduce Motion it stands still.
+    func heartbeat(while isBeating: Bool) -> some View {
+        modifier(HeartbeatModifier(isBeating: isBeating))
+    }
+
+    /// Bounces once each time `count` changes. With Reduce Motion it stands still.
+    func bounce(on count: Int) -> some View {
+        modifier(BounceModifier(count: count))
+    }
 }
 
 private struct MotionModifier<Value: Equatable>: ViewModifier {
@@ -83,6 +93,47 @@ private struct FlashLight: View {
             shape.strokeBorder(.tint, lineWidth: SelectionRing.width)
         } else {
             shape.fill(.tint).opacity(Opacity.flash)
+        }
+    }
+}
+
+private struct HeartbeatModifier: ViewModifier {
+    let isBeating: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            // A rest, a strong beat and a weak one, in 2.4 seconds
+            content.keyframeAnimator(initialValue: 1.0, repeating: isBeating && scenePhase == .active) { heart, scale in
+                heart.scaleEffect(scale)
+            } keyframes: { _ in
+                LinearKeyframe(1.0, duration: 1.44)
+                LinearKeyframe(1.14, duration: 0.24, timingCurve: .easeInOut)
+                LinearKeyframe(0.97, duration: 0.24, timingCurve: .easeInOut)
+                LinearKeyframe(1.06, duration: 0.24, timingCurve: .easeInOut)
+                LinearKeyframe(1.0, duration: 0.24, timingCurve: .easeInOut)
+            }
+        }
+    }
+}
+
+private struct BounceModifier: ViewModifier {
+    let count: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            content.keyframeAnimator(initialValue: 1.0, trigger: count) { view, scale in
+                view.scaleEffect(scale)
+            } keyframes: { _ in
+                SpringKeyframe(1.3, duration: 0.2, spring: .snappy)
+                SpringKeyframe(1.0, duration: 0.5, spring: .bouncy)
+            }
         }
     }
 }

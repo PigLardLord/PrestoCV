@@ -32,30 +32,49 @@ extension XCTestCase {
         return (frames, frames.map(\.maxY).max() ?? window.minY)
     }
 
-    /// Scrolls the notice with slow drags inside its visible part until the middle of `button` shows in it, and says
-    /// whether it does. A swipe flicks: in a notice a quarter of the editor high it scrolls past the button, under the
-    /// bar, where XCUITest cannot tell whether the button is hittable and records a failure instead of saying no.
+    /// The line where the bar ends as the person sees it: the lower edge of its buttons. The frame of an inline bar can
+    /// reach as far as a large title would, over content that shows, such as the button that hides a notice at its top.
+    @MainActor
+    private func drawnBarBottom(in app: XCUIApplication) -> CGFloat {
+        let buttons = app.navigationBars.buttons.allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty }
+        return buttons.map(\.maxY).max() ?? navigationBars(in: app).bottom
+    }
+
+    /// Scrolls the notice with slow drags inside its visible part until a tap target around the middle of `button`
+    /// shows in it, and says whether it does: with the middle alone clear of the bar, a tap on a small button lands on
+    /// the bar. Each drag is as long as the button needs, so that a long one does not take it past the room. A swipe
+    /// flicks: in a notice a quarter of the editor high it scrolls past the button, under the bar, where XCUITest
+    /// cannot tell whether the button is hittable and records a failure instead of saying no.
     @MainActor
     func scrollNotice(
         _ notice: XCUIElement, toShow button: XCUIElement, named name: String, in app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
     ) -> Bool {
         XCTAssertTrue(button.waitForExistence(timeout: 30), "The notice offers \(name)", file: file, line: line)
-        let top = navigationBars(in: app).bottom
+        let (_, frameBottom) = navigationBars(in: app)
+        let top = drawnBarBottom(in: app)
         let origin = notice.coordinate(withNormalizedOffset: .zero)
         for drag in 0...12 {
             let frame = notice.frame
             let visibleTop = max(frame.minY, top)
             let middle = button.frame.midY
-            if middle > visibleTop, middle < frame.maxY { return true }
+            let shown = frame.maxY - visibleTop
+            let margin = min(22, button.frame.height / 2, shown / 4)
+            if middle >= visibleTop + margin, middle <= frame.maxY - margin { return true }
             guard drag < 12 else { break }
             // Clear of the text and the buttons, which sit in the readable width, and of the scroll bar at the edge.
             let x = frame.width * 0.9
-            let inset = min(8, (frame.maxY - visibleTop) / 4)
-            let low = origin.withOffset(CGVector(dx: x, dy: frame.maxY - inset - frame.minY))
-            let high = origin.withOffset(CGVector(dx: x, dy: visibleTop + inset - frame.minY))
-            // Below the visible part, a drag up brings the lower text up; above it, a drag down brings it back.
-            let (from, to) = middle >= frame.maxY ? (low, high) : (high, low)
+            let inset = min(8, shown / 4)
+            let low = frame.maxY - inset
+            // Clear of the bar, whose frame says how far it may take a touch
+            let high = max(visibleTop, frameBottom) + inset
+            // Below the room's middle, a drag up brings the button up; above it, a drag down brings it back. A drag
+            // shorter than 30 points may not scroll at all.
+            let away = middle - (visibleTop + shown / 2)
+            let length = min(max(abs(away), 30), low - high)
+            let (start, end) = away > 0 ? (low, low - length) : (high, high + length)
+            let from = origin.withOffset(CGVector(dx: x, dy: start - frame.minY))
+            let to = origin.withOffset(CGVector(dx: x, dy: end - frame.minY))
             from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTFail("\(name) does not come into view in the notice: \(button.frame), notice \(notice.frame), bar \(top)",

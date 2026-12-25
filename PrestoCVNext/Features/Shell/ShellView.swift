@@ -44,7 +44,8 @@ struct ShellView: View {
         NavigationSplitView(preferredCompactColumn: column) {
             CVListView(
                 list: list, report: report, firstRun: firstRun, selection: selection,
-                draftIsOpen: shell.showsAnUnstoredDraft, choose: start,
+                draftIsOpen: shell.showsAnUnstoredDraft, isBesideThePage: horizontalSizeClass != .compact,
+                choose: start,
                 kept: list.keptNotices(shell.keptEditors),
                 retryKept: { id in Task { await shell.retryKept(id) } },
                 openKept: { id in _ = shell.openKept(id) },
@@ -59,6 +60,7 @@ struct ShellView: View {
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button { shell.showsNewCV = true } label: { Label("shell.add", symbol: .add) }
+                            .tint(.startSymbol)
                             .accessibilityIdentifier("shell.add")
                     }
                 }

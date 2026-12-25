@@ -6,6 +6,7 @@ import SwiftUI
 struct StatusLine: View {
     private let words: LocalizedStringResource
     private let tone: Tone
+    @Environment(\.isOnSelectionWash) private var isOnSelectionWash
 
     init(_ words: LocalizedStringResource, tone: Tone) {
         self.words = words
@@ -18,7 +19,7 @@ struct StatusLine: View {
         // label from outside, and a grey set there moves the words' own grey by a shade (`StatusLineTests`).
         Label {
             WholeWordsText(words)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isOnSelectionWash ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.secondary))
         } icon: {
             Image(symbol: tone.symbol)
                 .foregroundStyle(tone.mark)

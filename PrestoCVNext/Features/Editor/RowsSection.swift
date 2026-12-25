@@ -16,7 +16,7 @@ struct RowFocus: Hashable {
 /// the system's delete control, which `onDelete` turns on: a tap on it opens the row to the Delete of its swipe (iOS 26
 /// and 27), so the row goes as a swipe makes it go. A delete the system reports by places goes to the editor, which
 /// finds the rows' ids before it removes any. The editor adds, opens, moves and removes the rows; the section only
-/// shows them.
+/// shows them. A section whose rows show as chips comes here only while they are reordered, and adds none meanwhile.
 struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID {
     let editor: EditorViewModel
     let section: EditorSection
@@ -52,12 +52,15 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
             .onDelete { offsets in
                 editor.removeRows(in: section, at: offsets)
             }
-            ActionRow(section.words.add, sign: .add) {
-                editor.addRow(to: section)
+            // Rows that stand in for chips show no field, so a row added here could not be named
+            if !section.showsAsChips {
+                ActionRow(section.words.add, sign: .add) {
+                    editor.addRow(to: section)
+                }
+                .accessibilityIdentifier("editor.add.\(section)")
+                .takesReviewed(section)
+                .id(section)
             }
-            .accessibilityIdentifier("editor.add.\(section)")
-            .takesReviewed(section)
-            .id(section)
         } header: {
             EditorFormSection(section).header(count: editor.count(of: EditorFormSection(section)))
                 .accessibilityIdentifier("editor.header.\(section)")
