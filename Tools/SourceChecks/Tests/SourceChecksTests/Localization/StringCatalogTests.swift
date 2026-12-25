@@ -61,7 +61,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 // The footnote of the CV list names the device by the name Apple gives it
                 "list.footer.device.mac": ["Mac"],
                 "settings.tips.footer": ["App", "Store"],
-        "settings.tips.loading": ["App", "Store"],
+                "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
                 // Apple's Mail app, by its name
@@ -106,7 +106,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"editor.row.moveUp.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
                 #"editor.row.moveDown.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
                 #"settings.about.versionBuild \(settings.version) \(settings.build)"#:
-            ValueTypes(["%@", "%@"], "SettingsViewModel's version and build are Strings"),
+                    ValueTypes(["%@", "%@"], "SettingsViewModel's version and build are Strings"),
                 #"settings.support.footer \(settings.supportAddress)"#: ValueTypes(
                     ["%@"], "SettingsViewModel's supportAddress is a String"),
                 #"editor.level \(level) \(EditorChoices.skillLevels.count)"#: ValueTypes(

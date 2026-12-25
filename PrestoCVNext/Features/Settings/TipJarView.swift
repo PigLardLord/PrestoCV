@@ -4,7 +4,7 @@ import SwiftUI
 /// The tip jar: what the store offers, or why it offers nothing. It reads the offers when it opens, and a failure that
 /// can change offers a new try. A row shows a size and its price as the store writes it, and buys that tip through the
 /// store's sheet; what became of the purchase shows above the offers until the screen closes. The heart over the page
-/// beats, and bounces once when the store confirms a tip.
+/// beats while no purchase runs, and bounces once when the store confirms a tip.
 struct TipJarView: View {
     let tips: TipJarViewModel
     @State private var anchor = TipWindowAnchor()
@@ -99,7 +99,7 @@ struct TipJarView: View {
     private var introduction: some View {
         Section {
             PageOpening {
-                BeatingHeart(isThanking: isThanking)
+                BeatingHeart(isThanking: isThanking, isCovered: tips.attempt.isBuying)
             } title: {
                 Text(isThanking ? "settings.tips.thanks.short" : "settings.tips.title")
             } detail: {

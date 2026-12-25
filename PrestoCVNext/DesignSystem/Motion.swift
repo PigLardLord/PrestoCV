@@ -25,9 +25,9 @@ extension View {
         modifier(MotionModifier(motion: motion, value: value))
     }
 
-    /// Beats like a heart for as long as the view shows. With Reduce Motion it stands still.
-    func heartbeat() -> some View {
-        modifier(HeartbeatModifier())
+    /// Beats like a heart while `isBeating` is true and the app is in front. With Reduce Motion it stands still.
+    func heartbeat(while isBeating: Bool) -> some View {
+        modifier(HeartbeatModifier(isBeating: isBeating))
     }
 
     /// Bounces once each time `count` changes. With Reduce Motion it stands still.
@@ -47,14 +47,16 @@ private struct MotionModifier<Value: Equatable>: ViewModifier {
 }
 
 private struct HeartbeatModifier: ViewModifier {
+    let isBeating: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         if reduceMotion {
             content
         } else {
             // A rest, a strong beat and a weak one, in 2.4 seconds
-            content.keyframeAnimator(initialValue: 1.0, repeating: true) { heart, scale in
+            content.keyframeAnimator(initialValue: 1.0, repeating: isBeating && scenePhase == .active) { heart, scale in
                 heart.scaleEffect(scale)
             } keyframes: { _ in
                 LinearKeyframe(1.0, duration: 1.44)

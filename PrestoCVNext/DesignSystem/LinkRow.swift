@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A row that leaves the app: its words in the primary colour and an arrow, where a row that stays in the app has a
-/// chevron. The whole row takes the tap.
+/// chevron. The whole row takes the tap. The words and the arrow name their colours, since a link gives a hierarchical
+/// style its tint (#622).
 struct LinkRow: View {
     private let words: LinkWords
     private let hint: LocalizedStringKey
@@ -26,12 +27,12 @@ struct LinkRow: View {
         Link(destination: destination) {
             HStack(spacing: Spacing.small) {
                 switch words {
-                case .plain(let title): Text(title).foregroundStyle(.primary)
+                case .plain(let title): Text(title).foregroundStyle(Color.primary)
                 case .tiled(let title, let symbol, let colour): TiledWords(title, symbol: symbol, colour: colour)
                 }
                 Spacer(minLength: Spacing.small)
                 Image(symbol: .opensOutside)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
                     .accessibilityHidden(true)
             }
             .frame(minHeight: TapTarget.minimumHeight)

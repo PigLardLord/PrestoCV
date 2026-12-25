@@ -52,7 +52,7 @@
     { "name": "savedMarkOnBar", "foreground": "PositiveMarkColor", "background": "editorBar", "floor": 3, "role": "savedMark",
       "where": "the tick beside the saved status in the editor's bar (SaveStatusTitle.swift)" },
     { "name": "accentTextOnRaisedRow", "foreground": "AccentColor", "background": "raisedRow", "floor": 4.5,
-      "where": "text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet, the links of the settings and the rows of the tip jar" },
+      "where": "text in the tint on a row of a sheet or on a card, such as the titles of the examples sheet" },
     { "name": "whiteOnProblemTile", "foreground": "white", "background": "ProblemTileFill", "floor": 3, "role": "tileSymbol",
       "where": "the symbol on the tile of a notice of something that went wrong" },
     { "name": "whiteOnWarningTile", "foreground": "white", "background": "WarningTileFill", "floor": 3, "role": "tileSymbol",

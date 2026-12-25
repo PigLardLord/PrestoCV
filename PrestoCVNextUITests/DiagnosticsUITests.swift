@@ -66,7 +66,7 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: The screen
 
-    /// On a TestFlight install the row comes after the build and opens the screen with its title and its notice.
+    /// On a TestFlight install the row is there and opens the screen with its title and its notice.
     /// The two runs stored list newest first, the newest chosen, with its summary and the share in the bar. Choosing the
     /// other moves the choice, and the share is still there after the screen closes and opens again.
     @MainActor
