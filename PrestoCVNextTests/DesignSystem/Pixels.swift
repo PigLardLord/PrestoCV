@@ -46,22 +46,34 @@ struct Pixels {
 
     init(of view: some View, in style: UIUserInterfaceStyle) throws {
         let size = CGSize(width: 390, height: 300)
+        let window = try Self.window(showing: view, size: size, in: style)
+        try self.init(of: window)
+    }
+
+    /// A window of the test's own that shows `view`, for a test that changes something before it reads the pixels.
+    static func window(
+        showing view: some View, size: CGSize = CGSize(width: 390, height: 300), in style: UIUserInterfaceStyle
+    ) throws -> UIWindow {
         let host = UIHostingController(rootView: view)
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         window.overrideUserInterfaceStyle = style
-        host.overrideUserInterfaceStyle = style
         window.rootViewController = host
         window.showForTheTest()
         host.view.frame = window.bounds
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
+        return window
+    }
 
+    /// The pixels `window` shows now.
+    init(of window: UIWindow) throws {
+        let size = window.bounds.size
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            host.view.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
         let cg = try #require(image.cgImage)
         let width = cg.width

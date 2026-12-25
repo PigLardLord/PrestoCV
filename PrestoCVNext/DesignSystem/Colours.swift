@@ -6,6 +6,9 @@ import SwiftUI
 // makes for a colour set (`AssetSymbolClashTests`). A role lands here with its first user.
 
 extension ShapeStyle where Self == Color {
+    /// The symbol of a bar's button that starts something new, such as the plus of the list: the accent. The system
+    /// draws the symbols of a bar in the colour of text unless the button names one.
+    static var startSymbol: Color { Color(ColorResource(name: "AccentColor", bundle: .main)) }
     /// The mark of something that went wrong: a field that cannot be read, a share that did not go through
     static var statusProblem: Color { .red }
     /// The mark of something that works and lacks a part, such as a CV whose import left details out: an amber deep
@@ -28,6 +31,8 @@ extension ShapeStyle where Self == Color {
     static var accentInk: Color { Color(ColorResource(name: "OnAccentColor", bundle: .main)) }
     /// The tile of the large tip, a dark amber: one value in every appearance, on which the white symbol reads
     static var amberTile: Color { Color(ColorResource(name: "AmberTileFill", bundle: .main)) }
+    /// The ground of the selected row of a list beside its page: a light wash of the accent under the row's own words
+    static var accentWash: Color { Color(ColorResource(name: "AccentWashFill", bundle: .main)) }
     /// The tile of a row in azure, such as the scan among the ways to start: one deep value in every appearance, on
     /// which the white symbol reads
     static var azureTile: Color { Color(ColorResource(name: "AzureTileFill", bundle: .main)) }

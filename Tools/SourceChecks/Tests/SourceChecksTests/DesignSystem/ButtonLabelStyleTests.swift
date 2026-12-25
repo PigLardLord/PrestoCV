@@ -23,10 +23,11 @@ struct ButtonLabelStyleTests {
 
     private static let folder = "PrestoCVNext/"
 
-    /// A hierarchical foreground style written as a value: `.foregroundStyle(.secondary)`. A colour (`Color.secondary`) and a
-    /// style chosen by a condition are not matched, nor is `.foregroundStyle(.tint)`.
+    /// A hierarchical foreground style written as a value, `.foregroundStyle(.secondary)`, or wrapped to be chosen
+    /// beside a colour, `AnyShapeStyle(.secondary)`. A colour (`Color.secondary`) is not matched, nor is
+    /// `.foregroundStyle(.tint)`, nor a bare style chosen by a condition (`on ? .primary : .secondary`).
     private static let hierarchical = try! NSRegularExpression(
-        pattern: #"\.foregroundStyle\(\s*\.(primary|secondary|tertiary|quaternary|quinary)\s*\)"#
+        pattern: #"(?:\.foregroundStyle|\bAnyShapeStyle)\(\s*\.(primary|secondary|tertiary|quaternary|quinary)\s*\)"#
     )
 
     /// A status line, or the footer text style: both carry a hierarchical style inside the design system, where the
@@ -196,11 +197,17 @@ struct ButtonLabelStyleTests {
             Label("a", systemImage: "x").foregroundStyle(.quaternary)
         }
         """
+        let wrapped = """
+        Button(action: go) {
+            Text("a").foregroundStyle(isOn ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.secondary))
+        }
+        """
 
         #expect(Self.problems(in: trailing) == [3])
         #expect(Self.problems(in: labelled) == [4])
         #expect(Self.problems(in: inline) == [1])
         #expect(Self.problems(in: roled) == [2])
+        #expect(Self.problems(in: wrapped) == [2])
     }
 
     @Test("a colour, a style outside a label, an action and a comment are not found")
@@ -209,6 +216,7 @@ struct ButtonLabelStyleTests {
         Text("a").foregroundStyle(.secondary)
         Button(action: go) {
             Text("a").foregroundStyle(Color.secondary)
+            Text("b").foregroundStyle(AnyShapeStyle(Color.secondary))
             // .foregroundStyle(.secondary)
         }
         Button(role: .cancel) {
