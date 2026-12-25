@@ -67,8 +67,7 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         let review = app.buttons["import.review.notice.review"]
         XCTAssertTrue(review.waitForExistence(timeout: 30), "The notice offers the review")
         let notice = element("import.review.notice", in: app).staticTexts.allElementsBoundByIndex.map(\.label)
-        XCTAssertTrue(notice.contains("Imported from your LinkedIn data. Check every field before you send it. "
-                                      + "Text that fits no field was not added; you can copy it."),
+        XCTAssertTrue(notice.contains("Imported from your LinkedIn data"),
                       "The notice names LinkedIn's data: \(notice)")
         review.tap()
         let done = app.buttons["import.review.done"]

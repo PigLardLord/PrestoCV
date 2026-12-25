@@ -2,10 +2,6 @@
   "families": ["type", "colour", "number", "motion", "surface", "control", "textSize", "clamp", "colourSet", "symbol", "tone", "tapTarget", "label", "systemControl"],
   "pending": [
     { "file": "PrestoCV/Assets.xcassets/AccentPressedColor.colorset", "family": "colourSet", "hits": 1, "issue": 704 },
-    { "file": "PrestoCVNext/Features/Import/ImportSupportSheet.swift", "family": "systemControl", "hits": 1, "issue": 700 },
-    { "file": "PrestoCVNext/Features/Import/ImportView.swift", "family": "systemControl", "hits": 4, "issue": 700 },
-    { "file": "PrestoCVNext/Features/Import/ImportView.swift", "family": "textSize", "hits": 1, "issue": 700 },
-    { "file": "PrestoCVNext/Features/Import/LinkedInGuide.swift", "family": "systemControl", "hits": 1, "issue": 700 },
     { "file": "PrestoCVNext/Features/Settings/SupportView.swift", "family": "label", "hits": 1, "issue": 701 },
     { "file": "PrestoCVNext/Features/Settings/SupportView.swift", "family": "systemControl", "hits": 1, "issue": 701 },
     { "file": "PrestoCVNext/Features/Settings/SupportView.swift", "family": "tapTarget", "hits": 2, "issue": 701 },

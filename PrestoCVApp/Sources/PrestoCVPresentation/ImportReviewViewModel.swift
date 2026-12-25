@@ -55,11 +55,28 @@ public final class ImportReviewViewModel {
     /// Whether the text not imported was copied since the sheet opened, so that the button says so.
     public var didCopy: Bool { copyCount > 0 }
 
+    /// The value the person chose in the sheet, whose field the editor shows once the sheet is gone.
+    private var chosen: ReviewEntry?
+
+    /// The person chose a value to correct: the sheet closes, and the editor shows its field once the sheet is gone.
+    public func choose(_ entry: ReviewEntry) {
+        guard isSheetShown else { return }
+        chosen = entry
+        closeSheet()
+    }
+
+    /// The value chosen in the sheet that just went, once: nil when the person closed it with no choice.
+    func takeChosen() -> ReviewEntry? {
+        defer { chosen = nil }
+        return chosen
+    }
+
     /// Opens the sheet with the whole review, while the review is shown and has something to show, with nothing copied
     /// yet.
     public func openSheet() {
         guard isShown, offersSheet else { return }
         copyCount = 0
+        chosen = nil
         isSheetShown = true
     }
 

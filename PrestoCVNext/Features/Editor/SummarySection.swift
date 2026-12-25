@@ -12,6 +12,8 @@ struct SummarySection: View {
             ParagraphField("editor.field.summary", text: $editor.content.summary, focus: focus, as: .summary)
                 .fieldInput(EditorField.summary.input)
                 .accessibilityIdentifier("editor.field.summary")
+                .takesReviewed(.summary) { focus.take(.summary) }
+                .id(EditorField.summary)
         } header: {
             EditorFormSection.summary.header(count: editor.count(of: .summary))
                 .accessibilityIdentifier("editor.header.summary")

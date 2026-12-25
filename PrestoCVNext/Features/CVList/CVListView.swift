@@ -17,6 +17,9 @@ struct CVListView: View {
     let report: LegacyImportReportViewModel
     let firstRun: FirstRunViewModel
     let selection: Binding<CVReference?>
+    /// Whether a draft the store does not hold is open beside the list: an empty list then says where the CVs show, and
+    /// not that there is none.
+    let draftIsOpen: Bool
     /// Opens the way to start the person chose in the empty list.
     let choose: (StartChoice) -> Void
     /// The notices of the editors the shell kept, where the list shows them
@@ -129,11 +132,15 @@ struct CVListView: View {
             VStack(spacing: Spacing.medium) {
                 notices
                 keptAbove
-                ScreenTitle("shell.empty.title")
+                if !draftIsOpen {
+                    ScreenTitle("shell.empty.title")
+                }
                 WholeWordsText("shell.empty.message")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                StartChoicesView(firstRun: firstRun, choose: choose)
+                if !draftIsOpen {
+                    StartChoicesView(firstRun: firstRun, choose: choose)
+                }
                 footnote
             }
             .screenColumn(.standalone)

@@ -105,6 +105,8 @@
       "where": "the tile of the header of the profiles in the editor, on the grey of the form (TiledSectionHeader.swift)" },
     { "name": "cautionMark", "foreground": "CautionMarkColor", "background": "row", "floor": 3, "role": "statusCaution",
       "where": "the incomplete mark of a row of the CV list" },
+    { "name": "cautionMarkOnRaisedRow", "foreground": "CautionMarkColor", "background": "raisedRow", "floor": 3, "role": "statusCaution",
+      "where": "the mark of a value to check, on a row of the sheet of the import's review (ReviewRow.swift)" },
     { "name": "azureTileOnCard", "foreground": "AzureTileFill", "background": "row", "floor": 3, "role": "azureTile",
       "where": "the azure tile of a notice that informs, on a card on the grey of a list, and of a run in the diagnostics" },
     { "name": "greyTileOnRow", "foreground": "GreyTileFill", "background": "row", "floor": 3, "role": "greyTile",

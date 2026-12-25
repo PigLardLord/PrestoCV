@@ -8,10 +8,13 @@ import SwiftUI
 /// For VoiceOver the card is one container: first the tone's word, read in place of the tile, then the message and each
 /// button as elements of their own, and last the button that hides it. At the accessibility text sizes the tile and
 /// that button stand above the message, so that the words take the whole width.
+///
+/// A notice that leads somewhere, such as the review of an import, has a row under a line for it (`NoticeLead`).
 struct InlineNotice<Message: View>: View {
     private let tone: Tone?
     private let dismissal: NoticeAction?
     private let actions: [NoticeAction]
+    private let lead: NoticeLead?
     private let message: Message
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -36,20 +39,34 @@ struct InlineNotice<Message: View>: View {
     }
 
     /// A notice with several actions, in the order given. `tone` gives the tile at its head; `dismissal` is the action
-    /// of the button that hides it, whose title VoiceOver reads.
+    /// of the button that hides it, whose title VoiceOver reads; `lead` is the row that goes on from the notice.
     init(
         tone: Tone? = nil,
         dismissal: NoticeAction? = nil,
         actions: [NoticeAction],
+        lead: NoticeLead? = nil,
         @ViewBuilder message: () -> Message
     ) {
         self.tone = tone
         self.dismissal = dismissal
         self.actions = actions
+        self.lead = lead
         self.message = message()
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            head
+            if let lead {
+                Divider()
+                NoticeLeadRow(lead)
+            }
+        }
+        .card()
+        .accessibilityElement(children: .contain)
+    }
+
+    private var head: some View {
         Group {
             if textSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: Spacing.small) {
@@ -70,8 +87,6 @@ struct InlineNotice<Message: View>: View {
                 }
             }
         }
-        .card()
-        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder

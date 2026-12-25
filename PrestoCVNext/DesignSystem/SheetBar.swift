@@ -58,15 +58,22 @@ extension View {
     /// The detents of a sheet that opens at half the screen and may grow to all of it. At the accessibility text
     /// sizes it opens at full height, where half a sheet shows one row.
     func sheetDetents() -> some View {
-        modifier(SheetDetents())
+        modifier(SheetDetents(opensAtHalf: true))
+    }
+
+    /// The same on a narrow screen; on a wide one, such as an iPad's, the sheet opens as a roomy page at once.
+    func roomySheetDetents(isNarrow: Bool) -> some View {
+        modifier(SheetDetents(opensAtHalf: isNarrow))
+            .presentationSizing(.page)
     }
 }
 
 private struct SheetDetents: ViewModifier {
+    let opensAtHalf: Bool
     @Environment(\.dynamicTypeSize) private var textSize
 
     func body(content: Content) -> some View {
         content
-            .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
+            .presentationDetents(textSize.isAccessibilitySize || !opensAtHalf ? [.large] : [.medium, .large])
     }
 }

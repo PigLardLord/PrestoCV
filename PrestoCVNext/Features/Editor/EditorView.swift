@@ -89,6 +89,7 @@ struct EditorView: View {
                 EditorNotices(editor: editor, review: review, editorHeight: height, discard: discard)
                 form
             }
+            .motion(.notice, value: review?.noticeKind)
             .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { height = $0 }
         }
     }
@@ -201,6 +202,16 @@ struct EditorView: View {
                 if let added {
                     newRow = added
                     withAnimation { proxy.scrollTo(added) }
+                }
+            }
+            .leadsToReviewed(editor)
+            // The field, or the row that adds one to a section, takes it from there once it is on screen
+            .onChange(of: editor.spotToShow) { _, spot in
+                switch spot?.place {
+                case .form(let field): proxy.scrollTo(field)
+                case .row(_, let row, _) where editor.openedEntry == nil: proxy.scrollTo(row)
+                case .section(let section): proxy.scrollTo(section)
+                case .row, .details, nil: break
                 }
             }
             .navigationDestination(for: EditorPage.self) { page in

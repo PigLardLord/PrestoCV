@@ -4,8 +4,7 @@ import SwiftUI
 /// The sheet Contact Support opens from the alert of a failed import (#680): what goes with the mail, one switch that
 /// attaches the CV, off, offered only when the app kept one, and the way to write: the mail with the support file, or,
 /// with no account in Mail, the address to copy and the file to share. The model decides what to offer (R5); the rows
-/// are those of the design system, as in Contact support. The switch stays the system's until #700 rebuilds the
-/// import: a `SwitchRow` in a form row is 22 points taller than this one.
+/// are those of the design system, as in Contact support.
 struct ImportSupportSheet: View {
     let request: ImportSupportViewModel
     /// What Cancel does: the sheet closes and the CV is dropped.
@@ -20,7 +19,7 @@ struct ImportSupportSheet: View {
                 }
                 if let kind = request.cvKind {
                     Section {
-                        Toggle(isOn: attaching) {
+                        SwitchRow(inFormRow: attaching) {
                             Text(Self.switchWords(of: kind))
                         }
                         .accessibilityIdentifier("import.support.attach")

@@ -7,4 +7,11 @@ struct FieldFocus<Field: Hashable> {
     let keyboard: FocusState<Field?>.Binding
     /// VoiceOver's focus: the field VoiceOver reads.
     let voiceOver: AccessibilityFocusState<Field?>.Binding
+
+    /// Puts the keyboard and VoiceOver in `field`.
+    @MainActor
+    func take(_ field: Field) {
+        keyboard.wrappedValue = field
+        voiceOver.wrappedValue = field
+    }
 }

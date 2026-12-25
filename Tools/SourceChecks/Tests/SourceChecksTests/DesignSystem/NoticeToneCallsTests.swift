@@ -23,7 +23,6 @@ struct NoticeToneCallsTests {
     /// The files whose notices do not name a tone yet, each with the issue that gives them one. The list only shrinks:
     /// an entry whose file names the tone of every notice fails (`pendingFilesStillNeedTheirEntry`).
     private static let pending: [String: Int] = [
-        "PrestoCVNext/Features/Import/ImportReviewNotice.swift": 700,
         "PrestoCVNext/Features/Settings/SupportView.swift": 701,
         "PrestoCVNext/Features/Settings/TipJarView.swift": 701,
     ]

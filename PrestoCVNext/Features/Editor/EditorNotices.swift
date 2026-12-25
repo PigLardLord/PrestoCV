@@ -24,6 +24,7 @@ struct EditorNotices: View {
             placed
                 .frame(maxWidth: .infinity)
                 .background(Color.groupedBackground)
+                .slidesFromTheTop()
         }
     }
 

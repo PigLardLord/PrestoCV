@@ -5,7 +5,7 @@ import XCTest
 /// largest text size the notice, the form and every part of the sheet stay in reach. The texts come through the
 /// system's pasteboard and paste button, as from another app.
 ///
-/// What the notice and the sheet say, their order and Copy all are in `ImportReviewViewsTests`, and that the first edit
+/// What the notice and the sheet say, their order and Copy are in `ImportReviewViewsTests`, and that the first edit
 /// ends the review in `ShellReviewTests` and in `ImportReviewViewsTests`. A UI test cannot observe that the sheet's
 /// titles are headings, nor VoiceOver's announcement of the copy.
 final class ImportReviewUITests: RuntimeIssueFailingTestCase {
@@ -92,6 +92,27 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         app.scrollForm(until: textInput("editor.field.summary", in: app), named: "The summary")
     }
 
+    // MARK: From a value to its field
+
+    /// A tap on a value to check closes the sheet and opens the page of its row, with the keyboard in the field, so
+    /// that the person corrects it at once (#700).
+    @MainActor
+    func testAValueLeadsToItsField() throws {
+        let app = importCV(cvToCheckAndCopy)
+        openReview(in: app)
+        let value = app.buttons["import.review.entry.1"]
+        XCTAssertTrue(value.waitForExistence(timeout: 30), "The sheet lists the value to check")
+        value.tap()
+
+        XCTAssertTrue(app.buttons["import.review.done"].waitForNonExistence(timeout: 30), "The sheet closes")
+        let field = textInput("editor.field.experienceRole", in: app)
+        XCTAssertTrue(field.waitForExistence(timeout: 30), "The page of the row opens")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "The keyboard opens")
+        app.typeText("X")
+        let typed = field.value as? String
+        XCTAssertTrue(typed?.contains("X") == true, "The field has the focus: it reads \(typed ?? "nothing")")
+    }
+
     // MARK: Room
 
     /// At the largest text size the notice takes at most half the editor and scrolls inside (#682), the form stays in
@@ -126,12 +147,12 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
                               "The sheet opens tall: one row would show at half the screen")
         }
         let parts = [("import.review.entry.1", "The first value"), ("import.review.entry.2", "The second value"),
-                     ("import.review.notImported", "The text not imported"), ("import.review.copy", "Copy all"),
+                     ("import.review.notImported", "The text not imported"), ("import.review.copy", "Copy"),
                      ("import.review.footer", "The footer")]
         for (identifier, name) in parts {
             scrollSheet(until: element(identifier, in: app), named: name, in: app)
         }
-        assertTall(app.buttons["import.review.copy"], named: "Copy all")
+        assertTall(app.buttons["import.review.copy"], named: "Copy")
         assertTakesATapInItsBand(done, named: "Done")
     }
 

@@ -71,9 +71,8 @@ struct LinkedInGuideSheet: View {
                         .footerTextStyle()
                         .accessibilityIdentifier("import.linkedin.footer")
                 }
-                // A button of the system until #700 rebuilds the import: an `ActionRow` in a form row is 22 points taller.
                 Section {
-                    Button("import.linkedin.choose", action: choose)
+                    ActionRow(inFormRow: "import.linkedin.choose", action: choose)
                         .accessibilityIdentifier("import.linkedin.choose")
                 }
             }

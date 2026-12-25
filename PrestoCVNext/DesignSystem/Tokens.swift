@@ -38,6 +38,8 @@ extension ButtonBorderShape {
 enum Opacity {
     /// Content that is being made again, under the sign that it is
     static let replaced: Double = 0.4
+    /// The wash behind a field that flashes: its text stays easy to read
+    static let flash: Double = 0.2
 }
 
 /// The size of the symbol that opens a screen

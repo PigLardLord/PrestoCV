@@ -56,6 +56,8 @@ struct RowsSection<Row: Identifiable, Fields: View>: View where Row.ID == RowID 
                 editor.addRow(to: section)
             }
             .accessibilityIdentifier("editor.add.\(section)")
+            .takesReviewed(section)
+            .id(section)
         } header: {
             EditorFormSection(section).header(count: editor.count(of: EditorFormSection(section)))
                 .accessibilityIdentifier("editor.header.\(section)")
@@ -160,6 +162,8 @@ struct RowFields {
         RowLineField(label, text: text, focus: focus, as: RowFocus(row: row, field: field), note: note)
             .fieldInput(field.input)
             .accessibilityIdentifier("editor.field.\(field)")
+            .takesReviewed(field, row: row) { focus.take(RowFocus(row: row, field: field)) }
+            .id(RowFocus(row: row, field: field))
     }
 
     func paragraph(_ label: LocalizedStringResource, _ text: Binding<String>, _ field: EditorField) -> some View {

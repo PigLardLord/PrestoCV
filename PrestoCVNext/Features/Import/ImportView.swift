@@ -13,12 +13,6 @@ import SwiftUI
 struct ImportView: View {
     @Bindable var importer: ImportViewModel
     @FocusState private var focused: Bool
-    @Environment(\.isCompactHeight) private var isCompactHeight
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    /// How much the box grows with the text size
-    @ScaledMetric(relativeTo: .body) private var growth: CGFloat = 1
-    /// The screen's height without the keyboard, of which the box takes at most a share
-    @State private var room: CGFloat = 0
     /// Whether the system's picker of files is open, for a PDF
     @State private var choosingPDF = false
     /// Whether the steps to download LinkedIn's archive show, before the picker of its ZIP
@@ -51,12 +45,7 @@ struct ImportView: View {
         }
         .clipboardOffersImport($clipboardOffers)
         .aboveTheKeyboard(shown: focused) { KeyboardDoneBar("import.done") { focused = false } }
-        .background {
-            // The keyboard does not shrink the box: it would move the text the person is typing
-            Color.clear
-                .ignoresSafeArea(.keyboard)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
-        }
+        .textBoxRoom()
         .pdfFileImporter(isPresented: $choosingPDF, onPick: { importer.importFile(at: $0) },
                          onFailure: { importer.fileNotOpened() })
         .linkedInArchiveImport(showingGuide: $showingLinkedInGuide, onPick: { importer.importLinkedInArchive(at: $0) },
@@ -78,7 +67,11 @@ struct ImportView: View {
     /// The text of the CV, and Paste while the clipboard holds something to paste
     private var textSection: some View {
         Section {
-            box
+            TextBox(
+                "import.text.title", hint: "import.text.hint", placeholder: "import.text.placeholder",
+                text: $importer.text, focus: $focused
+            )
+            .accessibilityIdentifier("import.text")
             if clipboardOffers {
                 PasteImportButton { importer.paste($0, pdfs: $1) }
             }
@@ -88,33 +81,26 @@ struct ImportView: View {
         }
     }
 
-    /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once. The
-    /// rows stay buttons of the system until #700 rebuilds the page: an `ActionRow` in a form row is 22 points taller.
+    /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once.
     private var pdfSection: some View {
         Section {
-            Button {
+            ActionRow(inFormRow: "import.pdf.button", symbol: .file) {
                 focused = false
                 choosingPDF = true
-            } label: {
-                Label("import.pdf.button", symbol: .file)
             }
             .accessibilityHint(Text("import.pdf.button.hint"))
             .accessibilityIdentifier("import.pdf.button")
             if importer.canScan {
-                Button {
+                ActionRow(inFormRow: "import.scan.button", symbol: .scan) {
                     focused = false
                     importer.scan()
-                } label: {
-                    Label("import.scan.button", symbol: .scan)
                 }
                 .accessibilityHint(Text("import.scan.button.hint"))
                 .accessibilityIdentifier("import.scan.button")
             }
-            Button {
+            ActionRow(inFormRow: "import.linkedin.button", symbol: .archive) {
                 focused = false
                 showingLinkedInGuide = true
-            } label: {
-                Label("import.linkedin.button", symbol: .archive)
             }
             .accessibilityHint(Text("import.linkedin.button.hint"))
             .accessibilityIdentifier("import.linkedin.button")
@@ -141,36 +127,6 @@ struct ImportView: View {
         .disabled(!importer.canImportText)
         .accessibilityHint(Text("import.button.hint"))
         .accessibilityIdentifier("import.button")
-    }
-
-    private var box: some View {
-        TextEditor(text: $importer.text)
-            .focused($focused)
-            .scrollContentBackground(.hidden)
-            .overlay(alignment: .topLeading) { placeholder }
-            .frame(height: boxHeight)
-            .accessibilityLabel(Text("import.text.title"))
-            .accessibilityHint(Text("import.text.hint"))
-            .accessibilityIdentifier("import.text")
-    }
-
-    @ViewBuilder
-    private var placeholder: some View {
-        if importer.text.isEmpty {
-            Text("import.text.placeholder")
-                .foregroundStyle(.tertiary)
-                .padding(TextEditorInsets.firstLetter)
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
-        }
-    }
-
-    /// The base for the screen, grown with the text size, and at most a share of the room
-    private var boxHeight: CGFloat {
-        let base = isCompactHeight ? ImportBoxHeight.compactHeight
-            : horizontalSizeClass == .regular ? ImportBoxHeight.regular : ImportBoxHeight.compact
-        let grown = base * growth
-        return room > 0 ? min(grown, room * ImportBoxHeight.maximumShare) : grown
     }
 
     /// Whether a CV is being read, which the layer over the form says
