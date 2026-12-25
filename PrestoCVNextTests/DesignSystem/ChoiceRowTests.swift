@@ -34,6 +34,15 @@ struct ChoiceRowTests {
 
         #expect(height >= TapTarget.minimumHeight, "`ChoiceRow` at `\(textSize)`: `\(height)` points tall")
     }
+
+    @Test("A way to start grows with the text")
+    func rowGrows() throws {
+        let row = ChoiceRow("start.blank", detail: "start.blank.detail", symbol: .newDocument, colour: .grey) {}
+        let usual = try laidOutSize(of: AnyView(row), at: .large).height
+        let largest = try laidOutSize(of: AnyView(row), at: .accessibility5).height
+
+        #expect(largest > usual * 1.5, "`ChoiceRow` is `\(usual)` points tall, and `\(largest)` at the largest text")
+    }
     #endif
 
     // MARK: - Resolving and measuring

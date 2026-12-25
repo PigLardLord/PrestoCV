@@ -4,7 +4,7 @@ import XCTest
 /// A notice shows which way is safe (#643, HIG: Buttons): the way that drops the changes typed here is red, the way that
 /// keeps them is filled, and each is Apple's large button. The launch fixture `-PrestoCVNextOtherWindow` makes the first
 /// write of the open CV meet another window's change or deletion. The test reads the colours the screen shows, as
-/// `EntryRowColourUITests` does: a role or a style in the code says nothing of what the person sees.
+/// `Picture` does: a role or a style in the code says nothing of what the person sees.
 final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
     private let backend = (identity: "4A7C1E2B-8D3F-4B6A-9C1D-2E3F4A5B6C01", title: "Backend Engineer")
     private let analyst = (identity: "5B8D2F3C-9E4A-4C7B-8D2E-3F4A5B6C7D02", title: "Data Analyst")
@@ -54,11 +54,26 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
         keep("The notice of a deletion elsewhere", app.screenshot())
     }
 
+    /// The CV's name stays drawn while a notice stands above the form. The system dropped the large title once the keyboard
+    /// had scrolled the form and gone: the name stayed in the accessibility tree, and the screen showed no name until a pull
+    /// on the form. The name is read as ink in the middle of the bar, where the title stands.
+    ///
     /// The notice stands on the form's own grey, not on a white band above it: the margin beside the notice has the
     /// colour of the margin beside the form's cells.
     @MainActor
-    func testTheNoticeStandsOnTheBackgroundOfTheForm() throws {
+    func testTheNameStaysDrawnAndTheNoticeStandsOnTheBackgroundOfTheForm() throws {
         let app = try blocked(by: "conflict")
+
+        let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(bar.exists, "The editor has a navigation bar")
+        // Without a picture `Picture` has failed the test
+        if let picture = Picture(of: bar, in: app) {
+            let width = Double(picture.width), height = Double(picture.height)
+            let middle = CGRect(x: width * 0.35, y: height * 0.2, width: width * 0.3, height: height * 0.6)
+            let ink = picture.ink(in: middle)
+            XCTAssertLessThan(
+                ink.brightness, 0.5, "The name is drawn in the bar while the notice shows: the ink there is \(ink)")
+        }
 
         let notice = app.element("editor.notice")
         // On an iPad the list stands beside the editor: the margins are those of the editor's column
@@ -76,22 +91,6 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
         let apart = max(abs(beside.red - below.red), abs(beside.green - below.green), abs(beside.blue - below.blue))
         XCTAssertLessThan(apart, Self.sameGrey,
                           "The margin beside the notice is the form's grey: \(beside), the form's is \(below)")
-    }
-
-    /// The CV's name stays drawn while a notice stands above the form. The system dropped the large title once the keyboard
-    /// had scrolled the form and gone: the name stayed in the accessibility tree, and the screen showed no name until a pull
-    /// on the form. The name is read as ink in the middle of the bar, where the title stands.
-    @MainActor
-    func testTheNameIsDrawnWhileTheNoticeShows() throws {
-        let app = try blocked(by: "conflict")
-
-        let bar = app.navigationBars.firstMatch
-        XCTAssertTrue(bar.exists, "The editor has a navigation bar")
-        guard let picture = Picture(of: bar, in: app) else { return }
-        let width = Double(picture.width), height = Double(picture.height)
-        let middle = CGRect(x: width * 0.35, y: height * 0.2, width: width * 0.3, height: height * 0.6)
-        let ink = picture.ink(in: middle)
-        XCTAssertLessThan(ink.brightness, 0.5, "The name is drawn in the bar while the notice shows: the ink there is \(ink)")
     }
 
     // MARK: Checks
@@ -138,16 +137,18 @@ final class NoticeEmphasisUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// Opens the Backend Engineer, types at the end of its title, and waits for the notice the other window's change
-    /// gives. The keyboard is put away, so that nothing covers the notice.
+    /// Starts in the Backend Engineer, types in its summary, a field of the form, and waits for the notice the other
+    /// window's change gives. The keyboard is put away, so that nothing covers the notice.
     @MainActor
     private func blocked(by change: String) throws -> XCUIApplication {
         let app = try XCUIApplication.seeded(
             [backend, analyst].map { ($0.identity, XCUIApplication.storedCV(identity: $0.identity, title: $0.title)) },
-            arguments: ["-PrestoCVNextOtherWindow", change])
+            startsInFirst: true, arguments: ["-PrestoCVNextOtherWindow", change])
         app.launch()
-        app.openCV(titled: backend.title)
-        app.textInput("editor.field.title").append(" Lead")
+        app.waitForForm(of: backend.title)
+        let summary = app.textInput("editor.field.summary")
+        app.scrollForm(until: summary, named: "The summary")
+        summary.append("I lead a team.")
         XCTAssertTrue(app.element("editor.notice").waitForExistence(timeout: 30), "The notice says what to do")
         let done = app.buttons["keyboard.done"]
         // Folded away with the keyboard down, the button stays in the tree out of reach of a tap

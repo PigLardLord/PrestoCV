@@ -69,9 +69,9 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         // is open. The complete CV opens there, and the list stays in view beside it
         if app.windows.firstMatch.horizontalSizeClass == .regular {
             first.tap()
-            let title = input("editor.field.title", in: app)
-            XCTAssertTrue(title.waitForExistence(timeout: 30), "The editor of \(complete.title) opens beside the list")
-            waitUntilStill(title)
+            let card = app.editorCard
+            XCTAssertTrue(card.waitForExistence(timeout: 30), "The editor of \(complete.title) opens beside the list")
+            waitUntilStill(card)
             XCTAssertTrue(last.isHittable, "The list stays in view beside the editor")
         }
         let nothingOpen = app.descendants(matching: .any)["shell.detail.empty"]
@@ -133,11 +133,12 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
             .matching(beginning("label", with: complete.title)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(complete.title)")
         row.tap()
-        let title = input("editor.field.title", in: app)
-        XCTAssertTrue(title.waitForExistence(timeout: 30), "The editor of \(complete.title) opens")
-        let value = title.value as? String ?? ""
-        XCTAssertTrue(value.isSameText(as: complete.title), "The editor holds \(complete.title): \(value)")
-        attachScreenshot(2, of: language, showing: title)
+        let card = app.editorCard
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "The editor of \(complete.title) opens")
+        // The card of the person stands at the top of the form (#696): it names the person of the CV
+        let name = complete.personal.fullName
+        XCTAssertTrue(card.label.mentions(name), "The editor holds \(complete.title): \(card.label)")
+        attachScreenshot(2, of: language, showing: card)
 
         let export = app.buttons["editor.export"]
         XCTAssertTrue(export.waitForExistence(timeout: 30), "The editor offers the export")

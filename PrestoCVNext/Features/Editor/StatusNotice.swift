@@ -1,11 +1,12 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The notice above the form while the person's text cannot be stored as it is (#402, decision 8): what to do, and the
-/// ways on the status offers (`SaveStatus.statusActions`). The line under the title says where the text stands; when the
-/// status changes, VoiceOver hears that line's words and then the notice's, which name the ways on (`spoken(in:)`), so
-/// that a person who cannot see the hidden Back button learns how to go on. While a reload or a copy runs, the ways on
-/// wait (`isReplacing`). It stands first among the notices above the form, which share one cap (`EditorNotices`).
+/// The notice above the form while the person's text cannot be stored as it is (#402, decision 8): the status's words,
+/// which say why, what to do, and the ways on the status offers (`SaveStatus.statusActions`). The reason stands here and
+/// not in the form, which moves to keep the cursor in view and would take it off the screen while the person types. When
+/// the status changes, VoiceOver hears the reason and then what to do, which names the ways on (`spoken(in:)`), so that
+/// a person who cannot see the hidden Back button learns how to go on. While a reload or a copy runs, the ways on wait
+/// (`isReplacing`). It stands first among the notices above the form, which share one cap (`EditorNotices`).
 struct StatusNotice: View {
     let editor: EditorViewModel
     /// Closes the editor without storing its text.
@@ -23,7 +24,12 @@ struct StatusNotice: View {
             tone: editor.saveStatus.noticeTone?.look,
             actions: editor.saveStatus.statusActions.map { $0.noticeAction(perform: perform($0)) }
         ) {
-            WholeWordsText(editor.saveStatus.notice(in: locale))
+            VStack(alignment: .leading, spacing: Spacing.small) {
+                WholeWordsText(editor.saveStatus.words)
+                    .font(.lead)
+                    .accessibilityIdentifier("editor.status")
+                WholeWordsText(editor.saveStatus.notice(in: locale))
+            }
         }
         .disabled(editor.isReplacing)
         .accessibilityIdentifier("editor.notice")

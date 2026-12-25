@@ -1,0 +1,1239 @@
+{
+ "language": "it",
+ "market": "it-IT",
+ "names": {
+  "aliases": [
+   "educatore di asilo nido",
+   "educatrice di asilo nido",
+   "educatore nido",
+   "educatrice nido",
+   "educatore prima infanzia",
+   "educatrice prima infanzia",
+   "educatore per l'infanzia",
+   "educatrice per l'infanzia"
+  ],
+  "feminine": "Educatrice di asilo nido",
+  "masculine": "Educatore di asilo nido",
+  "shown": "Educatore/educatrice di asilo nido"
+ },
+ "norms": [
+  {
+   "id": "urn:nir:stato:decreto.legislativo:2017-04-13;65",
+   "list": "Normattiva",
+   "name": "D.Lgs. 65/2017",
+   "requires": [
+    "flag:nido-qualification"
+   ],
+   "title": "DECRETO LEGISLATIVO 13 aprile 2017, n. 65: Istituzione del sistema integrato di educazione e di istruzione dalla nascita sino a sei anni, a norma dell'articolo 1, commi 180 e 181, lettera e), della legge 13 luglio 2015, n. 107"
+  }
+ ],
+ "provenance": {
+  "date": "2026-12-20",
+  "inputsHash": "9fc4729889f7aa092d012bc8092651803199e017d3a9a4e2b1f5abb2cf04a63a",
+  "promptVersion": "trade-cv-9"
+ },
+ "roles": [
+  {
+   "forms": [
+    {
+     "neutral": "Cura dei lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+    },
+    {
+     "neutral": "Cura dei lattanti, dal biberon allo svezzamento, nel rispetto dei ritmi di sonno."
+    },
+    {
+     "neutral": "Accudimento dei lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+    }
+   ],
+   "id": "ri",
+   "origin": "O*NET",
+   "requires": [
+    "flag:infant-care",
+    "had:nursery"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Cura dei lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+    },
+    {
+     "neutral": "Cura dei lattanti, dal biberon allo svezzamento, nel rispetto dei ritmi di sonno."
+    },
+    {
+     "neutral": "Accudimento dei lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+    }
+   ],
+   "id": "rif",
+   "origin": "O*NET",
+   "requires": [
+    "flag:infant-care",
+    "had:family",
+    "!had:nursery"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Cura dei lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+    },
+    {
+     "neutral": "Cura dei lattanti, dal biberon allo svezzamento, nel rispetto dei ritmi di sonno."
+    },
+    {
+     "neutral": "Accudimento dei lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+    }
+   ],
+   "id": "ri0",
+   "origin": "O*NET",
+   "requires": [
+    "flag:infant-care",
+    "!had:nursery",
+    "!had:preschool",
+    "!had:family",
+    "!had:summer-centre"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Ambientamento dei nuovi iscritti al nido, con la presenza dei genitori nei primi giorni."
+    },
+    {
+     "neutral": "Ambientamento graduale dei bambini al nido, insieme ai genitori."
+    },
+    {
+     "neutral": "Ambientamento dei bambini al nido, con i genitori accanto nei primi giorni."
+    }
+   ],
+   "id": "rn1",
+   "origin": "model",
+   "requires": [
+    "had:nursery"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Cura e attività di gioco con i bambini della scuola dell'infanzia."
+    },
+    {
+     "neutral": "Gioco e cura dei bambini nella scuola dell'infanzia."
+    },
+    {
+     "neutral": "Cura dei bambini della scuola dell'infanzia e attività di gioco in sezione."
+    }
+   ],
+   "id": "rp",
+   "origin": "model",
+   "requires": [
+    "had:preschool"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Cura dei bambini a casa della famiglia, secondo le indicazioni dei genitori."
+    },
+    {
+     "neutral": "Accudimento dei bambini a domicilio, nel rispetto delle abitudini familiari."
+    },
+    {
+     "neutral": "Cura dei bambini in famiglia, nel rispetto delle abitudini di casa."
+    }
+   ],
+   "id": "rf",
+   "origin": "model",
+   "requires": [
+    "had:family"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Animazione di giochi di gruppo e laboratori al centro estivo."
+    },
+    {
+     "neutral": "Conduzione di giochi di gruppo e laboratori con i bambini del centro estivo."
+    },
+    {
+     "neutral": "Animazione dei gruppi di bambini al centro estivo, con giochi e laboratori."
+    }
+   ],
+   "id": "rs",
+   "origin": "model",
+   "requires": [
+    "had:summer-centre"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Routine del nido: accoglienza, cambio, pasto, nanna e ricongiungimento con i genitori."
+    },
+    {
+     "neutral": "Cura delle routine al nido: accoglienza, cambio, pasto, sonno e uscita."
+    },
+    {
+     "neutral": "Momenti di routine al nido: accoglienza, cambio, pasto, nanna e ricongiungimento."
+    }
+   ],
+   "id": "rn2",
+   "origin": "O*NET",
+   "requires": [
+    "had:nursery"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Cura dei momenti di routine: accoglienza, pasto, igiene e riposo."
+    },
+    {
+     "neutral": "Routine quotidiana dei bambini: accoglienza, pasto, cambio e riposo."
+    },
+    {
+     "neutral": "Gestione delle routine dei bambini: accoglienza, pasto, igiene personale e riposo."
+    }
+   ],
+   "id": "rxj",
+   "origin": "O*NET",
+   "requires": [
+    "band:junior",
+    "!had:nursery",
+    "!had:preschool",
+    "!had:family",
+    "!had:summer-centre"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Cura dei momenti di routine: accoglienza, pasto, igiene e riposo."
+    },
+    {
+     "neutral": "Routine quotidiana dei bambini: accoglienza, pasto, cambio e riposo."
+    },
+    {
+     "neutral": "Gestione delle routine dei bambini: accoglienza, pasto, igiene personale e riposo."
+    }
+   ],
+   "id": "rxe",
+   "origin": "O*NET",
+   "requires": [
+    "band:experienced",
+    "!had:nursery",
+    "!had:preschool",
+    "!had:family",
+    "!had:summer-centre"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Cura dei momenti di routine: accoglienza, pasto, igiene e riposo."
+    },
+    {
+     "neutral": "Routine quotidiana dei bambini: accoglienza, pasto, cambio e riposo."
+    },
+    {
+     "neutral": "Gestione delle routine dei bambini: accoglienza, pasto, igiene personale e riposo."
+    }
+   ],
+   "id": "rxs",
+   "origin": "O*NET",
+   "requires": [
+    "band:senior",
+    "!had:nursery",
+    "!had:preschool",
+    "!had:family",
+    "!had:summer-centre"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Cura dei momenti di routine: accoglienza, pasto, igiene e riposo."
+    },
+    {
+     "neutral": "Cura delle routine quotidiane: accoglienza, pasto, igiene e riposo."
+    },
+    {
+     "neutral": "Gestione delle routine dei bambini: accoglienza, pasto, igiene personale e riposo."
+    }
+   ],
+   "id": "rxpr",
+   "origin": "O*NET",
+   "requires": [
+    "band:senior",
+    "had:preschool",
+    "!had:nursery"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "core": true,
+   "forms": [
+    {
+     "neutral": "Proposta di giochi ed esperienze adatti all'età: manipolazione, pittura, musica e movimento."
+    }
+   ],
+   "id": "r1",
+   "origin": "O*NET",
+   "requires": [],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "core": true,
+   "forms": [
+    {
+     "neutral": "Scambio quotidiano con i genitori sull'andamento della giornata del bambino."
+    }
+   ],
+   "id": "r2",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/3413f234-6230-47a8-8cc7-2691fd54ce3a"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Preparazione dei materiali per le attività e riordino degli spazi di gioco."
+    },
+    {
+     "neutral": "Preparazione dei materiali per le attività e riordino degli spazi a fine giornata."
+    },
+    {
+     "neutral": "Preparazione dei materiali e riordino degli spazi dopo le attività."
+    }
+   ],
+   "id": "dj",
+   "origin": "O*NET",
+   "requires": [
+    "band:junior"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Progettazione delle attività insieme alle insegnanti di sezione, in base all'età e agli interessi dei bambini."
+    },
+    {
+     "neutral": "Progettazione di attività adatte all'età e agli interessi dei bambini, insieme alle insegnanti di sezione."
+    },
+    {
+     "neutral": "Progettazione delle attività educative insieme alle insegnanti di sezione, secondo l'età e gli interessi dei bambini."
+    }
+   ],
+   "id": "dep",
+   "origin": "model",
+   "requires": [
+    "band:experienced",
+    "had:preschool"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Progettazione delle attività in base all'età e agli interessi dei bambini."
+    },
+    {
+     "neutral": "Progettazione di attività adatte all'età e agli interessi dei bambini."
+    },
+    {
+     "neutral": "Progettazione delle attività educative secondo l'età e gli interessi dei bambini."
+    }
+   ],
+   "id": "de",
+   "origin": "model",
+   "requires": [
+    "band:experienced",
+    "!had:preschool"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Documentazione del percorso di ogni bambino e restituzione ai genitori."
+    },
+    {
+     "neutral": "Documentazione delle esperienze dei bambini, con restituzione ai genitori."
+    },
+    {
+     "neutral": "Documentazione del percorso educativo dei bambini da condividere con i genitori."
+    }
+   ],
+   "id": "ds",
+   "origin": "O*NET",
+   "requires": [
+    "band:senior",
+    "had:nursery"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Documentazione del percorso di ogni bambino e restituzione ai genitori."
+    },
+    {
+     "neutral": "Documentazione delle esperienze dei bambini, con restituzione ai genitori."
+    },
+    {
+     "neutral": "Documentazione del percorso educativo dei bambini da condividere con i genitori."
+    }
+   ],
+   "id": "ds0",
+   "origin": "O*NET",
+   "requires": [
+    "band:senior",
+    "!had:nursery",
+    "!had:preschool",
+    "!had:family",
+    "!had:summer-centre"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Progettazione delle attività insieme alle insegnanti di sezione e partecipazione alle riunioni di équipe."
+    },
+    {
+     "neutral": "Progettazione delle attività insieme alle insegnanti di sezione e partecipazione agli incontri di équipe."
+    },
+    {
+     "neutral": "Progettazione delle attività educative insieme alle insegnanti di sezione e partecipazione alle riunioni di équipe."
+    }
+   ],
+   "id": "dspab",
+   "origin": "model",
+   "requires": [
+    "band:senior",
+    "had:preschool"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Progettazione delle attività e partecipazione agli incontri del gruppo educativo."
+    },
+    {
+     "neutral": "Progettazione delle attività e partecipazione alle riunioni del gruppo educativo."
+    },
+    {
+     "neutral": "Progettazione delle attività educative e partecipazione agli incontri di équipe."
+    }
+   ],
+   "id": "dsp",
+   "origin": "model",
+   "requires": [
+    "band:senior",
+    "!had:family",
+    "!had:preschool"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Organizzazione delle attività e dei tempi dei bambini, in accordo con i genitori."
+    },
+    {
+     "neutral": "Organizzazione delle attività e dei tempi dei bambini, concordati con i genitori."
+    },
+    {
+     "neutral": "Programmazione delle attività e dei tempi dei bambini, in accordo con la famiglia."
+    }
+   ],
+   "id": "dsf",
+   "origin": "model",
+   "requires": [
+    "band:senior",
+    "had:family"
+   ],
+   "source": "model"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Accompagnamento dei bambini verso l'autonomia: mangiare da soli, vestirsi, lavarsi le mani."
+    },
+    {
+     "neutral": "Accompagnamento dei bambini nelle prime autonomie: mangiare da soli, vestirsi, andare in bagno."
+    },
+    {
+     "neutral": "Accompagnamento dei bambini nelle prime autonomie: mangiare, vestirsi, lavarsi le mani."
+    }
+   ],
+   "id": "g1",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/3413f234-6230-47a8-8cc7-2691fd54ce3a"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Mediazione nei piccoli conflitti tra bambini, aiutandoli a dare un nome alle emozioni."
+    },
+    {
+     "neutral": "Mediazione nei piccoli conflitti tra bambini, per aiutarli a dare un nome alle emozioni."
+    },
+    {
+     "neutral": "Mediazione nei piccoli conflitti tra bambini, con parole semplici per dare un nome alle emozioni."
+    }
+   ],
+   "id": "g2",
+   "origin": "O*NET",
+   "requires": [
+    "!had:preschool"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Gestione dei conflitti tra bambini con calma e regole chiare."
+    },
+    {
+     "neutral": "Mediazione nei conflitti tra bambini, con poche regole semplici e chiare."
+    },
+    {
+     "neutral": "Gestione dei conflitti tra bambini, con calma e con regole condivise."
+    }
+   ],
+   "id": "g2p",
+   "origin": "O*NET",
+   "requires": [
+    "had:preschool"
+   ],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Osservazione dei bambini nel gioco e nella routine, con attenzione ai progressi individuali."
+    },
+    {
+     "neutral": "Osservazione quotidiana dei bambini e attenzione ai segnali di disagio."
+    },
+    {
+     "neutral": "Osservazione dei bambini durante la giornata e attenzione ai loro progressi."
+    }
+   ],
+   "id": "g3",
+   "origin": "O*NET",
+   "requires": [],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Organizzazione di giochi all'aperto."
+    },
+    {
+     "neutral": "Organizzazione del gioco all'aperto."
+    },
+    {
+     "neutral": "Organizzazione di giochi e attività all'aperto."
+    }
+   ],
+   "id": "g4",
+   "origin": "O*NET",
+   "requires": [],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "forms": [
+    {
+     "neutral": "Lettura ad alta voce di albi illustrati."
+    },
+    {
+     "neutral": "Lettura di albi illustrati a voce alta, in piccolo gruppo o a tu per tu."
+    },
+    {
+     "neutral": "Lettura ad alta voce di albi e racconti illustrati."
+    }
+   ],
+   "id": "g5",
+   "origin": "O*NET",
+   "requires": [],
+   "source": "https://www.onetonline.org/link/summary/39-9011.00"
+  },
+  {
+   "core": true,
+   "forms": [
+    {
+     "neutral": "Rispetto delle procedure di sicurezza e di igiene: sorveglianza continua dei bambini, lavaggio delle mani e pulizia dei giochi."
+    }
+   ],
+   "id": "r3",
+   "origin": "ESCO",
+   "requires": [],
+   "source": "http://data.europa.eu/esco/occupation/3413f234-6230-47a8-8cc7-2691fd54ce3a"
+  }
+ ],
+ "schemaVersion": 2,
+ "skills": [
+  {
+   "id": "k0",
+   "name": "Titolo per i servizi educativi per l'infanzia",
+   "origin": "model",
+   "requires": [
+    "flag:nido-qualification"
+   ],
+   "source": "model"
+  },
+  {
+   "id": "k1",
+   "name": "Attestato di primo soccorso pediatrico",
+   "origin": "ESCO",
+   "requires": [
+    "flag:paediatric-first-aid"
+   ],
+   "source": "http://data.europa.eu/esco/occupation/3413f234-6230-47a8-8cc7-2691fd54ce3a"
+  },
+  {
+   "core": true,
+   "id": "k2",
+   "name": "Gioco euristico e cestino dei tesori",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "core": true,
+   "id": "k3",
+   "name": "Canti e filastrocche",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k4",
+   "name": "Gioco simbolico e di ruolo",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k5",
+   "name": "Travasi e giochi sensoriali",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k6",
+   "name": "Materiali naturali e di recupero",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k7",
+   "name": "Burattini e narrazione animata",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k8",
+   "name": "Orto e piccolo giardinaggio",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k9",
+   "name": "Percorsi motori",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k11",
+   "name": "Costruzioni e giochi a incastro",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k12",
+   "name": "Teatro delle ombre",
+   "origin": "model",
+   "requires": [],
+   "source": "model"
+  },
+  {
+   "id": "k10",
+   "name": "Laboratori creativi",
+   "origin": "model",
+   "requires": [
+    "!had:summer-centre"
+   ],
+   "source": "model"
+  }
+ ],
+ "summary": [
+  {
+   "band": "junior",
+   "sentences": [
+    {
+     "forms": [
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza."
+      },
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza nel settore dell'infanzia.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza in ambito educativo.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza in ambito educativo."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza in ambito educativo con i bambini."
+      }
+     ],
+     "id": "sj1n",
+     "origin": "model",
+     "requires": [
+      "had:nursery"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza con i bambini.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza con i bambini."
+      },
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza nell'educazione dei bambini.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza in ambito educativo.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza in ambito educativo."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza in ambito educativo con i bambini."
+      }
+     ],
+     "id": "sj1",
+     "origin": "model",
+     "requires": [
+      "!had:nursery"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+      }
+     ],
+     "id": "sjip",
+     "origin": "model",
+     "requires": [
+      "flag:infant-care",
+      "!had:nursery",
+      "!had:family",
+      "had:preschool"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+      }
+     ],
+     "id": "sjis",
+     "origin": "model",
+     "requires": [
+      "flag:infant-care",
+      "!had:nursery",
+      "!had:family",
+      "!had:preschool",
+      "had:summer-centre"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Conoscenza delle tappe di sviluppo dei bambini da zero a tre anni."
+      },
+      {
+       "neutral": "Conoscenza delle tappe dello sviluppo nei primi tre anni di vita."
+      },
+      {
+       "neutral": "Conoscenza dello sviluppo del bambino nei primi tre anni di vita."
+      }
+     ],
+     "id": "sj2bp",
+     "origin": "ESCO",
+     "requires": [],
+     "source": "http://data.europa.eu/esco/occupation/3413f234-6230-47a8-8cc7-2691fd54ce3a"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Lavoro in collaborazione con il gruppo educativo."
+      },
+      {
+       "neutral": "Collaborazione con il gruppo educativo nella cura e nelle attività."
+      },
+      {
+       "neutral": "Lavoro in équipe nel rispetto del progetto educativo."
+      }
+     ],
+     "id": "sj3n",
+     "origin": "model",
+     "requires": [
+      "had:nursery"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Lavoro in collaborazione con il gruppo educativo."
+      },
+      {
+       "neutral": "Collaborazione con il gruppo educativo nella cura e nelle attività."
+      },
+      {
+       "neutral": "Lavoro in équipe nel rispetto del progetto educativo."
+      }
+     ],
+     "id": "sj3p",
+     "origin": "model",
+     "requires": [
+      "had:preschool",
+      "!had:nursery"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Lavoro in collaborazione con il gruppo educativo."
+      },
+      {
+       "neutral": "Collaborazione con il gruppo educativo nella cura e nelle attività."
+      },
+      {
+       "neutral": "Lavoro in équipe nel rispetto del progetto educativo."
+      }
+     ],
+     "id": "sj3s",
+     "origin": "model",
+     "requires": [
+      "had:summer-centre",
+      "!had:nursery",
+      "!had:preschool"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Rapporto di fiducia con bambini e genitori."
+      },
+      {
+       "neutral": "Relazione di fiducia con bambini e genitori."
+      },
+      {
+       "neutral": "Rapporto sereno e di fiducia con bambini e famiglie."
+      }
+     ],
+     "id": "sj3f",
+     "origin": "model",
+     "requires": [
+      "!had:nursery",
+      "!had:preschool",
+      "!had:summer-centre"
+     ],
+     "source": "model"
+    }
+   ]
+  },
+  {
+   "band": "experienced",
+   "sentences": [
+    {
+     "forms": [
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza."
+      },
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza nel settore dell'infanzia.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza in ambito educativo.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza in ambito educativo."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza in ambito educativo con i bambini."
+      }
+     ],
+     "id": "se1n",
+     "origin": "model",
+     "requires": [
+      "had:nursery"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza con i bambini.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza con i bambini."
+      },
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza nell'educazione dei bambini.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza in ambito educativo.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza in ambito educativo."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza in ambito educativo con i bambini."
+      }
+     ],
+     "id": "se1bt",
+     "origin": "model",
+     "requires": [
+      "!had:nursery"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+      }
+     ],
+     "id": "seip",
+     "origin": "model",
+     "requires": [
+      "flag:infant-care",
+      "!had:nursery",
+      "!had:family",
+      "had:preschool"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+      }
+     ],
+     "id": "seis",
+     "origin": "model",
+     "requires": [
+      "flag:infant-care",
+      "!had:nursery",
+      "!had:family",
+      "!had:preschool",
+      "had:summer-centre"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Conduzione in autonomia delle attività e dei momenti di cura."
+      },
+      {
+       "neutral": "Lavoro in autonomia nelle attività e nei momenti di cura."
+      },
+      {
+       "neutral": "Gestione in autonomia delle attività e dei momenti di cura."
+      }
+     ],
+     "id": "se2",
+     "origin": "model",
+     "requires": [],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Conoscenza delle tappe dello sviluppo nei primi tre anni di vita."
+      },
+      {
+       "neutral": "Buona conoscenza delle tappe di sviluppo dei bambini da zero a tre anni."
+      },
+      {
+       "neutral": "Conoscenza dello sviluppo del bambino nei primi tre anni di vita."
+      }
+     ],
+     "id": "se3",
+     "origin": "ESCO",
+     "requires": [],
+     "source": "http://data.europa.eu/esco/occupation/3413f234-6230-47a8-8cc7-2691fd54ce3a"
+    }
+   ]
+  },
+  {
+   "band": "senior",
+   "sentences": [
+    {
+     "forms": [
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza."
+      },
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza nel settore dell'infanzia.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "feminine": "Educatrice di asilo nido con {years|anno|anni} di esperienza in ambito educativo.",
+       "masculine": "Educatore di asilo nido con {years|anno|anni} di esperienza in ambito educativo."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza in ambito educativo con i bambini."
+      }
+     ],
+     "id": "ss1n",
+     "origin": "model",
+     "requires": [
+      "had:nursery"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza con i bambini.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza con i bambini."
+      },
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza nell'educazione dei bambini.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "feminine": "Educatrice con titolo per il nido e {years|anno|anni} di esperienza in ambito educativo.",
+       "masculine": "Educatore con titolo per il nido e {years|anno|anni} di esperienza in ambito educativo."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nell'educazione dei bambini."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza nel settore dell'infanzia."
+      },
+      {
+       "neutral": "{years|anno|anni} di esperienza in ambito educativo con i bambini."
+      }
+     ],
+     "id": "ss1af",
+     "origin": "model",
+     "requires": [
+      "!had:nursery"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+      }
+     ],
+     "id": "ssip",
+     "origin": "model",
+     "requires": [
+      "flag:infant-care",
+      "!had:nursery",
+      "!had:family",
+      "had:preschool"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: biberon, svezzamento e ritmi del sonno di ciascuno."
+      },
+      {
+       "neutral": "Esperienza con i lattanti: preparazione del biberon, svezzamento e ritmi del sonno."
+      }
+     ],
+     "id": "ssis",
+     "origin": "model",
+     "requires": [
+      "flag:infant-care",
+      "!had:nursery",
+      "!had:family",
+      "!had:preschool",
+      "had:summer-centre"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Sicurezza nella gestione del gruppo di bambini, anche nei momenti più impegnativi della giornata."
+      },
+      {
+       "neutral": "Sicurezza nella gestione del gruppo dei bambini, anche nei momenti più impegnativi."
+      },
+      {
+       "neutral": "Gestione sicura del gruppo di bambini, anche nei momenti più impegnativi della giornata."
+      }
+     ],
+     "id": "ss2",
+     "origin": "model",
+     "requires": [
+      "!had:family"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Sicurezza nella cura dei bambini, anche nei momenti più impegnativi della giornata."
+      },
+      {
+       "neutral": "Sicurezza e calma nella cura dei bambini, anche nei momenti più impegnativi."
+      },
+      {
+       "neutral": "Cura sicura e serena dei bambini, anche nei momenti più impegnativi della giornata."
+      }
+     ],
+     "id": "ss2f",
+     "origin": "model",
+     "requires": [
+      "had:family"
+     ],
+     "source": "model"
+    },
+    {
+     "forms": [
+      {
+       "neutral": "Punto di riferimento per i genitori nelle fasi delicate della crescita."
+      },
+      {
+       "neutral": "Punto di riferimento per i genitori durante le fasi delicate della crescita."
+      },
+      {
+       "neutral": "Punto di riferimento per le famiglie nei passaggi delicati della crescita."
+      }
+     ],
+     "id": "ss3",
+     "origin": "model",
+     "requires": [],
+     "source": "model"
+    }
+   ]
+  }
+ ],
+ "trade": "childcare-worker",
+ "vocabulary": {
+  "acronyms": [],
+  "employerTypes": [
+   "nursery",
+   "preschool",
+   "family",
+   "summer-centre"
+  ],
+  "flags": [
+   "nido-qualification",
+   "paediatric-first-aid",
+   "infant-care"
+  ],
+  "roles": [],
+  "slots": [
+   "years",
+   "employer",
+   "name"
+  ]
+ }
+}

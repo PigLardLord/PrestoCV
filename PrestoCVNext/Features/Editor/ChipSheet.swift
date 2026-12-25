@@ -24,7 +24,7 @@ struct ChipSheet: View {
                 }
                 Section {
                     ActionRow("editor.row.delete", sign: .remove) {
-                        editor.removeChip(in: chip.section, id: chip.row)
+                        editor.removeRow(in: chip.section, id: chip.row)
                     }
                     .accessibilityIdentifier("editor.chip.delete")
                 }
@@ -36,7 +36,7 @@ struct ChipSheet: View {
             .confirmationDialog(
                 Text("editor.row.delete.title \(name)"), isPresented: asksToRemove, titleVisibility: .visible
             ) {
-                Button("editor.row.delete", role: .destructive) { editor.confirmChipRemoval() }
+                Button("editor.row.delete", role: .destructive) { editor.confirmRemoval() }
                 Button("editor.cancel", role: .cancel) { editor.cancelRemoval() }
             } message: {
                 Text("editor.row.delete.message")

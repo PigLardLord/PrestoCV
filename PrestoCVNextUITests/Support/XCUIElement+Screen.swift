@@ -52,10 +52,54 @@ extension XCUIApplication {
         descendants(matching: .any).matching(identifier: "editor.entry.page").firstMatch
     }
 
-    /// The form on the screen: the page of a row while one is open, else the CV's form.
+    /// The page of the personal details, while it is open: the card at the top of the form and the menu's Rename open
+    /// it, on every screen (#696).
+    @MainActor
+    var detailsPage: XCUIElement {
+        descendants(matching: .any).matching(identifier: "editor.details.page").firstMatch
+    }
+
+    /// The card at the top of the CV's form, with the person's name and how to reach them: the form's first row, which
+    /// a test waits for to know the form is open.
+    @MainActor
+    var editorCard: XCUIElement {
+        descendants(matching: .any).matching(identifier: "editor.card").firstMatch
+    }
+
+    /// The form on the screen: the page of a row or of the personal details while one is open, else the CV's form.
     @MainActor
     var openForm: XCUIElement {
-        entryPage.exists ? entryPage : descendants(matching: .any).matching(identifier: "shell.detail.opened").firstMatch
+        if entryPage.exists { return entryPage }
+        if detailsPage.exists { return detailsPage }
+        return descendants(matching: .any).matching(identifier: "shell.detail.opened").firstMatch
+    }
+
+    /// The save status where the person reads it: on the page of the personal details while it is open, else in the
+    /// bar or at the top of the form. The form under the page keeps its own, which a test must not take.
+    @MainActor
+    var saveStatus: XCUIElement {
+        detailsPage.exists ? detailsPage.staticTexts["editor.status"] : staticTexts["editor.status"]
+    }
+
+    /// Opens the page of the personal details from the card, which the form scrolls back to, and waits for the CV's
+    /// name, its first field.
+    @MainActor
+    func openDetails(file: StaticString = #filePath, line: UInt = #line) {
+        let card = editorCard
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "The form shows the card", file: file, line: line)
+        scrollForm(until: card, named: "The card", forward: false, file: file, line: line)
+        card.tap()
+        XCTAssertTrue(
+            textInput("editor.field.title").waitForExistence(timeout: 30), "The card opens the personal details",
+            file: file, line: line)
+    }
+
+    /// Goes back from the page of the personal details to the CV's form.
+    @MainActor
+    func leaveDetailsPage(file: StaticString = #filePath, line: UInt = #line) {
+        let page = detailsPage
+        backButton.tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 30), "Back closes the page", file: file, line: line)
     }
 
     /// Whether the rows of `section` open on a page of their own here: a job, a study, a language, a certification and a
@@ -191,12 +235,12 @@ extension XCUIApplication {
     /// lies below the room, back while above, towards the middle of the room while something else covers it. One the
     /// form has not built is looked for `forward`, or back. The drag stays in the form, away from the list beside it.
     /// An element a bar holds, such as the save status under the CV's name while the bar can hold it (#696), stays on
-    /// screen whatever the form's scroll: there is nothing to scroll.
+    /// screen whatever the form's scroll: there is nothing to scroll. It gives up after `drags` drags.
     @MainActor
-    func scrollForm(until element: XCUIElement, named name: String, forward: Bool = true,
+    func scrollForm(until element: XCUIElement, named name: String, forward: Bool = true, drags: Int = 15,
                     file: StaticString = #filePath, line: UInt = #line) {
         if isInABar(element) { return }
-        for _ in 0..<15 {
+        for _ in 0..<drags {
             let room = tapRoom(in: openForm)
             let place = element.place(within: room)
             if place == .inside, element.isHittable { break }

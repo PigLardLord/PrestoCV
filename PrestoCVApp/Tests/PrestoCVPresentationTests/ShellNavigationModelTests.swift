@@ -240,6 +240,42 @@ struct ShellNavigationModelTests {
         #expect(shell.selection == nil, "once the page is closed, the sidebar is the person going back to the list")
     }
 
+    @Test("Going back from the page of the personal details keeps the open CV, as from a row's page")
+    func backFromTheDetailsPageKeepsTheCV() async throws {
+        let world = try await Self.world()
+        let shell = Self.shell()
+        shell.open(.stored(world.first.reference))
+        let editor = try #require(shell.editor)
+        editor.openDetails()
+
+        shell.columnChanged(to: .sidebar, isCollapsed: true)
+        editor.closeDetails()
+
+        #expect(shell.selection == world.first.reference)
+        #expect(shell.editor === editor)
+        #expect(shell.preferredColumn == .detail)
+
+        shell.columnChanged(to: .sidebar, isCollapsed: true)
+
+        #expect(shell.selection == nil, "once the page is closed, the sidebar is the person going back to the list")
+    }
+
+    @Test("Going to the list from the page of the personal details by the back button's menu closes the open CV")
+    func menuJumpFromTheDetailsPageClosesTheCV() async throws {
+        let world = try await Self.world()
+        let shell = Self.shell()
+        shell.open(.stored(world.first.reference))
+        let editor = try #require(shell.editor)
+        editor.openDetails()
+
+        shell.columnChanged(to: .sidebar, isCollapsed: true)
+        editor.closeDetails()
+        shell.deselect()
+
+        #expect(shell.selection == nil)
+        #expect(shell.preferredColumn == .sidebar)
+    }
+
     @Test("Going to the list from a row's page by the back button's menu closes the open CV once the list clears it")
     func menuJumpFromARowsPageClosesTheCV() async throws {
         let world = try await Self.world()

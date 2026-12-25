@@ -168,6 +168,21 @@ struct SystemImportFilesTests {
         #expect(try scratch.names(in: scratch.inbox) == [])
     }
 
+    @Test(
+        "a file whose folder takes no change is not removed, and the system's reason is told",
+        .enabled(if: geteuid() != 0, "the superuser removes any file"))
+    func removeInALockedFolder() throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let file = try scratch.file("cv.pdf", in: scratch.inbox)
+        let identity = try #require(scratch.identity(of: file))
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: scratch.inbox.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: scratch.inbox.path) }
+
+        #expect(throws: ImportFileError.system(EACCES)) { try files.remove(file, identity: identity) }
+        #expect(try scratch.names(in: scratch.inbox) == ["cv.pdf"])
+    }
+
     @Test("a file that took the name is put back, untouched")
     func removeOfAReplacedFile() throws {
         let scratch = try Scratch()

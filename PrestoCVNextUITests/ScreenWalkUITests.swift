@@ -140,7 +140,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         let blank = app.buttons.matching(identifier: "start.blank").firstMatch
         guard need(blank, "Start from a blank CV") else { return }
         blank.tap()
-        guard need(app.textInput("editor.field.title"), "The blank CV's editor") else { return }
+        guard need(app.editorCard, "The blank CV's editor") else { return }
         shot("01d-blank-editor")
         app.buttons["editor.export"].tap()
         let close = app.buttons["export.close"]
@@ -300,7 +300,9 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
             "-PrestoCVNextFailWrites", "1000000", "-PrestoCVNextAutosavePause", "60",
         ])
         app.openCV(titled: foreman.title)
-        app.textInput("editor.field.title").append(" Lead")
+        let summary = app.textInput("editor.field.summary")
+        app.scrollForm(until: summary, named: "The summary")
+        summary.append("I run building sites.")
         if isPad {
             app.listRow(titled: surveyor.title).tap()
         } else {
@@ -384,13 +386,16 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
 
         // The level of a skill
         let level = app.buttons.matching(identifier: "editor.field.skillLevel").firstMatch
-        app.scrollForm(until: level, named: "The level of a skill", forward: false)
+        let chip = app.buttons.matching(identifier: "editor.chip.skill").firstMatch
+        app.scrollForm(until: chip, named: "The first skill", forward: false)
+        chip.tap()
         shootMenu(level, identifier: "editor.field.skillLevel", as: "03e-editor-skill-level-menu", in: app)
+        app.closeChip()
 
         // A field with the keyboard and its Done bar, from a field brought to rest at a fixed height
-        let role = app.textInput("editor.field.professionalTitle")
-        bringToRest(role, named: "The professional title", forward: false, in: app)
-        role.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.7)).tap()
+        let summary = app.textInput("editor.field.summary")
+        bringToRest(summary, named: "The summary", forward: false, in: app)
+        summary.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.7)).tap()
         if need(app.keyboards.firstMatch, "The keyboard") {
             shot("03f-editor-keyboard")
         }
@@ -410,6 +415,14 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
                 shot("03g-editor-row-menu")
                 dismissMenu(in: app)
             }
+        }
+
+        // The page of the personal details, which the card at the top of the form opens (#696)
+        let card = app.editorCard
+        app.scrollForm(until: card, named: "The card", forward: false)
+        card.tap()
+        if need(app.detailsPage, "The page of the personal details") {
+            shot("03h-editor-details")
         }
     }
 
@@ -890,11 +903,12 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
             "-PrestoCVNextSeed", try XCUIApplication.seed(["\(identity).cv.json": json]),
             "-PrestoCVNextOtherWindow", "conflict", "-PrestoCVNextOpenedFile", "linkedin",
         ])
-        let name = app.textFields["editor.field.fullName"]
+        // The card at the top of the form reads the person's name first
+        let name = app.editorCard
         guard need(name, "The draft of the opened PDF", timeout: 60) else { return }
         _ = XCTWaiter().wait(
             for: [XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "value == %@", "Emily Carter"), object: name)],
+                predicate: NSPredicate(format: "label BEGINSWITH %@", "Emily Carter"), object: name)],
             timeout: 60)
         shot("06h-import-opened-pdf-draft")
 
@@ -907,12 +921,14 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         row.tap()
         _ = XCTWaiter().wait(
             for: [XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "value == %@", "Mara Ellison"), object: name)],
+                predicate: NSPredicate(format: "label BEGINSWITH %@", "Mara Ellison"), object: name)],
             timeout: 30)
         _ = app.staticTexts["editor.status"].waitUntil(reads: "Saved on this device")
-        app.scrollForm(until: name, named: "The name field")
-        name.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
-        name.typeText(" Lowe")
+        // Typed in the summary, a field of the form, so that the notice shows above it
+        let summary = app.textInput("editor.field.summary")
+        app.scrollForm(until: summary, named: "The summary")
+        summary.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
+        summary.typeText("I build payment systems.")
         guard need(app.element("editor.notice"), "The conflict notice") else { return }
         let done = app.buttons["keyboard.done"]
         if done.exists, done.isHittable {

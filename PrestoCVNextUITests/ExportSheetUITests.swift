@@ -1,11 +1,13 @@
 import XCTest
 
-/// Export opens a sheet over the open CV with its PDF, as the person will send it, and the number of its pages. A CV
-/// without a name makes no PDF, and the sheet says why; a CV without an email or a phone makes its PDF, and the sheet
-/// says what a recruiter will miss. A card names the language of the PDF's headings, and its menu picks another one,
-/// which the CV keeps (#407, #699). Close takes the person back to the form. The sheet's pages are for the eye only, so
-/// XCUITest sees nothing of them: the page count says a PDF was made, PDFPagesTests checks the pages show it, and the
-/// screenshots keep how it looks.
+/// Export opens a sheet over the open CV with its PDF, as the person will send it, and the number of its pages. The
+/// PDF opens on the whole screen, a menu gives its headings another language, which the CV keeps (#407, #699), and Share
+/// opens the system's share sheet with it. That sheet runs in another process, which XCUITest cannot read, so the test launches
+/// with the stand-in a Debug build shows in its place: the PDF's file name and the ways a share sheet ends. The sheet's
+/// pages are for the eye only, so XCUITest sees nothing of them: the page count says a PDF was made, PDFPagesTests
+/// checks the pages show it, and the screenshots keep how it looks. What the sheet says of a CV that lacks a name, an
+/// email or a phone, of a share that fails or sends, in other languages, and how its look and its language stay in
+/// reach at the largest text size, `ExportSheetViewTests` reads in process.
 final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
     /// A CV the launch fixture stores before the app starts, in English.
@@ -13,20 +15,13 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         let identity: String
         let title: String
         let person: String
-        /// The contact details, nil for a field the CV leaves empty.
-        let email: String?
-        let phone: String?
+        let email: String
+        let phone: String
     }
 
     private let complete = StoredCV(
         identity: "6B1F6C1E-1B8C-4C1B-9D55-1F3B2C8B7A01", title: "Backend Engineer", person: "Mara Ellison",
         email: "mara.ellison@example.com", phone: "+49 30 1234567")
-    private let withoutName = StoredCV(
-        identity: "7C2A7D2F-2C9D-4D2C-8E66-2A4C3D9C8B02", title: "Data Analyst", person: "",
-        email: "orla.penhaligon@example.com", phone: "+49 30 7654321")
-    private let withoutEmail = StoredCV(
-        identity: "8D3B8E30-3DAE-4E3D-9F77-3B5D4EAD9C03", title: "Site Manager", person: "Tobias Renn",
-        email: nil, phone: "+49 30 2345678")
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -34,9 +29,12 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Tests
 
+    /// One export from the form and back, twice: the PDF is made, read on the whole screen from its corner button and
+    /// from a tap on its pages, shared once in vain, made again with its headings in Italian, and saved. Done then
+    /// takes the person back to the form, and the sheet opens again with the language the CV kept.
     @MainActor
-    func testSheetShowsThePDFOfTheCV() throws {
-        let app = try launch(complete, largestText: false)
+    func testThePDFIsReadThenItsHeadingsChangedThenSavedAndTheCVKeepsTheLanguage() throws {
+        let app = try launch(complete)
         open(complete, in: app)
         app.buttons["editor.export"].tap()
 
@@ -47,43 +45,82 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(element("export.missing.warning.phone", in: app).exists, "The CV holds a phone")
         keepScreenshot("The PDF of a complete CV", of: app)
 
+        readOnTheWholeScreen(in: app)
+        shareInVain(in: app)
+        changeTheHeadingsToItalian(in: app)
+
+        share(answering: "share.standIn.save", in: app)
+        let confirmation = element("export.confirmation", in: app)
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 30), "A line confirms the save")
+        XCTAssertEqual(confirmation.label, "PDF saved", "The line says the PDF was saved")
         let close = app.buttons["export.close"]
+        XCTAssertEqual(close.label, "Done", "After a save, the sheet closes with Done")
+        keepScreenshot("A saved PDF", of: app)
+        close.tap()
+        XCTAssertTrue(waitUntilGone(pages), "Done closes the sheet")
+        XCTAssertTrue(app.editorCard.exists, "Done takes the person back to the form")
+
+        app.buttons["editor.export"].tap()
+        XCTAssertTrue(pages.waitForExistence(timeout: 60), "The sheet counts the pages again")
+        let kept = wait(for: app.buttons["export.headings.change"], toShow: "Italian")
+        XCTAssertTrue(kept, "The CV keeps the language chosen")
         close.tap()
         XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
-        XCTAssertTrue(app.textFields["editor.field.title"].exists, "The form of the CV shows again")
+        XCTAssertTrue(app.editorCard.exists, "The form of the CV shows again")
+    }
+
+    // MARK: Steps of the export
+
+    /// The corner button, then a tap on the pages, shows the PDF on the whole screen, where its text is read; Done
+    /// takes the person back to the sheet with its PDF.
+    @MainActor
+    private func readOnTheWholeScreen(in app: XCUIApplication) {
+        let corner = app.buttons["Show the full PDF, 1 page"]
+        XCTAssertTrue(corner.waitForExistence(timeout: 60), "The corner button shows once the PDF's pages are laid out")
+        XCTAssertEqual(corner.identifier, "export.preview.open", "The corner button keeps its identifier")
+        XCTAssertTrue(corner.isHittable, "The corner button can be tapped, and VoiceOver reads it with the page count")
+        XCTAssertGreaterThan(corner.frame.width, 43.99, "The corner button is wide enough to tap")
+        XCTAssertGreaterThan(corner.frame.height, 43.99, "The corner button is tall enough to tap")
+        corner.tap()
+
+        let done = app.buttons["export.full.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 30), "The PDF shows on the whole screen")
+        XCTAssertTrue(app.staticTexts["Mara Ellison – CV.pdf"].exists, "The screen's title is the file's name")
+        XCTAssertTrue(text(containing: "Mara Ellison", in: app).waitForExistence(timeout: 30), "The PDF holds the name")
+        XCTAssertTrue(text(containing: "mara.ellison@example.com", in: app).exists, "The PDF holds the email")
+        keepScreenshot("The PDF on the whole screen", of: app)
+        done.tap()
+        XCTAssertTrue(waitUntilGone(done), "Done takes the whole screen away")
+        let pages = app.staticTexts["export.pages"]
+        XCTAssertTrue(pages.exists, "The sheet shows again, with its PDF")
+
+        // The pages are for the eye only, so XCUITest does not see them: tap where they are, above the page count and
+        // away from the corner button in their lower trailing corner.
+        let sheetTop = app.buttons["export.close"].frame.maxY
+        let pagesTop = pages.frame.minY
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: app.frame.midX - 40, dy: sheetTop + (pagesTop - sheetTop) * 0.3))
+            .tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 30), "A tap on the pages shows the PDF")
+        done.tap()
+        XCTAssertTrue(waitUntilGone(done), "Done takes the whole screen away again")
+    }
+
+    /// Share gives the share sheet the PDF under its file's name; closed without going through, it says nothing.
+    @MainActor
+    private func shareInVain(in app: XCUIApplication) {
+        let share = app.buttons["export.share"]
+        XCTAssertEqual(share.label, "Send or save PDF", "Share says what it does")
+        XCTAssertTrue(share.isEnabled, "Share can be tapped once the PDF is made")
+        XCTAssertEqual(app.buttons["export.close"].label, "Close", "Before a share, the sheet closes with Close")
+        self.share(answering: "share.standIn.cancel", file: "Mara Ellison – CV.pdf", in: app)
+        XCTAssertFalse(element("export.confirmation", in: app).exists, "A share closed without going through is silent")
+        XCTAssertEqual(app.buttons["export.close"].label, "Close", "The sheet still closes with Close")
+        XCTAssertTrue(share.isEnabled, "Share can be tapped again")
     }
 
     @MainActor
-    func testNoNameShowsWhyAndMakesNoPDF() throws {
-        let app = try launch(withoutName, largestText: false)
-        open(withoutName, in: app)
-        app.buttons["editor.export"].tap()
-
-        XCTAssertTrue(
-            element("export.missing.blocker.name", in: app).waitForExistence(timeout: 60), "The sheet asks for the name")
-        XCTAssertFalse(app.staticTexts["export.pages"].exists, "No pages are counted without a PDF")
-        keepScreenshot("A CV without a name", of: app)
-    }
-
-    @MainActor
-    func testMissingEmailOnlyWarns() throws {
-        let app = try launch(withoutEmail, largestText: false)
-        open(withoutEmail, in: app)
-        app.buttons["editor.export"].tap()
-
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The PDF is made without an email")
-        XCTAssertTrue(element("export.missing.warning.email", in: app).exists, "The sheet says the email is missing")
-        XCTAssertFalse(element("export.missing.blocker.email", in: app).exists, "A missing email does not stop the PDF")
-        keepScreenshot("A CV without an email", of: app)
-    }
-
-    @MainActor
-    func testHeadingsLanguageIsChangedAndKeptInTheCV() throws {
-        let app = try launch(complete, largestText: false)
-        open(complete, in: app)
-        app.buttons["editor.export"].tap()
-
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
+    private func changeTheHeadingsToItalian(in app: XCUIApplication) {
         XCTAssertEqual(app.staticTexts["export.headings"].label, "Headings language", "The card names what it picks")
         XCTAssertEqual(
             app.staticTexts["export.headings.notTranslated"].label, "Your text is not translated.",
@@ -101,106 +138,45 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(wait(for: change, toShow: "Italian"), "The menu shows the language chosen")
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The PDF is made again")
         keepScreenshot("The headings in Italian", of: app)
-
-        let close = app.buttons["export.close"]
-        close.tap()
-        XCTAssertTrue(waitUntilGone(close), "Close takes the sheet away")
-        app.buttons["editor.export"].tap()
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages again")
-        let kept = wait(for: app.buttons["export.headings.change"], toShow: "Italian")
-        XCTAssertTrue(kept, "The CV keeps the language chosen")
     }
 
+    /// Taps Share once it is ready, then the stand-in's button `answer`, and waits for the stand-in to close. `file` is
+    /// the name the share sheet gets the PDF under, when the test reads it.
     @MainActor
-    func testSheetAtTheLargestTextSize() throws {
-        let app = try launch(withoutEmail, largestText: true)
-        open(withoutEmail, in: app)
-        app.buttons["editor.export"].tap()
-
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
-        XCTAssertTrue(app.buttons["export.close"].isHittable, "Close can be tapped at the largest text size")
-        // The pages fill the screen at this size: the lines under them are reached by scrolling, in the column that
-        // holds the headings' card. The look's picker lies above the headings, its items in rows, so it takes more than one
-        // swipe; slow ones, so that none passes over the line.
-        let change = app.buttons["export.headings.change"]
-        let lines = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
-        for _ in 0..<8 where !(change.exists && change.isHittable) {
-            lines.swipeUp(velocity: .slow)
-        }
-        XCTAssertTrue(change.exists && change.isHittable, "Change can be tapped at the largest text size")
-        keepScreenshot("The sheet at the largest text size", of: app)
-    }
-
-    /// The sheet is the only place the document language is chosen (#407): the editor has no such row. The line names
-    /// the language once, and Change is the one control that opens the choice.
-    @MainActor
-    func testTheSheetNamesTheDocumentLanguageOnceOnTheControl() throws {
-        let app = try launch(complete, largestText: false)
-        open(complete, in: app)
-        app.buttons["editor.export"].tap()
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
-        assertTheDocumentLanguageIsOneControlThatOpensTheChoice(in: app)
-    }
-
-    /// At the accessibility sizes the menu goes under the name of the card.
-    @MainActor
-    func testTheDocumentLanguageOpensTheChoiceAtTheLargestTextSize() throws {
-        let app = try launch(complete, largestText: true)
-        open(complete, in: app)
-        app.buttons["editor.export"].tap()
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the pages")
-        let change = app.buttons["export.headings.change"]
-        let lines = app.scrollViews.containing(.staticText, identifier: "export.headings").firstMatch
-        for _ in 0..<8 where !(change.exists && change.isHittable) {
-            lines.swipeUp(velocity: .slow)
-        }
-        assertTheDocumentLanguageIsOneControlThatOpensTheChoice(in: app)
-    }
-
-    /// The phone speaks Italian and the CV is in English: the sheet says so in Italian and the PDF is made in English.
-    @MainActor
-    func testAnEnglishCVOnAnItalianPhoneIsExportedInEnglish() throws {
-        let app = try launch(complete, largestText: false, italian: true)
-        open(complete, in: app)
-        app.buttons["editor.export"].tap()
-
-        XCTAssertTrue(
-            wait(for: app.buttons["export.headings.change"], toShow: "Inglese"),
-            "The sheet says in Italian that the headings are in English")
-        XCTAssertEqual(app.staticTexts["export.headings"].label, "Lingua dei titoli", "The card speaks the phone's")
-        let send = app.buttons["export.share"]
-        XCTAssertTrue(send.waitForExistence(timeout: 30), "The sheet has a button for the PDF")
-        XCTAssertEqual(send.label, "Invia o salva il PDF", "The button is labelled in the phone's language")
-        XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The PDF is made")
-        XCTAssertTrue(send.isEnabled, "The button is ready once the PDF is made")
+    private func share(answering answer: String, file: String? = nil, in app: XCUIApplication) {
+        let share = app.buttons["export.share"]
+        let ready = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: share)
+        XCTAssertEqual(XCTWaiter().wait(for: [ready], timeout: 60), .completed, "Share is ready once the PDF is made")
+        share.tap()
+        let button = app.buttons[answer]
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "Share opens the share sheet")
+        let fileName = element("share.standIn.fileName", in: app)
+        if let file { XCTAssertEqual(fileName.label, file, "The share sheet gets the PDF under its file's name") }
+        button.tap()
+        XCTAssertTrue(waitUntilGone(fileName), "The share sheet closes")
     }
 
     // MARK: Launching
 
-    /// A store folder of its own with the CV, in English.
+    /// A store folder of its own with the CV, in English, sharing through the stand-in.
     @MainActor
-    private func launch(_ cv: StoredCV, largestText: Bool, italian: Bool = false) throws -> XCUIApplication {
+    private func launch(_ cv: StoredCV) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
-            "-AppleLanguages", italian ? "(it)" : "(en)", "-AppleLocale", italian ? "it_IT" : "en_US",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
-            "-PrestoCVNextSeed", try seed(cv),
+            "-PrestoCVNextSeed", try seed(cv), "-PrestoCVNextShareStandIn",
         ]
-        if largestText {
-            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        }
         app.launch()
         return app
     }
 
     private func seed(_ cv: StoredCV) throws -> String {
-        let email = cv.email.map { "\"\($0)\"" } ?? "null"
-        let phone = cv.phone.map { "\"\($0)\"" } ?? "null"
         // The store reads a CV from the file named by its identity; the language is the PDF's
         let file = """
         {"schemaVersion":1,"id":"\(cv.identity)","revision":1,
          "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","title":"\(cv.title)",
-         "personal":{"fullName":"\(cv.person)","professionalTitle":"","email":\(email),"phone":\(phone),
+         "personal":{"fullName":"\(cv.person)","professionalTitle":"","email":"\(cv.email)","phone":"\(cv.phone)",
                      "location":"","summary":""},
          "experiences":[],"education":[],"skills":[],"languages":[],"certifications":[],"profiles":[],"interests":[],
          "language":"en"}
@@ -216,23 +192,15 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", cv.title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
     }
 
     // MARK: Elements and waiting
 
-    @MainActor
-    private func assertTheDocumentLanguageIsOneControlThatOpensTheChoice(in app: XCUIApplication) {
-        let named = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Change headings language"))
-        XCTAssertTrue(named.firstMatch.waitForExistence(timeout: 10), "The sheet offers to change the headings language")
-        XCTAssertEqual(named.count, 1, "VoiceOver reads the control once, not as a text and then a button")
-        let change = named.firstMatch
-        XCTAssertEqual(change.elementType, .button, "The control is the one that opens the choice")
-        XCTAssertEqual(
-            change.label, "Change headings language, English", "The control says which language the CV is in")
-        change.tap()
-        XCTAssertTrue(app.buttons["German"].waitForExistence(timeout: 10), "The control opens the choice of the languages")
+    /// The text view of the PDF that holds the text: PDFKit shows the whole document's text as the value of one text
+    /// view.
+    private func text(containing value: String, in app: XCUIApplication) -> XCUIElement {
+        app.textViews.matching(NSPredicate(format: "value CONTAINS[c] %@", value)).firstMatch
     }
 
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {

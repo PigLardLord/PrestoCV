@@ -87,6 +87,21 @@ struct EntryPageTests {
         #expect(ids(editor, .education).count == 2)
     }
 
+    @Test("the stack holds the page of the open row alone, and Back out of it closes the page and keeps the row")
+    func rowInTheStack() throws {
+        let editor = editor(narrow: true)
+        editor.addRow(to: .education)
+        let row = try #require(ids(editor, .education).first)
+        let entry = try #require(editor.openedEntry)
+        #expect(editor.pages == [.entry(entry)])
+
+        editor.pagesChanged(to: [])
+
+        #expect(editor.pages.isEmpty)
+        #expect(editor.addedRow == nil, "the form asks for no focus for a row it shows as a line")
+        #expect(ids(editor, .education) == [row])
+    }
+
     @Test("the hint to move or delete a row through Reorder shows under every section with a row, on a narrow or a wide screen, and goes with the row")
     func reorderHint() throws {
         for narrow in [true, false] {

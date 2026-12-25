@@ -53,7 +53,7 @@ struct Pixels {
         window.overrideUserInterfaceStyle = style
         host.overrideUserInterfaceStyle = style
         window.rootViewController = host
-        window.makeKeyAndVisible()
+        window.showForTheTest()
         host.view.frame = window.bounds
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()

@@ -1,14 +1,13 @@
 import XCTest
 
-/// The review of an import (#404, 5-13b): the notice above the imported draft says what to check and what was not
-/// added, Review opens a sheet with the values to check and the text not imported, Copy all copies that text, and the
-/// review ends at the first store of a change the person made or on Dismiss. The texts come through the system's
-/// pasteboard and paste button, as from another app.
+/// The review of an import (#404, 5-13b) where the room and the system decide: the notice above the imported draft
+/// leads to its sheet and back, upright and on its side, VoiceOver reaches it between the bar and the form, and at the
+/// largest text size the notice, the form and every part of the sheet stay in reach. The texts come through the
+/// system's pasteboard and paste button, as from another app.
 ///
-/// A UI test cannot observe three things: that the sheet stays open while the editor stores the CV, which
-/// `ShellReviewTests` checks (no action of a person stores the CV while the sheet covers the form); that the two titles
-/// of the sheet are headings, since XCUITest does not show the header trait (they are found by their words and their
-/// place); and VoiceOver's announcement of the copy.
+/// What the notice and the sheet say, their order and Copy all are in `ImportReviewViewsTests`, and that the first edit
+/// ends the review in `ShellReviewTests` and in `ImportReviewViewsTests`. A UI test cannot observe that the sheet's
+/// titles are headings, nor VoiceOver's announcement of the copy.
 final class ImportReviewUITests: RuntimeIssueFailingTestCase {
     /// A CV with a value to check, a language whose level is not a CEFR level, and lines that fit no field.
     private let cvToCheckAndCopy = """
@@ -29,40 +28,10 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
     /// The draft's name in the bar, in English.
     private let newCV = "New CV"
 
-    /// A CV whose every line fits a field, with one value to check.
-    private let cvToCheck = """
-        Ada Lovelace
-        ada@example.com
-
-        Experience
-        Analyst, Example Engines, 2019 – 2024
-        Wrote the first programs for the engine.
-        """
-
-    /// A value to check, as the sheet shows it: where it is, the person's text, and why to check it.
-    private struct Entry {
-        let field: String
-        let text: String
-        let reason: String
-    }
-
     // MARK: English words
 
     private let checkAndCopy = "Imported from your CV. Check every field before you send it. "
         + "Text that fits no field was not added; you can copy it."
-    private let checkOnly = "Imported from your CV. Check every field before you send it."
-    private let footer = "This text fits no field of the CV. Copy what you need into the editor."
-    private let checkTitle = "Values to check"
-    private let notImportedTitle = "Not imported"
-    /// The values to check of `cvToCheckAndCopy`, in the order the import gives them.
-    private let entries = [
-        Entry(field: "Experience 1", text: "Analyst — Example Engines",
-              reason: "Role and employer were told apart by their order: swap them if needed."),
-        Entry(field: "Language 1 in your CV", text: "French — fluent",
-              reason: "The level is not a CEFR level, so the language was not added. Add it with a CEFR level."),
-    ]
-    /// The lines of `cvToCheckAndCopy` that fit no field.
-    private let notImported = "Leeds\nHobbies: chess\nsailing\nFrench — fluent"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -76,16 +45,19 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Notice
 
-    /// The notice stands above the form, says what to check and what to copy, Review opens the sheet and Done closes
-    /// it with the notice still there, and Dismiss ends the review.
+    /// The notice stands above the form and says what to check and what to copy, and VoiceOver reaches it between the
+    /// bar's title and the form. Review opens the sheet and Done closes it with the notice still there; on an iPhone on
+    /// its side the notice scrolls inside, and upright again Dismiss ends the review.
     @MainActor
     func testNoticeLeadsToTheReview() throws {
         let app = importCV(cvToCheckAndCopy)
         let notice = element("import.review.notice", in: app)
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+        XCTAssertFalse(app.importBox.exists, "The editor takes the import's place")
         XCTAssertTrue(notice.staticTexts[checkAndCopy].exists, "The notice says what to check and what to copy")
-        let name = textInput("editor.field.fullName", in: app)
-        XCTAssertLessThanOrEqual(notice.frame.maxY, name.frame.minY + 1, "The notice stands above the form")
+        let card = app.editorCard
+        XCTAssertLessThanOrEqual(notice.frame.maxY, card.frame.minY + 1, "The notice stands above the form")
+        try assertVoiceOverReachesTheTitleThenTheNoticeThenTheForm(in: app)
 
         openReview(in: app)
         let done = app.buttons["import.review.done"]
@@ -93,138 +65,56 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 30), "Done closes the sheet")
         XCTAssertTrue(notice.exists, "The review goes on after the sheet")
 
+        // Only an iPhone has a compact height on its side
+        if isCompact(app) {
+            assertTheNoticeScrollsInLandscape(in: app)
+            XCTAssertTrue(app.turn(to: .portrait), "The screen turned back")
+        }
         app.buttons["import.review.notice.dismiss"].tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: 30), "Dismiss ends the review")
     }
 
-    /// The first edit stores the CV, and the review ends with it.
+    /// On an iPhone on its side the notice takes at most a quarter of the editor and scrolls inside, with Review in
+    /// reach, and the form stays in reach below it. No picture is kept: a screenshot in landscape comes out upright.
     @MainActor
-    func testReviewEndsAfterTheFirstEdit() throws {
-        let app = importCV(cvToCheckAndCopy)
-        let notice = element("import.review.notice", in: app)
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+    private func assertTheNoticeScrollsInLandscape(in app: XCUIApplication) {
+        XCTAssertTrue(app.turn(to: .landscapeLeft), "The screen turned")
+        XCTAssertEqual(app.windows.firstMatch.verticalSizeClass, .compact, "The iPhone turned")
 
-        let name = textInput("editor.field.fullName", in: app)
-        app.scrollForm(until: name, named: "The name field")
-        append(" Byron", to: name)
-
-        XCTAssertTrue(notice.waitForNonExistence(timeout: 30), "The notice goes once the CV is stored")
-        XCTAssertFalse(app.buttons["import.review.notice.review"].exists, "Review goes with it")
-    }
-
-    /// The notice says the CV was imported, whatever brought it: it names neither a pasted text nor a PDF.
-    @MainActor
-    func testNoticeNamesNoSource() throws {
-        let app = importCV(cvToCheckAndCopy)
-        let notice = element("import.review.notice", in: app)
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
-
-        let texts = notice.staticTexts.allElementsBoundByIndex.map(\.label)
-        XCTAssertTrue(texts.contains { $0.hasPrefix("Imported from your CV") }, "The notice reads \(texts)")
-        for source in ["your text", "PDF"] {
-            XCTAssertFalse(texts.contains { $0.localizedCaseInsensitiveContains(source) }, "The notice reads \(texts)")
-        }
-    }
-
-    // MARK: Sheet
-
-    /// The sheet lists the values to check in the import's order, then the text not imported, Copy all and the footer,
-    /// each under its title. A CV whose every line fits a field shows no part for the text not imported.
-    @MainActor
-    func testReviewListsEntriesThenNotImported() throws {
-        var app = importCV(cvToCheckAndCopy)
-        openReview(in: app)
-        scrollSheet(until: element("import.review.footer", in: app), named: "The footer", in: app)
-
-        let ids = ["import.review.entry.1", "import.review.entry.2", "import.review.notImported", "import.review.copy",
-                   "import.review.footer"]
-        let read = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", ids))
-            .allElementsBoundByIndex.map(\.identifier)
-        let order = read.reduce(into: [String]()) { order, id in if !order.contains(id) { order.append(id) } }
-        XCTAssertEqual(order, ids, "The sheet reads the values to check, then the text not imported")
-        XCTAssertFalse(element("import.review.entry.3", in: app).exists, "The import gave two values to check")
-        for (index, entry) in entries.enumerated() {
-            assertReads(element("import.review.entry.\(index + 1)", in: app), entry)
-        }
-        let check = heading(checkTitle, in: app)
-        let notImportedHeading = heading(notImportedTitle, in: app)
-        let text = element("import.review.notImported", in: app)
-        XCTAssertTrue(check.exists && notImportedHeading.exists, "Each part of the sheet has its title")
-        XCTAssertLessThanOrEqual(check.frame.maxY, element("import.review.entry.1", in: app).frame.minY + 1,
-                                 "The values to check stand under their title")
-        XCTAssertLessThanOrEqual(element("import.review.entry.2", in: app).frame.maxY,
-                                 notImportedHeading.frame.minY + 1, "The text not imported comes after the values")
-        XCTAssertLessThanOrEqual(notImportedHeading.frame.maxY, text.frame.minY + 1,
-                                 "The text not imported stands under its title")
-        XCTAssertEqual(text.label, notImported, "The text not imported is shown whole")
-        XCTAssertEqual(element("import.review.footer", in: app).label, footer)
-
-        app = importCV(cvToCheck)
-        let notice = element("import.review.notice", in: app)
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
-        XCTAssertTrue(notice.staticTexts[checkOnly].exists, "The notice says only what to check")
-        openReview(in: app)
-        XCTAssertTrue(element("import.review.entry.1", in: app).waitForExistence(timeout: 30))
-        XCTAssertFalse(element("import.review.entry.2", in: app).exists, "The import gave one value to check")
-        XCTAssertFalse(element("import.review.notImported", in: app).exists, "Every line fits a field")
-        XCTAssertFalse(app.buttons["import.review.copy"].exists, "There is nothing to copy")
-        XCTAssertFalse(heading(notImportedTitle, in: app).exists, "No title stands over an empty part")
-    }
-
-    /// Copy all turns to Copied and stays usable, and the text it copied is the one a paste brings into the import.
-    /// The copy is read back through the import's paste button, as a person reads it: the test reading the pasteboard
-    /// would ask the system to allow it.
-    @MainActor
-    func testCopyChangesToCopied() throws {
-        let app = importCV(cvToCheckAndCopy)
-        openReview(in: app)
-        let copy = app.buttons["import.review.copy"]
-        scrollSheet(until: copy, named: "Copy all", in: app)
-        XCTAssertEqual(copy.label, "Copy all")
-
-        copy.tap()
-        XCTAssertTrue(waitUntil(copy, reads: "Copied"), "Copy all says the text was copied")
-        XCTAssertTrue(copy.isEnabled, "The text can be copied again")
-        copy.tap()
-        XCTAssertTrue(waitUntil(copy, reads: "Copied"), "A second copy reads the same")
-
-        let done = app.buttons["import.review.done"]
-        done.tap()
-        XCTAssertTrue(done.waitForNonExistence(timeout: 30), "Done closes the sheet")
-        if isCompact(app) {
-            XCTAssertTrue(app.backButton.waitForExistence(timeout: 30), "The bar holds \(app.barButtonIdentifiers)")
-            app.backButton.tap()
-        }
-        let add = app.buttons["shell.add"]
-        XCTAssertTrue(add.waitForExistence(timeout: 30), "The list offers a new CV")
-        add.tap()
-        // The sheet's own: on a wide screen the empty list beside it offers the same choice
-        let start = element("start.sheet", in: app).buttons["start.import"]
-        XCTAssertTrue(start.waitForExistence(timeout: 30), "A new CV can be imported")
-        start.tap()
-        let paste = app.importPaste
-        XCTAssertTrue(paste.waitForExistence(timeout: 30), "The import offers Paste")
-        paste.tap()
-        let pasted = expectation(for: NSPredicate(format: "value == %@", notImported), evaluatedWith: app.importBox)
-        XCTAssertEqual(XCTWaiter().wait(for: [pasted], timeout: 30), .completed,
-                       "The copy holds the text not imported: the box holds \(String(describing: app.importBox.value))")
+        let editor = element("shell.detail.opened", in: app)
+        let notice = app.scrollViews.containing(.any, identifier: "import.review.notice").firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
+        assertNotice(notice, of: editor, takesAtMost: 0.25, in: app)
+        let review = app.buttons["import.review.notice.review"]
+        guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
+        XCTAssertTrue(review.isHittable, "Review comes into view inside the notice")
+        assertTall(review, named: "Review")
+        app.scrollForm(until: textInput("editor.field.summary", in: app), named: "The summary")
     }
 
     // MARK: Room
 
     /// At the largest text size the notice takes at most half the editor and scrolls inside (#682), the form stays in
     /// reach, and the sheet opens tall, with every part and action in reach and the actions as tall as a tap target.
+    /// The bar does not follow the form there: the draft's name stays in the bar, shown once.
     @MainActor
     func testReviewAtTheLargestTextSize() throws {
         let app = importCV(cvToCheckAndCopy, largestText: true)
         let editor = element("shell.detail.opened", in: app)
         let notice = app.scrollViews.containing(.any, identifier: "import.review.notice").firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
+        assertTheDraftShowsItsNameOnce(in: app, context: "as the draft opens")
         assertNotice(notice, of: editor, takesAtMost: 0.5, in: app)
+        assertTheNoticeStartsWithItsWords(notice, of: editor, in: app)
         let review = app.buttons["import.review.notice.review"]
         guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
         assertTall(review, named: "Review")
-        app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
+        let dismiss = app.buttons["import.review.notice.dismiss"]
+        guard scrollNotice(notice, toShow: dismiss, named: "Dismiss", in: app) else { return }
+        XCTAssertTrue(dismiss.isHittable, "Dismiss comes into view inside the notice")
+        assertTall(dismiss, named: "Dismiss")
+        app.scrollForm(until: textInput("editor.field.summary", in: app), named: "The summary")
+        assertTheDraftShowsItsNameOnce(in: app, context: "once the form has scrolled")
         guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
 
         review.tap()
@@ -245,40 +135,25 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         assertTakesATapInItsBand(done, named: "Done")
     }
 
-    /// On an iPhone on its side the notice takes at most a quarter of the editor and scrolls inside, with Review in
-    /// reach, and the form stays in reach below it. No picture is kept: a screenshot in landscape comes out upright.
+    /// Before any scroll the notice shows its words from their top, over at least 0.4 of the room from there to the
+    /// editor's end, or all of it when it is shorter: a quarter of the editor showed three words (#682). The frames of
+    /// the words and of Dismiss are whole, wherever the scroll view cuts them. XCUITest's bar reaches below the first
+    /// line, which the person sees through it.
     @MainActor
-    func testNoticeScrollsInLandscape() throws {
-        let app = importCV(cvToCheckAndCopy)
-        try XCTSkipUnless(isCompact(app), "Only an iPhone has a compact height on its side")
-        XCTAssertTrue(element("import.review.notice", in: app).waitForExistence(timeout: 30), "The notice shows")
-
-        XCTAssertTrue(app.turn(to: .landscapeLeft), "The screen turned")
-        XCTAssertEqual(app.windows.firstMatch.verticalSizeClass, .compact, "The iPhone turned")
-
-        let editor = element("shell.detail.opened", in: app)
-        let notice = app.scrollViews.containing(.any, identifier: "import.review.notice").firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The notice scrolls inside where the form is short of room")
-        assertNotice(notice, of: editor, takesAtMost: 0.25, in: app)
-        let review = app.buttons["import.review.notice.review"]
-        guard scrollNotice(notice, toShow: review, named: "Review", in: app) else { return }
-        XCTAssertTrue(review.isHittable, "Review comes into view inside the notice")
-        assertTall(review, named: "Review")
-        app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
-    }
-
-    // MARK: Title
-
-    /// At the largest text size the notice scrolls inside, and the bar does not follow the form there: the draft's name
-    /// stays in the bar, shown once, as the draft opens and once the form has scrolled.
-    @MainActor
-    func testTheDraftShowsItsNameOnceAtTheLargestTextSize() throws {
-        let app = importCV(cvToCheckAndCopy, largestText: true)
-        let notice = element("import.review.notice", in: app)
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "The imported draft opens with its notice")
-        assertTheDraftShowsItsNameOnce(in: app, context: "as the draft opens")
-        app.scrollForm(until: textInput("editor.field.fullName", in: app), named: "The name field")
-        assertTheDraftShowsItsNameOnce(in: app, context: "once the form has scrolled")
+    private func assertTheNoticeStartsWithItsWords(
+        _ notice: XCUIElement, of editor: XCUIElement, in app: XCUIApplication
+    ) {
+        // A query by a string longer than 128 characters is refused: the label goes in a predicate
+        let words = notice.staticTexts.matching(NSPredicate(format: "label == %@", checkAndCopy)).firstMatch
+        XCTAssertTrue(words.exists, "The notice reads \(notice.staticTexts.allElementsBoundByIndex.map(\.label))")
+        XCTAssertTrue(words.frame.minY >= notice.frame.minY - 1 && words.frame.minY < notice.frame.maxY - 44,
+                      "The check to make shows first: words \(words.frame), notice \(notice.frame)")
+        let shown = notice.frame.maxY - words.frame.minY
+        let room = editor.frame.maxY - words.frame.minY
+        let whole = app.buttons["import.review.notice.dismiss"].frame.maxY - words.frame.minY
+        XCTAssertGreaterThanOrEqual(shown, min(room * 0.4, whole) - 1,
+                                    "The notice shows \(shown) of \(room) points below its first line, of \(whole) "
+                                    + "it needs: words \(words.frame), notice \(notice.frame), editor \(editor.frame)")
     }
 
     // MARK: VoiceOver
@@ -288,10 +163,7 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
     /// order is that of one snapshot of the whole app, whose tree XCUITest gives in the order of the accessibility
     /// elements.
     @MainActor
-    func testVoiceOverReachesTheTitleThenTheNoticeThenTheForm() throws {
-        let app = importCV(cvToCheckAndCopy)
-        let shown = element("import.review.notice", in: app)
-        XCTAssertTrue(shown.waitForExistence(timeout: 30), "The imported draft opens with its notice")
+    private func assertVoiceOverReachesTheTitleThenTheNoticeThenTheForm(in app: XCUIApplication) throws {
         XCTAssertTrue(app.staticTexts["editor.status"].waitForExistence(timeout: 30), "The editor says where it is")
         let inTheBar = app.editorBar.staticTexts["editor.status"].exists
         let order = try elementsInOrder(of: app, titled: newCV)
@@ -306,29 +178,6 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         } else {
             XCTAssertLessThan(notice, status, "The notice comes before the form's first line: \(order)")
         }
-    }
-
-    /// The notice's actions say what they act on, each value to check is one element read as where, what and why, and
-    /// both parts of the sheet have their titles.
-    @MainActor
-    func testReviewLabelsForVoiceOver() throws {
-        let app = importCV(cvToCheckAndCopy)
-        let review = app.buttons["import.review.notice.review"]
-        XCTAssertTrue(review.waitForExistence(timeout: 30), "The imported draft opens with its notice")
-        XCTAssertEqual(review.label, "Review the import")
-        XCTAssertEqual(app.buttons["import.review.notice.dismiss"].label, "Dismiss the import notice")
-
-        openReview(in: app)
-        for (index, entry) in entries.enumerated() {
-            let row = element("import.review.entry.\(index + 1)", in: app)
-            scrollSheet(until: row, named: entry.field, in: app)
-            // XCUITest still lists the parts of a combined row; VoiceOver reads the row's one label
-            assertReads(row, entry)
-        }
-        scrollSheet(until: element("import.review.footer", in: app), named: "The footer", in: app)
-        XCTAssertTrue(heading(checkTitle, in: app).exists, "The values to check have their title")
-        XCTAssertTrue(heading(notImportedTitle, in: app).exists, "The text not imported has its title")
-        XCTAssertEqual(app.buttons["import.review.done"].label, "Done")
     }
 
     // MARK: Helpers
@@ -351,8 +200,8 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         app.pasteInImport(text)
         app.scrollImport(until: app.importButton, named: "Import")
         app.importButton.tap()
-        // At the largest text size the notice pushes the name below the screen, where the list makes no row yet
-        let opened = largestText ? element("shell.detail.opened", in: app) : textInput("editor.field.fullName", in: app)
+        // At the largest text size the notice pushes the card below the screen, where the list makes no row yet
+        let opened = largestText ? element("shell.detail.opened", in: app) : app.editorCard
         XCTAssertTrue(opened.waitForExistence(timeout: 30), "The draft opens")
         return app
     }
@@ -389,7 +238,8 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
     /// its full height on the first drag. The drags go only on: a drag down at the top of a sheet closes it.
     @MainActor
     private func scrollSheet(until element: XCUIElement, named name: String, in app: XCUIApplication) {
-        for _ in 0..<12 where !element.canBeTapped(in: app) {
+        for _ in 0..<12 {
+            if element.canBeTapped(in: app) { break }
             let bar = sheetBar(in: app).frame
             let window = app.windows.firstMatch
             let origin = window.coordinate(withNormalizedOffset: .zero)
@@ -402,22 +252,6 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
                 thenHoldForDuration: 0.2)
         }
         XCTAssertTrue(element.canBeTapped(in: app), "\(name) comes into view in the sheet")
-    }
-
-    /// A title of the sheet, found by its words: a list may show a section's title in capitals.
-    private func heading(_ words: String, in app: XCUIApplication) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", words)).firstMatch
-    }
-
-    /// The row is read as where the value is, the person's text, and why to check it, in that order.
-    private func assertReads(_ row: XCUIElement, _ entry: Entry, file: StaticString = #filePath, line: UInt = #line) {
-        let label = row.label
-        let parts = [entry.field, entry.text, entry.reason].map { label.range(of: $0) }
-        let starts = parts.compactMap { $0?.lowerBound }
-        XCTAssertEqual(starts.count, 3, "\(entry.field) reads its place, its text and why: \(label)", file: file,
-                       line: line)
-        XCTAssertEqual(starts, starts.sorted(), "\(entry.field) reads where, what and why in order: \(label)",
-                       file: file, line: line)
     }
 
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
@@ -455,12 +289,6 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         app.windows.firstMatch.horizontalSizeClass != .regular
     }
 
-    @MainActor
-    private func waitUntil(_ element: XCUIElement, reads label: String) -> Bool {
-        let reads = expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element)
-        return XCTWaiter().wait(for: [reads], timeout: 30) == .completed
-    }
-
     /// An action is at least as tall as the smallest tap target.
     private func assertTall(_ button: XCUIElement, named name: String) {
         XCTAssertTrue(button.waitForExistence(timeout: 30), "\(name) is there")
@@ -478,13 +306,5 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
         top.withOffset(CGVector(dx: 0, dy: 1 - reach)).tap()
         XCTAssertTrue(button.waitForNonExistence(timeout: 30),
                       "\(name) takes a tap \(reach - 1) points above its frame of \(button.frame.height) points")
-    }
-
-    /// Puts the cursor after the text of the field and types: a tap near its end, past the last word, and low in the
-    /// field, on its last line where the field wraps.
-    @MainActor
-    private func append(_ text: String, to field: XCUIElement) {
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
-        field.typeText(text)
     }
 }

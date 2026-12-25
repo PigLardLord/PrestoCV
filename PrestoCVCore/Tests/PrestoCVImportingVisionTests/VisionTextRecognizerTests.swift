@@ -130,6 +130,7 @@ struct VisionTextRecognizerTests {
     func scansGiveTheirFields() async throws {
         for scan in try scans() where scan.outcome == "cv" {
             let result = try await importer().importPDF(pdf(scan.pdf))
+            #expect(result.isScanned, "\(scan.id): the review must say that the CV was read from a scan")
             let fields = try JSONDecoder().decode(Fields.self, from: pdf(try #require(scan.expected)))
             let (found, stated, misses) = Self.compare(result, with: fields)
             #expect(result.ungrounded.isEmpty, "\(scan.id): values the gate refused: \(result.ungrounded)")

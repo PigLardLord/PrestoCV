@@ -19,7 +19,7 @@ struct InterestsSection: View {
             }
         } else {
             ChipsSection(
-                editor: editor, section: .interests, title: "editor.section.interests", addLabel: "editor.add.interest",
+                editor: editor, section: .interests, addLabel: "editor.add.interest",
                 actionIdentifier: "editor.chip.interest")
         }
     }

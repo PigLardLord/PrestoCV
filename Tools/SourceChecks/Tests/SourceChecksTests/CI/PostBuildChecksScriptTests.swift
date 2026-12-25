@@ -33,6 +33,14 @@ struct PostBuildChecksScriptTests {
     static let outputLimit = 1_000_000
     /// The exporter's tests, which run alone once every other step has ended.
     static let lone = steps[steps.count - 1]
+    /// The steps of `archive`, in the order the script lists them: the archive's own checks, then the trade forms it
+    /// holds (#873): the tests of `TradeCVs` hold the sources' forms to `approved.json`, and the last step holds the
+    /// archive's forms to the sources'.
+    static let archiveSteps = [
+        "ROOT/Tools/Release/check-archive.sh ARCHIVE",
+        "swift test --package-path ROOT/TradeCVs",
+        "ROOT/Tools/Release/check-archive-trade-forms.sh ARCHIVE",
+    ]
 
     @Test("With every step passing, every step runs and none is counted as failed")
     func everyStepPasses() throws {
@@ -121,15 +129,27 @@ struct PostBuildChecksScriptTests {
         #expect(start != nil && lastEnd != nil && lastEnd! < start!, "events: \(run.events)")
     }
 
-    @Test("After an archive the one check runs, and a failure fails the script")
+    @Test("After an archive its checks run, those of the trade forms it holds among them, and none fails")
     func archive() throws {
-        let passing = try Self.run(action: "archive", failing: [])
-        #expect(passing.status == 0)
-        #expect(passing.lines.contains("ci_post_xcodebuild: archive ran 1 steps, 0 failed"))
+        let run = try Self.run(action: "archive", failing: [])
 
-        let failing = try Self.run(action: "archive", failing: ["ROOT/Tools/Release/check-archive.sh ARCHIVE"])
-        #expect(failing.status == 1)
-        #expect(failing.lines.contains("ci_post_xcodebuild: archive ran 1 steps, 1 failed"))
+        #expect(run.status == 0, Comment(rawValue: run.output))
+        #expect(run.started.sorted() == Self.archiveSteps.sorted())
+        #expect(run.lines.contains("ci_post_xcodebuild: archive ran \(Self.archiveSteps.count) steps, 0 failed"))
+        #expect(run.failedNames.isEmpty)
+    }
+
+    @Test("After an archive a failing check fails the script and is named; the others still run",
+          arguments: archiveSteps)
+    func aFailingArchiveCheck(name: String) throws {
+        let run = try Self.run(action: "archive", failing: [name])
+
+        #expect(run.status == 1, Comment(rawValue: run.output))
+        #expect(run.lines.contains("ci_post_xcodebuild: archive ran \(Self.archiveSteps.count) steps, 1 failed"))
+        #expect(run.failedNames == [name])
+        for other in Self.archiveSteps where other != name {
+            #expect(run.output.contains("ran: \(other)"), "\(other) did not run")
+        }
     }
 
     @Test("When xcodebuild failed there is nothing to check, and the script passes")
@@ -346,6 +366,7 @@ struct PostBuildChecksScriptTests {
         "bin/swift", "bin/xcodebuild", "Tools/check-toolchain.sh", "Tools/Release/store-screenshots-selftest.sh",
         "Tools/Release/compose-store-screenshots-selftest.sh", "Tools/ArchitectureCheck/check.sh", "Tools/ArchitectureCheck/selftest.sh",
         "Tools/Release/check-archive-selftest.sh", "Tools/Release/check-archive.sh", "Tools/ScreenWalk/selftest.sh",
+        "Tools/Release/check-archive-trade-forms.sh",
     ]
 
     /// Puts the stand-ins in the folder, executable, written by `ExecutableFile` (this process never has an executable open

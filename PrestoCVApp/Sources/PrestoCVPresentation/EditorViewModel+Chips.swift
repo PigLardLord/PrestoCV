@@ -83,22 +83,8 @@ extension EditorViewModel {
         chipShown = nil
         if addedRow == shown.row { addedRow = nil }
         if form.rowIsBlank(in: shown.section, id: shown.row) {
-            removeChip(in: shown.section, id: shown.row)
+            removeRow(in: shown.section, id: shown.row)
         }
-    }
-
-    /// Asks to remove the chip of `section` with `id`, as `removeRow(in:id:)` does: a blank chip goes at once, any
-    /// other waits for `confirmChipRemoval()` or `cancelRemoval()`. A chip that goes counts in `removedChips`.
-    public func removeChip(in section: EditorSection, id: RowID) {
-        removeRow(in: section, id: id)
-        if !form.hasRow(in: section, id: id) { removedChips += 1 }
-    }
-
-    /// Removes the chip last asked for, as `confirmRemoval()` does, and counts it in `removedChips`.
-    public func confirmChipRemoval() {
-        guard let request = pendingRemoval else { return }
-        confirmRemoval()
-        if !form.hasRow(in: request.section, id: request.row) { removedChips += 1 }
     }
 
     /// Whether the removal of the chip with `id` waits for the person's answer in its sheet (`inItsSheet`) or in the

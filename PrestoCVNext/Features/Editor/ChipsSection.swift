@@ -10,8 +10,6 @@ import SwiftUI
 struct ChipsSection: View {
     let editor: EditorViewModel
     let section: EditorSection
-    /// The section's title.
-    let title: LocalizedStringResource
     /// What VoiceOver reads of the chip that adds one, which says what it adds; the chip shows "Add".
     let addLabel: LocalizedStringResource
     /// The accessibility identifier of each chip of the section.
@@ -30,12 +28,12 @@ struct ChipsSection: View {
                 .accessibilityIdentifier("editor.add.\(section)")
             }
             .motion(.quick, value: editor.chips(in: section))
-            .haptic(.removal, trigger: editor.removedChips)
             .sheet(item: openedChip) { opened in
                 ChipSheet(editor: editor, chip: opened.entry)
             }
         } header: {
-            Text(title)
+            EditorFormSection(section).header(count: editor.count(of: EditorFormSection(section)))
+                .accessibilityIdentifier("editor.header.\(section)")
         }
     }
 
@@ -72,7 +70,7 @@ private struct ChipItem: View {
         .confirmationDialog(
             Text("editor.row.delete.title \(name)"), isPresented: asksToRemove, titleVisibility: .visible
         ) {
-            Button("editor.row.delete", role: .destructive) { editor.confirmChipRemoval() }
+            Button("editor.row.delete", role: .destructive) { editor.confirmRemoval() }
             Button("editor.cancel", role: .cancel) { editor.cancelRemoval() }
         } message: {
             Text("editor.row.delete.message")
@@ -105,7 +103,7 @@ private struct ChipItem: View {
     }
 
     private func remove() {
-        editor.removeChip(in: section, id: chip.id)
+        editor.removeRow(in: section, id: chip.id)
     }
 
     /// Whether the chip can move `offset` places, earlier for a negative offset: the editor decides.

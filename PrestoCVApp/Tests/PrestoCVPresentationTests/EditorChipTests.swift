@@ -126,17 +126,17 @@ struct EditorChipTests {
         let skill = try #require(editor.content.skills.first?.id)
         editor.openChip(in: .skills, id: skill)
 
-        editor.removeChip(in: .skills, id: skill)
+        editor.removeRow(in: .skills, id: skill)
         #expect(editor.pendingRemoval?.row == skill)
         #expect(editor.asksToRemoveChip(skill, inItsSheet: true))
         #expect(!editor.asksToRemoveChip(skill, inItsSheet: false))
-        #expect(editor.removedChips == 0)
+        #expect(editor.rowsRemoved == 0)
 
-        editor.confirmChipRemoval()
+        editor.confirmRemoval()
 
         #expect(editor.content.skills.isEmpty)
         #expect(editor.openedChip == nil)
-        #expect(editor.removedChips == 1)
+        #expect(editor.rowsRemoved == 1)
     }
 
     @Test("a cancelled Delete keeps the chip and counts no removal")
@@ -144,13 +144,13 @@ struct EditorChipTests {
         let editor = editor(skills: ["Galenica"], levels: [4])
         let skill = try #require(editor.content.skills.first?.id)
 
-        editor.removeChip(in: .skills, id: skill)
+        editor.removeRow(in: .skills, id: skill)
         #expect(editor.asksToRemoveChip(skill, inItsSheet: false))
         editor.cancelRemoval()
-        editor.confirmChipRemoval()
+        editor.confirmRemoval()
 
         #expect(editor.content.skills.map(\.id) == [skill])
-        #expect(editor.removedChips == 0)
+        #expect(editor.rowsRemoved == 0)
     }
 
     @Test("Delete of a blank chip removes it at once and counts it")
@@ -159,10 +159,10 @@ struct EditorChipTests {
         editor.addRow(to: .interests)
         let interest = try #require(editor.content.interests.first?.id)
 
-        editor.removeChip(in: .interests, id: interest)
+        editor.removeRow(in: .interests, id: interest)
 
         #expect(editor.content.interests.isEmpty)
         #expect(editor.pendingRemoval == nil)
-        #expect(editor.removedChips == 1)
+        #expect(editor.rowsRemoved == 1)
     }
 }

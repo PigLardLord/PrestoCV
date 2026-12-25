@@ -92,7 +92,7 @@ struct FieldNoteInFormTests {
         window.rootViewController = UIHostingController(
             rootView: Form { Section { PeriodRow(note: words, sizes: sizes) } }.formStyle(.grouped)
         )
-        window.makeKeyAndVisible()
+        window.showForTheTest()
         defer { window.isHidden = true }
         let scale = window.traitCollection.displayScale
         // The form lays the row out over the next passes of the main run loop, and may size the note more than once:

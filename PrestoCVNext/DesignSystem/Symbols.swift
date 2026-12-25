@@ -67,6 +67,28 @@ enum Symbol: CaseIterable, Sendable {
     case example
     /// A new, blank CV
     case newDocument
+    /// The summary, at the head of its section of the editor
+    case summarySection
+    /// The jobs, at the head of their section of the editor
+    case experienceSection
+    /// The studies, at the head of their section of the editor
+    case educationSection
+    /// The skills, at the head of their section of the editor
+    case skillsSection
+    /// The languages, at the head of their section of the editor
+    case languagesSection
+    /// The certifications, at the head of their section of the editor
+    case certificationsSection
+    /// The profiles on the web, at the head of their section of the editor
+    case profilesSection
+    /// The interests, at the head of their section of the editor
+    case interestsSection
+    /// An e-mail address, in front of its line
+    case email
+    /// A phone number, in front of its line
+    case phone
+    /// A place, in front of its line
+    case location
     /// The place where the preview of the PDF will show
     case preview
     /// Shows content on the whole screen
@@ -122,6 +144,17 @@ enum Symbol: CaseIterable, Sendable {
         case .importCV: "doc.on.clipboard"
         case .example: "doc.richtext"
         case .newDocument: "doc.badge.plus"
+        case .summarySection: "text.alignleft"
+        case .experienceSection: "briefcase.fill"
+        case .educationSection: "graduationcap.fill"
+        case .skillsSection: "star.fill"
+        case .languagesSection: "character.bubble.fill"
+        case .certificationsSection: "rosette"
+        case .profilesSection: "link"
+        case .interestsSection: "puzzlepiece.fill"
+        case .email: "envelope.fill"
+        case .phone: "phone.fill"
+        case .location: "mappin.and.ellipse"
         case .preview: "doc.text.magnifyingglass"
         case .expand: "arrow.up.left.and.arrow.down.right"
         case .opensOutside: "arrow.up.right"

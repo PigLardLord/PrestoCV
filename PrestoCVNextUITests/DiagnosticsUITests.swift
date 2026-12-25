@@ -47,8 +47,10 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
 
     /// The row, after swiping the sheet up until it shows: an iPad's form sheet may end above the last rows.
     private func reveal(_ row: XCUIElement, in app: XCUIApplication) -> XCUIElement {
-        for _ in 0..<3 where !(row.exists && row.isHittable) {
+        var swipes = 0
+        while swipes < 3, !(row.exists && row.isHittable) {
             app.swipeUp()
+            swipes += 1
         }
         return row
     }
@@ -62,31 +64,22 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.navigationBars["Diagnostics"].waitForExistence(timeout: 30))
     }
 
-    // MARK: The row
-
-    /// On a TestFlight install the row is there, after the build, and opens the screen with its title and its notice.
-    @MainActor
-    func testDiagnosticsRowIsPresentOnATestFlightInstall() throws {
-        let app = try openSettings(distribution: "sandbox")
-
-        let row = reveal(element("settings.diagnostics", in: app), in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-        XCTAssertEqual(row.label, "Diagnostics")
-        let build = reveal(element("settings.build", in: app), in: app)
-        XCTAssertLessThan(build.frame.minY, reveal(row, in: app).frame.minY, "The row comes after the build")
-
-        openDiagnostics(in: app)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "stays on your device")).firstMatch.exists)
-    }
-
     // MARK: The screen
 
+    /// On a TestFlight install the row comes after the build and opens the screen with its title and its notice.
     /// The two runs stored list newest first, the newest chosen, with its summary and the share in the bar. Choosing the
     /// other moves the choice, and the share is still there after the screen closes and opens again.
     @MainActor
     func testDiagnosticsListsTheDraftAndTheImportAndOffersAShare() throws {
         let app = try openSettings(distribution: "sandbox", traceRuns: true)
+        let row = reveal(element("settings.diagnostics", in: app), in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        XCTAssertEqual(row.label, "Diagnostics")
+        let build = reveal(element("settings.build", in: app), in: app)
+        XCTAssertLessThan(build.frame.minY, reveal(row, in: app).frame.minY, "The row comes after the build")
         openDiagnostics(in: app)
+        let notice = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "stays on your device"))
+        XCTAssertTrue(notice.firstMatch.exists, "The notice shows")
 
         let runs = app.buttons.matching(identifier: "diagnostics.run")
         XCTAssertTrue(runs.element(boundBy: 1).waitForExistence(timeout: 30))
@@ -129,5 +122,7 @@ final class DiagnosticsUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertTrue(element("diagnostics.empty", in: open).waitForExistence(timeout: 30))
         XCTAssertFalse(element("diagnostics.run", in: open).exists)
+        let notice = open.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "stays on your device"))
+        XCTAssertTrue(notice.firstMatch.exists, "The notice shows with no run too")
     }
 }

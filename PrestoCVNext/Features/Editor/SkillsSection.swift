@@ -19,7 +19,7 @@ struct SkillsSection: View {
             }
         } else {
             ChipsSection(
-                editor: editor, section: .skills, title: "editor.section.skills", addLabel: "editor.add.skill",
+                editor: editor, section: .skills, addLabel: "editor.add.skill",
                 actionIdentifier: "editor.chip.skill")
         }
     }

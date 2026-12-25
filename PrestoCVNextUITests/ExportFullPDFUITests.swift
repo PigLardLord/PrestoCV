@@ -1,8 +1,7 @@
 import XCTest
 
-/// The PDF of the export on the whole screen. The sheet's corner button, or a tap on its pages, shows it under the name
-/// of its file; there the PDF's text is read, as VoiceOver and XCUITest see it, and Done takes the person back to the
-/// sheet with its PDF. The sheet's own pages are for the eye only, so this is where the test reads what the PDF holds.
+/// The PDF of a long CV on the whole screen, where its text is read, as VoiceOver and XCUITest see it: every page is
+/// there, and swipes reach the last one. `ExportSheetUITests` opens the PDF of one page from the sheet and comes back.
 final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
 
     /// A CV the launch fixture stores before the app starts, in English.
@@ -30,21 +29,17 @@ final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
         let current: Bool
     }
 
-    private let complete = StoredCV(
-        identity: "6B1F6C1E-1B8C-4C1B-9D55-1F3B2C8B7A01", title: "Backend Engineer", person: "Mara Ellison",
-        email: "mara.ellison@example.com", phone: "+49 30 1234567", jobs: [])
-
     /// A word that only the end of the last job says, short enough that no line break splits it.
     private static let lastWord = "Zqxv"
 
-    /// A CV of sixteen jobs that takes more than one page; the editor shows no job, so only the PDF says the last word.
+    /// A CV of eight jobs that takes more than one page; the editor shows no job, so only the PDF says the last word.
     private var long: StoredCV {
         let duty = "Planned the routes of forty lorries a day across three depots, kept the drivers' hours within the "
             + "rules and cut the empty runs by a fifth. "
-        let jobs = (0..<16).map { index in
+        let jobs = (0..<8).map { index in
             Job(
                 role: "Transport Planner", company: "Harbour Freight \(index + 1)", location: "Hamburg",
-                description: String(repeating: duty, count: 5) + (index == 15 ? Self.lastWord : "Done."),
+                description: String(repeating: duty, count: 5) + (index == 7 ? Self.lastWord : "Done."),
                 start: Job.Month(year: 1990 + 2 * index, month: 1), end: Job.Month(year: 1991 + 2 * index, month: 12),
                 current: false)
         }
@@ -58,48 +53,6 @@ final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
     }
 
     // MARK: Tests
-
-    @MainActor
-    func testCornerButtonShowsThePDFOnTheWholeScreen() throws {
-        let app = try launch(complete)
-        openSheet(of: complete, in: app)
-
-        let corner = app.buttons["Show the full PDF, 1 page"]
-        XCTAssertTrue(corner.waitForExistence(timeout: 60), "The corner button shows once the PDF's pages are laid out")
-        XCTAssertEqual(corner.identifier, "export.preview.open", "The corner button keeps its identifier")
-        XCTAssertTrue(corner.isHittable, "The corner button can be tapped, and VoiceOver reads it with the page count")
-        XCTAssertGreaterThan(corner.frame.width, 43.99, "The corner button is wide enough to tap")
-        XCTAssertGreaterThan(corner.frame.height, 43.99, "The corner button is tall enough to tap")
-        corner.tap()
-
-        let done = app.buttons["export.full.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 30), "The PDF shows on the whole screen")
-        XCTAssertTrue(app.staticTexts["Mara Ellison – CV.pdf"].exists, "The screen's title is the file's name")
-        XCTAssertTrue(text(containing: complete.person, in: app).waitForExistence(timeout: 30), "The PDF holds the name")
-        XCTAssertTrue(text(containing: complete.email, in: app).exists, "The PDF holds the email")
-        keepScreenshot("The PDF on the whole screen", of: app)
-
-        done.tap()
-        XCTAssertTrue(waitUntilGone(done), "Done takes the whole screen away")
-        XCTAssertTrue(app.staticTexts["export.pages"].exists, "The sheet shows again, with its PDF")
-    }
-
-    @MainActor
-    func testTapOnThePagesShowsThePDFOnTheWholeScreen() throws {
-        let app = try launch(complete)
-        openSheet(of: complete, in: app)
-
-        // The pages are for the eye only, so XCUITest does not see them: tap where they are, above the page count and
-        // away from the corner button in their lower trailing corner.
-        let pages = app.staticTexts["export.pages"]
-        let sheetTop = app.buttons["export.close"].frame.maxY
-        let pagesTop = pages.frame.minY
-        let point = app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: app.frame.midX - 40, dy: sheetTop + (pagesTop - sheetTop) * 0.3))
-        point.tap()
-
-        XCTAssertTrue(app.buttons["export.full.done"].waitForExistence(timeout: 30), "A tap on the pages shows the PDF")
-    }
 
     @MainActor
     func testEveryPageOfALongCVIsOnTheWholeScreen() throws {
@@ -130,29 +83,15 @@ final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
         keepScreenshot("The last page of a long CV", of: app)
     }
 
-    @MainActor
-    func testTheCornerButtonIsInThePhonesLanguage() throws {
-        let app = try launch(complete, language: "de", locale: "de_DE")
-        openSheet(of: complete, in: app)
-
-        let corner = app.buttons["Gesamtes PDF anzeigen, 1 Seite"]
-        XCTAssertTrue(corner.exists, "The corner button speaks the phone's language, with the page count")
-        corner.tap()
-
-        let done = app.buttons["export.full.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 30), "The PDF shows on the whole screen")
-        XCTAssertEqual(done.label, "Fertig", "Done speaks the phone's language")
-        XCTAssertTrue(app.staticTexts["Mara Ellison – CV.pdf"].exists, "The file's name follows the CV's language")
-    }
-
     // MARK: Launching
 
-    /// A store folder of its own with the CV, on a phone in English unless a test says otherwise.
+    /// A store folder of its own with the CV, in English.
     @MainActor
-    private func launch(_ cv: StoredCV, language: String = "en", locale: String = "en_US") throws -> XCUIApplication {
+    private func launch(_ cv: StoredCV) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
-            "-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
             "-PrestoCVNextSeed", try seed(cv),
         ]
         app.launch()
@@ -181,7 +120,7 @@ final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", cv.title + ", ")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The list shows \(cv.title)")
         row.tap()
-        XCTAssertTrue(app.textFields["editor.field.title"].waitForExistence(timeout: 30), "The form of \(cv.title) opens")
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The form of \(cv.title) opens")
         app.buttons["editor.export"].tap()
         XCTAssertTrue(app.staticTexts["export.pages"].waitForExistence(timeout: 60), "The sheet counts the PDF's pages")
     }
@@ -192,12 +131,6 @@ final class ExportFullPDFUITests: RuntimeIssueFailingTestCase {
     /// view, whose frame is the document laid out over all its pages.
     private func text(containing value: String, in app: XCUIApplication) -> XCUIElement {
         app.textViews.matching(NSPredicate(format: "value CONTAINS[c] %@", value)).firstMatch
-    }
-
-    @MainActor
-    private func waitUntilGone(_ element: XCUIElement) -> Bool {
-        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
-        return XCTWaiter().wait(for: [gone], timeout: 30) == .completed
     }
 
     @MainActor
