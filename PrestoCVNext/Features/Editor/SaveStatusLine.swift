@@ -1,8 +1,8 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The line that says where the person's text stands with the store, in full: at the top of an entry's page, and as the
-/// form's first line where the editor's bar cannot hold the status (`SaveStatusInForm`). While the text cannot be stored,
+/// The line that says where the person's text stands with the store, in full: the first line of the
+/// form and of its pages where their bar cannot hold the status (`SaveStatusInForm`). While the text cannot be stored,
 /// the editor's notice says the words instead (`StatusNotice`). Every status has its words, so nothing is left unsaid.
 struct SaveStatusLine: View {
     let status: SaveStatus

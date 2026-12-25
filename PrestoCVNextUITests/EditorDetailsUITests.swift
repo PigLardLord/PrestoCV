@@ -305,7 +305,10 @@ final class EditorDetailsUITests: RuntimeIssueFailingTestCase {
         email.typeText("mara.at.example")
         XCTAssertTrue(waitUntil(status(of: app), reads: unsavedChanges), reading(status(of: app)))
         putAwayWithDone(from: "The e-mail address", in: app)
-        XCTAssertTrue(waitUntil(status(of: app), reads: oneFieldNotSaved), reading(status(of: app)))
+        // The words leave the bar for the form as they become a sentence: found wherever they are
+        let sentence = app.staticTexts.matching(identifier: "editor.status")
+            .matching(NSPredicate(format: "label == %@", oneFieldNotSaved)).firstMatch
+        XCTAssertTrue(sentence.waitForExistence(timeout: 30), reading(status(of: app)))
         XCTAssertTrue(email.exists, "The note under the field leaves its identifier on the text field")
 
         tapAndCheckKeys(app.textFields["editor.field.fullName"], named: "The full name", forward: false, in: app) {

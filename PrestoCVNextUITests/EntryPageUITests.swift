@@ -55,6 +55,9 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         app.scrollForm(until: row, named: "The row of \(section)", forward: forward)
         row.tap()
         XCTAssertTrue(app.entryPage.waitForExistence(timeout: 30), "A tap on the row opens its page")
+        let status = app.navigationBars.staticTexts["editor.status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 30), "The save status stands under the page's title (#698)")
+        XCTAssertFalse(app.entryPage.staticTexts["editor.status"].exists, "The form does not repeat it")
     }
 
     /// The Delete of the dialog: the page's own Delete button, or the menu's, may stay in the tree.

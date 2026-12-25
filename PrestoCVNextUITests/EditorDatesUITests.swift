@@ -112,7 +112,7 @@ final class EditorDatesUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(app.textFields[end].value as? String, "2023")
     }
 
-    /// The status line, at the top of the form, comes to read `words`.
+    /// The save status, under the title in the bar, comes to read `words`.
     @MainActor
     private func assertStatus(
         _ words: String, _ message: String, _ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line

@@ -1,9 +1,9 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The page of the personal details (#696): where the text stands, then the CV's name, the person and how to reach
-/// them. The card at the top of the form opens it, and so does the menu's Rename, which puts the keyboard in the CV's
-/// name. It opens in the detail's stack on every screen, iPhone and iPad alike. Done puts the keyboard away, and
+/// The page of the personal details (#696): its title over the save status, then the CV's name, the person and how to
+/// reach them. The card at the top of the form opens it, and so does the menu's Rename, which puts the keyboard in the
+/// CV's name. It opens in the detail's stack on every screen, iPhone and iPad alike. Done puts the keyboard away, and
 /// VoiceOver's focus goes back to the field Done closed (#479). The editor opens and closes the page.
 struct DetailsPage: View {
     @Bindable var editor: EditorViewModel
@@ -24,6 +24,7 @@ struct DetailsPage: View {
             form
         }
         .navigationTitle(Text("editor.details"))
+        .saveStatusTitle(Text("editor.details"), of: editor)
         .inlineNavigationTitle()
         // Holding its children: an identifier alone would replace the Done button's own
         .accessibilityElement(children: .contain)
@@ -44,8 +45,7 @@ struct DetailsPage: View {
 
     private var fields: some View {
         Form {
-            // In the form, not in the bar: a bar does not grow with the text size, and a long status would be cut there
-            Section {
+            SaveStatusInForm(isBrief: editor.saveStatus.isBrief) {
                 SaveStatusLine(status: editor.saveStatus)
             }
             DetailsSection(editor: editor, focus: fieldFocus)
