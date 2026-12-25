@@ -39,10 +39,15 @@ public final class LivePreviewViewModel {
     // MARK: Intents
 
     /// Makes the first PDF. The shell calls it as it shows the page.
-    func start() { sheet.start() }
+    func start() {
+        sheet.staysOpen = true
+        sheet.start()
+    }
 
-    /// The form changed: the PDF is made again once the person paused.
+    /// The form changed: the PDF is made again once the person paused, or at once when a tap on Export waits for it, so
+    /// that what is sent is never behind the form.
     public func contentChanged() {
+        guard !sends else { return follow() }
         typing?.cancel()
         let waitForThePause = pauseFromNow()
         typing = Task { [weak self] in
@@ -63,6 +68,14 @@ public final class LivePreviewViewModel {
         if typing != nil { follow() }
         sends = true
         sendWhenMade()
+    }
+
+    /// Closes what the page opened over the screen, the share, the PDF on the whole screen and the designs, and sends
+    /// nothing for a tap that still waits. The page stays, and its PDF is made again.
+    func closeSheets() {
+        sends = false
+        sheet.closeAllDesigns()
+        follow()
     }
 
     /// The page goes away: nothing is made or sent any more.

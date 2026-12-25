@@ -91,6 +91,7 @@ struct ExportSheetView: View {
 
     /// What stands under the page, or beside it: the look, the headings, where the export stands and what the CV lacks.
     private var lines: some View {
+        ExportChoices(sheet: sheet)
         ExportLines(sheet: sheet, saysItRuns: true)
     }
 

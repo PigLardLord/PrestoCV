@@ -1,10 +1,10 @@
 import Foundation
 import PrestoCVDomain
 
-/// The language a CV's own words are written in (#407): read at the first export of a CV that holds no language, so the
-/// PDF's headings take it. Names tell no language (the person's, an employer's, a school's, a place's), so only the
-/// words of the work are read: the summary, the professional title, each job's role and description, each study's
-/// degree and description.
+/// The language a CV's own words are written in (#407): read at the first export of a CV that holds no language, and
+/// beside its form at each one until its PDF is sent (#703), so the PDF's headings take it. Names tell no language (the
+/// person's, an employer's, a school's, a place's), so only the words of the work are read: the summary, the
+/// professional title, each job's role and description, each study's degree and description.
 public struct DetectDocumentLanguage: Sendable {
     /// Fewer words than this tell no language, and the reader is not asked. A word holds a letter.
     public static let minimumWords = 15

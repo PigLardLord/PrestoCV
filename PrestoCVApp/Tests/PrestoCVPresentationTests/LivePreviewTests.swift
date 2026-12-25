@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import PrestoCVCoreTestSupport
 import PrestoCVDomain
@@ -140,5 +141,126 @@ struct LivePreviewTests {
         open.exports.clock.advance(by: ShellExports.previewPause)
         await settle()
         #expect(open.exports.exporter.calls == 1, "nothing typed in the CV left is exported")
+    }
+
+    @Test("under an open export sheet no page comes; it comes as the sheet closes, with the look chosen there")
+    func noPageUnderTheSheet() async throws {
+        let open = try await open()
+        open.shell.previewRoomChanged(to: false)
+        open.shell.openExport()
+        #expect(open.shell.exportSheet != nil)
+
+        open.shell.previewRoomChanged(to: true)
+        #expect(open.shell.preview == nil, "it would not hear of a look chosen in the sheet")
+
+        open.shell.closeExport()
+        #expect(open.shell.preview != nil)
+    }
+
+    @Test("Export PDF on the list, where there is room, opens the CV and shares through its page, with no sheet")
+    func exportFromTheListGoesThroughThePage() async throws {
+        let world = Editing()
+        let exports = ShellExports()
+        let cv = try await world.storedCV()
+        let shell = world.shell(exports: exports)
+        shell.previewRoomChanged(to: true)
+
+        shell.openThenExport(CVReference(id: cv.id))
+        await shell.editor?.load()
+        await waitUntil("the page makes its PDF") { shell.preview?.sheet.status == .exporting }
+        await settle()
+        exports.clock.advance(by: SheetWorld.pause)
+
+        await waitUntil("the share opens") { shell.preview?.sheet.openShare != nil }
+        #expect(shell.exportSheet == nil)
+        #expect(exports.exporter.calls == 1)
+    }
+
+    @Test("discarding the editor takes its page away")
+    func discardingTakesThePageAway() async throws {
+        let open = try await open()
+        let reference = try #require(open.shell.selection)
+        let stored = try await open.world.editing.store.load(reference.id)
+        try await open.world.editing.store.delete(reference.id, revision: stored.revision)
+        open.editor.type(\.fullName, "Mara Ellison-Renn")
+        await open.editor.saveNow()
+
+        open.shell.discardEditor()
+
+        #expect(open.shell.editor == nil)
+        #expect(open.shell.preview == nil)
+        #expect(open.preview.sheet.document == nil)
+    }
+
+    @Test("a file opened over a CV that cannot be left closes what the page opened, and the question shows")
+    func aFileClosesWhatThePageOpened() async throws {
+        let open = try await open()
+        let reference = try #require(open.shell.selection)
+        let stored = try await open.world.editing.store.load(reference.id)
+        try await open.world.editing.otherWindowSaves(stored, fullName: "Tobias Renn")
+        open.editor.type(\.fullName, "Mara Ellison-Renn")
+        await open.editor.saveNow()
+        open.preview.sheet.openAllDesigns()
+        open.preview.send()
+        await waitUntil("the share opens") { open.preview.sheet.openShare != nil }
+
+        open.shell.receive(file: URL(filePath: "/opened/cv.pdf"))
+
+        #expect(open.shell.question != nil)
+        #expect(!open.preview.sheet.showsAllDesigns)
+        #expect(open.preview.sheet.openShare == nil)
+        #expect(open.shell.preview === open.preview, "the page stays beside the form")
+    }
+
+    @Test("what is typed while a tap on Export waits for its PDF is in the PDF sent")
+    func typingAfterExportIsSentToo() async throws {
+        let open = try await open(makesThePDF: false)
+        open.shell.openExport()
+        open.editor.type(\.fullName, "Mara Ellison-Renn")
+        open.preview.contentChanged()
+        open.exports.clock.advance(by: SheetWorld.pause)
+
+        await waitUntil("the share opens") { open.preview.sheet.openShare != nil }
+        #expect(open.exports.exporter.snapshots.last?.personal.fullName == "Mara Ellison-Renn")
+    }
+
+    @Test("a problem is told once, not at each PDF, and again once it had gone")
+    func aProblemIsToldOnce() async throws {
+        let world = SheetWorld()
+        let sheet = world.sheet()
+        world.exporter.returns(.success(ExportOutcome(pdf: Data([1]), pageCount: 1, requiredPages: 2)))
+        sheet.start()
+        await world.passThePause(thenExports: 1)
+        await waitUntil("the first problem") { sheet.standingProblem != nil }
+
+        sheet.refresh()
+        #expect(sheet.standingProblem == .truncated(pages: 1, required: 2), "it stands while the next PDF is made")
+
+        world.exporter.returns(.success(ExportingFake.onePage))
+        await world.passThePause(thenExports: 2)
+        await waitUntil("it went") { sheet.standingProblem == nil }
+    }
+
+    @Test("the language of the words follows them beside the form, and goes to the CV only as its PDF is sent")
+    func theLanguageIsKeptAsThePDFIsSent() async throws {
+        let world = SheetWorld()
+        world.cv = SheetWorld.cv(language: nil)
+        world.detector.answers(DocumentLanguage("de"))
+        let sheet = world.sheet()
+        let preview = LivePreviewViewModel(sheet: sheet, clock: world.clock, pause: ShellExports.previewPause)
+        preview.start()
+        await world.passThePause(thenExports: 1)
+        await waitUntil("the first PDF") { sheet.document != nil }
+        #expect(sheet.automaticLanguage == SheetWorld.language("de"))
+        #expect(world.kept.isEmpty, "opening a CV chooses no language")
+
+        world.detector.answers(DocumentLanguage("it"))
+        sheet.refresh()
+        await world.passThePause(thenExports: 2)
+        await waitUntil("the second PDF") { sheet.document != nil }
+        #expect(sheet.automaticLanguage == SheetWorld.language("it"), "the words are read again")
+
+        preview.send()
+        #expect(world.kept == [SheetWorld.language("it")])
     }
 }

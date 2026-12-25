@@ -271,14 +271,20 @@ public final class ShellNavigationModel {
         sheet.start()
     }
 
-    /// Closes the export sheet: its running export stops and its PDF is dropped.
+    /// Closes the export sheet: its running export stops and its PDF is dropped. The page beside the form comes then,
+    /// where there is room for it: under the sheet it would miss a look or a language chosen there.
     public func closeExport() {
+        dropExportSheet()
+        showPreview()
+    }
+
+    private func dropExportSheet() {
         exportSheet?.stop()
         exportSheet = nil
     }
 
-    /// The detail has room for the page beside the form, or no longer: the page comes once the open CV is read, and
-    /// goes with its running export.
+    /// The detail has room for the page beside the form, or no longer: the page comes once the open CV is read and no
+    /// export sheet is over it, and goes with its running export.
     public func previewRoomChanged(to hasRoom: Bool) {
         hasRoomForAPreview = hasRoom
         if hasRoom { showPreview() } else { hidePreview() }
@@ -287,7 +293,7 @@ public final class ShellNavigationModel {
     /// Shows the page of the open CV where there is room, once its editor has read it; until then it looks again at
     /// each change of what the editor holds.
     private func showPreview() {
-        guard hasRoomForAPreview, preview == nil, let editor else { return }
+        guard hasRoomForAPreview, preview == nil, exportSheet == nil, let editor else { return }
         guard let sheet = makeExportSheet(editor) else {
             withObservationTracking {
                 _ = editor.exportSnapshot()
@@ -333,6 +339,8 @@ public final class ShellNavigationModel {
         }
         guard waiting.exportSnapshot() == nil else {
             pendingExport = nil
+            // The page waits for the same reading: whichever hears of it first, Export goes through the page
+            showPreview()
             openExport()
             return
         }
@@ -433,6 +441,7 @@ public final class ShellNavigationModel {
     /// Nothing is written, and the question about a file goes with the editor it was about.
     private func dropEditor() {
         dropQuestion()
+        hidePreview()
         editor = nil
         detail = nil
         review = nil
@@ -488,9 +497,11 @@ public final class ShellNavigationModel {
         editor?.showReviewed(entry.field)
     }
 
-    /// The export's sheet and the review's sheet over the editor close, so that the question about the file held shows.
+    /// The export's sheet, what the page beside the form opened and the review's sheet over the editor close, so that
+    /// the question about the file held shows.
     private func closeSheetsOverTheEditor() {
         pendingExport = nil
+        preview?.closeSheets()
         closeExport()
         review?.closeSheet()
     }
@@ -592,7 +603,7 @@ public final class ShellNavigationModel {
         dropQuestion()
         importer?.discard()
         importer = nil
-        closeExport()
+        dropExportSheet()
         hidePreview()
         review = nil
         guard let left = editor else { return }

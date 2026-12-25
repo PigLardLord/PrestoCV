@@ -15,11 +15,14 @@ struct LivePreviewColumn: View {
         VStack(spacing: Spacing.medium) {
             ExportedPage(sheet: sheet, place: PagePreviewPlace.column, dimsReplaced: false)
             PageCountLine(pages: sheet.preview.shownPDF?.pages)
+            // Right under the page, not after the look: a tap on Export that sends nothing is answered in view
             ExportLines(sheet: sheet, saysItRuns: false)
+            ExportChoices(sheet: sheet)
         }
         .onChange(of: editor.content) { preview.contentChanged() }
         .task { await sheet.watchDesigns() }
-        // Not the ends of the exports: one ends at each pause of the typing. A tap on Export that sends nothing is told
+        // A problem is told once, not at each pause of the typing, and so is a tap on Export that sends nothing
+        .announce(sheet.standingProblem) { $0.words }
         .announce(preview.unsent) { _ in "export.share.unavailable" }
         .announce(sheet.shareOutcome) { $0.words }
         .announce(sheet.shareFailure) { $0.words }

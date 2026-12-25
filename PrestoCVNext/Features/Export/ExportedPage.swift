@@ -33,15 +33,23 @@ struct ExportedPage: View {
     }
 }
 
-/// What stands under the page, or beside it: the look, the headings, where the export stands and what the CV lacks.
+/// The look of the PDF and the language of its headings, under the page or beside it.
+struct ExportChoices: View {
+    let sheet: ExportSheetViewModel
+
+    var body: some View {
+        LookPicker(sheet: sheet)
+        HeadingsLanguageLine(sheet: sheet)
+    }
+}
+
+/// What the export says, under the page or beside it: where it stands, how a share ended and what the CV lacks.
 struct ExportLines: View {
     let sheet: ExportSheetViewModel
     /// Whether the lines say that an export runs. Beside the editor they do not: one runs at each pause of the typing.
     let saysItRuns: Bool
 
     var body: some View {
-        LookPicker(sheet: sheet)
-        HeadingsLanguageLine(sheet: sheet)
         if saysItRuns || sheet.status != .exporting {
             ExportStatusView(status: sheet.status) { sheet.retryDesigns() }
         }
