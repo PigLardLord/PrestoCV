@@ -92,7 +92,6 @@ struct PlantedFirstUser: Sendable, CustomStringConvertible {
             var body: some View { Text("a") }
         }
         """#
-    private static let settings = "PrestoCVNext/Features/Settings/SettingsView.swift"
 
     static let samples: [PlantedFirstUser] = [
         PlantedFirstUser("a font role whose only text is `.orphan` outside a font( call",
@@ -130,9 +129,9 @@ struct PlantedFirstUser: Sendable, CustomStringConvertible {
                          [folder + "Planted.swift": mood, screen: "MoodLine(mood: .fine)\n#Preview {\n    MoodLine(mood: .bad)\n}"],
                          name: "Mood.bad", .enumCase, hasNoUser: true),
         PlantedFirstUser("a type whose only text in a screen is a type of the screen with a longer name",
-                         [folder + "Planted.swift": "struct Chip: View {\n    var body: some View { Text(\"a\") }\n}",
-                          screen: "struct ChipList: View {}\nlet c = ChipList()"],
-                         name: "Chip", .type, hasNoUser: true),
+                         [folder + "Planted.swift": "struct Stamp: View {\n    var body: some View { Text(\"a\") }\n}",
+                          screen: "struct StampList: View {}\nlet c = StampList()"],
+                         name: "Stamp", .type, hasNoUser: true),
         PlantedFirstUser("a role used by a component that a screen uses",
                          [folder + "Typography.swift": "extension Font {\n    static var inner: Font { .body }\n}",
                           folder + "Planted.swift": "struct Shown: View {\n    var body: some View { Text(\"a\").font(.inner) }\n}",
@@ -165,8 +164,8 @@ struct PlantedFirstUser: Sendable, CustomStringConvertible {
         PlantedFirstUser("a case `fieldsInARow` whose only text is `section.fieldsInARow` in a screen",
                          [folder + "Planted.swift": pieces, screen: "let f = section.fieldsInARow\nSide(.other)"],
                          name: "Pieces.fieldsInARow", .enumCase, hasNoUser: true),
-        PlantedFirstUser("a case `close` of `SheetBarButton` whose only text is `.close` after a label of another type",
-                         [:], replaced: [settings: ["button: .close", "role: .close"]],
-                         name: "SheetBarButton.close", .enumCase, hasNoUser: true),
+        PlantedFirstUser("a case `bad` of `Mood` whose only text is `.bad` after a label of another type",
+                         [folder + "Planted.swift": mood, screen: "MoodLine(mood: .fine)\nOther(role: .bad)"],
+                         name: "Mood.bad", .enumCase, hasNoUser: true),
     ]
 }

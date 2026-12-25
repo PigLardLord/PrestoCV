@@ -11,9 +11,9 @@ import Foundation
 /// (`StatusLine`) and the footer text style carry such a style inside the design system, so a label holds neither.
 ///
 /// The check covers the labels of `Button` and of the components of the folder that wrap a button
-/// (`ActionButton`, `ActionRow`, `TickRow`), read by `ControlLabels`. A `Link`'s label in the tint is the look of a
-/// link, which acts: the design system's `LinkRow` keeps `.primary` and `.secondary` on purpose, so "Contact
-/// support", "Privacy policy" and "Source code" show in teal.
+/// (`ActionButton`, `ActionRow`, `TickRow`), and of `Link`, which tints its label as a button does; `ControlLabels`
+/// reads them. A piece of the folder that a label shows (`TiledWords` in the row of a link) is part of the label: its
+/// file is read too, with the pieces it shows in turn (`pieceProblems`).
 ///
 /// The check reads the code of the files, not their comments (`SwiftCode`).
 @Suite("Button labels - a hierarchical style in a label takes the button's tint")
@@ -38,10 +38,14 @@ struct ButtonLabelStyleTests {
     /// own text. Each entry covers every hit of its file, so a new one in that file needs a new look at the entry. An
     /// entry whose file has no hit (no hierarchical style, status line or footer text style in a label), or is gone,
     /// fails: it would hide the next hit in that file (`staleEntries`).
-    private static let allowed: [String: String] = [
-        "PrestoCVNext/Features/Settings/TipJarView.swift":
-            "A tip's price shows beside its name on a row that buys it; no text the person wrote. Left as it is by "
-            + "#622; #701 gives the tip jar its final look",
+    private static let allowed: [String: String] = [:]
+
+    /// The pieces that keep a hierarchical style although a label shows them, each with why.
+    private static let allowedPieces: [String: String] = [
+        "PrestoCVNext/DesignSystem/ListRow.swift":
+            "Most of its rows stand in a list that selects them, where the style follows the selection. The buttons "
+                + "that show one set the style themselves: a row of the examples sheet takes `Color.primary`, and "
+                + "`TickRow` has the plain button style.",
     ]
 
     /// The controls the test reads by default: the system's button.
@@ -72,12 +76,52 @@ struct ButtonLabelStyleTests {
         return found.sorted()
     }
 
-    /// The controls of the repository the test reads: `Button`, and the label takers of the folder that wrap a button
-    /// (those whose argument label is `action:`).
+    /// The names a text calls that start with a capital letter: the views it shows, among others.
+    private static let called = try! NSRegularExpression(pattern: #"(?<![\w.])([A-Z]\w*)(?=\s*[({])"#)
+
+    private static func numbered(_ source: String) -> NumberedText {
+        NumberedText(SwiftCode(source).skeleton.joined(separator: "\n"))
+    }
+
+    private static func names(calledIn text: String) -> Set<String> {
+        let whole = NSRange(text.startIndex..., in: text)
+        return Set(called.matches(in: text, range: whole).compactMap { match in
+            Range(match.range(at: 1), in: text).map { String(text[$0]) }
+        })
+    }
+
+    /// The hierarchical styles in the pieces of the folder that a label of one of `controls` shows, as `path:line`:
+    /// the label of a screen or of the folder names a piece, and a piece names others. A piece is read as its whole
+    /// file, so one that also stands outside every label names its colours too.
+    static func pieceProblems(in sources: [String: String], folder: String = "PrestoCVNext/DesignSystem/",
+                              controls: [String: Set<String>] = button) -> [String] {
+        var homes: [String: String] = [:]
+        for (path, source) in sources where path.hasPrefix(folder) {
+            for view in LookStructure.viewTypes(in: numbered(source)) { homes[view] = path }
+        }
+        var waiting = sources.values.reduce(into: Set<String>()) { names, source in
+            for label in ControlLabels.labels(in: SwiftCode(source), of: controls) {
+                for text in label.text.values { names.formUnion(Self.names(calledIn: text)) }
+            }
+        }
+        // The controls themselves are read by their labels
+        var read = Set(controls.keys)
+        var files: Set<String> = []
+        while let name = waiting.popFirst() {
+            guard read.insert(name).inserted, let path = homes[name], files.insert(path).inserted else { continue }
+            waiting.formUnion(names(calledIn: numbered(sources[path] ?? "").text))
+        }
+        return files.sorted().flatMap { path in
+            numbered(sources[path] ?? "").lines(matching: hierarchical).sorted().map { "\(path):\($0)" }
+        }
+    }
+
+    /// The controls of the repository the test reads: `Button`, `Link`, and the label takers of the folder that wrap a
+    /// button (those whose argument label is `action:`).
     static func repositoryControls() throws -> [String: Set<String>] {
         let folder = try LookSources.repository().folderFiles.map(\.skeleton)
         let rows = ControlLabels.labelTakers(inFolder: folder).filter { $0.value.contains("action:") }
-        return button.merging(rows) { mine, _ in mine }
+        return button.merging(["Link": ["destination:"]]) { mine, _ in mine }.merging(rows) { mine, _ in mine }
     }
 
     private static func swiftFiles() throws -> [String] {
@@ -230,11 +274,37 @@ struct ButtonLabelStyleTests {
         #expect(Self.problems(in: source).isEmpty)
     }
 
-    @Test("the controls read in the repository include Button, ActionButton, ActionRow and TickRow, and not SwitchRow")
+    @Test("a piece of the folder that a label shows is read, through the pieces between them, and no other piece is")
+    func readsThePiecesOfALabel() {
+        let folder = "PrestoCVNext/DesignSystem/"
+        let sources = [
+            "PrestoCVNext/Features/Page.swift": #"Link(destination: url) { Outer("a") }"#,
+            folder + "Outer.swift": "struct Outer: View {\n    var body: some View { Inner() }\n}",
+            folder + "Inner.swift": """
+            struct Inner: View {
+                var body: some View {
+                    Text("a").foregroundStyle(.primary)
+                }
+            }
+            """,
+            folder + "Beside.swift": """
+            struct Beside: View {
+                var body: some View { Text("a").foregroundStyle(.secondary) }
+            }
+            """,
+        ]
+
+        let read = Self.pieceProblems(in: sources, controls: ["Link": ["destination:"]])
+
+        #expect(read == [folder + "Inner.swift:3"])
+        #expect(Self.pieceProblems(in: sources).isEmpty)
+    }
+
+    @Test("the controls read in the repository include Button, Link and the rows that wrap a button, and not SwitchRow")
     func readsTheRowsOfTheFolder() throws {
         let controls = try Self.repositoryControls()
 
-        let wrappers: Set<String> = ["Button", "ActionButton", "ActionRow", "TickRow"]
+        let wrappers: Set<String> = ["Button", "Link", "ActionButton", "ActionRow", "TickRow"]
         #expect(Set(controls.keys).isSuperset(of: wrappers), "\(controls.keys.sorted())")
         #expect(controls["SwitchRow"] == nil, "\(controls.keys.sorted())")
     }
@@ -311,5 +381,9 @@ struct ButtonLabelStyleTests {
         for failure in Self.failures(Self.allowed, sources: sources, controls: controls) {
             Issue.record(Comment(rawValue: failure))
         }
+        let pieces = Self.pieceProblems(in: sources, controls: controls)
+        let files = Set(pieces.map { String($0.prefix { $0 != ":" }) })
+        #expect(files == Set(Self.allowedPieces.keys),
+                "A piece shown in the label of a button or a link names its colour, or is listed with why: \(pieces)")
     }
 }

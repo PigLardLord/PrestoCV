@@ -21,13 +21,12 @@ struct SettingsViewModelTests {
         let settings = try settings(address: "help@example.org", diagnostics: DiagnosticsFake(available: false))
         await settings.appear()
 
-        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about])
+        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource])
         #expect(settings.groups.map(\.rows) == [
             [.contactSupport],
             [.tips],
             [.privacyPolicy(try #require(URL(string: "https://example.org/privacy.html")))],
-            [.openSourceStatement, .licences, .sourceCode(try #require(URL(string: "https://example.org/source.html")))],
-            [.version("1.1"), .build("140")],
+            [.licences, .sourceCode(try #require(URL(string: "https://example.org/source.html")))],
         ])
     }
 
@@ -35,7 +34,8 @@ struct SettingsViewModelTests {
     func versionAndBuildAsGiven() throws {
         let settings = try settings(address: "help@example.org", version: "1.1.2", build: "152.3")
 
-        #expect(settings.groups.last?.rows == [.version("1.1.2"), .build("152.3")])
+        #expect(settings.version == "1.1.2")
+        #expect(settings.build == "152.3")
         #expect(settings.appName == "PrestoCV")
     }
 
@@ -63,8 +63,8 @@ struct SettingsViewModelTests {
         )
         await settings.appear()
 
-        #expect(settings.groups.map(\.kind) == [.support, .tips, .openSource, .about])
-        #expect(settings.groups[2].rows == [.openSourceStatement, .licences])
+        #expect(settings.groups.map(\.kind) == [.support, .tips, .openSource])
+        #expect(settings.groups[2].rows == [.licences])
     }
 
     // MARK: The Diagnostics row (decision 7)
@@ -77,9 +77,9 @@ struct SettingsViewModelTests {
         await open.appear()
         await closed.appear()
 
-        #expect(open.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about, .diagnostics])
+        #expect(open.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .diagnostics])
         #expect(open.groups.last?.rows == [.diagnostics])
-        #expect(closed.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about])
+        #expect(closed.groups.map(\.kind) == [.support, .tips, .legal, .openSource])
     }
 
     @Test("SettingsViewModel treats a gate that has not answered as closed")
@@ -198,7 +198,7 @@ extension SettingsViewModelTests {
     func tipsGroupBeforeAnyAnswer() throws {
         let settings = try settings(address: "help@example.org")
 
-        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about])
+        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource])
         #expect(settings.groups[1] == SettingsGroup(kind: .tips, rows: [.tips]))
     }
 
@@ -210,10 +210,10 @@ extension SettingsViewModelTests {
 
         let appearing = Task { await settings.appear() }
         #expect(try await reading.answer.holds(1))
-        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about])
+        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource])
         await reading.answer.open()
         await appearing.value
 
-        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .about, .diagnostics])
+        #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource, .diagnostics])
     }
 }

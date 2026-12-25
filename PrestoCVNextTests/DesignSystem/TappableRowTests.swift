@@ -26,6 +26,16 @@ struct TappableRowTests {
             (name: "SwitchRow", view: AnyView(SwitchRow(isOn: .constant(true)) { Text(verbatim: "a") })),
             (name: "LinkRow",
              view: AnyView(LinkRow("support.without", hint: "support.without.hint", destination: page))),
+            (name: "LinkRow with a tile",
+             view: AnyView(LinkRow("settings.privacy", symbol: .privacy, colour: TileColour.azure,
+                                   hint: "settings.privacy.hint", destination: page))),
+            (name: "ActionRow with a price", view: AnyView(Self.priced(isBuying: false))),
+            (name: "ActionRow while it buys", view: AnyView(Self.priced(isBuying: true))),
+            (name: "DisclosureRow closed",
+             view: AnyView(DisclosureRow("support.preview", identifier: "a", isExpanded: .constant(false)) {
+                 Text(verbatim: "b")
+             })),
+            (name: "RowText, which stands where a row was", view: AnyView(RowText("support.empty"))),
             (name: "OverlayIconButton", view: AnyView(Self.overlay)),
             (name: "ListRow with a title alone", view: AnyView(ListRow("a", detail: "", note: nil, status: nil))),
             (name: "ListRow with every line",
@@ -50,6 +60,14 @@ struct TappableRowTests {
             return (name: "ValueMenu \(form)", view: AnyView(menu))
         }
         return rows + menus
+    }
+
+    /// The row of a tip, as the tip page shows it
+    private static func priced(isBuying: Bool) -> some View {
+        ActionRow(action: {}) {
+            PricedWords("settings.tips.small", symbol: .smallTip, colour: TileColour.orange, price: "€1",
+                        isBuying: isBuying)
+        }
     }
 
     /// The button laid over content, as the corner of the PDF's pages shows it
@@ -163,6 +181,61 @@ struct TappableRowTests {
         #expect(abs(middle - 180) <= 2, Comment(rawValue: message))
         #expect(drawn.lowerBound > 60, "The row that removes starts drawing at `\(drawn.lowerBound)`, near the edge.")
     }
+
+    /// The chips of the editor (#697): a skill with its level, a short interest and the chip that adds one. Each is a
+    /// tap target tall and at least as wide, though its capsule is shorter: its tap target takes the room around it.
+    @Test("A chip is a tap target tall and at least as wide, at any text size", arguments: DynamicTypeSize.allCases)
+    func chipIsATapTarget(_ textSize: DynamicTypeSize) throws {
+        let chips: [(name: String, content: ChipContent)] = [
+            (name: "a skill with its level", content: .item("Galenica", level: "editor.choice.none", spokenLevel: nil)),
+            (name: "a short interest", content: .item("Go", level: nil, spokenLevel: nil)),
+            (name: "the chip that adds", content: .add("editor.chip.add", label: "editor.add.skill")),
+        ]
+        for chip in chips {
+            for menu in [[], Self.chipMenu] {
+                let size = try laidOutSize(of: Chip(chip.content, menu: menu) {}, at: textSize)
+                let message = "`Chip` (\(chip.name), \(menu.count) menu entries) at `\(textSize)`: `\(size)`; a tap "
+                    + "target is at least `\(TapTarget.minimumHeight)` each way."
+
+                #expect(size.height >= TapTarget.minimumHeight && size.width >= TapTarget.minimumHeight,
+                        Comment(rawValue: message))
+            }
+        }
+    }
+
+    /// A menu as the editor's chips have it, which makes the chip another control than a chip with none
+    private static var chipMenu: [ChipMenuItem] {
+        [ChipMenuItem(title: "editor.row.delete", symbol: .delete, role: .destructive) {}]
+    }
+
+    /// A chip whose text is longer than its line keeps to the line: its words are cut at their end, on one line.
+    @Test("A chip with a long name keeps to one line as wide as its column")
+    func longChipKeepsToItsLine() throws {
+        for menu in [[], Self.chipMenu] {
+            let size = try laidOutSize(of: Chip(Self.longChip, menu: menu) {}, at: .large, width: 200)
+
+            #expect(size.width <= 200, "A long chip is `\(size.width)` points wide in a column of 200.")
+            #expect(size.height < 2 * TapTarget.minimumHeight,
+                    "A long chip is `\(size.height)` points tall: it wrapped.")
+        }
+    }
+
+    /// At the accessibility text sizes a cut line would hide most of a name, so the words wrap in their column.
+    @Test("A chip with a long name wraps at the accessibility text sizes",
+          arguments: DynamicTypeSize.allCases.filter(\.isAccessibilitySize))
+    func longChipWrapsAtAccessibilitySizes(_ textSize: DynamicTypeSize) throws {
+        let short = ChipContent.item("Go", level: nil, spokenLevel: nil)
+        for menu in [[], Self.chipMenu] {
+            let line = try laidOutSize(of: Chip(short, menu: menu) {}, at: textSize, width: 300).height
+            let size = try laidOutSize(of: Chip(Self.longChip, menu: menu) {}, at: textSize, width: 300)
+
+            #expect(size.width <= 300, "A long chip is `\(size.width)` points wide in a column of 300.")
+            #expect(size.height > 2 * line, "A long chip is `\(size.height)` points tall, one line `\(line)`: it is cut.")
+        }
+    }
+
+    private static let longChip = ChipContent.item(
+        String(repeating: "Gestione del magazzino ", count: 6), level: nil, spokenLevel: nil)
 
     /// The list row with a tile in front (#702), as the runs of the diagnostics and the licences show it
     private static var tiledRow: ListRow {

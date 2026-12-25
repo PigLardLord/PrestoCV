@@ -32,34 +32,32 @@ This is the target. Version 1 offers a blank CV, an example, or, on devices with
 6. **Honest store listing.** AI is described as what it is and where it runs.
 7. **Scale with use, pay with revenue.** PrestoCV must keep working, and keep its costs covered, if many people start using it at once.
    - **No fixed costs before revenue.** Until the app earns money, it runs on free tiers: the device, static hosting, and the free build minutes of the Apple Developer Program.
-   - **Every cost grows only with use that pays for it.** A model call in the cloud happens only for a person who bought credits, or who uses their own key.
+   - **Every cost grows only with use that pays for it.** A model call in the cloud happens only for a person who holds a pass, or who uses their own key.
    - **Content that is the same for everyone is static,** served from a static host or a CDN, so a thousand times more people cost almost nothing more. This covers the skill packs, the support and privacy pages, and the examples.
    - **A server, when one is needed, is stateless and scales automatically, down to zero.** It protects itself with device attestation, per-device quotas and rate limits. Nothing in it needs a person to scale it by hand.
    - **Every backend decision states its scaling and cost.** An ADR for a backend component says how it scales, what it costs with no users, 1,000 users and 100,000 users, and what limits it when the money runs out.
 
 ## Business
 
-PrestoCV is a market experiment run by one maintainer, with little investment. It has to be a serious, reliable product, and to earn enough to cover its costs and the maintainer's salary.
+PrestoCV is a side project run by one maintainer, with little investment. It has to be a serious, reliable product, and in time to cover its own costs. It is not meant to earn its maintainer a salary.
 
-- **The core is free** (principle 2). It is what brings people in.
-- **An application pass sells the tools for applying.** A pass of 7 or 30 days, which never renews by itself, holds:
-  - the CV adapted to a job ad that the person brings;
-  - the cover letter;
-  - the kit to send them;
-  - reminders;
-  - the preparation for the interview.
+People take out a CV only while they look for work, often when money is short. PrestoCV never makes them pay for the need itself: a price exists only for a service that costs money to run and is worth it.
 
-  It is offered when the person needs it: when they bring a job ad or export the PDF.
-- **Credit packs buy the coach in the cloud.** Credits never expire. Their price covers the model and server costs they cause, with a margin for refunds.
+- **Everything that runs on the device is free.** That is the core of principle 2, and also the tools for applying as they arrive: the CV put in order for a job ad, the letter, one PDF with both, reminders, and the preparation for the interview.
+- **One thing may be sold later: a pass of 30 or 60 days** for advanced features that use a paid model in the cloud.
+  - It lasts as long as a job search does, and never renews by itself.
+  - It comes only when such a feature exists and is worth its price. None does today.
+  - Its price covers the model and server costs it causes, with a margin for refunds.
+- **No other price.** There is no subscription that renews, and no unlock for a tool that runs on the device.
 - **Bring your own key.** Technical users can use their own key for free. It unlocks nothing that is sold.
-- **A tip jar.**
+- **A tip jar.** It unlocks nothing.
 - **No fee for finding a job.** People pay only for tools they use themselves. PrestoCV does not:
   - choose job offers for them;
   - send their CVs to employers it chose;
   - take money from employers.
 
   In most of its markets that would be placement, which job seekers may not be charged for.
-- **Success is measured in revenue as well as adoption.** Revenue has to cover the costs of running, maintaining and developing PrestoCV, and the maintainer's salary. Adoption is the means.
+- **Success is measured in people helped,** as far as it shows without tracking: installs and ratings. Revenue matters for the costs of running and developing PrestoCV.
 - **Measured without tracking, decided at fixed dates.** The figures are those App Store Connect gives: installs, the share of people who buy, revenue per install and refunds. At dates fixed in advance, the maintainer decides whether to go on, change course or stop.
 
 ## Releases
@@ -75,7 +73,7 @@ PrestoCV is a market experiment run by one maintainer, with little investment. I
 
 ## Sources
 
-- The maintainer's decisions of 2026-10-16, 2026-10-17 and 2026-10-18, of 2026-11-06 on the ways in, of 2026-11-18 and 2026-11-19 on the whole CVs of each trade, of 2026-11-28 on the order of v1.1 and v1.2, of 2026-11-29 on the texts of Portugal and Spain ([ADR 0036](../architecture/adr/0036-build-the-draft-from-prepared-lines-of-each-trade.md)), and of 2026-12-19 on the business model (#197).
+- The maintainer's decisions of 2026-10-16, 2026-10-17 and 2026-10-18, of 2026-11-06 on the ways in, of 2026-11-18 and 2026-11-19 on the whole CVs of each trade, of 2026-11-28 on the order of v1.1 and v1.2, of 2026-11-29 on the texts of Portugal and Spain ([ADR 0036](../architecture/adr/0036-build-the-draft-from-prepared-lines-of-each-trade.md)), and of 2026-12-19 and 2026-12-25 on the business model (#197).
 - The product review of 2026-10-16.
 - The market analysis of 2026-10-17.
 - The analysis of 2026-12-18 and 2026-12-19 of what comparable apps earn and of the rules on fees for job seekers.
