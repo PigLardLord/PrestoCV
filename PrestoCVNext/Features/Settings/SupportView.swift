@@ -53,16 +53,11 @@ struct SupportView: View {
                 writing
             }
             Section {
-                DisclosureGroup(isExpanded: $showsFile) {
+                DisclosureRow("support.preview", identifier: "support.preview", isExpanded: $showsFile) {
                     Text(english(support.file))
                         .font(.code)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("support.file")
-                } label: {
-                    // On the label, not the group: the group's identifier would also name the file under it
-                    Text("support.preview")
-                        .frame(minHeight: TapTarget.minimumHeight)
-                        .accessibilityIdentifier("support.preview")
                 }
             }
             Section {
@@ -77,7 +72,7 @@ struct SupportView: View {
     @ViewBuilder
     private var writing: some View {
         if let notice = support.notice {
-            InlineNotice(actions: []) {
+            InlineNotice(tone: notice.tone.look, actions: []) {
                 WholeWordsText(notice.words)
             }
             .accessibilityFocused($focused, equals: .notice)
@@ -139,8 +134,7 @@ struct SupportView: View {
             }
             .accessibilityIdentifier("support.clear")
         } else {
-            Text("support.empty")
-                .frame(minHeight: TapTarget.minimumHeight)
+            RowText("support.empty")
                 .accessibilityFocused($emptyHasFocus)
                 .accessibilityIdentifier("support.empty")
         }

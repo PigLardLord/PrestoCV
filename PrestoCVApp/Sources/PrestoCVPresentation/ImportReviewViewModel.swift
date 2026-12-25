@@ -1,8 +1,9 @@
 import Observation
 
 /// The review of an import, shown over the editor: the values to check and the text not imported. It ends when the
-/// person dismisses it or when the editor stored the CV. A review with nothing in it is never shown, except a scan's,
-/// whose every field needs a check (#682). Its sheet may stay open after it ended.
+/// person dismisses it or when the editor stored the CV, unless they went from it to a field to correct. A review with
+/// nothing in it is never shown, except a scan's, whose every field needs a check (#682). Its sheet may stay open after
+/// it ended.
 @MainActor
 @Observable
 public final class ImportReviewViewModel {
@@ -22,6 +23,8 @@ public final class ImportReviewViewModel {
     public var offersSheet: Bool { hasEntries || hasNotImported }
 
     private var ended = false
+    /// Whether the person went from the review to a field: they correct value by value, and come back for the next.
+    private var isWorkedThrough = false
 
     public init(review: ImportReview) {
         entries = review.entries
@@ -62,6 +65,7 @@ public final class ImportReviewViewModel {
     public func choose(_ entry: ReviewEntry) {
         guard isSheetShown else { return }
         chosen = entry
+        isWorkedThrough = true
         closeSheet()
     }
 
@@ -89,8 +93,11 @@ public final class ImportReviewViewModel {
 
     public func dismiss() { ended = true }
 
-    /// The editor stored a change the person made: what the review points at is the person's CV now.
-    public func editorStored() { ended = true }
+    /// The editor stored a change the person made: what the review points at is the person's CV now. A person who
+    /// corrects the values from the review keeps it, for the values and the text still in it, until they dismiss it.
+    public func editorStored() {
+        if !isWorkedThrough { ended = true }
+    }
 }
 
 /// What the notice over the editor says, so that it never offers a check or a copy that does not exist.
