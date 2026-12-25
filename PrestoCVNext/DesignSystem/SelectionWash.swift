@@ -9,6 +9,12 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// Whether a row stands on the wash of the selected row. A line that is grey elsewhere (`ListRow`, `StatusLine`)
+    /// reads it and takes the colour of text: a sidebar's row draws `.secondary` grey whatever style is set around it.
+    @Entry var isOnSelectionWash = false
+}
+
 private struct SelectionWash: ViewModifier {
     let isSelected: Bool
 
@@ -16,7 +22,7 @@ private struct SelectionWash: ViewModifier {
         content
             // On its own full fill the system draws the texts of a selected row in white
             .environment(\.backgroundProminence, .standard)
-            .foregroundStyle(Color.primary, isSelected ? Color.primary : Color.secondary)
+            .environment(\.isOnSelectionWash, isSelected)
             .listRowBackground(isSelected ? Color.accentWash : nil)
     }
 }

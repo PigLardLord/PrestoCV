@@ -21,6 +21,7 @@ struct ListRow: View {
     private let status: StatusLine?
     private let leading: ListRowLeading?
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.isOnSelectionWash) private var isOnSelectionWash
 
     init(_ title: String, detail: String, note: LocalizedStringResource?, status: StatusLine?) {
         self.title = title
@@ -86,12 +87,12 @@ struct ListRow: View {
             if !detail.isEmpty {
                 Text(verbatim: detail)
                     .font(.detail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isOnSelectionWash ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.secondary))
             }
             if let note {
                 Text(note)
                     .font(.note)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isOnSelectionWash ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.secondary))
             }
             if let status {
                 status

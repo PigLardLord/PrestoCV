@@ -26,9 +26,9 @@ struct SelectionWashTests {
         let washed = try Pixels(of: list(isSelected: true, title: ""), in: style)
 
         if style == .light {
-            #expect(washed.darkest < 0.25, "The lines are as dark as text")
+            #expect(washed.darkest < 0.25, "The lines are as dark as text: \(washed.darkest)")
         } else {
-            #expect(washed.brightest > 0.75, "The lines are as bright as text")
+            #expect(washed.brightest > 0.75, "The lines are as bright as text: \(washed.brightest)")
         }
     }
 
