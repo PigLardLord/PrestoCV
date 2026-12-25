@@ -1020,6 +1020,7 @@ The checks of the look live in `Tools/SourceChecks/Tests/SourceChecksTests/Desig
 | `ButtonLabelStyleTests` | no hierarchical style in the label of a button, which a button draws in its tint; no status line and no footer text style there either |
 | `FilledControlColourTests` | white reads on the fill of every filled control |
 | `PasteFillColourTests` | white reads on the fill of the paste button |
+| `CopyPillTests` | the pill that copies a text is a line with its word beside its symbol, in a row of a list |
 | `StringCatalogTests` | every string literal of a screen is a key of the string catalog |
 
 A **family** is one kind of look value that `LookValuesTests` refuses. A line that a family finds is a hit.

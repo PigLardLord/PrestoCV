@@ -145,6 +145,8 @@ struct ImportReviewViewsTests {
             try screen.tap(String(localized: "import.review.copied"))
             #expect(UIPasteboard.general.string == notImported, "It copies again")
             #expect(screen.shows(String(localized: "import.review.copied")))
+            // The bar is made again as the sheet changes, and its button takes its name a moment after its symbol
+            try await screen.wait(for: String(localized: "import.done"))
             try screen.tap(String(localized: "import.done"))
             #expect(!model.isSheetShown)
         }
