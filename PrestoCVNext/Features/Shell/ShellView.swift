@@ -43,7 +43,8 @@ struct ShellView: View {
     private var split: some View {
         NavigationSplitView(preferredCompactColumn: column) {
             CVListView(
-                list: list, report: report, firstRun: firstRun, selection: selection, choose: start,
+                list: list, report: report, firstRun: firstRun, selection: selection,
+                isBesideThePage: horizontalSizeClass != .compact, choose: start,
                 kept: list.keptNotices(shell.keptEditors),
                 retryKept: { id in Task { await shell.retryKept(id) } },
                 openKept: { id in _ = shell.openKept(id) },

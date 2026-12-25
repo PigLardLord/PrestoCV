@@ -32,6 +32,55 @@ struct SelectionWashTests {
         }
     }
 
+    /// A CV opened from the list on an iPad, then the device turns dark, as at sunset: the wash stayed light under the
+    /// white words of the row. The row is selected once the list is on screen: selected from the start, it followed the
+    /// turn. The test sleeps and does not poll: a form that read the window's pixels while it waited passed on the code
+    /// that had the defect.
+    @Test("The wash of a row selected on screen turns dark with the device", .keyboardToItself)
+    func theWashTurnsDark() async throws {
+        let choice = Choice()
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = try Pixels.window(showing: ChoiceList(choice: choice), size: scene.screen.bounds.size, in: .light)
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .seconds(1))
+        choice.selected = 1
+        try await Task.sleep(for: .seconds(1))
+        #expect(try washed(window, as: .light), "The row takes the light wash")
+        #expect(try Pixels(of: window).mostColourful.chroma < 0.3, "Its title is in the colour of text")
+
+        window.overrideUserInterfaceStyle = .dark
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(try washed(window, as: .dark), "The wash turns dark")
+    }
+
+    /// Whether the wash of `style` (`AccentWashFill`) covers a row, and the other one shows nowhere.
+    private func washed(_ window: UIWindow, as style: UIUserInterfaceStyle) throws -> Bool {
+        let pixels = try Pixels(of: window)
+        let light = pixels.count { abs($0 - 0.88) < 0.04 && abs($1 - 0.95) < 0.04 && abs($2 - 0.94) < 0.04 }
+        let dark = pixels.count { abs($0 - 0.07) < 0.05 && abs($1 - 0.2) < 0.04 && abs($2 - 0.18) < 0.04 }
+        return style == .dark ? dark > 5000 && light < 500 : light > 5000 && dark < 500
+    }
+
+    @Observable
+    final class Choice {
+        var selected: Int?
+    }
+
+    private struct ChoiceList: View {
+        @Bindable var choice: Choice
+
+        var body: some View {
+            List(selection: $choice.selected) {
+                ForEach([1, 2], id: \.self) { row in
+                    ListRow("Site foreman", detail: "2019 – 2023 · Rotterdam", note: nil, status: nil)
+                        .tag(row)
+                        .selectionWash(choice.selected == row)
+                }
+            }
+            .listStyle(.sidebar)
+        }
+    }
+
     private func list(isSelected: Bool, title: String = "Site foreman") -> some View {
         List(selection: .constant(isSelected ? 1 : nil)) {
             ListRow(title, detail: "2019 – 2023 · Rotterdam", note: "list.delete.message", status: nil)

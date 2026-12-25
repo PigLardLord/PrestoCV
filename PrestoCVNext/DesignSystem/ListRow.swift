@@ -84,6 +84,8 @@ struct ListRow: View {
         VStack(alignment: alignment) {
             Text(verbatim: title)
                 .font(.bodyText)
+                // The system tints the title of the selected row that holds the focus of a keyboard
+                .foregroundStyle(isOnSelectionWash ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.primary))
             if !detail.isEmpty {
                 Text(verbatim: detail)
                     .font(.detail)

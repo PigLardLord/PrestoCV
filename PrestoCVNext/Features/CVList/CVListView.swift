@@ -17,6 +17,9 @@ struct CVListView: View {
     let report: LegacyImportReportViewModel
     let firstRun: FirstRunViewModel
     let selection: Binding<CVReference?>
+    /// Whether the list stays beside the CV it opens, so that its selected row shows which one is open; on a narrow
+    /// screen the CV takes the list's place.
+    let isBesideThePage: Bool
     /// Opens the way to start the person chose in the empty list.
     let choose: (StartChoice) -> Void
     /// The notices of the editors the shell kept, where the list shows them
@@ -66,7 +69,12 @@ struct CVListView: View {
                 EmptyView()
             case .rows:
                 Section {
-                    cvs(list.rows, as: .row, besideTheirPage: true)
+                    // Two lists of rows, not one with a condition: a row made again takes the ground of its form
+                    if isBesideThePage {
+                        cvs(list.rows, as: .row, besideTheirPage: true)
+                    } else {
+                        cvs(list.rows, as: .row)
+                    }
                 } footer: {
                     footnote
                 }
@@ -102,12 +110,16 @@ struct CVListView: View {
     /// it. `besideTheirPage` says the list stays beside the CV it opens, so that the selected row shows it.
     private func cvs(_ rows: [CVRow], as form: CVRowForm, besideTheirPage: Bool = false) -> some View {
         ForEach(rows) { row in
-            CVRowView(
+            let cv = CVRowView(
                 list: list, row: row, incomplete: report.isIncomplete(row.reference), form: form,
                 open: { selection.wrappedValue = row.reference }, export: { export(row.reference) }
             )
                 .tag(row.reference)
-                .selectionWash(besideTheirPage && selection.wrappedValue == row.reference)
+            if besideTheirPage {
+                cv.selectionWash(selection.wrappedValue == row.reference)
+            } else {
+                cv
+            }
             if let notice = kept.under[row.reference] {
                 keptNotice(notice)
             }
