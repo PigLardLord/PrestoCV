@@ -238,6 +238,15 @@ public final class Composition {
             archiveLimits: .standard, logger: trace.logger, clock: ContinuousClock(), tracer: trace.tracer
         )
         let importFiles = inputs.importFiles.logging(to: trace.logger)
+        let version = inputs.device.appVersion
+        var ratings: any RatingRecordKeeping = RatingRecordFile(file: inputs.paths.ratingRecord)
+        #if DEBUG
+        // A share through the stand-in is a UI test's: the system's rating window would cover what it looks at
+        if inputs.sharesWithStandIn { ratings = AlreadyAsked(version: version) }
+        #endif
+        let rating = RatingViewModel(
+            records: ratings, version: version, clock: ContinuousClock(), pause: Self.pauseBeforeAsking
+        )
         screens = ScreenFactory(
             repository: inputs.wrapStore(repository), samples: samples, ids: inputs.ids, clock: inputs.clock,
             editorClock: ContinuousClock(), importer: importer, importFiles: importFiles, scanning: inputs.scanning,
@@ -246,9 +255,12 @@ public final class Composition {
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
-            logger: trace.logger
+            rating: rating, logger: trace.logger
         )
     }
+
+    /// How long after a PDF is saved or sent a rating is asked for: the share sheet has closed by then.
+    private static let pauseBeforeAsking = Duration.seconds(1)
 
     /// How many prints the renderer is given at once: macOS's renderer refuses a third print (its limit is internal to
     /// CVRenderingMacOS), and iOS's sets none, so both platforms keep to two.
