@@ -121,4 +121,11 @@ struct LineNormalizerTests {
         #expect(LineNormalizer.normalize("Lift of 5 ` height").text == "Lift of 5 ` height")
         #expect(LineNormalizer.normalize("Lift of 5 ` height, `Swift`").text == "Lift of 5 ` height, Swift")
     }
+
+    @Test("Two asterisks or underscores that stand alone are the person's text, and bold beside them is still markup",
+          arguments: [("Hotel 4 ** Leeds", "Hotel 4 ** Leeds"), ("Hotel ** and ** spa", "Hotel ** and ** spa"),
+                      ("Rating __ of 5", "Rating __ of 5"), ("**Acme**, 4 ** Leeds", "Acme, 4 ** Leeds")])
+    func loneEmphasisMarks(line: String, kept: String) {
+        #expect(LineNormalizer.normalize(line).text == kept)
+    }
 }
