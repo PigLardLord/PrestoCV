@@ -173,9 +173,12 @@ enum DateReader {
         guard !followsNumber(index, in: tokens), !isUnit(before: index, in: tokens),
               let (first, firstEnd) = shortDate(at: index, in: tokens),
               let next = connector(after: firstEnd, in: tokens) else { return nil }
-        if let (second, secondEnd) = rangeEnd(at: next, in: tokens),
-           (second.year, second.month ?? 0) >= (first.year, first.month ?? 0) {
+        if let (second, secondEnd) = rangeEnd(at: next, in: tokens) {
             let dotted = isDotted(from: index, to: secondEnd, in: tokens)
+            // A slash range written backwards is still a period, for the person to check (#886); a dotted one may be pay
+            // or a version
+            let ordered = (second.year, second.month ?? 0) >= (first.year, first.month ?? 0)
+            guard ordered || !dotted else { return nil }
             if dotted {
                 if isUnit(after: secondEnd, in: tokens) || isVersion(at: index, to: secondEnd, in: tokens, readsSoftwareRanges: readsSoftwareRanges) { return nil }
             } else if isPercent(rightAfter: secondEnd, in: tokens) {

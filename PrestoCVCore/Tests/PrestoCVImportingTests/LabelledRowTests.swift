@@ -92,7 +92,8 @@ struct LabelledRowTests {
     @Test("A period written backwards is something to check, with both its dates, and no word of the row is lost",
           arguments: ["Period: 2021 – 2018\nEmployer: Harbor Systems\nPosition: Technician",
                       "Technician, Harbor Systems\n2021 – 2018",
-                      "Technician\nHarbor Systems, May 2021 - March 2018"])
+                      "Technician\nHarbor Systems, May 2021 - March 2018",
+                      "Technician, Harbor Systems\n09/21 – 08/18"])
     func backwardsPeriod(entry: String) throws {
         let result = try importText("Work Experience\n" + entry)
         let period = try #require(result.cv.experience.first?.period)
