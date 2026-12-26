@@ -54,11 +54,10 @@ struct ImportReviewSheet: View {
 
     private var notImportedSection: some View {
         Section {
-            // The person may select a part and copy it with the system's menu; the pill copies the whole
+            // Not selectable: the system's own Copy would put the CV's text on the shared clipboard (#832)
             SideBySide(.textAndButton) {
                 Text(verbatim: review.notImported)
                     .font(.bodyText)
-                    .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("import.review.notImported")
                 CopyPill("import.review.copy", copied: "import.review.copied", isCopied: review.didCopy) {

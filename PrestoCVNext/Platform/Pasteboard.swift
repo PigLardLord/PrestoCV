@@ -15,7 +15,7 @@ private let personalCopyLifetime: Double = 5 * 60
 func copyPersonalTextToPasteboard(_ text: String) {
     #if os(iOS)
     UIPasteboard.general.setItems(
-        [[UTType.plainText.identifier: text]],
+        [[UTType.utf8PlainText.identifier: text]],
         options: [.localOnly: true, .expirationDate: Date(timeIntervalSinceNow: personalCopyLifetime)]
     )
     #elseif os(macOS)
