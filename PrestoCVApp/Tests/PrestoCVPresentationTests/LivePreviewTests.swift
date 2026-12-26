@@ -276,6 +276,34 @@ struct LivePreviewTests {
         #expect(open.shell.preview === open.preview, "the page stays beside the form")
     }
 
+    /// The sheets the person opens over the shell.
+    enum Cover: CaseIterable, Sendable { case settings, newCV }
+
+    @Test("a sheet opened over the shell right after Export takes the tap back: no share comes over it",
+          arguments: Cover.allCases, [false, true])
+    func aSheetTakesTheTapBack(cover: Cover, whileWriting: Bool) async throws {
+        let open = try await open(makesThePDF: whileWriting)
+        let sheet = open.preview.sheet
+        open.shell.openExport()
+        #expect(whileWriting ? sheet.writing : open.preview.waitsToSend)
+
+        switch cover {
+        case .settings: open.shell.showsSettings = true
+        case .newCV: open.shell.showsNewCV = true
+        }
+        #expect(!open.preview.waitsToSend)
+        #expect(!sheet.writing)
+        open.exports.clock.advance(by: SheetWorld.pause)
+        await waitUntil("the PDF is made") { sheet.shareAvailability == .ready }
+        for _ in 0..<20 { await Task.yield() }
+        #expect(sheet.openShare == nil)
+
+        open.shell.showsSettings = false
+        open.shell.showsNewCV = false
+        open.shell.openExport()
+        await waitUntil("a new tap shares") { sheet.openShare != nil }
+    }
+
     @Test("what is typed while a tap on Export waits for its PDF is in the PDF sent")
     func typingAfterExportIsSentToo() async throws {
         let open = try await open(makesThePDF: false)
