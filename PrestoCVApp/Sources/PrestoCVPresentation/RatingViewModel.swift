@@ -9,6 +9,9 @@ public final class RatingViewModel {
 
     /// Counts the requests, so that each one is a new value.
     public private(set) var asks = 0
+    @ObservationIgnored private var taken = 0
+    /// Set once this run asked, for a record that could not be written.
+    @ObservationIgnored private var askedInThisRun = false
 
     @ObservationIgnored private let records: any RatingRecordKeeping
     @ObservationIgnored private let version: String
@@ -27,6 +30,13 @@ public final class RatingViewModel {
         self.pause = { try await clock.sleep(for: pause) }
     }
 
+    /// True for one caller after each request: with several windows open, the system is asked once.
+    public func takeAsk() -> Bool {
+        guard taken < asks else { return false }
+        taken = asks
+        return true
+    }
+
     /// A PDF was saved or sent.
     public func pdfShared() {
         let before = counting
@@ -42,8 +52,11 @@ public final class RatingViewModel {
     private func count() async {
         var record = await records.record()
         record.sharedPDFs += 1
-        let asksNow = record.sharedPDFs >= Self.fewestPDFs && record.askedVersion != version
-        if asksNow { record.askedVersion = version }
+        let asksNow = record.sharedPDFs >= Self.fewestPDFs && record.askedVersion != version && !askedInThisRun
+        if asksNow {
+            record.askedVersion = version
+            askedInThisRun = true
+        }
         await records.keep(record)
         guard asksNow else { return }
         do {

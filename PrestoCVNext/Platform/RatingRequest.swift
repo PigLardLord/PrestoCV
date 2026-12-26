@@ -15,6 +15,8 @@ private struct RatingRequest: ViewModifier {
     @Environment(\.requestReview) private var requestReview
 
     func body(content: Content) -> some View {
-        content.onChange(of: rating.asks) { requestReview() }
+        content.onChange(of: rating.asks) {
+            if rating.takeAsk() { requestReview() }
+        }
     }
 }

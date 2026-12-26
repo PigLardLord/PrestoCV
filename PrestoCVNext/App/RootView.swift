@@ -41,6 +41,7 @@ struct RootView: View {
                 .modifier(PasteboardFixtureFill(fixture: composition.pasteboardFixture))
             #else
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
+                .asksForARating(composition.screens.rating)
             #endif
         case .failed(let failure):
             CompositionFailedView(failure: failure, retry: holder.retry)

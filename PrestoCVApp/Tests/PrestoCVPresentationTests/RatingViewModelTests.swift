@@ -6,6 +6,12 @@ import Testing
 @Suite("The request for a rating")
 struct RatingViewModelTests {
 
+    /// A store that reads but cannot write, as on a full disk.
+    private struct Unwritable: RatingRecordKeeping {
+        func record() -> RatingRecord { RatingRecord(sharedPDFs: 1) }
+        func keep(_ record: RatingRecord) {}
+    }
+
     private actor Records: RatingRecordKeeping {
         private(set) var kept: RatingRecord
         init(_ record: RatingRecord = RatingRecord()) { kept = record }
@@ -43,6 +49,30 @@ struct RatingViewModelTests {
 
         #expect(await records.kept.sharedPDFs == 2)
         #expect(rating.asks == 1)
+    }
+
+    @Test("A record that cannot be written still asks only once while the app runs")
+    func unwritableRecordAsksOnce() async {
+        let rating = RatingViewModel(records: Unwritable(), version: "1.1.4", clock: ContinuousClock(), pause: .zero)
+
+        rating.pdfShared()
+        rating.pdfShared()
+        await rating.settled()
+
+        #expect(rating.asks == 1)
+    }
+
+    @Test("Of the windows that see a request only one takes it")
+    func oneWindowTakesTheRequest() async {
+        let rating = model(Records(RatingRecord(sharedPDFs: 1)))
+        rating.pdfShared()
+        await rating.settled()
+
+        let first = rating.takeAsk()
+        let second = rating.takeAsk()
+
+        #expect(first)
+        #expect(!second)
     }
 
     @Test("A version that asked does not ask again, a new version does")

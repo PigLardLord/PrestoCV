@@ -57,6 +57,20 @@ struct ExportShareTests {
         #expect(world.sharedPDFs == told)
     }
 
+    @Test("A PDF sent after a newer one is on screen is still told of")
+    func latePDFIsToldOf() async throws {
+        let world = SheetWorld()
+        let sheet = await exported(in: world)
+        let first = try #require(sheet.documentID)
+        sheet.select(language: SheetWorld.language("de"))
+        await world.passThePause(thenExports: 2)
+        await waitUntil("the newer PDF") { sheet.documentID != first && sheet.document != nil }
+
+        sheet.shareEnded(.sent, of: first)
+
+        #expect(world.sharedPDFs == 1)
+    }
+
     @Test("A cancelled share changes nothing: no outcome, the same PDF and status")
     func cancelledShareChangesNothing() async throws {
         let world = SheetWorld()

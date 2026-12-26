@@ -792,6 +792,23 @@ struct ScreenFactoryTests {
         try #require(look.status == .applied)
     }
 
+    @Test("A PDF saved from the export sheet is counted for the request for a rating")
+    func savedPDFIsCounted() async throws {
+        let fixture = try await Self.fixture()
+        defer { fixture.clean() }
+        let reference = try await Self.storedCV(fixture, design: nil)
+        let editor = Self.editor(fixture, .stored(reference))
+        await editor.load()
+        let sheet = try #require(try Self.sheet(fixture, editor))
+        sheet.start()
+        for await exporting in Observations({ sheet.status == .exporting }) where !exporting { break }
+
+        sheet.shareEnded(.saved, of: try #require(sheet.documentID, "the export ended with \(sheet.status)"))
+        await fixture.composition.screens.rating.settled()
+
+        #expect(await RatingRecordFile(file: fixture.paths.ratingRecord).record().sharedPDFs == 1)
+    }
+
     @Test("A look picker offers the checked designs by code, the default first, and shows it for a CV that keeps none")
     func lookOffersTheCheckedDesigns() async throws {
         let fixture = try await Self.fixture()
