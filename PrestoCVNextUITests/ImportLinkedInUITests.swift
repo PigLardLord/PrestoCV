@@ -41,7 +41,9 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
         }
         XCTAssertEqual(app.staticTexts["import.linkedin.footer"].label, "Only your profile is read, on this device.")
         XCTAssertEqual(choose.label, "Choose the ZIP")
-        XCTAssertTrue(choose.canBeTapped(in: app), "The sheet opens large, Choose the ZIP in view with the steps")
+        XCTAssertTrue(choose.canBeTapped(in: app), "Choose the ZIP is in view")
+        XCTAssertLessThanOrEqual(app.staticTexts["import.linkedin.footer"].frame.maxY, choose.frame.minY,
+                                 "The sheet opens large: the steps and their note show whole over Choose the ZIP")
         keepScreenshot("linkedin-guide", of: app)
 
         app.buttons["import.linkedin.cancel"].tap()

@@ -370,7 +370,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `accentTileOnRow` | The accent tile of the row that chooses a PDF on the import. | 3 | 4.55 | 3.74 | — | — | passes |
 | `addMarkOnRow` | The plus of the row that adds an entry in the editor. | 3 | 4.40 | 8.42 | — | — | passes |
 | `amberTileOnRaisedRow` | The amber tile of the large tip, on a row of the settings sheet. | 3 | 3.82 | 3.65 | — | — | passes |
-| `azureTileOnCard` | The azure tile of a notice that informs, on a card on the grey of a list, and of a run in the diagnostics. | 3 | 4.70 | 3.62 | — | — | passes |
+| `azureTileOnCard` | The azure tile of a notice that informs, on a card on the grey of a list, of a run in the diagnostics, and of the scan on the import. | 3 | 4.70 | 3.62 | — | — | passes |
 | `azureTileOnPlainCard` | The azure tile of a row in a card on the plain ground of a screen alone, such as the scan among the ways to start. | 3 | 4.21 | 3.62 | — | — | passes |
 | `borderedLabelOnGround` | The label of a standard `ActionButton` on the ground of a form, as in a notice of the editor. | 4.5 | 3.40 | 8.49 | — | — | pending, #730 |
 | `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 3.76 | 8.49 | — | — | pending, #730 |
@@ -420,7 +420,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `whiteOnMintTile` | The white symbol on the tile of the header of the certifications in the editor. | 3 | 4.87 | 4.87 | 4.87 | 4.87 | passes |
 | `whiteOnPinkTile` | The white symbol on the tile of the header of the interests in the editor. | 3 | 4.58 | 4.58 | 4.58 | 4.58 | passes |
 | `whiteOnProblemTile` | The white symbol on the tile of a notice of something that went wrong. | 3 | 3.57 | 3.57 | 3.57 | 3.57 | passes |
-| `whiteOnVioletTile` | The white symbol on the tile of the header of the skills in the editor. | 3 | 5.05 | 5.05 | 5.05 | 5.05 | passes |
+| `whiteOnVioletTile` | The white symbol on the tile of the header of the skills in the editor, and of LinkedIn's archive on the import. | 3 | 5.05 | 5.05 | 5.05 | 5.05 | passes |
 | `whiteOnWarningTile` | The white symbol on the tile of a notice of something that works and lacks a part. | 3 | 3.53 | 3.53 | 3.53 | 3.53 | passes |
 
 A pending pair is known to fail; its issue fixes it, and the check fails the day the pair passes while it is still
@@ -719,7 +719,7 @@ screen that uses it.
 | `TileColour.orange` | The orange of the warning tile on a row: `warningTile`. | — | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `TileColour.pink` | A deep pink on the header of the interests: `pinkTile`. | — | `PrestoCVNext/Features/Editor/SectionLook.swift` |
 | `TileColour.problem` | Something went wrong: `problemTile`. | — | `PrestoCVNext/DesignSystem/Tone.swift` |
-| `TileColour.violet` | A deep violet on the header of the skills: `violetTile`. | — | `PrestoCVNext/Features/Editor/SectionLook.swift` |
+| `TileColour.violet` | A deep violet on the header of the skills and on the row of LinkedIn's archive: `violetTile`. | — | `PrestoCVNext/Features/Editor/SectionLook.swift` |
 | `TileColour.warning` | It works, and a part is missing: `warningTile`. | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `TiledSectionHeader` | The header of a section of a form: a small tile with the section's symbol on its colour, the title in the heading type, and the count of the section's entries at the far side, when the caller gives one. The caller gives the words, the symbol role, a case of `TileColour` and the count with its spoken words. | VoiceOver reads it as one heading: the title, then the count in words. The tile stops growing at the largest of the regular text sizes. At the accessibility text sizes the tile and the count stand above the title, which takes the whole width and breaks only between words. | `PrestoCVNext/Features/Editor/SectionLook.swift` |
 | `TiledWords` | The words of a row after a coloured symbol tile, such as the privacy policy in the settings. `PageLinkRow`, `LinkRow`, `PricedWords` and `ActionRow` in a form draw it; a screen does not write it. | VoiceOver skips the tile. At the accessibility text sizes the tile stands over the words, which keep the whole width. | `PrestoCVNext/DesignSystem/PageLinkRow.swift` |
