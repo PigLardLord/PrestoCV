@@ -84,21 +84,28 @@ struct ImportView: View {
     /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once.
     private var pdfSection: some View {
         Section {
-            ActionRow(inFormRow: "import.pdf.button", symbol: .file) {
+            ActionRow(
+                inFormRow: "import.pdf.button", symbol: ImportWay.pdf.symbol, colour: ImportWay.pdf.tile
+            ) {
                 focused = false
                 choosingPDF = true
             }
             .accessibilityHint(Text("import.pdf.button.hint"))
             .accessibilityIdentifier("import.pdf.button")
             if importer.canScan {
-                ActionRow(inFormRow: "import.scan.button", symbol: .scan) {
+                ActionRow(
+                    inFormRow: "import.scan.button", symbol: ImportWay.scan.symbol, colour: ImportWay.scan.tile
+                ) {
                     focused = false
                     importer.scan()
                 }
                 .accessibilityHint(Text("import.scan.button.hint"))
                 .accessibilityIdentifier("import.scan.button")
             }
-            ActionRow(inFormRow: "import.linkedin.button", symbol: .archive) {
+            ActionRow(
+                inFormRow: "import.linkedin.button", symbol: ImportWay.linkedInArchive.symbol,
+                colour: ImportWay.linkedInArchive.tile
+            ) {
                 focused = false
                 showingLinkedInGuide = true
             }

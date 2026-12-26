@@ -14,7 +14,13 @@ struct ImportViewTests {
     private let choosePDF = String(localized: "import.pdf.button")
     private let chooseArchive = String(localized: "import.linkedin.button")
     private let chooseZIP = String(localized: "import.linkedin.choose")
-    private let firstStep = String(localized: "import.linkedin.step1")
+    /// The words of the guide's four steps, in order
+    private static let stepWords = [
+        String(localized: "import.linkedin.step1"), String(localized: "import.linkedin.step2"),
+        String(localized: "import.linkedin.step3"), String(localized: "import.linkedin.step4"),
+    ]
+    /// What VoiceOver reads of each step: its number, then its words
+    private let steps = stepWords.enumerated().map { "\($0.offset + 1). \($0.element)" }
     private let reading = String(localized: "import.reading")
     private let cancel = String(localized: "import.cancel")
     private let scan = String(localized: "import.scan.button")
@@ -166,7 +172,7 @@ struct ImportViewTests {
     func theGuideIsCancelled() async throws {
         try await ImportScreen.open(["-PrestoCVNextArchive", "linkedin"]) { page in
             try page.screen.tap(chooseArchive)
-            try await page.screen.wait(for: firstStep)
+            try await page.screen.wait(for: steps[0])
             try page.screen.tap(cancel)
             let window = page.screen.window
             // The picker would open once the guide has gone
@@ -185,18 +191,17 @@ struct ImportViewTests {
         try await ImportScreen.open(fixtures, in: .longFormAtTheLargestText) { page in
             page.expectWhole(chooseArchive)
             try page.screen.tap(chooseArchive)
-            try await page.screen.wait(for: firstStep)
+            try await page.screen.wait(for: steps[0])
             page.expectTheSheetAtTheLargestText()
-            let steps: [LocalizedStringResource] = [
-                "import.linkedin.step1", "import.linkedin.step2", "import.linkedin.step3", "import.linkedin.step4",
-            ]
-            for step in steps {
-                page.expectWhole(String(localized: step))
+            for (number, words) in Self.stepWords.enumerated() {
+                // The number stands on a line of its own over the words
+                page.expectWhole(steps[number], drawn: "\(number + 1)\n\(words)")
             }
             page.expectWhole(chooseZIP)
             #expect(page.screen.frame(of: chooseZIP).height > 43.99, "Choose the ZIP is as tall as a tap target")
             #expect(page.screen.isEnabled(chooseZIP))
             try page.expectTheSheetToScroll()
+            try page.expectTheEndOfTheSheet(String(localized: "import.linkedin.footer"), clearOf: chooseZIP)
             try page.screen.tap(chooseZIP)
             try await page.screen.wait(for: "Fail")
         }
@@ -228,8 +233,10 @@ struct ImportViewTests {
     /// Goes through the guide to the stand-in of the file picker.
     private func openThePicker(_ page: ImportScreen) async throws {
         try page.screen.tap(chooseArchive)
-        try await page.screen.wait(for: firstStep)
-        #expect(page.screen.shows(String(localized: "import.linkedin.step4")))
+        try await page.screen.wait(for: steps[0])
+        #expect(Set(steps).isSubset(of: page.screen.names), "Each step has its number: \(page.screen.names)")
+        let places = steps.map { page.screen.frame(of: $0).minY }
+        #expect(zip(places, places.dropFirst()).allSatisfy { $0 < $1 }, "The steps are in order: \(places)")
         try page.screen.tap(chooseZIP)
         try await page.screen.wait(for: "Fail")
     }
