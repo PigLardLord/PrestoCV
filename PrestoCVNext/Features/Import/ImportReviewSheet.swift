@@ -62,7 +62,7 @@ struct ImportReviewSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("import.review.notImported")
                 CopyPill("import.review.copy", copied: "import.review.copied", isCopied: review.didCopy) {
-                    copyToPasteboard(review.notImported)
+                    copyPersonalTextToPasteboard(review.notImported)
                     review.noteCopied()
                 }
                 .accessibilityIdentifier("import.review.copy")
