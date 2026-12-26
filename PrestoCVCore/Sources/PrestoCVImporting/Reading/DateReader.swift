@@ -143,8 +143,8 @@ enum DateReader {
         guard let (first, firstEnd) = date(at: index, in: tokens) else { return nil }
         if let next = connector(after: firstEnd, in: tokens) {
             if let (second, secondEnd) = rangeEnd(at: next, in: tokens) {
-                let ordered = (second.year, second.month ?? 0) >= (first.year, first.month ?? 0)
-                if ordered { return (ImportedPeriod(start: first, end: .date(second)), secondEnd) }
+                // One written backwards is a period too, both dates kept: the CV refuses it, so the person is asked (#886)
+                return (ImportedPeriod(start: first, end: .date(second)), secondEnd)
             }
             if let currentEnd = currentWords(at: next, in: tokens) {
                 return (ImportedPeriod(start: first, end: .current), currentEnd)
