@@ -29,6 +29,8 @@ struct EditorView: View {
     let review: ImportReviewViewModel?
     /// Opens the export of this CV.
     let export: () -> Void
+    /// The share that hangs from Export while the CV's page stands beside the form (#703); nil when none is open.
+    let share: PDFShare?
     /// Closes the editor without storing its text.
     let discard: () -> Void
     @FocusState private var focus: EditorField?
@@ -162,6 +164,7 @@ struct EditorView: View {
                     .accessibilityIdentifier("editor.export")
                 }
             }
+            .sharePresentationFromTheLastBarButton(share)
             .rowEditing(isOn: reordering)
             .haptic(.addition, trigger: editor.rowsAdded)
             .haptic(.removal, trigger: editor.rowsRemoved)

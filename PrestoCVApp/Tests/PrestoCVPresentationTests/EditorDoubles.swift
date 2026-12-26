@@ -266,6 +266,7 @@ struct Editing {
     func shell(time: BackgroundTimeSpy = BackgroundTimeSpy(), exports: ShellExports = ShellExports(),
                imports: ImportWorld = ImportWorld()) -> ShellNavigationModel {
         ShellNavigationModel(makeEditor: { editor($0, alsoTelling: $1) }, makeExportSheet: { exports.sheet(for: $0) },
+                             makePreview: { exports.preview(of: $0) },
                              makeImporter: { imports.model() }, files: imports.files, backgroundTime: time)
     }
 }

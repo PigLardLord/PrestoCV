@@ -23,6 +23,9 @@ public final class ExportSheetViewModel {
     /// without its PDF or with a PDF shorter than the CV needs. It is nil while one runs, after one that made the PDF
     /// in full, and when the CV lacks a field: the list under the pages says which, and Share's value points to it.
     public private(set) var statusToAnnounce: ExportStatus?
+    /// The problem the last export ended with, for VoiceOver to tell beside the form (#703): it stays while the next
+    /// one runs, so that an export at each pause of the typing does not tell the same problem again.
+    public private(set) var standingProblem: ExportStatus?
     /// The PDF made in full again after a pick in the sheet, a look or a language, for VoiceOver to tell with its pages:
     /// the picker covers the PDF, and a pick changes nothing else that VoiceOver reads. Each one is a new value. It is
     /// nil while an export runs, after the opening export and a refresh, after an export that ends with a problem
@@ -122,13 +125,16 @@ public final class ExportSheetViewModel {
     /// The language the sheet found in the words of a CV that keeps none: the words are read until they tell one, and
     /// then no more.
     @ObservationIgnored private var found: DocumentLanguage?
+    /// Whether the export stays beside the form while the person types (#703). The words are then read each time,
+    /// and the language they tell goes to the CV only as its PDF is sent: opening a CV, or its first words, sets none.
+    @ObservationIgnored var staysOpen = false
     /// Fixes the end of a pause now, and gives the wait for it.
     @ObservationIgnored private let pauseFromNow: () -> () async throws -> Void
     @ObservationIgnored private var running: Task<Void, Never>?
     /// Counts the intents that start or end an export: a task publishes only while it holds the latest one.
     @ObservationIgnored private var generation = 0
     /// True while the file of a share is being written: a second tap writes nothing, and Share shows it is preparing.
-    private var writing = false
+    private(set) var writing = false
     /// The PDF that was on screen when the export that runs began, kept until that export ends; nil otherwise. It is
     /// shown only: it is not the PDF of the look or language the sheet shows now.
     private var replaced: (document: ExportedDocument, id: ExportID)?
@@ -327,6 +333,7 @@ public final class ExportSheetViewModel {
         generation += 1
         status = .idle
         statusToAnnounce = nil
+        standingProblem = nil
         remadeToAnnounce = nil
         waitToAnnounce = nil
         designsToAnnounce = nil
@@ -351,6 +358,7 @@ public final class ExportSheetViewModel {
         guard openShare == nil, !writing, let document, let documentID, let suggestedFileName else { return }
         writing = true
         shareFailure = nil
+        if staysOpen, selectedLanguage == nil, let found { onLanguageFound(ExportLanguage(language: found)) }
         let mine = generation
         Task { [weak self, files] in
             do {
@@ -504,6 +512,7 @@ public final class ExportSheetViewModel {
     private func settle(_ ended: ExportStatus) {
         status = ended
         statusToAnnounce = ended.isTold ? ended : nil
+        standingProblem = statusToAnnounce
         remadeToAnnounce = nil
         waitToAnnounce = nil
         if case .done(let pages) = ended, pickedExport == generation {
@@ -531,15 +540,16 @@ public final class ExportSheetViewModel {
     /// the found one only if it keeps none by the time it is stored (`onLanguageFound`). A save that fails leaves the CV
     /// without a language, as a failed choice does: the editor shows the failure, and the next sheet reads the words
     /// again. The words are read off the main actor (R19); what they tell counts only while `mine` is the latest intent
-    /// and no language was found or chosen meanwhile.
+    /// and no language was found or chosen meanwhile. An export that stays beside the form reads them each time, and
+    /// tells the CV as its PDF is sent (`staysOpen`).
     private func wordsLanguage(of cv: CV, _ mine: Int) async -> DocumentLanguage? {
-        if let found { return found }
+        if !staysOpen, let found { return found }
         guard selectedLanguage == nil else { return nil }
         let told = await detector.language(of: cv, among: offeredLanguages.map(\.language))
-        if let found { return found }
+        if !staysOpen, let found { return found }
         guard mine == generation, selectedLanguage == nil else { return nil }
         found = told
-        if let found { onLanguageFound(ExportLanguage(language: found)) }
+        if !staysOpen, let found { onLanguageFound(ExportLanguage(language: found)) }
         return found
     }
 

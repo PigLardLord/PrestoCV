@@ -72,6 +72,7 @@ struct ShellView: View {
         }
         .onChange(of: list.rows) { _, rows in shell.reconcile(with: rows) }
         .navigationSplitViewStyle(.balanced)
+        .modifier(LivePreviewBesideTheForm(shell: shell))
         .sheet(isPresented: $shell.showsNewCV, onDismiss: startChosenInSheet) {
             NewCVSheet(firstRun: firstRun) { choice in shell.choose(choice) }
         }
@@ -144,7 +145,8 @@ struct ShellView: View {
             EditorView(
                 editor: editor, title: Text(verbatim: barTitle(of: editor)),
                 pageLook: shell.selectedRow(in: list.rows)?.pageLook, review: shell.review,
-                export: { shell.openExport() }, discard: { shell.discardEditor() }
+                export: { shell.openExport() }, share: shell.preview?.sheet.openShare,
+                discard: { shell.discardEditor() }
             )
                 .id(ObjectIdentifier(editor))
                 .navigationBarBackButtonHidden(!shell.canLeave)

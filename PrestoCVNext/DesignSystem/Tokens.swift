@@ -125,6 +125,20 @@ enum PreviewHeight {
     static let share: CGFloat = 0.25
 }
 
+/// The column beside a page on a wide screen, such as the CV's page beside its form
+enum InspectorColumn {
+    static let width: CGFloat = 366
+    /// The least width of the room for the list, the page and the column together: with the list shown, the form keeps
+    /// the width of an iPhone's
+    static let minimumRoom: CGFloat = 1120
+
+    /// Whether a room of `size` holds the column beside its page: it is wide enough, and wider than tall. An iPad held
+    /// upright keeps its page alone, also with the list hidden.
+    static func fits(in size: CGSize) -> Bool {
+        size.width >= minimumRoom && size.width > size.height
+    }
+}
+
 /// The shape of a page of the PDF, its width over its height (A4)
 enum PageShape {
     static let a4: CGFloat = 210.0 / 297.0

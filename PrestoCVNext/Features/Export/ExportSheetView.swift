@@ -15,9 +15,6 @@ struct ExportSheetView: View {
     let sheet: ExportSheetViewModel
     /// Closes the sheet, which stops an export that runs.
     let close: () -> Void
-    /// The export whose pages the preview has laid out, nil before the first; the preview opens each PDF a moment after
-    /// it is given, and PDFKit draws the pages a moment after it lays them out (`PDFPages`).
-    @State private var pagesLaidOut: ExportID?
 
     var body: some View {
         NavigationStack {
@@ -46,9 +43,7 @@ struct ExportSheetView: View {
         // The designs that pass their check while the sheet is open join its look (#566); VoiceOver hears once that
         // designs joined, and once that the check ended
         .task { await sheet.watchDesigns() }
-        .fullScreenPresentation(item: fullPDF) { full in
-            FullPDFView(full: full, done: { sheet.closeFullPDF() })
-        }
+        .fullPDF(of: sheet)
         .haptic(.success, trigger: sheet.savesWentThrough)
         .presentationSizing(.page)
     }
@@ -67,7 +62,7 @@ struct ExportSheetView: View {
         if isNarrow {
             ScrollView {
                 VStack(spacing: Spacing.medium) {
-                    preview(.aboveTheRest)
+                    ExportedPage(sheet: sheet, place: PagePreviewPlace.aboveTheRest, dimsReplaced: true)
                     PageCountLine(pages: sheet.document?.pages)
                     lines
                 }
@@ -77,7 +72,7 @@ struct ExportSheetView: View {
         } else {
             HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: Spacing.medium) {
-                    preview(.column)
+                    ExportedPage(sheet: sheet, place: PagePreviewPlace.column, dimsReplaced: true)
                     PageCountLine(pages: sheet.document?.pages)
                 }
                 .screenColumn(.content)
@@ -97,12 +92,8 @@ struct ExportSheetView: View {
     /// What stands under the page, or beside it: the look, the headings, where the export stands and what the CV lacks.
     @ViewBuilder
     private var lines: some View {
-        LookPicker(sheet: sheet)
-        HeadingsLanguageLine(sheet: sheet)
-        ExportStatusView(status: sheet.status) { sheet.retryDesigns() }
-        ShareOutcomeLine(outcome: sheet.shareOutcome)
-        ShareFailedLine(failure: sheet.shareFailure)
-        MissingFieldsView(missing: sheet.missing)
+        ExportChoices(sheet: sheet)
+        ExportLines(sheet: sheet, saysItRuns: true)
     }
 
     /// The button at the bottom opens the system's share sheet with the PDF, to send or save it. It waits for the PDF,
@@ -127,34 +118,8 @@ struct ExportSheetView: View {
         }
     }
 
-    /// The PDF on the whole screen; a swipe that closes it tells the model.
-    private var fullPDF: Binding<FullPDF?> {
-        Binding(get: { sheet.fullPDF }, set: { full in if full == nil { sheet.closeFullPDF() } })
-    }
-
     /// The page of all the designs; going back from it tells the model.
     private var allDesigns: Binding<Bool> {
         Binding(get: { sheet.showsAllDesigns }, set: { shown in if !shown { sheet.closeAllDesigns() } })
-    }
-
-    /// The PDF's first page, or an empty page while there is none. VoiceOver skips both: the page count and the status
-    /// say what the person needs, and the PDF's text is the CV they wrote. The corner button is the way VoiceOver reaches
-    /// the PDF on the whole screen, where its text is read; it shows once the pages it opens are laid out, so that it
-    /// never says the page count of a PDF the preview does not show yet. A PDF that a running export replaces stays
-    /// dimmed under a spinner, and neither opens nor has the corner button: it is not the PDF of the look on screen.
-    @ViewBuilder
-    private func preview(_ place: PagePreviewPlace) -> some View {
-        if let document = sheet.preview.shownPDF, let id = sheet.preview.shownID {
-            let pages = document.pages
-            PagePreview(
-                place, isReplaced: sheet.preview.isReplaced, showsOpen: pagesLaidOut == id,
-                openWords: "export.preview.open \(pages)", actionIdentifier: "export.preview.open",
-                open: { sheet.showFullPDF() }
-            ) {
-                PDFPages(pdf: document.pdf, id: id, isForTheEyeOnly: true, shown: { pagesLaidOut = $0 })
-            }
-        } else {
-            PagePlaceholder(place)
-        }
     }
 }
