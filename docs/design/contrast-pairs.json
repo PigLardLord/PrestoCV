@@ -129,7 +129,7 @@
     { "name": "cautionMarkOnRaisedRow", "foreground": "CautionMarkColor", "background": "raisedRow", "floor": 3, "role": "statusCaution",
       "where": "the mark of a value to check, on a row of the sheet of the import's review (ReviewRow.swift)" },
     { "name": "azureTileOnCard", "foreground": "AzureTileFill", "background": "row", "floor": 3, "role": "azureTile",
-      "where": "the azure tile of a notice that informs, on a card on the grey of a list, of a run in the diagnostics, and of the scan on the import" },
+      "where": "the azure tile of a notice that informs, on a card on the grey of a list, and of a run in the diagnostics" },
     { "name": "greyTileOnRow", "foreground": "GreyTileFill", "background": "row", "floor": 3, "role": "greyTile",
       "where": "the grey tile of a row of a list, such as a notice among the licences" },
     { "name": "accentTileOnRow", "foreground": "FilledControlFill", "background": "row", "floor": 3, "role": "filledControl",

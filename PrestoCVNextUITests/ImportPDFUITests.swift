@@ -17,13 +17,25 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Tests
 
-    /// "Choose a PDF" opens the system's picker of files, and its Cancel leads back to the screen as it was: the same
-    /// text, no read and no alert. "Scan a CV" with a camera the person did not allow opens no camera: the alert says
-    /// where to allow it, and the text stays. A PDF pasted then opens in the editor as the CV it holds, in place of the
-    /// import. Its text was the PDF's own, so no notice says it was read from a scan.
+    /// "Scan a CV" on the first run, with a camera the person did not allow, opens no camera: the alert says where to
+    /// allow it, and OK leaves the import. There "Choose a PDF" opens the system's picker of files, and its Cancel
+    /// leads back to the screen as it was: the same text, no read and no alert. A PDF pasted then opens in the editor
+    /// as the CV it holds, in place of the import. Its text was the PDF's own, so no notice says it was read from a
+    /// scan.
     @MainActor
-    func testPickerAndRefusedCameraKeepTheTextThenAPastedPDFOpens() throws {
-        let app = openImport(copying: "Leeds")
+    func testARefusedCameraThenThePickerThenAPastedPDFOpens() throws {
+        let app = launchToTheRefusedCamera(copying: "Leeds")
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 30), "An alert says why no camera opens")
+        XCTAssertEqual(alert.label, "Camera Not Allowed", "The title names the problem")
+        XCTAssertTrue(alert.staticTexts["Allow PrestoCV to use the camera in Settings."].exists)
+        XCTAssertTrue(alert.buttons["Open Settings"].exists, "The alert offers the app's Settings")
+        XCTAssertFalse(app.buttons["scan.standIn.save"].exists, "No camera opens")
+        keepScreenshot("alert-camera-not-allowed", of: app)
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
+        XCTAssertTrue(app.importBox.waitForExistence(timeout: 30), "The import is there, for a text or a file")
+
         app.pasteInImport("Leeds")
         let choose = app.importPDFButton
         app.scrollImport(until: choose, named: "Choose a PDF")
@@ -40,20 +52,6 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.buttons["import.cancel"].exists, "Nothing is read")
         XCTAssertFalse(app.alerts.firstMatch.exists, "Cancel is no problem")
 
-        let scan = app.buttons["import.scan.button"]
-        app.scrollImport(until: scan, named: "Scan a CV")
-        scan.tap()
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 30), "An alert says why no camera opens")
-        XCTAssertEqual(alert.label, "Camera Not Allowed", "The title names the problem")
-        XCTAssertTrue(alert.staticTexts["Allow PrestoCV to use the camera in Settings."].exists)
-        XCTAssertTrue(alert.buttons["Open Settings"].exists, "The alert offers the app's Settings")
-        XCTAssertFalse(app.buttons["scan.standIn.save"].exists, "No camera opens")
-        keepScreenshot("alert-camera-not-allowed", of: app)
-        alert.buttons["OK"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
-        XCTAssertEqual(app.importBox.value as? String, "Leeds", "The text stays")
-
         try pastePDF("en-emily/linkedin", in: app)
         let name = app.editorCard
         XCTAssertTrue(name.waitForExistence(timeout: 30), "The PDF is read and opens in the editor")
@@ -64,10 +62,10 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Helpers
 
-    /// Launches on an empty store, with a camera the person did not allow, and opens the import from the first run; the
+    /// Launches on an empty store, with a camera the person did not allow, and asks for a scan on the first run; the
     /// app copies the text at launch.
     @MainActor
-    private func openImport(copying text: String) -> XCUIApplication {
+    private func launchToTheRefusedCamera(copying text: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
@@ -75,10 +73,9 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         ]
         app.copiesAtLaunch(text)
         app.launch()
-        let start = app.buttons["start.import"]
-        XCTAssertTrue(start.waitForExistence(timeout: 30), "The first run offers the import")
-        start.tap()
-        XCTAssertTrue(app.importBox.waitForExistence(timeout: 30), "The import opens")
+        let scan = app.buttons["start.scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 30), "The first run offers the scan")
+        scan.tap()
         return app
     }
 

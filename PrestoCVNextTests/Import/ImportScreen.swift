@@ -32,9 +32,9 @@ struct ImportScreen {
         }
     }
 
-    /// Opens the camera's stand-in and chooses `button` in it.
+    /// Opens the camera's stand-in, as the scan among the ways to start does, and chooses `button` in it.
     func scan(thenTap button: String) async throws {
-        try screen.tap(String(localized: "import.scan.button"))
+        importer.scan()
         try await screen.wait(for: "Save")
         try screen.tap(button)
     }

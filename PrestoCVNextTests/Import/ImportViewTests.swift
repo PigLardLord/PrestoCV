@@ -23,14 +23,14 @@ struct ImportViewTests {
     private let steps = stepWords.enumerated().map { "\($0.offset + 1). \($0.element)" }
     private let reading = String(localized: "import.reading")
     private let cancel = String(localized: "import.cancel")
-    private let scan = String(localized: "import.scan.button")
+    private let scanAgain = String(localized: "import.error.scanAgain")
     private let okay = String(localized: "import.error.ok")
 
     @Test("The ways to import stand from the text to the files, all named, and the placeholder is not read")
     func theRowsInOrder() async throws {
         try await ImportScreen.open(["-PrestoCVNextScanPages", "europass"]) { page in
             let rows = [
-                importButton, String(localized: "import.text.title"), choosePDF, scan, chooseArchive,
+                importButton, String(localized: "import.text.title"), choosePDF, chooseArchive,
                 String(localized: "import.pdf.footer"), String(localized: "import.privacy"),
             ]
             #expect(Set(rows).isSubset(of: page.screen.names), "The screen reads \(page.screen.names)")
@@ -43,11 +43,31 @@ struct ImportViewTests {
         }
     }
 
-    @Test("Without a camera that scans there is no row for it")
-    func noScanWithoutACamera() async throws {
-        try await ImportScreen.open([]) { page in
+    @Test("The import offers no scan, also where the camera scans: the ways to start a CV offer it")
+    func noRowForTheScan() async throws {
+        try await ImportScreen.open(["-PrestoCVNextScanPages", "europass"]) { page in
+            #expect(page.importer.canScan)
             #expect(page.screen.shows(choosePDF))
-            #expect(!page.screen.shows(scan))
+            #expect(!page.screen.shows(String(localized: "start.scan")))
+        }
+    }
+
+    @Test("Scan Again in the alert of a scan opens the camera, whatever went wrong", arguments: [
+        ("blank", "Save", ImportProblem.scanEmpty), ("eleven", "Save", .scanTooManyPages),
+        ("europass", "Fail", .scanFailed),
+    ])
+    func aFailedScanCanBeScannedAgain(pages: String, button: String, problem: ImportProblem) async throws {
+        try await ImportScreen.open(["-PrestoCVNextScanPages", pages]) { page in
+            page.importer.text = "Leeds"
+            try await page.scan(thenTap: button)
+            try await page.waitForAlert(of: problem)
+            #expect(page.screen.shows(String(localized: "import.error.contactSupport")) == problem.offersSupport)
+            try page.screen.tap(scanAgain)
+            try await page.screen.wait(for: "Save")
+            #expect(page.importer.isScanning && page.importer.status == .idle)
+            try page.screen.tap("Cancel")
+            try await page.screen.wait(for: choosePDF)
+            #expect(page.importer.text == "Leeds", "The text stays")
         }
     }
 
@@ -97,6 +117,7 @@ struct ImportViewTests {
             page.importer.paste([], pdfs: [ImportScreen.pdfWithoutText()])
             try await page.waitForAlert(of: .noText)
             #expect(!page.screen.shows(String(localized: "import.error.openSettings")), "Settings cannot help here")
+            #expect(!page.screen.shows(scanAgain), "No camera made this PDF")
             try page.screen.tap(okay)
             try await page.screen.wait("The form is ready again") { page.importer.status == .idle }
             try await page.screen.wait(for: choosePDF)
@@ -135,8 +156,9 @@ struct ImportViewTests {
     func theCameraMayNotBeUsed(access: String, problem: ImportProblem, offersSettings: Bool) async throws {
         try await ImportScreen.open(["-PrestoCVNextScanPages", access]) { page in
             page.importer.text = "Leeds"
-            try page.screen.tap(scan)
+            page.importer.scan()
             try await page.waitForAlert(of: problem)
+            #expect(!page.screen.shows(scanAgain), "Another scan could not open the camera either")
             #expect(page.screen.shows(String(localized: "import.error.openSettings")) == offersSettings)
             #expect(!page.importer.isScanning, "No camera opens")
             try await backToTheText(page)
