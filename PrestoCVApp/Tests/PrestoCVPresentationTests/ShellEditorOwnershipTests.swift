@@ -584,6 +584,50 @@ struct ShellEditorOwnershipTests {
         #expect(shell.canLeave)
     }
 
+    @Test("rows read before the copy of a CV deleted elsewhere was stored leave the copy open, until the list loses it")
+    func lateRowsKeepTheCopyOfADeletedCV() async throws {
+        let world = Editing()
+        let cv = try await world.storedCV()
+        let shell = world.shell()
+        shell.open(.stored(CVReference(id: cv.id)))
+        let editor = try #require(shell.editor)
+        await editor.load()
+        try await world.editing.store.delete(cv.id, revision: cv.revision)
+        editor.type(\.fullName, "Mara Ellison-Renn")
+        await editor.saveNow()
+        let late = await Browsing(editing: world.editing).loadedList()
+
+        await editor.saveAsCopy()
+        shell.reconcile(with: late.rows)
+
+        #expect(shell.editor === editor, "the copy stays open")
+
+        let listed = await Browsing(editing: world.editing).loadedList()
+        shell.reconcile(with: listed.rows)
+        shell.reconcile(with: [])
+
+        #expect(shell.editor !== editor, "a copy the list showed and then lost closes")
+    }
+
+    @Test("rows read before the copy of a CV changed elsewhere was stored leave the copy open")
+    func lateRowsKeepTheCopyOfAConflictingCV() async throws {
+        let world = Editing()
+        let cv = try await world.storedCV()
+        let shell = world.shell()
+        shell.open(.stored(CVReference(id: cv.id)))
+        let editor = try #require(shell.editor)
+        await editor.load()
+        try await world.editing.otherWindowSaves(cv, fullName: "Tobias Renn")
+        editor.type(\.fullName, "Mara Ellison-Renn")
+        await editor.saveNow()
+        let late = await Browsing(editing: world.editing).loadedList()
+
+        await editor.saveAsCopy()
+        shell.reconcile(with: late.rows)
+
+        #expect(shell.editor === editor, "the copy stays open")
+    }
+
     @Test("after a copy of a CV changed elsewhere, the copy is selected, and opening the CV it was copied from opens that CV")
     func copyOfAConflictingCVIsSelected() async throws {
         let world = Editing()
