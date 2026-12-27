@@ -36,7 +36,7 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
     /// Launches on an empty store, or on one stored CV, and opens the import from the first run, or from "+".
     @MainActor
     private func openImport(seeded: Bool = false, holdingTheRead: Bool = false, largestText: Bool = false,
-                            offeringAScan: Bool = false, copying text: String? = nil) throws -> XCUIApplication {
+                            copying text: String? = nil) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
@@ -55,9 +55,6 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         }
         if holdingTheRead {
             app.launchArguments += ["-PrestoCVNextHoldImport"]
-        }
-        if offeringAScan {
-            app.launchArguments += ["-PrestoCVNextScanPages", "europass"]
         }
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -87,9 +84,11 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         let top = (app.navigationBars.allElementsBoundByIndex.map(\.frame.maxY).max() ?? window.minY) + 44
         let band = CGRect(x: window.minX, y: top, width: window.width, height: window.minY + window.height * 0.7 - top)
         for _ in 0..<12 {
-            if box.frame.intersection(band).height >= 44 { break }
-            // A null frame is a box scrolled away above: XCUITest clips a text view's frame to the screen
-            app.dragImport(showingBelow: !box.frame.isNull && box.frame.midY > band.maxY)
+            // A box scrolled away above has a null frame, as XCUITest clips a text view to the screen, or is not
+            // there at all: the form drops a row that is far enough away
+            let frame = box.exists ? box.frame : .null
+            if frame.intersection(band).height >= 44 { break }
+            app.dragImport(showingBelow: !frame.isNull && frame.midY > band.maxY)
         }
         let part = box.frame.intersection(band)
         XCTAssertGreaterThanOrEqual(part.height, 44, "The box, \(way), comes into view")
@@ -158,13 +157,13 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(cancel.exists)
     }
 
-    /// At the largest text size, upright and on its side, the rows of a PDF and of a scan, Paste, Import and the
+    /// At the largest text size, upright and on its side, the rows of a PDF and of LinkedIn, Paste, Import and the
     /// keyboard's Done can be reached. The rows and Done are at least as tall as the smallest tap target; the system
     /// draws Paste 34 pt tall in its row, and Import in the bar, which takes the taps around it. "Import a CV" shows
     /// once, large over the form, and goes into the bar, small, once the form scrolls.
     @MainActor
     func testImportAtTheLargestTextSize() throws {
-        let app = try openImport(largestText: true, offeringAScan: true, copying: cv)
+        let app = try openImport(largestText: true, copying: cv)
         checkTitle(in: app)
         app.pasteInImport(cv)
         checkReach(in: app, "upright")
@@ -189,7 +188,8 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
 
     @MainActor
     private func checkReach(in app: XCUIApplication, _ way: String) {
-        for (identifier, words) in [("import.pdf.button", "Choose a PDF"), ("import.scan.button", "Scan a CV")] {
+        let rows = [("import.pdf.button", "Choose a PDF"), ("import.linkedin.button", "Choose LinkedIn’s archive")]
+        for (identifier, words) in rows {
             let row = app.buttons[identifier]
             app.scrollImport(until: row, named: "\(words), \(way)")
             XCTAssertGreaterThan(row.frame.height, 43.99, "\(words), \(way)")

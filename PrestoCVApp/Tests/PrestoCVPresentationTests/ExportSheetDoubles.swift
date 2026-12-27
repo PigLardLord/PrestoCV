@@ -142,6 +142,7 @@ final class SheetWorld {
     private(set) var kept: [ExportLanguage] = []
     /// Each look the sheet took to the CV, with the part the person chose.
     private(set) var looks: [ChosenLook] = []
+    private(set) var sharedPDFs = 0
 
     init() { cv = Self.cv() }
 
@@ -169,6 +170,7 @@ final class SheetWorld {
             languageDetector: detector, onLanguageFound: { self.kept.append($0) },
             lookOptions: lookOptions, look: cv.design.map { EditorLook($0) },
             onLookChosen: { self.looks.append(ChosenLook(look: $0, parts: $1)) },
+            onPDFShared: { self.sharedPDFs += 1 },
             clock: self.clock, pause: Self.pause)
     }
 

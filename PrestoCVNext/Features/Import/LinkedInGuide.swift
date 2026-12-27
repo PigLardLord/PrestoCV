@@ -46,37 +46,39 @@ private struct LinkedInArchiveImport: ViewModifier {
     }
 }
 
-/// The four steps to download LinkedIn's data archive, as LinkedIn's help names its menus, then Choose the ZIP; a
-/// footer says that only the profile is read, on the device. Cancel closes it. It opens large: a medium sheet on an
-/// iPhone hid Choose the ZIP under the steps.
+/// The four steps to download LinkedIn's data archive, as LinkedIn's help names its menus, each with its number; a
+/// footer says that only the profile is read, on the device. Choose the ZIP, the sheet's main action, stays at the
+/// bottom, in reach of a person who comes back from the computer with the steps done. Cancel closes the sheet. It opens
+/// large, so that an iPhone shows the four steps at once.
 struct LinkedInGuideSheet: View {
     /// The person chose to pick the ZIP; the presenter closes the sheet.
     let choose: () -> Void
     @Environment(\.dismiss) private var dismiss
 
+    /// The words of the steps, in the order they are done; UI tests find each step by the key of its words
+    private static let steps: [LocalizedStringResource] = [
+        "import.linkedin.step1", "import.linkedin.step2", "import.linkedin.step3", "import.linkedin.step4",
+    ]
+
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Text("import.linkedin.step1")
-                        .accessibilityIdentifier("import.linkedin.step1")
-                    Text("import.linkedin.step2")
-                        .accessibilityIdentifier("import.linkedin.step2")
-                    Text("import.linkedin.step3")
-                        .accessibilityIdentifier("import.linkedin.step3")
-                    Text("import.linkedin.step4")
-                        .accessibilityIdentifier("import.linkedin.step4")
+                    ForEach(Array(Self.steps.enumerated()), id: \.element.key) { index, words in
+                        NumberedStep(index + 1, words)
+                            .accessibilityIdentifier(words.key)
+                    }
                 } footer: {
                     Text("import.linkedin.footer")
                         .footerTextStyle()
                         .accessibilityIdentifier("import.linkedin.footer")
                 }
-                Section {
-                    ActionRow(inFormRow: "import.linkedin.choose", action: choose)
-                        .accessibilityIdentifier("import.linkedin.choose")
-                }
             }
             .accessibilityIdentifier("import.linkedin.steps")
+            .safeAreaInset(edge: .bottom) {
+                BottomButton("import.linkedin.choose", symbol: .archive, action: choose)
+                    .accessibilityIdentifier("import.linkedin.choose")
+            }
             .sheetTitleBar(
                 Text("import.linkedin.title"), button: .cancel, words: "import.cancel",
                 actionIdentifier: "import.linkedin.cancel"

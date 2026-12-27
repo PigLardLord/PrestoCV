@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 157 | 1986 | 22 / 59 (6 captions) | 748 |
 | pt-BR | 28 | 29 | 95 | 153 | 1906 | 21 / 58 (6 captions) | 716 |
 
-Notes for App Review: 3990 characters (4000).
+Notes for App Review: 3980 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -98,7 +98,8 @@ START
 5. Change a CV, close the app and reopen it: the change is there.
 
 IMPORT
-- "Paste or import a CV" opens "Import a CV": paste a CV's text with the system's paste button, tap "Choose a PDF" and pick one from Files (a scanned PDF is read too), or, on a device with a camera, tap "Scan a CV" (the camera is asked for at the first scan).
+- "Paste or import a CV" opens "Import a CV": paste a CV's text with the system's paste button, tap "Choose a PDF" and pick one from Files (a scanned PDF is read too).
+- "Scan a CV" opens the camera (asked for at the first scan) and reads the pages.
 - Open in: open a PDF from Files in PrestoCV and the import starts; if the open CV has changes it cannot save, the app first asks "Import the PDF?".
 - After an import, "Check the import" lists the values to check and, under "Not imported", the text that fits no field.
 - The CV is read on the device; nothing is uploaded.

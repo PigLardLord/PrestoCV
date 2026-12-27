@@ -653,21 +653,14 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         }
     }
 
-    /// Where a camera scans: the first run offers the scan, and the import has its row under "Choose a PDF". The
-    /// simulator has no camera, so both show only with the camera's stand-in (`-PrestoCVNextScanPages`), which no other
-    /// step of the walk uses. With a text on the clipboard the import shows its three ways in at once.
+    /// Where a camera scans: the first run offers the scan. The simulator has no camera, so it shows only with the
+    /// camera's stand-in (`-PrestoCVNextScanPages`).
     @MainActor
-    func test06cTheScanChoiceAndTheScanRow() throws {
-        let text = "Ines Calloway\nAnalyst\nLeeds"
-        let app = try launch(extra: ["-PrestoCVNextScanPages", "europass", "-PrestoCVNextPasteboard", base64(text)])
+    func test06cTheScanChoice() throws {
+        let app = try launch(extra: ["-PrestoCVNextScanPages", "europass"])
         guard need(app.buttons["start.import"], "The first run"), need(app.buttons["start.scan"], "The scan choice")
         else { return }
         shot("01f-firstrun-scan")
-        app.buttons["start.import"].tap()
-        guard need(app.importBox, "The import"), need(app.buttons["import.scan.button"], "The scan row") else { return }
-        _ = app.importPaste.waitForExistence(timeout: 15)
-        shot("06i-import-scan-row")
-        if moved({ app.swipeUp(velocity: .slow) }) { shot("06j-import-scan-row-lower") }
     }
 
     /// The import's row for LinkedIn's data archive, under the PDF's, and the steps it opens in a sheet. The picker's
@@ -1090,12 +1083,8 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         let app = try launch(extra: [
             "-PrestoCVNextScanPages", "blank", "-PrestoCVNextMail", mail, "-PrestoCVNextShareStandIn",
         ])
-        guard need(app.buttons["start.import"], "The first run") else { return nil }
-        app.buttons["start.import"].tap()
-        guard need(app.importBox, "The import") else { return nil }
-        let scan = app.buttons["import.scan.button"]
-        guard need(scan, "The scan row") else { return nil }
-        app.scrollImport(until: scan, named: "Scan a CV")
+        let scan = app.buttons["start.scan"]
+        guard need(scan, "The scan among the ways to start") else { return nil }
         scan.tap()
         let save = app.buttons["scan.standIn.save"]
         guard need(save, "The camera's stand-in") else { return nil }

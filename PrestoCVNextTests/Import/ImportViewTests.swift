@@ -14,17 +14,23 @@ struct ImportViewTests {
     private let choosePDF = String(localized: "import.pdf.button")
     private let chooseArchive = String(localized: "import.linkedin.button")
     private let chooseZIP = String(localized: "import.linkedin.choose")
-    private let firstStep = String(localized: "import.linkedin.step1")
+    /// The words of the guide's four steps, in order
+    private static let stepWords = [
+        String(localized: "import.linkedin.step1"), String(localized: "import.linkedin.step2"),
+        String(localized: "import.linkedin.step3"), String(localized: "import.linkedin.step4"),
+    ]
+    /// What VoiceOver reads of each step: its number, then its words
+    private let steps = stepWords.enumerated().map { "\($0.offset + 1). \($0.element)" }
     private let reading = String(localized: "import.reading")
     private let cancel = String(localized: "import.cancel")
-    private let scan = String(localized: "import.scan.button")
+    private let scanAgain = String(localized: "import.error.scanAgain")
     private let okay = String(localized: "import.error.ok")
 
     @Test("The ways to import stand from the text to the files, all named, and the placeholder is not read")
     func theRowsInOrder() async throws {
         try await ImportScreen.open(["-PrestoCVNextScanPages", "europass"]) { page in
             let rows = [
-                importButton, String(localized: "import.text.title"), choosePDF, scan, chooseArchive,
+                importButton, String(localized: "import.text.title"), choosePDF, chooseArchive,
                 String(localized: "import.pdf.footer"), String(localized: "import.privacy"),
             ]
             #expect(Set(rows).isSubset(of: page.screen.names), "The screen reads \(page.screen.names)")
@@ -37,11 +43,31 @@ struct ImportViewTests {
         }
     }
 
-    @Test("Without a camera that scans there is no row for it")
-    func noScanWithoutACamera() async throws {
-        try await ImportScreen.open([]) { page in
+    @Test("The import offers no scan, also where the camera scans: the ways to start a CV offer it")
+    func noRowForTheScan() async throws {
+        try await ImportScreen.open(["-PrestoCVNextScanPages", "europass"]) { page in
+            #expect(page.importer.canScan)
             #expect(page.screen.shows(choosePDF))
-            #expect(!page.screen.shows(scan))
+            #expect(!page.screen.shows(String(localized: "start.scan")))
+        }
+    }
+
+    @Test("Scan Again in the alert of a scan opens the camera, whatever went wrong", arguments: [
+        ("blank", "Save", ImportProblem.scanEmpty), ("eleven", "Save", .scanTooManyPages),
+        ("europass", "Fail", .scanFailed),
+    ])
+    func aFailedScanCanBeScannedAgain(pages: String, button: String, problem: ImportProblem) async throws {
+        try await ImportScreen.open(["-PrestoCVNextScanPages", pages]) { page in
+            page.importer.text = "Leeds"
+            try await page.scan(thenTap: button)
+            try await page.waitForAlert(of: problem)
+            #expect(page.screen.shows(String(localized: "import.error.contactSupport")) == problem.offersSupport)
+            try page.screen.tap(scanAgain)
+            try await page.screen.wait(for: "Save")
+            #expect(page.importer.isScanning && page.importer.status == .idle)
+            try page.screen.tap("Cancel")
+            try await page.screen.wait(for: choosePDF)
+            #expect(page.importer.text == "Leeds", "The text stays")
         }
     }
 
@@ -91,6 +117,7 @@ struct ImportViewTests {
             page.importer.paste([], pdfs: [ImportScreen.pdfWithoutText()])
             try await page.waitForAlert(of: .noText)
             #expect(!page.screen.shows(String(localized: "import.error.openSettings")), "Settings cannot help here")
+            #expect(!page.screen.shows(scanAgain), "No camera made this PDF")
             try page.screen.tap(okay)
             try await page.screen.wait("The form is ready again") { page.importer.status == .idle }
             try await page.screen.wait(for: choosePDF)
@@ -129,8 +156,9 @@ struct ImportViewTests {
     func theCameraMayNotBeUsed(access: String, problem: ImportProblem, offersSettings: Bool) async throws {
         try await ImportScreen.open(["-PrestoCVNextScanPages", access]) { page in
             page.importer.text = "Leeds"
-            try page.screen.tap(scan)
+            page.importer.scan()
             try await page.waitForAlert(of: problem)
+            #expect(!page.screen.shows(scanAgain), "Another scan could not open the camera either")
             #expect(page.screen.shows(String(localized: "import.error.openSettings")) == offersSettings)
             #expect(!page.importer.isScanning, "No camera opens")
             try await backToTheText(page)
@@ -166,7 +194,7 @@ struct ImportViewTests {
     func theGuideIsCancelled() async throws {
         try await ImportScreen.open(["-PrestoCVNextArchive", "linkedin"]) { page in
             try page.screen.tap(chooseArchive)
-            try await page.screen.wait(for: firstStep)
+            try await page.screen.wait(for: steps[0])
             try page.screen.tap(cancel)
             let window = page.screen.window
             // The picker would open once the guide has gone
@@ -185,18 +213,17 @@ struct ImportViewTests {
         try await ImportScreen.open(fixtures, in: .longFormAtTheLargestText) { page in
             page.expectWhole(chooseArchive)
             try page.screen.tap(chooseArchive)
-            try await page.screen.wait(for: firstStep)
+            try await page.screen.wait(for: steps[0])
             page.expectTheSheetAtTheLargestText()
-            let steps: [LocalizedStringResource] = [
-                "import.linkedin.step1", "import.linkedin.step2", "import.linkedin.step3", "import.linkedin.step4",
-            ]
-            for step in steps {
-                page.expectWhole(String(localized: step))
+            for (number, words) in Self.stepWords.enumerated() {
+                // The number stands on a line of its own over the words
+                page.expectWhole(steps[number], drawn: "\(number + 1)\n\(words)")
             }
             page.expectWhole(chooseZIP)
             #expect(page.screen.frame(of: chooseZIP).height > 43.99, "Choose the ZIP is as tall as a tap target")
             #expect(page.screen.isEnabled(chooseZIP))
             try page.expectTheSheetToScroll()
+            try page.expectTheEndOfTheSheet(String(localized: "import.linkedin.footer"), clearOf: chooseZIP)
             try page.screen.tap(chooseZIP)
             try await page.screen.wait(for: "Fail")
         }
@@ -228,8 +255,10 @@ struct ImportViewTests {
     /// Goes through the guide to the stand-in of the file picker.
     private func openThePicker(_ page: ImportScreen) async throws {
         try page.screen.tap(chooseArchive)
-        try await page.screen.wait(for: firstStep)
-        #expect(page.screen.shows(String(localized: "import.linkedin.step4")))
+        try await page.screen.wait(for: steps[0])
+        #expect(Set(steps).isSubset(of: page.screen.names), "Each step has its number: \(page.screen.names)")
+        let places = steps.map { page.screen.frame(of: $0).minY }
+        #expect(zip(places, places.dropFirst()).allSatisfy { $0 < $1 }, "The steps are in order: \(places)")
         try page.screen.tap(chooseZIP)
         try await page.screen.wait(for: "Fail")
     }

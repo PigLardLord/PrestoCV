@@ -59,7 +59,7 @@ import PrestoCVWorkflowPorts
 ///   stand-in of the camera hands over, on its Save, the scan of the corpus of that name, which only a Debug build
 ///   carries: the Italian Europass CV, a blank sheet, a blurred CV, or the Europass CV counted as eleven pages. With
 ///   `denied` the person does not let the app use the camera, and with `restricted` the device turns it off, so it
-///   never opens (#167). The simulator has no camera that scans, so without the fixture the import offers no scan. It
+///   never opens (#167). The simulator has no camera that scans, so without the fixture no scan is offered. It
 ///   writes nothing, so it needs no folder.
 /// - `-PrestoCVNextPasteboard <base 64>`: once the shell shows, the app puts that UTF-8 text on the clipboard as its
 ///   own copy, so that a paste of it is the app's and the system shows no notice of a paste from another app over a

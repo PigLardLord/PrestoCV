@@ -113,6 +113,9 @@ public final class ExportSheetViewModel {
     /// True while the look shown is the default one, for a CV that keeps none and no choice in the sheet: it follows the
     /// default design's own look once the check finds it (#566).
     @ObservationIgnored private var showsTheDefaultLook: Bool
+    @ObservationIgnored private let onPDFShared: @MainActor () -> Void
+    /// The export last told of as saved or sent: a PDF saved and then sent is one PDF.
+    @ObservationIgnored private var sharedExport: ExportID?
     /// Counts the exports that waited for their design, so that each one is a new value.
     @ObservationIgnored private var waits = 0
     /// True once a join of the check that runs was told: the others are told by its end.
@@ -166,6 +169,7 @@ public final class ExportSheetViewModel {
     ///   - look: The look the editor shows, nil for a CV that keeps none.
     ///   - onLookChosen: Takes a look chosen in the sheet to the CV, with the part the person chose: the others are what
     ///     the sheet showed. Called after the export begins, as `onLanguageChosen` is.
+    ///   - onPDFShared: Told once of each PDF saved or sent (#842).
     ///   - clock: The clock the pause is measured on.
     ///   - pause: How long after the last intent the export starts, so that several quick changes make one export.
     public init(
@@ -176,6 +180,7 @@ public final class ExportSheetViewModel {
         onLanguageFound: @escaping @MainActor (ExportLanguage) -> Void,
         lookOptions: any LookOptionsProviding, look: EditorLook?,
         onLookChosen: @escaping @MainActor (EditorLook, Set<LookPart>) -> Void,
+        onPDFShared: @escaping @MainActor () -> Void,
         clock: any Clock<Duration>, pause: Duration
     ) {
         self.exporter = exporter
@@ -195,6 +200,7 @@ public final class ExportSheetViewModel {
         let first = (look ?? Self.defaultLook(of: options)).design
         self.designRow = DesignRow(first: first, offered: options.designs.map(\.id))
         self.onLookChosen = onLookChosen
+        self.onPDFShared = onPDFShared
         self.pauseFromNow = Self.pause(pause, on: clock)
     }
 
@@ -406,6 +412,11 @@ public final class ExportSheetViewModel {
     /// The share sheet of the PDF made by export `shared` ended. Only a save or a send is confirmed; a share that went
     /// through another way, or was cancelled, says nothing.
     func shareEnded(_ result: ShareResult, of shared: ExportID) {
+        // A PDF saved or sent counts even when a newer one is on screen by now
+        if (result == .saved || result == .sent), sharedExport != shared {
+            sharedExport = shared
+            onPDFShared()
+        }
         // A share that ends after a newer export started is about a PDF no longer on screen, even when the new PDF holds
         // the same bytes
         guard shared == documentID else { return }
