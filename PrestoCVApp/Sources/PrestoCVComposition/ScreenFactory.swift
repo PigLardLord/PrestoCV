@@ -33,7 +33,7 @@ public final class ScreenFactory {
     /// What the import screens read through: the workflow, or the wrapper the composition gives it.
     private let importing: any CVImporting
     private let importFiles: any ImportFileReading
-    /// The device's document camera, for "Scan a CV" in the import screens and among the ways to start
+    /// The device's document camera, for "Scan a CV" among the ways to start and in the alert of a failed scan
     private let scanning: any DocumentScanning
     private let exportFiles: any ExportFileSharing
     private let exporter: any CVExporting
