@@ -36,7 +36,7 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0032](0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md) | Record each step of the AI draft and the import in test builds | Proposed |
 | [0033](0033-change-the-legacy-app-only-to-fix-the-published-version.md) | Change the legacy app only to fix the published version | Accepted |
 | [0034](0034-read-a-text-that-is-already-a-cv-with-the-import.md) | Read a text that is already a CV with the import, not the AI | Accepted |
-| [0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md) | Build the draft from prepared lines of each trade that the person confirms | Accepted |
+| [0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md) | Build the draft from prepared lines of each trade that the person confirms | Superseded by 0047 |
 | [0039](0039-keep-long-work-off-the-main-actor.md) | Keep long work off the main actor | Accepted |
 | [0040](0040-sell-tips-through-the-app-store-only.md) | Sell tips through the App Store only | Accepted |
 | [0041](0041-keep-secrets-out-of-the-repository.md) | Keep secrets out of the repository | Accepted |
@@ -44,6 +44,8 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0043](0043-keep-a-bounded-record-of-the-log-for-support.md) | Keep a bounded record of the log for support | Proposed |
 | [0044](0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md) | Keep the look in one folder of named roles and shared components | Accepted |
 | [0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md) | Give every entry of a CV an id, and store it in schema 2 | Accepted |
-| [0046](0046-update-the-trade-cvs-between-releases.md) | Update the trade CVs between releases | Accepted |
+| [0046](0046-update-the-trade-cvs-between-releases.md) | Update the trade CVs between releases | Superseded by 0048 |
+| [0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md) | Let the person write the CV, with the coach's questions and a bank of ready lines | Accepted |
+| [0048](0048-update-the-phrase-bank-from-our-own-site.md) | Update the phrase bank from our own site | Accepted |
 
 New ADRs copy [template.md](template.md).
