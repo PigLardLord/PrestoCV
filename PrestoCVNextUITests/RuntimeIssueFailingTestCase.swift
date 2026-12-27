@@ -12,6 +12,18 @@ class RuntimeIssueFailingTestCase: XCTestCase {
     /// up to 5); 102 is the value it records for the runtime issues of the app under test.
     static let runtimeIssueType = 102
 
+    /// Whether the set-up below ran for this test: a test reads it to show that XCTest runs it by itself.
+    private(set) var ranSharedSetUp = false
+
+    /// Every test starts with the device upright. A test ended by its time allowance never runs its `tearDown`, and the
+    /// next one on the same simulator would start on its side. It is this set-up and not `setUpWithError`, which the
+    /// classes override.
+    override func setUp() async throws {
+        try await super.setUp()
+        await MainActor.run { XCUIDevice.shared.orientation = .portrait }
+        ranSharedSetUp = true
+    }
+
     override func record(_ issue: XCTIssue) {
         guard issue.type.rawValue == Self.runtimeIssueType else {
             super.record(issue)

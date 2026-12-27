@@ -21,6 +21,20 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Tests
 
+    /// A test ended by its time allowance never runs its `tearDown`, so the next one on the same simulator starts with
+    /// the device as that test left it: the shared set-up is what puts it upright.
+    func testSetUpPutsADeviceLeftOnItsSideUpright() async throws {
+        XCTAssertTrue(ranSharedSetUp, "XCTest ran the shared set-up before this test")
+        await MainActor.run { XCUIDevice.shared.orientation = .landscapeLeft }
+        try await setUp()
+        let size = await MainActor.run {
+            let app = XCUIApplication()
+            app.launch()
+            return app.windows.firstMatch.frame.size
+        }
+        XCTAssertGreaterThan(size.height, size.width, "The app opens upright")
+    }
+
     /// With the keyboard up, a field the form brings into view lies in the room the form leaves for a tap, clear of the
     /// keyboard and of the Done button over it where they show (a simulator with a hardware keyboard shows none), and a
     /// tap on it gives it the keyboard. XCTest's own `isHittable` said yes for the field under the Done button's strip,

@@ -2,7 +2,7 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// The review of an import, over the editor (#404): the values to check, one row each in the order the import gave
-/// them, which a tap leads to the field of (#700), then the text not imported, whole and selectable, with Copy. A part
+/// them, which a tap leads to the field of (#700), then the text not imported, whole, with Copy (not selectable, so that it leaves only by Copy). A part
 /// with nothing in it is not drawn. Done, or a swipe down, closes it; the shell keeps it open after the editor stored,
 /// so that the text to copy is never taken from under the person. On a wide screen it opens as a roomy page.
 struct ImportReviewSheet: View {
@@ -54,15 +54,14 @@ struct ImportReviewSheet: View {
 
     private var notImportedSection: some View {
         Section {
-            // The person may select a part and copy it with the system's menu; the pill copies the whole
+            // Not selectable: the system's own Copy would put the CV's text on the shared clipboard (#832)
             SideBySide(.textAndButton) {
                 Text(verbatim: review.notImported)
                     .font(.bodyText)
-                    .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("import.review.notImported")
                 CopyPill("import.review.copy", copied: "import.review.copied", isCopied: review.didCopy) {
-                    copyToPasteboard(review.notImported)
+                    copyPersonalTextToPasteboard(review.notImported)
                     review.noteCopied()
                 }
                 .accessibilityIdentifier("import.review.copy")

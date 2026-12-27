@@ -256,8 +256,8 @@ What each role marks:
   in every appearance, so that the system's white symbol reads on it.
 - `tileSymbol`: the symbol on a tile, white on every tile colour; also the white words of the welcome on the brand's
   green, and the lines of its covers.
-- `violetTile`: the tile of the header of the skills in the editor: a deep violet, in every appearance, on which the
-  white symbol reads.
+- `violetTile`: the tile of the header of the skills in the editor, and of LinkedIn's archive on the import: a deep
+  violet, in every appearance, on which the white symbol reads.
 - `warningTile`: the tile of a notice of something that works and lacks a part: a deeper orange than the system's, in
   every appearance, on which the white symbol reads (the system's orange reaches 2.31:1).
 
@@ -289,7 +289,7 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 | `addEntry` | `plus.circle.fill` | `PrestoCVNext/DesignSystem/RowSign.swift` |
 | `advice` | `exclamationmark.circle` | `PrestoCVNext/Features/Export/MissingFieldsView.swift` |
 | `alert` | `exclamationmark.triangle` | `PrestoCVNext/Features/Editor/EditorView.swift` |
-| `archive` | `doc.zipper` | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `archive` | `doc.zipper` | `PrestoCVNext/Features/Import/ImportWay.swift` |
 | `caution` | `exclamationmark.circle` | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `certificationsSection` | `rosette` | `PrestoCVNext/Features/Editor/SectionLook.swift` |
 | `close` | `xmark` | `PrestoCVNext/DesignSystem/SheetBar.swift` |
@@ -309,7 +309,7 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 | `expand` | `arrow.up.left.and.arrow.down.right` | `PrestoCVNext/DesignSystem/PagePreview.swift` |
 | `experienceSection` | `briefcase.fill` | `PrestoCVNext/Features/Editor/SectionLook.swift` |
 | `export` | `square.and.arrow.up` | `PrestoCVNext/Features/Editor/EditorView.swift` |
-| `file` | `doc` | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `file` | `doc` | `PrestoCVNext/Features/Import/ImportWay.swift` |
 | `importCV` | `doc.on.clipboard` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `information` | `info.circle.fill` | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `interestsSection` | `puzzlepiece.fill` | `PrestoCVNext/Features/Editor/SectionLook.swift` |
@@ -367,6 +367,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the words of a row that acts on the support page. | 4.5 | 4.55 | 7.84 | — | — | passes |
 | `accentTextOnRow` | Text in the tint on a row, such as the tick of the chosen item in the look picker at the largest text sizes. | 4.5 | 4.55 | 9.57 | — | — | passes |
 | `accentTileOnPlainCard` | The accent tile of a row in a card on the plain ground of a screen alone, such as the import among the ways to start. | 3 | 4.08 | 3.74 | — | — | passes |
+| `accentTileOnRow` | The accent tile of the row that chooses a PDF on the import. | 3 | 4.55 | 3.74 | — | — | passes |
 | `addMarkOnRow` | The plus of the row that adds an entry in the editor. | 3 | 4.40 | 8.42 | — | — | passes |
 | `amberTileOnRaisedRow` | The amber tile of the large tip, on a row of the settings sheet. | 3 | 3.82 | 3.65 | — | — | passes |
 | `azureTileOnCard` | The azure tile of a notice that informs, on a card on the grey of a list, and of a run in the diagnostics. | 3 | 4.70 | 3.62 | — | — | passes |
@@ -405,6 +406,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `savedMarkOnBar` | The tick beside "Saved on this device" in the editor's bar. | 3 | 3.94 | 8.42 | — | — | passes |
 | `swipeSymbol` | The symbol of a swipe action that does not remove, such as Duplicate in the CV list. | 3 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `violetTileOnFormGround` | The tile of the header of the skills in the editor, on the grey of the form. | 3 | 4.53 | 4.16 | — | — | passes |
+| `violetTileOnRow` | The violet tile of the row of LinkedIn's archive on the import. | 3 | 5.05 | 3.37 | — | — | passes |
 | `warningTileOnCard` | The orange tile of a notice card on the grey of a list or a form. | 3 | 3.53 | 4.82 | — | — | passes |
 | `warningTileOnPlainCard` | The orange tile of a notice card on the plain ground of a screen alone, such as the empty list. | 3 | 3.16 | 4.82 | — | — | passes |
 | `whiteOnAmberTile` | The white symbol on the amber tile of the large tip. | 3 | 3.82 | 3.82 | 3.82 | 3.82 | passes |
@@ -418,7 +420,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `whiteOnMintTile` | The white symbol on the tile of the header of the certifications in the editor. | 3 | 4.87 | 4.87 | 4.87 | 4.87 | passes |
 | `whiteOnPinkTile` | The white symbol on the tile of the header of the interests in the editor. | 3 | 4.58 | 4.58 | 4.58 | 4.58 | passes |
 | `whiteOnProblemTile` | The white symbol on the tile of a notice of something that went wrong. | 3 | 3.57 | 3.57 | 3.57 | 3.57 | passes |
-| `whiteOnVioletTile` | The white symbol on the tile of the header of the skills in the editor. | 3 | 5.05 | 5.05 | 5.05 | 5.05 | passes |
+| `whiteOnVioletTile` | The white symbol on the tile of the header of the skills in the editor, and of LinkedIn's archive on the import. | 3 | 5.05 | 5.05 | 5.05 | 5.05 | passes |
 | `whiteOnWarningTile` | The white symbol on the tile of a notice of something that works and lacks a part. | 3 | 3.53 | 3.53 | 3.53 | 3.53 | passes |
 
 A pending pair is known to fail; its issue fixes it, and the check fails the day the pair passes while it is still
@@ -573,7 +575,7 @@ screen that uses it.
 | Component | What it is for | What it guarantees for accessibility | First user |
 |---|---|---|---|
 | `ActionButton` | The one button with a bezel, in the content of a screen or a notice, in the look of its emphasis. Its wide form is as wide as its column. | It is never under the smallest tap target and it grows with the text. The label of a filled button is white on a fill on which white reads. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
-| `ActionRow` | A row that acts when the person taps it: it copies, shares, clears, buys, or opens a sheet. The caller gives the words, or the words with a symbol role, and the action. Its form with a sign (`RowSign`) is a row of a form or a list as wide as its words, such as the row that adds an entry, and the row that removes one, in the middle of its row. Its form `inFormRow` is a row of a form of the system's height, with words or with words and a symbol, such as the one that chooses a PDF. | It takes the width it is given, it is at least a tap target tall, and a tap anywhere on it counts. The forms with a sign and `inFormRow` set no height: the system's row gives it its height, at least a tap target, and takes the tap anywhere on the row. The row that removes takes the system's role that removes. | `PrestoCVNext/Features/Settings/SupportView.swift` |
+| `ActionRow` | A row that acts when the person taps it: it copies, shares, clears, buys, or opens a sheet. The caller gives the words, or the words with a symbol role, and the action. Its form with a sign (`RowSign`) is a row of a form or a list as wide as its words, such as the row that adds an entry, and the row that removes one, in the middle of its row. Its form `inFormRow` is a row of a form of the system's height, with a coloured symbol tile in front of its words, such as the one that chooses a PDF. | It takes the width it is given, it is at least a tap target tall, and a tap anywhere on it counts. The forms with a sign and `inFormRow` set no height: the system's row gives it its height, at least a tap target, and takes the tap anywhere on the row. The row that removes takes the system's role that removes. | `PrestoCVNext/Features/Settings/SupportView.swift` |
 | `AppCard` | The app at the head of its settings: its icon, its name, its version and a line about it. The caller gives the words. The icon is the image set `AppCardIcon`, a picture of `PrestoCV.icon` (see "Make the picture of the app's icon again"). | VoiceOver reads the texts as one element and skips the icon. At the accessibility text sizes the icon stands over the texts. The person can select the version. | `PrestoCVNext/Features/Settings/SettingsView.swift` |
 | `BeatingHeart` | The heart that opens the tip page: a large pink tile that beats while no purchase runs (`heartbeat(while:)`), and bounces once when a tip is given (`bounce(on:)`). | VoiceOver skips it. With Reduce Motion it stands still. | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `BottomButton` | The large button at the bottom of a sheet, for its one main action: words with a symbol role, as wide as the sheet, in the look of `prominentBarButton()`. A screen pins it under its scroll with `safeAreaInset(edge: .bottom)`. | It is at least a tap target tall and grows with the text. Its white label reads on its fill in every appearance. The caller sets what VoiceOver reads of its state. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
@@ -631,6 +633,7 @@ screen that uses it.
 | `NoticeDismissButton` | The button that hides a notice card: an X alone on a small round backing, at the card's top trailing corner, level with its tile. | Its tap target is a full tap target on each side. VoiceOver reads the action's label or its title, and Voice Control takes both. The X stops growing at the largest of the regular text sizes, and offers the system's large content viewer instead. | `PrestoCVNext/DesignSystem/InlineNotice.swift` |
 | `NoticeLead` | Where a notice leads: the action of the row under it, and how many things wait there. | — | `PrestoCVNext/Features/Import/ImportReviewNotice.swift` |
 | `NoticeLeadRow` | The row of a notice that goes on: its words, the count in grey and a chevron, as wide as the card. | It is a `PageRow`, so at least a tap target tall. VoiceOver reads the label of the action, then the count. | `PrestoCVNext/DesignSystem/InlineNotice.swift` |
+| `NumberedStep` | One step of a guide whose steps are done in order: its number, a quiet mark in a column of its own, and its words beside it. The caller gives the number and the words, which leave the number out. | VoiceOver reads the step as one text, its number first. At the accessibility text sizes the number stands over the words, which keep the whole width. | `PrestoCVNext/Features/Import/LinkedInGuide.swift` |
 | `OverlayIconButton` | A button that is a symbol alone, laid over content, on a small round backing. | Its tap target is a full tap target on each side. The caller gives the key of the words VoiceOver reads. The button stops growing at the largest of the regular text sizes, and offers the system's large content viewer instead. | `PrestoCVNext/DesignSystem/PagePreview.swift` |
 | `PageLinkButton` | Words with a chevron after them, in the tint and as wide as the words, that open a page of the app from beside what the page is about, such as See all beside the title of the designs. The caller gives the words, the name of the page and the action. | It is at least a tap target tall and wide, and the whole of it takes the tap. VoiceOver reads the name of the page; Voice Control takes the words on screen too. | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `PageLinkRow` | A fixed row that opens a page of the app: its words, and the chevron the system draws. Its form with two lines shows a `ListRow` as its words: a title over a line of detail, given as written, with a leading piece in front, such as a notice among the licences. | The system's row: the system's list gives it its height, as it does for any link, and VoiceOver reads it as a button, the title first. | `PrestoCVNext/Features/Settings/SettingsView.swift` |
@@ -692,6 +695,7 @@ screen that uses it.
 | `sheetTitleBar(_:button:words:actionIdentifier:action:)` | The bar of a sheet: the title, small, and its one button. A case of `SheetBarButton` says what the button does: it leaves, it is done, or it closes. | The button stands at the place the system gives to a cancel or to a confirmation. | `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift` |
 | `SideBySide` | Pieces side by side. With `sheetDetents()`, it is where the folder reads the text size to switch a layout. | At the accessibility text sizes the pieces stand one under the other, at the leading edge. | `PrestoCVNext/Features/Editor/DateFields.swift` |
 | `SideBySidePieces` | What stands side by side. It decides how the pieces line up and how far apart they are. | — | `PrestoCVNext/DesignSystem/SideBySide.swift` |
+| `SideBySidePieces.numberAndWords` | The number of a step and its words: level at the first line, `Spacing.medium` apart. | — | `PrestoCVNext/DesignSystem/NumberedStep.swift` |
 | `SideBySidePieces.rowParts` | The parts of one row, such as its texts and its level: centred on each other, `Spacing.small` apart. | — | `PrestoCVNext/Features/Export/HeadingsLanguageLine.swift` |
 | `SideBySidePieces.textAndButton` | A text of several lines and the button that acts on it: level at the top, `Spacing.small` apart. | — | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
 | `SideBySidePieces.tileAndWords` | A tile, or the app's icon, and the words beside it: centred on each other, `Spacing.medium` apart. | — | `PrestoCVNext/DesignSystem/TiledWords.swift` |
@@ -716,10 +720,10 @@ screen that uses it.
 | `TileColour.orange` | The orange of the warning tile on a row: `warningTile`. | — | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `TileColour.pink` | A deep pink on the header of the interests: `pinkTile`. | — | `PrestoCVNext/Features/Editor/SectionLook.swift` |
 | `TileColour.problem` | Something went wrong: `problemTile`. | — | `PrestoCVNext/DesignSystem/Tone.swift` |
-| `TileColour.violet` | A deep violet on the header of the skills: `violetTile`. | — | `PrestoCVNext/Features/Editor/SectionLook.swift` |
+| `TileColour.violet` | A deep violet on the header of the skills and on the row of LinkedIn's archive: `violetTile`. | — | `PrestoCVNext/Features/Editor/SectionLook.swift` |
 | `TileColour.warning` | It works, and a part is missing: `warningTile`. | — | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `TiledSectionHeader` | The header of a section of a form: a small tile with the section's symbol on its colour, the title in the heading type, and the count of the section's entries at the far side, when the caller gives one. The caller gives the words, the symbol role, a case of `TileColour` and the count with its spoken words. | VoiceOver reads it as one heading: the title, then the count in words. The tile stops growing at the largest of the regular text sizes. At the accessibility text sizes the tile and the count stand above the title, which takes the whole width and breaks only between words. | `PrestoCVNext/Features/Editor/SectionLook.swift` |
-| `TiledWords` | The words of a row after a coloured symbol tile, such as the privacy policy in the settings. `PageLinkRow`, `LinkRow` and `PricedWords` draw it; a screen does not write it. | VoiceOver skips the tile. At the accessibility text sizes the tile stands over the words, which keep the whole width. | `PrestoCVNext/DesignSystem/PageLinkRow.swift` |
+| `TiledWords` | The words of a row after a coloured symbol tile, such as the privacy policy in the settings. `PageLinkRow`, `LinkRow`, `PricedWords` and `ActionRow` in a form draw it; a screen does not write it. | VoiceOver skips the tile. At the accessibility text sizes the tile stands over the words, which keep the whole width. | `PrestoCVNext/DesignSystem/PageLinkRow.swift` |
 | `TileSize` | How large a tile is at the default text size. | — | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `TileSize.header` | In front of the title of a section, with a smaller symbol (`TileSide.header`). | — | `PrestoCVNext/DesignSystem/TiledSectionHeader.swift` |
 | `TileSize.notice` | At the head of a notice card, level with the first line of its words (`TileSide.notice`). | — | `PrestoCVNext/DesignSystem/InlineNotice.swift` |
@@ -788,10 +792,11 @@ matches it. Every other form joins that list, as one line, by name.
 
 | I need … | Use … | Until the planned piece exists |
 |---|---|---|
-| a row that does something when it is tapped: copy, share, clear, buy, open a sheet, pick a file | `ActionRow`, with words or with words and a symbol role, and its form for a row of a form | |
+| a row that does something when it is tapped: copy, share, clear, buy, open a sheet, pick a file | `ActionRow`, with words or with words and a symbol role; for a row of a form with a symbol tile, its form with a case of `TileColour` | |
 | the same row, and it removes something | `ActionRow` with the role that removes; for a row of a form that removes an entry, as wide as its words, `ActionRow` with a sign (`RowSign.remove`) | |
 | a row of a form that adds an entry, as wide as its words | `ActionRow` with a sign (`RowSign.add`) | |
 | a row that opens a page of the app | `PageRow` for a row of the person's own text; `PageLinkRow` for a fixed row with words, and its form with two lines and a leading piece for a title over a line of detail given as written | |
+| a step of a guide whose steps are done in order | `NumberedStep` | |
 | a row that leaves the app | `LinkRow`, with a symbol role and a case of `TileColour` for one with a tile | |
 | a row that shows a name and its value, and acts | `ActionRow` with `NameAndValue` as its label; for a price, with `PricedWords` | |
 | a row that picks one thing among several | `TickRow` | |
@@ -972,6 +977,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `NameCard` | component | #696 | landed | `PrestoCVNext/DesignSystem/NameCard.swift` | Nothing today: the editor showed the person's details as fields at the top of its form. Needed also by #700. |
 | `NextStepCard` | component | #706 | planned | — | Nothing today. Needed also by #707. |
 | `NoteRow` | component | #707 | planned | — | Nothing today. |
+| `NumberedStep` | component | #749 | landed | `PrestoCVNext/DesignSystem/NumberedStep.swift` | The steps of LinkedIn's archive, plain texts with the number among the words. |
 | `OptionRow` | component | #714 | planned | — | Nothing today. |
 | `OutcomeCard` | component | #714 | planned | — | Nothing today. |
 | `PagePreview` | component | #699 | landed | `PrestoCVNext/DesignSystem/PagePreview.swift` | The preview of the PDF in the export sheet and beside the editor, with the tap that opens it; its corner button is `OverlayIconButton`. |
@@ -1371,7 +1377,8 @@ other screen changes.
 ### Give every row a symbol tile in front
 
 The tile comes into a row by the screen's word, and the folder draws it: a row shows a tile only when its screen
-names a tile colour. `PageLinkRow` and `LinkRow` have the form (`TiledWords`), with the settings as its first user;
+names a tile colour. `PageLinkRow` and `LinkRow` have the form (`TiledWords`), with the settings as its first user, and
+`ActionRow` has it in a row of a form, with the import as its first user;
 `ListRow` has its own (`ListRowLeading.tile`).
 
 | Edit | Where |
@@ -1399,9 +1406,7 @@ list sizes a `PageLinkRow`).
 
 What it does not reach yet: the rows that are still listed as pending under `systemControl`, `tapTarget` or `label`.
 After the work on rows and buttons these are in
-`PrestoCVNext/Features/Shell/LegacyImportReportView.swift`, `PrestoCVNext/Features/Editor/EntryPage.swift` and the import
-(`PrestoCVNext/Features/Import/ImportView.swift`,
-`PrestoCVNext/Features/Import/LinkedInGuide.swift`, `PrestoCVNext/Features/Import/ImportSupportSheet.swift`). The
+`PrestoCVNext/Features/Shell/LegacyImportReportView.swift` and `PrestoCVNext/Features/Editor/EntryPage.swift`. The
 pending list is the list to read: each entry names the ticket that moves its row.
 
 ### Make the picture of the app's icon again

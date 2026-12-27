@@ -77,11 +77,11 @@ public enum ZipReader {
         for _ in 0..<end.entries {
             let record = try CentralRecord(in: directory, at: position)
             position = record.end
-            offsets.append(Int(record.localHeaderOffset))
+            offsets.append(try deviceNumber(record.localHeaderOffset))
             guard let name = record.wantedName(in: wanted) else { continue }
             guard foundNames.insert(name).inserted else { throw .duplicateName }
             try record.checkReadable(limits: limits)
-            total += record.workBytes
+            total += try record.workBytes
             guard total <= limits.maximumTotalBytes else { throw .tooLarge(.totalBytes) }
             found.append((name, record))
         }
@@ -96,7 +96,7 @@ public enum ZipReader {
         let successor = Dictionary(uniqueKeysWithValues: zip(offsets, offsets.dropFirst()))
         var places: [Range<Int>] = []
         for (_, record) in found {
-            let next = successor[Int(record.localHeaderOffset)] ?? before.count
+            let next = successor[try deviceNumber(record.localHeaderOffset)] ?? before.count
             places.append(try record.payload(in: before, endingBy: next))
         }
         var entries: [String: Data] = [:]
@@ -138,10 +138,10 @@ private struct EndRecord {
             throw .unsupported
         }
         guard disk == 0, directoryDisk == 0, onDisk == total else { throw .unsupported }
-        // Int holds every UInt32 on the 64-bit hosts the core builds for
-        guard Int(offset) + Int(size) <= place else { throw .damaged }
+        let directoryEnd: Int = try deviceNumber(offset, plus: size)
+        guard directoryEnd <= place else { throw .damaged }
         entries = Int(total)
-        directory = Int(offset)..<(Int(offset) + Int(size))
+        directory = try deviceNumber(offset)..<directoryEnd
     }
 }
 
@@ -161,12 +161,12 @@ struct CentralRecord {
     private static let localSignature: UInt32 = 0x0403_4B50
 
     /// The bytes of the entry once read.
-    var size: Int { Int(uncompressedSize) }
+    var size: Int { get throws(ZipFailure) { try deviceNumber(uncompressedSize) } }
 
     /// The bytes the entry's work is bounded by: the larger of its compressed and its inflated size. Every compressed
     /// byte is read, and every inflated one written, so the work follows this number; it counts against the entry's
     /// bound and the total.
-    var workBytes: Int { max(Int(compressedSize), size) }
+    var workBytes: Int { get throws(ZipFailure) { max(try deviceNumber(compressedSize), try size) } }
 
     private static let stored: UInt16 = 0
     private static let deflated: UInt16 = 8
@@ -216,10 +216,12 @@ struct CentralRecord {
         guard method == Self.deflated || compressedSize == uncompressedSize else { throw .damaged }
         // A deflated entry's compressed bytes count against the same bound as its inflated ones: a stream far longer
         // than its size can only be made of blocks that hold nothing, and the work of inflating it follows its length
-        guard workBytes <= limits.maximumEntryBytes else { throw .tooLarge(.entryBytes) }
+        guard try workBytes <= limits.maximumEntryBytes else { throw .tooLarge(.entryBytes) }
         // A ratio so large that the product passes Int's range bounds nothing
-        let most = Int(compressedSize).multipliedReportingOverflow(by: limits.maximumCompressionRatio)
-        guard most.overflow || size <= most.partialValue else { throw .tooLarge(.compressionRatio) }
+        let compressed: Int = try deviceNumber(compressedSize)
+        let most = compressed.multipliedReportingOverflow(by: limits.maximumCompressionRatio)
+        let inflated = try size
+        guard most.overflow || inflated <= most.partialValue else { throw .tooLarge(.compressionRatio) }
     }
 
     /// Where the entry's bytes are, by its local header in the part of the archive before the central directory. The
@@ -227,7 +229,9 @@ struct CentralRecord {
     /// `limit`, the place of the next local header or of the central directory. Unless bit 3 is set, whose writer
     /// leaves the CRC-32 and the sizes out, the local header's must be the central record's.
     func payload(in archive: ByteWindow, endingBy limit: Int) throws(ZipFailure) -> Range<Int> {
-        let place = Int(localHeaderOffset)
+        let place: Int = try deviceNumber(localHeaderOffset)
+        // Before anything is added to it: a place beyond the archive holds no header
+        guard place < archive.count else { throw .damaged }
         guard try archive.uint32(at: place) == Self.localSignature else { throw .damaged }
         guard try archive.uint16(at: place + 8) == method else { throw .damaged }
         if try archive.uint16(at: place + 6) & 0x0008 == 0 {
@@ -238,8 +242,10 @@ struct CentralRecord {
         let extraLength = try Int(archive.uint16(at: place + 28))
         guard try Array(archive.bytes(place + 30..<place + 30 + nameLength)) == name else { throw .damaged }
         let start = place + 30 + nameLength + extraLength
-        guard start + Int(compressedSize) <= limit else { throw .damaged }
-        return start..<start + Int(compressedSize)
+        let compressed: Int = try deviceNumber(compressedSize)
+        // Written as a difference, which cannot overflow as the sum could
+        guard compressed <= limit - start else { throw .damaged }
+        return start..<start + compressed
     }
 
     /// The entry's bytes, once their place is checked: a deflated entry's inflated, then checked as a stored one's.
@@ -318,4 +324,18 @@ enum CRC32 {
     static func checksum(_ data: Data) -> UInt32 {
         ~data.reduce(0xFFFF_FFFF) { crc, byte in table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
     }
+}
+
+// MARK: - The numbers of this device
+
+/// A number of the archive, or the sum of two, as one of the device's own (#831). A ZIP archive states its sizes and
+/// places in 32 bits, which the `Int` of a 32-bit device does not all hold: one that does not fit names no place this
+/// device can read, so the archive is damaged.
+func deviceNumber<Number: FixedWidthInteger>(
+    _ first: UInt32, plus second: UInt32 = 0, as: Number.Type = Number.self
+) throws(ZipFailure) -> Number {
+    guard let first = Number(exactly: first), let second = Number(exactly: second) else { throw .damaged }
+    let (sum, overflows) = first.addingReportingOverflow(second)
+    guard !overflows else { throw .damaged }
+    return sum
 }

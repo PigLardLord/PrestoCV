@@ -16,7 +16,7 @@ public final class ImportViewModel {
     public private(set) var status: ImportStatus = .idle
     /// The draft of the last import, until the editor opened it.
     public private(set) var result: ImportedDraft?
-    /// Whether the device's camera scans documents, so that the screen offers "Scan a CV" (#167). Read once.
+    /// Whether the device's camera scans documents, so that a scan can start (#167). Read once.
     public let canScan: Bool
     /// Whether the camera is open, until it hands over the pages saved, stops or is cancelled.
     public private(set) var isScanning = false
@@ -166,6 +166,15 @@ public final class ImportViewModel {
         }
     }
 
+    /// "Scan Again", in the alert of a scan that gave no CV (#916): the problem goes, as OK takes it away, and the
+    /// camera opens as for the first scan, with the text kept. Nothing happens for a problem that offers no other
+    /// scan.
+    public func scanAgain() {
+        guard case .failed(let problem) = status, problem.offersAnotherScan, !discarded else { return }
+        end()
+        scan()
+    }
+
     /// The pages the person saved in the camera: the camera closes, and they go to the import as a scan, which counts them
     /// before it encodes or reads any (#167). While an import runs, or once the screen was let go, nothing starts.
     public func importScan(_ pages: any ScannedPages) {
@@ -249,9 +258,9 @@ public final class ImportViewModel {
 
     /// The person read the problem: the screen is ready for another try, with the text kept.
     /// - Returns: Whether the box takes the keyboard back: true when this call cleared the problem of a text or a PDF
-    ///   (`ImportProblem.returnsToText`); a scan's or the camera's leaves the keyboard down, so that none hides "Scan a
-    ///   CV". The alert's closing can tell it twice; the second call finds no problem and answers false, so the screen
-    ///   keeps the focus the first call gave the box, and does not take it away (#691).
+    ///   (`ImportProblem.returnsToText`); a scan's or the camera's leaves the keyboard down. The alert's closing can
+    ///   tell it twice; the second call finds no problem and answers false, so the screen keeps the focus the first
+    ///   call gave the box, and does not take it away (#691).
     public func clearProblem() -> Bool {
         guard case .failed(let problem) = status else { return false }
         end()

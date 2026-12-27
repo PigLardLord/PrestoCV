@@ -143,8 +143,8 @@ enum DateReader {
         guard let (first, firstEnd) = date(at: index, in: tokens) else { return nil }
         if let next = connector(after: firstEnd, in: tokens) {
             if let (second, secondEnd) = rangeEnd(at: next, in: tokens) {
-                let ordered = (second.year, second.month ?? 0) >= (first.year, first.month ?? 0)
-                if ordered { return (ImportedPeriod(start: first, end: .date(second)), secondEnd) }
+                // One written backwards is a period too, both dates kept: the CV refuses it, so the person is asked (#886)
+                return (ImportedPeriod(start: first, end: .date(second)), secondEnd)
             }
             if let currentEnd = currentWords(at: next, in: tokens) {
                 return (ImportedPeriod(start: first, end: .current), currentEnd)
@@ -173,9 +173,12 @@ enum DateReader {
         guard !followsNumber(index, in: tokens), !isUnit(before: index, in: tokens),
               let (first, firstEnd) = shortDate(at: index, in: tokens),
               let next = connector(after: firstEnd, in: tokens) else { return nil }
-        if let (second, secondEnd) = rangeEnd(at: next, in: tokens),
-           (second.year, second.month ?? 0) >= (first.year, first.month ?? 0) {
+        if let (second, secondEnd) = rangeEnd(at: next, in: tokens) {
             let dotted = isDotted(from: index, to: secondEnd, in: tokens)
+            // A slash range written backwards is still a period, for the person to check (#886); a dotted one may be pay
+            // or a version
+            let ordered = (second.year, second.month ?? 0) >= (first.year, first.month ?? 0)
+            guard ordered || !dotted else { return nil }
             if dotted {
                 if isUnit(after: secondEnd, in: tokens) || isVersion(at: index, to: secondEnd, in: tokens, readsSoftwareRanges: readsSoftwareRanges) { return nil }
             } else if isPercent(rightAfter: secondEnd, in: tokens) {

@@ -89,18 +89,21 @@ struct LabelledRowTests {
         #expect(Coverage.lost(result).isEmpty)
     }
 
-    @Test("A period that ends before it starts keeps its first date, and no word of the row is lost")
-    func backwardsPeriod() throws {
-        let result = try importText("""
-        Work Experience
-        Period: 2021 – 2018
-        Employer: Harbor Systems
-        Position: Technician
-        """)
+    @Test("A period written backwards is something to check, with both its dates, and no word of the row is lost",
+          arguments: ["Period: 2021 – 2018\nEmployer: Harbor Systems\nPosition: Technician",
+                      "Technician, Harbor Systems\n2021 – 2018",
+                      "Technician\nHarbor Systems, May 2021 - March 2018",
+                      "Technician, Harbor Systems\n09/21 – 08/18"])
+    func backwardsPeriod(entry: String) throws {
+        let result = try importText("Work Experience\n" + entry)
         let period = try #require(result.cv.experience.first?.period)
-        // What the import does today, not what it should do: the end is dropped with nothing to check (#886).
-        #expect(period.value == ImportedPeriod(start: YearMonth(year: 2021, month: nil), end: nil))
-        #expect(period.check == nil)
+        #expect(period.value.start.year == 2021)
+        guard case .date(let end)? = period.value.end else {
+            Issue.record("the end is lost: \(String(describing: period.value.end))")
+            return
+        }
+        #expect(end.year == 2018)
+        #expect(period.check == .periodUnreadable)
         #expect(Coverage.lost(result).isEmpty)
     }
 }
