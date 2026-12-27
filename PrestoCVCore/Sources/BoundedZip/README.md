@@ -98,7 +98,7 @@ ends the reading.
 
 | Failure | When |
 |---|---|
-| `damaged` | No end record in the last 65,557 bytes; a central directory outside the archive, or whose records do not fill it exactly; a local header without its signature, or that names the entry or its method otherwise, or whose CRC-32 or sizes differ from the central record's (bit 3 not set); two local headers at one place; bytes that run into the next entry or past the central directory; a stored entry whose two sizes differ; a deflated entry whose stream breaks the format or inflates to another size than it declares (the inflater above); a CRC-32 that does not match. A cut archive is damaged. |
+| `damaged` | No end record in the last 65,557 bytes; a size or an offset the device's number cannot hold; a central directory outside the archive, or whose records do not fill it exactly; a local header without its signature, or that names the entry or its method otherwise, or whose CRC-32 or sizes differ from the central record's (bit 3 not set); two local headers at one place; bytes that run into the next entry or past the central directory; a stored entry whose two sizes differ; a deflated entry whose stream breaks the format or inflates to another size than it declares (the inflater above); a CRC-32 that does not match. A cut archive is damaged. |
 | `unsafeName` | Any entry, wanted or not, whose name has a `..` part, a leading `/`, a backslash or a control character. |
 | `duplicateName` | Two entries with the same wanted name, whatever their folder or case. |
 | `encrypted` | A wanted entry with an encryption flag (bit 0 or bit 6) or the AES method (99). |
