@@ -268,7 +268,8 @@ enum LineNormalizer {
                index + 1 < characters.count, characters[index + 1] != " " {
                 var end = index + 1
                 while end < characters.count, characters[end] != mark { end += 1 }
-                if end < characters.count, characters[end - 1] != " ",
+                // Two marks side by side emphasise nothing: "4 ** Leeds" is the person's text (#887)
+                if end < characters.count, end > index + 1, characters[end - 1] != " ",
                    end + 1 == characters.count || !(characters[end + 1].isLetter || characters[end + 1].isNumber) {
                     drop.insert(index)
                     drop.insert(end)

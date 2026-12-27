@@ -115,6 +115,8 @@ public final class EditorViewModel {
         guard let base, autosave?.isStored == true else { return nil }
         return CVReference(id: base.id)
     }
+    /// The copy this editor was saved as, until the list showed it.
+    @ObservationIgnored var unlistedCopy: CVReference?
     @ObservationIgnored var autosave: Autosave<CV>?
     /// The writer of the CV the form stands on, which keeps its revision.
     @ObservationIgnored var writer: (any CVAutosaveWriting)?
