@@ -14,26 +14,26 @@ Most people write their CV on a computer, and they find it slow and boring. Pres
 
 ## How it works
 
-1. The person says who they are, for example "iOS developer, 10 years": in a free text, by scanning a document, or by answering the coach's questions, in writing or by voice.
-2. PrestoCV proposes what such a person most likely knows and did: skills and technologies, and for each employer the likely responsibilities.
-3. The person confirms or rejects each proposal.
-4. A finished CV appears.
+1. The coach asks the person who they are and what they did, one question at a time, and the person answers in their own words, in writing or by voice; or they scan a document they already have.
+2. PrestoCV sets each answer in its place in the CV, word for word, and offers the ready lines of the person's trade: what such a person most likely knows and did.
+3. The person ticks the lines that are true for them and edits them. Where a model runs on the device, it proposes corrections of what they wrote, beside their text.
+4. A finished CV appears, in the person's own words. On request the device translates it into another language, and the person confirms the translation.
 5. The person adapts it to a job ad.
 
-This is the target. Version 1 offers a blank CV, an example, or, on devices with Apple Intelligence, a draft written from the person's own description. v1.1 moves the app to its new code, with no AI draft. v1.2 brings the written chat with the coach and, for the first trades, a whole CV of the trade filled with the person's answers: steps 1 to 4 for those trades. It also brings the app's texts in the Portuguese of Portugal and the Spanish of Spain. v1.2.x also fills it from a free text. The proposals for every trade, scanning a document, adapting the CV to a job ad (step 5) and the coach's own voice come later. See [Releases](#releases).
+This is the target ([ADR 0047](../architecture/adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)). Version 1 offers a blank CV, an example, or, on devices with Apple Intelligence, a draft written from the person's own description. v1.1 moves the app to its new code, with no AI draft. v1.2 brings the written chat with the coach and the ready lines of each trade: steps 1 to 4, without the scan, the voice, the corrections and the translation. It also brings the app's texts in the Portuguese of Portugal and the Spanish of Spain. The corrections and the translation follow as soon as their checks on a device pass. Scanning a document, adapting the CV to a job ad (step 5) and the coach's own voice come later. See [Releases](#releases).
 
 ## Principles
 
 1. **Propose, never invent.** AI and data may suggest; only what the person wrote or confirmed enters the CV. Every fact keeps its origin. [ADR 0023](../architecture/adr/0023-ground-the-ai-draft-in-the-description.md) enforces this for the v1 AI draft.
-2. **The core is free for everyone, forever.** Writing, saving, the examples, the CVs of each trade, the suggestions and the PDF are free. There is no account and no ads, and nothing in this list is ever behind a payment.
-3. **Private by default.** Everything works on the device. Nothing leaves it without the person's explicit consent.
+2. **The core is free for everyone, forever.** Writing, saving, the examples, the ready lines of each trade, the suggestions and the PDF are free. There is no account and no ads, and nothing in this list is ever behind a payment.
+3. **Private by default.** Everything works on the device. Nothing leaves it without the person's explicit consent. What the app downloads is public content that is the same for everyone, such as the ready lines of a country: a download carries nothing the person wrote and no identifier, and its host sees only what any website's host sees.
 4. **Open source.** The code is under Apache-2.0. The name and the icon are protected as trademarks.
 5. **European.** Six languages, the ESCO classification, and local conventions such as the German Lebenslauf and the Italian CV.
 6. **Honest store listing.** AI is described as what it is and where it runs.
 7. **Scale with use, pay with revenue.** PrestoCV must keep working, and keep its costs covered, if many people start using it at once.
    - **No fixed costs before revenue.** Until the app earns money, it runs on free tiers: the device, static hosting, and the free build minutes of the Apple Developer Program.
    - **Every cost grows only with use that pays for it.** A model call in the cloud happens only for a person who holds a pass, or who uses their own key.
-   - **Content that is the same for everyone is static,** served from a static host or a CDN, so a thousand times more people cost almost nothing more. This covers the skill packs, the support and privacy pages, and the examples.
+   - **Content that is the same for everyone is static,** served from a static host or a CDN, so a thousand times more people cost almost nothing more. This covers the phrase bank, the support and privacy pages, and the examples.
    - **A server, when one is needed, is stateless and scales automatically, down to zero.** It protects itself with device attestation, per-device quotas and rate limits. Nothing in it needs a person to scale it by hand.
    - **Every backend decision states its scaling and cost.** An ADR for a backend component says how it scales, what it costs with no users, 1,000 users and 100,000 users, and what limits it when the money runs out.
 
@@ -66,14 +66,14 @@ People take out a CV only while they look for work, often when money is short. P
 |---|---|---|---|
 | **v1** | Today's app, made right. | None | None |
 | **v1.1** | Today's app redesigned on its new code, with the tip jar and no AI draft. | None | None |
-| **v1.2** | The written chat with the coach, and whole CVs of 20 trades in 7 markets (the summary, the lines of each job and the skills), written in advance and filled with the person's answers, which the person confirms, offline on every device. The app's texts also in the Portuguese of Portugal and the Spanish of Spain. | None: the CVs ship inside the app. | One run of the pipeline writes them, within a budget the maintainer approves. |
-| **v1.2.x** | A free text, split by the on-device model under the CV's headings, which the person confirms; its facts, picked by the model and checked by code, fill the same CVs, and the person confirms each one. | None | None |
-| **Later** | First a guided start with ESCO skill suggestions that the person confirms, for every trade, offline on every device, from a free text or a scanned document. Then experience suggestions and tailoring to a job ad, on Apple's models (on the device and Private Cloud Compute), and the coach's voice, on the device. | None: the skill packs are static files, regenerated in batches and synced in the background. | Hosting is free. Generating the packs is a one-off batch, repeated only for packs whose inputs changed. |
+| **v1.2** | The written chat with the coach: the person writes the CV in their own words, guided by its questions, and ticks ready lines from the phrase bank, which holds every trade of the open sources and curated lines for the trades people ask for most, on every device, offline once a country's lines are on it. The system's spell checker. The app's texts also in the Portuguese of Portugal and the Spanish of Spain. | None: the app carries a first set of lines and fetches the rest of a country's bank, and its updates, as static files from our site ([ADR 0048](../architecture/adr/0048-update-the-phrase-bank-from-our-own-site.md)). | None per person. Translating and curating the bank's lines are runs within a budget the maintainer approves. |
+| **v1.2.x** | As soon as their checks on a device pass, in v1.2 itself if they pass in time: the corrections that the on-device model proposes beside the person's text, and the CV in another language, translated on the device, which the person confirms. | None | None |
+| **Later** | The start from a scanned document, tailoring to a job ad, and the coach's voice, on the device. | None | None |
 | **v2** | The cloud tier: employer lookup, job-market demand, stronger models. | A stateless, autoscaling backend with device attestation and quotas. | It grows with paid use only. |
 
 ## Sources
 
-- The maintainer's decisions of 2026-10-16, 2026-10-17 and 2026-10-18, of 2026-11-06 on the ways in, of 2026-11-18 and 2026-11-19 on the whole CVs of each trade, of 2026-11-28 on the order of v1.1 and v1.2, of 2026-11-29 on the texts of Portugal and Spain ([ADR 0036](../architecture/adr/0036-build-the-draft-from-prepared-lines-of-each-trade.md)), and of 2026-12-19 and 2026-12-25 on the business model (#197).
+- The maintainer's decisions of 2026-10-16, 2026-10-17 and 2026-10-18, of 2026-11-06 on the ways in, of 2026-11-28 on the order of v1.1 and v1.2 and of 2026-11-29 on the texts of Portugal and Spain ([ADR 0036](../architecture/adr/0036-build-the-draft-from-prepared-lines-of-each-trade.md), whose releases ADR 0047 keeps), of 2026-12-19 and 2026-12-25 on the business model (#197), and of 2026-12-27 on the person writing the CV and on the phrase bank ([ADR 0047](../architecture/adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md), [ADR 0048](../architecture/adr/0048-update-the-phrase-bank-from-our-own-site.md)). Those of 2026-12-27 replace the decisions of 2026-11-18 and 2026-11-19 on the whole CVs of each trade and, of the ways in of 2026-11-06, the free text that a model splits.
 - The product review of 2026-10-16.
 - The market analysis of 2026-10-17.
 - The analysis of 2026-12-18 and 2026-12-19 of what comparable apps earn and of the rules on fees for job seekers.

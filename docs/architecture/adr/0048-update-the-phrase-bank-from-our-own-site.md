@@ -1,0 +1,267 @@
+# 0048. Update the phrase bank from our own site
+
+- **Status:** Accepted (by the owner, 2026-12-27)
+- **Date:** 2026-12-27
+- **Related:** [ADR 0046](0046-update-the-trade-cvs-between-releases.md) (superseded by this one), [ADR 0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md) (the phrase bank), issue #868 (this decision), #866 (the baseline), #205 and #230 (the packs the bank replaces), #718 (the coach), #132 (the server); [ADR 0041](0041-keep-secrets-out-of-the-repository.md), [ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md), [ADR 0043](0043-keep-a-bounded-record-of-the-log-for-support.md), [ADR 0039](0039-keep-long-work-off-the-main-actor.md), [ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md), [ADR 0029](0029-check-pull-requests-on-the-mac-mini.md), [ADR 0026](0026-keep-the-core-portable-to-android.md); [R3](../rules.md#r3-ports-belong-to-the-consumer-adapters-live-in-their-own-targets), [R4](../rules.md#r4-one-composition-root), [R7](../rules.md#r7-errors-are-typed-per-context-and-translated-at-the-boundary), [R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary), [R11](../rules.md#r11-platform-code-lives-only-in-adapters), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema), [R17](../rules.md#r17-dependencies-come-in-through-the-initialiser), [R18](../rules.md#r18-pure-targets-stay-portable-to-android), [R19](../rules.md#r19-long-work-never-runs-on-the-main-actor)
+
+## Context
+
+- **The phrase bank must grow without an app release.** [ADR 0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md) replaces the whole CVs of the trades with a bank of ready lines, and the owner wants it behind an interface of ours that can be extended between releases (2026-12-27).
+- **ADR 0046 chose Apple-hosted asset packs** for the whole CVs (2026-12-20); nothing of it is built. Each publication passes App Review and needs the owner's yes; it reaches iOS and macOS only; it needs a downloader extension and an app group; and on its signing screen the owner reads every changed form.
+- **The bank is another kind of content:** thousands of lines per market, an estimated 1 to 3 MB compressed per market (not measured), growing by batches. The owner cannot read every line of a publication.
+- **The app makes no network request of its own today,** as its privacy texts say ([store listing](../../release/store-listing.md)). The [privacy policy](https://prestocv.app/privacy.html) (version of 2026-12-25) says that the app makes no network connections, and that a future version that sends data anywhere will ask for consent first.
+- **Two free static hosts are at hand** (their pages, read on 2026-12-27):
+  - **The pages of a public repository** (GitHub Pages), on the service that holds the data repository. The visitor's "IP address is logged and stored for security purposes" ([What is GitHub Pages?](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)). A site may hold 1 GB and has a soft limit of 100 GB of traffic a month, and the service is not meant as free hosting for an online business or a commercial software service ([limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)).
+  - **The content network that serves the site's pages** (Cloudflare). It receives the visitor's IP address, as the privacy policy says. Requests for static files are free and unlimited ([billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)). Its account shows its customer, for at least the last 30 days, the requests, the bandwidth, the unique visitors and the requests by country ([zone analytics](https://developers.cloudflare.com/analytics/account-and-zone-analytics/zone-analytics/)).
+- **Apple's App privacy details** ([read on 2026-12-27](https://developer.apple.com/app-store/app-privacy-details/)): to collect is to send data off the device so that the developer or its partners can access it "longer than what is necessary to service the transmitted request in real time". Its examples: an IP address sent on a server call and not retained need not be disclosed, and a developer who collects and stores IP addresses declares the data types by how they are used. The partners it speaks of are those whose code is integrated into the app.
+- **Where agents work:** the owner's desktop and the Mac mini ([ADR 0029](0029-check-pull-requests-on-the-mac-mini.md)). None runs on the owner's iPhone or in the macOS account of the owner's MacBook that agents never use. Agents can write the repositories and the site.
+- **The owner's decisions,** cited below by number. Each takes the place of the decision of the same number in ADR 0046: D3 and D4 word for word, the others as changed on 2026-12-27.
+  - **D1.** The channel is our own site: public static files over HTTPS, which the app fetches so that it need not carry the whole bank from the start.
+  - **D2.** Only what the owner approved is published, never automatically, and only the owner signs. The owner approves a publication on the report of its checks and a sample of its lines, not line by line.
+  - **D3.** The signing key is a non-exportable Secure Enclave key on the owner's iPhone, in a small signing app; the payload goes in and the signature comes out by AirDrop.
+  - **D4.** Recovery is a paper key, pinned in the app, that signs only root messages.
+  - **D5.** The download is a choice of architecture, made to keep the app light: content comes in, and the app sends nothing the person wrote and no identifier. No consent step and no device authentication. The App Privacy answer stays "Data Not Collected", on the project's reading of Apple's definition. The privacy policy says that the app downloads public files, from which host, and what that host sees.
+  - **D6.** No publication waits for App Review: the owner's signature releases it.
+  - **D7.** The question words stay in the app's catalog; the app downloads a whole market, never one trade, and sends nothing the person wrote and no identifier; the bundled bank stays the baseline; hosting is free first ([vision](../../product/vision.md), principle 7); our code is Swift.
+
+## Decision
+
+### 1. The channel: static files on our site
+
+- **The site serves the bank under one path per format and generation,** `/bank/f<format>/r<generation>/`, such as `/bank/f1/r1/`, for the manifest's format and the recovery key's generation (section 3):
+  - `manifest.json`, the signed manifest of every market (section 2);
+  - `files/<sha256>.json`, each file it names, which never changes under its name;
+  - `root/<epoch>.json`, every root message of the generation (section 3).
+- **The interface is this set of paths.** There is no query, no parameter and no server of ours, so nothing in a request depends on the person.
+- **The address is a name of the project's own domain,** pinned in the composition root ([R4](../rules.md#r4-one-composition-root)); no file or message of the bank can change it. The host behind the name can change without an app release.
+- **The host** is static and free, and gives the project no log and no figure of the requests. The first one is the pages of the data repository, which the name reaches straight, with no content network in between: the one that serves the site's pages would show the project counts of the requests (Context). A change of host keeps this rule, or the privacy texts change first (section 9).
+- **Taking it,** over HTTPS only, with the system's TLS and no pinned certificate, since the signature decides (section 3):
+  - first the root messages above the device's epoch, one request each until one is missing;
+  - then `manifest.json`, with the validator of the copy the device has, so that an unchanged manifest costs one small answer;
+  - then the files of its markets (section 5) that it lacks.
+
+  Each answer is read up to its limit plus one byte, so a larger one is refused unparsed. A file is kept only when its bytes match its entry's length and SHA-256.
+- **A request shows nothing that HTTP does not need:** no cookie, query, identifier or account; a fixed `User-Agent` that names only the app, and a fixed `Accept-Language`; a session that stores no cookie and keeps no cache of its own. The app follows no redirect to another host.
+- **The site is an untrusted channel** ([R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary)). Whoever can write the site, its repository or its domain's records can change what it serves, so nothing is used before the checks of sections 3 and 5.
+- **A publication adds the new files first, then the root messages, then the manifest,** and removes afterwards the files the manifest no longer names. The site holds exactly the manifest, the root messages and the files the manifest names.
+- **A format an older app cannot read** is a new format under its own path; within a format the reading is strict.
+- **Retiring a path.** A path whose last message is a `stop` stays served at least 24 months; the residual risk is a device offline longer, which keeps its last state.
+
+### 2. The manifest and its signature
+
+- **The envelope:**
+
+  ```json
+  { "payload": "{\"format\":1,\"epoch\":1,\"version\":12, … }", "key": "<key id>", "signature": "<base64 of 64 bytes>" }
+  ```
+
+  The payload is the manifest's JSON as a string; its signature is checked over its exact bytes before parsing, so no canonical JSON is needed and the parser never reads unsigned text.
+- **The signed bytes** are `PrestoCV phrase bank v1`, a line feed and the payload's UTF-8 bytes (`PrestoCV phrase bank root v1` for a root message). The **fingerprint**, the manifest's identity, is their SHA-256 in lowercase hexadecimal, shown to a person in groups of four.
+- **The payload:**
+
+  ```json
+  {
+    "format": 1, "epoch": 1, "version": 12,
+    "previous": "<the fingerprint of version 11>",
+    "source": "<the commit of the data repository it was rebuilt from>",
+    "files": [{ "market": "it-IT", "part": "curated", "revision": 3, "schema": 1,
+                "sha256": "<64 lowercase hex>", "bytes": 482113 }]
+  }
+  ```
+
+  - `version` counts the epoch's manifests from 1; `previous` is the fingerprint of the epoch's previous manifest, and JSON `null` for version 1: each signing key starts its own chain (section 3).
+  - `files` lists the files of the approved list (section 8). A market's bank is its parts, today `open` and `curated`, the two layers of ADR 0047; a market and part's entries stand newest first, so that an older app version can take an older revision. `revision` grows with each approved change of that market and part.
+  - No entry field can change for the same hash: a revision never names other bytes nor a hash another revision, and the file holds its market, part, schema and `minimumBuild` (the lowest app build that may use it), which its hash covers.
+  - Nothing in the payload names a signing key.
+- **ECDSA on P-256 with SHA-256,** which the Secure Enclave keeps and CryptoKit and swift-crypto verify, as raw 64 bytes (r, s). A key's **fingerprint** is the SHA-256 of its 65-byte X9.63 public key, the 64 hexadecimal digits a person compares; its id, their first 16, only labels an envelope. The random number of a signature comes from the Secure Enclave or OpenSSL, never our code; a signature can be altered into another valid one, so none serves as an identity.
+- **Limits,** pinned by a test and checked before parsing by the device, the bundle's test, the signing app and the tool: a manifest 320 KiB, for at most 1,000 entries; a root message 96 KiB, for a `stop` of 1,000 hashes; a generation's chain 8 MiB. The limits of a file, of a market and of the store are set by the code pull request from the sizes the first build of the bank measures, each above the most the rules allow.
+
+### 3. Trust
+
+- **The app pins** ([R4](../rules.md#r4-one-composition-root), [R17](../rules.md#r17-dependencies-come-in-through-the-initialiser)), none of it secret: the recovery public key and its generation, its release's epoch, and that epoch's signing public key. A release is cut only when its newest root message is a `key` and its bundled manifest is of that epoch, which its check verifies.
+- **The signing key** (D3) is made by the signing app (section 8) in the Secure Enclave of the owner's iPhone alone, with `privateKeyUsage` and `biometryCurrentSet`: only the face enrolled when it was made can sign, not a passcode seen over the owner's shoulder; a new Face ID enrolment ends the key (row 5).
+- **Root messages,** in an envelope like a manifest's, signed by the recovery key (D4, section 8):
+
+  ```json
+  { "format": 1, "epoch": 2, "action": "key", "key": { "id": "<key id>", "publicKey": "<base64 of 65 bytes>" } }
+  { "format": 1, "epoch": 3, "action": "stop", "approved": ["<64 lowercase hex>"] }
+  ```
+
+  One chain per generation, which the site holds whole: `root/1.json` is the first signing key's `key`, and each later message raises the epoch by exactly one, so an exposed recovery key cannot move a device to the highest epoch at once. Every change of signing key is a `key`, naming a key no earlier message named. A `stop` names the files that stay approved, hashes of the approved list. A chain is bounded by size, not count: preparing a `key` that would leave no room for a full `stop` is refused.
+- **A device's trust state:** its generation; the root messages above its release's epoch, which give its epoch (the higher of theirs and its release's) and its key; the manifest it accepted; and its **floor**, the highest (epoch, version) it accepted, epoch first, with version 0 for an epoch with no manifest, never below the bundle's, and the fingerprint of the manifest at it (none at version 0).
+- **One rule: a device uses the files its current list names, nothing else.** The **current list** is the newest, by (epoch, version), of the bundled manifest, the accepted one and the last `stop` (version 0 of its epoch), which keeps the bundled manifest's entries whose hashes it names. A file is withdrawn by being left out, with no withdrawal list; the floor alone prevents going back. The safe failure is fewer ready lines for a market, or none, never a file no current signature names.
+- **States and events.** This table holds every rule on epochs, versions and keys.
+
+  | State or event | The device | The signing app | Limits; failure |
+  |---|---|---|---|
+  | **1. Bootstrap:** a fresh install; the first manifest ever | Its pins; the bundled manifest, read strictly (section 4), as its current list; the bundle's floor. | Signs with a key only after importing the `key` naming it, checked with its pinned recovery key; that key's first manifest: version 1, `previous` `null`, against an empty set. | A failing bundle is not released (section 4). |
+  | **2. Publish** | A manifest of its epoch, by its key, above its floor, or at it only with the floor's fingerprint, which becomes its current list. | Its key's epoch, its last `version` plus one, its last fingerprint as `previous`. | Section 2's limits. A failing manifest is refused whole; a failing file alone is skipped (section 5). |
+  | **3. Planned key change:** a `key`, one epoch up | The `key` with the site's manifest of that epoch, at any version, in one switch. | A new key, as in row 1. | Without a passing manifest, nothing changes until a refresh brings both. |
+  | **4. `stop`, and the restart** | A `stop` at once, alone: nothing downloaded is used, only the bundled files it names. No manifest until a `key` one epoch up, as in row 3. | Nothing more from the stopped key; the restart is a new key. | At most 1,000 hashes; the site serves no manifest until the `key`. |
+  | **5. A phone lost, stolen, reset or replaced, a changed Face ID; a suspected misuse** (a mistaken signature, a tampered signing app, coercion) | Row 3, after a `stop` when misuse is suspected. | No trusted baseline: the last manifest may be the misused one, and any copy reaching the new phone passed where agents run. The new key starts empty, so its first manifest is approved as a first publication: the report of the whole bank, and a sample of every market that the signing app draws. | The owner checks the new key's fingerprint before signing its `key` (section 8). |
+  | **6. Catch-up:** missed publications or epochs | The root messages above its epoch, in order, each verified and one epoch up; each `stop` at once; the `key`s after the last `stop` only with the site's manifest of the last `key`'s epoch, at any version. The newest manifest replaces any missed. | — | The chain ends at the first failing or missing message, or where it would pass 8 MiB: the `stop`s before it apply, the `key`s wait. |
+  | **7. A stored state lost, corrupted or unreadable** | The newest state file that verifies and is not below the keychain's floor (section 6), never an older copy. With none: the bundle, as in row 1, when there is no floor or its manifest is not below it; else no ready line until a refresh reads the site again and rebuilds the current list from it and the bundle, not below that floor. At the floor, only the manifest of the keychain's fingerprint passes. | — | A typed error; the refresh comes at the coach's next start. |
+  | **8. A release with a new recovery key** (the paper one lost or exposed, or its chain full) | A new generation and path: the old state and keychain item are dropped, and the device starts as in row 1. | Rebuilt with the new recovery key; its key is named by the new chain's `root/1.json`. | Older app versions keep the old path; one whose recovery key was exposed gets a last `stop`, then is retired (section 1). |
+
+- **The checks, in order** ([R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary)): each answer's size; each root message, within the chain's 8 MiB: its envelope, recovery signature and payload (`format` 1, `epoch` the next, a `key`'s 65-byte public key on the curve and matching its id, a `stop`'s hashes, at most 1,000, none twice); the manifest's envelope (key id `^[0-9a-f]{16}$`, a 64-byte signature) and signature by the epoch's key; then its payload: `format` 1; `epoch` and `version` as the table says; `version`, `revision`, `schema` whole numbers from 1 to 2⁵³−1; `market` `^[a-z]{2}-[A-Z]{2}$`; `part` `^[a-z0-9-]{1,32}$`; each hash `^[0-9a-f]{64}$`, `previous` `null` exactly when `version` is 1; `source` `^[0-9a-f]{40}$`; sizes from 1 to the file limit; at most 1,000 entries; no hash twice; a market and part's entries in falling revision order. An unknown key, or a key twice in one object, is refused. A payload that breaks a rule is refused whole; an entry of a market, part or schema this version does not know, matching the patterns, is skipped.
+- **No expiry.** Whoever can write the site can publish nothing, or serve an older signed state to a device whose floor is below it, such as a fresh install: that is accepted. The app keeps approved content, and each release raises the floor to its bundled manifest and its epoch.
+- **A misused signing key** is of use only to someone who can also write the site. Until a root message arrives they can publish files that pass every check but hold false or offensive lines, leave files out, and publish a huge version. A `stop` undoes all three once the site serves it, and so does a release cut after the key was changed, which pins the new epoch. Every line stays a proposal that the person reads before ticking it.
+
+### 4. Which file an app version uses
+
+- **An entry is usable** when this version reads its schema, its build is at least the file's `minimumBuild`, and the file passes section 5 and was not set aside.
+- **A line's tokens.** The slot of a gap, and any condition the bank's format keeps, is a token of `TokenKinds`, the list closed in code whose question words are in the app's catalog (D7). A token keeps its meaning for ever. A line with a token this version does not know is left out, alone.
+- **The bundle carries a signed manifest,** beside its files named by hash, and uses only the files it names; it takes the place of #866's list of hashes in the app. Tests and the release check verify its signature; the device reads it with the same strict reader without checking it again, since it comes inside the app Apple signed.
+- **What the bundle holds.** The app does not carry the whole bank (D1): the bundle holds every market's `curated` part, and an `open` part only where its measured size is small, which the code pull request decides. A market's other files come with its first refresh.
+- **Per market and part,** the app takes the first usable entry of its current list, newest first; with none, that part gives no lines.
+- **A file whose hash equals a bundled one is read from the bundle.**
+- **The coach reads the bank through its own port** (#718), which the composition root implements with the current list. A downloaded file on which the reader fails is reported through it, logged with a typed code and set aside by hash; its market and part take the next usable entry.
+
+### 5. Refresh and the checks on the device
+
+- **Only while the coach is used,** with no question and no notice (D5). People who never open it download nothing, and the app makes no request in the background. At a start of the coach the app
+  - checks the site, its root messages and its manifest, when its last successful check is over a day old, and after a failed one not before an hour;
+  - takes the files of its markets that the current list names and the device lacks.
+
+  The coach does not wait: the lines the device has show at once, and the rest when it arrives.
+- **Whole markets, never a trade** (D7): every part of the market of the CV the person is writing with the coach, and of the markets of the CVs they made with it, whatever their trades. The host can tell which markets an address took, never which trade.
+- **Low Data Mode is respected:** no download on a constrained path (Network framework); cellular is allowed. **Bounded:** cancelled when the app leaves the foreground, and a file not finished is taken again; off the main actor ([R19](../rules.md#r19-long-work-never-runs-on-the-main-actor)); one refresh at a time.
+- **Every file is checked before use:** its size and SHA-256; a strict reading by the bank's reader, with its entry's market, part and schema and a `minimumBuild` from 1 to 2⁵³−1; and the text rule on every line and name.
+- **The text rule** is one piece of code, so that the pipeline, the bundle's test, the signing app and the device refuse the same files:
+  - Unicode NFC: a text NFC would change is refused, never normalised (standard library only, [R18](../rules.md#r18-pure-targets-stay-portable-to-android)).
+  - Only letters of the market's scripts (a closed list per market in code: Latin for today's seven), digits, the space, French typography's no-break spaces and a closed list of the markets' punctuation in code: no control, format (bidirectional, zero-width), private-use or unassigned character, no `<`, `>`, `\` or backtick.
+  - No address: no `@`, `://` or `www.`, and no dot between two letters or digits, with every gap of a line replaced by a letter and again by a digit.
+  - A line or a name has at most 300 characters.
+
+  No check catches a false claim in plain words: that is for the pipeline's checks, the panels and the owner's sample (section 8), and it is why a line is only a proposal.
+- **A line's `source`,** never shown as an address, matches its origin's pattern, pinned per origin in code: ESCO's occupation or skill URI, O*NET's occupation code, ROME's code, the Canadian unit group's code, the British profile's name, and a short name for a line written for the bank.
+- **The outcome is per file,** as each file is signed alone: a failing file is skipped, logged with a typed outcome naming its market, part and check, and set aside if it matches its hash; a missing file, or bytes off their hash, is taken again at the next refresh. Its market and part take the next usable entry.
+- **Atomic switch:** after removing files the current list does not name, every listed file this version can use is copied, named by hash; then the state, by atomic rename, and the keychain item (section 6); then the files the new list no longer names are removed, so the store holds at most two sets. A failed refresh keeps what the app had; each outcome is a typed code ([R7](../rules.md#r7-errors-are-typed-per-context-and-translated-at-the-boundary)), and a `CancellationError` passes through unchanged.
+
+### 6. Where the downloaded bank is stored
+
+- **A folder of its own under Application Support,** away from the CVs and the support record, its path from the composition root; not `Caches`, which the system may empty. Excluded from backup; protected until the first unlock (`completeUntilFirstUserAuthentication`), the system's default.
+- **It holds** the files, named by hash, and a state, versioned and read strictly ([R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)): the root messages, the envelope of the accepted manifest with the validator it came with, the hashes set aside, and the times of the last check and success, from the injected clock. Epoch, key, floor and current list are derived from the signed messages, never stored bare in it; at each load every envelope is verified again, and each file is hashed when read.
+- **The floor, apart from the files:** a keychain item, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never synchronised, holds the generation and the floor with its fingerprint. It is written after each state, and raised by a load that finds a newer state that verifies; row 7 of section 3's table says how a load uses it.
+- **The app's sandbox is the boundary:** whoever can write the container can change the app, so these checks catch corruption, not an attacker. The state is written in turn to two files, each by atomic rename.
+- **Erasing the person's data removes the downloaded files, the hashes set aside and the times,** which tell the markets and the moments of the person's use. The signed messages and the floor stay: they tell nothing about the person, and a device never goes back.
+
+### 7. A CV the person already made never changes
+
+- **A refresh has no port to the CVs.** A line the person ticked is copied into the CV with its id and its source ([ADR 0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)), so no publication changes a CV.
+- **The CV records the hash of the file a line came from,** in the field schema 2 has for a form's hash ([ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). When the current file of that market and part no longer holds the line, the CV's screen may show a neutral note on it, never while the trust state is being rebuilt (section 3, row 7).
+- **The lines the coach offers are read from the current list at each start.** A line offered and not yet ticked that the current file no longer holds is offered no more.
+
+### 8. Publishing and signing
+
+- **The data repository is the source.** The lines live there as text a person can read and compare, with the built files, the approved list and the signed manifests. `approved.json` on its `main` is the only source of what a manifest lists: each file's market, part, revision and hash. It keeps an older revision while app versions in use bundle it or cannot use the newer one, so that a `stop` still names it, and loses a file to withdraw it. A correction of wrong content, or of a `minimumBuild` too low, drops the older revisions; older apps lose that part until they update. A release of the app bundles the files of one signed manifest, copied byte for byte.
+- **A publication:**
+  1. **The content pull request** adds, changes or removes lines. The pipeline's checks of ADR 0047 run on it, and the tool writes its **report**: per market and part, the lines added, changed and removed, by origin; the result of each check; the panels' results for the curated lines; and a sample of the lines. The owner approves the publication on the report (D2); the owner's yes is the merge.
+  2. **The rebuild.** From the merged commit the tool writes the files, the same bytes at every run, the payload (`version` and `previous` as section 3's table says, keys in a fixed order, no spaces) and the **signing file**: the payload with every listed file the epoch's key has not signed, every one for a new key. Its fingerprint is posted on the pull request; the file goes to the phone by AirDrop.
+  3. **The signature.** The signing app reads the file strictly, hashes every file against its entry, finds every listed file in the signing file or its last signed set, and runs the text rule on every line, so that what it counts and shows is what the bytes say. It accepts only what rows 1 and 2 of section 3's table allow, and no hash whose revision changed. Its screen shows, against its last signed set: every change to the entries; for each changed file the number of lines added, changed and removed; and a sample of those lines that the app itself draws, with more on request and a search. The owner compares the numbers with the report's, checks the fingerprint against the pull request's, and signs with Face ID; the signature returns by AirDrop.
+  4. **The signature pull request.** The tool builds the envelope, refusing a signature the epoch's key does not verify or a payload that is not the rebuild of its `source` (the pull request's checks repeat both), and commits it.
+  5. **The site.** The publication copies the files and then the manifest to the site (section 1), and the monitor reads the live site.
+- **The signature is the content authority.** Agents and scripts run the report, the rebuild, the envelope, the copy to the site and the monitor, which need no key. Files the owner did not sign change nothing on a phone, whoever writes the site.
+- **The signing app,** an iOS app with its own Xcode project and bundle id, outside the release workflows:
+  - pins the recovery public key and generation; holds one key at a time, made when the owner asks, deleting the old; shows its fingerprint in groups of four;
+  - signs as step 3 says, each signature with a fresh `LAContext`, so one Face ID signs one payload, and keeps what it signed as its last set;
+  - imports only what section 10 lists, with no network request, outside package or build script, which source checks hold.
+- **Nothing trusted is built where agents run.** The owner builds the signing app in the MacBook account agents never use, from a fresh clone at a reviewed commit checked against the merged pull request, and installs it with Xcode and development signing, never through TestFlight; its code gets the full review, the final gate included.
+- **Its lifecycle.** The key's wrapped representation (`dataRepresentation`, usable only by this phone's Secure Enclave) stays in the keychain, `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly`. Before the yearly development profile ends, the owner reinstalls the app over itself, same team and bundle id, keeping the item. Deleting the app, a new team, bundle id or phone, removing the passcode or a new Face ID enrolment loses the key (row 5), as the app's first screen says.
+- **The recovery key (D4) uses standard tools,** never a binary of ours, which, built where agents run, could print a predictable key: OpenSSL 3 on a live Linux image checked against its signed checksums, started with no network, its files in memory. The commands are in the [recovery key runbook](../../maintainers/phrase-bank-recovery-key.md); the rules:
+  - the paper, in two places and never typed into a networked machine, holds the private key's 32 bytes and the public key's fingerprint; a key rebuilt from it is used only when its fingerprint matches the paper and the pin;
+  - the owner reads each root payload offline before signing; for a `key`, all 64 digits of its key's fingerprint, computed by OpenSSL, must equal the signing app's;
+  - the tool converts the DER signature to raw (r, s), refusing a DER that is not strict (one sequence of two minimal positive integers, nothing after), verifies it with the pinned recovery key and makes the envelope.
+- **The monitor** reads a published set, a folder or the live site, with the device's rules, and fails when the site holds a file the manifest does not name or lacks one it names. It runs after each publication; the files are public, so it needs no secret.
+- **The tool verifies and hashes with swift-crypto** (`Crypto`, Apple's package with CryptoKit's API, pinned), since Foundation on Linux has neither; the app gains no dependency.
+
+### 9. Privacy
+
+- **Nothing the person wrote leaves the device, and no identifier** (D5). The app fetches public files that are the same for everyone who uses a market, and only while the person uses the coach (section 5). A request carries no cookie, no account, no identifier of the person, the device or the installation, and no trade (section 1).
+- **What the host sees** is what any website's host sees: the address the request comes from, its time and its path, hence the market. It logs addresses for security, under its own privacy policy.
+- **What a network sees.** Whoever runs the network the device is on, such as an employer or a provider, can see the name of the bank's host, hence that the app is in use, as with a visit to the site. The path, and with it the market, travels encrypted.
+- **The project receives nothing.** It runs no server, asks for no log, and uses a host that gives it no log and no figure of the requests (section 1).
+- **No consent step** (D5). The owner reads the privacy policy's promise to ask before the app sends data as a promise about what the person writes and about data on them, and a download sends neither. The policy says what its promise covers, and names the address a request comes from, in the release that ships the download (last bullet); the vision's principle 3 says, from this record on, what a download carries.
+- **"Data Not Collected" stays** (D5), on the project's reading of Apple's definition in Context: neither the project nor a partner whose code is in the app can access anything once the request is served. It is a reading, not Apple's word on this case: the host does keep the address in its own logs. The reading is checked again, against the host then in use, before the release that ships the download is submitted; if it does not hold, the App Privacy answers change in that submission.
+- **No device authentication** (D5): App Attest would send a key id that identifies the installation and needs a server; the files are public and signed.
+- **The log** records outcomes as codes ([ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md), [ADR 0043](0043-keep-a-bounded-record-of-the-log-for-support.md)): a market, a part and a check, nothing the person wrote.
+- **Before the release that ships the download is submitted,** the privacy policy changes, because its sentence that the app makes no network connections would no longer be true, and its promise to ask before the app sends data then says what it covers. Its "What the app sends" says, along these lines: "Nothing you write. When you use the coach, the app downloads its ready lines from our site: public files, the same for everyone who writes a CV for the same country. The request carries nothing you wrote and no identifier of you or of your device. The company that hosts these files (GitHub) receives your IP address and the usual technical data of a web request, as for any website, under its own privacy policy. PrestoCV keeps no log and receives nothing about who downloads." The store listing's sentence on network requests and the notes for App Review change with it. The privacy manifest gains no tracking domain and no required-reason API: the store keeps its own times, uses no `UserDefaults`, and reads files with a byte cap, not a size query.
+
+### 10. Targets and edges
+
+- **The ports** of the bank's updates ([R3](../rules.md#r3-ports-belong-to-the-consumer-adapters-live-in-their-own-targets)): a source of the site's answers (a root message, the manifest with its validator, a file, each within a byte limit); a P-256 check and SHA-256; the store; the floor; the baseline (the bundled manifest and files); the build number; a clock. Each is `Sendable`, `async` where it touches the network or the disk, and lets a `CancellationError` through. No port takes a trade.
+- **The app.** The composition root alone makes the source, the store and the floor (R4). The app's workflow ports gain a refresh, called at the coach's start, which logs and never throws. The app gains no background mode. File protection, backup exclusion and the keychain stay in their adapters ([R11](../rules.md#r11-platform-code-lives-only-in-adapters)).
+- **The roles for `modules.md`.** The code pull requests name the targets and add each row with the target or edge it brings:
+
+  | Role | Platforms | May import |
+  |---|---|---|
+  | Domain: a line, a file of the bank, its strict reader, the text rule | iOS, macOS, Linux, Android | Foundation |
+  | Domain: manifests, root messages, trust, choice and checks of files, refresh, current list | iOS, macOS, Linux, Android | the bank's domain, Foundation |
+  | Adapter: the store | iOS, macOS, Linux | the updates' domain, Foundation, Synchronization |
+  | Adapter: the floor | iOS, macOS | the updates' domain, Foundation, Security |
+  | Adapter: the site's answers, CryptoKit, the network path (Low Data Mode) | iOS, macOS | the updates' domain, Foundation, CryptoKit, Network, Synchronization |
+  | Adapter: the baseline | as the bundle today | adds the updates' domain |
+  | The app's workflow ports: one more port | unchanged | unchanged |
+  | The composition root: edges to the targets above | unchanged | adds them |
+  | The signing app, outside the release workflows | iOS | SwiftUI, CryptoKit, LocalAuthentication, Foundation, the two domains |
+  | Tool library: report, files, manifest, signing file, root messages, monitor | tool | Foundation, the two domains |
+  | Tool edge: signatures and hashing | tool | adds `Crypto` |
+
+### 11. Out of scope
+
+The question words online; anything per person; a server and any interface with queries (#132); the norm lists and the qualification questions online (a misused key could bring its own); the designs and the examples, each free to reuse this format; a screen about updates; a refresh in the background; the apps of other platforms, which the same files and rules can serve.
+
+## Consequences
+
+- **Easier.** The app stays light, since it fetches a country's lines when they are needed. A publication reaches a person at their next use of the coach, from the day the owner signs it, on any platform, with no App Review, no downloader extension and no app group. The files are public, so anyone can check a publication, and the monitor needs no secret. A lost or misused key needs a root message, not a release; one wrong file stops only its market and part.
+- **Harder.**
+  - A new party, the files' host, sees the address of each device that refreshes, which the privacy texts say; D5's reading has to hold at submission.
+  - The network a device is on, such as an employer's, sees the name of the bank's host, hence that the app is in use, as with a visit to the site.
+  - The app is no longer complete without a connection: the files of a market that the bundle does not hold need one download before they work offline, and until it ends the coach knows only the bundled trades of that market (what it shows meanwhile is for #718).
+  - A correction or a withdrawal reaches a device at its next use of the coach, and the lines the device has show until that refresh ends.
+  - Nobody outside the project sees a publication before it reaches phones. The checks, the panels, the owner's sample and the signature are all there is, and the owner reads a sample, not every line: a false or offensive line can pass. It is then a proposal that a person reads before ticking, and the next publication withdraws it.
+  - The site becomes part of the product: while it is down or over its limits, the app keeps what it has and gets nothing new.
+  - Each publication takes two pull requests and a signature on the phone; the owner keeps the phone and the paper key.
+  - The app gains its first downloads and a keychain item. Failing safe leaves a market with fewer lines, or none: where no listed revision suits an app version, under a `stop` not naming its bundled files, and after a lost state with the bundle below the floor, until a refresh.
+- **Cost and scale** ([vision](../../product/vision.md), principle 7). Hosting costs nothing with no users and with 1,000. What grows is the bytes served: a person takes a market once, an estimated 1 to 3 MB at most, then only the files that changed; an unchanged manifest costs a few hundred bytes a check.
+  - 1,000 people: 1 to 3 GB in their first month.
+  - 100,000 who take a market in one month: 100 to 300 GB, above the first host's soft limit of 100 GB a month.
+  - What limits it: past a host's limit, downloads fail and the app keeps what it has. The files are named by hash and signed, so any static host or content network can serve them, and the name is ours: the host changes with a record of the domain, with no release and no change of the trust rules. The content network that serves the site's pages has no such limit; it shows the project counts of the requests, which the privacy texts would then say (section 1). Nothing is paid before revenue.
+- **Tests.** Each rule has a test in the pull request that builds it, each row of section 3's table and its failure included. Named tests:
+  - a request carries only the fixed headers, stores no cookie, and follows no redirect to another host; an answer over its limit is refused unparsed;
+  - no request is made while the coach is not in use; a start of the coach within a day of a successful check asks the site only for files of its markets that the device lacks, and after a failed check for nothing before an hour;
+  - a session of the coach against a recording source asks only for root messages, the manifest and whole files of its markets, and none names a trade;
+  - an unchanged manifest costs one conditional request and no file; a missing file, or bytes off their hash, keeps what the device had;
+  - swift-crypto's signatures, and a root message signed by the runbook's OpenSSL steps, verify with the CryptoKit adapter (test keys, never kept, ADR 0041); a DER that is not strict is refused;
+  - a manifest and a `stop` at every maximum fit their limits;
+  - the signing app refuses a file off its hash, a missing file, a wrong version or `previous`; on a fixture its numbers equal the report's, and its sample comes from the bytes it hashed; on the owner's phone, before the first publication, a reinstall with a renewed profile keeps the key;
+  - both state files lost: at the floor, only the keychain's fingerprint passes; a corrupted newest state file brings back no older copy;
+  - an offline reinstall uses a bundle at or above the keychain's floor, and offers no ready line with one below it;
+  - a file the accepted manifest dropped stays unused after lost state, even if an older bundle names it; a failing newest entry never falls back to an unlisted earlier download;
+  - catch-up over missed publications and epochs, an epoch's first manifest among them; a root message more than one epoch up is refused; past 8 MiB, the `stop`s apply and the `key`s wait;
+  - erasing the person's data removes the downloaded files, the hashes set aside and the times, keeps the floor, and brings back no older state;
+  - a `stop` or a publication that withdraws lines changes no CV: a CV with ticked lines reads the same before and after;
+  - no CV shows the note while the trust state is being rebuilt;
+  - the text rule refuses the same lines in the pipeline, the signing app and the device;
+  - the monitor fails on a site with a file the manifest does not name, or without one it names.
+- **Follow-ups,** in the code pull requests that need them: R8 (the site as untrusted input, entering only through the refresh), `modules.md`, `rules.json` and the security areas; the privacy policy, the store listing and the notes for App Review, in the release that ships the download.
+- **Open technical checks,** for the code pull requests, none a question for the owner: that the first host's terms fit files that an app downloads, that it acts for the project under data-processing terms and that it gives the project no figure of the requests, or another free static host takes its place; that the name is verified with the first host, so that no other account can serve it; which headers the system adds that code cannot fix; the validators the host sends; the sizes of the bank per market and what the bundle holds; Low Data Mode; no download at installation on macOS; how the site's publication puts the manifest last.
+
+## Alternatives considered
+
+| Alternative | Why not |
+|---|---|
+| Apple-hosted asset packs (ADR 0046) | No new party sees the address, but each publication waits for App Review and the owner's yes, reaches iOS and macOS only, and needs an extension and an app group. The owner chose our own site (D1). |
+| The whole bank inside the app's releases | No download and no new trust rule, but every person would carry the lines of every country, most of them useless to them, a correction would wait for a release, and it is not the interface the owner asked for (D1). The bundle stays the baseline. |
+| A server with queries, by REST or GraphQL (#132) | A query per trade tells the server the person's trade; a server has a cost and a state to run. Static files need neither (principle 7). |
+| One file per trade | Smaller downloads, but the host would learn the trade behind an address. |
+| Every market on every device | The host would not learn the market either, at about seven times the bytes. The owner chose a whole market. |
+| No signature, trusting HTTPS and the host | Whoever writes the site, its repository or its domain's records would decide what the coach proposes. |
+| The owner reads every line on the phone | Thousands of lines a publication; D2 is the report and a sample. |
+| Ask the person before the first download | The app would stay silent on the network until a yes, at the price of a question that few people can weigh, and of corrections that never reach those who say no. The owner reads the download as architecture: content comes in, and nothing the person wrote goes out (D5). |
+| A refresh a day in the background (ADR 0046) | A correction would be on a device before its next use of the coach. But every device would call the host each day, also when its person no longer uses the coach, and the app would need a background mode and its task. Lines are shown only in the coach, where a refresh at its start reaches them. |
+| The content network of the site's pages as the first host | No limit on traffic, but its account shows the project counts of the requests for 30 days, which the privacy texts would have to say. It is the fallback if the first host's limits are reached. |
+| Ed25519, or ML-DSA | The Secure Enclave lacks Ed25519; ML-DSA is new in both libraries, with 3.3 KB signatures; a later format can move to it. |
+| A signing key that may change the keys, or key changes only in releases | A misused key could lock the owner out; app versions that miss a release would stop updating. |
+| A 90-day expiry of a manifest | It fails phones that cannot refresh; root messages already cover a misused key. |
+| The Update Framework, whole | Online timestamp keys, no maintained Swift client; its hashes, snapshot, floor, root rotation and limits are taken. |

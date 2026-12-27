@@ -1,6 +1,6 @@
-# The trade CVs' recovery key
+# The phrase bank's recovery key
 
-The recovery key signs the root messages of the trade CV updates: a change of signing key (`key`) or a stop (`stop`). [ADR 0046](../architecture/adr/0046-update-the-trade-cvs-between-releases.md) holds the rules (section 3 for what the messages do, section 8 for how they are made); this page holds the commands. The private key exists only on paper and, while a message is being signed, in the memory of an offline machine.
+The recovery key signs the root messages of the phrase bank's updates: a change of signing key (`key`) or a stop (`stop`). [ADR 0048](../architecture/adr/0048-update-the-phrase-bank-from-our-own-site.md) holds the rules (section 3 for what the messages do, section 8 for how they are made); this page holds the commands. The private key exists only on paper and, while a message is being signed, in the memory of an offline machine.
 
 ## What it needs
 
@@ -41,13 +41,13 @@ Go on only when the fingerprint the last command prints equals the one on paper 
 
 ## Sign a root message
 
-`trade-cv root prepare` writes the payload, `root.json`, with no line feed at its end; it comes in on the drive.
+The bank's tool writes the payload, `root.json`, with no line feed at its end; it comes in on the drive. The pull request that builds the tool names its commands here.
 
 ```sh
 cat root.json
 grep -o '"publicKey":"[^"]*"' root.json | cut -d'"' -f4 | base64 -d | openssl dgst -sha256
-{ printf 'PrestoCV trade CVs root v1\n'; cat root.json; } > m
+{ printf 'PrestoCV phrase bank root v1\n'; cat root.json; } > m
 openssl dgst -sha256 -sign k.pem -out root.sig m
 ```
 
-Read the payload first: its action, its epoch and, for a `stop`, its hashes, those of `approved.json`: a device under the `stop` uses only the bundled forms they name. For a `key`, the second command prints the fingerprint of the key the payload names: sign only when all 64 digits equal those on the signing app's screen. `root.sig` leaves on the drive, and the machine is shut down. OpenSSL writes the signature in DER: `trade-cv root attach` converts it to raw (r, s), refusing a DER that is not strict, verifies it with the pinned recovery key and makes the envelope, for a pull request.
+Read the payload first: its action, its epoch and, for a `stop`, its hashes, those of `approved.json`: a device under the `stop` uses only the bundled files they name. For a `key`, the second command prints the fingerprint of the key the payload names: sign only when all 64 digits equal those on the signing app's screen. `root.sig` leaves on the drive, and the machine is shut down. OpenSSL writes the signature in DER: the bank's tool converts it to raw (r, s), refusing a DER that is not strict, verifies it with the pinned recovery key and makes the envelope, for a pull request.
