@@ -24,6 +24,7 @@ final class ScreenHelpersUITests: RuntimeIssueFailingTestCase {
     /// A test ended by its time allowance never runs its `tearDown`, so the next one on the same simulator starts with
     /// the device as that test left it: the shared set-up is what puts it upright.
     func testSetUpPutsADeviceLeftOnItsSideUpright() async throws {
+        XCTAssertTrue(ranSharedSetUp, "XCTest ran the shared set-up before this test")
         await MainActor.run { XCUIDevice.shared.orientation = .landscapeLeft }
         try await setUp()
         let size = await MainActor.run {
