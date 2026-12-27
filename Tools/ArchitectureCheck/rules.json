@@ -1852,6 +1852,7 @@
     "UniformTypeIdentifiers",
     "VisionKit",
     "AVFoundation",
+    "StoreKit",
     "CVRenderingWebKitSupport",
     "PrestoCVPresentation"
    ],

@@ -7,7 +7,7 @@ import VisionKit
 #endif
 
 /// The device's document camera (#167): VisionKit's camera on an iPhone or iPad that has one, and AVFoundation's answer
-/// about the camera. A Mac and the simulator have no such camera, so the import screen offers no scan there.
+/// about the camera. A Mac and the simulator have no such camera, so the app offers no scan there.
 struct SystemDocumentScanning: DocumentScanning {
     @MainActor var canScan: Bool {
         #if os(iOS)
@@ -86,7 +86,7 @@ private struct DocumentCameraPresentation: ViewModifier {
         #if os(iOS)
         content.fullScreenCover(isPresented: $isPresented, onDismiss: tell) { camera }
         #else
-        // A Mac has no document camera, and its import offers no scan (`canScan`)
+        // A Mac has no document camera, and the app offers no scan there (`canScan`)
         content
         #endif
     }

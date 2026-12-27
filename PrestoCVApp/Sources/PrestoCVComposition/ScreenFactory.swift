@@ -33,7 +33,7 @@ public final class ScreenFactory {
     /// What the import screens read through: the workflow, or the wrapper the composition gives it.
     private let importing: any CVImporting
     private let importFiles: any ImportFileReading
-    /// The device's document camera, for "Scan a CV" in the import screens and among the ways to start
+    /// The device's document camera, for "Scan a CV" among the ways to start and in the alert of a failed scan
     private let scanning: any DocumentScanning
     private let exportFiles: any ExportFileSharing
     private let exporter: any CVExporting
@@ -53,6 +53,8 @@ public final class ScreenFactory {
     /// The time the system grants the shell to store its editors once the app leaves the foreground.
     private let backgroundTime: any BackgroundTime
     private let legacyImport: LegacyImportAtLaunch
+    /// When the app asks for a rating: told of each PDF the export sheets save or send, and watched by the shell's view.
+    public let rating: RatingViewModel
     /// The editors made and not yet released. The factory never keeps one alive.
     private var editors: [WeakEditor] = []
     /// How many editors the factory has made: each one is known by its number, which is never reused.
@@ -81,6 +83,7 @@ public final class ScreenFactory {
     ///     its words tell none.
     ///   - legacyImport: What the launch's import of the released app's store did: the first run and the import report
     ///     read it.
+    ///   - rating: Counts the PDFs saved or sent, and says when to ask for a rating.
     ///   - logger: Where the editors write a store that failed (`editor.saveFailed`).
     init(
         repository: any CVRepository, samples: any SampleCVSource, ids: any IDGenerator, clock: any TimeSource,
@@ -89,10 +92,11 @@ public final class ScreenFactory {
         lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
         autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch,
-        logger: any DiagnosticLogger
+        rating: RatingViewModel, logger: any DiagnosticLogger
     ) {
         browsing = BrowseCVsWorkflow(repository: repository, samples: samples, ids: ids, legacyImport: legacyImport.outcome)
         self.legacyImport = legacyImport
+        self.rating = rating
         editing = LoggedEditing(EditCVWorkflow(repository: repository, ids: ids), logger: logger)
         listEditing = wrapListEditing(editing)
         importing = wrapImport(ImportCVWorkflow(importer: importer, ids: ids))
@@ -261,6 +265,7 @@ public final class ScreenFactory {
             offeredLanguages: languages, appLanguage: appLanguage, fileNamePattern: fileNamePattern,
             onLanguageChosen: onLanguageChosen, languageDetector: languageDetector, onLanguageFound: onLanguageFound,
             lookOptions: lookOptions, look: editor.look, onLookChosen: onLookChosen,
+            onPDFShared: { [rating] in rating.pdfShared() },
             clock: editorClock, pause: Self.exportPause
         )
     }

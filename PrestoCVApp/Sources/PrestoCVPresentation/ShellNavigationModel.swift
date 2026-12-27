@@ -445,8 +445,14 @@ public final class ShellNavigationModel {
 
     /// Closes the open CV when the list no longer has it, such as after it was deleted or the store lost it, unless its
     /// text cannot be stored as it is: the person can still keep it as a copy. A draft is not in the list, so it stays.
+    /// So does a copy the editor just stored, until a row showed it: the rows may have been read before it was stored.
     public func reconcile(with rows: [CVRow]) {
-        guard selection != nil, selectedRow(in: rows) == nil else { return }
+        guard let selection else { return }
+        if selectedRow(in: rows) != nil {
+            editor?.unlistedCopy = nil
+            return
+        }
+        guard selection != editor?.unlistedCopy else { return }
         _ = deselect()
     }
 

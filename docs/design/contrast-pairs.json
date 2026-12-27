@@ -93,7 +93,7 @@
     { "name": "whiteOnIrisTile", "foreground": "white", "background": "IrisTileFill", "floor": 3, "role": "tileSymbol",
       "where": "the symbol on the tile of the header of the summary in the editor (TiledSectionHeader.swift)" },
     { "name": "whiteOnVioletTile", "foreground": "white", "background": "VioletTileFill", "floor": 3, "role": "tileSymbol",
-      "where": "the symbol on the tile of the header of the skills in the editor (TiledSectionHeader.swift)" },
+      "where": "the symbol on the tile of the header of the skills in the editor (TiledSectionHeader.swift), and of LinkedIn's archive on the import" },
     { "name": "whiteOnGreenTile", "foreground": "white", "background": "GreenTileFill", "floor": 3, "role": "tileSymbol",
       "where": "the symbol on the tile of the header of the languages in the editor (TiledSectionHeader.swift)" },
     { "name": "whiteOnMintTile", "foreground": "white", "background": "MintTileFill", "floor": 3, "role": "tileSymbol",
@@ -131,7 +131,11 @@
     { "name": "azureTileOnCard", "foreground": "AzureTileFill", "background": "row", "floor": 3, "role": "azureTile",
       "where": "the azure tile of a notice that informs, on a card on the grey of a list, and of a run in the diagnostics" },
     { "name": "greyTileOnRow", "foreground": "GreyTileFill", "background": "row", "floor": 3, "role": "greyTile",
-      "where": "the grey tile of a row of a list, such as a notice among the licences" }
+      "where": "the grey tile of a row of a list, such as a notice among the licences" },
+    { "name": "accentTileOnRow", "foreground": "FilledControlFill", "background": "row", "floor": 3, "role": "filledControl",
+      "where": "the accent tile of the row that chooses a PDF on the import (ImportWay.swift)" },
+    { "name": "violetTileOnRow", "foreground": "VioletTileFill", "background": "row", "floor": 3, "role": "violetTile",
+      "where": "the violet tile of the row of LinkedIn's archive on the import (ImportWay.swift)" }
   ],
   "pending": [
     { "name": "priceOnCapsule", "foreground": "AccentColor", "background": "priceCapsule", "floor": 4.5, "issue": 730,
