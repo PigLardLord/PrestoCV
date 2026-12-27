@@ -118,7 +118,7 @@ public final class Composition {
         /// Whether this device can write a mail, which Contact support asks: the app's platform layer answers, since asking
         /// is the app's own (MessageUI on iOS, AppKit on a Mac).
         let mail: any MailAvailability
-        /// The device's document camera, for the import's "Scan a CV": the app's platform layer gives it (VisionKit and
+        /// The device's document camera, for "Scan a CV": the app's platform layer gives it (VisionKit and
         /// AVFoundation on iOS), or in a Debug build a UI test's fixture.
         let scanning: any DocumentScanning
         /// The language of the app, which the export sheets offer first when a CV holds none.

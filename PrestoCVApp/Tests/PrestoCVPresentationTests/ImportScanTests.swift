@@ -185,6 +185,55 @@ struct ImportScanTests {
         }
     }
 
+    // MARK: Another scan
+
+    @Test("each problem of a scan offers another scan, and no other problem does, nor a camera that may not be used")
+    func onlyAScansProblemOffersAnother() {
+        let offers: Set<ImportProblem> = [.scanEmpty, .scanTooManyPages, .scanTooLarge, .scanFailed, .scanUnreadable]
+        for problem in ImportProblem.allCases {
+            #expect(problem.offersAnotherScan == offers.contains(problem), "\(problem)")
+        }
+    }
+
+    @Test("Scan Again takes the problem away and opens the camera, with the text kept, and its pages give the draft")
+    func scanAgainOpensTheCamera() async {
+        let read = ImportValues.outcome(scanned: true)
+        let world = ImportWorld(answers: [.failure(ImportFailure.noText), .success(read)])
+        let model = world.model()
+        model.text = "typed before"
+        model.importScan(ScannedPagesStub(count: 1))
+        await waitUntil("the problem") { model.status == .failed(.scanEmpty) }
+        #expect(model.keepsCV, "The scan could go to support")
+
+        model.scanAgain()
+        await waitUntil("the camera") { model.isScanning }
+
+        #expect(model.status == .idle && !model.keepsCV, "The problem and the scan it kept have gone")
+        #expect(!model.clearProblem(), "The alert's late closing finds nothing to clear")
+        #expect(model.text == "typed before")
+
+        model.importScan(ScannedPagesStub(count: 2))
+        await waitUntil("the draft") { model.status == .ready }
+        #expect(world.importer.scans.withLock { $0 } == [1, 2])
+    }
+
+    @Test("Scan Again does nothing for a problem that offers no other scan, or once the screen was let go")
+    func scanAgainNeedsAScansProblem() async {
+        let world = ImportWorld()
+        let model = world.model()
+        model.scanAgain()
+        model.fileNotOpened()
+        model.scanAgain()
+        #expect(model.status == .failed(.fileNotRead), "A file's problem stays")
+
+        _ = model.clearProblem()
+        model.scanFailed()
+        model.discard()
+        model.scanAgain()
+        await settle()
+        #expect(world.scanning.asks == 0 && !model.isScanning)
+    }
+
     // MARK: Nothing starts
 
     @Test("while an import runs, a scan asked for opens no camera and pages handed over start nothing")
@@ -252,7 +301,7 @@ struct ImportScanTests {
 
     @Test("closing the alert of a text's or a PDF's problem goes back to the text; a scan's or the camera's does not")
     func onlyATextOrAPDFGoesBackToTheText() {
-        // The keyboard of the text would come up and could hide "Scan a CV", which the person needs next
+        // The words of a scan's problem say to scan again, or to go to Settings: neither is work on the text
         let toText: Set<ImportProblem> = [
             .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead,
         ]

@@ -1,10 +1,10 @@
 extension ShellNavigationModel {
 
     /// Goes where a way to start leads: a draft opens in the editor and the import shows, each in place of what was
-    /// open (R5: the view forwards the destination and decides nothing). A scan shows the import and opens its camera at
-    /// once, as its "Scan a CV" does (#679), so that the pages saved are read and reviewed as from the import screen; an
-    /// import already shown keeps its text. The editor that was open stays when its text cannot be stored as it is, and
-    /// then no camera opens. No destination changes nothing.
+    /// open (R5: the view forwards the destination and decides nothing). A scan shows the import and opens its camera
+    /// at once (#679), so that the pages saved are read and reviewed there; an import already shown keeps its text.
+    /// The editor that was open stays when its text cannot be stored as it is, and then no camera opens. No
+    /// destination changes nothing.
     @discardableResult
     public func start(at destination: StartDestination?) -> LeaveVerdict {
         switch destination {
