@@ -104,7 +104,7 @@
 ## Consequences
 
 - **Easier.**
-  - The CV is the person's own text, so two people of one trade do not get the same CV, and the free app raises no question of marking.
+  - The CV is the person's own text, so two people of one trade do not get the same CV. On the project's reading (Context) that text, its correction and its translation need no mark of the AI Act. Curated lines written with a model are the open point, one of those the owner puts to the Service Desk: until it answers, none is written in bulk by a program of ours through a model interface.
   - No model cost and no cloud call in the free app; the same help on every device, offline once a country's lines are on it, apart from the correction.
   - Every trade of the open sources has lines from the first day, instead of 20 trades.
   - A CV in another language for people who arrive in a new country, with no cost.
