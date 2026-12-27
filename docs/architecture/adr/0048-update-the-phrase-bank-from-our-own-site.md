@@ -32,16 +32,16 @@
   - `manifest.json`, the signed manifest of every market (section 2);
   - `files/<sha256>.json`, each file it names, which never changes under its name;
   - `root/<epoch>.json`, every root message of the generation (section 3).
-- **The interface is this set of paths.** There is no query, no parameter and no server of ours, so nothing in a request depends on the person.
+- **The interface is this set of paths.** There is no query, no parameter and no server of ours, so a request says nothing of the person beyond the market of the file it asks for.
 - **The address is a name of the project's own domain,** pinned in the composition root ([R4](../rules.md#r4-one-composition-root)); no file or message of the bank can change it. The host behind the name can change without an app release.
 - **The host** is static and free, and gives the project no log and no figure of the requests. The first one is the pages of the data repository, which the name reaches straight, with no content network in between: the one that serves the site's pages would show the project counts of the requests (Context). A change of host keeps this rule, or the privacy texts change first (section 9).
 - **Taking it,** over HTTPS only, with the system's TLS and no pinned certificate, since the signature decides (section 3):
   - first the root messages above the device's epoch, one request each until one is missing;
-  - then `manifest.json`, with the validator of the copy the device has, so that an unchanged manifest costs one small answer;
+  - then `manifest.json`, whole at each check: the app sends no validator of an earlier answer (`ETag`, `Last-Modified`), since a host could give each device its own and know the device again by it;
   - then the files of its markets (section 5) that it lacks.
 
   Each answer is read up to its limit plus one byte, so a larger one is refused unparsed. A file is kept only when its bytes match its entry's length and SHA-256.
-- **A request shows nothing that HTTP does not need:** no cookie, query, identifier or account; a fixed `User-Agent` that names only the app, and a fixed `Accept-Language`; a session that stores no cookie and keeps no cache of its own. The app follows no redirect to another host.
+- **A request shows nothing that HTTP does not need:** no cookie, query, identifier or account, and no validator of an earlier answer; a fixed `User-Agent` that names only the app, and a fixed `Accept-Language`. Each refresh has a session of its own, which stores no cookie and keeps no cache: nothing the host sent in one refresh may come back to it in a later one. The app follows no redirect to another host.
 - **The site is an untrusted channel** ([R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary)). Whoever can write the site, its repository or its domain's records can change what it serves, so nothing is used before the checks of sections 3 and 5.
 - **A publication adds the new files first, then the root messages, then the manifest,** and removes afterwards the files the manifest no longer names. The site holds exactly the manifest, the root messages and the files the manifest names.
 - **A format an older app cannot read** is a new format under its own path; within a format the reading is strict.
@@ -141,7 +141,7 @@
 ### 6. Where the downloaded bank is stored
 
 - **A folder of its own under Application Support,** away from the CVs and the support record, its path from the composition root; not `Caches`, which the system may empty. Excluded from backup; protected until the first unlock (`completeUntilFirstUserAuthentication`), the system's default.
-- **It holds** the files, named by hash, and a state, versioned and read strictly ([R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)): the root messages, the envelope of the accepted manifest with the validator it came with, the hashes set aside, and the times of the last check and success, from the injected clock. Epoch, key, floor and current list are derived from the signed messages, never stored bare in it; at each load every envelope is verified again, and each file is hashed when read.
+- **It holds** the files, named by hash, and a state, versioned and read strictly ([R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)): the root messages, the envelope of the accepted manifest, the hashes set aside, and the times of the last check and success, from the injected clock. Epoch, key, floor and current list are derived from the signed messages, never stored bare in it; at each load every envelope is verified again, and each file is hashed when read.
 - **The floor, apart from the files:** a keychain item, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never synchronised, holds the generation and the floor with its fingerprint. It is written after each state, and raised by a load that finds a newer state that verifies; row 7 of section 3's table says how a load uses it.
 - **The app's sandbox is the boundary:** whoever can write the container can change the app, so these checks catch corruption, not an attacker. The state is written in turn to two files, each by atomic rename.
 - **Erasing the person's data removes the downloaded files, the hashes set aside and the times,** which tell the markets and the moments of the person's use. The signed messages and the floor stay: they tell nothing about the person, and a device never goes back.
@@ -177,7 +177,7 @@
 
 ### 9. Privacy
 
-- **Nothing the person wrote leaves the device, and no identifier** (D5). The app fetches public files that are the same for everyone who uses a market, and only while the person uses the coach (section 5). A request carries no cookie, no account, no identifier of the person, the device or the installation, and no trade (section 1).
+- **Nothing the person wrote leaves the device, and no identifier** (D5). The app fetches public files that are the same for everyone who uses a market, and only while the person uses the coach (section 5). A request carries no cookie, no account, no validator of an earlier answer, no identifier of the person, the device or the installation, and no trade (section 1).
 - **What the host sees** is what any website's host sees: the address the request comes from, its time and its path, hence the market. It logs addresses for security, under its own privacy policy.
 - **What a network sees.** Whoever runs the network the device is on, such as an employer or a provider, can see the name of the bank's host, hence that the app is in use, as with a visit to the site. The path, and with it the market, travels encrypted.
 - **The project receives nothing.** It runs no server, asks for no log, and uses a host that gives it no log and no figure of the requests (section 1).
@@ -189,7 +189,7 @@
 
 ### 10. Targets and edges
 
-- **The ports** of the bank's updates ([R3](../rules.md#r3-ports-belong-to-the-consumer-adapters-live-in-their-own-targets)): a source of the site's answers (a root message, the manifest with its validator, a file, each within a byte limit); a P-256 check and SHA-256; the store; the floor; the baseline (the bundled manifest and files); the build number; a clock. Each is `Sendable`, `async` where it touches the network or the disk, and lets a `CancellationError` through. No port takes a trade.
+- **The ports** of the bank's updates ([R3](../rules.md#r3-ports-belong-to-the-consumer-adapters-live-in-their-own-targets)): a source of the site's answers (a root message, the manifest, a file, each within a byte limit); a P-256 check and SHA-256; the store; the floor; the baseline (the bundled manifest and files); the build number; a clock. Each is `Sendable`, `async` where it touches the network or the disk, and lets a `CancellationError` through. No port takes a trade.
 - **The app.** The composition root alone makes the source, the store and the floor (R4). The app's workflow ports gain a refresh, called at the coach's start, which logs and never throws. The app gains no background mode. File protection, backup exclusion and the keychain stay in their adapters ([R11](../rules.md#r11-platform-code-lives-only-in-adapters)).
 - **The roles for `modules.md`.** The code pull requests name the targets and add each row with the target or edge it brings:
 
@@ -223,15 +223,15 @@ The question words online; anything per person; a server and any interface with 
   - The site becomes part of the product: while it is down or over its limits, the app keeps what it has and gets nothing new.
   - Each publication takes two pull requests and a signature on the phone; the owner keeps the phone and the paper key.
   - The app gains its first downloads and a keychain item. Failing safe leaves a market with fewer lines, or none: where no listed revision suits an app version, under a `stop` not naming its bundled files, and after a lost state with the bundle below the floor, until a refresh.
-- **Cost and scale** ([vision](../../product/vision.md), principle 7). Hosting costs nothing with no users and with 1,000. What grows is the bytes served: a person takes a market once, an estimated 1 to 3 MB at most, then only the files that changed; an unchanged manifest costs a few hundred bytes a check.
+- **Cost and scale** ([vision](../../product/vision.md), principle 7). Hosting costs nothing with no users and with 1,000. What grows is the bytes served: a person takes a market once, an estimated 1 to 3 MB at most, then only the files that changed. A check costs the whole manifest, an estimated 5 to 10 KB for seven markets: the price of sending no validator.
   - 1,000 people: 1 to 3 GB in their first month.
   - 100,000 who take a market in one month: 100 to 300 GB, above the first host's soft limit of 100 GB a month.
   - What limits it: past a host's limit, downloads fail and the app keeps what it has. The files are named by hash and signed, so any static host or content network can serve them, and the name is ours: the host changes with a record of the domain, with no release and no change of the trust rules. The content network that serves the site's pages has no such limit; it shows the project counts of the requests, which the privacy texts would then say (section 1). Nothing is paid before revenue.
 - **Tests.** Each rule has a test in the pull request that builds it, each row of section 3's table and its failure included. Named tests:
-  - a request carries only the fixed headers, stores no cookie, and follows no redirect to another host; an answer over its limit is refused unparsed;
+  - a request carries only the fixed headers and no validator of an earlier answer, stores no cookie, and follows no redirect to another host; two refreshes share no session; an answer over its limit is refused unparsed;
   - no request is made while the coach is not in use; a start of the coach within a day of a successful check asks the site only for files of its markets that the device lacks, and after a failed check for nothing before an hour;
   - a session of the coach against a recording source asks only for root messages, the manifest and whole files of its markets, and none names a trade;
-  - an unchanged manifest costs one conditional request and no file; a missing file, or bytes off their hash, keeps what the device had;
+  - an unchanged manifest brings no request for a file the device has; a missing file, or bytes off their hash, keeps what the device had;
   - swift-crypto's signatures, and a root message signed by the runbook's OpenSSL steps, verify with the CryptoKit adapter (test keys, never kept, ADR 0041); a DER that is not strict is refused;
   - a manifest and a `stop` at every maximum fit their limits;
   - the signing app refuses a file off its hash, a missing file, a wrong version or `previous`; on a fixture its numbers equal the report's, and its sample comes from the bytes it hashed; on the owner's phone, before the first publication, a reinstall with a renewed profile keeps the key;
@@ -245,7 +245,7 @@ The question words online; anything per person; a server and any interface with 
   - the text rule refuses the same lines in the pipeline, the signing app and the device;
   - the monitor fails on a site with a file the manifest does not name, or without one it names.
 - **Follow-ups,** in the code pull requests that need them: R8 (the site as untrusted input, entering only through the refresh), `modules.md`, `rules.json` and the security areas; the privacy policy, the store listing and the notes for App Review, in the release that ships the download.
-- **Open technical checks,** for the code pull requests, none a question for the owner: that the first host's terms fit files that an app downloads, that it acts for the project under data-processing terms and that it gives the project no figure of the requests, or another free static host takes its place; that the name is verified with the first host, so that no other account can serve it; which headers the system adds that code cannot fix; the validators the host sends; the sizes of the bank per market and what the bundle holds; Low Data Mode; no download at installation on macOS; how the site's publication puts the manifest last.
+- **Open technical checks,** for the code pull requests, none a question for the owner: that the first host's terms fit files that an app downloads, that it acts for the project under data-processing terms and that it gives the project no figure of the requests, or another free static host takes its place; that the name is verified with the first host, so that no other account can serve it; which headers the system adds that code cannot fix, and whether a new session still gives the host anything of an earlier one, such as a TLS session ticket; the sizes of the bank per market and what the bundle holds; Low Data Mode; no download at installation on macOS; how the site's publication puts the manifest last.
 
 ## Alternatives considered
 
