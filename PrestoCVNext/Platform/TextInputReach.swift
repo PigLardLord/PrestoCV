@@ -9,7 +9,8 @@ import UIKit
 /// A field keeps one for as long as it lives and lays its marker behind itself with `textInput(reachedBy:)`. Such a tap
 /// does not go through SwiftUI's focus. A focus state that a field declares for itself makes SwiftUI draw the field
 /// again in a loop when its page opens right after the app's start, and the app stands still meanwhile (#945). A name
-/// given to the form's focus is dropped, in a form with some rows, until the person has touched the text input itself.
+/// given to the form's focus is dropped on an iPad, in a form with some rows, until the person has touched the text
+/// input itself.
 ///
 /// On a Mac it reaches nothing, and the tap moves the form's focus by the field's name.
 @MainActor
@@ -77,7 +78,8 @@ private struct TextInputMarker: UIViewRepresentable {
         return marker
     }
 
-    // Runs once the marker is made, and again whenever the field is drawn anew
+    // SwiftUI runs this right after it makes the marker (`TextInputReachTests` fails if it does not), and again if it
+    // gives the marker another reach
     func updateUIView(_ marker: UIView, context: Context) {
         reach.marker = marker
     }

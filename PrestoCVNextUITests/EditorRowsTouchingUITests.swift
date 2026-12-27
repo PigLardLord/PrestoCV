@@ -69,9 +69,20 @@ final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Touching a row
 
+    /// A point in the room over the text of a field with no label, which is as tall as a tap needs (44 points) around
+    /// one line of text: halfway between the field's upper edge and its text, whether the element is the whole field
+    /// or its line of text alone.
+    @MainActor
+    private func overTheText(of field: XCUIElement) -> CGVector {
+        let height = field.frame.height
+        let down = height >= 44 ? 5 : -(44 - height) / 4
+        return CGVector(dx: 0.5, dy: down / height)
+    }
+
     /// A tap anywhere on the name of a language that is already in the list puts the cursor in it: on its label, above
     /// its text, on its text, and below it. So does a tap on the label of a study's description, a field of several
-    /// lines. Each tap is made with the keyboard away, so that the tap itself focuses.
+    /// lines, and one in the room over the text of a study's start year, a field with no label over it. Each tap is
+    /// made with the keyboard away, so that the tap itself focuses.
     /// Taps beside a level, and a swipe that starts on a level or on a study's description, delete and change nothing.
     /// The swipe opens the row to Delete; a study and a language open on a page on a narrow screen, where a row has no
     /// swipe actions to open.
@@ -82,8 +93,11 @@ final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
             "languages": #"[{"language":"German","proficiency":"b2"}]"#,
         ])
 
-        XCTContext.runActivity(named: "A study's description") { _ in
+        XCTContext.runActivity(named: "A study's start year and description") { _ in
             openPage(of: "education", in: app)
+            let year = app.textFields["editor.field.educationPeriod.start"]
+            app.scrollForm(until: year, named: "The start year of a study")
+            app.assertATap(at: overTheText(of: year), of: year, startsTyping: "the room over the start year")
             let description = app.textViews["editor.field.educationDescription"]
             app.scrollForm(until: description, named: "The description of a study")
             // The text view is the editor alone: the label stands above it, its middle 17 points over the editor's top
