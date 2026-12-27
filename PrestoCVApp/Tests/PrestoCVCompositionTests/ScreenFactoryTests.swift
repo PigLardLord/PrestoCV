@@ -355,7 +355,7 @@ struct ScreenFactoryTests {
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
-            logger: SilentLogger()
+            rating: unasked(), logger: SilentLogger()
         )
         let first = factory.makeEditor(start: .blank, copyTitle: { $0 }, storeChanged: {})
         await first.load()
@@ -385,7 +385,7 @@ struct ScreenFactoryTests {
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
-            logger: SilentLogger()
+            rating: unasked(), logger: SilentLogger()
         )
         let first = factory.makeEditor(start: .blank, copyTitle: { $0 }, storeChanged: {})
         await first.load()
@@ -421,7 +421,7 @@ struct ScreenFactoryTests {
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
-            logger: SilentLogger()
+            rating: unasked(), logger: SilentLogger()
         )
         let editor = factory.makeEditor(start: .blank, copyTitle: { $0 }, storeChanged: {})
         await editor.load()
@@ -453,7 +453,7 @@ struct ScreenFactoryTests {
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
-            logger: SilentLogger()
+            rating: unasked(), logger: SilentLogger()
         )
         let list = factory.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: Self.words)
         let shell = factory.makeShell(
@@ -790,6 +790,23 @@ struct ScreenFactoryTests {
         look.choose(design: design)
         await look.apply()
         try #require(look.status == .applied)
+    }
+
+    @Test("A PDF saved from the export sheet is counted for the request for a rating")
+    func savedPDFIsCounted() async throws {
+        let fixture = try await Self.fixture()
+        defer { fixture.clean() }
+        let reference = try await Self.storedCV(fixture, design: nil)
+        let editor = Self.editor(fixture, .stored(reference))
+        await editor.load()
+        let sheet = try #require(try Self.sheet(fixture, editor))
+        sheet.start()
+        for await exporting in Observations({ sheet.status == .exporting }) where !exporting { break }
+
+        sheet.shareEnded(.saved, of: try #require(sheet.documentID, "the export ended with \(sheet.status)"))
+        await fixture.composition.screens.rating.settled()
+
+        #expect(await RatingRecordFile(file: fixture.paths.ratingRecord).record().sharedPDFs == 1)
     }
 
     @Test("A look picker offers the checked designs by code, the default first, and shows it for a CV that keeps none")
