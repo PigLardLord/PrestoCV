@@ -31,6 +31,7 @@ struct RootView: View {
             // files, is handed a file as if another app opened it, puts a text on the clipboard as its own copy, and
             // starts in a stored CV
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
+                .asksForARating(composition.screens.rating)
                 .environment(\.sharesWithStandIn, composition.sharesWithStandIn)
                 .environment(\.mailsWithStandIn, composition.mailsWithStandIn)
                 .environment(\.cameraStandIn, composition.scanFixture?.pages)
@@ -40,6 +41,7 @@ struct RootView: View {
                 .modifier(PasteboardFixtureFill(fixture: composition.pasteboardFixture))
             #else
             ReadyShell(screens: composition.screens, settings: composition.settings, inbox: opened.inbox)
+                .asksForARating(composition.screens.rating)
             #endif
         case .failed(let failure):
             CompositionFailedView(failure: failure, retry: holder.retry)

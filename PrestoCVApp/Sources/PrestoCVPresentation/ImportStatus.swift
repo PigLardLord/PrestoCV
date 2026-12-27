@@ -59,6 +59,17 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
         }
     }
 
+    /// Whether the alert offers to scan again, with the camera open at once (#916): for each problem of a scan, whose
+    /// message says to try again. Not for a camera the app may not use, which another scan cannot open.
+    public var offersAnotherScan: Bool {
+        switch self {
+        case .scanEmpty, .scanTooManyPages, .scanTooLarge, .scanFailed, .scanUnreadable: true
+        case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead, .cameraDenied,
+             .cameraRestricted, .notLinkedIn, .archiveUnreadable, .archiveTooLarge:
+            false
+        }
+    }
+
     /// Whether the CV that failed is kept for the person to attach to a mail to support, from `source`: only for a scan or
     /// a PDF that gave no text or could not be read. Never for a pasted text, which is the person's own, and never for
     /// LinkedIn's archive, which holds far more than a CV.
@@ -80,7 +91,7 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
 
     /// Whether closing the alert goes back to the text, which takes the keyboard: true for a problem of a text or a PDF,
     /// whose words say to paste the text or choose another PDF. A scan's or the camera's says to scan again or to go to
-    /// Settings, and a keyboard would come up over "Scan a CV".
+    /// Settings, which is no work on the text.
     public var returnsToText: Bool {
         switch self {
         case .empty, .tooLarge, .tooManyPages, .encrypted, .unreadable, .noText, .fileNotRead: true

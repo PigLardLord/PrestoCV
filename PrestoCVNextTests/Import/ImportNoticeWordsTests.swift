@@ -36,7 +36,7 @@ struct ImportNoticeWordsTests {
 
     @Test("The rows of the import say what they take, and where it is read", arguments: [
         ("import.button", "Import"), ("import.text.title", "Your CV as text"),
-        ("import.pdf.button", "Choose a PDF"), ("import.scan.button", "Scan a CV"),
+        ("import.pdf.button", "Choose a PDF"),
         ("import.linkedin.button", "Choose LinkedIn’s archive"),
         ("import.pdf.footer", "A PDF of your CV, with text or scanned, or LinkedIn’s data archive."),
         ("import.privacy", "Your CV is read on this device. It is not sent anywhere."),
