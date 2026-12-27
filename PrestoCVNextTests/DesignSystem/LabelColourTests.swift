@@ -54,15 +54,14 @@ struct LabelColourTests {
 
     @Test("The words of a row that removes read on the row", arguments: [UIUserInterfaceStyle.light, .dark])
     func removalRow(style: UIUserInterfaceStyle) throws {
-        let rows = [
-            AnyView(Form { ActionRow("support.clear", role: .destructive) {} }),
-            AnyView(Form { ActionRow("editor.entry.delete.experience", sign: .remove) {} }),
-        ]
-        for row in rows {
-            let ratio = try Self.labelRatio(of: row, in: style)
+        let plain = Form { ActionRow("support.clear", role: .destructive) {} }
+        let signed = Form { ActionRow("editor.entry.delete.experience", sign: .remove) {} }
+        let ratio = try Self.labelRatio(of: plain, in: style)
+        // The bin is red as well: it is left out, so that it cannot answer for the words
+        let signedRatio = try Self.measure(signed, in: style, afterSign: true).ratio
 
-            #expect(ratio >= 4.5, "The words reach \(ratio):1 in \(style.name)")
-        }
+        #expect(ratio >= 4.5, "The words reach \(ratio):1 in \(style.name)")
+        #expect(signedRatio >= 4.5, "The words beside the bin reach \(signedRatio):1 in \(style.name)")
     }
 
     @Test("The price of a tip reads on its capsule", arguments: [UIUserInterfaceStyle.light, .dark])
@@ -123,12 +122,18 @@ struct LabelColourTests {
     }
 
     private static func measure(
-        _ view: some View, in style: UIUserInterfaceStyle
+        _ view: some View, in style: UIUserInterfaceStyle, afterSign: Bool = false
     ) throws -> (ratio: Double, fill: (red: Double, green: Double, blue: Double)) {
         let pixels = try Pixels(of: view, in: style)
-        let coloured = pixels.colours.indices.filter { index in
+        var coloured = pixels.colours.indices.filter { index in
             let colour = pixels.colours[index]
             return max(colour.red, colour.green, colour.blue) - min(colour.red, colour.green, colour.blue) > 0.25
+        }
+        if afterSign {
+            // The sign stands apart from the words by more than a space between two words does
+            let used = Set(coloured.map { $0 % pixels.width }).sorted()
+            let start = try #require(zip(used, used.dropFirst()).first { $1 - $0 >= 8 }?.1, "No sign apart from the words")
+            coloured = coloured.filter { $0 % pixels.width >= start }
         }
         let columns = coloured.map { $0 % pixels.width }
         let rows = coloured.map { $0 / pixels.width }
