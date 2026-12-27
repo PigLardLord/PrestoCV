@@ -8,8 +8,9 @@ struct ParagraphField<Focus: Hashable>: View {
     @Binding private var text: String
     private let focus: FieldFocus<Focus>
     private let name: Focus
-    /// Whether the person types in this field: the focus a tap on the field sets (see `focusingOnTap(_:)`).
-    @FocusState private var isTyping: Bool
+    /// The way to the field's text input, for a tap on the field beside its text (see
+    /// `focusingOnTap(_:as:reaching:)`).
+    @State private var textInput = TextInputReach()
     @ScaledMetric(relativeTo: .body) private var minimumHeight = ParagraphHeight.minimum
 
     /// - Parameter focus: The focuses of the form: the keyboard's holds `name` while the person types in this field,
@@ -29,13 +30,12 @@ struct ParagraphField<Focus: Hashable>: View {
                 .overlay {
                     TextEditor(text: $text)
                         .scrollDisabled(true)
-                        .focused($isTyping)
                         .focused(focus.keyboard, equals: name)
                         .accessibilityLabel(Text(label))
                         .accessibilityFocused(focus.voiceOver, equals: name)
                 }
         }
-        .focusingOnTap($isTyping)
+        .focusingOnTap(focus.keyboard, as: name, reaching: textInput)
     }
 
     /// The field's text laid out as the editor lays it out, unseen: the editor takes its height. An editor left to
