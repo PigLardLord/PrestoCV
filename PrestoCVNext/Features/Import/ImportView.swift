@@ -1,15 +1,15 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The import of a CV the person already has: they paste or type its text in the box and tap Import, paste or choose a
-/// PDF, or scan the printed CV with the camera, and the shell opens the draft in the editor. A form at the readable
+/// The import of a CV the person already has: they paste or type its text in the box and tap Import, or paste or
+/// choose a PDF, and the shell opens the draft in the editor. A scan started among the ways to start a CV opens its
+/// camera over this screen and is read here; the screen has no row of its own for it (#916). A form at the readable
 /// width under one large title: the box for the text, with Paste under it while the clipboard holds a text or a PDF,
-/// then the row that chooses a PDF, on a device whose camera scans the row that opens the camera, and the row of
-/// LinkedIn's data archive, which shows how to download it and then picks its ZIP, with the notes on the PDF and on
-/// privacy under them. Import, in the bar, reads the text only, and waits for a text it
-/// can read; the bar keeps it in reach with the keyboard up. The box keeps its height and a long CV scrolls inside it.
-/// While the CV is read, a layer over the screen says so and offers Cancel; a problem shows in an alert, and the text
-/// stays.
+/// then the row that chooses a PDF, and the row of LinkedIn's data archive, which shows how to download it and then
+/// picks its ZIP, with the notes on the PDF and on privacy under them. Import, in the bar, reads the text only, and
+/// waits for a text it can read; the bar keeps it in reach with the keyboard up. The box keeps its height and a long
+/// CV scrolls inside it. While the CV is read, a layer over the screen says so and offers Cancel; a problem shows in
+/// an alert, and the text stays.
 struct ImportView: View {
     @Bindable var importer: ImportViewModel
     @FocusState private var focused: Bool
@@ -53,8 +53,10 @@ struct ImportView: View {
         .documentCamera(isPresented: scanning, onSave: { importer.importScan($0) },
                         onFailure: { importer.scanFailed() })
         .modifier(ImportProblemAlert(problem: problem) {
-            // Back to the text only for a text's or a PDF's problem: a keyboard could hide "Scan a CV"
+            // Back to the text only for a text's or a PDF's problem
             if importer.clearProblem() { focused = true }
+        } scanAgain: {
+            importer.scanAgain()
         } contactSupport: {
             importer.contactSupport()
         })
@@ -81,24 +83,22 @@ struct ImportView: View {
         }
     }
 
-    /// The PDF and the scan, apart from the text: Import never reads them, so each row starts its import at once.
+    /// The PDF and LinkedIn's archive, apart from the text: Import never reads them, so each row starts its import at
+    /// once.
     private var pdfSection: some View {
         Section {
-            ActionRow(inFormRow: "import.pdf.button", symbol: .file) {
+            ActionRow(
+                inFormRow: "import.pdf.button", symbol: ImportWay.pdf.symbol, colour: ImportWay.pdf.tile
+            ) {
                 focused = false
                 choosingPDF = true
             }
             .accessibilityHint(Text("import.pdf.button.hint"))
             .accessibilityIdentifier("import.pdf.button")
-            if importer.canScan {
-                ActionRow(inFormRow: "import.scan.button", symbol: .scan) {
-                    focused = false
-                    importer.scan()
-                }
-                .accessibilityHint(Text("import.scan.button.hint"))
-                .accessibilityIdentifier("import.scan.button")
-            }
-            ActionRow(inFormRow: "import.linkedin.button", symbol: .archive) {
+            ActionRow(
+                inFormRow: "import.linkedin.button", symbol: ImportWay.linkedInArchive.symbol,
+                colour: ImportWay.linkedInArchive.tile
+            ) {
                 focused = false
                 showingLinkedInGuide = true
             }

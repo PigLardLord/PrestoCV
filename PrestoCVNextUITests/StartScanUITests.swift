@@ -1,12 +1,13 @@
 import XCTest
 
 /// "Scan a CV" among the ways to start (#679): on a device whose camera scans, the New CV sheet of "+" offers it. A tap
-/// closes the sheet and opens the camera over the import screen; Cancel in the camera leaves the import screen, whose
-/// own "Scan a CV" opens the camera again, and the pages saved open in the editor under the notice of their review. The
+/// closes the sheet and opens the camera over the import screen; Cancel in the camera leaves the import screen,
+/// which offers no scan of its own (#916). When the camera stops, Scan Again in the alert opens it again, and the pages
+/// saved open in the editor under the notice of their review. The
 /// row's place, words and size, on the welcome and at the largest text too, are in `StartScanViewTests`.
 ///
 /// The simulator has no camera: `-PrestoCVNextScanPages europass` gives the app a camera that scans and, in its place,
-/// a stand-in whose Save hands over a scan of the corpus and whose Cancel ends it as the camera can.
+/// a stand-in whose Save hands over a scan of the corpus and whose Fail and Cancel end it as the camera can.
 final class StartScanUITests: RuntimeIssueFailingTestCase {
     private let identity = "6B2E9C41-7D35-4A8F-9E10-3C5B7D9A1F24"
 
@@ -54,8 +55,8 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
     // MARK: The journey
 
     /// "+" opens the ways to start at half height on an iPhone, with an X at the leading side of the bar that reads
-    /// "Close" and closes the sheet (#695). Then the scan: Cancel in the camera changes nothing, Save opens the CV the
-    /// pages hold.
+    /// "Close" and closes the sheet (#695). Then the scan: Cancel in the camera changes nothing, a camera that stops
+    /// can be opened again from its alert, and Save opens the CV the pages hold.
     @MainActor
     func testNewCVFromTheSheetThroughTheCameraToTheReview() throws {
         let app = try launch()
@@ -86,10 +87,19 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.buttons["import.cancel"].exists, "Nothing is read")
         XCTAssertFalse(close.exists, "The sheet stays closed")
 
-        let again = app.buttons["import.scan.button"]
-        XCTAssertTrue(again.exists, "The import screen offers the scan again")
-        app.scrollImport(until: again, named: "Scan a CV")
-        again.tap()
+        XCTAssertFalse(app.buttons["Scan a CV"].exists, "The import screen has no row for the scan")
+
+        if window.horizontalSizeClass != .regular { app.backButton.tap() }
+        sheet = openSheet(in: app)
+        sheet.buttons["start.scan"].tap()
+        let fail = app.buttons["scan.standIn.fail"]
+        XCTAssertTrue(fail.waitForExistence(timeout: 30), "The camera opens from the sheet again")
+        fail.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 30), "An alert says that the camera stopped")
+        XCTAssertEqual(alert.label, "Scan Not Saved")
+        keepScreenshot("alert-scan-again")
+        alert.buttons["Scan Again"].tap()
         let save = app.buttons["scan.standIn.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 30), "The camera opens again")
         save.tap()
