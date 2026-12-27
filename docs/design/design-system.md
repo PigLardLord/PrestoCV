@@ -548,6 +548,7 @@ a shadow, glass, a material, or the ground and the corner of a card.
 |---|---|---|
 | `bounce(on:)` | A keyframe scale to 1.3 and back with a spring, once each time the count changes. When the person asked for less motion it stands still. | `PrestoCVNext/DesignSystem/BeatingHeart.swift` |
 | `card()` | `padding(Spacing.medium)`, as wide as its column, on `cardGround` in a rectangle of `CornerRadius.card` with continuous corners; on the plain ground of a screen alone (`screenColumn(.standalone)`), on `plainCardGround`. In a list it fills its row, edge to edge (`listRowInsets`). A card, such as a notice. | `PrestoCVNext/DesignSystem/InlineNotice.swift` |
+| `cutShortEdge()` | The lower edge of a scroll view that stands above a form and is given less height than its content needs: a fade of 56 points, or of a third of a short view, into `Color.groupedBackground`, gone at the end of the content, and a separator line under it. Content that fits shows neither. | `PrestoCVNext/Features/Editor/EditorNotices.swift` |
 | `flash(on:)` | A wash of the tint at `Opacity.flash` behind a view, which fades once each time the count changes, so that the eye finds the view. When the person asked for less motion, a ring stands around the view for as long, with no fade. | `PrestoCVNext/Features/Editor/ReviewedPlace.swift` |
 | `haptic(_:trigger:)` | `sensoryFeedback(_:trigger:)` with the feedback of the cue, each time the trigger changes; with a condition on the old and the new value, only when it holds. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `HapticCue` | An enum with one case for each haptic of the app. A screen names a cue and never the system's feedback. | `PrestoCVNext/DesignSystem/HapticCue.swift` |
@@ -956,6 +957,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `closeMark` | a case of `SheetBarButton` | #695 | landed | `PrestoCVNext/DesignSystem/SheetBar.swift` | A close button drawn as an X, at the leading side of a sheet's bar. #695 adds the case in `PrestoCVNext/DesignSystem/SheetBar.swift`, with the sheet of a new CV as its first user, and writes no bar in a screen. Needed also by #699, #701. |
 | `CopyPill` | component | #700 | landed | `PrestoCVNext/DesignSystem/CopyPill.swift` | The row that copied in the import review, an `ActionRow` before. |
 | `CountStrip` | component | #706 | planned | — | Nothing today. |
+| `cutShortEdge()` | modifier | #919 | landed | `PrestoCVNext/DesignSystem/CutShortEdge.swift` | The flat cut of the editor's notices where the form is short of room. |
 | `CVPageThumbnail` | component | #694 | landed | `PrestoCVNext/DesignSystem/CVPageThumbnail.swift` | Nothing today. Needed also by #696, #700, #706. It lands in the main pull request of #694. |
 | `DocumentRow` | component | #707 | planned | — | Nothing today. |
 | `Eyebrow` | component | #706 | planned | — | Nothing today. |
