@@ -11,6 +11,9 @@ extension View {
     /// the PDF of an export, or the support file. The share sheet ends the share when it closes, and the screen that
     /// opened it then lets it go. A share is shown once: a view update with the same share shows nothing new.
     ///
+    /// A share that is ready only after something covered the screen it was asked from, such as Settings opened right
+    /// after Export, is not shown over it, and ends as cancelled (#926).
+    ///
     /// A Debug build launched for the UI tests shows a stand-in instead (`sharesWithStandIn`): the system's share sheet
     /// runs in another process, which the tests cannot read.
     func sharePresentation<Share: FileShare>(_ share: Share?) -> some View {
@@ -64,9 +67,9 @@ private struct SharePresentation<Share: FileShare>: ViewModifier {
 // MARK: - iOS
 
 #if os(iOS)
-/// An empty view behind the view: the share sheet is presented over whatever the window shows on top, and points at
-/// this view where it is a popover. The view itself owns no view controller, so it works in a bar too, where SwiftUI
-/// may keep a representable's controller out of the presentation chain.
+/// An empty view behind the view: the share sheet is presented by the controller the window shows on top, when this
+/// view stands in it, and points at this view where it is a popover. The view itself owns no view controller, so it
+/// works in a bar too, where SwiftUI may keep a representable's controller out of the presentation chain.
 private struct SystemShareSheet<Share: FileShare>: UIViewRepresentable {
     let share: Share?
 
@@ -85,6 +88,11 @@ private struct SystemShareSheet<Share: FileShare>: UIViewRepresentable {
             // Nothing can be shown from here now: the share ends as failed, after this update, so that its file goes,
             // the sheet says so and Share can be tapped again
             Task { share.end(.failed) }
+            return
+        }
+        guard anchor.isDescendant(of: presenter.view) else {
+            // The person has gone on to something that covers this view
+            Task { share.end(.cancelled) }
             return
         }
         let sheet = UIActivityViewController(activityItems: share.urls, applicationActivities: nil)
@@ -147,6 +155,11 @@ private final class SharePicker<Share: FileShare> {
         delegate?.end(.cancelled)
         shown = share
         guard share.presented() else { return }
+        guard view.window?.attachedSheet == nil else {
+            // The person has gone on to a sheet that covers this view; ended after this update
+            Task { share.end(.cancelled) }
+            return
+        }
         let delegate = ShareEnd(share: share)
         self.delegate = delegate
         let picker = NSSharingServicePicker(items: share.urls)

@@ -18,8 +18,9 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
         name: "the catalog of the new app", catalog: "PrestoCVNext/Resources/Localizable.xcstrings",
         folders: ["PrestoCVNext"], rules: StringRules(
             // A format that carries only the order of its values and the punctuation, which a translation may still change.
-            // A skill's level on its chip ("4/5") is two numbers and a slash in every language.
-            sameInEveryLanguage: ["shell.numbered %@ %lld", "editor.chip.level %lld %lld"],
+            // A skill's level on its chip ("4/5") is two numbers and a slash in every language, and a step of a guide
+            // read aloud ("1. On a computer") its number and its words.
+            sameInEveryLanguage: ["shell.numbered %@ %lld", "editor.chip.level %lld %lld", "step.numbered %lld %@"],
             // German writes "Website" and "Link" as English does, Italian and Portuguese "Link", and French "Description" and
             // "Certification". German also names the website a CV of the released app lost "Website".
             // Spanish, French and Italian say "CV" as English does; French counts pages with the English word. German names
@@ -77,6 +78,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             ],
             valueTypes: [
                 #"shell.numbered \(title) \(number)"#: ValueTypes(["%@", "%lld"], "makeCVList's numbered takes a String and an Int"),
+                #"step.numbered \(number) \(Text(words))"#: ValueTypes(["%lld", "%@"], "an Int and a Text"),
                 #"support.mail.subject \(version) \(build)"#: ValueTypes(["%@", "%@"], "makeSupport's subject takes the version and the build as Strings"),
                 #"failed.code \(failure.rawValue)"#: ValueTypes(["%@"], "CompositionFailure's raw value is a String"),
                 #"list.row.saved \(saved)"#: ValueTypes(["%@"], "RelativeDateTimeFormatter gives a String"),

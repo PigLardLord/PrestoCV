@@ -58,7 +58,7 @@ PIECES=(
     "test03TheEditor:large"
     "test04TheEntryPages test07bTheTipJarUnavailable"
     "test05TheExport test05cTheMissingDetails"
-    "test06TheImportAndItsReview test06cTheScanChoiceAndTheScanRow test08bTheLegacyReport"
+    "test06TheImportAndItsReview test06cTheScanChoice test08bTheLegacyReport"
     "test07SettingsDiagnosticsLicencesAndTips test05bTheShareLines"
     "test07cTheSupportPage test08dTheConflictAndTheOpenedPDF"
     "test06dTheLinkedInGuide test06eTheImportSupportSheet"
