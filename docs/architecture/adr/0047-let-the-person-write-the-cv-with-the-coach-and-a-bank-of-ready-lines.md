@@ -41,10 +41,14 @@
   - Italian, German, Spanish and Portuguese are native only in ESCO; the rest reaches them by translation.
   - Not usable: BERUFENET (exclusive rights), Italy's Atlante del lavoro (CC BY-NC 4.0), Lightcast Open Skills (non-profit use only).
   - #229: a person kept 43% of the raw ESCO items as CV suggestions, and 97% of the items a strong model wrote from ESCO. The lines of O*NET, of the Canadian classification and of the British profiles were never judged as CV lines.
-- **The device** (Apple's pages, read on 2026-12-27; nothing was measured on a device):
+- **The device** (Apple's pages, read on 2026-12-27, but for the last point):
   - the on-device model exists only on devices with Apple Intelligence, about 40 to 50% of the iPhones in Europe that can install the app (an estimate of low confidence);
-  - the system translates on the device on every device that runs the app, for the pairs it reports as available; the Portuguese of Portugal is not among them today;
+  - the system translates on the device on every device that runs the app, for the pairs it reports as available; a Mac with macOS 27.0.1 reports Italian to the Portuguese of Portugal, and no iPhone was asked;
   - elsewhere the system only checks spelling, and it only suggests.
+- **The probe of correction and translation (2026-12-27),** on a Mac with Apple Intelligence, never on an iPhone: 24 Italian answers of the trial's four invented people, read by one reader.
+  - Asked only to correct, the model changed 5 answers of 24, all rightly, and no fact; it left some small errors, such as a sentence that starts in lower case.
+  - Asked also for the style of a CV, it changed facts: "inglese scolastico" (English learnt at school) became the teaching of English, and "un po' di spagnolo" lost its "a little".
+  - The system's translation into English, German, French and Spanish kept every number, some written as words. It translated an employer's name in three of the four languages, and turned a forklift into a trolley in English and into a truck in German.
 - **What ADR 0036's probes found about correction** ([its evidence appendix](evidence/0036-build-the-draft-from-prepared-lines-of-each-trade.md)): given only the person's note on a job, the on-device model made 6 good corrections of 12, 5 partial and 1 bad; one corrected summary of 9 lost the person's years of experience; the spell checker applied by itself changed "swiftui" to "swift".
 
 ## Decision
@@ -72,7 +76,7 @@
   - **Without the on-device model** the app offers the system's spell checker, which only suggests, and the bank's lines. It calls no model elsewhere.
   - **The model does nothing else.** It fits no line of the bank to the person's words, chooses no line and no occupation, gives no kind to a sentence, and extracts no fact from a free text.
   - **The system's own tools in a text field** (the keyboard's dictation, the writing tools a person starts themselves) are the person's, under their own settings; the app adds nothing to them.
-- **The system translates, on request and on the device.** The person may ask for their CV in another language: the result is a new CV, in which each translated text is a proposal beside its original. Code copies names, employers, places, dates and contacts unchanged, and keeps a translated text only if it holds each number of its original. A confirmed line of the bank takes the text of the line with its id in the target market, where the device has that market's file and the file has the line; otherwise it is translated like the person's own text. The app offers only the pairs the system reports as available, and says so when a pair is missing.
+- **The system translates, on request and on the device.** The person may ask for their CV in another language: the result is a new CV, in which each translated text is a proposal beside its original. Code copies names, employers, places, dates and contacts unchanged, and keeps a translated text only if it holds each number of its original, in digits or in words, and each name the CV holds that its original has. The app asks the person to read each translation, since a wrong word for a tool or a trade passes these checks. A confirmed line of the bank takes the text of the line with its id in the target market, where the device has that market's file and the file has the line; otherwise it is translated like the person's own text. The app offers only the pairs the system reports as available, and says so when a pair is missing.
 - **Nothing the person writes leaves the device in the free app.** The free app calls no model in the cloud, Apple's Private Cloud Compute included (#253). The only network request of its own is the download of the bank's public files, which carries nothing the person wrote and no identifier ([ADR 0048](0048-update-the-phrase-bank-from-our-own-site.md)).
 - **A cloud model comes only with the paid pass** of the [vision](../../product/vision.md), later and by its own decision record. It may then correct for the devices without the on-device model, or write. It runs only for a person who holds a pass and gave their consent, which says where the text goes. A text that a model writes there carries the mark the AI Act asks; how an exported file carries it is decided there, after the Service Desk's answer.
 - **What the app and its listing say** (principle 6 of the vision): what a model does and where it runs. They do not promise that a CV passes screening systems, and they do not say that the ready lines are written only by people. No text that a reader cannot see is put in an exported file.
@@ -111,7 +115,7 @@
 - **Harder.**
   - The app no longer hands over a ready CV from a few answers, which was the owner's goal of 2026-11-06. A person who writes little gets a thin CV, so the coach's questions and tips, and the bank's lines, carry the quality. Whether people write enough is not measured.
   - A raw line of the open layer reads like the description of a trade, not like a line of a CV (#229: 43% kept), and a machine translation adds its own errors. The curated layer covers few trades at first.
-  - The correction helps only the devices that have the on-device model, and it leaves the style alone. There is no translation to the Portuguese of Portugal for now.
+  - The correction helps only the devices that have the on-device model, and it leaves the style alone.
   - The forms, their conditions and their tool were built for whole CVs: the code pull requests rework them into the bank, and the work on the coach that was stopped on 2026-12-26 is planned again.
   - No person who hires reads the lines before they ship.
 - **Cost** (principle 7 of the vision).
@@ -126,7 +130,7 @@
   - A source check that only the adapter of the bank's site names a network client, and a test that the correction's request holds only the field's text and its language.
   - A test that a ticked line stores its id and source, and that an edited line stays the person's.
   - A test that a legal qualification is never a line of the bank, and that the lines of a trade the bank marks as regulated wait for its yes.
-  - A test that the translation copies names, dates and contacts unchanged, drops a translated text that lost a number, and offers no pair the system does not report.
+  - A test that the translation copies names, dates and contacts unchanged, drops a translated text that lost a number or a name, and offers no pair the system does not report.
   - The pipeline's checks before each publication, and the panels' reports with their sentence on who read the lines.
 - **Follow-ups.** The tickets of the coach, the forms and the developer CVs (#507, #718, #719, #720, #818, #820, #853, #866, #927, #928) and of the packs (#205, #206, #208, #230) are rewritten or closed against this record; #253 moves to the pass; #868 follows ADR 0048. The store listing and the privacy texts change in the release that ships each part.
 
