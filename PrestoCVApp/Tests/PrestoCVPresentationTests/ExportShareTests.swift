@@ -44,6 +44,33 @@ struct ExportShareTests {
         #expect(sheet.savesWentThrough == 2, "a second save of the same PDF is confirmed too")
     }
 
+    @Test("A PDF saved or sent is told of once, however often; one cancelled, failed or printed is not",
+          arguments: [(ShareResult.saved, 1), (.sent, 1), (.cancelled, 0), (.failed, 0), (.other, 0)])
+    func sharedPDFsAreToldOnce(result: ShareResult, told: Int) async throws {
+        let world = SheetWorld()
+        let sheet = await exported(in: world)
+        let pdf = try #require(sheet.documentID)
+
+        sheet.shareEnded(result, of: pdf)
+        sheet.shareEnded(result, of: pdf)
+
+        #expect(world.sharedPDFs == told)
+    }
+
+    @Test("A PDF sent after a newer one is on screen is still told of")
+    func latePDFIsToldOf() async throws {
+        let world = SheetWorld()
+        let sheet = await exported(in: world)
+        let first = try #require(sheet.documentID)
+        sheet.select(language: SheetWorld.language("de"))
+        await world.passThePause(thenExports: 2)
+        await waitUntil("the newer PDF") { sheet.documentID != first && sheet.document != nil }
+
+        sheet.shareEnded(.sent, of: first)
+
+        #expect(world.sharedPDFs == 1)
+    }
+
     @Test("A cancelled share changes nothing: no outcome, the same PDF and status")
     func cancelledShareChangesNothing() async throws {
         let world = SheetWorld()
