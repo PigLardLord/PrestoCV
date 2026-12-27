@@ -70,7 +70,8 @@ final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
     // MARK: Touching a row
 
     /// A tap anywhere on the name of a language that is already in the list puts the cursor in it: on its label, above
-    /// its text, on its text, and below it. Each tap is made with the keyboard away, so that the tap itself focuses.
+    /// its text, on its text, and below it. So does a tap on the label of a study's description, a field of several
+    /// lines. Each tap is made with the keyboard away, so that the tap itself focuses.
     /// Taps beside a level, and a swipe that starts on a level or on a study's description, delete and change nothing.
     /// The swipe opens the row to Delete; a study and a language open on a page on a narrow screen, where a row has no
     /// swipe actions to open.
@@ -85,6 +86,10 @@ final class EditorRowsTouchingUITests: RuntimeIssueFailingTestCase {
             openPage(of: "education", in: app)
             let description = app.textViews["editor.field.educationDescription"]
             app.scrollForm(until: description, named: "The description of a study")
+            // The text view is the editor alone: the label stands above it, its middle 17 points over the editor's top
+            app.assertATap(
+                at: CGVector(dx: 0.1, dy: -17 / description.frame.height), of: description,
+                startsTyping: "the label of the description")
             assertSwipeFromOpensTheRowAndChangesNothing(
                 description, in: app, kept: "Geodesy", opensActions: !app.opensOnAPage("education"))
             closeTheOpenRow(or: "education", in: app)
