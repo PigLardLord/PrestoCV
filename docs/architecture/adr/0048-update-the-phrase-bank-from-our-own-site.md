@@ -121,7 +121,7 @@
 ### 5. Refresh and the checks on the device
 
 - **Only while the coach is used,** with no question and no notice (D5). People who never open it download nothing, and the app makes no request in the background. At a start of the coach the app
-  - checks the site, its root messages and its manifest, when its last successful check is over a day old, and after a failed one not before an hour; a stored time later than the clock's counts for nothing;
+  - checks the site, its root messages and its manifest, when its last successful check is over a day old, and after a failed one not before an hour; a stored time later than the clock's is ignored, so the check is due;
   - takes, for each part of its markets, the file of the newest entry of the current list whose schema this version reads, unless the device has it or set it aside; when that file proves unusable (section 4), the next entry's.
 
   The coach does not wait: the lines the device has show at once, and the rest when it arrives.
@@ -217,7 +217,7 @@ The question words online; anything per person; a server and any interface with 
 
 ## Consequences
 
-- **Easier.** The app stays light, since it fetches a country's lines when they are needed. A publication reaches a person who uses the coach within about a day of the owner's signature, on any platform, with no App Review, no downloader extension and no app group. The files are public, so anyone can check a publication, and the monitor needs no secret. A lost or misused key needs a root message, not a release; one wrong file stops only its market and part.
+- **Easier.** The app stays light, since it fetches a country's lines when they are needed. A publication reaches a person at their first start of the coach once a check is due, at most about a day after it is on the site and with a connection, on any platform, with no App Review, no downloader extension and no app group. The files are public, so anyone can check a publication, and the monitor needs no secret. A lost or misused key needs a root message, not a release; one wrong file stops only its market and part.
 - **Harder.**
   - A new party, the files' host, sees the address of each device that refreshes, and the project can see the lookups of the bank's name. The privacy texts say both; D5's reading has to hold at submission.
   - The network a device is on, such as an employer's, sees the name of the bank's host, hence that the app is in use, as with a visit to the site, and can often tell the market.
@@ -233,7 +233,7 @@ The question words online; anything per person; a server and any interface with 
   - What limits it: past a host's limit, downloads fail and the app keeps what it has. The files are named by hash and signed, so any static host or content network can serve them, and the name is ours: the host changes with a record of the domain, with no release and no change of the trust rules. The content network that serves the site's pages has no such limit; it shows the project counts of the requests, which the privacy texts would then say (section 1). Nothing is paid before revenue.
 - **Tests.** Each rule has a test in the pull request that builds it, each row of section 3's table and its failure included. Named tests:
   - a request carries only the fixed headers and no validator of an earlier answer, stores no cookie, and follows no redirect to another host; two refreshes share no session; an answer over its limit is refused unparsed;
-  - no request is made while the coach is not in use; a start of the coach within a day of a successful check asks the site only for files of its markets that the device lacks, and for one check when the site does not have one of them, and after a failed check for no root message and no manifest before an hour; a stored time later than the clock's delays no check;
+  - no request is made while the coach is not in use; a start of the coach within a day of a successful check asks the site only for files of its markets that the device lacks, and for one check when the site does not have one of them, and after a failed check for no root message and no manifest before an hour; with a stored time later than the clock's, the next start checks the site;
   - a session of the coach against a recording source asks only for root messages, the manifest and whole files of its markets, and none names a trade;
   - an unchanged manifest brings no request for a file the device has; a file not received (missing, cut short, bytes off their length or hash) is never kept in part and is asked again at the next start, and meanwhile its part uses the next usable entry, or gives no line when there is none;
   - swift-crypto's signatures, and a root message signed by the runbook's OpenSSL steps, verify with the CryptoKit adapter (test keys, never kept, ADR 0041); a DER that is not strict is refused;
