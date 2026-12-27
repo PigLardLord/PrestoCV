@@ -9576,6 +9576,47 @@
         }
       }
     },
+    "import.error.scanAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut scannen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan Again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a escanear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numériser de nouveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scansiona di nuovo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digitalizar novamente"
+          }
+        }
+      }
+    },
     "import.error.scanEmpty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10402,37 +10443,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Gehen Sie an einem Computer zu Sie › Einstellungen & Datenschutz › Datenschutz › Ihre Daten herunterladen."
+            "value" : "Gehen Sie an einem Computer zu Sie › Einstellungen & Datenschutz › Datenschutz › Ihre Daten herunterladen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. On a computer, go to Me › Settings & Privacy › Data Privacy › Download your data."
+            "value" : "On a computer, go to Me › Settings & Privacy › Data Privacy › Download your data."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. En una computadora, ve a Yo › Ajustes y privacidad › Privacidad de datos › Descarga tus datos."
+            "value" : "En una computadora, ve a Yo › Ajustes y privacidad › Privacidad de datos › Descarga tus datos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Sur un ordinateur, allez dans Vous › Préférences et confidentialité › Confidentialité des données › Télécharger vos données."
+            "value" : "Sur un ordinateur, allez dans Vous › Préférences et confidentialité › Confidentialité des données › Télécharger vos données."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Da un computer, vai su Tu › Impostazioni e privacy › Privacy dei dati › Scarica i tuoi dati."
+            "value" : "Da un computer, vai su Tu › Impostazioni e privacy › Privacy dei dati › Scarica i tuoi dati."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Em um computador, acesse Eu › Configurações e privacidade › Privacidade dos dados › Baixar seus dados."
+            "value" : "Em um computador, acesse Eu › Configurações e privacidade › Privacidade dos dados › Baixar seus dados."
           }
         }
       }
@@ -10443,37 +10484,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Wählen Sie den größeren Download, dann Archiv anfordern."
+            "value" : "Wählen Sie den größeren Download, dann Archiv anfordern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Choose the larger download, then Request archive."
+            "value" : "Choose the larger download, then Request archive."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Elige la descarga más grande y haz clic en Seleccionar archivo."
+            "value" : "Elige la descarga más grande y haz clic en Seleccionar archivo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Choisissez le téléchargement le plus important, puis cliquez sur Demander les archives."
+            "value" : "Choisissez le téléchargement le plus important, puis cliquez sur Demander les archives."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Scegli il download più grande, poi Richiedi archivio."
+            "value" : "Scegli il download più grande, poi Richiedi archivio."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2. Escolha o download maior e clique em Solicitar arquivo."
+            "value" : "Escolha o download maior e clique em Solicitar arquivo."
           }
         }
       }
@@ -10484,37 +10525,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. Warten Sie nicht auf das vollständige Archiv: Die erste E-Mail von LinkedIn, innerhalb weniger Minuten, enthält bereits Ihr Profil."
+            "value" : "Warten Sie nicht auf das vollständige Archiv: Die erste E-Mail von LinkedIn, innerhalb weniger Minuten, enthält bereits Ihr Profil."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. Don’t wait for the full archive: LinkedIn’s first email, within minutes, already has your profile."
+            "value" : "Don’t wait for the full archive: LinkedIn’s first email, within minutes, already has your profile."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. No esperes al archivo completo: el primer correo de LinkedIn, en pocos minutos, ya incluye tu perfil."
+            "value" : "No esperes al archivo completo: el primer correo de LinkedIn, en pocos minutos, ya incluye tu perfil."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. N’attendez pas l’archive complète : le premier e-mail de LinkedIn, en quelques minutes, contient déjà votre profil."
+            "value" : "N’attendez pas l’archive complète : le premier e-mail de LinkedIn, en quelques minutes, contient déjà votre profil."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. Non aspettare l’archivio completo: la prima email di LinkedIn, entro pochi minuti, ha già il tuo profilo."
+            "value" : "Non aspettare l’archivio completo: la prima email di LinkedIn, entro pochi minuti, ha già il tuo profilo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. Não espere o arquivo completo: o primeiro e-mail do LinkedIn, em poucos minutos, já traz o seu perfil."
+            "value" : "Não espere o arquivo completo: o primeiro e-mail do LinkedIn, em poucos minutos, já traz o seu perfil."
           }
         }
       }
@@ -10525,37 +10566,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4. Laden Sie das ZIP innerhalb von 72 Stunden herunter und wählen Sie es hier aus."
+            "value" : "Laden Sie das ZIP innerhalb von 72 Stunden herunter und wählen Sie es hier aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4. Download the ZIP within 72 hours and choose it here."
+            "value" : "Download the ZIP within 72 hours and choose it here."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4. Descarga el ZIP en un plazo de 72 horas y elígelo aquí."
+            "value" : "Descarga el ZIP en un plazo de 72 horas y elígelo aquí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4. Téléchargez le ZIP sous 72 heures et choisissez-le ici."
+            "value" : "Téléchargez le ZIP sous 72 heures et choisissez-le ici."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4. Scarica lo ZIP entro 72 ore e sceglilo qui."
+            "value" : "Scarica lo ZIP entro 72 ore e sceglilo qui."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4. Baixe o ZIP em até 72 horas e escolha-o aqui."
+            "value" : "Baixe o ZIP em até 72 horas e escolha-o aqui."
           }
         }
       }
@@ -13098,88 +13139,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revisar a importação"
-          }
-        }
-      }
-    },
-    "import.scan.button" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lebenslauf scannen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan a CV"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escanear un CV"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numériser un CV"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scansiona un CV"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Digitalizar um CV"
-          }
-        }
-      }
-    },
-    "import.scan.button.hint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet die Kamera, um Ihren gedruckten Lebenslauf zu scannen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens the camera to scan your printed CV"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre la cámara para escanear tu CV impreso"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre l’appareil photo pour numériser votre CV imprimé"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apre la fotocamera per scansionare il CV stampato"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre a câmera para digitalizar seu CV impresso"
           }
         }
       }
@@ -21361,6 +21320,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Novo CV"
+          }
+        }
+      }
+    },
+    "step.numbered %lld %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. %2$@"
           }
         }
       }

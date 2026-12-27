@@ -7,7 +7,7 @@ import Testing
 @testable import PrestoCVComposition
 
 /// "Scan a CV" among the ways to start (#679): the factory offers it right after the import where the device's camera
-/// scans, through the same port as the import screen's own "Scan a CV", and nowhere else.
+/// scans, through the same port as the import that reads the scan, and nowhere else.
 @MainActor
 @Suite("The scan among the ways to start")
 struct FirstRunScanTests {

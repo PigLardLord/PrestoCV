@@ -32,9 +32,9 @@ struct ImportScreen {
         }
     }
 
-    /// Opens the camera's stand-in and chooses `button` in it.
+    /// Opens the camera's stand-in, as the scan among the ways to start does, and chooses `button` in it.
     func scan(thenTap button: String) async throws {
-        try screen.tap(String(localized: "import.scan.button"))
+        importer.scan()
         try await screen.wait(for: "Save")
         try screen.tap(button)
     }
@@ -58,15 +58,17 @@ struct ImportScreen {
 
     /// Checks that `name` shows whole at the largest text size: as tall as all its words need at the width it has. A
     /// row's frame is cut at the row's own edge, so words that run past it, or are cut short, show only in the height.
+    /// `drawn` gives the words on the screen where VoiceOver reads more than they say, such as the number of a step.
     func expectWhole(
-        _ name: String, style: UIFont.TextStyle = .body, sourceLocation: SourceLocation = #_sourceLocation
+        _ name: String, drawn: String? = nil, style: UIFont.TextStyle = .body,
+        sourceLocation: SourceLocation = #_sourceLocation
     ) {
         expectWithinTheWidth(name, sourceLocation: sourceLocation)
         let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
         let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: largest)
         let frame = screen.frame(of: name)
         let room = CGSize(width: frame.width + 1, height: .greatestFiniteMagnitude)
-        let needed = name.boundingRect(
+        let needed = (drawn ?? name).boundingRect(
             with: room, options: .usesLineFragmentOrigin, attributes: [.font: font], context: nil
         ).height
         #expect(frame.height > needed - font.lineHeight / 2, "\(name) needs \(needed) points: \(frame)",
@@ -75,6 +77,36 @@ struct ImportScreen {
 
     /// Checks that the sheet over the import scrolls when it is as tall as a phone, too short for its content.
     func expectTheSheetToScroll(sourceLocation: SourceLocation = #_sourceLocation) throws {
+        try withTheFormOfAPhone(sourceLocation: sourceLocation) { form in
+            let scrolls = form.map { $0.isScrollEnabled && $0.contentSize.height > $0.bounds.height }
+            #expect(scrolls == true, "The sheet scrolls: \(String(describing: form))", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Checks that on a phone the last line of the sheet over the import, `last`, scrolls clear of the button pinned at
+    /// the sheet's bottom.
+    func expectTheEndOfTheSheet(
+        _ last: String, clearOf button: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) throws {
+        try withTheFormOfAPhone(sourceLocation: sourceLocation) { form in
+            let form = try #require(form, sourceLocation: sourceLocation)
+            let start = form.contentOffset
+            defer { form.contentOffset = start }
+            form.contentOffset.y = form.contentSize.height + form.adjustedContentInset.bottom - form.bounds.height
+            form.layoutIfNeeded()
+            let line = screen.frame(of: last)
+            let pinned = screen.frame(of: button)
+            #expect(!line.isEmpty && line.maxY <= pinned.minY + 0.5, "\(last) at \(line), the button at \(pinned)",
+                    sourceLocation: sourceLocation)
+            #expect(pinned.maxY <= screen.window.bounds.maxY + 0.5, "The button stays in view: \(pinned)",
+                    sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Gives `body` the scroll view of the sheet over the import, while the window is as tall as a phone.
+    private func withTheFormOfAPhone(
+        sourceLocation: SourceLocation, _ body: (UIScrollView?) throws -> Void
+    ) throws {
         let window = screen.window
         let whole = window.frame
         window.frame.size.height = 844
@@ -87,8 +119,7 @@ struct ImportScreen {
         let presented = window.rootViewController?.presentedViewController
         let sheet = try #require(presented?.view, sourceLocation: sourceLocation)
         let form = Self.scrollViews(in: sheet).max { $0.contentSize.height < $1.contentSize.height }
-        let scrolls = form.map { $0.isScrollEnabled && $0.contentSize.height > $0.bounds.height }
-        #expect(scrolls == true, "The sheet scrolls: \(String(describing: form))", sourceLocation: sourceLocation)
+        try body(form)
     }
 
     private static func scrollViews(in view: UIView) -> [UIScrollView] {

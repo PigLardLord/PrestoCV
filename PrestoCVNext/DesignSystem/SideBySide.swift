@@ -9,18 +9,22 @@ enum SideBySidePieces: CaseIterable {
     case textAndButton
     /// A tile, or the app's icon, and the words beside it
     case tileAndWords
+    /// The number of a step and the words of the step: level at the first line, so that the lines of the words stand
+    /// under each other
+    case numberAndWords
 
     fileprivate var alignment: VerticalAlignment {
         switch self {
         case .rowParts, .tileAndWords: .center
         case .textAndButton: .top
+        case .numberAndWords: .firstTextBaseline
         }
     }
 
     fileprivate var gap: CGFloat {
         switch self {
         case .rowParts, .textAndButton: Spacing.small
-        case .tileAndWords: Spacing.medium
+        case .tileAndWords, .numberAndWords: Spacing.medium
         }
     }
 }
