@@ -66,17 +66,12 @@ public final class ShellNavigationModel {
     /// (`keepEditing()`, `discardAndImport()`), or until the editor goes.
     public private(set) var question: OpenedFileQuestion?
 
-    /// Whether Settings shows in a sheet over the shell. The view binds its sheet to it; `receive(file:)` clears it. It
-    /// takes back a tap on Export beside the page, whose share would come over it (#926).
-    public var showsSettings = false {
-        didSet { if showsSettings { preview?.takeBackExport() } }
-    }
+    /// Whether Settings shows in a sheet over the shell. The view binds its sheet to it; `receive(file:)` clears it.
+    public var showsSettings = false
 
     /// Whether the sheet of the ways to start a CV shows over the shell. The view binds its sheet to it; `receive(file:)`
-    /// clears it. It takes back a tap on Export as `showsSettings` does.
-    public var showsNewCV = false {
-        didSet { if showsNewCV { preview?.takeBackExport() } }
-    }
+    /// clears it.
+    public var showsNewCV = false
 
     /// The way to start the person chose in that sheet, run once the sheet has gone (`sheetDismissed()`).
     @ObservationIgnored private var chosenInSheet: StartChoice?

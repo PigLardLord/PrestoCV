@@ -87,13 +87,6 @@ public final class LivePreviewViewModel {
         follow()
     }
 
-    /// A sheet takes the screen: a tap on Export that waits for its PDF, or for the file of its share, opens nothing
-    /// over it.
-    func takeBackExport() {
-        sends = false
-        sheet.callOffShare()
-    }
-
     /// The page goes away: nothing is made or sent any more.
     func stop() {
         typing?.cancel()

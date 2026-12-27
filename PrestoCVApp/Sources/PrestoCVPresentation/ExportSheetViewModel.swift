@@ -133,8 +133,6 @@ public final class ExportSheetViewModel {
     @ObservationIgnored private var running: Task<Void, Never>?
     /// Counts the intents that start or end an export: a task publishes only while it holds the latest one.
     @ObservationIgnored private var generation = 0
-    /// How many times the share was called off, so that a file written for an earlier tap opens none.
-    @ObservationIgnored private var callOffs = 0
     /// True while the file of a share is being written: a second tap writes nothing, and Share shows it is preparing.
     private(set) var writing = false
     /// The PDF that was on screen when the export that runs began, kept until that export ends; nil otherwise. It is
@@ -361,7 +359,7 @@ public final class ExportSheetViewModel {
         writing = true
         shareFailure = nil
         if staysOpen, selectedLanguage == nil, let found { onLanguageFound(ExportLanguage(language: found)) }
-        let mine = ShareAttempt(generation: generation, callOffs: callOffs)
+        let mine = generation
         Task { [weak self, files] in
             do {
                 let file = try await files.write(document.pdf, named: suggestedFileName)
@@ -378,29 +376,10 @@ public final class ExportSheetViewModel {
 
     // MARK: - The share
 
-    /// Takes a tap on Share back before its share shows: the file being written opens none, and goes. The PDF stays.
-    func callOffShare() {
-        callOffs += 1
-        writing = false
-        openShare = nil
-    }
-
-    /// What a share's file is written for: it opens nothing once a new export, the end of the sheet or a call-off came.
-    private struct ShareAttempt: Equatable {
-        let generation: Int
-        let callOffs: Int
-    }
-
-    private func isCurrent(_ attempt: ShareAttempt) -> Bool {
-        attempt == ShareAttempt(generation: generation, callOffs: callOffs)
-    }
-
-    /// The file of a share is written: the share opens, unless a new export, the end of the sheet or a call-off came
-    /// first, and then the file goes at once.
-    private func shareWritten(
-        _ file: SharedFile, named fileName: String, of export: ExportID, _ mine: ShareAttempt
-    ) {
-        guard isCurrent(mine) else {
+    /// The file of a share is written: the share opens, unless a new export or the end of the sheet came first, and then
+    /// the file goes at once.
+    private func shareWritten(_ file: SharedFile, named fileName: String, of export: ExportID, _ mine: Int) {
+        guard mine == generation else {
             let files = files
             Task { await files.remove(file) }
             return
@@ -409,10 +388,10 @@ public final class ExportSheetViewModel {
         openShare = PDFShare(file: file, fileName: fileName, export: export, files: files, sheet: self)
     }
 
-    /// The file of a share could not be written: the share is marked as failed, unless a new export, the end of the
-    /// sheet or a call-off came first.
-    private func writeFailed(_ mine: ShareAttempt) {
-        guard isCurrent(mine) else { return }
+    /// The file of a share could not be written: the share is marked as failed, unless a new export or the end of the
+    /// sheet came first.
+    private func writeFailed(_ mine: Int) {
+        guard mine == generation else { return }
         writing = false
         markShareFailed()
     }

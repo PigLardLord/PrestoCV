@@ -34,22 +34,67 @@ struct ShareInStepTests {
         }
     }
 
-    @Test("Settings opened right after Export stands alone, with no share over it")
-    func settingsStandAlone() async throws {
-        try await ShellInProcess.show([.foreman]) { app in
+    /// What the person can open over the page while its PDF is still being made.
+    enum Cover: CaseIterable, Sendable {
+        case settings, newCV, allDesigns
+
+        /// The designs open from the page, which an iPhone never shows.
+        @MainActor static var ofThisDevice: [Cover] {
+            ListDevice.current == .phone ? [.settings, .newCV] : allCases
+        }
+    }
+
+    @Test("What is opened right after Export stays alone, with no share over it, and Export then shares again",
+          arguments: await Cover.ofThisDevice)
+    func aCoverStandsAlone(_ cover: Cover) async throws {
+        let storage = "share-\(UUID().uuidString)"
+        try await ShellInProcess.show([.foreman], storage: storage) { app in
             _ = try await app.openFirst()
             app.shell.previewRoomChanged(to: true)
             let preview = try #require(app.shell.preview)
+            let page = app.screen.frontController
             app.shell.openExport()
-            app.shell.showsSettings = true
+            show(cover, true, in: app, preview)
 
             try await app.screen.wait("The PDF is made", seconds: 30) { preview.sheet.shareAvailability == .ready }
-            try await app.screen.wait(for: String(localized: "settings.title"))
-            try await app.screen.stays("No share comes over Settings") { shareSheet(in: app) == nil }
+            try await app.screen.wait("The cover shows") {
+                page?.presentedViewController != nil && shareSheet(in: app) == nil
+            }
+            try await app.screen.stays("No share comes over the cover") { shareSheet(in: app) == nil }
+            // The folder of the shares is made with the first file, so an empty one had a file that is gone
+            try await app.screen.wait("The file of the share was made, and is removed") {
+                preview.sheet.openShare == nil && filesToShare(in: storage) == []
+            }
+            #expect(preview.sheet.shareFailure == nil, "Nothing went wrong")
+
+            show(cover, false, in: app, preview)
+            try await app.screen.wait("The page is in front again") { page?.presentedViewController == nil }
+            app.shell.openExport()
+            try await app.screen.wait("The share opens", seconds: 30) { shareSheet(in: app) != nil }
+        }
+    }
+
+    @Test("The export sheet shares over itself: a share asked for inside a sheet opens")
+    func theExportSheetShares() async throws {
+        try await ShellInProcess.show([.foreman]) { app in
+            _ = try await app.openFirst()
+            app.shell.openExport()
+            let export = try #require(app.shell.exportSheet)
+            try await app.screen.wait("The PDF is made", seconds: 30) { export.shareAvailability == .ready }
+
+            export.share()
+            try await app.screen.wait("The share opens", seconds: 30) { shareSheet(in: app) != nil }
         }
     }
 
     // MARK: Helpers
+
+    /// What the shares of the store `storage` hold now; nil when no share was ever written.
+    private func filesToShare(in storage: String) -> [String]? {
+        let root = ShellInProcess.storeFolder(of: storage).deletingLastPathComponent()
+        let folder = root.appending(path: "Shares/ExportShare").path()
+        do { return try FileManager.default.contentsOfDirectory(atPath: folder) } catch { return nil }
+    }
 
     /// Opens the foreman's CV with its page, taps Export, and runs `body` once the system's share sheet is up.
     private func sharing(
@@ -69,6 +114,14 @@ struct ShareInStepTests {
                 shareSheet(in: app)?.isBeingPresented == false
             }
             try await body(app, try #require(shareSheet(in: app)))
+        }
+    }
+
+    private func show(_ cover: Cover, _ isShown: Bool, in app: ShellInProcess, _ preview: LivePreviewViewModel) {
+        switch cover {
+        case .settings: app.shell.showsSettings = isShown
+        case .newCV: app.shell.showsNewCV = isShown
+        case .allDesigns: isShown ? preview.sheet.openAllDesigns() : preview.sheet.closeAllDesigns()
         }
     }
 
