@@ -13,36 +13,57 @@ extension View {
 
 private struct CutShortEdge: ViewModifier {
     /// About a line of text at the largest sizes, so that the last line that shows is the one that fades
-    private static let fadeHeight: CGFloat = 56
+    private static let tallestFade: CGFloat = 56
+    /// The part of a short block that may fade, so that one on a phone on its side still shows its words
+    private static let largestShare: CGFloat = 1.0 / 3
 
-    /// Whether the content is taller than the scroll view: by a point or more, as heights are rounded to pixels
-    @State private var isCut = false
-    /// How strong the fade is, from 0 to 1: full until the end is as near as the fade is tall, then fainter with the
-    /// scroll, and gone at the end, where the last button shows whole
-    @State private var strength = 0.0
+    /// The height the block has on the screen. Not taken from the scroll geometry: under a bar the scroll view reaches
+    /// behind it, and its container's height with it
+    @State private var room: CGFloat = 0
+    @State private var reach = Reach()
+
+    /// How tall the content is, and how far it was scrolled: 0 at rest.
+    private struct Reach: Equatable {
+        var contentHeight: CGFloat = 0
+        var scrolled: CGFloat = 0
+    }
+
+    /// How a block whose content does not fit is drawn at its lower edge.
+    private struct Cut {
+        let fadeHeight: CGFloat
+        /// From 0 to 1: full until the end is as near as the fade is tall, then fainter with the scroll, and gone at
+        /// the end, where the last button shows whole
+        let strength: Double
+
+        /// Nil when the content is less than a point taller than its room, as heights are rounded to pixels.
+        init?(_ reach: Reach, in room: CGFloat) {
+            let hidden = reach.contentHeight - room
+            guard room > 0, hidden >= 1 else { return nil }
+            fadeHeight = min(CutShortEdge.tallestFade, room * CutShortEdge.largestShare)
+            strength = min(max((hidden - reach.scrolled) / fadeHeight, 0), 1)
+        }
+    }
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentSize.height - geometry.containerSize.height >= 1
-            } action: { isCut = $1 }
-            .onScrollGeometryChange(for: Double.self) { geometry in
-                let restBelow = geometry.contentSize.height - geometry.visibleRect.maxY
-                return min(max(restBelow / Self.fadeHeight, 0), 1)
-            } action: { strength = $1 }
+            .onScrollGeometryChange(for: Reach.self) { geometry in
+                Reach(contentHeight: geometry.contentSize.height,
+                      scrolled: geometry.contentOffset.y + geometry.contentInsets.top)
+            } action: { reach = $1 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
             .overlay(alignment: .bottom) {
-                if isCut { edge }
+                if let cut = Cut(reach, in: room) { edge(of: cut) }
             }
     }
 
-    private var edge: some View {
+    private func edge(of cut: Cut) -> some View {
         VStack(spacing: 0) {
             LinearGradient(
                 colors: [Color.groupedBackground.opacity(0), Color.groupedBackground],
                 startPoint: .top, endPoint: .bottom
             )
-            .frame(height: Self.fadeHeight)
-            .opacity(strength)
+            .frame(height: cut.fadeHeight)
+            .opacity(cut.strength)
             Divider()
         }
         .allowsHitTesting(false)
