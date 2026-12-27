@@ -2,7 +2,7 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// The review of an import, over the editor (#404): the values to check, one row each in the order the import gave
-/// them, which a tap leads to the field of (#700), then the text not imported, whole and selectable, with Copy. A part
+/// them, which a tap leads to the field of (#700), then the text not imported, whole, with Copy (not selectable, so that it leaves only by Copy). A part
 /// with nothing in it is not drawn. Done, or a swipe down, closes it; the shell keeps it open after the editor stored,
 /// so that the text to copy is never taken from under the person. On a wide screen it opens as a roomy page.
 struct ImportReviewSheet: View {
