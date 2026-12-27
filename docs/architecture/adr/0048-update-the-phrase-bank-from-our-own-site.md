@@ -38,7 +38,7 @@
 - **Taking it,** over HTTPS only, with the system's TLS and no pinned certificate, since the signature decides (section 3):
   - first the root messages above the device's epoch, one request each until one is missing;
   - then `manifest.json`, whole at each check: the app sends no validator of an earlier answer (`ETag`, `Last-Modified`), since a host could give each device its own and know the device again by it;
-  - then the files of its markets (section 5) that it lacks.
+  - then the files of its markets that it lacks and can use (section 5).
 
   Each answer is read up to its limit plus one byte, so a larger one is refused unparsed. A file is kept only when its bytes match its entry's length and SHA-256.
 - **A request shows nothing that HTTP does not need:** no cookie, query, identifier or account, and no validator of an earlier answer; a fixed `User-Agent` that names only the app, and a fixed `Accept-Language`. Each refresh has a session of its own, which stores no cookie and keeps no cache: nothing the host sent in one refresh may come back to it in a later one. The app follows no redirect to another host.
@@ -70,7 +70,7 @@
   ```
 
   - `version` counts the epoch's manifests from 1; `previous` is the fingerprint of the epoch's previous manifest, and JSON `null` for version 1: each signing key starts its own chain (section 3).
-  - `files` lists the files of the approved list (section 8). A market's bank is its parts, today `open` and `curated`, the two layers of ADR 0047; a market and part's entries stand newest first, so that an older app version can take an older revision. `revision` grows with each approved change of that market and part.
+  - `files` lists the files of the approved list (section 8). A market's bank is its parts, today `open` and `curated`, the two layers of ADR 0047; a market and part's entries stand newest first, so that an older app version can take an older revision, and a device that waits for the newest can go on with the one it has (section 5). `revision` grows with each approved change of that market and part.
   - No entry field can change for the same hash: a revision never names other bytes nor a hash another revision, and the file holds its market, part, schema and `minimumBuild` (the lowest app build that may use it), which its hash covers.
   - Nothing in the payload names a signing key.
 - **ECDSA on P-256 with SHA-256,** which the Secure Enclave keeps and CryptoKit and swift-crypto verify, as raw 64 bytes (r, s). A key's **fingerprint** is the SHA-256 of its 65-byte X9.63 public key, the 64 hexadecimal digits a person compares; its id, their first 16, only labels an envelope. The random number of a signature comes from the Secure Enclave or OpenSSL, never our code; a signature can be altered into another valid one, so none serves as an identity.
@@ -109,7 +109,7 @@
 
 ### 4. Which file an app version uses
 
-- **An entry is usable** when this version reads its schema, its build is at least the file's `minimumBuild`, and the file passes section 5 and was not set aside.
+- **An entry is usable** when this version reads its schema, its file is on the device or in the bundle, its build is at least the file's `minimumBuild`, and the file passes section 5 and was not set aside.
 - **A line's tokens.** The slot of a gap, and any condition the bank's format keeps, is a token of `TokenKinds`, the list closed in code whose question words are in the app's catalog (D7). A token keeps its meaning for ever. A line with a token this version does not know is left out, alone.
 - **The bundle carries a signed manifest,** beside its files named by hash, and uses only the files it names; it takes the place of #866's list of hashes in the app. Tests and the release check verify its signature; the device reads it with the same strict reader without checking it again, since it comes inside the app Apple signed.
 - **What the bundle holds.** The app does not carry the whole bank (D1): the bundle holds every market's `curated` part, and an `open` part only where its measured size is small, which the code pull request decides. A market's other files come with its first refresh.
@@ -121,7 +121,7 @@
 
 - **Only while the coach is used,** with no question and no notice (D5). People who never open it download nothing, and the app makes no request in the background. At a start of the coach the app
   - checks the site, its root messages and its manifest, when its last successful check is over a day old, and after a failed one not before an hour;
-  - takes the files of its markets that the current list names and the device lacks.
+  - takes, for each part of its markets, the file of the newest entry of the current list whose schema this version reads, unless the device has it or set it aside; when that file proves unusable (section 4), the next entry's.
 
   The coach does not wait: the lines the device has show at once, and the rest when it arrives.
 - **Whole markets, never a trade** (D7): every part of the market of the CV the person is writing with the coach, and of the markets of the CVs they made with it, whatever their trades. The host can tell which markets an address took, never which trade.
@@ -135,13 +135,15 @@
 
   No check catches a false claim in plain words: that is for the pipeline's checks, the panels and the owner's sample (section 8), and it is why a line is only a proposal.
 - **A line's `source`,** never shown as an address, matches its origin's pattern, pinned per origin in code: ESCO's occupation or skill URI, O*NET's occupation code, ROME's code, the Canadian unit group's code, the British profile's name, and a short name for a line written for the bank.
-- **The outcome is per file,** as each file is signed alone: a failing file is skipped, logged with a typed outcome naming its market, part and check, and set aside if it matches its hash; a missing file, or bytes off their hash, is taken again at the next refresh. Its market and part take the next usable entry.
-- **Atomic switch:** after removing files the current list does not name, every listed file this version can use is copied, named by hash; then the state, by atomic rename, and the keychain item (section 6); then the files the new list no longer names are removed, so the store holds at most two sets. A failed refresh keeps what the app had; each outcome is a typed code ([R7](../rules.md#r7-errors-are-typed-per-context-and-translated-at-the-boundary)), and a `CancellationError` passes through unchanged.
+- **The outcome is per file,** as each file is signed alone. A file that matches its hash and fails a check is set aside by hash for this build of the app, since the same bytes would fail again; it is logged with a typed outcome naming its market, part and check. One that passes but asks for a newer build stays on the device for the version that can use it. Either way its market and part take the next usable entry.
+- **A file not received** is another case: no connection, a refresh cut short, a file the site does not serve, bytes off their length or hash. Nothing of it is kept, and it is asked again at the next start of the coach. Until it arrives, its market and part use the next usable entry, an older revision that the list still names (section 8); with none, that part gives no lines. So an ordinary publication takes no line from a device that has the revision before it, and a correction takes effect when its manifest arrives, before its file does. Whoever holds a file back can leave a device with fewer lines, never with a file the current list does not name.
+- **A file the site answers it does not have** tells that the device's list may be old: the app then checks the site, whatever the time of its last check, once in that start.
+- **The switch.** A manifest that passes becomes the current list at once: the state is written by atomic rename, then the keychain item (section 6), and the files the new list does not name are removed, then or at the next load. Each file comes on its own and is written under its hash only when whole and matching; once it is usable, the older files of its market and part are removed, so the store does not grow with the publications. A manifest or a root message that fails its checks changes nothing by itself (section 3, row 6). Each outcome is a typed code ([R7](../rules.md#r7-errors-are-typed-per-context-and-translated-at-the-boundary)), and a `CancellationError` passes through unchanged.
 
 ### 6. Where the downloaded bank is stored
 
 - **A folder of its own under Application Support,** away from the CVs and the support record, its path from the composition root; not `Caches`, which the system may empty. Excluded from backup; protected until the first unlock (`completeUntilFirstUserAuthentication`), the system's default.
-- **It holds** the files, named by hash, and a state, versioned and read strictly ([R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)): the root messages, the envelope of the accepted manifest, the hashes set aside, and the times of the last check and success, from the injected clock. Epoch, key, floor and current list are derived from the signed messages, never stored bare in it; at each load every envelope is verified again, and each file is hashed when read.
+- **It holds** the files, named by hash, and a state, versioned and read strictly ([R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)): the root messages, the envelope of the accepted manifest, the hashes set aside with the build that did it, and the times of the last check and success, from the injected clock. Epoch, key, floor and current list are derived from the signed messages, never stored bare in it; at each load every envelope is verified again, and each file is hashed when read.
 - **The floor, apart from the files:** a keychain item, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never synchronised, holds the generation and the floor with its fingerprint. It is written after each state, and raised by a load that finds a newer state that verifies; row 7 of section 3's table says how a load uses it.
 - **The app's sandbox is the boundary:** whoever can write the container can change the app, so these checks catch corruption, not an attacker. The state is written in turn to two files, each by atomic rename.
 - **Erasing the person's data removes the downloaded files, the hashes set aside and the times,** which tell the markets and the moments of the person's use. The signed messages and the floor stay: they tell nothing about the person, and a device never goes back.
@@ -149,12 +151,12 @@
 ### 7. A CV the person already made never changes
 
 - **A refresh has no port to the CVs.** A line the person ticked is copied into the CV with its id and its source ([ADR 0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)), so no publication changes a CV.
-- **The CV records the hash of the file a line came from,** in the field schema 2 has for a form's hash ([ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). When the current file of that market and part no longer holds the line, the CV's screen may show a neutral note on it, never while the trust state is being rebuilt (section 3, row 7).
+- **The CV records the hash of the file a line came from,** in the field schema 2 has for a form's hash ([ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). When the current file of that market and part no longer holds the line, the CV's screen may show a neutral note on it, never while the trust state is being rebuilt (section 3, row 7) or while that part waits for a file (section 5).
 - **The lines the coach offers are read from the current list at each start.** A line offered and not yet ticked that the current file no longer holds is offered no more.
 
 ### 8. Publishing and signing
 
-- **The data repository is the source.** The lines live there as text a person can read and compare, with the built files, the approved list and the signed manifests. `approved.json` on its `main` is the only source of what a manifest lists: each file's market, part, revision and hash. It keeps an older revision while app versions in use bundle it or cannot use the newer one, so that a `stop` still names it, and loses a file to withdraw it. A correction of wrong content, or of a `minimumBuild` too low, drops the older revisions; older apps lose that part until they update. A release of the app bundles the files of one signed manifest, copied byte for byte.
+- **The data repository is the source.** The lines live there as text a person can read and compare, with the built files, the approved list and the signed manifests. `approved.json` on its `main` is the only source of what a manifest lists: each file's market, part, revision and hash. It keeps an older revision while app versions in use bundle it or cannot use the newer one, so that a `stop` still names it; it keeps the revision before the newest, for the devices that wait for the newest file (section 5); and it loses a file to withdraw it. A correction of wrong content, or of a `minimumBuild` too low, drops the older revisions: older apps lose that part until they update, and a device shows no line of it until the corrected file arrives. A release of the app bundles the files of one signed manifest, copied byte for byte.
 - **A publication:**
   1. **The content pull request** adds, changes or removes lines. The pipeline's checks of ADR 0047 run on it, and the tool writes its **report**: per market and part, the lines added, changed and removed, by origin; the result of each check; the panels' results for the curated lines; and a sample of the lines. The owner approves the publication on the report (D2); the owner's yes is the merge.
   2. **The rebuild.** From the merged commit the tool writes the files, the same bytes at every run, the payload (`version` and `previous` as section 3's table says, keys in a fixed order, no spaces) and the **signing file**: the payload with every listed file the epoch's key has not signed, every one for a new key. Its fingerprint is posted on the pull request; the file goes to the phone by AirDrop.
@@ -217,21 +219,21 @@ The question words online; anything per person; a server and any interface with 
 - **Harder.**
   - A new party, the files' host, sees the address of each device that refreshes, which the privacy texts say; D5's reading has to hold at submission.
   - The network a device is on, such as an employer's, sees the name of the bank's host, hence that the app is in use, as with a visit to the site.
-  - The app is no longer complete without a connection: the files of a market that the bundle does not hold need one download before they work offline, and until it ends the coach knows only the bundled trades of that market (what it shows meanwhile is for #718).
-  - A correction or a withdrawal reaches a device at its next use of the coach, and the lines the device has show until that refresh ends.
+  - The app is no longer complete without a connection: the files of a market that the bundle does not hold need one download before they work offline, and until it ends the coach knows only the bundled lines of that market that the current list still names (what it shows meanwhile is for #718).
+  - A correction or a withdrawal reaches a device at its next use of the coach, and the lines the device has show until its manifest is read. From then until the corrected file arrives, that market and part show no line. A device that missed more than one publication may wait in the same way.
   - Nobody outside the project sees a publication before it reaches phones. The checks, the panels, the owner's sample and the signature are all there is, and the owner reads a sample, not every line: a false or offensive line can pass. It is then a proposal that a person reads before ticking, and the next publication withdraws it.
   - The site becomes part of the product: while it is down or over its limits, the app keeps what it has and gets nothing new.
   - Each publication takes two pull requests and a signature on the phone; the owner keeps the phone and the paper key.
-  - The app gains its first downloads and a keychain item. Failing safe leaves a market with fewer lines, or none: where no listed revision suits an app version, under a `stop` not naming its bundled files, and after a lost state with the bundle below the floor, until a refresh.
+  - The app gains its first downloads and a keychain item. Failing safe leaves a market with fewer lines, or none: where no listed revision suits an app version, while a corrected file has not arrived, under a `stop` not naming its bundled files, and after a lost state with the bundle below the floor, until a refresh.
 - **Cost and scale** ([vision](../../product/vision.md), principle 7). Hosting costs nothing with no users and with 1,000. What grows is the bytes served: a person takes a market once, an estimated 1 to 3 MB at most, then only the files that changed. A check costs the whole manifest, an estimated 5 to 10 KB for seven markets: the price of sending no validator.
   - 1,000 people: 1 to 3 GB in their first month.
   - 100,000 who take a market in one month: 100 to 300 GB, above the first host's soft limit of 100 GB a month.
   - What limits it: past a host's limit, downloads fail and the app keeps what it has. The files are named by hash and signed, so any static host or content network can serve them, and the name is ours: the host changes with a record of the domain, with no release and no change of the trust rules. The content network that serves the site's pages has no such limit; it shows the project counts of the requests, which the privacy texts would then say (section 1). Nothing is paid before revenue.
 - **Tests.** Each rule has a test in the pull request that builds it, each row of section 3's table and its failure included. Named tests:
   - a request carries only the fixed headers and no validator of an earlier answer, stores no cookie, and follows no redirect to another host; two refreshes share no session; an answer over its limit is refused unparsed;
-  - no request is made while the coach is not in use; a start of the coach within a day of a successful check asks the site only for files of its markets that the device lacks, and after a failed check for nothing before an hour;
+  - no request is made while the coach is not in use; a start of the coach within a day of a successful check asks the site only for files of its markets that the device lacks, and for one check when the site does not have one of them, and after a failed check for nothing before an hour;
   - a session of the coach against a recording source asks only for root messages, the manifest and whole files of its markets, and none names a trade;
-  - an unchanged manifest brings no request for a file the device has; a missing file, or bytes off their hash, keeps what the device had;
+  - an unchanged manifest brings no request for a file the device has; a file not received (missing, cut short, bytes off their length or hash) is never kept in part and is asked again at the next start, and meanwhile its part uses the next usable entry, or gives no line when there is none;
   - swift-crypto's signatures, and a root message signed by the runbook's OpenSSL steps, verify with the CryptoKit adapter (test keys, never kept, ADR 0041); a DER that is not strict is refused;
   - a manifest and a `stop` at every maximum fit their limits;
   - the signing app refuses a file off its hash, a missing file, a wrong version or `previous`; on a fixture its numbers equal the report's, and its sample comes from the bytes it hashed; on the owner's phone, before the first publication, a reinstall with a renewed profile keeps the key;
@@ -241,7 +243,7 @@ The question words online; anything per person; a server and any interface with 
   - catch-up over missed publications and epochs, an epoch's first manifest among them; a root message more than one epoch up is refused; past 8 MiB, the `stop`s apply and the `key`s wait;
   - erasing the person's data removes the downloaded files, the hashes set aside and the times, keeps the floor, and brings back no older state;
   - a `stop` or a publication that withdraws lines changes no CV: a CV with ticked lines reads the same before and after;
-  - no CV shows the note while the trust state is being rebuilt;
+  - no CV shows the note while the trust state is being rebuilt or while its part waits for a file;
   - the text rule refuses the same lines in the pipeline, the signing app and the device;
   - the monitor fails on a site with a file the manifest does not name, or without one it names.
 - **Follow-ups,** in the code pull requests that need them: R8 (the site as untrusted input, entering only through the refresh), `modules.md`, `rules.json` and the security areas; the privacy policy, the store listing and the notes for App Review, in the release that ships the download.
