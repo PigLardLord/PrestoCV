@@ -32,8 +32,9 @@ extension Sequence<PhraseBankFile> {
     ///
     /// The qualifications the person holds are the flags of `answers`. The seed, one per CV, picks each line's wording,
     /// so two people of one trade do not read the same list; who gave a gender reads the wordings in it where a line
-    /// has some they can fill. A line with a gap the app cannot ask for, one that is not in `gaps`, is not offered. The
-    /// slots of `answers` are about the trade picked, so in a close trade's lines every slot is a gap.
+    /// has some they can fill. A line with a gap the app cannot ask for, one that is not in `gaps`, is not offered, nor
+    /// is one that counts what the person has none of ("0 years of experience"). The slots of `answers` are about the
+    /// trade picked, so in a close trade's lines every slot is a gap.
     public func offer(to answers: TradeAnswers, seed: String, knowing gaps: Set<String>) -> BankOffer? {
         let files = PhraseBankFile.Part.allCases.flatMap { part in filter { $0.part == part } }
         let trades = files.flatMap { file in file.trades.map { (part: file.part, trade: $0) } }
@@ -54,7 +55,7 @@ extension Sequence<PhraseBankFile> {
         var seen = hidden
         let lines = offered.flatMap { part, trade in
             trade.lines(holding: held, knowing: gaps).compactMap { line -> OfferedLine? in
-                guard seen.insert(line.id).inserted else { return nil }
+                guard seen.insert(line.id).inserted, !line.countsZero(of: filler.answers.slots) else { return nil }
                 return filler.filled(id: line.id, forms: line.forms).map {
                     OfferedLine(line: line, part: part, filled: $0)
                 }
@@ -78,6 +79,14 @@ private extension BankLine {
     /// The wordings as the filler reads them: the neutral ones, then the gendered pairs.
     var forms: [Forms] {
         texts.map(Forms.neutral) + gendered.map { .gendered(masculine: $0.masculine, feminine: $0.feminine) }
+    }
+
+    /// Whether any wording has a number slot the person answered with zero. Read from the line, not from the wording
+    /// picked, so that no seed shows a line another hides.
+    func countsZero(of slots: [String: String]) -> Bool {
+        (texts + gendered.flatMap { [$0.masculine, $0.feminine] }).contains { wording in
+            SlotText.countedSlots(of: wording).contains { slots[$0].flatMap(SlotText.number) == 0 }
+        }
     }
 }
 
