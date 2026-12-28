@@ -486,6 +486,16 @@ struct DiskTests {
         }
     }
 
+    #if canImport(Darwin)
+    @Test("The system's protection keeps the folder out of the backup")
+    func outOfTheBackup() async throws {
+        let store = DownloadedBankFiles(folder: scratch.bank, protection: SystemBankFolderProtection())
+        try await store.save(Data("a".utf8), as: try bankHash(1))
+        let folder = URL(fileURLWithPath: scratch.bank.path, isDirectory: true)
+        #expect(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+    }
+    #endif
+
     @Test("Nothing is written in a folder that cannot be protected")
     func notProtected() async throws {
         let protection = Protection(fails: true)

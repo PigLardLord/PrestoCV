@@ -20,7 +20,9 @@ public struct SystemBankFolderProtection: BankFolderProtecting {
         values.isExcludedFromBackup = true
         var excluded = folder
         try excluded.setResourceValues(values)
-        guard try excluded.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true else {
+        // From a new URL: the one that set the value may give back what it keeps, and not what the disk has.
+        let fresh = URL(fileURLWithPath: folder.path, isDirectory: true)
+        guard try fresh.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true else {
             throw BankDiskFailure.folderNotPrepared
         }
         #if os(iOS)
