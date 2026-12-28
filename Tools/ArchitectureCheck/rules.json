@@ -109,7 +109,10 @@
   "StoreKitTips",
   "CoachSessionFiles",
   "BundledCoachForms",
-  "BundledTradeForms"
+  "BundledTradeForms",
+  "BankStateFiles",
+  "BankRecordFile",
+  "DownloadedBankFiles"
  ],
  "serviceSuffixes": [
   "UseCase",
@@ -1747,6 +1750,26 @@
    ]
   },
   {
+   "name": "PhraseBankDisk",
+   "path": "TradeCVs/Sources/PhraseBankDisk",
+   "allowedImports": [
+    "Foundation",
+    "PhraseBankUpdates",
+    "Glibc",
+    "Darwin",
+    "Android"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17",
+    "R19c"
+   ]
+  },
+  {
    "name": "PhraseBankUpdatesTests",
    "path": "TradeCVs/Tests/PhraseBankUpdatesTests",
    "kind": "test",
@@ -1756,7 +1779,8 @@
     "Synchronization",
     "TradeCVs",
     "TradeCVsBundled",
-    "PhraseBankUpdates"
+    "PhraseBankUpdates",
+    "PhraseBankDisk"
    ],
    "rules": [
     "R16"
