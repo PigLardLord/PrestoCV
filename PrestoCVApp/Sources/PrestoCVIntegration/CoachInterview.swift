@@ -6,8 +6,8 @@ import TradeCVs
 import TradeCoach
 
 /// The interview behind the coach's chat (#719): it starts or resumes the session, keeps it, and makes its CV. It asks
-/// the questions with no trade's form ("Il mio mestiere non c'è"): the person writes their trade and the CV in their own
-/// words (ADR 0047).
+/// the questions of the trade the person picked in the phrase bank, or those with no trade ("Il mio mestiere non c'è"),
+/// where they write their trade in their own words (ADR 0047).
 public struct CoachInterview: CoachInterviewing {
     private let sessions: any CoachSessionStore
     private let repository: any CVRepository
@@ -17,7 +17,8 @@ public struct CoachInterview: CoachInterviewing {
     private let offered: @Sendable () async -> Bool
 
     /// - Parameters:
-    ///   - market: The market a new session is kept under. Without a form, no question depends on it.
+    ///   - market: The market a new session is kept under. Its language is offered first among the languages
+    ///     of a person who picked a trade.
     ///   - offered: Whether this build offers the coach. It may wait for the store's answer.
     public init(
         sessions: any CoachSessionStore, repository: any CVRepository, ids: any IDGenerator, clock: any TimeSource,
@@ -40,10 +41,17 @@ public struct CoachInterview: CoachInterviewing {
         return startAgain()
     }
 
-    public func startAgain() -> PendingCoachSession {
+    /// A new session with no trade: what `begin()` gives when it goes on with none.
+    public func startAgain() -> PendingCoachSession { begin(from: .noTrade(searchedFor: "")) }
+
+    public func begin(from start: CoachStart) -> PendingCoachSession {
+        let script = switch start {
+        case .trade(let trade): Script(trade: trade, language: market.languageTag)
+        case .noTrade(let words): Script.withoutForm(searchedFor: words)
+        }
         let now = clock.now()
         return PendingCoachSession(
-            market: market, seed: ids.next(), form: nil, session: CoachSession(script: .withoutForm(searchedFor: "")),
+            market: market, seed: ids.next(), form: nil, session: CoachSession(script: script),
             started: now, changed: now)
     }
 

@@ -293,6 +293,7 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 | `archive` | `doc.zipper` | `PrestoCVNext/Features/Import/ImportWay.swift` |
 | `caution` | `exclamationmark.circle` | `PrestoCVNext/DesignSystem/Tone.swift` |
 | `certificationsSection` | `rosette` | `PrestoCVNext/Features/Editor/SectionLook.swift` |
+| `clearSearch` | `xmark.circle.fill` | `PrestoCVNext/DesignSystem/SearchPill.swift` |
 | `close` | `xmark` | `PrestoCVNext/DesignSystem/SheetBar.swift` |
 | `coach` | `text.bubble.fill` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `confirm` | `checkmark` | `PrestoCVNext/DesignSystem/SheetBar.swift` |
@@ -338,6 +339,7 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 | `samplePage` | `doc` | `PrestoCVNext/DesignSystem/LookCard.swift` |
 | `saving` | `arrow.triangle.2.circlepath` | `PrestoCVNext/DesignSystem/SaveStatusTitle.swift` |
 | `scan` | `doc.viewfinder` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
+| `search` | `magnifyingglass` | `PrestoCVNext/DesignSystem/SearchPill.swift` |
 | `selected` | `checkmark` | `PrestoCVNext/DesignSystem/LookCard.swift` |
 | `selectedBadge` | `checkmark.circle.fill` | `PrestoCVNext/DesignSystem/LookCard.swift` |
 | `send` | `arrow.up` | `PrestoCVNext/DesignSystem/ChatSendButton.swift` |
@@ -712,6 +714,7 @@ screen that uses it.
 | `ScreenInset.content` | The content of a page or a sheet that scrolls, and a bar under it (`Spacing.medium`). | — | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `ScreenInset.standalone` | A screen that stands alone: an empty or failed state, the welcome, the ways to start (`Spacing.large`). | — | `PrestoCVNext/DesignSystem/EmptyStateView.swift` |
 | `ScreenTitle` | The headline of a screen. | VoiceOver announces it as a heading. | `PrestoCVNext/Features/CVList/CVListView.swift` |
+| `SearchPill` | The field that searches a list, over it: a magnifier, one line of text on a grey capsule, and an X that empties it while it holds something. The caller gives the prompt, the words of the X and the focus. | It is at least a tap target tall, and a tap beside its text puts the cursor in it. VoiceOver reads the prompt as its name. The X is a full tap target and leaves the cursor in the field. At the accessibility text sizes the magnifier goes. | `PrestoCVNext/Features/Coach/TradeSearchView.swift` |
 | `SectionHeader` | The title of a section of a list: in the lead's type, in the secondary colour. The caller gives the words. | VoiceOver announces it as a heading. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `selectionWash(_:)` | The look of the selected row of a list beside its page: the ground `accentWash` in place of the system's full fill, and every line in the colour of text. The caller says whether the row is selected, and names the modifier only on rows that stand on the ground of a column, not on cards. | The words of the row reach 4.5:1 on the wash. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `SheetBarButton` | What the one button of a sheet's bar does. It decides the place of the button and whether it shows a symbol. | — | `PrestoCVNext/DesignSystem/SheetBar.swift` |
@@ -785,6 +788,8 @@ removes its bullet.
 - `LabeledField.swift`: the field for a line of text under its label. No Mac test measures its height yet: the helper
   `laidOutSize(of:at:width:)`, an `ImageRenderer`, does not lay its text field out at its smallest height.
   `FieldLabel`, the label above the field, lets a tap go through to the field and sets no height of its own.
+- `SearchPill.swift`: the field that searches a list. No Mac test measures its height: the helper
+  `laidOutSize(of:at:width:)` does not lay a text field out at its smallest height.
 
 ## Use a component, never build one in a screen
 
@@ -854,6 +859,7 @@ matches it. Every other form joins that list, as one line, by name.
 | a quiet button of the approved designs | `QuietCapsuleButton` | |
 | a small button of the approved designs | | planned: `ProminentCapsuleButton` (#706), `MiniButton` (#720) |
 | a small button that copies the text beside it | `CopyPill` | |
+| a search over the rows of a list | `SearchPill`, in the bar at the top of the list, which the screen lays over it | |
 | a chat of questions and answers | `ChatBubble` for each message, `QuickPick` in a `FlowLayout` for an answer given with a tap, `ChatInputBar`, with its `ChatSendButton`, for one that is written, `ProgressLine` for how far it is, `ChatFootnote` for a line about the whole chat | |
 | the bar of a sheet | `sheetTitleBar` with a case of `SheetBarButton`: it leaves, it is done, it closes with words, or it closes with an X (`closeMark`) | |
 | the heights of a sheet | `sheetDetents()`; for a sheet that is a roomy page on a wide screen, `roomySheetDetents(isNarrow:)` | |
@@ -1023,7 +1029,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `ReviewRow` | component | #700 | landed | `PrestoCVNext/DesignSystem/ReviewRow.swift` | The rows of the import review, which led nowhere before. |
 | `rowDress(_:)` | modifier | #694 | planned | — | Nothing today. It lets one section show its rows as cards (see "How to change the look"). It lands with its first real user. |
 | `SaveStatusTitle` | component | #696 | landed | `PrestoCVNext/DesignSystem/SaveStatusTitle.swift` | `SaveStatusLine` at the top of the editor's form. Needed also by #698. |
-| `SearchPill` | component | #718 | planned | — | Nothing today. Needed also by #706, #711. |
+| `SearchPill` | component | #718 | landed | `PrestoCVNext/DesignSystem/SearchPill.swift` | Nothing today. The search of the person's trade is its first user. Needed also by #706, #711. |
 | `SectionHeader` | component | #694 | landed | `PrestoCVNext/DesignSystem/SectionHeader.swift` | Section titles written with a font role in a screen. It lands in the main pull request of #694, with the header of the other CVs as its first user. Needed also by #695, #696. |
 | `SegmentBar` | component | #720 | planned | — | Nothing today. |
 | `SegmentedControl` | component | #716 | planned | — | Nothing today. |

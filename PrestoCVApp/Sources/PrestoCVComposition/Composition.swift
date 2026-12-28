@@ -129,6 +129,8 @@ public final class Composition {
         let sharesWithStandIn: Bool
         /// The market the coach's new sessions are kept under (#719)
         let market: Market
+        /// The files of the phrase bank the coach searches the trades in (#718)
+        let phraseBanks: any PhraseBanks
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
         let legacyStore: any LegacyStore
         /// What removes the files of the released app that hold nothing the person wrote, once its import has gone through
@@ -257,6 +259,9 @@ public final class Composition {
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
             coach: Self.coach(inputs, sessions: coachSessions, repository: repository),
+            makeTrades: { [banks = inputs.phraseBanks, market = inputs.market] in
+                FindTrade(banks: banks, market: market)
+            },
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
@@ -481,6 +486,7 @@ public final class Composition {
         let makeTips: MakeTips
         let mailAvailability: any MailAvailability
         let camera: any DocumentScanning
+        let phraseBanks: any PhraseBanks
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -525,6 +531,7 @@ public final class Composition {
         wrapGate = { fixtures.designGate($0) }
         autosavePause = fixtures.autosavePause(Autosave<CV>.pause)
         camera = fixtures.scanning(scanning)
+        phraseBanks = fixtures.phraseBanks(NoPhraseBanks())
         makeTips = { logger in
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
@@ -550,6 +557,7 @@ public final class Composition {
         wrapGate = { $0 }
         autosavePause = Autosave<CV>.pause
         camera = scanning
+        phraseBanks = NoPhraseBanks()
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
@@ -593,6 +601,7 @@ public final class Composition {
             appLanguage: appLanguage,
             sharesWithStandIn: sharesWithStandIn,
             market: .closest(language: appLanguage.tag, region: Locale.current.region?.identifier),
+            phraseBanks: phraseBanks,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },
             makeTips: makeTips,

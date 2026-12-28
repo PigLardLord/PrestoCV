@@ -1,11 +1,12 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The coach's chat (#719): one question at a time, with the answers given above it. An open question, a number or
-/// a year is answered in the bar under the chat, which brings the keyboard; yes or no and a single choice are answered
-/// with a tap; several choices are sent with the bar's button, where the person can add their own words. Skip passes any
-/// question. The X closes the chat at once, since every answer given is kept, and the next chat goes on from there. The
-/// view model decides the questions and what an answer may be; the shell opens the CV once the last one is settled.
+/// The coach's chat (#719): one question at a time, with the answers given above it. A new chat starts from the
+/// search of the person's trade (`TradeSearchView`). An open question, a number or a year is answered in the bar
+/// under the chat, which brings the keyboard; yes or no and a single choice are answered with a tap; several choices
+/// are sent with the bar's button, where the person can add their own words. Skip passes any question. The X closes
+/// the chat at once, since every answer given is kept, and the next chat goes on from there. The view model decides
+/// the questions and what an answer may be; the shell opens the CV once the last one is settled.
 struct CoachChatView: View {
     @Bindable var chat: CoachChatViewModel
     let close: () -> Void
@@ -79,7 +80,11 @@ struct CoachChatView: View {
     }
 
     private var title: Text {
-        chat.status == .asking ? Text("coach.progress \(chat.position) \(chat.total)") : Text("coach.title")
+        switch chat.status {
+        case .asking: Text("coach.progress \(chat.position) \(chat.total)")
+        case .choosingTrade: Text("coach.question.ownTrade")
+        case .loading, .unreadable, .finishing, .finished, .notMade: Text("coach.title")
+        }
     }
 
     @ViewBuilder
@@ -95,6 +100,10 @@ struct CoachChatView: View {
                         chat.startAgain()
                     }
                 ])
+        case .choosingTrade:
+            if let trades = chat.trades {
+                TradeSearchView(search: trades)
+            }
         case .asking:
             conversation
         case .finishing, .finished:

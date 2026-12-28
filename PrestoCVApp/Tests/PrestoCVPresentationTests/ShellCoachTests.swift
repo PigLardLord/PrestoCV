@@ -17,7 +17,7 @@ struct ShellCoachTests {
     private func finished(in shell: ShellNavigationModel) async throws -> CoachChatViewModel {
         #expect(shell.start(at: .coach) == .left)
         let chat = try #require(shell.coach)
-        await chat.load()
+        await chat.loadToTheQuestions()
         chat.write("Marta Galli")
         chat.skip(to: "no such question")
         await waitUntil("the CV") { chat.status == .finished }
@@ -55,7 +55,7 @@ struct ShellCoachTests {
         let chat = try #require(shell.coach)
         shell.start(at: .coach)
         #expect(shell.coach === chat, "One chat shows")
-        await chat.load()
+        await chat.loadToTheQuestions()
         await coach.keepGate.close()
         chat.write("Marta Galli")
 
@@ -97,7 +97,7 @@ struct ShellCoachTests {
         let shell = shell()
         shell.start(at: .coach)
         let chat = try #require(shell.coach)
-        await chat.load()
+        await chat.loadToTheQuestions()
         shell.coachStatusChanged()
         #expect(shell.coach === chat)
         #expect(shell.editor == nil)

@@ -47,6 +47,8 @@ public final class ScreenFactory {
     private let appLanguage: ExportLanguage
     /// The coach's interview, which the ways to start offer and the shell's chat runs (#719).
     private let coach: any CoachInterviewing
+    /// Makes the search of the trades a new chat starts from (#718).
+    private let makeTrades: @MainActor () -> any TradeFinding
     private let clock: any TimeSource
     /// The clock the editors' autosave pause runs on.
     private let editorClock: any Clock<Duration>
@@ -77,6 +79,7 @@ public final class ScreenFactory {
     ///   - languages: The languages the export sheets offer.
     ///   - languageDetector: Reads the language of the words of a CV that keeps none, for the export sheets (#407).
     ///   - coach: The coach's interview, offered among the ways to start (#719).
+    ///   - makeTrades: Makes the search of the trades of a new chat (#718).
     ///   - wrapListEditing: Gives the list's editing from the workflow: the composition gives it back as it is, and a UI test's
     ///     launch fixture wraps it.
     ///   - wrapImport: Gives the import screens' reading from the workflow: the composition gives it back as it is, and a UI
@@ -93,7 +96,7 @@ public final class ScreenFactory {
         editorClock: any Clock<Duration>, importer: any CVTextImporting, importFiles: any ImportFileReading,
         scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting,
         lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
-        coach: any CoachInterviewing,
+        coach: any CoachInterviewing, makeTrades: @escaping @MainActor () -> any TradeFinding,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
         autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch,
         rating: RatingViewModel, logger: any DiagnosticLogger
@@ -112,6 +115,7 @@ public final class ScreenFactory {
         self.languages = languages
         self.languageDetector = languageDetector
         self.coach = coach
+        self.makeTrades = makeTrades
         self.clock = clock
         self.editorClock = editorClock
         self.autosavePause = autosavePause
@@ -193,7 +197,7 @@ public final class ScreenFactory {
         }, makePreview: { sheet in
             LivePreviewViewModel(sheet: sheet, clock: self.editorClock, pause: Self.previewPause)
         }, makeImporter: { self.makeImport(support: support) }, makeCoach: { ready in
-            CoachChatViewModel(coach: self.coach, words: coachWords, ready: ready)
+            CoachChatViewModel(coach: self.coach, makeTrades: self.makeTrades, words: coachWords, ready: ready)
         }, files: importFiles, backgroundTime: backgroundTime)
     }
 

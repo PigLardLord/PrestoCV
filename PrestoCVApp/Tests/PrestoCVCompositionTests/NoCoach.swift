@@ -8,7 +8,7 @@ import TradeCoach
 struct NoCoach: CoachInterviewing {
     func isOffered() async -> Bool { false }
     func begin() async throws(CoachSessionFailure) -> PendingCoachSession { throw .unreadable }
-    func startAgain() -> PendingCoachSession {
+    func begin(from start: CoachStart) -> PendingCoachSession {
         PendingCoachSession(market: .italy, seed: CVID(UUID()), form: nil,
                             session: CoachSession(script: .withoutForm(searchedFor: "")),
                             started: .distantPast, changed: .distantPast)
@@ -21,4 +21,9 @@ struct NoCoach: CoachInterviewing {
         throw CoachDraftFailure()
     }
     func cvStored(_ id: CVID) async {}
+}
+
+/// A search of the trades that has none, for the same factory.
+struct NoTrades: TradeFinding {
+    func find(_ words: String?) async -> TradesFound { .nothingToSearch }
 }

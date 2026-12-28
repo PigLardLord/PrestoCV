@@ -228,20 +228,30 @@ struct CoachChatViewTests {
             try await app.screen.wait(for: again)
             try app.screen.tap(again)
             let chat = try #require(app.shell.coach)
+            try await goOnWithoutATrade(chat, in: app)
             try await app.screen.wait(for: skip)
             try await body(app, chat)
         }
     }
 
-    /// Opens the chat from the welcome and waits for its question.
+    /// Opens the chat from the welcome and waits for its question: a new one starts with no trade of the list.
     private func open(in app: ShellInProcess) async throws -> CoachChatViewModel {
         let way = String(localized: "start.coach")
         try await app.screen.wait(for: way)
         try app.screen.tap(way)
-        try await app.screen.wait("The chat asks") { app.shell.coach?.status == .asking }
+        try await app.screen.wait("The chat is read") { app.shell.coach.map { $0.status != .loading } ?? false }
         let chat = try #require(app.shell.coach)
+        if chat.status == .choosingTrade { try await goOnWithoutATrade(chat, in: app) }
         try await app.screen.wait(for: skip)
         return chat
+    }
+
+    /// Leaves the search of the trade with its last row.
+    private func goOnWithoutATrade(_ chat: CoachChatViewModel, in app: ShellInProcess) async throws {
+        let notListed = String(localized: "coach.trades.notListed")
+        try await app.screen.wait(for: notListed)
+        try app.screen.tap(notListed)
+        try await app.screen.wait("The chat asks") { chat.status == .asking }
     }
 
     /// Skips the questions before the one with `key`, with the button of the bar, and waits for the screen to ask it:

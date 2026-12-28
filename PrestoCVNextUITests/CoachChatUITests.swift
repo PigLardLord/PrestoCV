@@ -1,7 +1,8 @@
 import XCTest
 
 /// What the coach's chat (#719) does under a finger: a drag is the only scroll it takes as the person's own, so a test
-/// in process cannot move the chat and leave it there. The rest of the chat is in `CoachChatViewTests`.
+/// in process cannot move the chat and leave it there, and the keyboard over the search it starts from
+/// (#718). The rest is in `CoachChatViewTests` and `TradeSearchViewTests`.
 final class CoachChatUITests: RuntimeIssueFailingTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -21,6 +22,9 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         let start = app.buttons["start.coach"]
         XCTAssertTrue(start.waitForExistence(timeout: 30), "The coach is not offered")
         start.tap()
+        let noTrade = app.buttons["coach.trades.notListed"].firstMatch
+        XCTAssertTrue(noTrade.waitForExistence(timeout: 15), "The search of the trade did not open")
+        noTrade.tap()
         let last = app.buttons["Working on my own"].firstMatch
         let skip = app.buttons["coach.skip"].firstMatch
         XCTAssertTrue(skip.waitForExistence(timeout: 15), "The chat did not open")
@@ -42,6 +46,34 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(isInSight(last, in: app), "The last choice left the room: \(last.frame), \(room(in: app))")
         }
         XCTAssertFalse(last.isSelected, "A fourth choice was taken")
+    }
+
+    /// The search of the trade opens with the keyboard up, which hides the last rows: a drag puts it away, and
+    /// the way without a trade is there to tap.
+    @MainActor
+    func testTheLastRowOfTheSearchIsReachedPastTheKeyboard() {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns", "-PrestoCVNextTrades", "invented",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_GB"
+        ]
+        app.launch()
+        let start = app.buttons["start.coach"]
+        XCTAssertTrue(start.waitForExistence(timeout: 30), "The coach is not offered")
+        start.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15), "The keyboard is not up")
+        XCTAssertTrue(app.buttons["coach.trades.trade"].firstMatch.waitForExistence(timeout: 10), "No trade shows")
+
+        let noTrade = app.buttons["coach.trades.notListed"].firstMatch
+        let keyboard = app.keyboards.firstMatch
+        for _ in 0..<10 where keyboard.exists || !noTrade.exists || noTrade.frame.maxY > app.frame.maxY - 44 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -200)),
+                       withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "A drag left the keyboard up")
+        noTrade.tap()
+        XCTAssertTrue(app.buttons["coach.skip"].firstMatch.waitForExistence(timeout: 10), "The questions did not start")
     }
 
     // MARK: Helpers

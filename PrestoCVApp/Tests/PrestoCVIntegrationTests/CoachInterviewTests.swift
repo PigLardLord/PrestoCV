@@ -60,6 +60,22 @@ struct CoachInterviewTests {
         #expect(await interview.isOffered())
     }
 
+    @Test("a trade picked, and words that found none, each start a session of their own over their questions")
+    func startsFrom() throws {
+        let nurse = TradeEntry(
+            trade: "nurse", names: TradeNames(shown: "Infermiere/a", aliases: []), needs: ["nursing-degree"])
+        let picked = interview.begin(from: .trade(nurse))
+        #expect(picked.session.script.trade == nurse)
+        #expect(picked.form == nil && picked.market == .italy)
+
+        let own = interview.begin(from: .noTrade(searchedFor: "Pizzaiolo"))
+        #expect(own.session.script.trade == nil)
+        #expect(own.seed != picked.seed)
+        let named = try interview.applying(.answer(.text("Marta Galli")), to: own)
+        guard case .asking(let role, _, _) = named.session.state else { Issue.record("no question"); return }
+        #expect(named.session.prefill(for: role.id) == .text("Pizzaiolo"))
+    }
+
     @Test("a session left halfway goes on where it was")
     func resumes() async throws {
         let half = try interview.applying(.answer(.text("Marta Galli")), to: interview.startAgain())

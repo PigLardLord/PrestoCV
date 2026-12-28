@@ -12,6 +12,7 @@ import PrestoCVApplication
 import PrestoCVCoreTestSupport
 import PrestoCVIntegration
 import PrestoCVPresentation
+import PrestoCVWorkflowPorts
 import Testing
 import TradeCVs
 import WebKit
@@ -96,7 +97,8 @@ struct CompositionTests {
         makeTips: @escaping Composition.MakeTips = { _ in NoTips() },
         mail: any MailAvailability = NoMail(),
         wrapStore: @escaping Composition.WrapStore = { $0 },
-        gate: TraceLaunchGate = .asking(FixedDistribution(.production))
+        gate: TraceLaunchGate = .asking(FixedDistribution(.production)),
+        phraseBanks: any PhraseBanks = NoPhraseBanks()
     ) -> Composition.Inputs {
         Composition.Inputs(
             paths: paths,
@@ -121,7 +123,7 @@ struct CompositionTests {
             backgroundTime: NoBackgroundTime(),
             mail: mail, scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
-            sharesWithStandIn: false, market: .italy,
+            sharesWithStandIn: false, market: .italy, phraseBanks: phraseBanks,
             legacyStore: legacyStore,
             legacyLeftovers: legacyLeftovers,
             makeTips: makeTips,

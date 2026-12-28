@@ -1,0 +1,134 @@
+#if os(iOS)
+@testable import PrestoCV
+import PrestoCVPresentation
+import SwiftUI
+import Testing
+
+/// The search of the trade a new chat starts from (#718), from the welcome, on the invented trades of the fixture.
+@MainActor
+@Suite("The search of the trade on the screen", .keyboardToItself)
+struct TradeSearchViewTests {
+    private static let invented = ["-PrestoCVNextTrades", "invented"]
+    private let field = String(localized: "coach.trades.search")
+    private let clear = String(localized: "coach.trades.search.clear")
+    private let common = String(localized: "coach.trades.common")
+    private let none = String(localized: "coach.trades.none")
+    private let notListed = String(localized: "coach.trades.notListed")
+    private let ownTrade = String(localized: "coach.question.ownTrade")
+    private let skip = String(localized: "coach.skip")
+
+    @Test("The search opens with the cursor in its field, the common trades, and the way without a trade last")
+    func opens() async throws {
+        try await ShellInProcess.show([], arguments: Self.invented) { app in
+            _ = try await search(in: app)
+            try await app.screen.wait(for: common)
+            try await app.screen.wait("The field has the cursor") { app.screen.hasTheCursor(field) }
+            #expect(app.screen.prompt(in: field) == field)
+            #expect(app.screen.shows(ownTrade) && app.screen.shows(common))
+            #expect(!app.screen.shows(clear), "Nothing is typed")
+            #expect(app.screen.frame(of: notListed).minY > app.screen.frame(of: "Warehouse worker").maxY)
+        }
+    }
+
+    @Test("A trade found by another name says so, and the X shows the common trades again and keeps the cursor")
+    func finds() async throws {
+        try await ShellInProcess.show([], arguments: Self.invented) { app in
+            _ = try await search(in: app)
+            try app.screen.type("chef", into: field)
+            let other = "Chef"
+            let row = "Cook, \(String(localized: "coach.trades.also \(other)"))"
+            try await app.screen.wait(for: row)
+            #expect(!app.screen.shows(common) && app.screen.shows(notListed))
+            try app.screen.type("cook", into: field)
+            try await app.screen.wait("Its own name needs no other") {
+                app.screen.shows("Cook") && !app.screen.shows(row)
+            }
+
+            try app.screen.tap(clear)
+
+            try await app.screen.wait(for: common)
+            #expect(app.screen.hasTheCursor(field) && !app.screen.shows(clear))
+        }
+    }
+
+    @Test("A trade picked starts the chat, whose first question has the cursor")
+    func picks() async throws {
+        try await ShellInProcess.show([], arguments: Self.invented) { app in
+            let chat = try await search(in: app)
+            try await app.screen.wait(for: "Nurse")
+            try app.screen.tap("Nurse")
+            try await app.screen.wait(for: skip)
+            #expect(chat.status == .asking)
+            let name = String(localized: "coach.question.name")
+            try await app.screen.wait("The question has the cursor") { app.screen.hasTheCursor(name) }
+        }
+    }
+
+    @Test("With no match the text typed goes on as the trade")
+    func goesOnWithOwnWords() async throws {
+        try await ShellInProcess.show([], arguments: Self.invented) { app in
+            let chat = try await search(in: app)
+            let words = "Escape room host"
+            try app.screen.type(words, into: field)
+            try await app.screen.wait(for: none)
+            #expect(app.screen.shows(notListed))
+            try app.screen.tap(String(localized: "coach.trades.goOn \(words)"))
+            try await app.screen.wait(for: skip)
+            chat.skip()
+            #expect(chat.text == words)
+        }
+    }
+
+    @Test("With no trade to search the field and the way without a trade are all there is")
+    func emptyBank() async throws {
+        try await ShellInProcess.show([]) { app in
+            let chat = try await search(in: app)
+            try await app.screen.wait("The bank is read") { chat.trades?.state == .nothingToSearch }
+            #expect(!app.screen.shows(common) && !app.screen.shows(none))
+            let words = "Cook"
+            try app.screen.type(words, into: field)
+            try await app.screen.wait(for: String(localized: "coach.trades.goOn \(words)"))
+            #expect(!app.screen.shows(none), "Nothing was searched")
+        }
+    }
+
+    @Test("While the trades are read the screen says so, and the person can go on")
+    func reading() async throws {
+        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "held"]) { app in
+            let chat = try await search(in: app)
+            #expect(app.screen.shows(String(localized: "coach.trades.reading")))
+            try app.screen.tap(notListed)
+            try await app.screen.wait(for: skip)
+            #expect(chat.status == .asking)
+        }
+    }
+
+    @Test("At the largest text the field, its X and the rows stay inside the phone's width")
+    func largestText() async throws {
+        let shape = ScreenShape(width: 375, height: 6000, textSize: .accessibilityExtraExtraExtraLarge)
+        try await ShellInProcess.show([], arguments: Self.invented, in: shape) { app in
+            _ = try await search(in: app)
+            try app.screen.type("warehouse", into: field)
+            let row = "Raw materials stock specialist"
+            try await app.screen.wait(for: row)
+            for piece in [field, clear, row, notListed] {
+                let frame = app.screen.frame(of: piece)
+                #expect(frame.minX >= 0 && frame.maxX <= shape.width, "\(piece): \(frame)")
+            }
+            #expect(app.screen.frame(of: clear).height >= TapTarget.minimumHeight)
+            #expect(app.screen.frame(of: clear).width >= TapTarget.minimumHeight)
+        }
+    }
+
+    /// Starts the coach from the welcome and waits for its search.
+    private func search(in app: ShellInProcess) async throws -> CoachChatViewModel {
+        let way = String(localized: "start.coach")
+        try await app.screen.wait(for: way)
+        try app.screen.tap(way)
+        try await app.screen.wait(for: notListed)
+        let chat = try #require(app.shell.coach)
+        #expect(chat.status == .choosingTrade)
+        return chat
+    }
+}
+#endif
