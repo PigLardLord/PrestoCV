@@ -66,13 +66,37 @@ public struct Script: Sendable, Equatable {
     /// `kinds` knows, as a yes or no, since the answers say which lines the person is offered. `language` is the code of
     /// the market's language, offered first among the languages. The gender is not asked: a name picked for the role
     /// says it, and the lines are neutral without it.
+    ///
+    /// Who picked the trade's name and does not hold a qualification it needs is asked which job the CV names, since it
+    /// cannot name that one, and then the qualifications of the close trade, whose lines they are offered.
     public init(trade: TradeEntry, language: String, kinds: TokenKinds = .standard) {
-        let known = trade.qualifications.filter { kinds.flags[$0] != nil }
+        func questions(_ tokens: [String], _ askedWhen: Condition) -> [Question] {
+            tokens.filter { kinds.flags[$0] != nil }
+                .map { Question(id: .flag($0), kind: .yesNo, askedWhen: askedWhen) }
+        }
+        let own = trade.qualifications
+        let others = (trade.close?.qualifications ?? []).filter { !own.contains($0) }
+        let without = Condition.without(trade.needs)
+        let instead = Question(
+            id: .roleWithout, kind: trade.close.map { Self.role(among: Self.offered($0.names)) } ?? .open,
+            askedWhen: without)
         self.init(
-            form: nil, trade: trade, role: Self.role(among: trade.names),
-            qualifications: known.map { Question(id: .flag($0), kind: .yesNo, askedWhen: .always) },
+            form: nil, trade: trade, role: Self.role(among: Self.offered(trade.names)),
+            qualifications: questions(own, .always) + [instead] + questions(others, without),
             firstLanguage: language,
-            unasked: trade.qualifications.filter { kinds.flags[$0] == nil }.map { "flag " + $0 }.sorted())
+            unasked: (own + others).filter { kinds.flags[$0] == nil }.map { "flag " + $0 }.sorted())
+    }
+
+    /// The names whose words the options of a question read: the close trade's for the job named without a needed
+    /// qualification, the trade's for any other; nil with no trade.
+    public func names(for question: QuestionID) -> TradeNames? {
+        question == .roleWithout ? trade?.close?.names : trade?.names
+    }
+
+    /// The names of a trade of the bank as options: one name when a man and a woman are called the same.
+    private static func offered(_ names: TradeNames) -> TradeNames {
+        guard let gendered = names.gendered, gendered.masculine == gendered.feminine else { return names }
+        return TradeNames(shown: gendered.masculine, aliases: names.aliases)
     }
 
     /// The role, picked among the names of a trade or in the person's own words.

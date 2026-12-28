@@ -3773,6 +3773,88 @@
         }
       }
     },
+    "coach.question.roleForm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie soll Ihr Beruf im Lebenslauf stehen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How should your job read on the CV?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cómo escribimos tu trabajo en el CV?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment écrire votre métier sur le CV ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come scriviamo il tuo mestiere nel CV?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como escrevemos a sua profissão no CV?"
+          }
+        }
+      }
+    },
+    "coach.question.roleWithout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welchen Beruf soll der Lebenslauf ohne die nötige Qualifikation nennen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without the required qualification, which job should the CV name?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin la certificación requerida, ¿qué trabajo escribimos en el CV?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans la qualification requise, quel métier écrire sur le CV ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza la qualifica richiesta, che lavoro scriviamo nel CV?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem a qualificação exigida, qual profissão escrevemos no CV?"
+          }
+        }
+      }
+    },
     "coach.question.school" : {
       "extractionState" : "manual",
       "localizations" : {

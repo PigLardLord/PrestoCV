@@ -185,21 +185,49 @@ struct TradeEntriesTests {
 
     @Test("The same id is one trade with no occupation in common, and a trade that joins two gives its names to both")
     func joined() throws {
-        func trade(_ id: String, _ name: String, _ occupations: [String]) -> String {
+        func trade(
+            _ id: String, _ name: String, _ occupations: [String], _ qualifications: String = ""
+        ) -> String {
             let addresses = occupations.map {
                 #""http://data.europa.eu/esco/occupation/\#($0)-b226-402c-a295-2f42ef05ff8b""#
             }
             return """
-                {"id": "\(id)", "names": {"shown": "\(name)", "aliases": []}, "qualifications": [], "lines": ["l"],
+                {"id": "\(id)", "names": {"shown": "\(name)", "aliases": []}, "lines": ["l"],
+                 "qualifications": [\(qualifications)],
                  "occupations": [\(addresses.joined(separator: ", "))]}
                 """
         }
         let curated = [trade("baker", "Panettiere", ["1dbb9cf0"]), trade("pastry", "Pasticciere", ["2dbb9cf0"])]
-        let open = [trade("o.both", "Fornaio", ["1dbb9cf0", "2dbb9cf0"]), trade("baker", "Panificatore", [])]
+        let open = [trade("o.both", "Fornaio", ["1dbb9cf0", "2dbb9cf0"], #""haccp""#), trade("baker", "Panificatore", [])]
         let entries = try [file("curated", curated.joined(separator: ",")), file("open", open.joined(separator: ","))]
             .entries()
         #expect(entries.map(\.trade) == ["baker", "pastry"])
         #expect(entries.map(\.names.aliases) == [["Fornaio", "Panificatore"], ["Fornaio"]])
+        #expect(entries.map(\.qualifications) == [["haccp"], ["haccp"]])
+    }
+
+    @Test("An entry has the names and the qualifications of its close trade, those of every file that holds it")
+    func closeTrade() throws {
+        func helper(_ id: String, _ name: String, _ qualification: String) -> String {
+            """
+            {"id": "\(id)", "names": {"shown": "\(name)", "aliases": []}, "qualifications": ["\(qualification)"],
+             "occupations": ["\(Self.nurse)"], "lines": ["l"]}
+            """
+        }
+        func nurse(_ id: String, close: String) -> String {
+            """
+            {"id": "\(id)", "names": {"shown": "Infermiere", "aliases": []}, "occupations": [], "needs": "degree",
+             "closeTrade": "\(close)", "qualifications": ["degree"], "lines": ["l"]}
+            """
+        }
+        let curated = [nurse("nurse", close: "helper"), helper("helper", "Assistente familiare", "care-course")]
+        let open = [helper("o.helper", "Badante", "first-aid"), nurse("o.nurse", close: "o.helper")]
+        let entries = try [file("open", open.joined(separator: ",")), file("curated", curated.joined(separator: ","))]
+            .entries()
+        #expect(entries.map(\.trade) == ["nurse", "helper", "o.nurse"])
+        #expect(entries.map(\.close?.names.shown) == ["Assistente familiare", nil, "Assistente familiare"])
+        #expect(entries.map(\.close?.qualifications)
+            == [["care-course", "first-aid"], nil, ["care-course", "first-aid"]])
     }
 
     @Test("An entry says whether it has curated lines, and every qualification any file asks for it")

@@ -297,6 +297,7 @@ extension QuestionID {
         switch self {
         case .name: "name"
         case .roleForm: "roleForm"
+        case .roleWithout: "roleWithout"
         case .years: "years"
         case .employer: "employer"
         case .jobCity: "jobCity"
@@ -364,8 +365,8 @@ extension QuestionID {
 
     /// The ids that carry no value.
     private static let plain: [QuestionID] = [
-        .name, .roleForm, .years, .employer, .jobCity, .startYear, .stillThere, .endYear, .jobTasks, .jobTools,
-        .jobResult, .employerType, .earlierJobs, .degree, .school, .studyYear, .languages, .qualities,
+        .name, .roleForm, .roleWithout, .years, .employer, .jobCity, .startYear, .stillThere, .endYear, .jobTasks,
+        .jobTools, .jobResult, .employerType, .earlierJobs, .degree, .school, .studyYear, .languages, .qualities,
         .goals, .gender, .phone, .email, .homeCity,
     ]
 }

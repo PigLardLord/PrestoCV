@@ -189,9 +189,11 @@ public final class CoachChatViewModel {
 
     private func show(_ next: PendingCoachSession) {
         pending = next
-        let names = next.form?.cv.names
+        let script = next.session.script
         turns = next.session.history.map {
-            CoachTurn(question: CoachQuestion($0.question, names: names), reply: CoachReply($0.outcome, names: names))
+            let names = script.names(for: $0.question.id)
+            return CoachTurn(
+                question: CoachQuestion($0.question, names: names), reply: CoachReply($0.outcome, names: names))
         }
         problem = nil
         switch next.session.state {
@@ -211,7 +213,7 @@ public final class CoachChatViewModel {
     }
 
     private func ask(_ asked: Question, in session: PendingCoachSession) {
-        let names = session.form?.cv.names
+        let names = session.session.script.names(for: asked.id)
         options = []
         mostPicks = nil
         picks = []

@@ -251,6 +251,9 @@ struct AnswerBook: Sendable, Equatable {
         case .ownWords(let id):
             guard ids.contains(id), case .ownWords = answers[id] else { return false }
             return true
+        case .without(let needed):
+            guard case .choice(.roleName) = answers[.roleForm] else { return false }
+            return needed.contains { ids.contains(.flag($0)) && answers[.flag($0)] != .yes }
         case .languagePicked(let language):
             return ids.contains(.languages) && languages.contains(language)
         }

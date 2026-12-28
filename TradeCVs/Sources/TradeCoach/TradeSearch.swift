@@ -13,15 +13,19 @@ public struct TradeEntry: Sendable, Equatable {
     public let needs: [String]
     /// Every legal qualification the coach asks about for the trade: those it needs, then the others its files name.
     public let qualifications: [String]
+    /// The trade whose lines a person without what this one needs is offered; nil when it has none.
+    public let close: CloseTrade?
 
     public init(
-        trade: String, names: TradeNames, isCurated: Bool = false, needs: [String] = [], qualifications: [String] = []
+        trade: String, names: TradeNames, isCurated: Bool = false, needs: [String] = [], qualifications: [String] = [],
+        close: CloseTrade? = nil
     ) {
         self.trade = trade
         self.names = names
         self.isCurated = isCurated
         self.needs = needs
         self.qualifications = (needs + qualifications).uniqued
+        self.close = close
     }
 
     /// The entry of a trade's form.
@@ -35,6 +39,22 @@ public struct TradeEntry: Sendable, Equatable {
     }
 }
 
+/// The close trade of one that needs a qualification (`BankTrade.closeTrade`), for the person who does not hold it.
+public struct CloseTrade: Sendable, Equatable {
+    public let names: TradeNames
+    /// Every legal qualification the coach asks about for the close trade.
+    public let qualifications: [String]
+
+    public init(names: TradeNames, qualifications: [String] = []) {
+        self.names = names
+        self.qualifications = qualifications
+    }
+
+    init(_ entry: TradeEntry) {
+        self.init(names: entry.names, qualifications: entry.qualifications)
+    }
+}
+
 extension Sequence<PhraseBankFile> {
     /// The trades of the files of one market, one entry for each trade the person can pick (#718). A trade that several
     /// files hold (`BankTrade.identities`) is one entry, with the id and the names of the curated file and the other
@@ -45,30 +65,59 @@ extension Sequence<PhraseBankFile> {
         let trades = PhraseBankFile.Part.allCases.flatMap { part in
             filter { $0.part == part }.flatMap(\.trades).map { (part: part, trade: $0) }
         }
-        var kept: [(
-            trade: BankTrade, part: PhraseBankFile.Part, aliases: [String], needs: [String], asked: [String]
-        )] = []
+        var kept: [MergedTrade] = []
         var places: [String: Int] = [:]
+        var placesByID: [String: Int] = [:]
         for (part, trade) in trades {
-            let needs = [trade.needs].compactMap { $0 }
             let same = Set(trade.identities.compactMap { places[$0] })
-            for index in same {
-                let entry = TradeEntry(trade: kept[index].trade.id, names: kept[index].trade.names)
-                var known = Set((entry.ownNames + kept[index].aliases).map(Folding.folded))
-                let names = TradeEntry(trade: trade.id, names: trade.names).ownNames + trade.names.aliases
-                kept[index].aliases += names.filter { known.insert(Folding.folded($0)).inserted }
-                kept[index].needs += needs.filter { !kept[index].needs.contains($0) }
-                kept[index].asked += trade.qualifications
-            }
+            for index in same { kept[index].join(trade) }
+            placesByID[trade.id] = placesByID[trade.id] ?? same.min() ?? kept.count
             guard same.isEmpty else { continue }
             for identity in trade.identities { places[identity] = kept.count }
-            kept.append((trade, part, trade.names.aliases, needs, trade.qualifications))
+            kept.append(MergedTrade(trade, part: part))
         }
-        return kept.map { trade, part, aliases, needs, asked in
-            let names = TradeNames(shown: trade.names.shown, gendered: trade.names.gendered, aliases: aliases)
-            return TradeEntry(
-                trade: trade.id, names: names, isCurated: part == .curated, needs: needs, qualifications: asked)
+        return kept.map { merged in
+            let close = merged.closeTrade.flatMap { placesByID[$0] }.map { CloseTrade(kept[$0].entry(close: nil)) }
+            return merged.entry(close: close)
         }
+    }
+}
+
+/// A trade of a market while the files that hold it are put together.
+private struct MergedTrade {
+    let trade: BankTrade
+    let part: PhraseBankFile.Part
+    var aliases: [String]
+    var needs: [String]
+    var qualifications: [String]
+    var closeTrade: String?
+
+    init(_ trade: BankTrade, part: PhraseBankFile.Part) {
+        self.trade = trade
+        self.part = part
+        aliases = trade.names.aliases
+        needs = [trade.needs].compactMap { $0 }
+        qualifications = trade.qualifications
+        closeTrade = trade.closeTrade
+    }
+
+    /// Adds what another file says of the trade: its names among the aliases, each once, what it needs and names, and
+    /// its close trade when no file before gave one.
+    mutating func join(_ other: BankTrade) {
+        let own = TradeEntry(trade: trade.id, names: trade.names).ownNames
+        var known = Set((own + aliases).map(Folding.folded))
+        let names = TradeEntry(trade: other.id, names: other.names).ownNames + other.names.aliases
+        aliases += names.filter { known.insert(Folding.folded($0)).inserted }
+        needs = (needs + [other.needs].compactMap { $0 }).uniqued
+        qualifications += other.qualifications
+        closeTrade = closeTrade ?? other.closeTrade
+    }
+
+    func entry(close: CloseTrade?) -> TradeEntry {
+        TradeEntry(
+            trade: trade.id,
+            names: TradeNames(shown: trade.names.shown, gendered: trade.names.gendered, aliases: aliases),
+            isCurated: part == .curated, needs: needs, qualifications: qualifications, close: close)
     }
 }
 
