@@ -70,6 +70,9 @@ public final class CoachChatViewModel {
     /// Whether the person is changing an answer: the question asked is one already answered or skipped, opened again,
     /// the trade is searched again or the language is asked again.
     public private(set) var isChanging = false
+    /// Whether the chat shows how far it is: at every question of its own, and at the language asked again from one.
+    /// A new chat asks for the language before it knows how many questions there are.
+    public var showsProgress: Bool { status == .asking || (status == .choosingLanguage && isChanging) }
     /// The answer being changed, for a yes or no or a single choice to show the one given; nil while none is.
     public private(set) var given: CoachReply?
     /// How many answers already given the change would leave out of the CV, since their questions would no longer be

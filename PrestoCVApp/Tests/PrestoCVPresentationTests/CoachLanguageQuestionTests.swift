@@ -72,6 +72,23 @@ struct CoachLanguageQuestionTests {
         #expect(coach.cvLanguages.withLock { $0 } == ["en"])
     }
 
+    @Test("The progress stays while the language is asked again from the chat, and a new chat has none")
+    func progress() async throws {
+        let chat = newChat()
+        await chat.load()
+        #expect(!chat.showsProgress)
+        chat.pick(Self.english)
+        #expect(!chat.showsProgress)
+        try await pickTheNurse(in: chat)
+        let (position, total) = (chat.position, chat.total)
+        #expect(chat.showsProgress && total > 1)
+
+        chat.changeLanguage()
+
+        #expect(chat.status == .choosingLanguage && chat.showsProgress)
+        #expect(chat.position == position && chat.total == total)
+    }
+
     @Test("Read again before an answer, the question stays")
     func loadedAgain() async {
         let chat = newChat()

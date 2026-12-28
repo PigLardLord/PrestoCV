@@ -141,7 +141,7 @@ struct CoachChatView: View {
         messages
             .background(Color.groupedBackground)
             .safeAreaBar(edge: .top) {
-                if chat.status == .asking {
+                if chat.showsProgress {
                     ProgressLine(position: chat.position, of: chat.total)
                         .padding(.horizontal, Spacing.medium)
                         .readableWidth()
