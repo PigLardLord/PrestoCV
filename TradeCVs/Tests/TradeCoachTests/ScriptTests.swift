@@ -180,12 +180,13 @@ struct ScriptTests {
         }
     }
 
-    @Test("The legal qualifications of the pilot trades are told from their practices by metadata in code")
+    @Test("A legal qualification is told from a practice by metadata in code")
     func flagKinds() {
         #expect(TokenKinds.standard.flags["driving-licence"] == .legalQualification)
         #expect(TokenKinds.standard.flags["haccp"] == .legalQualification)
         #expect(TokenKinds.standard.flags["plc"] == .practice)
-        #expect(TokenKinds.standard.flags["work-at-height"] == .practice)
+        #expect(TokenKinds.standard.flags["hybrid-electric"] == .practice)
+        #expect(TokenKinds.standard.flags["work-at-height"] == .legalQualification)
     }
 
     @Test("The generic slots are answered by the generic questions: the name and employer as text, the years as a number")
