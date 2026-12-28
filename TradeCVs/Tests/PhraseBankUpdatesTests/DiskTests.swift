@@ -428,12 +428,45 @@ struct DiskTests {
         #expect(try scratch.names(scratch.bank) == ["refresh.json", "state-a.json", "state-b.json"])
     }
 
-    @Test("When the new bytes cannot take the file's name they do not stay beside it")
+    @Test("A folder in place of a file is cleared by the next write, and what a link in it points to stays")
+    func folderInTheWay() async throws {
+        let one = try bankHash(1), outside = scratch.root.appendingPathComponent("Outside")
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        try Data("kept".utf8).write(to: outside.appendingPathComponent("a.json"))
+        for name in ["Files/\(one.hex).json", "state-a.json", "state-b.json", "refresh.json"] {
+            let folder = scratch.bank.appendingPathComponent(name)
+            try FileManager.default.createDirectory(
+                at: folder.appendingPathComponent("inside"), withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(
+                at: folder.appendingPathComponent("link"), withDestinationURL: outside)
+        }
+        await #expect(throws: BankDiskFailure.damaged) { try await scratch.downloads.file(one, limit: 5) }
+        #expect(try await scratch.states.load() == [.unreadable, .unreadable])
+        await #expect(throws: BankDiskFailure.damaged) { try await scratch.records.load() }
+
+        try await scratch.downloads.save(Data("first".utf8), as: one)
+        for number in 1...2 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
+        let record = BankRefreshRecord(lastCheck: nil, lastSuccess: nil, setAside: [one: 7])
+        try await scratch.records.save(record)
+        #expect(try await scratch.downloads.file(one, limit: 5) == Data("first".utf8))
+        #expect(try await scratch.states.load() == [.state(state(2)), .state(state(1))])
+        #expect(try await scratch.records.load() == record)
+        #expect(try scratch.names(outside) == ["a.json"])
+    }
+
+    @Test("When the new bytes cannot take the file's name they do not stay beside it",
+          .enabled(if: NSUserName() != "root", "root removes anything"))
     func failedRename() async throws {
-        let one = try bankHash(1)
-        // A folder with something in it, in place of the file.
+        let one = try bankHash(1), blocked = scratch.files.appendingPathComponent(one.hex + ".json")
+        // A folder in place of the file, which cannot be cleared.
         try FileManager.default.createDirectory(
-            at: scratch.files.appendingPathComponent(one.hex + ".json/inside"), withIntermediateDirectories: true)
+            at: blocked.appendingPathComponent("inside"), withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: blocked.path)
+        defer {
+            do {
+                try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: blocked.path)
+            } catch { Issue.record(error) }
+        }
         await #expect(throws: BankDiskFailure.self) { try await scratch.downloads.save(Data("first".utf8), as: one) }
         #expect(try scratch.names(scratch.files) == [one.hex + ".json"])
     }

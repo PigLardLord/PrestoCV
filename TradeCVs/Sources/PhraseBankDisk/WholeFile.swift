@@ -17,7 +17,7 @@ public enum BankDiskFailure: Error, Sendable, Equatable {
     case folderNotPrepared
     /// It cannot be read now, or a link is in its place. It is left as it is.
     case unreadable
-    /// It reads, and is not a file of this store's format.
+    /// It reads, and is not a file of this store's format; or a folder has its name.
     case damaged
     /// A newer version of the app wrote it. It is left as it is.
     case newerSchema(Int)
@@ -43,7 +43,8 @@ enum WholeFile {
         do {
             return try handle.read(upToCount: limit + 1) ?? Data()
         } catch {
-            throw .unreadable
+            // No store makes a folder with a file's name, and none is ever read: the next write clears it.
+            throw kind(at: file) == .folder ? .damaged : .unreadable
         }
     }
 
@@ -54,6 +55,8 @@ enum WholeFile {
         try remove(partial)
         do throws(BankDiskFailure) {
             try fill(partial, with: bytes)
+            // No file takes the name of a folder. The names are the stores' own, and a link is no folder here.
+            if kind(at: file) == .folder { try remove(file) }
             guard rename(partial.path, file.path) == 0 else { throw .notWritten(errno) }
         } catch {
             unlink(partial.path)
