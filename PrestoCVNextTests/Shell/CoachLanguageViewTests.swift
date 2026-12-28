@@ -47,8 +47,14 @@ struct CoachLanguageViewTests {
 
             try app.screen.tap(first)
             try await app.screen.wait(for: second)
-            #expect(app.screen.shows(cancel) && !app.screen.shows(skip))
-            #expect(app.screen.isSelected(first) && !app.screen.isSelected(second))
+            // The bar draws its button in a later pass than the page draws the languages.
+            try await app.screen.wait("Cancel is in the bar, in place of Skip") {
+                app.screen.shows(cancel) && !app.screen.shows(skip)
+            }
+            // The answer above has the name of the language in use too: every element is read, not the first of a name.
+            let marked = VoiceOverTree.elements(under: app.screen.front)
+                .filter { $0.accessibilityTraits.contains(.selected) }.map(\.accessibilityLabel)
+            #expect(marked == [first])
 
             try app.screen.tap(second)
             try await app.screen.wait("The chat goes on in the other language") {
