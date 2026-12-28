@@ -293,6 +293,37 @@ struct KeeperTests {
         #expect(device.site.requests.isEmpty)
     }
 
+    @Test("A load that waited for a failed first refresh waits for the load step of the next one, never for the site")
+    func loadBehindFailedRefresh() async throws {
+        let baseline = Gate()
+        var device = device
+        device.baselineGate = baseline
+        device.baselineFailures = 1
+        let keeper = device.keeper
+        let first = Task { try await keeper.refresh() }
+        await baseline.arrived()
+        // Each runs at once up to the keeper, which takes them in this order: the second refresh comes when the load
+        // already waits for the first.
+        let load = Task.immediate { try await keeper.load() }
+        let gate = Gate()
+        device.site.gate.withLock { $0 = gate }
+        device.publish(epoch: 1, version: 6, [4])
+        let second = Task.immediate { try await keeper.refresh() }
+        while await keeper.openings.count < 2 { await Task.yield() }
+        await baseline.open()
+        // Were the load to wait for the second refresh, this would end both, and the load would answer [4].
+        let hangGuard = Task {
+            try await Task.sleep(for: .seconds(3))
+            await gate.open()
+        }
+        let answer = try await load.value.files
+        #expect(answer == [1, 2])
+        hangGuard.cancel()
+        await gate.open()
+        await #expect(throws: BankTrustError.bundle(nil)) { try await first.value }
+        #expect(try await second.value.files == [4])
+    }
+
     @Test("A refresh cancelled while it waits its turn asks the site for nothing")
     func cancelledWaiting() async throws {
         let keeper = device.keeper

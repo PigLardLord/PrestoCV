@@ -117,10 +117,13 @@ final class InMemoryBaseline: BankBaseline {
     let envelope: Data?
     /// Holds the first read until it is opened.
     let gate: Mutex<Gate?>
+    /// How many reads fail before one gives the envelope.
+    let failures: Mutex<Int>
 
-    init(envelope: Data?, gate: Gate?) {
+    init(envelope: Data?, gate: Gate?, failures: Int) {
         self.envelope = envelope
         self.gate = Mutex(gate)
+        self.failures = Mutex(failures)
     }
 
     func manifest() async throws -> Data {
@@ -128,7 +131,11 @@ final class InMemoryBaseline: BankBaseline {
             defer { gate = nil }
             return gate
         }?.pass()
-        guard let envelope else { throw Broken() }
+        let fails = failures.withLock { left in
+            defer { left = max(0, left - 1) }
+            return left > 0
+        }
+        guard let envelope, !fails else { throw Broken() }
         return envelope
     }
 }
@@ -148,6 +155,8 @@ struct Device {
     var bundle: Data?
     /// Given to the keepers made after it is set.
     var baselineGate: Gate?
+    /// How many reads of the baseline fail first, in the keepers made after it is set.
+    var baselineFailures = 0
     let site = InMemorySite()
     let states = InMemoryStates()
     let floors = InMemoryFloors()
@@ -164,7 +173,8 @@ struct Device {
             pins: BankPins(
                 generation: generation, recoveryKey: recovery.key, epoch: releaseEpoch,
                 signingKey: signers[releaseEpoch].key),
-            fileLimit: 1_000_000, baseline: InMemoryBaseline(envelope: bundle, gate: baselineGate),
+            fileLimit: 1_000_000, baseline: InMemoryBaseline(
+                envelope: bundle, gate: baselineGate, failures: baselineFailures),
             states: states, floors: floors, site: site, cryptography: StandInCryptography())
     }
 
