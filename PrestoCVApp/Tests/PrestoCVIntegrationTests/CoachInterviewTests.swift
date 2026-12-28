@@ -103,6 +103,9 @@ struct CoachInterviewTests {
         #expect(changed.session.script.trade == cook)
         #expect(changed.session.history.map(\.question.id) == [.name])
         #expect(changed.seed == pending.seed && changed.started == pending.started && changed.market == .italy)
+
+        let english = interview.changing(pending, to: .trade(cook), language: .english)
+        #expect(english.language == .english && english.market == .unitedKingdom)
     }
 
     @Test("a session left halfway goes on where it was")

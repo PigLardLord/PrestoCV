@@ -70,6 +70,36 @@ struct CoachChatViewModelTests {
         #expect(skill.hasPrefix("it<coach.quality."))
     }
 
+    @Test("a chat gone on with keeps the language of its CV, whatever language the app is in now")
+    func resumedLanguage() async throws {
+        let coach = CoachFake()
+        let italian = try coach.applying(
+            .answer(.text("Marta Galli")),
+            to: CoachFake.session(over: nil, language: ExportLanguage.preferred(["it"]).language))
+        coach.kept.withLock { $0 = italian }
+        let asked = Mutex<[String]>([])
+        let chat = CoachChatViewModel(
+            coach: coach, language: .preferred(["en"]),
+            makeTrades: { language in
+                asked.withLock { $0.append(language.tag) }
+                return coach.trades
+            },
+            words: { "<\($0)>" }, cvWords: { "\($1.tag)<\($0)>" }, ready: {})
+        await chat.load()
+        #expect(chat.status == .asking)
+
+        chat.changeTrade()
+        #expect(asked.withLock { $0 } == ["it"])
+        chat.cancelChange()
+
+        chat.skip(to: "coach.question.qualities")
+        chat.toggle(try #require(chat.picks.first))
+        chat.sendPicks()
+        chat.skip(to: "no such question")
+        await waitUntil("the CV") { chat.status == .finished }
+        #expect(try #require(chat.result?.cv.sections.skills.first?.name).hasPrefix("it<coach.quality."))
+    }
+
     @Test("with nothing written, or spaces alone, nothing is sent")
     func nothingToSend() async {
         let chat = await Self.open()

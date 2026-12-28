@@ -14,14 +14,22 @@ public struct CoachResult: Sendable, Equatable {
 
     /// The same result with each option picked in the words `words` gives for it: the CV's words, which can be of
     /// another language than those the person tapped (#968). An option it has no words for keeps the ones shown, and
-    /// what the person wrote stays as written.
+    /// what the person wrote stays as written, or is left out when it says an option picked beside it again: "French"
+    /// written next to "Francese" is no repeat until the CV is in English.
     public func worded(by words: (Choice) -> String?) -> CoachResult {
         var book = book
         for (id, answer) in book.answers {
             guard case .picks(let picks) = answer else { continue }
-            book.keep(.picks(picks.map { pick in
+            let worded = picks.map { pick in
                 guard case .option(let choice, _) = pick, let own = words(choice) else { return pick }
-                return .option(choice, label: own)
+                return Pick.option(choice, label: own)
+            }
+            let options = Set(worded.compactMap { pick in
+                if case .option(_, let label) = pick { Folding.folded(label) } else { nil }
+            })
+            book.keep(.picks(worded.filter { pick in
+                guard case .ownWords(let words) = pick else { return true }
+                return !options.contains(Folding.folded(words))
             }), for: id)
         }
         return CoachResult(script: script, book: book, path: path)
