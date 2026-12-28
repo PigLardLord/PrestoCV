@@ -121,6 +121,28 @@ struct TradeSearchViewModelTests {
         #expect(chat.text == "addetto escape room")
     }
 
+    @Test("that no trade was found is told once, and again only after a search that found some")
+    func tellsNoMatchOnce() async throws {
+        let (_, _, search) = try await searching(finder)
+        #expect(!search.announcesNoMatch)
+        await type("xyz", in: search, until: .noMatch)
+        #expect(search.announcesNoMatch)
+        search.noMatchWasTold()
+
+        let searches = finder.asked.withLock { $0.count }
+        search.query = "xyzw"
+        await waitUntil("the search of the next letter") { finder.asked.withLock { $0.count } > searches }
+        await settle()
+        #expect(search.state == .noMatch && !search.announcesNoMatch)
+
+        await type("chef", in: search, until: .found)
+        #expect(!search.announcesNoMatch)
+        await type("xyz", in: search, until: .noMatch)
+        #expect(search.announcesNoMatch)
+        await type("chef", in: search, until: .found)
+        #expect(!search.announcesNoMatch, "Trades found before it was told leave nothing to tell")
+    }
+
     @Test("a trade that is not in the list starts the questions empty, whatever was typed")
     func notListed() async throws {
         let (coach, chat, search) = try await searching(finder)

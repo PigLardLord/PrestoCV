@@ -2,10 +2,9 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// The search of the person's trade, which a new chat of the coach starts from, and a chat whose trade is changed goes
-/// back to (#718): a field with the keyboard up,
-/// the common trades until something is typed, then the trades found. The last row goes on without a trade of the
-/// list, whatever the search shows. When another trade would leave answers out of the CV, a notice over the trades says
-/// so before it is taken. The view model searches and decides what to offer.
+/// back to (#718): a field with the keyboard up, the common trades until something is typed, then the trades found. The
+/// last row goes on without a trade of the list, whatever the search shows. When another trade would leave answers out
+/// of the CV, a notice over the trades says so before it is taken. The view model searches and decides what to offer.
 struct TradeSearchView: View {
     @Bindable var search: TradeSearchViewModel
     /// The notice of the answers the trade tapped would leave out, nil while there is none.
@@ -68,7 +67,9 @@ struct TradeSearchView: View {
             .readableWidth()
         }
         .onAppear { focus = .search }
-        .announce(search.state == .noMatch ? true : nil) { _ in "coach.trades.none" }
+        .announce(search.announcesNoMatch ? true : nil, sentences: { _ in ["coach.trades.none"] }) { _ in
+            search.noMatchWasTold()
+        }
     }
 
     @ViewBuilder

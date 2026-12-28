@@ -3,6 +3,7 @@
 import PrestoCVPresentation
 import SwiftUI
 import Testing
+import UIKit
 
 /// The search of the trade a new chat starts from (#718), from the welcome, on the invented trades of the fixture.
 @MainActor
@@ -77,6 +78,8 @@ struct TradeSearchViewTests {
             let words = "Escape room host"
             try app.screen.type(words, into: field)
             try await app.screen.wait(for: none)
+            let search = try #require(chat.trades)
+            try await app.screen.wait("The view tells it") { search.state == .noMatch && !search.announcesNoMatch }
             #expect(app.screen.shows(notListed))
             try app.screen.tap(String(localized: "coach.trades.goOn \(words)"))
             try await app.screen.wait(for: skip)
@@ -188,6 +191,62 @@ struct TradeSearchViewTests {
             #expect(app.screen.frame(of: clear).height >= TapTarget.minimumHeight)
             #expect(app.screen.frame(of: clear).width >= TapTarget.minimumHeight)
         }
+    }
+
+    /// No keyboard takes room in a test: the window gets as much shorter instead.
+    @Test("On the smallest iPhone at the largest text, with a keyboard's room gone, every row can be reached")
+    func smallestPhoneWithTheKeyboard() async throws {
+        let shape = Self.smallAtTheLargestText
+        try await ShellInProcess.show([], arguments: Self.invented, in: shape) { app in
+            _ = try await search(in: app)
+            try await app.screen.wait("The field has the cursor") { app.screen.hasTheCursor(field) }
+            app.screen.window.frame.size.height -= 260
+            let room = app.screen.window.bounds.height
+            try await app.screen.wait("The field and the first trade stay in sight") {
+                let (typed, first) = (app.screen.frame(of: field), app.screen.frame(of: "Bricklayer"))
+                return typed.height > 0 && typed.minY >= 0 && typed.maxY < room
+                    && first.height > 0 && first.minY < room
+            }
+            let form = try #require(Self.form(under: app.screen.front))
+            try await app.screen.wait("The way without a trade is reached") {
+                // Again at each look: the rows above are measured as they come
+                form.contentOffset.y = form.contentSize.height + form.adjustedContentInset.bottom - form.bounds.height
+                let last = app.screen.frame(of: notListed)
+                return last.height > 0 && last.maxY <= room && last.maxY > app.screen.frame(of: field).maxY
+            }
+            for piece in [field, notListed] {
+                let frame = app.screen.frame(of: piece)
+                #expect(frame.minX >= 0 && frame.maxX <= shape.width, "\(piece): \(frame)")
+            }
+        }
+    }
+
+    @Test("On a wide screen the field and the rows stand in one column of a comfortable width, in the middle")
+    func wideScreen() async throws {
+        let shape = ScreenShape(width: 1024, height: 1366)
+        try await ShellInProcess.show([], arguments: Self.invented, in: shape) { app in
+            _ = try await search(in: app)
+            try await app.screen.wait(for: "Bricklayer")
+            let middle = app.screen.front.convert(app.screen.front.bounds, to: nil).midX
+            try await app.screen.wait("The rows take their column") {
+                app.screen.frame(of: "Bricklayer").width <= ReadableWidth.maximum
+            }
+            for piece in [field, "Bricklayer", notListed] {
+                let frame = app.screen.frame(of: piece)
+                #expect(frame.width > 0, "\(piece) is there")
+                #expect(frame.minX >= middle - ReadableWidth.maximum / 2 - 1, "\(piece): \(frame)")
+                #expect(frame.maxX <= middle + ReadableWidth.maximum / 2 + 1, "\(piece): \(frame)")
+            }
+        }
+    }
+
+    /// The list of the search: SwiftUI draws a form as a collection view.
+    private static func form(under view: UIView) -> UICollectionView? {
+        if let form = view as? UICollectionView { return form }
+        for below in view.subviews {
+            if let form = form(under: below) { return form }
+        }
+        return nil
     }
 
     /// Starts the coach from the welcome and waits for its search.

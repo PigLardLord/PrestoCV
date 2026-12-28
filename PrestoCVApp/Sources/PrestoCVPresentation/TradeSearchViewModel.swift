@@ -35,6 +35,9 @@ public final class TradeSearchViewModel {
     public private(set) var state: TradeSearchState = .reading
     /// The trades shown, those of the last search that ended.
     public private(set) var rows: [TradeRow] = []
+    /// Whether the view still has to tell VoiceOver that no trade was found: once each time a search comes to nothing,
+    /// not at every letter after it.
+    public private(set) var announcesNoMatch = false
 
     /// What the field holds.
     public var query = "" {
@@ -91,6 +94,9 @@ public final class TradeSearchViewModel {
     /// "Il mio mestiere non c'è".
     public func goOnWithoutATrade() { start(.noTrade(searchedFor: "")) }
 
+    /// The view told that no trade was found.
+    public func noMatchWasTold() { announcesNoMatch = false }
+
     // MARK: The search
 
     /// What was typed, without the spaces around it; nil when it holds no letter and no digit, which searches nothing.
@@ -114,6 +120,7 @@ public final class TradeSearchViewModel {
     }
 
     private func show(_ found: TradesFound) {
+        let before = state
         let matches: [(entry: TradeEntry, otherName: String?)]
         switch found {
         case .nothingToSearch:
@@ -126,6 +133,7 @@ public final class TradeSearchViewModel {
             matches = trades.map { ($0.entry, $0.otherName) }
             state = trades.isEmpty ? .noMatch : .found
         }
+        if state != before { announcesNoMatch = state == .noMatch }
         entries = Dictionary(matches.map { ($0.entry.trade, $0.entry) }, uniquingKeysWith: { first, _ in first })
         rows = matches.map { TradeRow(id: $0.entry.trade, name: $0.entry.names.shown, otherName: $0.otherName) }
     }
