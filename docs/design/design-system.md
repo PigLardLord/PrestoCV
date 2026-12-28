@@ -1121,6 +1121,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `ListRowTests` | VoiceOver reads a list row as one element, the title first, with its note in the language the screen shows; a detail that is empty takes no line |
 | `WholeWordsTextSizeTests`, `WordFitTests` | a text never breaks inside a word |
 | `ReadableMarginsTests` | the margins that centre a readable column |
+| `ReadableScrollContentTests` | the rows of a form follow the width of its window, narrow and wide |
 | `FieldNoteInFormTests` | a note under a field keeps the height its lines need |
 | `SymbolTests` | the system has a symbol for every role |
 | `GlyphTests` | a glyph has its size at the default text size and grows with the text |
