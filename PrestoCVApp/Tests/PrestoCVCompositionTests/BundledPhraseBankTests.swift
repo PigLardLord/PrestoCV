@@ -57,15 +57,17 @@ struct BundledPhraseBankTests {
 
     @Test("With a file that does not read, the person's own words start the questions all the same")
     func unreadable() async throws {
+        let logger = RecordingLogger()
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("banks-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         try Data("[]".utf8).write(to: folder.appendingPathComponent("it-IT.curated.json"))
-        let banks = BundledPhraseBanks(root: folder)
-        try await search(in: .italy, over: { BundledCoachBanks(banks: banks, logger: $0) }) { chat, search in
+        let banks = BundledCoachBanks(banks: BundledPhraseBanks(root: folder), logger: logger)
+        try await search(in: .italy, over: { _ in banks }) { chat, search in
             try goesOnWithOwnWords(chat, search)
         }
+        #expect(logger.entry("coach.banks.unreadable") != nil, "The file was there, and was read")
     }
 
     private func goesOnWithOwnWords(_ chat: CoachChatViewModel, _ search: TradeSearchViewModel) throws {
