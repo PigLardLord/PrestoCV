@@ -7,7 +7,7 @@ import Testing
 struct SettingsViewModelTests {
 
     private func settings(
-        address: String, version: String = "1.1", build: String = "140", diagnostics: DiagnosticsFake = DiagnosticsFake()
+        version: String = "1.1", build: String = "140", diagnostics: DiagnosticsFake = DiagnosticsFake()
     ) throws -> SettingsViewModel {
         SettingsViewModel(
             privacyPolicy: try #require(URL(string: "https://example.org/privacy.html")),
@@ -18,7 +18,7 @@ struct SettingsViewModelTests {
 
     @Test("SettingsViewModel lists the groups in order")
     func groupsInOrder() async throws {
-        let settings = try settings(address: "help@example.org", diagnostics: DiagnosticsFake(available: false))
+        let settings = try settings(diagnostics: DiagnosticsFake(available: false))
         await settings.appear()
 
         #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource])
@@ -32,7 +32,7 @@ struct SettingsViewModelTests {
 
     @Test("SettingsViewModel passes the version and build it was given")
     func versionAndBuildAsGiven() throws {
-        let settings = try settings(address: "help@example.org", version: "1.1.2", build: "152.3")
+        let settings = try settings(version: "1.1.2", build: "152.3")
 
         #expect(settings.version == "1.1.2")
         #expect(settings.build == "152.3")
@@ -41,14 +41,7 @@ struct SettingsViewModelTests {
 
     @Test("the support row opens Contact support")
     func supportRowOpensContactSupport() throws {
-        let settings = try settings(address: "help+cv@example.org")
-
-        #expect(settings.groups.first == SettingsGroup(kind: .support, rows: [.contactSupport]))
-    }
-
-    @Test("an address that makes no mail link keeps the row, whose screen shows the file")
-    func addressWithoutLinkKeepsTheRow() throws {
-        let settings = try settings(address: "//help")
+        let settings = try settings()
 
         #expect(settings.groups.first == SettingsGroup(kind: .support, rows: [.contactSupport]))
     }
@@ -69,8 +62,8 @@ struct SettingsViewModelTests {
 
     @Test("SettingsViewModel shows the diagnostics row only when the gate is open")
     func diagnosticsRowWhenOpen() async throws {
-        let open = try settings(address: "help@example.org", diagnostics: DiagnosticsFake(available: true))
-        let closed = try settings(address: "help@example.org", diagnostics: DiagnosticsFake(available: false))
+        let open = try settings(diagnostics: DiagnosticsFake(available: true))
+        let closed = try settings(diagnostics: DiagnosticsFake(available: false))
 
         await open.appear()
         await closed.appear()
@@ -84,7 +77,7 @@ struct SettingsViewModelTests {
     func diagnosticsRowFailsClosedUntilTheAnswer() async throws {
         let reading = DiagnosticsFake(available: true)
         await reading.answer.close()
-        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let settings = try settings(diagnostics: reading)
 
         #expect(!settings.groups.contains { $0.kind == .diagnostics })
         let appearing = Task { await settings.appear() }
@@ -99,7 +92,7 @@ struct SettingsViewModelTests {
     @Test("SettingsViewModel asks the gate once, however often the sheet appears")
     func asksOnce() async throws {
         let reading = DiagnosticsFake(available: false)
-        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let settings = try settings(diagnostics: reading)
 
         await settings.appear()
         await settings.appear()
@@ -112,7 +105,7 @@ struct SettingsViewModelTests {
     func asksAgainWhilePending() async throws {
         let reading = DiagnosticsFake(available: true)
         await reading.answer.close()
-        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let settings = try settings(diagnostics: reading)
         let first = Task { await settings.appear() }
         #expect(try await reading.answer.holds(1))
         let second = Task { await settings.appear() }
@@ -135,7 +128,7 @@ extension SettingsViewModelTests {
     func aCancelledAskAppliesNothingAndIsAskedAgain() async throws {
         let reading = DiagnosticsFake(available: true)
         await reading.answer.close()
-        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let settings = try settings(diagnostics: reading)
         let first = Task { await settings.appear() }
         #expect(try await reading.answer.holds(1))
 
@@ -154,7 +147,7 @@ extension SettingsViewModelTests {
     @Test("a sheet that applied an answer asks nothing more, even after a cancelled ask")
     func anAppliedAnswerIsNotAskedAgain() async throws {
         let reading = DiagnosticsFake(available: true)
-        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let settings = try settings(diagnostics: reading)
 
         await settings.appear()
         await Task { await settings.appear() }.value
@@ -170,7 +163,7 @@ extension SettingsViewModelTests {
     func anOlderAnswerNeverOverwritesANewerOne() async throws {
         let reading = DiagnosticsFake(available: true)
         await reading.answer.close()
-        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let settings = try settings(diagnostics: reading)
         let first = Task { await settings.appear() }
         #expect(try await reading.answer.holds(1))
         let second = Task { await settings.appear() }
@@ -194,7 +187,7 @@ extension SettingsViewModelTests {
 
     @Test("SettingsViewModel has the tips group second before the sheet appears, with no question to a store")
     func tipsGroupBeforeAnyAnswer() throws {
-        let settings = try settings(address: "help@example.org")
+        let settings = try settings()
 
         #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource])
         #expect(settings.groups[1] == SettingsGroup(kind: .tips, rows: [.tips]))
@@ -204,7 +197,7 @@ extension SettingsViewModelTests {
     func tipsGroupWhileTheGateIsPending() async throws {
         let reading = DiagnosticsFake(available: true)
         await reading.answer.close()
-        let settings = try settings(address: "help@example.org", diagnostics: reading)
+        let settings = try settings(diagnostics: reading)
 
         let appearing = Task { await settings.appear() }
         #expect(try await reading.answer.holds(1))

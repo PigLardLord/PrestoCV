@@ -10,8 +10,8 @@ import SwiftUI
 /// the others, which stays until the person hides it for this launch (#406).
 ///
 /// On a phone the CV saved last is a card over the other CVs, and one CV has a page of its own; beside the editor, on an
-/// iPad or a Mac, the CVs are rows. Each CV shows a small picture of its page (#694). A line under the CVs says that they
-/// stay on the device. A copy and a removal the store took give a haptic.
+/// iPad or a Mac, the CVs are rows. Each CV shows a small picture of its page (#694). A copy and a removal the store
+/// took give a haptic.
 struct CVListView: View {
     let list: CVListViewModel
     let report: LegacyImportReportViewModel
@@ -159,7 +159,6 @@ struct CVListView: View {
                 if !draftIsOpen {
                     StartChoicesView(firstRun: firstRun, choose: choose)
                 }
-                footnote
             }
             .screenColumn(.standalone)
         }
