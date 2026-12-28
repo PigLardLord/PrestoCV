@@ -87,6 +87,28 @@ struct CoachCompositionTests {
         #expect(await second.coachSessions.recorded() == [cv.id])
     }
 
+    @Test("Deleting a CV from the list removes the coach's record beside it, and leaves the others")
+    func listDeletionRemovesTheRecord() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let composition = try await composition(paths)
+        await composition.recordsCleanUp.value
+        let kept = try await composition.repository.create(CV(id: CVID(UUID()), title: "Kept"))
+        let deleted = try await composition.repository.create(CV(id: CVID(UUID()), title: "Deleted"))
+        for id in [kept.id, deleted.id] {
+            try await composition.coachSessions.save(CoachRecord(
+                cv: id, market: .italy, trade: "nurse", gender: nil, years: nil, qualifications: [:]))
+        }
+        let list = composition.screens.makeCVList(
+            untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" })
+        await list.load()
+
+        await list.delete(try #require(list.rows.first { $0.title == "Deleted" }).reference)
+
+        #expect(list.rows.map(\.title) == ["Kept"])
+        #expect(await composition.coachSessions.recorded() == [kept.id])
+    }
+
     @Test("Erase everything removes the coach's session closed halfway")
     func eraseEverythingRemovesTheSession() async throws {
         let paths = CompositionTests.paths()
