@@ -206,6 +206,68 @@ struct TradeEntriesTests {
         #expect(entries.map(\.qualifications) == [["haccp"], ["haccp"]])
     }
 
+    @Test("What an entry asks and its close trade are what the offer reads: a need across a trade that joins two, too")
+    func asksWhatTheOfferReads() throws {
+        func trade(_ id: String, _ occupations: [String], needs: String = "", lines: String) -> String {
+            let addresses = occupations.map {
+                #""http://data.europa.eu/esco/occupation/\#($0)-b226-402c-a295-2f42ef05ff8b""#
+            }
+            return """
+                {"id": "\(id)", "names": {"shown": "\(id)", "aliases": []}, \(needs)
+                 "occupations": [\(addresses.joined(separator: ", "))], "lines": ["\(lines)"]}
+                """
+        }
+        func file(_ part: String, _ trades: [String], _ lines: [String]) throws -> PhraseBankFile {
+            let written = lines.map { #"{"id": "\#($0)", "section": "skill", "texts": ["\#($0)"], "source": "prestocv"}"# }
+            return try PhraseBankFile.decoded(from: Data("""
+                {"schema": 1, "market": "it-IT", "part": "\(part)", "minimumBuild": 1,
+                 "trades": [\(trades.joined(separator: ","))], "lines": [\(written.joined(separator: ","))]}
+                """.utf8))
+        }
+        let none = #""qualifications": [],"#
+        let files = try [
+            file("curated", [
+                trade("van", ["1dbb9cf0"], needs: none, lines: "a"),
+                trade("lorry", ["2dbb9cf0"], needs: #""needs": "cqc", "qualifications": ["cqc"],"#, lines: "a"),
+            ], ["a"]),
+            file("open", [
+                trade("o-driver", ["1dbb9cf0", "2dbb9cf0"],
+                      needs: #""needs": "licence", "closeTrade": "o-helper", "qualifications": ["licence"],"#, lines: "b"),
+                trade("o-helper", [], needs: none, lines: "c"),
+            ], ["b", "c"]),
+        ]
+        func offer(_ trade: String, _ flags: Set<String>) -> BankOffer? {
+            files.offer(to: TradeAnswers(
+                trade: trade, gender: nil, band: nil, slots: [:], flags: flags, roles: [], employerTypes: [],
+                goals: [], qualities: []), seed: "a", knowing: [])
+        }
+        let entries = files.entries()
+        #expect(entries.map(\.trade) == ["van", "lorry", "o-helper"])
+        #expect(entries.first?.needs == ["licence"])
+        #expect(entries.first?.qualifications == ["licence", "cqc"])
+        #expect(offer("van", ["licence"])?.lines.map(\.line.id) == ["a"], "the open lines wait for the other's need")
+        #expect(offer("van", ["licence", "cqc"])?.lines.map(\.line.id) == ["a", "b"])
+        #expect(entries.map(\.close?.names?.shown) == ["o-helper", nil, nil])
+        #expect(offer("van", [])?.trade.id == "o-helper")
+        #expect(offer("lorry", []).map { $0.missing == "cqc" && $0.lines.isEmpty } == true, "its first need has no close")
+        let lorry = try #require(entries.first { $0.trade == "lorry" })
+        #expect(lorry.needs == ["cqc", "licence"])
+        #expect(lorry.close == CloseTrade(names: nil), "one need leads nowhere, so no name is offered")
+    }
+
+    @Test("A close trade another file reserves is offered by no name, and its needs are asked")
+    func reservedCloseTrade() throws {
+        func trade(_ id: String, _ rest: String) -> String {
+            #"{"id": "\#(id)", "names": {"shown": "\#(id)", "aliases": []}, "occupations": [], \#(rest), "lines": ["l"]}"#
+        }
+        let nurse = trade("nurse", #""needs": "degree", "closeTrade": "care", "qualifications": ["degree"]"#)
+        let entries = try [
+            file("curated", [nurse, trade("care", #""qualifications": []"#)].joined(separator: ",")),
+            file("open", trade("care", #""needs": "aide-course", "qualifications": ["aide-course"]"#)),
+        ].entries()
+        #expect(entries.first?.close == CloseTrade(names: nil, qualifications: ["aide-course"]))
+    }
+
     @Test("An entry has the printed names of its qualifications and its close trade's, the curated file's words first")
     func printedNames() throws {
         func file(_ part: String, _ names: String) throws -> PhraseBankFile {
@@ -250,7 +312,7 @@ struct TradeEntriesTests {
         let entries = try [file("open", open.joined(separator: ",")), file("curated", curated.joined(separator: ","))]
             .entries()
         #expect(entries.map(\.trade) == ["nurse", "helper", "o.nurse"])
-        #expect(entries.map(\.close?.names.shown) == ["Assistente familiare", nil, "Assistente familiare"])
+        #expect(entries.map(\.close?.names?.shown) == ["Assistente familiare", nil, "Assistente familiare"])
         #expect(entries.map(\.close?.qualifications)
             == [["care-course", "first-aid"], nil, ["care-course", "first-aid"]])
     }

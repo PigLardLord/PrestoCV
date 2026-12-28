@@ -195,6 +195,41 @@ struct ScriptTests {
         #expect(own.result?.facts.role == "Volontaria")
     }
 
+    @Test("In their own words or with the role skipped, who lacks the qualification is asked the close trade's own ones",
+          arguments: [Answer.ownWords("Volontaria"), nil])
+    func closeTradeAskedWithoutAPick(role: Answer?) throws {
+        var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        let asked = try session.walk { $0.id == .roleForm ? role : plainReply($0) }
+        #expect(asked.contains(.flag("driving-licence")) && !asked.contains(.roleWithout))
+    }
+
+    @Test("A close trade with no name to offer leaves the job to the person's words, and its qualifications are asked")
+    func unnamedCloseTrade() throws {
+        let trade = TradeEntry(
+            trade: "nurse", names: Self.nurse.names, needs: ["nursing-degree"],
+            close: CloseTrade(names: nil, qualifications: ["driving-licence"]))
+        let (session, asked) = try walked(trade, degree: .no, instead: .text("Badante"))
+        #expect(asked.contains(.flag("driving-licence")))
+        #expect(session.history.first { $0.question.id == .roleWithout }?.question.kind == .open)
+        #expect(session.result?.facts.role == "Badante")
+    }
+
+    @Test("Until the qualification is answered, the length of the interview counts no question of who lacks it")
+    func lengthBeforeTheAnswer() throws {
+        func total(_ session: CoachSession) throws -> Int {
+            guard case .asking(_, _, let total) = session.state else { throw CancellationError() }
+            return total
+        }
+        var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        try session.walk(until: .flag("nursing-degree"))
+        let before = try total(session)
+        var holder = session
+        try holder.answer(.yes)
+        #expect(try total(holder) == before)
+        try session.answer(.no)
+        #expect(try total(session) == before + 2)
+    }
+
     @Test("Changing the No to Yes brings the name picked back")
     func changedToYes() throws {
         var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))

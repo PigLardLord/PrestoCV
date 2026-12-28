@@ -150,9 +150,10 @@ public enum Condition: Sendable, Equatable {
     case no(QuestionID)
     /// The question was answered in the person's own words.
     case ownWords(QuestionID)
-    /// The person picked one of the trade's names for the role, and does not hold one of these qualifications: they
-    /// answered No, or skipped it.
-    case without([String])
+    /// The person does not hold one of these qualifications: they answered No, or skipped it.
+    case notHeld([String])
+    /// The person picked one of the trade's names for the role, and does not hold one of these qualifications.
+    case pickedNotHeld([String])
     /// The person picked or wrote this language.
     case languagePicked(LanguageName)
 }

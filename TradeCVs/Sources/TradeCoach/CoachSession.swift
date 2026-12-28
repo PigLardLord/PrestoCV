@@ -251,9 +251,11 @@ struct AnswerBook: Sendable, Equatable {
         case .ownWords(let id):
             guard ids.contains(id), case .ownWords = answers[id] else { return false }
             return true
-        case .without(let needed):
-            guard case .choice(.roleName) = answers[.roleForm] else { return false }
-            return needed.contains { ids.contains(.flag($0)) && answers[.flag($0)] != .yes }
+        case .notHeld(let needed):
+            return needed.contains { meets(.no(.flag($0)), onPath: ids) }
+        case .pickedNotHeld(let needed):
+            guard ids.contains(.roleForm), case .choice(.roleName) = answers[.roleForm] else { return false }
+            return meets(.notHeld(needed), onPath: ids)
         case .languagePicked(let language):
             return ids.contains(.languages) && languages.contains(language)
         }

@@ -8,8 +8,8 @@ public struct TradeEntry: Sendable, Equatable {
     public let names: TradeNames
     /// Whether the trade has curated lines: these are the common trades, shown before anything is typed.
     public let isCurated: Bool
-    /// The legal qualifications to ask for right after the trade is picked; empty for a trade open to all. What a
-    /// person without one is offered, the close trade included, is said by `offer(to:seed:knowing:)` alone.
+    /// The legal qualifications to ask for right after the trade is picked; empty for a trade open to all. Which lines a
+    /// person without one is offered is said by `offer(to:seed:knowing:)` alone.
     public let needs: [String]
     /// Every legal qualification the coach asks about for the trade: those it needs, then the others its files name.
     public let qualifications: [String]
@@ -45,17 +45,25 @@ public struct TradeEntry: Sendable, Equatable {
 
 /// The close trade of one that needs a qualification (`BankTrade.closeTrade`), for the person who does not hold it.
 public struct CloseTrade: Sendable, Equatable {
-    public let names: TradeNames
+    /// Its names, for the job the CV may name; nil when it cannot be named before the answers: another file reserves it
+    /// too, or the trade's needs lead to different close trades.
+    public let names: TradeNames?
     /// Every legal qualification the coach asks about for the close trade.
     public let qualifications: [String]
 
-    public init(names: TradeNames, qualifications: [String] = []) {
+    public init(names: TradeNames?, qualifications: [String] = []) {
         self.names = names
         self.qualifications = qualifications
     }
 
-    init(_ entry: TradeEntry) {
-        self.init(names: entry.names, qualifications: entry.qualifications)
+    /// The close trade that the needs of a trade lead to, one place for each need, nil for a need with none.
+    init?(_ entries: [TradeEntry?]) {
+        let found = entries.compactMap { $0 }
+        guard let first = found.first else { return nil }
+        let isOne = found.count == entries.count && found.allSatisfy { $0.trade == first.trade }
+        self.init(
+            names: isOne && first.needs.isEmpty ? first.names : nil,
+            qualifications: found.flatMap(\.qualifications).uniqued)
     }
 }
 
@@ -74,16 +82,25 @@ extension Sequence<PhraseBankFile> {
         var kept: [MergedTrade] = []
         var places: [String: Int] = [:]
         var placesByID: [String: Int] = [:]
+        var joined: [Set<Int>] = []
         for (part, trade) in trades {
             let same = Set(trade.identities.compactMap { places[$0] })
             for index in same { kept[index].join(trade) }
+            joined.append(same)
             placesByID[trade.id] = placesByID[trade.id] ?? same.min() ?? kept.count
             guard same.isEmpty else { continue }
             for identity in trade.identities { places[identity] = kept.count }
             kept.append(MergedTrade(trade, part: part))
         }
+        // The lines of a trade that joins two entries wait for what either needs (`offer(to:seed:knowing:)`)
+        for same in joined where same.count > 1 {
+            let needs = same.sorted().flatMap { kept[$0].needs }
+            for index in same { kept[index].qualifications += needs }
+        }
         return kept.map { merged in
-            let close = merged.closeTrade.flatMap { placesByID[$0] }.map { CloseTrade(kept[$0].entry()) }
+            let close = CloseTrade(merged.needs.map { need in
+                merged.closeTrades[need].flatMap { placesByID[$0] }.map { kept[$0].entry() }
+            })
             return merged.entry(close: close, printed: printed)
         }
     }
@@ -96,27 +113,33 @@ private struct MergedTrade {
     var aliases: [String]
     var needs: [String]
     var qualifications: [String]
-    var closeTrade: String?
+    /// The close trade by need, from the first trade that states the need, as the offer reads it.
+    var closeTrades: [String: String] = [:]
 
     init(_ trade: BankTrade, part: PhraseBankFile.Part) {
         self.trade = trade
         self.part = part
         aliases = trade.names.aliases
-        needs = [trade.needs].compactMap { $0 }
+        needs = []
         qualifications = trade.qualifications
-        closeTrade = trade.closeTrade
+        require(trade)
     }
 
-    /// Adds what another file says of the trade: its names among the aliases, each once, what it needs and names, and
-    /// its close trade when no file before gave one.
+    /// Adds what the trade needs, with the close trade for who does not hold it.
+    private mutating func require(_ trade: BankTrade) {
+        guard let need = trade.needs, !needs.contains(need) else { return }
+        needs.append(need)
+        closeTrades[need] = trade.closeTrade
+    }
+
+    /// Adds what another file says of the trade: its names among the aliases, each once, what it needs and names.
     mutating func join(_ other: BankTrade) {
         let own = TradeEntry(trade: trade.id, names: trade.names).ownNames
         var known = Set((own + aliases).map(Folding.folded))
         let names = TradeEntry(trade: other.id, names: other.names).ownNames + other.names.aliases
         aliases += names.filter { known.insert(Folding.folded($0)).inserted }
-        needs = (needs + [other.needs].compactMap { $0 }).uniqued
         qualifications += other.qualifications
-        closeTrade = closeTrade ?? other.closeTrade
+        require(other)
     }
 
     func entry(close: CloseTrade? = nil, printed: [String: String] = [:]) -> TradeEntry {

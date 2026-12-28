@@ -3,11 +3,8 @@ import TradeCoach
 
 extension CoachSessionFileV1 {
     /// A trade of the phrase bank as the session's file keeps it: what its questions read, and no more. Its aliases
-    /// are for the search, which is over.
+    /// are for the search, which is over. The cap on the file's bytes bounds its lists.
     struct StoredTrade: Codable, Equatable {
-        /// The most qualifications of a trade.
-        static let maxQualifications = 100
-
         let id: String
         let names: StoredNames
         let needs: [String]
@@ -25,7 +22,7 @@ extension CoachSessionFileV1 {
             needs = entry.needs
             qualifications = entry.qualifications
             close = entry.close.map {
-                StoredClose(names: StoredNames($0.names), qualifications: $0.qualifications)
+                StoredClose(names: $0.names.map(StoredNames.init), qualifications: $0.qualifications)
             }
             qualificationNames = entry.qualificationNames
         }
@@ -44,30 +41,30 @@ extension CoachSessionFileV1 {
         var entry: TradeEntry {
             TradeEntry(
                 trade: id, names: names.names, needs: needs, qualifications: qualifications,
-                close: close.map { CloseTrade(names: $0.names.names, qualifications: $0.qualifications) },
+                close: close.map { CloseTrade(names: $0.names?.names, qualifications: $0.qualifications) },
                 qualificationNames: qualificationNames)
         }
 
         var isValid: Bool {
             CoachSessionFileV1.isID(id) && names.isValid && Self.areTokens(needs) && Self.areTokens(qualifications)
-                && (close.map { $0.names.isValid && Self.areTokens($0.qualifications) } ?? true)
+                && (close.map { ($0.names?.isValid ?? true) && Self.areTokens($0.qualifications) } ?? true)
                 && Self.areTokens(Array(qualificationNames.keys))
                 && qualificationNames.values.allSatisfy(CoachSessionFileV1.isID)
         }
 
         private static func areTokens(_ tokens: [String]) -> Bool {
-            tokens.count <= maxQualifications && tokens.allSatisfy(CoachSessionFileV1.isID)
+            tokens.allSatisfy(CoachSessionFileV1.isID)
         }
     }
 
     /// The close trade of one of the bank, with its names and qualifications.
     struct StoredClose: Codable, Equatable {
-        let names: StoredNames
+        let names: StoredNames?
         let qualifications: [String]
 
         private enum CodingKeys: String, CodingKey, CaseIterable { case names, qualifications }
 
-        init(names: StoredNames, qualifications: [String]) {
+        init(names: StoredNames?, qualifications: [String]) {
             self.names = names
             self.qualifications = qualifications
         }
@@ -75,7 +72,7 @@ extension CoachSessionFileV1 {
         init(from decoder: any Decoder) throws {
             try CoachSessionFileV1.refuseUnknownKeys(in: decoder, known: CodingKeys.allCases.map(\.stringValue))
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            names = try container.decode(StoredNames.self, forKey: .names)
+            names = try container.decodeIfPresent(StoredNames.self, forKey: .names)
             qualifications = try container.decode([String].self, forKey: .qualifications)
         }
     }

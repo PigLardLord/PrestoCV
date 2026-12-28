@@ -67,8 +67,9 @@ public struct Script: Sendable, Equatable {
     /// the market's language, offered first among the languages. The gender is not asked: a name picked for the role
     /// says it, and the lines are neutral without it.
     ///
-    /// Who picked the trade's name and does not hold a qualification it needs is asked which job the CV names, since it
-    /// cannot name that one, and then the qualifications of the close trade, whose lines they are offered.
+    /// Who does not hold a qualification the trade needs is asked for the qualifications of the close trade, whose lines
+    /// they are offered; before them, who picked the trade's name is asked which job the CV names, since it cannot name
+    /// that one. A need `kinds` does not know is not asked, so nobody is said to lack it.
     public init(trade: TradeEntry, language: String, kinds: TokenKinds = .standard) {
         func questions(_ tokens: [String], _ askedWhen: Condition) -> [Question] {
             tokens.filter { kinds.flags[$0] != nil }
@@ -76,13 +77,12 @@ public struct Script: Sendable, Equatable {
         }
         let own = trade.qualifications
         let others = (trade.close?.qualifications ?? []).filter { !own.contains($0) }
-        let without = Condition.without(trade.needs)
         let instead = Question(
-            id: .roleWithout, kind: trade.close.map { Self.role(among: Self.offered($0.names)) } ?? .open,
-            askedWhen: without)
+            id: .roleWithout, kind: (trade.close?.names).map { Self.role(among: Self.offered($0)) } ?? .open,
+            askedWhen: .pickedNotHeld(trade.needs))
         self.init(
             form: nil, trade: trade, role: Self.role(among: Self.offered(trade.names)),
-            qualifications: questions(own, .always) + [instead] + questions(others, without),
+            qualifications: questions(own, .always) + [instead] + questions(others, .notHeld(trade.needs)),
             firstLanguage: language,
             unasked: (own + others).filter { kinds.flags[$0] == nil }.map { "flag " + $0 }.sorted())
     }
