@@ -202,6 +202,40 @@ struct DiskTests {
         #expect(try scratch.text("state-b.json") == newer)
     }
 
+    @Test("What is written while the other copy cannot be read is the newer one once it reads again",
+          arguments: [#"{"schemaVersion":2}"#, nil], [false, true])
+    func hiddenCopy(newer: String?, besideDamaged: Bool) async throws {
+        for number in 1...3 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
+        // A holds 3 and B holds 2. A link in its place is what cannot be read now.
+        let hidden = scratch.bank.appendingPathComponent("state-a.json")
+        let aside = scratch.root.appendingPathComponent("aside.json")
+        try FileManager.default.moveItem(at: hidden, to: aside)
+        if let newer {
+            try scratch.put(newer, "state-a.json")
+        } else {
+            try FileManager.default.createSymbolicLink(at: hidden, withDestinationURL: aside)
+        }
+        if besideDamaged { try scratch.put("{", "state-b.json") }
+        try await scratch.states.save(state(4))
+        try FileManager.default.removeItem(at: hidden)
+        try FileManager.default.moveItem(at: aside, to: hidden)
+        #expect(try await scratch.states.load() == [.state(state(4)), .state(state(3))])
+    }
+
+    @Test("Of two different states with one number neither is given, and the next save ends it")
+    func sameNumber() async throws {
+        func put(_ number: UInt8, _ name: String) throws {
+            let message = Data([number]).base64EncodedString()
+            try scratch.put(
+                #"{"schemaVersion":1,"sequence":7,"generation":1,"rootMessages":["\#(message)"]}"#, name)
+        }
+        try put(1, "state-a.json")
+        try put(2, "state-b.json")
+        #expect(try await scratch.states.load() == [.unreadable, .unreadable])
+        try await scratch.states.save(state(3))
+        #expect(try await scratch.states.load().first == .state(state(3)))
+    }
+
     // MARK: The record
 
     @Test("The record keeps whole seconds, rounded down, so that no time is later than the one given")

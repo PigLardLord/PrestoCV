@@ -10,6 +10,9 @@ import PhraseBankUpdates
 /// - A copy that is damaged, that cannot be read now or that a newer version of the app wrote is given as `unreadable`,
 ///   before the others, since it may be the newest. The last two are never written over (R12): while both are such, a
 ///   save throws.
+/// - While one is such, a save leaves a wide gap in the numbers (`BankStateFileV1.gap`), so that the hidden copy is the
+///   older one when it reads again. Two different states with one number, which no save makes, are both `unreadable`,
+///   since neither is known to be the newer.
 /// - It judges no signature: the keeper verifies every envelope at each load.
 ///
 /// The composition makes one for the app, and the actor serves its calls one at a time.
@@ -32,6 +35,9 @@ public actor BankStateFiles: BankStateStore {
             case .failure: unreadable.append(.unreadable)
             }
         }
+        if states.count == 2, states[0].sequence == states[1].sequence, states[0] != states[1] {
+            return [.unreadable, .unreadable]
+        }
         return unreadable + states.sorted { $0.sequence > $1.sequence }.map { .state($0.state) }
     }
 
@@ -40,7 +46,7 @@ public actor BankStateFiles: BankStateStore {
         // The lowest is written over: no copy, then a damaged one, then the older state.
         var place: (url: URL, age: Int)?
         var newest = 0
-        var refusal = BankDiskFailure.unreadable
+        var refusal: BankDiskFailure?
         for copy in try copies() {
             let age: Int
             switch copy.found {
@@ -55,8 +61,9 @@ public actor BankStateFiles: BankStateStore {
             }
             if place.map({ age < $0.age }) ?? true { place = (copy.url, age) }
         }
-        guard let place else { throw refusal }
-        try BankStateFileV1(state, sequence: newest + 1).write(to: place.url)
+        guard let place else { throw refusal ?? .unreadable }
+        let step = refusal == nil ? 1 : BankStateFileV1.gap
+        try BankStateFileV1(state, sequence: newest + step).write(to: place.url)
     }
 
     private struct Copy {
@@ -73,12 +80,15 @@ public actor BankStateFiles: BankStateStore {
     }
 }
 
-/// The file of a state, schema 1: the envelopes as they came, in base 64, and `sequence`, one more at each save, which
+/// The file of a state, schema 1: the envelopes as they came, in base 64, and `sequence`, higher at each save, which
 /// tells the newer copy.
 struct BankStateFileV1: StoredFormat {
     static let version = 1
     /// The base 64 of the longest chain and the largest manifest takes 11.1 MiB.
     static let maxBytes = 12 * 1_024 * 1_024
+    /// What a save adds to the number while the other copy is hidden: more saves than a device makes, since that copy's
+    /// number is not known, not even from the one there when it is damaged.
+    static let gap = 1_000_000
     /// Far more saves than a device makes, and one more never overflows.
     private static let numbers = 1...9_007_199_254_740_991
 
