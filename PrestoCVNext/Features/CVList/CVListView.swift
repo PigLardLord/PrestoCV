@@ -36,7 +36,10 @@ struct CVListView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        content
+        // A container that stays while `content` changes, so the tasks below start when the list appears and not at
+        // each change of what it shows: a read of an empty list shows the loading view for a moment, and a task that
+        // started again with it read without end (#951)
+        ZStack { content }
             .navigationTitle(Text("shell.sidebar.title"))
             // On the list, not on the rows: the last CV removed takes the rows away with it
             .haptic(.success, trigger: list.completedChange) { _, change in change?.kind == .duplicated }
