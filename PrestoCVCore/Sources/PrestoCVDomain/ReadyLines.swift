@@ -23,16 +23,17 @@ public struct ReadyLine: Hashable, Sendable {
 }
 
 extension CV {
-    /// The lines `offered` for this CV now, in their order, each as the person left it, then the lines they took that
-    /// are offered no more.
+    /// The lines `offered` for this CV now, in their order, each as the person left it, then those offered no more: the
+    /// ones they began and the ones they took.
     ///
     /// - A line taken stays as the person has it, whatever the bank holds now.
-    /// - Any other line is there only while it is offered, in the words offered now and with the answers the person
-    ///   wrote in it: words the bank corrected never come back from the draft.
+    /// - A line they began, with a gap or their value in it, stays until they finish it, let it go or remove it, so
+    ///   that nothing they wrote is lost and every line the export counts is here. While it is offered it has the words
+    ///   offered now, with their values.
+    /// - Any other line is here only while it is offered, and only while its job is in the CV.
     /// - A line the person then changed or deleted in the CV is only offered: what they wrote is theirs, and no tick is
-    ///   tied to it. One they had written themselves before they ticked it is in the CV (`DraftBlock.handled` has
-    ///   both).
-    /// - A line whose job is not in the CV is not offered.
+    ///   tied to it. While the CV holds the line's text all the same, in an entry of theirs, it is in the CV
+    ///   (`DraftBlock.handled` has both).
     public func readyLines(offered: [LineProposal]) -> [ReadyLine] {
         var records = draft?.records ?? []
         var seen: Set<LineID> = []
@@ -41,14 +42,12 @@ extension CV {
             if let index = records.firstIndex(where: { $0.line.id == line.line.id }) {
                 return ReadyLine(records.remove(at: index))
             }
+            if let kept = kept(line.line.id) { return ReadyLine(waiting: line.keeping(whatThePersonDidIn: kept)) }
             guard line.place.isInside(sections) else { return nil }
-            if let own = ownText(of: line) { return ReadyLine(proposal: line, standing: .taken(own)) }
-            guard let kept = kept(line.line.id) else { return ReadyLine(proposal: line, standing: .offered) }
-            let proposal = line.keeping(whatThePersonDidIn: kept)
-            return ReadyLine(proposal: proposal, standing: proposal.state == .removed ? .removed
-                : proposal.hasEmptyGap ? .waiting : .offered)
+            return ReadyLine(proposal: line, standing: ownText(of: line).map { .taken($0) } ?? .offered)
         }
-        return lines + records.map(ReadyLine.init)
+        let begun = (draft?.proposals ?? []).filter { !seen.contains($0.line.id) && $0.state == .open && $0.hasSlot }
+        return lines + begun.map(ReadyLine.init(waiting:)) + records.map(ReadyLine.init)
     }
 
     /// Keeps the offered line in the draft, where the operations on a line find it (`confirm`, `fillGap`, `remove`,
@@ -56,10 +55,9 @@ extension CV {
     /// in the CV is left as it is.
     public mutating func keep(_ offered: LineProposal) throws(ProposalError) {
         let block = draft ?? DraftBlock(origins: [:], notPlaced: []), id = offered.line.id
-        guard !block.records.contains(where: { $0.line.id == id }) else { return }
-        guard offered.place.isInside(sections) else { throw .placeMissing }
-        guard ownText(of: offered) == nil else { return }
+        guard !block.records.contains(where: { $0.line.id == id }), ownText(of: offered) == nil else { return }
         let line = kept(id).map(offered.keeping) ?? offered
+        guard line.place.isInside(sections) else { throw .placeMissing }
         var proposals = block.proposals
         if let index = proposals.firstIndex(where: { $0.line.id == id }) {
             proposals[index] = line
@@ -67,6 +65,16 @@ extension CV {
             proposals.append(line)
         }
         draft = block.changing(proposals: proposals, records: block.records, handled: block.handled.filter { $0 != id })
+    }
+
+    /// Takes the line `id` off the list: it is offered no more. A line that is in the CV because the person wrote the
+    /// same text leaves that text there. A ticked line is taken back first (`unconfirm`).
+    /// - Parameter offered: The line as it is offered now, nil for one offered no more.
+    public mutating func takeOff(line id: LineID, offered: LineProposal?) throws(ProposalError) {
+        guard let offered, ownText(of: offered) != nil else { return try remove(line: id) }
+        settle(id, handled: false)
+        try keep(offered)
+        try remove(line: id)
     }
 
     /// Lets go of the line `id`, which the person chose or had written themselves: the draft keeps nothing of it, the
@@ -92,6 +100,12 @@ extension CV {
 private extension ReadyLine {
     init(_ record: ConfirmedLine) {
         self.init(proposal: record.proposal, standing: .taken(record.text))
+    }
+
+    /// The line of a proposal the draft keeps.
+    init(waiting proposal: LineProposal) {
+        self.init(proposal: proposal, standing: proposal.state == .removed ? .removed
+            : proposal.hasEmptyGap ? .waiting : .offered)
     }
 }
 
@@ -120,8 +134,12 @@ public struct ReadyLineCounts: Hashable, Sendable {
 }
 
 private extension LineProposal {
+    /// Whether the line has a slot, so that the person may have begun it.
+    var hasSlot: Bool { pieces.contains { $0.slot != nil } }
+
     /// This line with the state of `kept`, the same line as the draft keeps it, and its answers in the slots both have.
-    /// A slot the person emptied stays empty while the line comes from the same file.
+    /// A slot the person emptied stays empty while the line comes from the same file. A line the person began stays at
+    /// its place, whatever job they pick for the others.
     func keeping(whatThePersonDidIn kept: LineProposal) -> LineProposal {
         var answers: [String: String?] = [:]
         for piece in kept.pieces {
@@ -135,84 +153,53 @@ private extension LineProposal {
             guard let slot = piece.slot, let answer = answers[slot.token] else { return piece }
             return answer.map { .answer(slot, $0) } ?? .gap(slot)
         }
-        return LineProposal(line: line, form: form, place: place, pieces: pieces, label: label, state: kept.state)
-            ?? self
+        return LineProposal(line: line, form: form, place: kept.hasSlot ? kept.place : place, pieces: pieces,
+                            label: label, state: kept.state) ?? self
     }
 }
 
 // MARK: - The person's own words
 
-/// A line the person put in their own words (`CV.rewrite`), with what it was, so that it can be undone (`CV.undo`).
-public struct RewrittenLine: Hashable, Sendable {
-    let proposal: LineProposal
-    /// The record of the line when the person had ticked it before.
-    let record: ConfirmedLine?
-    let text: String
-    /// False when the CV had these words already, so nothing was written.
-    let wasWritten: Bool
-
-    public var line: LineID { proposal.line.id }
-}
-
 extension CV {
-    /// Puts the person's own `words` in the CV for the line `id`: in place of the line when they had ticked it, else as
-    /// a new one, gaps or no gaps. The text is the person's from then on, so it leaves no record, and no tick is
-    /// tied to it. The line's own words change nothing in a ticked line and tick one that waits.
-    ///
-    /// - Returns: What to undo, or nil when the words are the line's own.
-    @discardableResult
-    public mutating func rewrite(line id: LineID, as words: String) throws(ProposalError) -> RewrittenLine? {
+    /// Puts the person's own `words` in the CV for the line `id`: in place of the line when it is in the CV, else as a
+    /// new one, gaps or no gaps. The text is the person's from then on, so it leaves no record, and no tick is tied to
+    /// it. The line's own words change nothing in a line of the CV and tick one that waits.
+    /// - Parameter offered: The line as it is offered now, by which a line the person had written themselves is found.
+    public mutating func rewrite(line id: LineID, offered: LineProposal? = nil,
+                                 as words: String) throws(ProposalError) {
         guard let block = draft else { throw .unknownLine }
         let text = LineID.trimmedLine(words)
         guard !text.isEmpty else { throw .emptyText }
         guard CVLimits.fits(text) else { throw .lineTooLong }
         if let record = block.records.first(where: { $0.line.id == id }) {
-            guard text != record.text else { return nil }
-            var changed = self
-            changed.replace(record.text, with: text, at: record.place)
-            guard changed.lines(at: record.place).map(CVLimits.fits) ?? true else { throw .lineTooLong }
-            changed.settle(id, handled: true)
-            self = changed
-            return RewrittenLine(proposal: record.proposal, record: record, text: text, wasWritten: true)
+            return try rewrite(record.text, of: id, at: record.place, as: text)
         }
-        guard let proposal = block.proposals.first(where: { $0.line.id == id }) else { throw .unknownLine }
+        if let offered, offered.line.id == id, let own = ownText(of: offered) {
+            return try rewrite(own, of: id, at: offered.place, as: text)
+        }
+        guard let proposal = kept(id) else { throw .unknownLine }
         guard proposal.state == .open else { throw .removed }
-        guard text != proposal.text else {
-            try confirm(line: id)
-            return nil
-        }
-        let isNew = !proposal.place.holds(text, personal, sections)
-        if isNew {
+        guard text != proposal.text else { return try confirm(line: id) }
+        if !proposal.place.holds(text, personal, sections) {
             guard canTake(text, at: proposal.place) else { throw .lineTooLong }
             try write(text, at: proposal.place)
         }
         settle(id, handled: true)
-        return RewrittenLine(proposal: proposal, record: nil, text: text, wasWritten: isNew)
     }
 
-    /// Takes the person's words of `rewritten` out of the CV, and puts the line back as it was: ticked, in its own
-    /// words, or waiting. `unknownLine` when the CV holds those words no more, or the line was chosen again since.
-    public mutating func undo(_ rewritten: RewrittenLine) throws(ProposalError) {
-        let id = rewritten.proposal.line.id, place = rewritten.proposal.place
-        guard draft?.handled.contains(id) == true, place.isInside(sections),
-              !rewritten.wasWritten || place.holds(rewritten.text, personal, sections) else { throw .unknownLine }
+    /// Puts `words` in place of `text`, the line `id` as the CV holds it at `place`.
+    private mutating func rewrite(_ text: String, of id: LineID, at place: ProposalPlace,
+                                  as words: String) throws(ProposalError) {
+        guard words != text else { return }
         var changed = self
-        if let record = rewritten.record {
-            changed.replace(rewritten.text, with: record.text, at: place)
-            guard changed.lines(at: place).map(CVLimits.fits) ?? true else { throw .lineTooLong }
-        } else if rewritten.wasWritten {
-            changed.erase(rewritten.text, at: place)
-        }
-        changed.settle(id, handled: false)
-        let block = changed.draft ?? DraftBlock(origins: [:], notPlaced: [])
-        changed.draft = rewritten.record
-            .map { block.changing(proposals: block.proposals, records: block.records + [$0]) }
-            ?? block.changing(proposals: block.proposals + [rewritten.proposal], records: block.records)
+        changed.replace(text, with: words, at: place)
+        guard changed.lines(at: place).map(CVLimits.fits) ?? true else { throw .lineTooLong }
+        changed.settle(id, handled: true)
         self = changed
     }
 
     /// Takes the line `id` out of the proposals and the records, and among the handled lines or out of them.
-    private mutating func settle(_ id: LineID, handled: Bool) {
+    mutating func settle(_ id: LineID, handled: Bool) {
         let block = draft ?? DraftBlock(origins: [:], notPlaced: [])
         let others = block.handled.filter { $0 != id }
         let settled = block.changing(

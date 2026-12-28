@@ -86,7 +86,13 @@ public enum DraftSteps {
                  { changingLast(record.text, in: $0, to: deleting ? nil : record.text + " Ogni giorno.") },
                  skills: { skills in
                      guard let index = skills.lastIndex(where: { $0.name == record.text }) else { return }
-                     if deleting { skills.remove(at: index) } else { skills[index].name += " Ogni giorno." }
+                     if deleting {
+                         skills.remove(at: index)
+                     } else if skills[index].level == nil {
+                         skills[index].level = SkillLevel(3)
+                     } else {
+                         skills[index].name += " Ogni giorno."
+                     }
                  })
             return did("\(deleting ? "delete" : "edit") the line of \(record.line.id.value)")
         case 9:
@@ -109,8 +115,10 @@ public enum DraftSteps {
             let line = lineID(waiting + records.map(\.line.id), of: cv, &random), undoing = random.chance(50)
             let words = random.pick(["Parole mie.", "Altre parole.", " ", records.first?.text ?? "Parole mie."])
             return refusable("rewrite\(undoing ? " and undo" : "") as '\(words)'", line) { cv throws(ProposalError) in
-                let rewritten = try cv.rewrite(line: line, as: words)
-                if undoing, let rewritten { try cv.undo(rewritten) }
+                let change = try cv.changeLine(line, offered: nil) { cv throws(ProposalError) in
+                    try cv.rewrite(line: line, as: words)
+                }
+                if undoing, let change { try cv.undo(change) }
             }
         case 14:
             guard let offered = (cv.draft?.proposals ?? []).randomElement(using: &random) else {

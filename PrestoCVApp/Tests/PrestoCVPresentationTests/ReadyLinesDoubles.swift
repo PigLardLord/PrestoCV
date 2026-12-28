@@ -41,10 +41,16 @@ enum CookLines {
         return [gap, duty, line("k1", .skills, [.text("Gestione delle scorte")])].compactMap { $0 }
     }
 
-    static func offer(_ lines: [LineProposal], withoutAJob duties: Int = 0) -> ReadyLinesOffer {
+    static func offer(_ lines: [LineProposal], withoutAJob duties: Int = 0,
+                      reserved: Set<LineID> = []) -> ReadyLinesOffer {
         .lines(OfferedLines(trade: "Cuoca", missing: nil, unanswered: [], lines: lines,
                             sources: Dictionary(uniqueKeysWithValues: lines.map { ($0.line.id, source) }),
-                            dutiesWithoutAJob: duties))
+                            dutiesWithoutAJob: duties, reserved: reserved))
+    }
+
+    /// A duty with a gap, for `job`.
+    static func gappedDuty(job: EntryID) -> LineProposal {
+        line("d2", .experience(job), [.text("Pasti per "), .gap(.plain("meals")), .text(".")])
     }
 
     private static func line(_ id: String, _ place: ProposalPlace, _ pieces: [ProposalPiece]) -> LineProposal {

@@ -252,6 +252,18 @@ public struct ConfirmedLine: Hashable, Sendable {
     func isHeld(by personal: PersonalDetails, _ sections: CVSections) -> Bool {
         place.holds(text, personal, sections)
     }
+
+    /// Whether the content holds the line as confirm wrote it, with nothing of the person's: a skill they gave a level
+    /// is theirs.
+    func isUntouched(in personal: PersonalDetails, _ sections: CVSections) -> Bool {
+        guard place == .skills else { return isHeld(by: personal, sections) }
+        return sections.skills.contains { $0.isWritten(as: text) }
+    }
+}
+
+private extension Skill {
+    /// Whether this is the skill confirm wrote for `text`.
+    func isWritten(as text: String) -> Bool { name == text && level == nil }
 }
 
 /// Why an operation on a proposed or confirmed line was refused. The CV is left as it was.
@@ -366,11 +378,11 @@ extension DraftBlock {
     }
 
     /// What the block keeps of the coach's lines when the content becomes `personal` and `sections`: a proposal while
-    /// its entry is there, a record while its line is. A line edited or deleted, alone or with its job, is the person's
-    /// own: its record goes and its line is handled, so the coach never proposes it again. A block with nothing left is
-    /// none.
+    /// its entry is there, a record while its line is. A line edited (a skill given a level too) or deleted, alone or
+    /// with its job, is the person's own: its record goes and its line is handled, so the coach never proposes it
+    /// again. A block with nothing left is none.
     func held(by personal: PersonalDetails, _ sections: CVSections) -> DraftBlock? {
-        let gone = records.filter { !$0.isHeld(by: personal, sections) }.map(\.line.id)
+        let gone = records.filter { !$0.isUntouched(in: personal, sections) }.map(\.line.id)
         let block = changing(proposals: proposals.filter { $0.place.isInside(sections) },
                              records: records.filter { !gone.contains($0.line.id) }, handled: handled + gone)
         return block.isEmpty ? nil : block
@@ -435,10 +447,10 @@ extension CV {
     }
 
     /// Removes `text` from `place`, the last line equal to it: the one confirm wrote, when the person wrote the same
-    /// line too.
+    /// line too. A skill with a level is the person's, and stays.
     mutating func erase(_ text: String, at place: ProposalPlace) {
         changeLines(at: place, { TextLines.replacingLast(text, with: nil, in: $0) }, skills: { skills in
-            if let index = skills.lastIndex(where: { $0.name == text }) { skills.remove(at: index) }
+            if let index = skills.lastIndex(where: { $0.isWritten(as: text) }) { skills.remove(at: index) }
         })
     }
 
@@ -446,12 +458,13 @@ extension CV {
     /// level.
     mutating func replace(_ text: String, with words: String, at place: ProposalPlace) {
         changeLines(at: place, { TextLines.replacingLast(text, with: words, in: $0) }, skills: { skills in
-            if let index = skills.lastIndex(where: { $0.name == text }) { skills[index].name = words }
+            let written = skills.lastIndex { $0.isWritten(as: text) }
+            if let index = written ?? skills.lastIndex(where: { $0.name == text }) { skills[index].name = words }
         })
     }
 
     /// Changes the text of `place`, or the list of the skills, through the setters.
-    private mutating func changeLines(at place: ProposalPlace, _ change: (String) -> String,
+    mutating func changeLines(at place: ProposalPlace, _ change: (String) -> String,
                                       skills: (inout [Skill]) -> Void) {
         switch place {
         case .summary:
@@ -480,6 +493,14 @@ enum TextLines {
     /// `text` with `line` as its last line.
     static func appending(_ line: String, to text: String) -> String {
         text.isEmpty || text.hasSuffix("\n") ? text + line : text + "\n" + line
+    }
+
+    /// `text` with `line` as its line number `index`, or its last one when it has fewer.
+    static func inserting(_ line: String, at index: Int, in text: String) -> String {
+        guard !text.isEmpty else { return line }
+        var lines = lines(of: text)
+        lines.insert(line, at: min(index, lines.count))
+        return lines.joined(separator: "\n")
     }
 
     /// `text` with `words` in place of its last line equal to `line`, or without that line when `words` is nil; `text`

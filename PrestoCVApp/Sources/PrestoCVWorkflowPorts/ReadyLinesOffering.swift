@@ -58,15 +58,18 @@ public struct OfferedLines: Sendable, Equatable {
     public let sources: [LineID: ReadyLineSource]
     /// How many duties are left out because there is no job to put them in.
     public let dutiesWithoutAJob: Int
+    /// The lines of the person's trade that are not offered because they lack a qualification.
+    public let reserved: Set<LineID>
 
     public init(trade: String, missing: String?, unanswered: [String], lines: [LineProposal],
-                sources: [LineID: ReadyLineSource], dutiesWithoutAJob: Int) {
+                sources: [LineID: ReadyLineSource], dutiesWithoutAJob: Int, reserved: Set<LineID>) {
         self.trade = trade
         self.missing = missing
         self.unanswered = unanswered
         self.lines = lines
         self.sources = sources
         self.dutiesWithoutAJob = dutiesWithoutAJob
+        self.reserved = reserved
     }
 }
 

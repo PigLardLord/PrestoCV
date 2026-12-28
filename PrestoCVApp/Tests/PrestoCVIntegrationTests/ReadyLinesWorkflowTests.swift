@@ -127,6 +127,7 @@ struct ReadyLinesWorkflowTests {
             let offered = try lines(offer)
             #expect(offered.trade == "Magazziniere" && offered.missing == "driving-licence")
             #expect(offered.lines.map(\.line.id.value) == ["it.w1"], "a gap the app cannot ask for is not offered")
+            #expect(offered.reserved.map(\.value).sorted() == ["it.d1", "it.food", "it.p1", "open.d1"])
         }
     }
 
@@ -137,6 +138,7 @@ struct ReadyLinesWorkflowTests {
         #expect(offered.trade == "Autista" && offered.missing == nil)
         #expect(offered.unanswered == ["haccp"])
         #expect(!offered.lines.map(\.line.id.value).contains("it.food"))
+        #expect(offered.reserved.isEmpty, "a line whose qualification is still to be asked is not kept from the person")
     }
 
     @Test("a qualification the app has no question for counts as not held, and with no close trade no line is offered")

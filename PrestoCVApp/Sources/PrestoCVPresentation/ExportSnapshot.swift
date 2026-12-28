@@ -4,7 +4,8 @@ internal import PrestoCVDomain
 public struct ExportSnapshot: Sendable {
     let cv: CV
     /// How many ready lines the person chose and that wait for a value, which the PDF does not hold: those of the list
-    /// they chose from (`offered`), or those the CV keeps when no list was read. A line never chosen is not counted.
+    /// they chose from (`offered`), or those the CV keeps when no list was read. Either way
+    /// the page of the ready lines shows each of them. A line never chosen is not counted.
     let linesWaiting: Int
 
     init(cv: CV, offered: [LineProposal]? = nil) {

@@ -30,6 +30,17 @@ private struct Page {
         await page.load()
     }
 
+    /// The page once a line was ticked that the CV had in the person's own skill, with a level.
+    static func withOwnSkill() async throws -> Page {
+        let page = try await Page()
+        var form = page.editor.content
+        form.skills[0].name = "Gestione delle scorte"
+        form.skills[0].level = 4
+        page.editor.content = form
+        await page.page.tick(try page.id("k1"))
+        return page
+    }
+
     func id(_ line: String) throws -> ReadyLineID { ReadyLineID(line: try #require(LineID(line))) }
 
     func row(_ line: String) throws -> ReadyLineRow {
@@ -125,7 +136,6 @@ struct ReadyLinesViewModelTests {
     func withdrawn() async throws {
         let page = try await Page()
         await page.page.tick(try page.id("k1"))
-        await page.page.tick(try page.id("p1"))
         page.bank.offers { _, _ in .none }
         await page.page.load()
         #expect(page.page.rows.map(\.id) == [try page.id("k1")])
@@ -183,7 +193,7 @@ struct ReadyLinesViewModelTests {
         let page = try await Page()
         let line = try page.id("p1")
         await page.page.tick(line)
-        #expect(page.page.problem == nil && page.page.undoable == nil)
+        #expect(page.page.problem == nil && page.page.undoable == .chosen)
         #expect(try page.row("p1").standing == .waitsForValue)
         #expect(page.page.firstWaiting == line)
         #expect(page.page.count == ReadyLinesCount(offered: 3, inTheCV: 0, waiting: 1))
@@ -278,13 +288,144 @@ struct ReadyLinesViewModelTests {
         #expect(page.page.problem == nil)
         #expect(page.skills == ["HACCP"])
         await page.page.tick(line)
+        await page.page.remove(line)
+        #expect(page.page.problem == ReadyLineProblem(line: line, code: .inTheCV))
         page.bank.offers { _, _ in .none }
         await page.page.load()
         await page.page.tick(try page.id("d1"))
         #expect(page.page.problem == ReadyLineProblem(line: try page.id("d1"), code: .gone))
     }
 
+    // MARK: Nothing the person wrote is lost
+
+    @Test("a ticked skill the person gave a level stays when it is unticked")
+    func levelThenUntick() async throws {
+        let page = try await Page()
+        await page.page.tick(try page.id("k1"))
+        var form = page.editor.content
+        form.skills[1].level = 4
+        page.editor.content = form
+        await page.page.untick(try page.id("k1"))
+        #expect(page.skills == ["HACCP", "Gestione delle scorte"])
+        #expect(page.editor.content.skills.last?.level == 4)
+        #expect(try page.row("k1").standing == .offered && page.page.problem == nil)
+    }
+
+    @Test("a duty that waits for its value stays in its job when another is picked, and enters that one")
+    func waitingDutyKeepsItsJob() async throws {
+        let page = try await Page()
+        page.bank.offers { job, _ in CookLines.offer(job.map { [CookLines.gappedDuty(job: $0)] } ?? []) }
+        await page.page.load()
+        let rows = page.editor.content.experiences.map(\.id), line = try page.id("d2")
+        await page.page.pickJob(rows[0])
+        await page.page.tick(line)
+        await page.page.pickJob(rows[1])
+        #expect(try page.row("d2").place == .job(rows[0]))
+        await page.page.fill("meals", of: line, with: "cento persone")
+        #expect(try page.row("d2").place == .job(rows[0]))
+        await page.page.tick(line)
+        #expect(page.editor.content.experiences.map(\.description) == ["Pasti per cento persone.", "Primi piatti."])
+    }
+
+    @Test("a line with a gap never chosen is only offered again once its removal, or the person's words, are undone",
+          arguments: [false, true])
+    func undoOnALineNeverChosen(editing: Bool) async throws {
+        let page = try await Page()
+        let line = try page.id("p1"), before = page.editor.shownCV
+        if editing { await page.page.edit(line, as: "Cucino.") } else { await page.page.remove(line) }
+        await page.page.undo()
+        #expect(try page.row("p1").standing == .offered)
+        #expect(page.editor.exportSnapshot()?.linesWaiting == 0)
+        #expect(page.editor.shownCV == before)
+    }
+
+    @Test("editing a line the CV has in the person's own entry changes that entry, and is undone")
+    func editingAnOwnLine() async throws {
+        let page = try await Page.withOwnSkill()
+        let line = try page.id("k1")
+        await page.page.edit(line, as: "Scorte")
+        #expect(page.page.problem == nil)
+        #expect(page.skills == ["Scorte"] && page.editor.content.skills.map(\.level) == [4])
+        await page.page.undo()
+        #expect(page.skills == ["Gestione delle scorte"])
+        #expect(try page.row("k1").standing == .inTheCV)
+    }
+
+    @Test("removing a line the CV has in the person's own entry takes it off the list alone, and is undone")
+    func removingAnOwnLine() async throws {
+        let page = try await Page.withOwnSkill()
+        let line = try page.id("k1")
+        await page.page.remove(line)
+        #expect(page.page.problem == nil)
+        #expect(page.page.rows.map(\.id).contains(line) == false)
+        #expect(page.skills == ["Gestione delle scorte"] && page.editor.content.skills.map(\.level) == [4])
+        await page.page.undo()
+        #expect(try page.row("k1").standing == .inTheCV)
+    }
+
+    @Test("the values typed in a line that waits come back when letting it go is undone, and so does one taken out")
+    func valuesComeBack() async throws {
+        let page = try await Page()
+        page.bank.offers { job, _ in CookLines.offer(job.map { [CookLines.gappedDuty(job: $0)] } ?? []) }
+        await page.page.load()
+        let line = try page.id("d2")
+        await page.page.fill("meals", of: line, with: "cento persone")
+        let filled = try page.row("d2")
+        await page.page.untick(line)
+        #expect(try page.row("d2").hasGap)
+        await page.page.undo()
+        #expect(try page.row("d2") == filled)
+        await page.page.fill("meals", of: line, with: " ")
+        #expect(try page.row("d2").hasGap)
+        await page.page.undo()
+        #expect(try page.row("d2") == filled)
+    }
+
     // MARK: The export
+
+    @Test("each line the export counts is one the page shows, before the list is read and after, also once withdrawn")
+    func everyCountedLineIsShown() async throws {
+        let page = try await Page()
+        let line = try page.id("p1")
+        await page.page.tick(line)
+        await page.editor.saveNow()
+        let editor = await page.world.editor(on: page.stored), bank = OfferingFake()
+        let again = ReadyLinesViewModel(editor: editor, offering: bank)
+        #expect(editor.exportSnapshot()?.linesWaiting == 1 && again.firstWaiting == line)
+        await again.load()
+        #expect(again.status == .none)
+        #expect(editor.exportSnapshot()?.linesWaiting == 1 && again.firstWaiting == line)
+        await again.fill("years", of: line, with: "4")
+        await again.tick(line)
+        #expect(editor.content.summary == "Cucina da 4 anni.")
+        #expect(editor.exportSnapshot()?.linesWaiting == 0 && again.firstWaiting == nil)
+    }
+
+    @Test("a no to a qualification lets go of its lines that wait, from the page and from the count, and is undone")
+    func refusedQualification() async throws {
+        let page = try await Page()
+        let line = try page.id("p1"), reserved = Set([try #require(LineID("p1")), try #require(LineID("k1"))])
+        await page.page.fill("years", of: line, with: "4")
+        await page.page.fill("years", of: line, with: "")
+        await page.page.tick(try page.id("k1"))
+        page.bank.offers { job, told in
+            guard let holds = told["haccp"] else { return .asks(qualification: "haccp", trade: "Cuoca") }
+            let all = CookLines.all(job: job)
+            return holds ? CookLines.offer(all)
+                : CookLines.offer(all.filter { !reserved.contains($0.line.id) }, reserved: reserved)
+        }
+        await page.page.load()
+        #expect(page.page.firstWaiting == line, "shown while the question waits")
+        #expect(page.editor.exportSnapshot()?.linesWaiting == 1)
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.firstWaiting == nil && page.page.undoable == .letGo(1))
+        #expect(page.editor.exportSnapshot()?.linesWaiting == 0)
+        #expect(try page.row("k1").standing == .inTheCV, "a line in the CV stays as the person has it")
+        await page.page.undo()
+        #expect(page.page.status == .asksQualification("haccp", trade: "Cuoca"))
+        #expect(page.page.firstWaiting == line)
+        #expect(page.editor.exportSnapshot()?.linesWaiting == 1)
+    }
 
     @Test("the export counts only the lines chosen that wait for a value, never those not ticked")
     func exportCount() async throws {

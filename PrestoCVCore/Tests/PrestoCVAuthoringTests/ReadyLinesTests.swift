@@ -39,6 +39,11 @@ private struct Bank {
     }
 }
 
+/// Rewrites the line `id` as one change that can be undone.
+private func rewriting(_ cv: inout CV, _ id: LineID, as words: String) throws(ProposalError) -> LineChange? {
+    try cv.changeLine(id, offered: nil) { cv throws(ProposalError) in try cv.rewrite(line: id, as: words) }
+}
+
 private func shown(_ lines: [ReadyLine]) -> [String] {
     lines.map { line in
         switch line.standing {
@@ -90,15 +95,16 @@ struct ReadyLinesTests {
         #expect(cv.sections.skills.map(\.name) == ["HACCP"])
     }
 
-    @Test("a line withdrawn from the bank is offered no more, unless the person ticked it")
+    @Test("a line withdrawn from the bank is offered no more, unless the person ticked it or began to answer it")
     func withdrawn() throws {
         var cv = written()
         let bank = try Bank(for: cv)
         for line in bank.all { try cv.keep(line) }
         try cv.confirm(line: lineID("d1"))
         try cv.fillGap("years", inLine: lineID("p1"), with: "4")
-        #expect(shown(cv.readyLines(offered: [])) == ["d1 taken: Preparazione dei pasti."])
-        #expect(shown(cv.readyLines(offered: [bank.skill])) == ["k1 open", "d1 taken: Preparazione dei pasti."])
+        #expect(shown(cv.readyLines(offered: [])) == ["p1 waiting", "d1 taken: Preparazione dei pasti."])
+        #expect(shown(cv.readyLines(offered: [bank.skill]))
+            == ["k1 open", "p1 waiting", "d1 taken: Preparazione dei pasti."])
     }
 
     @Test("a line with a gap the person chose waits for its value, and is counted until it has one or they let it go")
@@ -226,7 +232,7 @@ struct ReadyLinesTests {
         sections.experiences[0].description += "\nPane."
         cv.setSections(sections)
         let ticked = cv
-        let rewritten = try #require(try cv.rewrite(line: lineID("d1"), as: "  Preparo i pasti\nogni giorno. "))
+        let rewritten = try #require(try rewriting(&cv, lineID("d1"), as: "  Preparo i pasti\nogni giorno. "))
         #expect(cv.sections.experiences[0].description == "Primi piatti.\nPreparo i pasti ogni giorno.\nPane.")
         #expect(cv.draft?.records.isEmpty == true && cv.draft?.handled == [lineID("d1")])
         expectSavable(cv)
@@ -240,7 +246,7 @@ struct ReadyLinesTests {
         let bank = try Bank(for: cv)
         try cv.keep(bank.gapped)
         let waiting = cv
-        let rewritten = try #require(try cv.rewrite(line: lineID("p1"), as: "Cucino per cento persone."))
+        let rewritten = try #require(try rewriting(&cv, lineID("p1"), as: "Cucino per cento persone."))
         #expect(cv.personal.summary == "Cuoca da dieci anni.\nCucino per cento persone.")
         #expect(shown(cv.readyLines(offered: [bank.gapped])) == ["p1 gap"])
         expectSavable(cv)
@@ -253,7 +259,7 @@ struct ReadyLinesTests {
         var cv = written()
         let bank = try Bank(for: cv)
         try cv.keep(bank.skill)
-        let rewritten = try #require(try cv.rewrite(line: lineID("k1"), as: "HACCP"))
+        let rewritten = try #require(try rewriting(&cv, lineID("k1"), as: "HACCP"))
         #expect(cv.sections.skills.map(\.name) == ["HACCP"])
         try cv.undo(rewritten)
         #expect(cv.sections.skills.map(\.name) == ["HACCP"])
@@ -278,10 +284,10 @@ struct ReadyLinesTests {
         var cv = written()
         let bank = try Bank(for: cv)
         try cv.keep(bank.skill)
-        #expect(try cv.rewrite(line: lineID("k1"), as: "Gestione delle scorte ") == nil)
+        try cv.rewrite(line: lineID("k1"), as: "Gestione delle scorte ")
         #expect(shown(cv.readyLines(offered: [bank.skill])) == ["k1 taken: Gestione delle scorte"])
         let ticked = cv
-        #expect(try cv.rewrite(line: lineID("k1"), as: "Gestione delle scorte") == nil)
+        try cv.rewrite(line: lineID("k1"), as: "Gestione delle scorte")
         #expect(cv == ticked)
     }
 
@@ -309,13 +315,100 @@ struct ReadyLinesTests {
         var cv = written()
         let bank = try Bank(for: cv)
         try cv.keep(bank.skill)
-        let rewritten = try #require(try cv.rewrite(line: lineID("k1"), as: "Scorte"))
+        let rewritten = try #require(try rewriting(&cv, lineID("k1"), as: "Scorte"))
         var sections = cv.sections
         sections.skills[1].name = "Magazzino"
         cv.setSections(sections)
         let before = cv
         #expect(throws: ProposalError.unknownLine) { try cv.undo(rewritten) }
         #expect(cv == before)
+    }
+
+    // MARK: What the person added
+
+    @Test("a ticked skill the person gave a level is theirs: taking it back leaves it there",
+          arguments: [false, true])
+    func skillWithALevel(readFromTheStore: Bool) throws {
+        var cv = written()
+        let bank = try Bank(for: cv)
+        try cv.keep(bank.skill)
+        try cv.confirm(line: lineID("k1"))
+        let ticked = cv
+        var sections = cv.sections
+        sections.skills[1].level = SkillLevel(4)
+        cv.setSections(sections)
+        if readFromTheStore { try cv.setDraft(try #require(ticked.draft)) }
+        do throws(ProposalError) { try cv.unconfirm(line: lineID("k1")) } catch { #expect(error == .unknownLine) }
+        #expect(cv.sections.skills.map(\.name) == ["HACCP", "Gestione delle scorte"])
+        #expect(cv.sections.skills[1].level == SkillLevel(4))
+        #expect(cv.draft?.handled == [lineID("k1")])
+        expectSavable(cv)
+    }
+
+    @Test("undoing any change of a line gives the CV exactly as it was, whatever the line was before")
+    func undoIsExact() throws {
+        let start = written()
+        let bank = try Bank(for: start)
+        var ticked = start
+        for line in [bank.skill, bank.duty] {
+            try ticked.keep(line)
+            try ticked.confirm(line: line.line.id)
+        }
+        var sections = ticked.sections
+        sections.skills.append(Skill(name: "Menu"))
+        sections.experiences[0].description += "\nPane."
+        ticked.setSections(sections)
+        try ticked.keep(bank.gapped)
+        var own = start
+        let haccp = offered("k2", at: .skills, [.text("HACCP")])
+        try own.keep(haccp)
+        try own.confirm(line: haccp.line.id)
+
+        typealias Operation = (inout CV) throws(ProposalError) -> Void
+        func undone(_ cv: CV, _ line: LineProposal, _ operation: Operation,
+                    sourceLocation: SourceLocation = #_sourceLocation) throws {
+            var changed = cv
+            let change = try #require(try changed.changeLine(line.line.id, offered: line, by: operation),
+                                      sourceLocation: sourceLocation)
+            #expect(changed != cv, sourceLocation: sourceLocation)
+            expectSavable(changed, sourceLocation: sourceLocation)
+            try changed.undo(change)
+            #expect(changed == cv, sourceLocation: sourceLocation)
+        }
+        for line in [bank.skill, bank.duty] {
+            let id = line.line.id
+            try undone(start, line) { cv throws(ProposalError) in try cv.confirm(line: id) }
+            try undone(start, line) { cv throws(ProposalError) in try cv.takeOff(line: id, offered: line) }
+            try undone(start, line) { cv throws(ProposalError) in try cv.rewrite(line: id, as: "Mio") }
+            try undone(ticked, line) { cv throws(ProposalError) in try cv.unconfirm(line: id) }
+            try undone(ticked, line) { cv throws(ProposalError) in try cv.rewrite(line: id, as: "Mio") }
+        }
+        let gap = bank.gapped.line.id
+        for cv in [start, ticked] {
+            try undone(cv, bank.gapped) { cv throws(ProposalError) in try cv.fillGap("years", inLine: gap, with: "4") }
+            try undone(cv, bank.gapped) { cv throws(ProposalError) in try cv.takeOff(line: gap, offered: nil) }
+        }
+        try undone(ticked, bank.gapped) { cv throws(ProposalError) in try cv.letGo(line: gap) }
+        try undone(own, haccp) { cv throws(ProposalError) in try cv.takeOff(line: haccp.line.id, offered: haccp) }
+        try undone(own, haccp) { cv throws(ProposalError) in
+            try cv.rewrite(line: haccp.line.id, offered: haccp, as: "Mio")
+        }
+        try undone(own, haccp) { cv throws(ProposalError) in try cv.letGo(line: haccp.line.id) }
+    }
+
+    @Test("a skill given a level since its tick stays when the tick is undone, and the line is offered again")
+    func undoAfterALevel() throws {
+        var cv = written()
+        let bank = try Bank(for: cv)
+        let change = try #require(try cv.changeLine(lineID("k1"), offered: bank.skill) { cv throws(ProposalError) in
+            try cv.confirm(line: lineID("k1"))
+        })
+        var sections = cv.sections
+        sections.skills[1].level = SkillLevel(4)
+        cv.setSections(sections)
+        try cv.undo(change)
+        #expect(cv.sections.skills.map(\.level) == [nil, SkillLevel(4)])
+        #expect(shown(cv.readyLines(offered: [bank.skill])) == ["k1 open"])
     }
 
     // MARK: The job of the duties

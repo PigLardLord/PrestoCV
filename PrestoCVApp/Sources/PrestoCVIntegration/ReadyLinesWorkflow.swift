@@ -51,10 +51,16 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
             lines.append(proposal)
             sources[proposal.line.id] = ReadyLineSource(line)
         }
+        // What the person would be offered with the qualifications they lack; every one of a trade they may not do
+        let lacking = picked.qualifications.filter { offer.missing != nil || !isToAsk($0) }
+        let withAll = files.offer(to: answers.holding(held.union(lacking)), seed: cv.raw.uuidString, knowing: gaps)
+        let offered = Set(offer.lines.map(\.line.id))
+        let reserved = (withAll?.lines ?? []).map(\.line.id).filter { !offered.contains($0) }
         return .lines(OfferedLines(
             trade: offer.trade.names.title(for: answers.gender), missing: offer.missing,
             unanswered: offer.trade.qualifications.filter(isToAsk), lines: lines, sources: sources,
-            dutiesWithoutAJob: job == nil ? offer.lines.filter { $0.line.section == .duty }.count : 0))
+            dutiesWithoutAJob: job == nil ? offer.lines.filter { $0.line.section == .duty }.count : 0,
+            reserved: Set(reserved.compactMap(LineID.init))))
     }
 
     /// Where the line goes; nil for a duty when there is no job to put it in.

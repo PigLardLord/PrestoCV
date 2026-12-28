@@ -96,6 +96,12 @@ public struct ReadyLinesHeading: Hashable, Sendable {
 /// The last change of a line, which can be undone.
 public enum ReadyLineChange: Hashable, Sendable {
     case ticked, unticked, removed, edited
+    /// A line with a gap was chosen, and waits for its value.
+    case chosen
+    /// A value was written in a gap, or taken out of it.
+    case filled
+    /// A no to a qualification let go of this many lines that waited.
+    case letGo(Int)
 }
 
 /// Why a change of a line was refused; nothing changed.
@@ -105,6 +111,8 @@ public struct ReadyLineProblem: Hashable, Sendable {
         case blank
         /// The words, or the text they would join, are too long for a CV.
         case tooLong
+        /// The line is in the CV: it is unticked first.
+        case inTheCV
         /// The line is not there any more as it was.
         case gone
     }
@@ -178,7 +186,8 @@ extension ReadyLineProblem.Code {
         switch error {
         case .emptyText: self = .blank
         case .answerTooLong, .lineTooLong: self = .tooLong
-        case .gapEmpty, .unknownLine, .removed, .confirmed, .unknownSlot, .placeMissing: self = .gone
+        case .confirmed: self = .inTheCV
+        case .gapEmpty, .unknownLine, .removed, .unknownSlot, .placeMissing: self = .gone
         }
     }
 }
