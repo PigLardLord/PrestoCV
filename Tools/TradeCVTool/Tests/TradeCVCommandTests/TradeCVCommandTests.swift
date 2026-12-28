@@ -84,6 +84,15 @@ enum ToolFiles {
         "no-years.json": Data(#"{"trade": "piastrellista", "gender": "feminine", "band": "junior"}"#.utf8),
         "nickname.json": Data(#"{"nickname": "Ninni"}"#.utf8),
         "bank.json": bank(source: "prestocv"),
+        "regulated.json": Data("""
+            {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1,
+             "trades": [{"id": "nurse", "names": {"shown": "Infermiere/a", "aliases": []}, "occupations": [],
+                         "needs": "nursing-degree", "qualifications": ["nursing-degree"], "lines": ["it.nurse.p1"]}],
+             "lines": [{"id": "it.nurse.p1", "section": "profile", "texts": ["Esperienza in reparto."],
+                        "source": "prestocv"}]}
+            """.utf8),
+        "nurse.json": Data(#"{"trade": "nurse"}"#.utf8),
+        "tiler.json": Data(#"{"trade": "tiler", "flags": ["scaffolding"]}"#.utf8),
         "bank-unknown-source.json": bank(source: "https://example.org"),
     ]
 
@@ -370,5 +379,59 @@ struct BankCommandTests {
     @Test("an option after the file is refused")
     func takesNoOption() {
         #expect(TradeCVCommand.run(["bank", "bank.json", "--norms", "list.json"], reading: ToolFiles.read).status == 2)
+    }
+}
+
+@Suite("trade-cv offer")
+struct OfferCommandTests {
+    @Test("the lines are listed by section to be ticked, a gap as its token")
+    func listsTheLines() {
+        let outcome = TradeCVCommand.run(
+            ["offer", "bank.json", "--answers", "tiler.json", "--seed", "a"], reading: ToolFiles.read)
+        #expect(outcome.standardOutput == """
+            tiler
+
+            profile (1)
+            [ ] {years} di esperienza.
+
+            duty (1)
+            [ ] Montaggio dei ponteggi.
+
+            skill (0)
+
+            """)
+        #expect(outcome.status == 0)
+    }
+
+    @Test("the qualification the person lacks is named")
+    func namesWhatIsMissing() {
+        let outcome = TradeCVCommand.run(
+            ["offer", "regulated.json", "--answers", "nurse.json", "--seed", "a"], reading: ToolFiles.read)
+        #expect(outcome.standardOutput == """
+            nurse, without nursing-degree
+
+            profile (0)
+
+            duty (0)
+
+            skill (0)
+
+            """)
+    }
+
+    @Test("a trade the bank does not have is named")
+    func namesAnUnknownTrade() {
+        let outcome = TradeCVCommand.run(
+            ["offer", "bank.json", "--answers", "answers.json", "--seed", "a"], reading: ToolFiles.read)
+        #expect(outcome.standardError == "error: bank.json: no trade piastrellista\n")
+        #expect(outcome.status == 1)
+    }
+
+    @Test("the answers and the seed are required, and no other option is taken", arguments: [
+        ["offer", "bank.json", "--seed", "a"], ["offer", "bank.json", "--answers", "tiler.json"],
+        ["offer", "bank.json", "--answers", "tiler.json", "--seed", "a", "--norms", "list.json"],
+    ])
+    func options(_ arguments: [String]) {
+        #expect(TradeCVCommand.run(arguments, reading: ToolFiles.read).status == 2)
     }
 }
