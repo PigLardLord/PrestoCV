@@ -139,7 +139,8 @@ struct CoachChatView: View {
 
     private var conversation: some View {
         messages
-            .background(Color.groupedBackground)
+            // Behind the keyboard too: its rounded corners show what is there
+            .background { Color.groupedBackground.ignoresSafeArea() }
             .safeAreaBar(edge: .top) {
                 if chat.showsProgress {
                     ProgressLine(position: chat.position, of: chat.total)
