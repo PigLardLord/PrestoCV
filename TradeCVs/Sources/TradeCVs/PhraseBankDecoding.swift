@@ -6,7 +6,7 @@ extension PhraseBankFile {
     /// Reads a file strictly: an unknown key, a missing field, another schema, a text the rule refuses or a reference
     /// that leads nowhere refuses the whole file, with the path of the field. The caller has already bounded its size.
     /// A qualification or a gap this version does not know refuses nothing: `BankTrade.lines(holding:knowing:)` hides
-    /// it.
+    /// it. A key written twice is not seen here: whoever publishes a file compares its bytes with the tool's own.
     public static func decoded(from json: Data) throws(FormError) -> PhraseBankFile {
         try strictlyDecoded(PhraseBankFile.self, from: json)
     }
@@ -21,12 +21,6 @@ extension PhraseBankFile.Part: Decodable {
 extension BankLine.Section: Decodable {
     public init(from decoder: any Decoder) throws {
         self = try decodeChoice(Self.self, noun: "a section", from: decoder)
-    }
-}
-
-extension BankOrigin: Decodable {
-    public init(from decoder: any Decoder) throws {
-        self = try decodeChoice(Self.self, noun: "an origin of the bank", from: decoder)
     }
 }
 
@@ -59,7 +53,8 @@ extension PhraseBankFile: Decodable {
         try Self.check(written, in: container)
         var used: Set<String> = []
         let trades = try written.enumerated().map { index, trade in
-            BankTrade(
+            let listed = Set(trade.qualifications)
+            return BankTrade(
                 id: trade.id, names: trade.names, occupations: trade.occupations, needs: trade.needs,
                 closeTrade: trade.closeTrade, qualifications: trade.qualifications,
                 lines: try trade.lines.map { id in
@@ -68,7 +63,7 @@ extension PhraseBankFile: Decodable {
                             at: .trades, index, "lines", "\(FormError.shortened(id)) is not a line of the file")
                     }
                     try container.require(
-                        line.needs.map(trade.qualifications.contains) ?? true, at: .trades, index, "qualifications",
+                        line.needs.map(listed.contains) ?? true, at: .trades, index, "qualifications",
                         "the line \(id) needs a qualification the trade does not list")
                     used.insert(id)
                     return line
@@ -152,7 +147,7 @@ private struct WrittenTrade: Decodable {
 
 extension BankLine: Decodable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case id, section, texts, gendered, needs, machine, origin, source
+        case id, section, texts, gendered, needs, machine, source
     }
 
     /// The most wordings of one kind in a line.
@@ -175,9 +170,10 @@ extension BankLine: Decodable {
                 if let fault = BankText.fault(ofWording: wording) { throw container.fault(at: key, fault) }
             }
         }
-        let origin = try container.decode(BankOrigin.self, forKey: .origin)
         let source = try container.decode(String.self, forKey: .source)
-        try container.require(origin.accepts(source), at: .source, "the source is not an entry of \(origin.rawValue)")
+        guard let origin = BankOrigin(source: source) else {
+            throw container.fault(at: .source, "\(FormError.shortened(source)) is an entry of no origin of the bank")
+        }
         self.init(
             id: try container.identifier(forKey: .id), section: try container.decode(Section.self, forKey: .section),
             texts: texts, gendered: pairs ?? [], needs: try container.identifierIfPresent(forKey: .needs),

@@ -5,27 +5,30 @@ import TradeCVs
 /// A small file of the bank: a regulated trade, its close trade and four lines.
 enum BankSample {
     static let nurseID = "http://data.europa.eu/esco/occupation/5dbb9cf0-b226-402c-a295-2f42ef05ff8b"
-    static let text = """
-        {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 7,
-         "trades": [
+    static let trades = """
+        [
           {"id": "nurse", "names": {"shown": "Infermiere/a", "masculine": "Infermiere", "feminine": "Infermiera",
            "aliases": ["infermieri"]},
            "occupations": ["\(nurseID)"], "needs": "nursing-degree", "closeTrade": "home-care-worker",
            "qualifications": ["nursing-degree", "bls-d"], "lines": ["it.nurse.p1", "it.nurse.r1", "it.shared"]},
           {"id": "home-care-worker", "names": {"shown": "Badante", "aliases": []}, "occupations": [],
-           "qualifications": ["driving-licence"], "lines": ["it.shared", "it.care.r1"]}],
+           "qualifications": ["driving-licence"], "lines": ["it.shared", "it.care.r1"]}]
+        """
+    static let text = """
+        {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 7,
+         "trades": \(trades),
          "lines": [
           {"id": "it.nurse.p1", "section": "profile", "texts": ["{years|anno|anni} di esperienza in reparto.",
              "In reparto da {years|anno|anni}."],
            "gendered": [{"m": "Infermiere con {years|anno|anni} di esperienza.",
              "f": "Infermiera con {years|anno|anni} di esperienza."}],
-           "origin": "PrestoCV", "source": "prestocv"},
+           "source": "prestocv"},
           {"id": "it.nurse.r1", "section": "duty", "texts": ["Primo soccorso in reparto."],
-           "needs": "bls-d", "origin": "PrestoCV", "source": "prestocv"},
+           "needs": "bls-d", "source": "prestocv"},
           {"id": "it.shared", "section": "skill", "texts": ["Ascolto del paziente"],
-           "origin": "O*NET", "source": "29-1141.00"},
+           "source": "29-1141.00"},
           {"id": "it.care.r1", "section": "duty", "texts": ["Preparazione di {meals} al giorno."],
-           "origin": "PrestoCV", "source": "prestocv"}]}
+           "source": "prestocv"}]}
         """
 
     /// The sample with the one place that holds `old` changed to `new`.
@@ -102,6 +105,18 @@ struct RefusedBank: Sendable, CustomTestStringConvertible {
         RefusedBank("a need written as null", #""needs": "nursing-degree""#, #""needs": null"#, at: "trades[0].needs"),
         RefusedBank(
             "an id that is no identifier", #""id": "home-care-worker""#, #""id": "Home care""#, at: "trades[1].id"),
+        RefusedBank("a file with no trade", BankSample.trades, "[]", at: "trades"),
+        RefusedBank("a line's id that is none", #""id": "it.shared""#, #""id": "it shared""#, at: "lines[2].id"),
+        RefusedBank(
+            "an id of 65 characters", #""id": "it.shared""#, #""id": "\#(String(repeating: "a", count: 65))""#,
+            at: "lines[2].id"),
+        RefusedBank(
+            "a qualification that is no identifier", #"["driving-licence"]"#, #"["Driving licence"]"#,
+            at: "trades[1].qualifications"),
+        RefusedBank("a line's need written as null", #""needs": "bls-d""#, #""needs": null"#, at: "lines[1].needs"),
+        RefusedBank(
+            "a woman's name the text rule refuses", #""feminine": "Infermiera""#, #""feminine": "Infermiera <b>""#,
+            at: "trades[0].names"),
         RefusedBank("a line with no wording", first, #""texts": []"#, at: "lines[1].texts"),
         RefusedBank(
             "a line with four wordings", first, #""texts": ["Uno", "Due", "Tre", "Quattro"]"#, at: "lines[1].texts"),
@@ -114,7 +129,7 @@ struct RefusedBank: Sendable, CustomTestStringConvertible {
             first, first + #", "gendered": [{"m": "Uno", "f": "Una <b>"}]"#, at: "lines[1].gendered"),
         RefusedBank(
             "a machine translation in the curated part", first, first + #", "machine": true"#, at: "lines[1].machine"),
-        RefusedBank("a source of another origin", "29-1141.00", "prestocv", at: "lines[2].source"),
+        RefusedBank("a source of no origin", "29-1141.00", "29-1141", at: "lines[2].source"),
         RefusedBank(
             "a name the text rule refuses",
             #""shown": "Badante""#, #""shown": "Badante www.example""#, at: "trades[1].names"),
@@ -139,9 +154,10 @@ struct WordingRow: Sendable, CustomTestStringConvertible {
         "", "   ", " Uno", "Uno ", String(repeating: "a", count: 301), "e\u{301}quipe",
         "Uno\u{200B}due", "Uno\u{202E}due", "Uno\ndue",
         "Uno\tdue", "<b>Uno</b>", "Uno\\due", "`Uno`", "Привет", "nome@posta",
-        "ftp://uno", "WWW.uno", "1.º", "scrivi a uno.it", "norma 3.4",
+        "ftp://uno", "WWW.uno", "www. uno", "uno.°rg", "1.º", "scrivi a uno.it", "norma 3.4",
         "uno.{years}", "{years}.it", "Uno {", "Uno }", "{}", "{Years}", "{years|anno}",
-        "Uno 😀", "\u{212B}ngstrom", "3 × 4",
+        "Uno 😀", "\u{212B}ngstrom", "3 × 4", "3 ÷ 4",
+        "{years|привет|anni}", "{years|anno|привет}",
     ]
     static let rows = taken.map { Self(text: $0, isTaken: true) } + refused.map { Self(text: $0, isTaken: false) }
 }
@@ -246,22 +262,23 @@ struct PhraseBankTests {
         #expect(taken > 200)
     }
 
-    @Test("each origin takes its own entries only", arguments: [
-        ("ESCO", "http://data.europa.eu/esco/skill/5dbb9cf0-b226-402c-a295-2f42ef05ff8b", true),
-        ("ESCO", BankSample.nurseID, true),
-        ("ESCO", BankSample.nurseID + "0", false),
-        ("ESCO", "http://data.europa.eu/esco/skill/5DBB9CF0-b226-402c-a295-2f42ef05ff8b", false),
-        ("ESCO", "http://example.org/esco/skill/5dbb9cf0-b226-402c-a295-2f42ef05ff8b", false),
-        ("O*NET", "47-2111.00", true), ("O*NET", "47-2111", false), ("O*NET", "47-2111.0a", false),
-        ("ROME", "F1602", true), ("ROME", "f1602", false),
-        ("NOC", "72200", true), ("NOC", "7220", false),
-        ("NCS", "electrician", true), ("NCS", "Electrician job", false),
-        ("PrestoCV", "prestocv", true), ("PrestoCV", "", false), ("PrestoCV", "a--b", false),
+    @Test("a source is read as the entry of its origin, or refused", arguments: [
+        ("http://data.europa.eu/esco/skill/5dbb9cf0-b226-402c-a295-2f42ef05ff8b", BankOrigin.esco),
+        (BankSample.nurseID, .esco), ("47-2111.00", .onet), ("F1602", .rome), ("72200", .noc),
+        ("electrician", .nationalCareers), ("prestocv", .prestoCV),
+        (BankSample.nurseID + "0", nil), ("http://example.org/esco/skill/5dbb9cf0-b226-402c-a295-2f42ef05ff8b", nil),
+        ("http://data.europa.eu/esco/skill/5DBB9CF0-b226-402c-a295-2f42ef05ff8b", nil),
+        ("47-2111", nil), ("47-2111.0a", nil), ("f-1602-", nil), ("7220", nil), ("Electrician job", nil), ("", nil),
+        ("a--b", nil),
     ])
-    func sources(origin: String, source: String, isTaken: Bool) {
-        let json = BankSample.json(
-            replacing: #""origin": "O*NET", "source": "29-1141.00""#,
-            with: #""origin": "\#(origin)", "source": "\#(source)""#)
-        #expect(Self.reads(json) == isTaken)
+    func sources(source: String, origin: BankOrigin?) {
+        let json = BankSample.json(replacing: "29-1141.00", with: source)
+        let read: BankOrigin?
+        do {
+            read = try Self.file(json).trades[1].lines(holding: [], knowing: []).first?.origin
+        } catch {
+            read = nil
+        }
+        #expect(read == origin)
     }
 }

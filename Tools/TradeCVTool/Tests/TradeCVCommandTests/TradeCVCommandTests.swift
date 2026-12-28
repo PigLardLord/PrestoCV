@@ -48,9 +48,9 @@ enum ToolFiles {
              "trades": [{"id": "tiler", "names": {"shown": "Piastrellista", "aliases": []}, "occupations": [],
                          "qualifications": ["scaffolding"], "lines": ["it.tiler.p1", "it.tiler.r1"]}],
              "lines": [{"id": "it.tiler.p1", "section": "profile", "texts": ["{years|anno|anni} di esperienza."],
-                        "origin": "PrestoCV", "source": "prestocv"},
+                        "source": "prestocv"},
                        {"id": "it.tiler.r1", "section": "duty", "texts": ["Montaggio dei ponteggi."],
-                        "needs": "scaffolding", "origin": "PrestoCV", "source": "\(source)"}]}
+                        "needs": "scaffolding", "source": "\(source)"}]}
             """.utf8)
     }
 

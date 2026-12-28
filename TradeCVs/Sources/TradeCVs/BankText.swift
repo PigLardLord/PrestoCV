@@ -66,7 +66,10 @@ enum BankText {
         return false
     }
 
-    private static func isLetterOrDigit(_ character: Character) -> Bool { character.isLetter || character.isNumber }
+    /// The degree sign too, which looks like the `º` that an address reads as an o.
+    private static func isLetterOrDigit(_ character: Character) -> Bool {
+        character.isLetter || character.isNumber || character == "°"
+    }
 
     // MARK: Ids, tokens and sources
 

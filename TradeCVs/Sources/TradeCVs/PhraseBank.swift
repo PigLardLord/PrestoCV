@@ -79,7 +79,7 @@ public struct BankLine: Sendable, Equatable {
     /// Whether a machine translated the line from its source.
     public let machine: Bool
     public let origin: BankOrigin
-    /// The entry of the origin: `BankOrigin` says how each one writes it.
+    /// The entry the line comes from, as `origin` writes it.
     public let source: String
 
     /// The tokens of the gaps of every wording.
@@ -88,27 +88,38 @@ public struct BankLine: Sendable, Equatable {
     }
 }
 
-/// Where a line of the bank comes from. Each origin has its credit and writes its entries in one way.
-public enum BankOrigin: String, Sendable, Equatable, CaseIterable {
-    case esco = "ESCO"
-    case onet = "O*NET"
-    case rome = "ROME"
-    /// Canada's National Occupational Classification.
-    case noc = "NOC"
-    /// The job profiles of the British National Careers Service.
-    case nationalCareers = "NCS"
-    /// Written for the bank.
-    case prestoCV = "PrestoCV"
+/// Where a line of the bank comes from, read from how its source is written. Each origin has its own credit.
+public enum BankOrigin: Sendable, Equatable {
+    /// The address of an occupation or a skill of ESCO.
+    case esco
+    /// An O*NET occupation code.
+    case onet
+    /// A code of the French ROME.
+    case rome
+    /// A unit group of Canada's National Occupational Classification.
+    case noc
+    /// The name of a job profile of the British National Careers Service.
+    case nationalCareers
+    /// Written for the bank: the source is `prestocv`.
+    case prestoCV
 
-    /// Whether `source` is written as this origin writes its entries. Every accepted form is one short line of ASCII.
-    func accepts(_ source: String) -> Bool {
-        switch self {
-        case .esco:
-            Self.isOccupation(source) || BankText.isUUID(source, after: "http://data.europa.eu/esco/skill/")
-        case .onet: BankText.matches(source, "00-0000.00")
-        case .rome: BankText.matches(source, "A0000")
-        case .noc: BankText.matches(source, "00000")
-        case .nationalCareers, .prestoCV: BankText.isIdentifier(source)
+    /// The origin that writes its entries as `source`, or nil when none does. No source has two origins, and each
+    /// is one short line of ASCII.
+    init?(source: String) {
+        if source == "prestocv" {
+            self = .prestoCV
+        } else if Self.isOccupation(source) || BankText.isUUID(source, after: "http://data.europa.eu/esco/skill/") {
+            self = .esco
+        } else if BankText.matches(source, "00-0000.00") {
+            self = .onet
+        } else if BankText.matches(source, "A0000") {
+            self = .rome
+        } else if BankText.matches(source, "00000") {
+            self = .noc
+        } else if BankText.isIdentifier(source), let first = source.unicodeScalars.first, ("a"..."z").contains(first) {
+            self = .nationalCareers
+        } else {
+            return nil
         }
     }
 
