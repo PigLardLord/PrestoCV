@@ -10,8 +10,8 @@ import SwiftUI
 /// the others, which stays until the person hides it for this launch (#406).
 ///
 /// On a phone the CV saved last is a card over the other CVs, and one CV has a page of its own; beside the editor, on an
-/// iPad or a Mac, the CVs are rows. Each CV shows a small picture of its page (#694). A line under the CVs says that they
-/// stay on the device. A copy and a removal the store took give a haptic.
+/// iPad or a Mac, the CVs are rows. Each CV shows a small picture of its page (#694). A copy and a removal the store
+/// took give a haptic.
 struct CVListView: View {
     let list: CVListViewModel
     let report: LegacyImportReportViewModel
@@ -81,8 +81,6 @@ struct CVListView: View {
                     } else {
                         cvs(list.rows, as: .row)
                     }
-                } footer: {
-                    footnote
                 }
             case .oneCV:
                 Section {
@@ -90,8 +88,6 @@ struct CVListView: View {
                 }
                 Section {
                     duplicateAndAdapt
-                } footer: {
-                    footnote
                 }
             case .cardAndOthers:
                 Section {
@@ -103,8 +99,6 @@ struct CVListView: View {
                     cvs(list.others, as: .row)
                 } header: {
                     SectionHeader("list.others.header")
-                } footer: {
-                    footnote
                 }
             }
         }
@@ -150,19 +144,6 @@ struct CVListView: View {
         }
     }
 
-    /// The line that says the CVs stay on this device, with the device's own word.
-    private var footnote: some View {
-        LockedFootnote("list.footer.private \(deviceWord)")
-    }
-
-    private var deviceWord: String {
-        switch ListDevice.current {
-        case .phone: String(localized: "list.footer.device.iphone")
-        case .pad: String(localized: "list.footer.device.ipad")
-        case .mac: String(localized: "list.footer.device.mac")
-        }
-    }
-
     /// A store that was used and holds no CV: a short line and the ways to start, not the welcome of a first run.
     private var empty: some View {
         ScrollView {
@@ -178,7 +159,6 @@ struct CVListView: View {
                 if !draftIsOpen {
                     StartChoicesView(firstRun: firstRun, choose: choose)
                 }
-                footnote
             }
             .screenColumn(.standalone)
         }
