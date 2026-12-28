@@ -45,8 +45,9 @@ public actor BankStateFiles: BankStateStore {
         try folder.prepare()
         // The lowest is written over: no copy, then a damaged one, then the older state.
         var place: (url: URL, age: Int)?
-        var newest = 0
+        var newest: (url: URL, sequence: Int)?
         var refusal: BankDiskFailure?
+        var writable: [URL] = []
         for copy in try copies() {
             let age: Int
             switch copy.found {
@@ -54,16 +55,25 @@ public actor BankStateFiles: BankStateStore {
             case .failure(.damaged): age = -1
             case .success(let state?):
                 age = state.sequence
-                newest = max(newest, age)
+                if newest.map({ age > $0.sequence }) ?? true { newest = (copy.url, age) }
             case .failure(let failure):
                 refusal = failure
                 continue
             }
             if place.map({ age < $0.age }) ?? true { place = (copy.url, age) }
+            writable.append(copy.url)
         }
         guard let place else { throw refusal ?? .unreadable }
         let step = refusal == nil ? 1 : BankStateFileV1.gap
-        try BankStateFileV1(state, sequence: newest + step).write(to: place.url)
+        let sequence = (newest?.sequence ?? 0) + step
+        if let newest, sequence > BankStateFileV1.numbers.upperBound {
+            // No save gets here, but a file made by hand could, and no state would ever be saved again. The newest copy
+            // is written over with its own number, once no other that reads can stand beside it.
+            for other in writable where other != newest.url { try WholeFile.remove(other) }
+            try BankStateFileV1(state, sequence: newest.sequence).write(to: newest.url)
+        } else {
+            try BankStateFileV1(state, sequence: sequence).write(to: place.url)
+        }
     }
 
     private struct Copy {
@@ -89,8 +99,8 @@ struct BankStateFileV1: StoredFormat {
     /// What a save adds to the number while the other copy is hidden: more saves than a device makes, since that copy's
     /// number is not known, not even from the one there when it is damaged.
     static let gap = 1_000_000
-    /// Far more saves than a device makes, and one more never overflows.
-    private static let numbers = 1...9_007_199_254_740_991
+    /// Far more saves than a device makes. The top value of what JSON holds exactly is refused.
+    static let numbers = 1...9_007_199_254_740_990
 
     let schemaVersion: Int
     let sequence: Int

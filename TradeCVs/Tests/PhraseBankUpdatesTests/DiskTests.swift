@@ -153,6 +153,7 @@ struct DiskTests {
         #"{"schemaVersion":1,"sequence":9,"generation":1,"rootMessages":["?"]}"#,
         #"{"schemaVersion":1,"sequence":9,"generation":1,"rootMessages":[],"manifest":null}"#,
         #"{"schemaVersion":1,"sequence":9223372036854775807,"generation":1,"rootMessages":[]}"#,
+        #"{"schemaVersion":1,"sequence":9007199254740991,"generation":1,"rootMessages":[]}"#,
         #"{"schemaVersion":1,"sequence":0,"generation":1,"rootMessages":[]}"#,
         #"{"schemaVersion":0,"sequence":9,"generation":1,"rootMessages":[]}"#,
     ])
@@ -234,6 +235,26 @@ struct DiskTests {
         #expect(try await scratch.states.load() == [.unreadable, .unreadable])
         try await scratch.states.save(state(3))
         #expect(try await scratch.states.load().first == .state(state(3)))
+    }
+
+    @Test("A state with the last number, or near it, stops no later save", arguments: [
+        (9_007_199_254_740_990, 1), (9_007_199_254_740_990, 9_007_199_254_740_990), (9_007_199_254_740_989, 5),
+    ], [false, true])
+    func lastNumber(numbers: (Int, Int), hidden: Bool) async throws {
+        func put(_ number: Int, _ name: String) throws {
+            try scratch.put(
+                #"{"schemaVersion":1,"sequence":\#(number),"generation":1,"rootMessages":[]}"#, name)
+        }
+        try put(numbers.0, "state-a.json")
+        if hidden {
+            try scratch.put(#"{"schemaVersion":2}"#, "state-b.json")
+        } else {
+            try put(numbers.1, "state-b.json")
+        }
+        for number in 1...4 as ClosedRange<UInt8> {
+            try await scratch.states.save(state(number))
+            #expect(try await newest() == number)
+        }
     }
 
     // MARK: The record
