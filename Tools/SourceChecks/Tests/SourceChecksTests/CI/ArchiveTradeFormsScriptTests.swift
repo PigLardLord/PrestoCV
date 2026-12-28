@@ -44,16 +44,6 @@ struct ArchiveTradeFormsScriptTests {
         #expect(run.status == 0, Comment(rawValue: run.output))
     }
 
-    @Test("With no form in the sources, an archive with no folder of trade forms passes, as before the app links them")
-    func noFolderAndNoFormPass() throws {
-        let run = try Self.run(sources: Self.noForm, archive: [:])
-
-        #expect(run.status == 0, Comment(rawValue: run.output))
-        let passed = "the archive holds no folder of trade forms, and the sources no form:"
-            + " checks of the trade forms passed"
-        #expect(run.lines.contains(passed), Comment(rawValue: run.output))
-    }
-
     @Test("Finder's .DS_Store in the sources, which Xcode does not copy, is no difference")
     func finderFileIsNoDifference() throws {
         var sources = Self.oneForm
@@ -131,15 +121,32 @@ struct ArchiveTradeFormsScriptTests {
         #expect(run.errors == ["the archive holds it-IT/baker.json, which the sources do not"])
     }
 
-    @Test("Sources that hold a form fail when the archive holds no folder of trade forms to check it against")
-    func formAndNoFolderFails() throws {
-        let run = try Self.run(sources: Self.oneForm, archive: [:])
+    @Test("An archive with no folder of trade forms fails, also while the sources hold no form")
+    func noFolderFails() throws {
+        for sources in [Self.oneForm, Self.noForm] {
+            let run = try Self.run(sources: sources, archive: [:])
 
-        #expect(run.status == 1, Comment(rawValue: run.output))
-        #expect(run.errors == [
-            "the sources hold trade forms (it-IT/cook.json), and the archive holds no folder of trade forms"
-                + " (no approved.json) to check them against"
-        ])
+            #expect(run.status == 1, Comment(rawValue: run.output))
+            #expect(run.errors == ["the archive holds no folder of trade forms with its approved.json"])
+        }
+    }
+
+    @Test("A folder of trade forms without its list, or that is a link, fails: the app would read its forms unchecked")
+    func folderWithoutItsListFails() throws {
+        let unlisted = ["README.md": Self.readme, "it-IT/cook.json": Self.cook]
+        let withoutList = try Self.run(sources: Self.noForm, archive: [Self.bundled: unlisted])
+        #expect(withoutList.status == 1, Comment(rawValue: withoutList.output))
+        #expect(withoutList.errors == ["the archive holds no folder of trade forms with its approved.json"])
+
+        let linked = try Self.run(sources: Self.noForm, archive: ["elsewhere": unlisted]) { archive in
+            let folder = archive.appendingPathComponent(Self.bundled)
+            try FileManager.default.createDirectory(
+                at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(
+                at: folder, withDestinationURL: archive.appendingPathComponent("elsewhere"))
+        }
+        #expect(linked.status == 1, Comment(rawValue: linked.output))
+        #expect(linked.errors == ["the archive holds no folder of trade forms with its approved.json"])
     }
 
     @Test("Two folders of trade forms in the archive fail")
@@ -193,6 +200,7 @@ struct ArchiveTradeFormsScriptTests {
 
     static let bankSources = "TradeCVs/Sources/TradeCVsBundled/Bank"
     static let bankBundled = "Products/Applications/PrestoCV.app/TradeCVs_TradeCVsBundled.bundle/Bank"
+    static let noBank = ["README.md": "# Bank\n", "approved.json": #"{"approved": []}"#]
     static let oneBank = [
         "README.md": "# Bank\n", "approved.json": #"{"approved": [1]}"#, "it-IT.curated.json": "{}\n",
     ]
@@ -232,10 +240,7 @@ struct ArchiveTradeFormsScriptTests {
         let none = try Self.run(
             sources: Self.oneForm, bank: Self.oneBank, archive: [Self.bundled: Self.oneForm])
         #expect(none.status == 1, Comment(rawValue: none.output))
-        #expect(none.errors == [
-            "the sources hold phrase bank files (it-IT.curated.json), and the archive holds no folder of"
-                + " phrase bank files (no approved.json) to check them against"
-        ])
+        #expect(none.errors == ["the archive holds no folder of phrase bank files with its approved.json"])
 
         let other = "Products/Applications/PrestoCV.app/Other.bundle/Bank"
         let two = try Self.run(
@@ -276,7 +281,7 @@ struct ArchiveTradeFormsScriptTests {
     /// before the run.
     static func run(
         sources: [String: String],
-        bank: [String: String] = ["README.md": "# Bank\n", "approved.json": #"{"approved": []}"#],
+        bank: [String: String]? = nil,
         archive: [String: [String: String]],
         withApp: Bool = true,
         prepare: ((URL) throws -> Void)? = nil
@@ -289,12 +294,16 @@ struct ArchiveTradeFormsScriptTests {
         let original = Repository.root.appendingPathComponent("Tools/Release/check-archive-trade-forms.sh")
         try fileManager.copyItem(at: original, to: script)
         try write(sources, under: folder.appendingPathComponent(Self.sources))
-        try write(bank, under: folder.appendingPathComponent(Self.bankSources))
+        try write(bank ?? Self.noBank, under: folder.appendingPathComponent(Self.bankSources))
 
         let archiveFolder = folder.appendingPathComponent("ARCHIVE")
         if withApp {
             let app = archiveFolder.appendingPathComponent("Products/Applications/PrestoCV.app")
             try fileManager.createDirectory(at: app, withIntermediateDirectories: true)
+        }
+        // A test that says nothing of the phrase bank gets the same folder on both sides
+        if bank == nil, withApp {
+            try write(Self.noBank, under: archiveFolder.appendingPathComponent(Self.bankBundled))
         }
         for (path, files) in archive {
             try write(files, under: archiveFolder.appendingPathComponent(path))

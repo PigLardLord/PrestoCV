@@ -9,9 +9,9 @@
 # it is (Xcode names it TradeCVs_TradeCVsBundled.bundle); an approved.json in a folder of any other name fails. The
 # folder's regular files must be the sources' folder's, with the same names and bytes; Finder's .DS_Store, which Xcode
 # does not copy, is left out on both sides, and so are folders, which hold no bytes. A link or any other entry that is
-# neither a file nor a folder fails. An archive with no such folder passes only while the sources' folder holds nothing
-# but its list and README (the app links the forms from #874 on); more than one fails. Every difference is printed, then
-# the check fails.
+# neither a file nor a folder fails. The app links both folders, so an archive without one of them,
+# or with more than one, fails: a folder whose list is gone would otherwise ship unchecked. Every difference is printed,
+# then the check fails.
 #
 #   Tools/Release/check-archive-trade-forms.sh <path to PrestoCV.xcarchive>
 #
@@ -34,27 +34,20 @@ files() { (cd "$1" && find . -type f ! -name .DS_Store | sed 's#^\./##' | LC_ALL
 others() { (cd "$1" && find . ! -type f ! -type d | sed 's#^\./##' | LC_ALL=C sort); }
 # listed <path> <list>: whether the path is a line of the list.
 listed() { grep -qxF -- "$1" <<< "$2"; }
-# joined <separator>: the lines of the input on one line, the separator between them.
-joined() { awk -v separator="$1" 'NR > 1 { printf "%s", separator } { printf "%s", $0 }'; }
 
 lists="$(find "$APP" -name approved.json | LC_ALL=C sort)" || fail "cannot search $APP for approved.json"
 
-# check <folder of the sources> <what it holds> <what one of them is>: the archive's folder of that name against it.
+# check <folder of the sources> <what it holds>: the archive's folder of that name against it.
 check() {
-  local name="$1" what="$2" one="$3" before="$problems"
+  local name="$1" what="$2" before="$problems"
   local sources_path="$BUNDLED/$name" sources="$ROOT/$BUNDLED/$name"
-  local source_files folders held names folder folder_path odd archive_files path count
+  local source_files folders names folder folder_path odd archive_files path count
   [ -f "$sources/approved.json" ] || fail "no approved list at $sources_path/approved.json"
   source_files="$(files "$sources")" || fail "cannot list $sources_path"
   folders="$(grep -E "/$name/approved\.json\$" <<< "$lists" | sed 's#/approved\.json$##' || true)"
 
   if [ -z "$folders" ]; then
-    held="$(grep -vxF -e README.md -e approved.json <<< "$source_files" || true)"
-    if [ -n "$held" ]; then
-      problem "the sources hold $what ($(joined ", " <<< "$held")), and the archive holds no folder of $what$NO_LIST"
-      return
-    fi
-    echo "the archive holds no folder of $what, and the sources no $one: checks of the $what passed"
+    problem "the archive holds no folder of $what with its approved.json"
     return
   fi
   if [ "$(grep -c . <<< "$folders")" -ne 1 ]; then
@@ -88,13 +81,12 @@ check() {
   echo "$folder_path holds the sources' $count files, byte for byte: checks of the $what passed"
 }
 
-NO_LIST=" (no approved.json) to check them against"
 while IFS= read -r list; do
   case "$list" in
     "" | */Forms/approved.json | */Bank/approved.json) ;;
     *) problem "the archive holds ${list#"$ARCHIVE"/}, in no folder this check knows" ;;
   esac
 done <<< "$lists"
-check Forms "trade forms" form
-check Bank "phrase bank files" file
+check Forms "trade forms"
+check Bank "phrase bank files"
 [ "$problems" -eq 0 ] || exit 1

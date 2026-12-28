@@ -78,12 +78,20 @@ struct BundledPhraseBanksTests {
         #expect(listing.unreadable.map(\.file) == ["it-IT.curated.json"])
     }
 
-    @Test("The names in the folder are all listed but Finder's own file, and a folder that is not there is an error")
+    @Test("The names in the folder are all listed but Finder's own file")
     func names() async throws {
         let folder = try FormsFolder().write("it-IT.curated.json", "").write(".DS_Store", "").write("notes.txt", "")
         #expect(try await BundledPhraseBanks(root: folder.root).names() == ["it-IT.curated.json", "notes.txt"])
-        let gone = BundledPhraseBanks(root: folder.root.appendingPathComponent("gone"))
-        await #expect(throws: BundledBankError.self) { try await gone.names() }
+    }
+
+    @Test("A folder that is not there is an error, never a market with no file")
+    func missingFolder() async throws {
+        let folder = try FormsFolder()
+        let banks = BundledPhraseBanks(root: folder.root.appendingPathComponent("Bank"))
+        let missing = BundledBankError(file: "Bank", reason: .unreadable("no such folder"))
+        #expect(await banks.files(of: .italy) == BundledBankFiles(files: [], unreadable: [missing]))
+        await #expect(throws: missing) { try await banks.data(of: .curated, in: .italy) }
+        await #expect(throws: missing) { try await banks.names() }
     }
 }
 

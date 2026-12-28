@@ -43,7 +43,8 @@ public struct BundledPhraseBanks: Sendable {
                 guard let bytes = try bytes(of: part, in: market) else { continue }
                 files.append(try Self.decoded(bytes, part: part, market: market))
             } catch {
-                unreadable.append(error)
+                // A folder that is not there is the same fault for every part: said once
+                if !unreadable.contains(error) { unreadable.append(error) }
             }
         }
         return BundledBankFiles(files: files, unreadable: unreadable)
@@ -52,11 +53,12 @@ public struct BundledPhraseBanks: Sendable {
     /// The names of everything in the folder but Finder's own file, sorted: what the checks hold to the approved list.
     @concurrent
     public func names() async throws(BundledBankError) -> [String] {
+        try checkRoot()
         do {
             // Finder writes `.DS_Store` in any folder it shows on a Mac, and Xcode does not copy it
             return try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0 != ".DS_Store" }.sorted()
         } catch {
-            throw BundledBankError(file: root.lastPathComponent, reason: .unreadable(String(describing: error)))
+            throw BundledBankError(file: root.lastPathComponent, reason: .unreadable(Self.code(of: error)))
         }
     }
 
@@ -65,7 +67,22 @@ public struct BundledPhraseBanks: Sendable {
         market.rawValue + "." + part.rawValue + ".json"
     }
 
+    /// Throws when the folder is not there: a bundle that lost it is a fault, never an app that ships no file.
+    private func checkRoot() throws(BundledBankError) {
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isFolder), isFolder.boolValue else {
+            throw BundledBankError(file: root.lastPathComponent, reason: .unreadable("no such folder"))
+        }
+    }
+
+    /// The error's domain and code, which hold no path.
+    private static func code(of error: any Error) -> String {
+        let error = error as NSError
+        return error.domain + " " + String(error.code)
+    }
+
     private func bytes(of part: PhraseBankFile.Part, in market: Market) throws(BundledBankError) -> Data? {
+        try checkRoot()
         let name = Self.name(of: part, in: market)
         let url = root.appendingPathComponent(name)
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
@@ -76,7 +93,7 @@ public struct BundledPhraseBanks: Sendable {
             // One byte past the limit says that the file is larger, without taking it whole
             bytes = try file.read(upToCount: Self.fileLimit + 1) ?? Data()
         } catch {
-            throw BundledBankError(file: name, reason: .unreadable(String(describing: error)))
+            throw BundledBankError(file: name, reason: .unreadable(Self.code(of: error)))
         }
         guard bytes.count <= Self.fileLimit else { throw BundledBankError(file: name, reason: .tooLarge) }
         return bytes
@@ -116,7 +133,7 @@ public struct BundledBankFiles: Sendable, Equatable {
 /// A bundled file of the phrase bank that cannot be used, by its name, or the folder itself.
 public struct BundledBankError: Error, Sendable, Equatable {
     public enum Reason: Sendable, Equatable {
-        /// The file or the folder cannot be read; the system's reason.
+        /// The file or the folder cannot be read; the system's code, or `no such folder`.
         case unreadable(String)
         /// The file has more bytes than `BundledPhraseBanks.fileLimit`.
         case tooLarge
