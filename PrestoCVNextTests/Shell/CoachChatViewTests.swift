@@ -320,6 +320,7 @@ struct CoachChatViewTests {
             try await app.screen.wait(for: again)
             try app.screen.tap(again)
             let chat = try #require(app.shell.coach)
+            try await app.pickTheLanguage()
             try await goOnWithoutATrade(chat, in: app)
             try await app.screen.wait(for: skip)
             try await body(app, chat)
@@ -333,7 +334,10 @@ struct CoachChatViewTests {
         try app.screen.tap(way)
         try await app.screen.wait("The chat is read") { app.shell.coach.map { $0.status != .loading } ?? false }
         let chat = try #require(app.shell.coach)
-        if chat.status == .choosingTrade { try await goOnWithoutATrade(chat, in: app) }
+        if chat.status == .choosingLanguage {
+            try await app.pickTheLanguage()
+            try await goOnWithoutATrade(chat, in: app)
+        }
         try await app.screen.wait(for: skip)
         return chat
     }

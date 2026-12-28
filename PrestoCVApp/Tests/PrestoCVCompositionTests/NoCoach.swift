@@ -33,4 +33,5 @@ struct NoCoach: CoachInterviewing {
 /// A search of the trades that has none, for the same factory.
 struct NoTrades: TradeFinding {
     func find(_ words: String?) async -> TradesFound { .nothingToSearch }
+    func trade(_ id: String) async -> TradeEntry? { nil }
 }

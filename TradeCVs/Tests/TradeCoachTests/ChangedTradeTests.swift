@@ -57,4 +57,32 @@ struct ChangedTradeTests {
         #expect(after.asked?.id == .roleForm)
         #expect(after.prefill(for: .roleForm) == .text("Pizzaiolo"))
     }
+
+    @Test("The same trade in another language keeps what the job is called, under its name there")
+    func sameTrade() throws {
+        let before = try nurse()
+        let english = TradeEntry(
+            trade: ScriptTests.nurse.trade, names: TradeNames(shown: "Nurse", aliases: []), qualifications: ["bls-d"])
+
+        let after = before.changed(
+            to: Script(trade: english, languages: CoachFixtures.languages), thisYear: thisYear)
+
+        #expect(after.answer(for: .roleForm) == .choice(.roleName(.shown)))
+        #expect(after.answer(for: .flag("bls-d")) == .yes)
+        #expect(after.answer(for: .flag("nursing-degree")) == nil)
+        #expect(after.asked?.id == before.asked?.id)
+    }
+
+    @Test("Two scripts are of one trade by its id, or by the words typed when it is not in the list")
+    func sameTradeOrNot() {
+        func own(_ words: String) -> Script {
+            .withoutForm(searchedFor: words, languages: CoachFixtures.languages)
+        }
+        let carer = Script(trade: Self.carer, languages: CoachFixtures.languages)
+        #expect(carer.isOfTheSameTrade(as: Script(trade: Self.carer, languages: ["en"])))
+        #expect(!carer.isOfTheSameTrade(as: Script(trade: ScriptTests.nurse, languages: CoachFixtures.languages)))
+        #expect(own("Giostraio").isOfTheSameTrade(as: own("Giostraio")))
+        #expect(!own("Giostraio").isOfTheSameTrade(as: own("Pizzaiolo")))
+        #expect(!own("").isOfTheSameTrade(as: carer))
+    }
 }

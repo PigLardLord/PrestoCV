@@ -39,7 +39,7 @@ struct CoachReminderViewTests {
             try await app.screen.answer(delete)
             try await app.screen.wait("The notice goes") { !app.screen.shows(title) }
             app.shell.showCoach()
-            try await app.screen.wait("The chat starts from nothing") { app.shell.coach?.status == .choosingTrade }
+            try await app.screen.wait("The chat starts from nothing") { app.shell.coach?.status == .choosingLanguage }
             #expect(app.shell.coach?.turns.isEmpty == true)
         }
     }
@@ -74,8 +74,9 @@ struct CoachReminderViewTests {
     /// Answers the coach's first question, closes the chat and waits for the notice.
     private func leaveHalfway(_ app: ShellInProcess) async throws {
         app.shell.showCoach()
-        try await app.screen.wait("The chat starts from the search") { app.shell.coach?.status == .choosingTrade }
+        try await app.screen.wait("The chat is read") { app.shell.coach.map { $0.status != .loading } ?? false }
         let chat = try #require(app.shell.coach)
+        try await app.pickTheLanguage()
         chat.trades?.goOnWithoutATrade()
         #expect(chat.status == .asking)
         chat.text = "Marta Blu"

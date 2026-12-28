@@ -1,18 +1,19 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The coach's chat (#719): one question at a time, with the answers given above it. A new chat starts from the
-/// search of the person's trade (`TradeSearchView`). An open question, a number or a year is answered in the bar
-/// under the chat, which brings the keyboard; yes or no and a single choice are answered with a tap; several choices
-/// are sent with the bar's button, where the person can add their own words. Skip passes any question. A tap on an
-/// answer opens its question again, to change it: Cancel takes the place of Skip, and a change that would leave other
-/// answers out of the CV says so first, in a notice under the question. The trade, above the answers, is changed the
-/// same way, in the search. The X closes the chat at once, since every answer given is kept, and the next chat goes on
-/// from there. The view model decides the questions and what an answer may be; the shell opens the CV once the last one
-/// is settled.
+/// The coach's chat (#719): one question at a time, with the answers given above it. A new chat asks for the language
+/// of the CV with a tap (#968), then opens the search of the person's trade (`TradeSearchView`). An open question, a
+/// number or a year is answered in the bar under the chat, which brings the keyboard; yes or no and a single choice are
+/// answered with a tap; several choices are sent with the bar's button, where the person can add their own words. Skip
+/// passes any question. A tap on an answer opens its question again, to change it: Cancel takes the place of Skip, and
+/// a change that would leave other answers out of the CV says so first, in a notice under the question. The language
+/// and the trade, above the answers, are changed the same way, the trade in the search. The X closes the chat at once,
+/// since every answer given is kept, and the next chat goes on from there. The view model decides the questions and
+/// what an answer may be; the shell opens the CV once the last one is settled.
 struct CoachChatView: View {
     @Bindable var chat: CoachChatViewModel
     let close: () -> Void
+    @Environment(\.locale) private var locale
     @FocusState private var focus: Field?
     @AccessibilityFocusState private var spoken: Field?
     /// How many times the return key made the field anew, since a field that wraps shows its line break until
@@ -74,6 +75,7 @@ struct CoachChatView: View {
         .task { await chat.load() }
         .onChange(of: fieldAsked, initial: true) { _, field in focus = field }
         .announce(chat.question) { $0.words }
+        .announce(chat.status == .choosingLanguage ? true : nil) { _ in "coach.question.cvLanguage" }
         .announce(chat.problem) { $0.words }
         .announce(chat.warning) { _ in chat.leavesOut.map { AnswersLeftOutNotice.words($0) } }
         .announce(chat.isNotKept ? true : nil) { _ in "coach.notKept" }
@@ -99,7 +101,7 @@ struct CoachChatView: View {
         switch chat.status {
         case .asking: Text("coach.progress \(chat.position) \(chat.total)")
         case .choosingTrade: Text("coach.question.ownTrade")
-        case .loading, .unreadable, .finishing, .finished, .notMade: Text("coach.title")
+        case .loading, .unreadable, .choosingLanguage, .finishing, .finished, .notMade: Text("coach.title")
         }
     }
 
@@ -120,7 +122,7 @@ struct CoachChatView: View {
             if let trades = chat.trades {
                 TradeSearchView(search: trades, leavesOut: chat.leavesOut.map { leavesOut($0) }, warning: chat.warning)
             }
-        case .asking:
+        case .choosingLanguage, .asking:
             conversation
         case .finishing, .finished:
             LoadingView("coach.finishing")
@@ -139,9 +141,11 @@ struct CoachChatView: View {
         messages
             .background(Color.groupedBackground)
             .safeAreaBar(edge: .top) {
-                ProgressLine(position: chat.position, of: chat.total)
-                    .padding(.horizontal, Spacing.medium)
-                    .readableWidth()
+                if chat.status == .asking {
+                    ProgressLine(position: chat.position, of: chat.total)
+                        .padding(.horizontal, Spacing.medium)
+                        .readableWidth()
+                }
             }
             .safeAreaBar(edge: .bottom) { answer }
     }
@@ -152,6 +156,12 @@ struct CoachChatView: View {
                 VStack(alignment: .leading, spacing: Spacing.small) {
                     // Not as the search's title asks it: with no trade picked, that is the question on the role too
                     if let trade = chat.trade {
+                        if chat.asksLanguage {
+                            ChatBubble(question: "coach.question.cvLanguage")
+                            ChatBubble(answer: name(of: chat.language), hint: "coach.change.hint") {
+                                chat.changeLanguage()
+                            }
+                        }
                         ChatBubble(question: "coach.trades.search")
                         ChatBubble(answer: trade.shown, hint: "coach.change.hint") { chat.changeTrade() }
                         WholeWordsText("coach.change.howTo")
@@ -180,6 +190,11 @@ struct CoachChatView: View {
                             .padding(.top, Spacing.small)
                             .id(Place.asked)
                     }
+                    if chat.status == .choosingLanguage {
+                        languages
+                            .padding(.top, Spacing.small)
+                            .id(Place.asked)
+                    }
                     if let count = chat.leavesOut {
                         leavesOut(count)
                             .id(Place.leavesOut)
@@ -205,6 +220,7 @@ struct CoachChatView: View {
             // A chat taken up again opens at its question too
             .onAppear { showQuestion(scroll) }
             .onChange(of: chat.question) { showQuestion(scroll) }
+            .onChange(of: chat.status) { showQuestion(scroll) }
             // The notice comes after the question, once the write has failed: above a tall one it would stay unseen
             .onChange(of: chat.isNotKept) { _, isNotKept in
                 guard isNotKept else { return }
@@ -237,6 +253,27 @@ struct CoachChatView: View {
     private func leavesOut(_ count: Int) -> AnswersLeftOutNotice {
         AnswersLeftOutNotice(count: count, leave: { chat.cancelChange() }, changeAnyway: { chat.changeAnyway() })
     }
+
+    /// The first question of a new chat: the languages a CV can be made in. The one in use is marked when the person
+    /// changes it.
+    private var languages: some View {
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            ChatBubble(question: "coach.question.cvLanguage")
+            FlowLayout {
+                ForEach(chat.languages) { offered in
+                    QuickPick(
+                        verbatim: name(of: offered.language), flag: offered.flag,
+                        isChosen: chat.isChanging && offered.language == chat.language
+                    ) {
+                        chat.pick(offered)
+                    }
+                    .accessibilityIdentifier("coach.language")
+                }
+            }
+        }
+    }
+
+    private func name(of language: ExportLanguage) -> String { LanguageName.alone(language.tag, in: locale) }
 
     private func asked(_ question: CoachQuestion) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {

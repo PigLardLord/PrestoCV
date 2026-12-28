@@ -3148,6 +3148,47 @@
         }
       }
     },
+    "coach.question.cvLanguage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In welcher Sprache soll Ihr Lebenslauf sein?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which language should your CV be in?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿En qué idioma quieres tu CV?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans quelle langue voulez-vous votre CV ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In che lingua vuoi il CV?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em que idioma você quer o seu CV?"
+          }
+        }
+      }
+    },
     "coach.question.degree" : {
       "extractionState" : "manual",
       "localizations" : {

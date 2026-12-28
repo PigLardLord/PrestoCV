@@ -266,6 +266,7 @@ struct TradeSearchViewTests {
         let way = String(localized: "start.coach")
         try await app.screen.wait(for: way)
         try app.screen.tap(way)
+        try await app.pickTheLanguage()
         // Not for a row: a list draws those in the room alone, and on a small screen the last one lies under the trades.
         // Nor for the field's name: VoiceOver has it up to a tenth of a second before the field is in the window
         try await app.screen.wait("The field has the cursor") { app.screen.hasTheCursor(field) }

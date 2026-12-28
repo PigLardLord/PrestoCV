@@ -22,6 +22,7 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         let start = app.buttons["start.coach"]
         XCTAssertTrue(start.waitForExistence(timeout: 30), "The coach is not offered")
         start.tap()
+        pickTheFirstLanguage(in: app)
         let noTrade = app.buttons["coach.trades.notListed"].firstMatch
         XCTAssertTrue(noTrade.waitForExistence(timeout: 15), "The search of the trade did not open")
         noTrade.tap()
@@ -61,6 +62,7 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         let start = app.buttons["start.coach"]
         XCTAssertTrue(start.waitForExistence(timeout: 30), "The coach is not offered")
         start.tap()
+        pickTheFirstLanguage(in: app)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15), "The keyboard is not up")
         XCTAssertTrue(app.buttons["coach.trades.trade"].firstMatch.waitForExistence(timeout: 10), "No trade shows")
 
@@ -90,6 +92,7 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 30), "The coach is not offered")
         XCTAssertFalse(app.buttons["coach.unfinished.resume"].exists, "Nothing was left halfway")
         start.tap()
+        pickTheFirstLanguage(in: app)
         let noTrade = app.buttons["coach.trades.notListed"].firstMatch
         XCTAssertTrue(noTrade.waitForExistence(timeout: 15), "The search of the trade did not open")
         noTrade.tap()
@@ -122,11 +125,20 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         confirm.tap()
         XCTAssertTrue(resume.waitForNonExistence(timeout: 10), "The notice stayed")
         start.tap()
-        XCTAssertTrue(noTrade.waitForExistence(timeout: 15), "The coach did not start from the search")
+        XCTAssertTrue(app.buttons["coach.language"].firstMatch.waitForExistence(timeout: 15),
+                      "The coach did not start from its first question")
         XCTAssertFalse(answer.exists, "The answers came back")
     }
 
     // MARK: Helpers
+
+    /// Answers the first question of a new chat, the language of the CV, with the app's own.
+    @MainActor
+    private func pickTheFirstLanguage(in app: XCUIApplication) {
+        let language = app.buttons["coach.language"].firstMatch
+        XCTAssertTrue(language.waitForExistence(timeout: 15), "The chat does not ask for the language")
+        language.tap()
+    }
 
     /// The field where an answer is written: a text view, since it wraps, or a text field.
     @MainActor

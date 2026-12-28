@@ -1,0 +1,96 @@
+#if os(iOS)
+@testable import PrestoCV
+import PrestoCVPresentation
+import SwiftUI
+import Testing
+
+/// The coach's first question on the screen (#968): the language of the CV, answered with a tap and changed from the
+/// chat.
+@MainActor
+@Suite("The language of the CV in the coach's chat", .keyboardToItself)
+struct CoachLanguageViewTests {
+    private let question = String(localized: "coach.question.cvLanguage")
+    private let field = String(localized: "coach.trades.search")
+    private let skip = String(localized: "coach.skip")
+    private let cancel = String(localized: "coach.change.cancel")
+
+    @Test("A new chat asks for the language alone, with no keyboard, and the one picked opens the search",
+          arguments: [ScreenShape.phone.width, 1024])
+    func first(width: CGFloat) async throws {
+        try await ShellInProcess.show([], in: ScreenShape(width: width)) { app in
+            let chat = try await open(in: app)
+            for offered in chat.languages {
+                #expect(app.screen.shows(name(of: offered)), "\(offered.language.tag)")
+                #expect(app.screen.frame(of: name(of: offered)).height >= TapTarget.minimumHeight)
+            }
+            #expect(chat.languages.count > 1)
+            #expect(!app.screen.shows(field) && !app.screen.shows(skip) && !app.screen.shows(cancel))
+
+            try await app.pickTheLanguage(at: 1)
+
+            try await app.screen.wait("The search has the cursor") { app.screen.hasTheCursor(field) }
+            #expect(chat.language == chat.languages[1].language)
+        }
+    }
+
+    @Test("The language stands above the trade, and a tap on it asks again, with the one in use marked")
+    func changes() async throws {
+        try await ShellInProcess.show([]) { app in
+            let chat = try await open(in: app)
+            try await app.pickTheLanguage()
+            let notListed = String(localized: "coach.trades.notListed")
+            try await app.screen.wait(for: notListed)
+            try app.screen.tap(notListed)
+            let (first, second) = (name(of: chat.languages[0]), name(of: chat.languages[1]))
+            try await app.screen.wait(for: first)
+            #expect(app.screen.frame(of: first).minY < app.screen.frame(of: notListed).minY)
+
+            try app.screen.tap(first)
+            try await app.screen.wait(for: second)
+            #expect(app.screen.shows(cancel) && !app.screen.shows(skip))
+            #expect(app.screen.isSelected(first) && !app.screen.isSelected(second))
+
+            try app.screen.tap(second)
+            try await app.screen.wait("The chat goes on in the other language") {
+                chat.status == .asking && !app.screen.shows(first) && app.screen.shows(second)
+            }
+            #expect(chat.language == chat.languages[1].language)
+        }
+    }
+
+    @Test("At the largest text each language stands on a line of its own")
+    func largestText() async throws {
+        let shape = ScreenShape(width: 375, height: 667, textSize: .accessibilityExtraExtraExtraLarge)
+        try await ShellInProcess.show([], in: shape) { app in
+            let chat = try await open(in: app)
+            let frames = chat.languages.prefix(2).map { app.screen.frame(of: name(of: $0)) }
+            #expect(frames[0].maxY <= frames[1].minY, "\(frames)")
+        }
+    }
+
+    @Test("The flag takes room before the words, and none at the accessibility text sizes")
+    func flag() throws {
+        func width(_ flag: String?, at size: DynamicTypeSize) throws -> CGFloat {
+            let columns = try drawnColumns(of: QuickPick(verbatim: "Italiano", flag: flag) {}, at: size)
+            return CGFloat(columns.count)
+        }
+        let (plain, flagged) = (try width(nil, at: .large), try width("🇮🇹", at: .large))
+        #expect(flagged > plain)
+        let (largePlain, largeFlagged) = (try width(nil, at: .accessibility1), try width("🇮🇹", at: .accessibility1))
+        #expect(largeFlagged == largePlain)
+    }
+
+    /// Opens the coach from the welcome and waits for its first question.
+    private func open(in app: ShellInProcess) async throws -> CoachChatViewModel {
+        let way = String(localized: "start.coach")
+        try await app.screen.wait(for: way)
+        try app.screen.tap(way)
+        try await app.screen.wait(for: question)
+        let chat = try #require(app.shell.coach)
+        #expect(chat.status == .choosingLanguage)
+        return chat
+    }
+
+    private func name(of offered: CoachLanguage) -> String { LanguageName.alone(offered.language.tag, in: .current) }
+}
+#endif

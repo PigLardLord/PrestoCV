@@ -46,6 +46,7 @@ struct ShellInProcess {
             fileNamePattern: { ExportTitlePattern.pattern(in: $0) },
             coachWords: { key in String(localized: String.LocalizationValue(key)) },
             coachCVWords: { key, language in CoachCVWords.text(for: key, in: language) },
+            languageComesBefore: { LanguageName.comesBefore($0.tag, $1.tag, in: .current) },
             support: { settings.makeSupport(subject: subject) })
         shell.legacyReport = report
         let scene = SceneInProcess()
@@ -157,6 +158,21 @@ struct ShellInProcess {
         let reader = composition.screens.makeEditor(start: .stored(row.reference), copyTitle: { $0 }, storeChanged: {})
         await reader.load()
         return reader
+    }
+}
+
+extension ShellInProcess {
+    /// Answers the first question of a new chat of the coach, the language of the CV: the one at `index`, the app's own
+    /// when it is left out.
+    func pickTheLanguage(at index: Int = 0, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await screen.wait("The chat asks for the language", sourceLocation: sourceLocation) {
+            shell.coach?.status == .choosingLanguage
+        }
+        let offered = try #require(shell.coach?.languages, sourceLocation: sourceLocation)
+        try #require(offered.indices.contains(index), sourceLocation: sourceLocation)
+        let name = LanguageName.alone(offered[index].language.tag, in: .current)
+        try await screen.wait(for: name, sourceLocation: sourceLocation)
+        try await screen.tap(exactly: name, sourceLocation: sourceLocation)
     }
 }
 
