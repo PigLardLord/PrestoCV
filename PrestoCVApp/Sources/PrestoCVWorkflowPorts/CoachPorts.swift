@@ -117,4 +117,9 @@ public protocol CoachInterviewing: Sendable {
     func cv(from result: CoachResult, of pending: PendingCoachSession) async throws(CoachDraftFailure) -> CV
     /// The CV made of the session `id` was given to may be in the store: when it is, its session is kept no longer.
     func cvStored(_ id: CVID) async
+    /// Whether a session is kept that `begin()` would go on with. It changes nothing: a session that has nothing left
+    /// to give is removed by the next `begin()`.
+    func isLeftHalfway() async throws(CoachSessionFailure) -> Bool
+    /// Removes the session kept, with every answer in it, on the person's word.
+    func discard() async throws(CoachSessionFailure)
 }

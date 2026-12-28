@@ -80,6 +80,13 @@ public struct CoachInterview: CoachInterviewing {
         await drop()
     }
 
+    @concurrent public func isLeftHalfway() async throws(CoachSessionFailure) -> Bool {
+        guard let kept = try await sessions.load(thisYear: thisYear) else { return false }
+        return await !isDone(kept)
+    }
+
+    @concurrent public func discard() async throws(CoachSessionFailure) { try await sessions.remove() }
+
     /// Whether the session kept has nothing left to give: its CV is in the store, or every question was settled and the
     /// answers give a CV nothing.
     @concurrent private func isDone(_ kept: PendingCoachSession) async -> Bool {
