@@ -58,11 +58,13 @@ struct ChangedTradeTests {
         #expect(after.prefill(for: .roleForm) == .text("Pizzaiolo"))
     }
 
-    @Test("The same trade in another language keeps what the job is called, under its name there")
-    func sameTrade() throws {
+    @Test("The same trade in another language keeps what the job is called, under its name there", arguments: [
+        TradeNames(shown: "Nurse", aliases: []),
+        TradeNames(shown: "Nurse", gendered: GenderedName(masculine: "Nurse", feminine: "Nurse"), aliases: []),
+    ])
+    func sameTrade(names: TradeNames) throws {
         let before = try nurse()
-        let english = TradeEntry(
-            trade: ScriptTests.nurse.trade, names: TradeNames(shown: "Nurse", aliases: []), qualifications: ["bls-d"])
+        let english = TradeEntry(trade: ScriptTests.nurse.trade, names: names, qualifications: ["bls-d"])
 
         let after = before.changed(
             to: Script(trade: english, languages: CoachFixtures.languages), thisYear: thisYear)

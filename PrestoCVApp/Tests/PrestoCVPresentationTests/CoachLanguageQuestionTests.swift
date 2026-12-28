@@ -168,7 +168,7 @@ struct CoachLanguageQuestionTests {
         #expect(search.rows.map(\.name) == ["Nurse"])
     }
 
-    @Test("In a language without that trade its name goes on as the person's own words")
+    @Test("In a language without that trade the person writes it, and starts from no name of the other language")
     func tradeOfOneMarket() async throws {
         let chat = try await answered()
         chat.changeLanguage()
@@ -176,7 +176,81 @@ struct CoachLanguageQuestionTests {
         await waitUntil("the count") { chat.leavesOut != nil }
         chat.changeAnyway()
         #expect(chat.trade == .key("coach.trades.notListed"))
-        #expect(chat.question?.key == "coach.question.ownTrade" && chat.text == "Infermiere/a")
+        #expect(chat.question?.key == "coach.question.ownTrade" && chat.text.isEmpty)
+    }
+
+    @Test("A trade that a language does not have is back once the language that has it is")
+    func tradeComesBack() async throws {
+        let chat = try await answered()
+        try await change(chat, to: Self.dutch)
+        #expect(chat.trade == .key("coach.trades.notListed"))
+        try await change(chat, to: Self.english)
+        #expect(chat.trade == .words("Nurse"))
+        try await change(chat, to: Self.dutch)
+        try await change(chat, to: Self.italian)
+        #expect(chat.trade == .words("Infermiere/a"))
+        #expect(chat.reply(to: "coach.question.name") == .texts([.words("Marta Galli")]))
+    }
+
+    @Test("A trade the person gave up does not come back with the language")
+    func tradeGivenUp() async throws {
+        let chat = try await answered()
+        try await change(chat, to: Self.dutch)
+        chat.changeTrade()
+        let search = try #require(chat.trades)
+        await waitUntil("the trades") { search.state == .nothingToSearch }
+        search.query = "Giostraia"
+        search.goOnWithOwnWords()
+        if chat.leavesOut != nil { chat.changeAnyway() }
+        try await change(chat, to: Self.italian)
+        #expect(chat.trade != .words("Infermiere/a"))
+    }
+
+    @Test("The options picked go into the CV in its language, not in the app's")
+    func wordsOfTheCV() async throws {
+        let chat = newChat()
+        await chat.load()
+        chat.pick(Self.english)
+        try await pickTheNurse(in: chat)
+        while chat.status == .asking, let question = chat.question {
+            if question.key == "coach.question.qualities" {
+                chat.toggle(try #require(chat.picks.first))
+                chat.sendPicks()
+            } else {
+                chat.skip()
+            }
+        }
+        await waitUntil("the CV") { chat.status == .finished }
+        let skills = try #require(chat.result?.cv.sections.skills.map(\.name))
+        #expect(!skills.isEmpty && skills.allSatisfy { $0.hasPrefix("en<") }, "\(skills)")
+    }
+
+    @Test("A chat kept in another variety of a language offered marks that one, and a tap on it changes nothing")
+    func varietyInUse() async throws {
+        let portuguese = CoachLanguage(language: .preferred(["pt-PT"]), country: "PT")
+        let first = newChat(of: [portuguese, Self.english])
+        await first.load()
+        first.pick(portuguese)
+        first.trades?.goOnWithoutATrade()
+        first.write("Marta Galli")
+        await first.settled()
+
+        let offered = CoachLanguage(language: .preferred(["pt"]), country: "PT")
+        let next = newChat(of: [Self.italian, offered])
+        await next.load()
+        #expect(next.languageInUse == offered)
+        next.changeLanguage()
+        next.pick(offered)
+        #expect(next.status == .asking && next.language == portuguese.language)
+    }
+
+    /// Changes the language and takes the change, with the answers it leaves out.
+    private func change(_ chat: CoachChatViewModel, to next: CoachLanguage) async throws {
+        chat.changeLanguage()
+        chat.pick(next)
+        try await #require(chat.translating).value
+        if chat.leavesOut != nil { chat.changeAnyway() }
+        #expect(chat.status == .asking && chat.language == next.language)
     }
 
     @Test("With no trade of the list the answers all stay, and the language changes at once")

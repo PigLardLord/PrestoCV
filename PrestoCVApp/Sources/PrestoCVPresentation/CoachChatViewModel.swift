@@ -109,6 +109,9 @@ public final class CoachChatViewModel {
     /// The search over the trades of the CV's language, made when it is first needed.
     @ObservationIgnored private var finder: (any TradeFinding)?
     @ObservationIgnored private var pending: PendingCoachSession?
+    /// The trade a change of language left, since the new language does not have it: a change to one that does finds it
+    /// again.
+    @ObservationIgnored private var leftTrade: String?
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
     @ObservationIgnored private var mostPicks: Int?
@@ -318,22 +321,31 @@ public final class CoachChatViewModel {
             use(picked.language)
             return chooseTrade()
         }
-        if picked.language == language { return cancelChange() }
+        if picked == languageInUse { return cancelChange() }
         answerEdited()
         let script = pending.session.script
+        let trade = script.trade?.trade ?? leftTrade
         let finder = makeTrades(picked.language)
         translating = Task { [weak self] in
-            let start = await Self.start(of: script, in: finder)
+            let start = await Self.start(of: trade, searchedFor: script.searchedFor, in: finder)
             guard let self, !Task.isCancelled else { return }
             propose(coach.changing(pending, to: start, language: picked.language.language), over: pending)
         }
     }
 
-    /// The trade of the questions in the bank of another language. One that bank does not have goes on as the person's
-    /// own words, which start from its name.
-    private static func start(of script: Script, in finder: any TradeFinding) async -> CoachStart {
-        guard let trade = script.trade else { return .noTrade(searchedFor: script.searchedFor) }
-        return await finder.trade(trade.trade).map(CoachStart.trade) ?? .noTrade(searchedFor: trade.names.shown)
+    /// The trade of the questions in the bank of another language. One that bank does not have goes on in the person's
+    /// own words: its name is not offered to them, since it is in the language they leave.
+    private static func start(
+        of trade: String?, searchedFor words: String, in finder: any TradeFinding
+    ) async -> CoachStart {
+        guard let trade, let found = await finder.trade(trade) else { return .noTrade(searchedFor: words) }
+        return .trade(found)
+    }
+
+    /// The language of the CV among those offered. A chat taken up again can hold a variety the app no longer runs in,
+    /// "pt-PT" where "pt" is offered: it is the same language.
+    public var languageInUse: CoachLanguage? {
+        languages.first { $0.language == language } ?? languages.first { $0.language.primary == language.primary }
     }
 
     /// The trades searched are those of the CV's language.
@@ -393,6 +405,9 @@ public final class CoachChatViewModel {
             unsent[String(describing: QuestionID.roleForm)] = nil
             unsent[String(describing: QuestionID.roleWithout)] = nil
         }
+        // A trade changed by the person is the one they want: only a change of language can leave one
+        let left = next.language == pending?.language ? nil : pending?.session.script.trade?.trade ?? leftTrade
+        leftTrade = next.session.script.trade == nil ? left : nil
         if !next.session.history.isEmpty { keep(next) }
         show(next)
     }

@@ -120,8 +120,11 @@ public struct CoachSession: Sendable, Equatable {
     public func changed(to script: Script, thisYear: Int) -> CoachSession {
         let ofTheTrade: Set<QuestionID> = script.isOfTheSameTrade(as: self.script) ? [] : [.roleForm, .roleWithout]
         var kept = answers.filter { !ofTheTrade.contains($0.key) }
-        if case .choice(.roleName) = kept[.roleForm], let trade = script.trade, trade.names.gendered == nil {
-            kept[.roleForm] = .choice(.roleName(.shown))
+        for id in [QuestionID.roleForm, .roleWithout] {
+            if case .choice(.roleName) = kept[id], let names = script.names(for: id),
+               Script.offered(names).gendered == nil {
+                kept[id] = .choice(.roleName(.shown))
+            }
         }
         return CoachSession(
             script: script, answers: kept,

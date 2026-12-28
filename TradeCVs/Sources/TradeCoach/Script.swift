@@ -99,7 +99,7 @@ public struct Script: Sendable, Equatable {
     }
 
     /// The names of a trade of the bank as options: one name when a man and a woman are called the same.
-    private static func offered(_ names: TradeNames) -> TradeNames {
+    static func offered(_ names: TradeNames) -> TradeNames {
         guard let gendered = names.gendered, gendered.masculine == gendered.feminine else { return names }
         return TradeNames(shown: gendered.masculine, aliases: names.aliases)
     }

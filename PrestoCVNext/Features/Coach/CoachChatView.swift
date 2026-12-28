@@ -263,7 +263,7 @@ struct CoachChatView: View {
                 ForEach(chat.languages) { offered in
                     QuickPick(
                         verbatim: name(of: offered.language), flag: offered.flag,
-                        isChosen: chat.isChanging && offered.language == chat.language
+                        isChosen: chat.isChanging && offered == chat.languageInUse
                     ) {
                         chat.pick(offered)
                     }
