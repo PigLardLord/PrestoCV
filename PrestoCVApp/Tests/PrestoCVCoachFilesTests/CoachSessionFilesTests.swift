@@ -624,6 +624,57 @@ struct CoachSessionFilesTests {
         #expect(loaded.session.answer(for: .employer) == .text("Trattoria da Ada"))
     }
 
+    /// A trade of the bank, as the search gives it.
+    static let nurse = TradeEntry(
+        trade: "nurse",
+        names: TradeNames(
+            shown: "Infermiere/a", gendered: GenderedName(masculine: "Infermiere", feminine: "Infermiera"),
+            aliases: ["Infermiere professionale"]),
+        isCurated: true, needs: ["opi-registration"], qualifications: ["bls-d"],
+        close: CloseTrade(
+            names: TradeNames(shown: "Assistente familiare", aliases: []), qualifications: ["care-qualification"]))
+
+    @Test("A session over a trade of the bank resumes with its trade, its answers and the same questions after them")
+    func bankTrade() async throws {
+        let world = World()
+        defer { world.remove() }
+        let year = CoachFileFixtures.thisYear
+        var session = CoachSession(script: Script(trade: Self.nurse, language: "it"))
+        let answers: [Answer] = [
+            .text("Anna Rossi"), .choice(.roleName(.feminine)), .no, .yes, .choice(.roleName(.shown)),
+        ]
+        for answer in answers { try session.handle(.answer(answer), thisYear: year) }
+        let kept = PendingCoachSession(
+            market: .italy, seed: CoachFileFixtures.seed, form: nil, session: session,
+            started: CoachFileFixtures.started, changed: CoachFileFixtures.started)
+        try await world.store(forms: [:]).save(kept)
+        let read = try #require(try await world.store(forms: [:]).load(thisYear: year))
+        #expect(read.form == nil)
+        #expect(read.session.answers == session.answers)
+        #expect(read.session.state == session.state, "the next question is the close trade's qualification")
+        let trade = try #require(read.session.script.trade)
+        #expect(trade.trade == "nurse")
+        #expect(trade.needs == Self.nurse.needs && trade.qualifications == Self.nurse.qualifications)
+        #expect(trade.close == Self.nurse.close)
+        #expect(trade.names.gendered == Self.nurse.names.gendered)
+    }
+
+    @Test("A file whose trade of the bank does not read is damaged", arguments: [
+        #""bankTrade": {"id": "nurse", "names": {"shown": "X", "masculine": "X"}, "needs": [], "qualifications": []}"#,
+        #""bankTrade": {"id": "", "names": {"shown": "Infermiere"}, "needs": [], "qualifications": []}"#,
+        #""bankTrade": {"id": "nurse", "names": {"shown": "Infermiere"}, "needs": [""], "qualifications": []}"#,
+        #""bankTrade": {"id": "nurse", "names": {"shown": "Infermiere"}, "needs": [], "qualifications": [], "x": 1}"#,
+        #""trade": "cook", "bankTrade": {"id": "nurse", "names": {"shown": "X"}, "needs": [], "qualifications": []}"#,
+    ])
+    func damagedBankTrade(entry: String) async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write(World.file(trade: nil, answers: "[]", extra: ", " + entry))
+        await #expect(throws: CoachSessionFailure.corrupt(quarantined: true)) {
+            _ = try await world.store().load(thisYear: CoachFileFixtures.thisYear)
+        }
+    }
+
     @Test("Removing the session leaves none; removing none is no failure")
     func removal() async throws {
         let world = World()

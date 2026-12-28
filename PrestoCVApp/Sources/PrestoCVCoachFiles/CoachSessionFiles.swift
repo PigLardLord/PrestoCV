@@ -99,7 +99,9 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
                 throw .unreadable
             }
         }
-        let script = form.map { Script(form: $0.cv) } ?? Script.withoutForm(searchedFor: "")
+        let script = form.map { Script(form: $0.cv) }
+            ?? contents.bankTrade.map { Script(trade: $0, language: contents.market.languageTag) }
+            ?? Script.withoutForm(searchedFor: "")
         let session = CoachSession(script: script, answers: contents.answers, skipped: contents.skipped,
                                    thisYear: thisYear)
         return PendingCoachSession(market: contents.market, seed: contents.seed, form: form, session: session,

@@ -36,7 +36,8 @@ public protocol TradeForms: Sendable {
 // MARK: - The session closed halfway
 
 /// A coach session the person has not finished: kept when they close the questions, resumed when they come back
-/// (#874). Its session runs over `form`'s script, or over the script of "Il mio mestiere non c'è" when `form` is nil.
+/// (#874). Its session runs over `form`'s script, or, when `form` is nil, over the script of a trade of the phrase bank
+/// (`session.script.trade`) or of "Il mio mestiere non c'è".
 public struct PendingCoachSession: Sendable, Equatable {
     public let market: Market
     /// The id of the CV the session makes, given when the session starts. The trade's lines pick their wording by it
