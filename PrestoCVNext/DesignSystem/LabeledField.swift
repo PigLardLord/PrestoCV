@@ -31,8 +31,9 @@ struct LabeledField<Focus: Hashable>: View {
     private let refreshed: Int
     /// The words shown in grey while the field is empty, in the row-value form; nil in the form with a label above.
     private var prompt: LocalizedStringResource?
-    /// Whether the person types in this field: the focus a tap on the field sets (see `focusingOnTap(_:)`).
-    @FocusState private var isTyping: Bool
+    /// The way to the field's text input, for a tap on the field beside its text (see
+    /// `focusingOnTap(_:as:reaching:)`).
+    @State private var textInput = TextInputReach()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// - Parameters:
@@ -87,10 +88,9 @@ struct LabeledField<Focus: Hashable>: View {
             .foregroundStyle(Color.secondary)
             .fixedSize(horizontal: true, vertical: false)
             .frame(minWidth: TapTarget.minimumHeight, minHeight: TapTarget.minimumHeight, alignment: .trailing)
-            .focused($isTyping)
             .focused(focus.keyboard, equals: name)
             .accessibilityFocused(focus.voiceOver, equals: name)
-            .focusingOnTap($isTyping)
+            .focusingOnTap(focus.keyboard, as: name, reaching: textInput)
     }
 
     private var labeled: some View {
@@ -107,7 +107,6 @@ struct LabeledField<Focus: Hashable>: View {
                 )
                 .wrappedTextNeverScrolls(dynamicTypeSize.isAccessibilitySize)
                 .frame(minHeight: TapTarget.minimumHeight)
-                .focused($isTyping)
                 .focused(focus.keyboard, equals: name)
                 .accessibilityFocused(focus.voiceOver, equals: name)
                 .id(refreshed)
@@ -115,7 +114,7 @@ struct LabeledField<Focus: Hashable>: View {
                 FieldNote(note)
             }
         }
-        .focusingOnTap($isTyping)
+        .focusingOnTap(focus.keyboard, as: name, reaching: textInput)
     }
 }
 
@@ -142,15 +141,18 @@ extension View {
     /// label, and the room around a line of text that makes the field tall enough to tap. The tap area sits behind the
     /// field, so a tap on the text still places the cursor where it lands.
     ///
-    /// `isTyping` is the field's own focus, not the form's: in a form with some rows, SwiftUI drops a name the tap gives
-    /// to the form's focus until the person has touched the text input itself, and the tap then does nothing. The form's
-    /// focus follows the field's, since the text input answers to both.
-    func focusingOnTap(_ isTyping: FocusState<Bool>.Binding) -> some View {
+    /// The tap puts the cursor in the field's text input itself, through `textInput`, as a touch of the text does, and
+    /// the form's focus follows. It goes neither through a focus of the field's own nor through the form's focus by the
+    /// field's name (see `TextInputReach`); the name is what is left where the reach finds no text input, as on a Mac.
+    func focusingOnTap<Focus: Hashable>(
+        _ focus: FocusState<Focus?>.Binding, as name: Focus, reaching textInput: TextInputReach
+    ) -> some View {
         background {
             Color.clear
                 .contentShape(.rect)
-                .onTapGesture { isTyping.wrappedValue = true }
+                .onTapGesture { textInput.startTyping(orMove: focus, to: name) }
                 .accessibilityHidden(true)
         }
+        .textInput(reachedBy: textInput)
     }
 }
