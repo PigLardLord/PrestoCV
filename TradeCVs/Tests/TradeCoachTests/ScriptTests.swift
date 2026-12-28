@@ -61,6 +61,54 @@ struct ScriptTests {
         #expect(asked == Self.head + [.flag("driving-licence")] + Self.tail)
     }
 
+    // MARK: A trade of the phrase bank
+
+    /// A trade of the bank that needs a qualification, names another, and has one the coach cannot ask.
+    static let nurse = TradeEntry(
+        trade: "nurse",
+        names: TradeNames(
+            shown: "Infermiere/a", gendered: GenderedName(masculine: "Infermiere", feminine: "Infermiera"), aliases: []),
+        needs: ["nursing-degree"], qualifications: ["bls-d", "nursing-degree", "bell-tower-access"])
+
+    @Test("A trade of the bank is asked its qualifications after the role, those it needs first, and no gender")
+    func bankTradeOrder() throws {
+        let script = Script(trade: Self.nurse, language: "it")
+        var session = CoachSession(script: script)
+        let asked = try session.walk { $0.id == .roleForm ? .ownWords("Caposala") : stillThere($0) }
+        let qualifications: [QuestionID] = [.flag("nursing-degree"), .flag("bls-d")]
+        #expect(asked == Array(Self.head.prefix(2)) + qualifications + Self.head.dropFirst(2) + Self.tail)
+        #expect(script.unasked == ["flag bell-tower-access"])
+    }
+
+    @Test("The result of a trade of the bank names the trade, the name picked, its gender and the qualifications held")
+    func bankTradeResult() throws {
+        var session = CoachSession(script: Script(trade: Self.nurse, language: "it"))
+        try session.walk { question in
+            switch question.id {
+            case .roleForm: .choice(.roleName(.feminine))
+            case .flag("nursing-degree"): .yes
+            default: plainReply(question)
+            }
+        }
+        let result = try #require(session.result)
+        #expect(result.answers.trade == "nurse")
+        #expect(result.answers.gender == .feminine)
+        #expect(result.answers.flags == ["nursing-degree"])
+        #expect(result.facts.role == "Infermiera")
+    }
+
+    @Test("A trade of the bank with one name for both offers its shown name, and the language given comes first")
+    func bankTradeOfOneName() throws {
+        let florist = TradeEntry(trade: "o.florist", names: TradeNames(shown: "Fleuriste", aliases: []))
+        let script = Script(trade: florist, language: "fr")
+        let role = try #require(try CoachSession(script: script).askedAfterWalk(to: .roleForm))
+        #expect(role.kind == .pick(options: [.roleName(.shown)], allowsOwn: true))
+        let languages = try #require(try CoachSession(script: script).askedAfterWalk(to: .languages))
+        let codes = ["fr", "de", "en", "es", "it", "pt"]
+        #expect(languages.kind == .multiPick(options: codes.map(Choice.language), max: nil, allowsOwn: true))
+        #expect(CoachSession(script: script).prefill(for: .roleForm) == nil)
+    }
+
     // MARK: The role's form (2.2 #2) and the gender (#16)
 
     @Test("The role is offered in the trade's masculine and feminine names, or in the person's own words")

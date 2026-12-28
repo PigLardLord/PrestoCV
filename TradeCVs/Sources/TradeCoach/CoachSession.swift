@@ -70,7 +70,7 @@ public struct CoachSession: Sendable, Equatable {
     /// typed (coach analysis 2.8).
     public func prefill(for id: QuestionID) -> Answer? {
         if let answer = book.answers[id] { return answer }
-        guard id == .roleForm, script.form == nil, !script.searchedFor.isEmpty else { return nil }
+        guard id == .roleForm, script.trade == nil, !script.searchedFor.isEmpty else { return nil }
         return .text(script.searchedFor)
     }
 

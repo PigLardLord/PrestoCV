@@ -11,12 +11,17 @@ public struct TradeEntry: Sendable, Equatable {
     /// The legal qualifications to ask for right after the trade is picked; empty for a trade open to all. What a
     /// person without one is offered, the close trade included, is said by `offer(to:seed:knowing:)` alone.
     public let needs: [String]
+    /// Every legal qualification the coach asks about for the trade: those it needs, then the others its files name.
+    public let qualifications: [String]
 
-    public init(trade: String, names: TradeNames, isCurated: Bool = false, needs: [String] = []) {
+    public init(
+        trade: String, names: TradeNames, isCurated: Bool = false, needs: [String] = [], qualifications: [String] = []
+    ) {
         self.trade = trade
         self.names = names
         self.isCurated = isCurated
         self.needs = needs
+        self.qualifications = (needs + qualifications).uniqued
     }
 
     /// The entry of a trade's form.
@@ -33,13 +38,16 @@ public struct TradeEntry: Sendable, Equatable {
 extension Sequence<PhraseBankFile> {
     /// The trades of the files of one market, one entry for each trade the person can pick (#718). A trade that several
     /// files hold (`BankTrade.identities`) is one entry, with the id and the names of the curated file and the other
-    /// names among its aliases, each once, so any of them finds it; it needs what any of them needs.
+    /// names among its aliases, each once, so any of them finds it; it needs what any of them needs, and is
+    /// asked about the qualifications any of them names.
     /// `offer(to:seed:knowing:)` takes the entry's id.
     public func entries() -> [TradeEntry] {
         let trades = PhraseBankFile.Part.allCases.flatMap { part in
             filter { $0.part == part }.flatMap(\.trades).map { (part: part, trade: $0) }
         }
-        var kept: [(trade: BankTrade, part: PhraseBankFile.Part, aliases: [String], needs: [String])] = []
+        var kept: [(
+            trade: BankTrade, part: PhraseBankFile.Part, aliases: [String], needs: [String], asked: [String]
+        )] = []
         var places: [String: Int] = [:]
         for (part, trade) in trades {
             let needs = [trade.needs].compactMap { $0 }
@@ -50,14 +58,16 @@ extension Sequence<PhraseBankFile> {
                 let names = TradeEntry(trade: trade.id, names: trade.names).ownNames + trade.names.aliases
                 kept[index].aliases += names.filter { known.insert(Folding.folded($0)).inserted }
                 kept[index].needs += needs.filter { !kept[index].needs.contains($0) }
+                kept[index].asked += trade.qualifications
             }
             guard same.isEmpty else { continue }
             for identity in trade.identities { places[identity] = kept.count }
-            kept.append((trade, part, trade.names.aliases, needs))
+            kept.append((trade, part, trade.names.aliases, needs, trade.qualifications))
         }
-        return kept.map { trade, part, aliases, needs in
+        return kept.map { trade, part, aliases, needs, asked in
             let names = TradeNames(shown: trade.names.shown, gendered: trade.names.gendered, aliases: aliases)
-            return TradeEntry(trade: trade.id, names: names, isCurated: part == .curated, needs: needs)
+            return TradeEntry(
+                trade: trade.id, names: names, isCurated: part == .curated, needs: needs, qualifications: asked)
         }
     }
 }

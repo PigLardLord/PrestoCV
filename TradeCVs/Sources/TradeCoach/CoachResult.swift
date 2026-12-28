@@ -114,12 +114,13 @@ extension CoachResult {
     /// The result of the answers on the path; the answers off it are not read.
     init(script: Script, book: AnswerBook, path: [Question]) {
         let read = Reading(book: book, path: path)
-        let role = read.role(of: script.form)
+        let role = read.role(of: script.trade?.names)
         let flags = path.compactMap { question in if case .flag(let token) = question.id, read[question.id] == .yes { token } else { nil } }
         let roles = path.compactMap { question in if case .role(let token) = question.id, read[question.id] == .yes { token } else { nil } }
         let employerType: [String] = if case .choice(.employerType(let token)) = read[.employerType] { [token] } else { [] }
         answers = TradeAnswers(
-            trade: script.form?.trade ?? "", gender: read.gender, band: read.number(.years).map(Seniority.band(forYears:)),
+            trade: script.trade?.trade ?? "", gender: read.gender,
+            band: read.number(.years).map(Seniority.band(forYears:)),
             slots: read.slots, flags: Set(flags), roles: Set(roles), employerTypes: Set(employerType),
             goals: read.words(.goals).map { [$0] } ?? [], qualities: read.picks(.qualities).map(\.text))
         facts = PersonFacts(
@@ -163,11 +164,11 @@ private struct Reading {
     }
 
     /// The role as it reads in the CV: the trade's name picked, or the person's words.
-    func role(of form: TradeCV?) -> String? {
+    func role(of names: TradeNames?) -> String? {
         switch self[.roleForm] {
-        case .choice(.roleName(.masculine)): form?.names.gendered?.masculine
-        case .choice(.roleName(.feminine)): form?.names.gendered?.feminine
-        case .choice(.roleName(.shown)): form?.names.shown
+        case .choice(.roleName(.masculine)): names?.gendered?.masculine
+        case .choice(.roleName(.feminine)): names?.gendered?.feminine
+        case .choice(.roleName(.shown)): names?.shown
         case let answer?: answer.words
         case nil: nil
         }

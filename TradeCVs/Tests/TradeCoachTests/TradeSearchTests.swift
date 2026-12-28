@@ -209,6 +209,21 @@ struct TradeEntriesTests {
         #expect(entries.map(\.needs) == [["degree", "register"], []])
     }
 
+    @Test("An entry names every qualification of its files once, those the trade needs first")
+    func everyQualification() throws {
+        func nurse(_ part: String, needs: String, _ qualifications: String) throws -> PhraseBankFile {
+            try file(part, """
+                {"id": "nurse", "names": {"shown": "Infermiere", "aliases": []}, "occupations": [], "needs": "\(needs)",
+                 "qualifications": [\(qualifications)], "lines": ["l"]}
+                """)
+        }
+        let files = try [
+            nurse("curated", needs: "degree", #""first-aid", "degree""#),
+            nurse("open", needs: "register", #""first-aid", "radiology", "register""#),
+        ]
+        #expect(files.entries().map(\.qualifications) == [["degree", "register", "first-aid", "radiology"]])
+    }
+
     @Test("A qualification both files ask for is named once")
     func sharedNeed() throws {
         let nurses = try ["curated", "open"].map { part in
