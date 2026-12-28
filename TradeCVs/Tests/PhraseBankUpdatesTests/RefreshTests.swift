@@ -1,5 +1,6 @@
 import Foundation
 @testable import PhraseBankUpdates
+import Synchronization
 import Testing
 import TradeCVs
 
@@ -506,6 +507,9 @@ struct RefreshTests {
         await gate.arrived()
         let second = Task { try await refresher.refresh(markets: [.italy]) }
         while await refresher.turns.count < 2 { await Task.yield() }
+        // Were it not to wait, the second would ask for the file now: nothing holds it.
+        await yields { device.site.requests.count > 3 }
+        #expect(device.site.requests == check + [curated.request])
         await gate.open()
         #expect(try await first.value.files.map(\.outcome) == [.kept])
         #expect(try await second.value.files.isEmpty)
@@ -542,15 +546,32 @@ struct RefreshTests {
         let refresh = Task { try await refresher.refresh(markets: [.italy]) }
         await gate.arrived()
         let erasure = Task.immediate { await refresher.erase() }
-        // Bounded, so that an erasure that ends nothing fails below, and does not hang here.
-        var rounds = 0
-        while await refresher.turns.values.contains(where: { !$0.isCancelled }), rounds < 100_000 {
-            rounds += 1
-            await Task.yield()
-        }
+        await yields { await refresher.turns.values.allSatisfy(\.isCancelled) }
         await gate.open()
         await #expect(throws: CancellationError.self) { try await refresh.value }
         #expect(await erasure.value.isEmpty)
+        #expect(stored.isEmpty)
+        #expect(record == nil)
+    }
+
+    @Test("Erasing waits for a file that is being written, and removes it too")
+    func eraseDuringWrite() async throws {
+        device.publish(version: 6, curated)
+        let gate = Gate(), ended = Mutex(false)
+        device.files.saveGate.withLock { $0 = gate }
+        let refresher = device.refresher(device.keeper)
+        let refresh = Task { try await refresher.refresh(markets: [.italy]) }
+        await gate.arrived()
+        async let left = {
+            let left = await refresher.erase()
+            ended.withLock { $0 = true }
+            return left
+        }()
+        // Were it not to wait, it would end now, and the file would come after it.
+        await yields { ended.withLock { $0 } }
+        await gate.open()
+        _ = await refresh.result
+        #expect(await left.isEmpty)
         #expect(stored.isEmpty)
         #expect(record == nil)
     }
@@ -567,6 +588,15 @@ struct RefreshTests {
         device.records.saveFailure.withLock { $0 = Broken() }
         #expect(await refresher.erase() == [.record])
         #expect(stored.isEmpty)
+    }
+}
+
+/// Lets the other tasks run until the condition holds. It gives up after many turns, so that a test whose condition
+/// never comes goes on to its expectations, and does not hang.
+private func yields(until condition: () async -> Bool) async {
+    for _ in 1...20_000 {
+        if await condition() { return }
+        await Task.yield()
     }
 }
 

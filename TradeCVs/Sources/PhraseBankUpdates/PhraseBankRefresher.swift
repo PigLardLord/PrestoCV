@@ -150,7 +150,7 @@ public actor PhraseBankRefresher {
         let turn = Task {
             await before?.value
             try Task.checkCancellation()
-            return try await refreshed(markets.reduce(into: []) { if !$0.contains($1) { $0.append($1) } })
+            return try await refreshed(markets)
         }
         last = Task { _ = await turn.result }
         refreshCount += 1

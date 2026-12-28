@@ -211,6 +211,8 @@ final class InMemoryFiles: BankFileStore {
     let failure = Mutex<(any Error)?>(nil)
     let saveFailures = Mutex<[BankHash: any Error]>([:])
     let removeFailure = Mutex<(any Error)?>(nil)
+    /// Holds the next write of a file, once.
+    let saveGate = Mutex<Gate?>(nil)
     /// Runs once, before the next read.
     let beforeRead = Mutex<(@Sendable () -> Void)?>(nil)
 
@@ -228,6 +230,11 @@ final class InMemoryFiles: BankFileStore {
     }
 
     func save(_ bytes: Data, as hash: BankHash) async throws {
+        let gate = saveGate.withLock { gate in
+            defer { gate = nil }
+            return gate
+        }
+        await gate?.pass()
         if let error = saveFailures.withLock({ $0[hash] }) { throw error }
         try lifetime.write()
         held.withLock { $0[hash] = bytes }
