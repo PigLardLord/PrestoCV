@@ -1244,7 +1244,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentar de nuevo"
+            "value" : "Reintentar"
           }
         },
         "fr" : {
@@ -3576,7 +3576,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Emisor"
+            "value" : "Entidad emisora"
           }
         },
         "fr" : {
@@ -4000,7 +4000,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título profesional"
+            "value" : "Titular profesional"
           }
         },
         "fr" : {
@@ -4024,7 +4024,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título profissional"
+            "value" : "Título do perfil"
           }
         }
       }
@@ -8548,7 +8548,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentar de nuevo"
+            "value" : "Reintentar"
           }
         },
         "fr" : {
@@ -10618,7 +10618,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentar de nuevo"
+            "value" : "Reintentar"
           }
         },
         "fr" : {
@@ -15918,7 +15918,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título profesional"
+            "value" : "Titular profesional"
           }
         },
         "fr" : {
@@ -15942,7 +15942,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título profissional"
+            "value" : "Título do perfil"
           }
         }
       }
@@ -22483,7 +22483,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentar de nuevo"
+            "value" : "Reintentar"
           }
         },
         "fr" : {
@@ -24444,7 +24444,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentar de nuevo"
+            "value" : "Reintentar"
           }
         },
         "fr" : {
@@ -25716,7 +25716,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intentar de nuevo"
+            "value" : "Reintentar"
           }
         },
         "fr" : {
