@@ -148,7 +148,9 @@ struct TradeSearchViewTests {
                 chat.status == .choosingTrade && app.screen.shows(cancel)
             }
             try app.screen.tap(cancel)
-            try await app.screen.wait("The question is back") { chat.status == .asking && app.screen.shows(skip) }
+            try await app.screen.wait("The question is back") {
+                chat.status == .asking && app.screen.shows(skip) && !app.screen.shows(change)
+            }
             #expect(chat.trade == .words("Nurse"))
         }
     }
