@@ -41,6 +41,19 @@ enum ToolFiles {
             .replacingOccurrences(of: #""names": "#, with: #""roleNames": {"famiglia": \#(names)}, "names": "#).utf8)
     }
 
+    /// A file of the phrase bank with one trade: a line for everyone and one that needs a qualification.
+    static func bank(source: String) -> Data {
+        Data("""
+            {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1,
+             "trades": [{"id": "tiler", "names": {"shown": "Piastrellista", "aliases": []}, "occupations": [],
+                         "qualifications": ["scaffolding"], "lines": ["it.tiler.p1", "it.tiler.r1"]}],
+             "lines": [{"id": "it.tiler.p1", "section": "profile", "texts": ["{years|anno|anni} di esperienza."],
+                        "source": "prestocv"},
+                       {"id": "it.tiler.r1", "section": "duty", "texts": ["Montaggio dei ponteggi."],
+                        "needs": "scaffolding", "source": "\(source)"}]}
+            """.utf8)
+    }
+
     static let list = Data("""
         {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1", "name": "Norma N-1"}]}
         """.utf8)
@@ -70,6 +83,17 @@ enum ToolFiles {
         // A junior who skipped the years: the one summary sentence of the band needs them.
         "no-years.json": Data(#"{"trade": "piastrellista", "gender": "feminine", "band": "junior"}"#.utf8),
         "nickname.json": Data(#"{"nickname": "Ninni"}"#.utf8),
+        "bank.json": bank(source: "prestocv"),
+        "regulated.json": Data("""
+            {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1,
+             "trades": [{"id": "nurse", "names": {"shown": "Infermiere/a", "aliases": []}, "occupations": [],
+                         "needs": "nursing-degree", "qualifications": ["nursing-degree"], "lines": ["it.nurse.p1"]}],
+             "lines": [{"id": "it.nurse.p1", "section": "profile", "texts": ["Esperienza in reparto."],
+                        "source": "prestocv"}]}
+            """.utf8),
+        "nurse.json": Data(#"{"trade": "nurse"}"#.utf8),
+        "tiler.json": Data(#"{"trade": "tiler", "flags": ["scaffolding"]}"#.utf8),
+        "bank-unknown-source.json": bank(source: "https://example.org"),
     ]
 
     struct Missing: Error {
@@ -131,6 +155,13 @@ struct CommandRow: Sendable, CustomTestStringConvertible {
             name: "answers the form refuses name the field",
             arguments: ["fill", "cv.json", "--answers", "nickname.json", "--seed", "persona-1", "--norms", "list.json"], heads: [],
             error: "nickname", status: 1),
+        CommandRow(
+            name: "a file of the bank is counted by trade", arguments: ["bank", "bank.json"],
+            heads: ["tiler", "it-IT curated"], error: "", status: 0),
+        CommandRow(
+            name: "a file of the bank the reader refuses names the field",
+            arguments: ["bank", "bank-unknown-source.json"],
+            heads: [], error: "lines[1].source", status: 1),
         CommandRow(
             name: "a file that cannot be read is named", arguments: ["check", "missing.json"], heads: [],
             error: "missing.json", status: 1),
@@ -334,5 +365,73 @@ struct UsageTests {
     @Test("It lists every command of the tool, page included")
     func listsPage() {
         #expect(TradeCVCommand.usage.contains("trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html>"))
+    }
+}
+
+@Suite("trade-cv bank")
+struct BankCommandTests {
+    @Test("the counts hold the lines that need a qualification, and name the gaps")
+    func countsEveryLine() {
+        let outcome = TradeCVCommand.run(["bank", "bank.json"], reading: ToolFiles.read)
+        #expect(outcome.standardOutput == "tiler: profile 1, duty 1, skill 0; gaps: years\nit-IT curated: 1 trades\n")
+    }
+
+    @Test("an option after the file is refused")
+    func takesNoOption() {
+        #expect(TradeCVCommand.run(["bank", "bank.json", "--norms", "list.json"], reading: ToolFiles.read).status == 2)
+    }
+}
+
+@Suite("trade-cv offer")
+struct OfferCommandTests {
+    @Test("the lines are listed by section to be ticked, a gap as its token")
+    func listsTheLines() {
+        let outcome = TradeCVCommand.run(
+            ["offer", "bank.json", "--answers", "tiler.json", "--seed", "a"], reading: ToolFiles.read)
+        #expect(outcome.standardOutput == """
+            tiler
+
+            profile (1)
+            [ ] {years} di esperienza.
+
+            duty (1)
+            [ ] Montaggio dei ponteggi.
+
+            skill (0)
+
+            """)
+        #expect(outcome.status == 0)
+    }
+
+    @Test("the qualification the person lacks is named")
+    func namesWhatIsMissing() {
+        let outcome = TradeCVCommand.run(
+            ["offer", "regulated.json", "--answers", "nurse.json", "--seed", "a"], reading: ToolFiles.read)
+        #expect(outcome.standardOutput == """
+            nurse, without nursing-degree
+
+            profile (0)
+
+            duty (0)
+
+            skill (0)
+
+            """)
+    }
+
+    @Test("a trade the bank does not have is named")
+    func namesAnUnknownTrade() {
+        let outcome = TradeCVCommand.run(
+            ["offer", "bank.json", "--answers", "answers.json", "--seed", "a"], reading: ToolFiles.read)
+        #expect(outcome.standardError == "error: bank.json: no trade piastrellista\n")
+        #expect(outcome.status == 1)
+    }
+
+    @Test("the answers and the seed are required, and no other option is taken", arguments: [
+        ["offer", "bank.json", "--seed", "a"], ["offer", "bank.json", "--answers", "tiler.json"],
+        ["offer", "bank.json", "--answers", "tiler.json", "--seed", "a", "--norms", "list.json"],
+    ])
+    func options(_ arguments: [String]) {
+        #expect(TradeCVCommand.run(arguments, reading: ToolFiles.read).status == 2)
     }
 }
