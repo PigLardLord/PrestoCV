@@ -56,6 +56,7 @@ struct CoachChatView: View {
                 .sheetTitleBar(
                     title, button: .closeMark, words: "coach.close", actionIdentifier: "coach.close", action: close
                 )
+                .changingBarTitle(title)
                 .toolbar {
                     if chat.status == .asking || chat.isChanging {
                         ToolbarItem(placement: .primaryAction) {
