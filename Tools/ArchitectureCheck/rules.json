@@ -112,7 +112,9 @@
   "StoreKitTips",
   "CoachSessionFiles",
   "BundledCoachForms",
-  "BundledTradeForms"
+  "BundledTradeForms",
+  "BundledCoachBanks",
+  "BundledPhraseBanks"
  ],
  "serviceSuffixes": [
   "UseCase",

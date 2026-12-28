@@ -3,8 +3,8 @@ import Foundation
 import PrestoCVWorkflowPorts
 import TradeCVs
 
-/// A phrase bank of a few invented trades in English, for the tests of the coach's search and for a look at it while
-/// the app bundles no file (#718), or a bank whose read never ends. It exists in Debug builds only
+/// A phrase bank of a few invented trades in English, for the tests of the coach's search and for a look at it in
+/// any market (#718), or a bank whose read never ends. It exists in Debug builds only
 /// (`ReleaseHygieneTests`) and is chosen by the composition from a launch argument (`LaunchFixtures`).
 struct InventedPhraseBank: PhraseBanks {
     /// Whether the read never ends.
