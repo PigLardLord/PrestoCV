@@ -46,6 +46,20 @@ struct ExportSheetLanguageTests {
         #expect(world.chosen.isEmpty)
     }
 
+    @Test("An app in a variety of a language exports in the language the sheet offers, which its menu can show (#590)")
+    func theAppsVarietyIsTheOfferedLanguage() async {
+        let world = SheetWorld()
+        world.cv = SheetWorld.cv(language: nil)
+        let sheet = world.sheet(appLanguage: SheetWorld.language("fr-CA"))
+
+        sheet.start()
+        await world.passThePause(thenExports: 1)
+        await settle()
+
+        #expect(world.exporter.languages.map(\.tag) == ["fr"])
+        #expect(sheet.automaticLanguage.map(sheet.offeredLanguages.contains) == true)
+    }
+
     @Test("A CV that keeps a language is exported in it, and its words are not read")
     func theCVsLanguageIsNotRead() async {
         let world = SheetWorld()

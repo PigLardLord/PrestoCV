@@ -31,12 +31,13 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // informs "Information", and German the name of a chip "Name".
             sameInSomeLanguages: [
                 "editor.chip.name": ["de"],
-                "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt"], "editor.field.description": ["fr"],
+                "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt", "pt-PT"],
+                "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
-                "export.file_name": ["es", "fr", "it"], "export.pages %lld": ["fr"],
+                "export.file_name": ["es", "es-ES", "fr", "it"], "export.pages %lld": ["fr"],
                 "editor.entry.title.certification": ["fr"], "import.review.field.certification %lld": ["fr"],
                 "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
-                "import.error.ok": ["de", "fr", "it", "pt"],
+                "import.error.ok": ["de", "fr", "it", "pt", "pt-PT"],
                 "legacyImport.detail.website": ["de"], "notice.tone.info": ["de", "fr"], "notice.tone.problem": ["de"],
                 "settings.about.versionBuild %@ %@": ["de", "fr"],
                 "settings.support.header": ["de"], "settings.licences.title": ["fr"], "settings.openSource.licences": ["fr"],
@@ -49,17 +50,17 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // the app's licence and the name of the store are ones no translation changes. A camera not allowed
             // points to the system's Settings app, named as the system names it in each language.
             properNamesOfKey: [
-                "import.error.camera": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
-                "import.error.openSettings": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
+                "import.error.camera": ["Impostazioni", "Configuración", "Réglages", "Ajustes", "Definições"],
+                "import.error.openSettings": ["Impostazioni", "Configuración", "Réglages", "Ajustes", "Definições"],
                 // The hint of LinkedIn's archive names the Files app too, and the first two steps of its guide name
                 // LinkedIn's menus and its button as LinkedIn's help names them in each language
-                "import.linkedin.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
+                "import.linkedin.button.hint": ["Archivos", "Fichiers", "File", "Arquivos", "Ficheiros"],
                 "import.linkedin.step1": [
                     "Tu", "Impostazioni", "Privacy", "Scarica", "Yo", "Ajustes", "Privacidad", "Descarga", "Vous",
                     "Préférences", "Confidentialité", "Télécharger", "Eu", "Configurações", "Privacidade", "Baixar",
                 ],
                 "import.linkedin.step2": ["Richiedi", "Seleccionar", "Demander", "Solicitar"],
-                "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
+                "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos", "Ficheiros"],
                 "settings.openSource.statement": ["Apache"],
                 // The footnote of the CV list names the device by the name Apple gives it
                 "list.footer.device.mac": ["Mac"],

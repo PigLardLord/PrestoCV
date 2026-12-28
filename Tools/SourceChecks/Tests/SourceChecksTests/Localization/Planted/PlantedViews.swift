@@ -6,6 +6,7 @@ struct PlantedViews {
         VStack {
             Text("plant.complete")
             Text("plant.no_german")
+            Text("plant.no_variety")
             Text("plant.not_translated")
             Text("plant.copied")
             Text("plant.placeholders")

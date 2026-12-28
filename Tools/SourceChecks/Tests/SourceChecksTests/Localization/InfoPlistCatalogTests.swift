@@ -63,7 +63,7 @@ struct InfoPlistCatalogTests {
         #expect(!(purposes["NSCameraUsageDescription"] ?? "").isEmpty)
     }
 
-    @Test("Each purpose string is in the catalog in the six languages, in English as the target writes it")
+    @Test("Each purpose string is in the catalog in each of the app's languages, in English as the target writes it")
     func eachPurposeStringIsTranslated() throws {
         let catalog = try LocalizationCatalog(contentsOf: Repository.root.appendingPathComponent(Self.catalogFile))
         let purposes = try Self.purposeStrings()

@@ -201,6 +201,8 @@ struct ShellViewTests {
             ("de", "Lebenslauf einfügen oder importieren", "Aus einer PDF oder einem kopierten Text"),
             ("it", "Incolla o importa un CV", "Da un PDF o da un testo copiato"),
             ("pt", "Colar ou importar um CV", "De um PDF ou de um texto copiado"),
+            ("es-ES", "Pegar o importar un CV", "Desde un PDF o un texto copiado"),
+            ("pt-PT", "Colar ou importar um CV", "A partir de um PDF ou de um texto copiado"),
         ])
     func languages(tag: String, offer: String, detail: String) async throws {
         try await ShellInProcess.show([], locale: Locale(identifier: tag)) { app in

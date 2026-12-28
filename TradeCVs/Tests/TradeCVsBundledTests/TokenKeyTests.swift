@@ -9,15 +9,15 @@ import TradeCoach
 /// cannot ship (#866).
 @Suite("The catalog texts of the bundled forms' tokens")
 struct TokenKeyTests {
-    static let languages = ["de", "en", "es", "fr", "it", "pt"]
+    static let languages = ["de", "en", "es", "es-ES", "fr", "it", "pt", "pt-PT"]
 
     func form(flags: [String] = [], employerTypes: [String] = [], roles: [String] = [], slots: [String] = []) throws -> TradeCV {
         try TradeCV.decoded(from: FormFixture.json(trade: "cook", flags: flags, employerTypes: employerTypes, slots: slots, roles: roles))
     }
 
     /// A catalog with each key in the languages given, each with a text of its own.
-    /// The catalog's languages are the ones its keys have (and its source language): `other.key` has all six, so that a
-    /// test's own keys are held to the six.
+    /// The catalog's languages are the ones its keys have (and its source language): `other.key` has them all, so that
+    /// a test's own keys are held to them.
     func catalog(_ keys: [String: [String]], states: [String: String] = [:], blank: Set<String> = [], filler: [String] = languages) throws -> CatalogTexts {
         let entries = keys.merging(["other.key": filler]) { first, _ in first }.map { key, languages in
             let localizations = languages.map { language in
@@ -77,8 +77,9 @@ struct TokenKeyTests {
     @Test("A key with no text in one language fails, naming the key and the language")
     func missingLanguage() throws {
         let form = try form(flags: ["haccp"])
-        let catalog = try catalog(["coach.flag.haccp": ["de", "en", "es", "fr", "it"]])
-        #expect(problems(form, catalog) == [.noText(file: "it-IT/cook.json", key: "coach.flag.haccp", language: "pt")])
+        let catalog = try catalog(["coach.flag.haccp": Self.languages.filter { $0 != "pt-PT" }])
+        let missing = TokenProblem.noText(file: "it-IT/cook.json", key: "coach.flag.haccp", language: "pt-PT")
+        #expect(problems(form, catalog) == [missing])
     }
 
     @Test("An option's key is held to the same rule as a question's")
@@ -86,7 +87,7 @@ struct TokenKeyTests {
         let form = try form(flags: ["haccp"], employerTypes: ["restaurant", "canteen"])
         let catalog = try catalog(["coach.flag.haccp": Self.languages, "coach.employer.restaurant": Self.languages])
         #expect(problems(form, catalog).map(\.description).allSatisfy { $0.contains("coach.employer.canteen") })
-        #expect(problems(form, catalog).count == 6)
+        #expect(problems(form, catalog).count == Self.languages.count)
     }
 
     @Test("A blank text, and a text still to be translated or reviewed, is no text")
@@ -103,7 +104,7 @@ struct TokenKeyTests {
         let form = try form(flags: ["haccp"])
         let others = Self.languages.map { #""\#($0)": {"stringUnit": {"state": "translated", "value": "x"}}"# }.joined(separator: ",")
         let data = Data(#"{"strings": {"other.key": {"localizations": {\#(others)}}, "coach.flag.haccp": {"localizations": {"en": {"variations": {"plural": {}}}}}}}"#.utf8)
-        #expect(problems(form, try CatalogTexts(catalog: data)).count == 6)
+        #expect(problems(form, try CatalogTexts(catalog: data)).count == Self.languages.count)
     }
 
     @Test("A token the coach has no metadata for fails, because the coach would never ask it")
@@ -117,7 +118,7 @@ struct TokenKeyTests {
     func sharedToken() throws {
         let form = try form(flags: ["driving-licence"])
         let missing = TokenKeyCheck.problems(of: [(file: "it-IT/a.json", form: form), (file: "it-IT/b.json", form: form)], in: try catalog([:]))
-        #expect(Set(missing.map(\.description)).count == 12)
+        #expect(Set(missing.map(\.description)).count == 2 * Self.languages.count)
     }
 
     @Test("A file that is not a catalog is refused")
@@ -135,7 +136,7 @@ struct TokenKeyTests {
             .appendingPathComponent("PrestoCVNext/Resources/Localizable.xcstrings")
     }
 
-    @Test("The app's catalog is where the check reads it, and has the app's six languages")
+    @Test("The app's catalog is where the check reads it, and has the app's languages")
     func catalogIsFound() throws {
         let catalog = try CatalogTexts(catalog: Data(contentsOf: Self.catalogFile))
         #expect(!catalog.texts.isEmpty)

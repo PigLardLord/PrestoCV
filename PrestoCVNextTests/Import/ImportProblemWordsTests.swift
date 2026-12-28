@@ -103,6 +103,10 @@ struct ImportProblemWordsTests {
          "Numérisation non lue", "La numérisation n’a pas pu être lue. Numérisez de nouveau."),
         ("pt", "Digitalização grande demais", "Digitalize menos páginas, apenas as do seu CV.",
          "Digitalização não lida", "Não foi possível ler a digitalização. Digitalize novamente."),
+        ("es-ES", "Escaneo demasiado grande", "Escanea menos páginas, solo las de tu CV.", "Escaneo no leído",
+         "No se ha podido leer el escaneo. Vuelve a escanear."),
+        ("pt-PT", "Digitalização demasiado grande", "Digitalize menos páginas, apenas as do seu CV.",
+         "Digitalização não lida", "Não foi possível ler a digitalização. Digitalize novamente."),
     ])
     func aScanTooLargeOrNotReadHasItsWords(
         language: String, largeTitle: String, largeMessage: String, unreadTitle: String, unreadMessage: String
@@ -136,7 +140,7 @@ struct ImportProblemWordsTests {
     /// The picker of LinkedIn's archive tells a file the system could not hand over with the words the picker of a PDF
     /// uses (`fileNotOpened()`), so those words name no PDF (#166).
     @Test("A file the system could not hand over names no PDF, in any language, so that a ZIP's picker says it too",
-          arguments: ["de", "en", "es", "fr", "it", "pt"])
+          arguments: ["de", "en", "es", "es-ES", "fr", "it", "pt", "pt-PT"])
     func aFileNotReadNamesNoPDF(language: String) {
         for words in [ImportProblemAlert.title(of: .fileNotRead), ImportProblemAlert.message(of: .fileNotRead)] {
             let text = Self.text(of: words, in: language)

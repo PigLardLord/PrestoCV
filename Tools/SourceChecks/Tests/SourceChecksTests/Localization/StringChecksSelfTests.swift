@@ -15,9 +15,13 @@ struct StringChecksSelfTests {
         )
     }
 
-    @Test("A language missing from a key is found")
+    /// A key with no German, and one with neither the Spanish of Spain nor the Portuguese of Portugal: the texts of
+    /// Latin America and Brazil do not stand in for them.
+    private static let missing = ["plant.no_german (de)", "plant.no_variety (es-ES)", "plant.no_variety (pt-PT)"]
+
+    @Test("A language missing from a key is found, a variety of one too")
     func missingLanguage() throws {
-        #expect(try Self.run().missingLanguage == ["plant.no_german (de)"])
+        #expect(try Self.run().missingLanguage == Self.missing)
     }
 
     @Test("A text in a state other than translated is found")
@@ -88,7 +92,7 @@ struct StringChecksSelfTests {
     @Test("A promise of availability is found in any language")
     func availabilityPromise() throws {
         let promises = try Self.run().availabilityPromises
-        #expect(promises.count == 6, "\(promises)")
+        #expect(promises.count == LocalizationCatalog.languages.count, "\(promises)")
         #expect(promises.allSatisfy { $0.hasPrefix("plant.promise (") }, "\(promises)")
     }
 
@@ -144,7 +148,7 @@ struct StringChecksSelfTests {
         let findings = try Self.run(rules: rules)
         #expect(findings.copiedFromEnglish.isEmpty)
         #expect(findings.unused.isEmpty)
-        #expect(findings.missingLanguage == ["plant.no_german (de)"])
+        #expect(findings.missingLanguage == Self.missing)
     }
 
     // MARK: Literals handed to views

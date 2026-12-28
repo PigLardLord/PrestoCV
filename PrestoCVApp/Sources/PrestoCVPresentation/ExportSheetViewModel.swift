@@ -187,7 +187,7 @@ public final class ExportSheetViewModel {
         self.files = files
         self.snapshot = snapshot
         self.offeredLanguages = offeredLanguages
-        self.appLanguage = appLanguage
+        self.appLanguage = appLanguage.offered(among: offeredLanguages)
         self.fileNamePattern = fileNamePattern
         self.onLanguageChosen = onLanguageChosen
         self.detector = languageDetector

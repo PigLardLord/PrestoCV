@@ -10,9 +10,11 @@
       "Base",
       "de",
       "es",
+      "es-ES",
       "fr",
       "it",
       "pt",
+      "pt-PT",
     ],
   },
   "packages": [
