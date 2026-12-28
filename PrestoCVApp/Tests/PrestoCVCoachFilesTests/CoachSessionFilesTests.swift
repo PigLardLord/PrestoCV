@@ -632,7 +632,8 @@ struct CoachSessionFilesTests {
             aliases: ["Infermiere professionale"]),
         isCurated: true, needs: ["opi-registration"], qualifications: ["bls-d"],
         close: CloseTrade(
-            names: TradeNames(shown: "Assistente familiare", aliases: []), qualifications: ["care-qualification"]))
+            names: TradeNames(shown: "Assistente familiare", aliases: []), qualifications: ["care-qualification"]),
+        qualificationNames: ["opi-registration": "Iscrizione all'OPI", "bls-d": "Attestato BLSD"])
 
     @Test("A session over a trade of the bank resumes with its trade, its answers and the same questions after them")
     func bankTrade() async throws {
@@ -656,20 +657,39 @@ struct CoachSessionFilesTests {
         #expect(trade.trade == "nurse")
         #expect(trade.needs == Self.nurse.needs && trade.qualifications == Self.nurse.qualifications)
         #expect(trade.close == Self.nurse.close)
+        #expect(trade.qualificationNames == Self.nurse.qualificationNames)
         #expect(trade.names.gendered == Self.nurse.names.gendered)
     }
 
-    @Test("A file whose trade of the bank does not read is damaged", arguments: [
-        #""bankTrade": {"id": "nurse", "names": {"shown": "X", "masculine": "X"}, "needs": [], "qualifications": []}"#,
-        #""bankTrade": {"id": "", "names": {"shown": "Infermiere"}, "needs": [], "qualifications": []}"#,
-        #""bankTrade": {"id": "nurse", "names": {"shown": "Infermiere"}, "needs": [""], "qualifications": []}"#,
-        #""bankTrade": {"id": "nurse", "names": {"shown": "Infermiere"}, "needs": [], "qualifications": [], "x": 1}"#,
-        #""trade": "cook", "bankTrade": {"id": "nurse", "names": {"shown": "X"}, "needs": [], "qualifications": []}"#,
+    /// The JSON of a trade of the bank that reads, with the one place that holds `old` changed to `new`.
+    static func storedTrade(_ old: String = "", _ new: String = "") -> String {
+        let trade = #""id": "a", "names": {"shown": "X"}, "needs": ["b"], "qualifications": ["b"]"#
+            + #", "qualificationNames": {"b": "B"}"#
+        return #", "bankTrade": {\#(old.isEmpty ? trade : trade.replacingOccurrences(of: old, with: new))}"#
+    }
+
+    @Test("A file whose trade of the bank does not read is damaged; the same file with the trade whole reads", arguments: [
+        (#"{"shown": "X"}"#, #"{"shown": "X", "masculine": "X"}"#), (#""id": "a""#, #""id": """#),
+        (#""needs": ["b"]"#, #""needs": [""]"#), (#""id": "a""#, #""id": "a", "x": 1"#),
+        (#"{"b": "B"}"#, #"{"b": ""}"#),
     ])
-    func damagedBankTrade(entry: String) async throws {
+    func damagedBankTrade(old: String, new: String) async throws {
         let world = World()
         defer { world.remove() }
-        try world.write(World.file(trade: nil, answers: "[]", extra: ", " + entry))
+        try world.write(World.file(trade: nil, answers: "[]", extra: Self.storedTrade()))
+        let read = try await world.store().load(thisYear: CoachFileFixtures.thisYear)
+        #expect(read?.session.script.trade?.trade == "a")
+        try world.write(World.file(trade: nil, answers: "[]", extra: Self.storedTrade(old, new)))
+        await #expect(throws: CoachSessionFailure.corrupt(quarantined: true)) {
+            _ = try await world.store().load(thisYear: CoachFileFixtures.thisYear)
+        }
+    }
+
+    @Test("A file with a bundled trade and one of the bank is damaged: it says two trades")
+    func twoTrades() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write(World.file(answers: "[]", extra: Self.storedTrade()))
         await #expect(throws: CoachSessionFailure.corrupt(quarantined: true)) {
             _ = try await world.store().load(thisYear: CoachFileFixtures.thisYear)
         }

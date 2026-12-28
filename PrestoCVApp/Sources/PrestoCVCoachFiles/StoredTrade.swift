@@ -13,8 +13,11 @@ extension CoachSessionFileV1 {
         let needs: [String]
         let qualifications: [String]
         let close: StoredClose?
+        let qualificationNames: [String: String]
 
-        private enum CodingKeys: String, CodingKey, CaseIterable { case id, names, needs, qualifications, close }
+        private enum CodingKeys: String, CodingKey, CaseIterable {
+            case id, names, needs, qualifications, close, qualificationNames
+        }
 
         init(_ entry: TradeEntry) {
             id = entry.trade
@@ -24,6 +27,7 @@ extension CoachSessionFileV1 {
             close = entry.close.map {
                 StoredClose(names: StoredNames($0.names), qualifications: $0.qualifications)
             }
+            qualificationNames = entry.qualificationNames
         }
 
         init(from decoder: any Decoder) throws {
@@ -34,17 +38,21 @@ extension CoachSessionFileV1 {
             needs = try container.decode([String].self, forKey: .needs)
             qualifications = try container.decode([String].self, forKey: .qualifications)
             close = try container.decodeIfPresent(StoredClose.self, forKey: .close)
+            qualificationNames = try container.decode([String: String].self, forKey: .qualificationNames)
         }
 
         var entry: TradeEntry {
             TradeEntry(
                 trade: id, names: names.names, needs: needs, qualifications: qualifications,
-                close: close.map { CloseTrade(names: $0.names.names, qualifications: $0.qualifications) })
+                close: close.map { CloseTrade(names: $0.names.names, qualifications: $0.qualifications) },
+                qualificationNames: qualificationNames)
         }
 
         var isValid: Bool {
             CoachSessionFileV1.isID(id) && names.isValid && Self.areTokens(needs) && Self.areTokens(qualifications)
                 && (close.map { $0.names.isValid && Self.areTokens($0.qualifications) } ?? true)
+                && Self.areTokens(Array(qualificationNames.keys))
+                && qualificationNames.values.allSatisfy(CoachSessionFileV1.isID)
         }
 
         private static func areTokens(_ tokens: [String]) -> Bool {

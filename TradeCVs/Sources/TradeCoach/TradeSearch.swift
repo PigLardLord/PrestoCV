@@ -15,10 +15,13 @@ public struct TradeEntry: Sendable, Equatable {
     public let qualifications: [String]
     /// The trade whose lines a person without what this one needs is offered; nil when it has none.
     public let close: CloseTrade?
+    /// How the CV writes a qualification the person holds, by its token, for those of the trade and of its close trade
+    /// that the files name (`PhraseBankFile.qualificationNames`).
+    public let qualificationNames: [String: String]
 
     public init(
         trade: String, names: TradeNames, isCurated: Bool = false, needs: [String] = [], qualifications: [String] = [],
-        close: CloseTrade? = nil
+        close: CloseTrade? = nil, qualificationNames: [String: String] = [:]
     ) {
         self.trade = trade
         self.names = names
@@ -26,6 +29,7 @@ public struct TradeEntry: Sendable, Equatable {
         self.needs = needs
         self.qualifications = (needs + qualifications).uniqued
         self.close = close
+        self.qualificationNames = qualificationNames
     }
 
     /// The entry of a trade's form.
@@ -60,8 +64,10 @@ extension Sequence<PhraseBankFile> {
     /// files hold (`BankTrade.identities`) is one entry, with the id and the names of the curated file and the other
     /// names among its aliases, each once, so any of them finds it; it needs what any of them needs, and is
     /// asked about the qualifications any of them names.
-    /// `offer(to:seed:knowing:)` takes the entry's id.
+    /// `offer(to:seed:knowing:)` takes the entry's id. A qualification two files name keeps the curated one's words.
     public func entries() -> [TradeEntry] {
+        let printed = PhraseBankFile.Part.allCases.flatMap { part in filter { $0.part == part } }
+            .reduce(into: [:]) { names, file in names.merge(file.qualificationNames) { first, _ in first } }
         let trades = PhraseBankFile.Part.allCases.flatMap { part in
             filter { $0.part == part }.flatMap(\.trades).map { (part: part, trade: $0) }
         }
@@ -77,8 +83,8 @@ extension Sequence<PhraseBankFile> {
             kept.append(MergedTrade(trade, part: part))
         }
         return kept.map { merged in
-            let close = merged.closeTrade.flatMap { placesByID[$0] }.map { CloseTrade(kept[$0].entry(close: nil)) }
-            return merged.entry(close: close)
+            let close = merged.closeTrade.flatMap { placesByID[$0] }.map { CloseTrade(kept[$0].entry()) }
+            return merged.entry(close: close, printed: printed)
         }
     }
 }
@@ -113,11 +119,13 @@ private struct MergedTrade {
         closeTrade = closeTrade ?? other.closeTrade
     }
 
-    func entry(close: CloseTrade?) -> TradeEntry {
-        TradeEntry(
+    func entry(close: CloseTrade? = nil, printed: [String: String] = [:]) -> TradeEntry {
+        let asked = needs + qualifications + (close?.qualifications ?? [])
+        return TradeEntry(
             trade: trade.id,
             names: TradeNames(shown: trade.names.shown, gendered: trade.names.gendered, aliases: aliases),
-            isCurated: part == .curated, needs: needs, qualifications: qualifications, close: close)
+            isCurated: part == .curated, needs: needs, qualifications: qualifications, close: close,
+            qualificationNames: printed.filter { asked.contains($0.key) })
     }
 }
 

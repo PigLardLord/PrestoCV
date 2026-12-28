@@ -206,6 +206,31 @@ struct TradeEntriesTests {
         #expect(entries.map(\.qualifications) == [["haccp"], ["haccp"]])
     }
 
+    @Test("An entry has the printed names of its qualifications and its close trade's, the curated file's words first")
+    func printedNames() throws {
+        func file(_ part: String, _ names: String) throws -> PhraseBankFile {
+            let trades = """
+                {"id": "nurse", "names": {"shown": "Infermiere", "aliases": []}, "occupations": [], "needs": "degree",
+                 "closeTrade": "helper", "qualifications": ["degree"], "lines": ["l"]},
+                {"id": "helper", "names": {"shown": "Badante", "aliases": []}, "occupations": [],
+                 "qualifications": ["first-aid"], "lines": ["l"]}
+                """
+            let text = """
+                {"schema": 1, "market": "it-IT", "part": "\(part)", "minimumBuild": 1, "qualificationNames": {\(names)},
+                 "trades": [\(trades)],
+                 "lines": [{"id": "l", "section": "skill", "texts": ["Ascolto"], "source": "prestocv"}]}
+                """
+            return try PhraseBankFile.decoded(from: Data(text.utf8))
+        }
+        let entries = try [
+            file("open", #""degree": "Titolo", "first-aid": "Primo soccorso""#),
+            file("curated", #""degree": "Laurea""#),
+        ].entries()
+        #expect(entries.map(\.qualificationNames) == [
+            ["degree": "Laurea", "first-aid": "Primo soccorso"], ["first-aid": "Primo soccorso"],
+        ])
+    }
+
     @Test("An entry has the names and the qualifications of its close trade, those of every file that holds it")
     func closeTrade() throws {
         func helper(_ id: String, _ name: String, _ qualification: String) -> String {

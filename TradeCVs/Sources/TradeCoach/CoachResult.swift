@@ -23,12 +23,14 @@ public struct PersonFacts: Sendable, Equatable {
     public let studies: [Study]
     public let languages: [SpokenLanguage]
     public let contacts: Contacts
+    /// The legal qualifications the person said they hold, in the words the trade's files print and the order asked.
+    public let qualifications: [String]
 
     /// The latest job first, then the earlier jobs in the order given.
     public var jobs: [Job] { (latestJob.map { [$0] } ?? []) + earlierJobs }
 
     public init(name: String?, role: String?, latestJob: Job?, earlierJobs: [Job], studies: [Study],
-                languages: [SpokenLanguage], contacts: Contacts) {
+                languages: [SpokenLanguage], contacts: Contacts, qualifications: [String] = []) {
         self.name = name
         self.role = role
         self.latestJob = latestJob
@@ -36,6 +38,7 @@ public struct PersonFacts: Sendable, Equatable {
         self.studies = studies
         self.languages = languages
         self.contacts = contacts
+        self.qualifications = qualifications
     }
 }
 
@@ -135,7 +138,8 @@ extension CoachResult {
                 }
                 return SpokenLanguage(name: pick.text, level: level)
             },
-            contacts: Contacts(phone: read.words(.phone), email: read.words(.email), city: read.words(.homeCity)))
+            contacts: Contacts(phone: read.words(.phone), email: read.words(.email), city: read.words(.homeCity)),
+            qualifications: flags.compactMap { script.trade?.qualificationNames[$0] }.uniqued)
     }
 }
 

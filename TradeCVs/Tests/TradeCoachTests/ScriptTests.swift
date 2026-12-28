@@ -155,6 +155,21 @@ struct ScriptTests {
         #expect(result.answers.gender == .feminine)
     }
 
+    @Test("The CV prints the qualifications held in the words of the trade's files, and nothing for one with no name")
+    func printedQualifications() throws {
+        let trade = TradeEntry(
+            trade: "nurse", names: Self.nurse.names, needs: ["nursing-degree"],
+            qualifications: ["bls-d", "driving-licence"],
+            qualificationNames: ["nursing-degree": "Laurea in infermieristica", "bls-d": "Attestato BLSD"])
+        var session = CoachSession(script: Script(trade: trade, language: "it"))
+        try session.walk { question in
+            [.flag("nursing-degree"), .flag("driving-licence")].contains(question.id) ? .yes : plainReply(question)
+        }
+        let result = try #require(session.result)
+        #expect(result.answers.flags == ["nursing-degree", "driving-licence"])
+        #expect(result.facts.qualifications == ["Laurea in infermieristica"])
+    }
+
     @Test("Skipped, the job named in its place leaves the role empty: never the trade the person may not do")
     func skippedInstead() throws {
         let (session, _) = try walked(Self.nurseWithClose, degree: .no, instead: nil)
