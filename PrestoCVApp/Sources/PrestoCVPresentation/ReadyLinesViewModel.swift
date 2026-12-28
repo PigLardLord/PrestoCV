@@ -12,8 +12,8 @@ import PrestoCVWorkflowPorts
 public final class ReadyLinesViewModel {
 
     public private(set) var status: ReadyLinesStatus = .loading
-    /// The last change, while it can be undone.
-    public var undoable: ReadyLineChange? { undoing?.change }
+    /// The last change, while it can be undone: not once the editor took the stored CV after a conflict.
+    public var undoable: ReadyLineChange? { undoing.flatMap { $0.reloads == editor.reloads ? $0.change : nil } }
     /// Why the last change was refused, until the next one.
     public private(set) var problem: ReadyLineProblem?
 
@@ -104,9 +104,9 @@ public final class ReadyLinesViewModel {
             }
             return changes
         }
-        guard case .success(let changes) = result, let first = changes.first else { return }
-        undoing = Undoing(change: .letGo(changes.count), line: ReadyLineID(line: first.line), changes: changes,
-                          refusal: refusal)
+        guard case .success(let changes) = result, !changes.isEmpty else { return }
+        undoing = Undoing(change: .letGo(changes.count), changes: changes,
+                          refusal: refusal, reloads: editor.reloads)
     }
 
     /// Offers the duties for the job of `row`. A duty already in the CV stays in its job.
@@ -167,16 +167,25 @@ public final class ReadyLinesViewModel {
         }
     }
 
-    /// Undoes the last change, once: the line, and what the person wrote in it, are as they were before.
+    /// Undoes the last change, once: the line, and what the person wrote in it, are as they were before. Of several
+    /// lines let go together, each that can come back does, and `problem` tells the first that cannot.
     public func undo() async {
         guard let undoing else { return }
         self.undoing = nil
         problem = nil
-        let result = await editor.changeLines { cv throws(ProposalError) in
-            for change in undoing.changes.reversed() { try cv.undo(change) }
+        let result = await editor.changeLines { cv throws(ProposalError) -> ReadyLineProblem? in
+            guard undoing.reloads == editor.reloads else { return nil }
+            var first: ReadyLineProblem?
+            // The last one first, so that each finds the lines where it left them
+            for change in undoing.changes.reversed() {
+                do throws(ProposalError) { try cv.undo(change) } catch {
+                    first = ReadyLineProblem(line: ReadyLineID(line: change.line), code: .init(error))
+                }
+            }
+            return first
         }
-        if case .failure(let error) = result { problem = ReadyLineProblem(line: undoing.line, code: .init(error)) }
-        guard let refusal = undoing.refusal else { return }
+        if case .success(let refused) = result { problem = refused }
+        guard undoing.reloads == editor.reloads, let refusal = undoing.refusal else { return }
         qualifications[refusal.qualification] = refusal.before
         await load()
     }
@@ -193,7 +202,7 @@ public final class ReadyLinesViewModel {
             let done = try cv.changeLine(id.line, offered: offered) { cv throws(ProposalError) in
                 kind = try change(&cv, offered)
             }
-            return done.map { Undoing(change: kind, line: id, changes: [$0], refusal: nil) }
+            return done.map { Undoing(change: kind, changes: [$0], refusal: nil, reloads: editor.reloads) }
         }
         switch result {
         case .success(let undoing): if let undoing { self.undoing = undoing }
@@ -211,9 +220,10 @@ public final class ReadyLinesViewModel {
     /// What takes the last change back.
     private struct Undoing {
         let change: ReadyLineChange
-        let line: ReadyLineID
         let changes: [LineChange]
         /// The no that let go of the lines, which is taken back with them.
         let refusal: Refusal?
+        /// `EditorViewModel.reloads` when the change was made.
+        let reloads: Int
     }
 }

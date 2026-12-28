@@ -117,6 +117,9 @@ public final class EditorViewModel {
         }
         return cv
     }
+    /// Counts the times the form took the stored CV in place of its own (`reload`): what was done to the ready lines
+    /// before is not to be undone on it.
+    var reloads = 0
     /// The ready lines offered for the CV now (`ReadyLinesViewModel`), nil while nobody has read them.
     var offeredLines: [LineProposal]?
     /// The CV this editor stores, nil while the store holds none of it: a draft has one after its first write, and after a

@@ -381,6 +381,48 @@ struct ReadyLinesViewModelTests {
         #expect(try page.row("d2") == filled)
     }
 
+    @Test("undoing a no gives back each line it can: one whose job went meanwhile is told, and the others return")
+    func undoOfANoAfterAJobWent() async throws {
+        let page = try await Page()
+        let summary = try page.id("p1"), duty = try page.id("d2")
+        page.bank.offers { job, told in
+            let lines = CookLines.all(job: nil) + (job.map { [CookLines.gappedDuty(job: $0)] } ?? [])
+            return told["haccp"] == false ? CookLines.offer([], reserved: Set(lines.map(\.line.id)))
+                : CookLines.offer(lines)
+        }
+        await page.page.load()
+        await page.page.fill("meals", of: duty, with: "cento persone")
+        await page.page.fill("years", of: summary, with: "4")
+        let filled = try page.row("p1")
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.undoable == .letGo(2))
+        var form = page.editor.content
+        form.experiences.remove(at: 1)
+        page.editor.content = form
+        await page.page.undo()
+        #expect(page.page.rows.first { $0.id == summary }?.pieces == filled.pieces)
+        #expect(page.page.problem == ReadyLineProblem(line: duty, code: .gone))
+    }
+
+    @Test("reloading the CV after a conflict leaves nothing to undo: the line stays as the store has it")
+    func reloadClearsTheUndo() async throws {
+        let page = try await Page()
+        let line = try page.id("p1")
+        await page.page.fill("years", of: line, with: "4")
+        var other = try await page.inStore()
+        try other.fillGap("years", inLine: line.line, with: "9")
+        _ = try await page.world.editing.store.update(other)
+        await page.page.untick(line)
+        await page.editor.saveNow()
+        #expect(page.editor.saveStatus == .conflict)
+        await page.editor.reload()
+        let reloaded = try page.row("p1")
+        #expect(reloaded.pieces.contains(.answer(token: "years", value: "9", printed: "9 anni")))
+        #expect(page.page.undoable == nil)
+        await page.page.undo()
+        #expect(page.page.rows.first { $0.id == line }?.pieces == reloaded.pieces)
+    }
+
     // MARK: The export
 
     @Test("each line the export counts is one the page shows, before the list is read and after, also once withdrawn")
