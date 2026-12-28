@@ -112,6 +112,8 @@ struct TradeSearchViewTests {
             }
             let search = try #require(chat.trades)
             try await app.screen.wait("The trades are read") { search.state == .common }
+            // From the end of the list, where the notice over it is out of sight; a tall window shows it whole
+            if isLargest { try await scrollToTheEnd(in: app) }
             search.pick(try #require(search.rows.first { $0.name == "Cook" }))
             let said = String(localized: "coach.change.losing \(1)")
             try await app.screen.wait("The notice comes in sight") {
@@ -211,13 +213,7 @@ struct TradeSearchViewTests {
                 return typed.height > 0 && typed.minY >= 0 && typed.maxY < room
                     && first.height > 0 && first.minY < room
             }
-            let form = try #require(Self.form(under: app.screen.front))
-            try await app.screen.wait("The way without a trade is reached") {
-                // Again at each look: the rows above are measured as they come
-                form.contentOffset.y = form.contentSize.height + form.adjustedContentInset.bottom - form.bounds.height
-                let last = app.screen.frame(of: notListed)
-                return last.height > 0 && last.maxY <= room && last.maxY > app.screen.frame(of: field).maxY
-            }
+            try await scrollToTheEnd(in: app)
             for piece in [field, notListed] {
                 let frame = app.screen.frame(of: piece)
                 #expect(frame.minX >= 0 && frame.maxX <= shape.width, "\(piece): \(frame)")
@@ -241,6 +237,18 @@ struct TradeSearchViewTests {
                 #expect(frame.minX >= middle - ReadableWidth.maximum / 2 - 1, "\(piece): \(frame)")
                 #expect(frame.maxX <= middle + ReadableWidth.maximum / 2 + 1, "\(piece): \(frame)")
             }
+        }
+    }
+
+    /// Scrolls the list until its last row, the way without a trade, stands whole between the field and the window's end.
+    private func scrollToTheEnd(in app: ShellInProcess) async throws {
+        let form = try #require(Self.form(under: app.screen.front))
+        try await app.screen.wait("The way without a trade is reached") {
+            // Again at each look: the rows above are measured as they come
+            form.contentOffset.y = form.contentSize.height + form.adjustedContentInset.bottom - form.bounds.height
+            let last = app.screen.frame(of: notListed)
+            return last.height > 0 && last.maxY <= app.screen.window.bounds.height
+                && last.maxY > app.screen.frame(of: field).maxY
         }
     }
 
