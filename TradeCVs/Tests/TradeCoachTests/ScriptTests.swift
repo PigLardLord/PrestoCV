@@ -274,6 +274,18 @@ struct ScriptTests {
         #expect(session.prefill(for: .roleForm) == nil)
     }
 
+    @Test("What the search had typed is cut to what one answer holds, between two characters",
+          arguments: [("a", AnswerLimits.maxCharacters), ("👩‍🍳", AnswerLimits.maxBytes / 11)])
+    func longSearchCut(character: String, kept: Int) throws {
+        let text = String(repeating: character, count: AnswerLimits.maxCharacters + 1)
+        var session = CoachSession(script: Script.withoutForm(searchedFor: "  " + text))
+        #expect(session.script.searchedFor == String(repeating: character, count: kept))
+        try session.walk(until: .roleForm)
+        let start = try #require(session.prefill(for: .roleForm))
+        try session.answer(start)
+        #expect(session.answer(for: .roleForm) == start, "It can be sent as it is")
+    }
+
     @Test("The gender is asked after the goals when the role is in the person's own words and the trade has gendered names")
     func genderAskedForOwnWords() throws {
         var session = CoachSession(CoachFixtures.cook)

@@ -209,6 +209,7 @@ struct World {
 
 @Suite("The coach's session closed halfway, kept in one file (R12)")
 struct CoachSessionFilesTests {
+    private static let tooLong = String(repeating: "a", count: AnswerLimits.maxCharacters + 1)
     let fixtures = CoachFileFixtures.self
 
     @Test("No session kept reads as none")
@@ -230,6 +231,40 @@ struct CoachSessionFilesTests {
         #expect(loaded.session.answer(for: .employer) == .text("Trattoria da Ada"))
         #expect(loaded.session.skipped == [.jobCity])
         #expect(world.quarantined().isEmpty)
+    }
+
+    @Test("What the search had typed is there again when the chat closed before the question on the role, however long",
+          arguments: ["Pizzaiolo", String(repeating: "Pizzaiolo ", count: 2_000)])
+    func searchedForKept(text: String) async throws {
+        let world = World()
+        defer { world.remove() }
+        var session = CoachSession(script: Script.withoutForm(searchedFor: text))
+        try session.handle(.answer(.text("Anna Rossi")), thisYear: fixtures.thisYear)
+        let pending = PendingCoachSession(
+            market: .italy, seed: fixtures.seed, form: nil, session: session, started: fixtures.started,
+            changed: fixtures.started)
+
+        try await world.store().save(pending)
+        let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
+
+        #expect(loaded == fixtures.asStored(pending))
+        guard case .text(let start)? = loaded.session.prefill(for: .roleForm) else {
+            Issue.record("The question on the role starts empty")
+            return
+        }
+        #expect(start.hasPrefix("Pizzaiolo") && text.hasPrefix(start))
+    }
+
+    @Test("A file with no trade and nothing typed, as one written before, starts the question on the role empty")
+    func nothingSearchedFor() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write(World.file(trade: nil, answers: "[]"))
+        let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
+        #expect(loaded.session.script.searchedFor.isEmpty)
+        try await world.store().save(loaded)
+        let bytes = try #require(world.bytes())
+        #expect(!String(decoding: bytes, as: UTF8.self).contains("searchedFor"))
     }
 
     @Test("A save replaces the session kept before, and leaves only the session's file")
@@ -278,6 +313,11 @@ struct CoachSessionFilesTests {
             (World.file(answers: #"[{"question": "name", "answer": {"kind": "shout", "text": "Anna"}}]"#), "invalid"),
             (World.file(answers: #"[{"question": "name", "answer": {"kind": "text"}}]"#), "invalid"),
             (World.file(answers: "[]", skipped: #"["name", "name"]"#), "invalid"),
+            (World.file(answers: "[]", extra: #", "searchedFor": "Pizzaiolo""#), "invalid"),
+            (World.file(trade: nil, answers: "[]", extra: #", "searchedFor": """#), "invalid"),
+            (World.file(trade: nil, answers: "[]", extra: #", "searchedFor": " Pizzaiolo""#), "invalid"),
+            (World.file(trade: nil, answers: "[]", extra: #", "searchedFor": null"#), "notACoachFile"),
+            (World.file(trade: nil, answers: "[]", extra: #", "searchedFor": "\#(tooLong)""#), "invalid"),
             (World.file(answers: "[]").replacingOccurrences(of: "it-IT", with: "xx-XX"), "invalid"),
             (World.file(answers: "[]").replacingOccurrences(of: "5A1E5A1E", with: "NOTAUUID"), "invalid"),
             (World.file(answers: "[]").replacingOccurrences(of: "10:00:00Z", with: "10:00:00.5Z"), "invalid"),
