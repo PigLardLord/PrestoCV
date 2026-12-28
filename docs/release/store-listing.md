@@ -4,7 +4,7 @@ The texts of PrestoCV's App Store product page for version 1.1.4, one section pe
 
 - **Where they go.** In App Store Connect, the name and the subtitle are under App Information. The keywords, the promotional text, the description and the screenshots are under the version (1.1.4), for each localization. The notes for App Review are under App Review Information, at the bottom of the version page.
 - **Limits.** Name and subtitle: 30 characters. Keywords: 100 bytes of UTF-8, each keyword longer than two characters, separated by commas without spaces. Promotional text: 170 characters. Description, What's New and review notes: 4,000 characters. App Review Guideline 2.3.7 rules out prices and "free" claims in the name, the subtitle and the screenshots, and competitors' names in the keywords; guideline 2.3.1 asks for review notes that say specifically how to reach every feature.
-- **What's New.** Version 1.1.4 is an update, so it has the field, and the text covers what is new since 1.1.3. It is a short lead line and six lines of what a person notices, in this order: the editor's new start (the card of the person, the sections with a coloured symbol and a count), skills and interests as chips, the CV's page beside the form on an iPad held sideways (in a window at least 1,120 points wide, which some iPads do not reach, so the text says "if the window is wide enough"), all the templates behind "See all" in the export, the import's values to check that lead to their fields (a period written backwards is now one of them), and two fixes: the battery used while the list of CVs was empty under another screen (issue 951), and the labels of grey buttons (issue 730). It names no price, no "free" and no AI draft. The checker still lets What's New, and no other field, name the AI draft of version 1.0.
+- **What's New.** Version 1.1.4 is an update, so it has the field, and the text covers what is new since 1.1.3. It is a short lead line and six lines of what a person notices, in this order: the editor's new start (the card of the person, the sections with a coloured symbol and a count), skills and interests as chips, the CV's page beside the form on an iPad held sideways (in a window at least 1,120 points wide, which some iPads do not reach, so the text says "if the window is wide enough"), all the templates behind "See all" in the export, the import's values to check that lead to their fields (a period written backwards is now one of them), and two fixes: the battery used while the person writes or imports the first CV (issue 951), and the labels of grey buttons (issue 730). It names no price, no "free" and no AI draft. The checker still lets What's New, and no other field, name the AI draft of version 1.0.
 - **Counts.** The source checks (`Tools/SourceChecks`, `StoreListing`, run by `swift test --package-path Tools/SourceChecks`) count every text of this file, check it against those limits, and check that the table under [Character counts](#character-counts) is current. After changing a text, run `swift run --package-path Tools/SourceChecks store-listing-counts --write` from the repository root: it rewrites the table, and `swift test` then checks the texts.
 - **What each claim rests on.** Every feature named here is in the app as it ships (the new app, `PrestoCVNext/`), and the checker fails on a word of a feature that 1.1.4 lacks: the AI draft, Apple Intelligence, the on-device model and the Mac. The camera scan, the scanned PDF and the LinkedIn import are in 1.1.4, so their words are allowed. The words, with the reason of each, are in `Tools/Release/store-listing-retired-words.json`; a locale still written for 1.0 would be on its list of pending locales until its texts were rewritten (the list is empty: every locale has its 1.1.4 texts), and the checks refuse a list with a locale that the target branch's list lacks (read with `git show origin/<target>:…`, from the ref in `PRESTOCV_TARGET_REF`), so the list only shrinks. The pull request that changes this file lists the file of each claim.
 - **The copy is written for each market, not translated.** The register follows the app's own texts: "Sie" in German, "vous" in French, "tu" in Italian and Spanish, "você" in Brazilian Portuguese, and the third person without "você" in European Portuguese, as Portuguese marketing copy does. The French texts put a no-break space (U+00A0) before a colon and inside « », as French typography does: keep it when copying them.
@@ -70,17 +70,17 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 <!-- counts:start -->
 | Locale | Name (30) | Subtitle (30) | Keywords (100 bytes) | Promotional text (170) | Description (4000) | Captions (longest title / line) | What's New (4000) |
 |---|---|---|---|---|---|---|---|
-| en-US | 27 | 29 | 98 | 137 | 1959 | 23 / 59 (6 captions) | 872 |
-| en-GB | 27 | 29 | 98 | 137 | 1950 | 23 / 60 (6 captions) | 873 |
-| de-DE | 30 | 30 | 96 | 162 | 2380 | 26 / 67 (6 captions) | 1071 |
-| it | 24 | 29 | 99 | 146 | 2104 | 20 / 67 (6 captions) | 940 |
-| es-ES | 28 | 26 | 93 | 152 | 2096 | 20 / 57 (6 captions) | 960 |
-| es-MX | 28 | 26 | 97 | 157 | 2101 | 20 / 59 (6 captions) | 970 |
-| fr-FR | 25 | 28 | 91 | 159 | 2365 | 27 / 69 (6 captions) | 1019 |
-| pt-PT | 30 | 29 | 94 | 157 | 2122 | 22 / 59 (6 captions) | 944 |
-| pt-BR | 28 | 29 | 95 | 153 | 2046 | 21 / 58 (6 captions) | 945 |
+| en-US | 27 | 29 | 98 | 137 | 1959 | 23 / 59 (6 captions) | 842 |
+| en-GB | 27 | 29 | 98 | 137 | 1950 | 23 / 60 (6 captions) | 843 |
+| de-DE | 30 | 30 | 96 | 162 | 2380 | 26 / 67 (6 captions) | 1054 |
+| it | 24 | 29 | 99 | 146 | 2104 | 20 / 67 (6 captions) | 922 |
+| es-ES | 28 | 26 | 93 | 152 | 2096 | 20 / 57 (6 captions) | 937 |
+| es-MX | 28 | 26 | 97 | 157 | 2101 | 20 / 59 (6 captions) | 947 |
+| fr-FR | 25 | 28 | 91 | 159 | 2365 | 27 / 69 (6 captions) | 995 |
+| pt-PT | 30 | 29 | 94 | 157 | 2122 | 22 / 59 (6 captions) | 920 |
+| pt-BR | 28 | 29 | 95 | 153 | 2046 | 21 / 58 (6 captions) | 928 |
 
-Notes for App Review: 3973 characters (4000).
+Notes for App Review: 3963 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -112,7 +112,7 @@ NEW IN 1.1.4
 - iPad held sideways, window at least 1120 points wide (e.g. iPad Pro, full screen): the CV's page is beside the form, and "Export" opens the share sheet at once.
 - "See all" beside "Template" opens "All templates". In "Check the import", tap a value to go to its field.
 - From the second PDF saved or sent, the system's rating request may appear, once per version.
-- Fixed: needless battery use before the first CV, e.g. with "Import a CV" open.
+- Fixed: needless battery use while writing or importing the first CV.
 
 AFTER AN UPDATE FROM 1.0.x
 - The first launch after an update from 1.0.x finds the earlier CVs and opens them in the editor. If a CV lost a field (never on a fresh install), the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it and keeps the old copies.
@@ -241,7 +241,7 @@ PrestoCV 1.1.4 gives the editor a new look and shows your CV's page beside it on
 • On an iPad held sideways, if the window is wide enough, the page of your CV stands beside the form and follows what you write.
 • When you export, "See all" shows all the templates together.
 • After an import, tap a value to check and you go to its field. Dates written backwards, such as 2022 – 2019, are now among them.
-• Fixed: the app used battery needlessly before your first CV was there, for example while you were importing it. The labels of grey buttons are easier to read.
+• Fixed: the app used battery needlessly while you wrote or imported your first CV. The labels of grey buttons are easier to read.
 ```
 
 ## English (U.K.), en-GB
@@ -321,7 +321,7 @@ PrestoCV 1.1.4 gives the editor a new look and shows your CV's page beside it on
 • On an iPad held sideways, if the window is wide enough, the page of your CV stands beside the form and follows what you write.
 • When you export, "See all" shows all the templates together.
 • After an import, tap a value to check and you go to its field. Dates written backwards, such as 2022 – 2019, are now among them.
-• Fixed: the app used battery needlessly before your first CV was there, for example while you were importing it. The labels of grey buttons are easier to read.
+• Fixed: the app used battery needlessly while you wrote or imported your first CV. The labels of grey buttons are easier to read.
 ```
 
 ## German, de-DE
@@ -401,7 +401,7 @@ PrestoCV 1.1.4 gibt dem Editor ein neues Aussehen und zeigt auf einem breiten iP
 • Halten Sie das iPad quer und ist das Fenster breit genug, steht die Seite Ihres Lebenslaufs neben dem Formular und folgt dem, was Sie schreiben.
 • Beim Export zeigt „Alle anzeigen“ alle Vorlagen auf einmal.
 • Tippen Sie nach einem Import auf eine zu prüfende Angabe, und Sie kommen zu ihrem Feld. Auch rückwärts geschriebene Zeiträume wie 2022 – 2019 gehören jetzt dazu.
-• Behoben: Die App verbrauchte unnötig Akku, solange es noch keinen Lebenslauf gab, zum Beispiel während Sie ihn importierten. Die Beschriftung grauer Tasten ist besser lesbar.
+• Behoben: Die App verbrauchte unnötig Akku, während Sie Ihren ersten Lebenslauf schrieben oder importierten. Die Beschriftung grauer Tasten ist besser lesbar.
 ```
 
 ## Italian, it
@@ -481,7 +481,7 @@ PrestoCV 1.1.4 rinnova l’aspetto dell’editor e, su un iPad largo, gli mette 
 • Con l’iPad in orizzontale, se la finestra è abbastanza larga, la pagina del CV sta accanto al modulo e segue quello che scrivi.
 • Quando esporti, «Vedi tutti» mostra tutti i modelli insieme.
 • Dopo un’importazione, tocca un valore da controllare e arrivi al suo campo. Ora ci sono anche i periodi scritti al contrario, come 2022 – 2019.
-• Corretto: l’app consumava batteria inutilmente finché non c’era il primo CV, per esempio mentre lo importavi. Le scritte dei pulsanti grigi si leggono meglio.
+• Corretto: l’app consumava batteria inutilmente mentre scrivevi o importavi il tuo primo CV. Le scritte dei pulsanti grigi si leggono meglio.
 ```
 
 ## Spanish (Spain), es-ES
@@ -561,7 +561,7 @@ PrestoCV 1.1.4 renueva el aspecto del editor y, en un iPad ancho, muestra al lad
 • Con el iPad en horizontal, si la ventana es lo bastante ancha, la página de tu CV aparece junto al formulario y sigue lo que escribes.
 • Al exportar, «Ver todas» muestra todas las plantillas juntas.
 • Después de importar, toca un dato que revisar y vas a su campo. Ahora también se incluyen los periodos escritos al revés, como 2022 – 2019.
-• Corregido: la app gastaba batería sin necesidad mientras aún no había ningún CV, por ejemplo mientras lo importabas. Los textos de los botones grises se leen mejor.
+• Corregido: la app gastaba batería sin necesidad mientras escribías o importabas tu primer CV. Los textos de los botones grises se leen mejor.
 ```
 
 ## Spanish (Mexico), es-MX
@@ -641,7 +641,7 @@ PrestoCV 1.1.4 renueva el aspecto del editor y, en un iPad ancho, muestra al lad
 • Con el iPad en horizontal, si la ventana es lo suficientemente ancha, la página de tu CV aparece junto al formulario y va siguiendo lo que escribes.
 • Al exportar, «Ver todas» muestra todas las plantillas juntas.
 • Después de importar, toca un dato por revisar y llegas a su campo. Ahora también se incluyen los periodos escritos al revés, como 2022 – 2019.
-• Corregido: la app gastaba batería de más mientras aún no había ningún CV, por ejemplo mientras lo importabas. Los textos de los botones grises se leen mejor.
+• Corregido: la app gastaba batería de más mientras escribías o importabas tu primer CV. Los textos de los botones grises se leen mejor.
 ```
 
 ## French, fr-FR
@@ -721,7 +721,7 @@ PrestoCV 1.1.4 donne un nouveau visage à l’éditeur et, sur un iPad large, af
 • Avec l’iPad à l’horizontale, si la fenêtre est assez large, la page de votre CV se tient à côté du formulaire et suit ce que vous écrivez.
 • À l’export, « Tout afficher » montre tous les modèles ensemble.
 • Après un import, touchez une valeur à vérifier pour aller à son champ. Les périodes écrites à l’envers, comme 2022 – 2019, en font désormais partie.
-• Corrigé : l’app utilisait inutilement la batterie tant qu’il n’y avait pas encore de CV, par exemple pendant que vous l’importiez. Le texte des boutons gris est plus lisible.
+• Corrigé : l’app utilisait inutilement la batterie pendant que vous écriviez ou importiez votre premier CV. Le texte des boutons gris est plus lisible.
 ```
 
 ## Portuguese (Portugal), pt-PT
@@ -801,7 +801,7 @@ O PrestoCV 1.1.4 renova o aspeto do editor e, num iPad largo, mostra ao lado a p
 • Com o iPad na horizontal, se a janela for suficientemente larga, a página do CV fica ao lado do formulário e acompanha o que escreve.
 • Ao exportar, pode ver todos os modelos juntos numa página.
 • Depois de importar, toque num dado a verificar para ir ao respetivo campo. Os períodos escritos ao contrário, como 2022 – 2019, passam a estar incluídos.
-• Corrigido: a app gastava bateria sem necessidade enquanto ainda não havia nenhum CV, por exemplo durante a importação. O texto dos botões cinzentos lê-se melhor.
+• Corrigido: a app gastava bateria sem necessidade enquanto escrevia ou importava o primeiro CV. O texto dos botões cinzentos lê-se melhor.
 ```
 
 ## Portuguese (Brazil), pt-BR
@@ -881,5 +881,5 @@ O PrestoCV 1.1.4 renova o visual do editor e, em um iPad largo, mostra ao lado a
 • Com o iPad na horizontal, se a janela for larga o bastante, a página do seu CV fica ao lado do formulário e acompanha o que você escreve.
 • Ao exportar, «Ver todos» mostra todos os modelos juntos.
 • Depois de importar, toque em um dado para verificar e você vai até o campo dele. Períodos escritos ao contrário, como 2022 – 2019, agora também aparecem ali.
-• Corrigido: o app gastava bateria à toa enquanto ainda não havia nenhum CV, por exemplo durante a importação. O texto dos botões cinza está mais fácil de ler.
+• Corrigido: o app gastava bateria à toa enquanto você escrevia ou importava seu primeiro CV. O texto dos botões cinza está mais fácil de ler.
 ```
