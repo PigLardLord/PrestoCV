@@ -21,6 +21,8 @@ struct NoCoach: CoachInterviewing {
         throw CoachDraftFailure()
     }
     func cvStored(_ id: CVID) async {}
+    func isLeftHalfway() async throws(CoachSessionFailure) -> Bool { false }
+    func discard() async throws(CoachSessionFailure) {}
 }
 
 /// A search of the trades that has none, for the same factory.

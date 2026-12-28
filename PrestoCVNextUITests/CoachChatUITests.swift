@@ -1,7 +1,7 @@
 import XCTest
 
-/// What the coach's chat (#719) does under a finger: a drag is the only scroll it takes as the person's own, so a test
-/// in process cannot move the chat and leave it there, and the keyboard over the search it starts from
+/// What the coach's chat (#719) does under a finger, where a drag is the only scroll it takes as the person's own, over
+/// two launches of the app, which a test in process cannot make, and with the keyboard over the search it starts from
 /// (#718). The rest is in `CoachChatViewTests` and `TradeSearchViewTests`.
 final class CoachChatUITests: RuntimeIssueFailingTestCase {
     override func setUpWithError() throws {
@@ -76,14 +76,70 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(app.buttons["coach.skip"].firstMatch.waitForExistence(timeout: 10), "The questions did not start")
     }
 
+    /// The questions left halfway are said on the first screen, after a new launch too: Resume goes on from the
+    /// answers, and Delete asks first, then the coach starts from nothing.
+    @MainActor
+    func testQuestionsLeftHalfwayAreTakenUpAgainOrDeleted() {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-PrestoCVNextStorage", "coach-\(UUID().uuidString)", "-PrestoCVNextReadyDesigns",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_GB"
+        ]
+        app.launch()
+        let start = app.buttons["start.coach"]
+        XCTAssertTrue(start.waitForExistence(timeout: 30), "The coach is not offered")
+        XCTAssertFalse(app.buttons["coach.unfinished.resume"].exists, "Nothing was left halfway")
+        start.tap()
+        let noTrade = app.buttons["coach.trades.notListed"].firstMatch
+        XCTAssertTrue(noTrade.waitForExistence(timeout: 15), "The search of the trade did not open")
+        noTrade.tap()
+        XCTAssertTrue(app.buttons["coach.skip"].firstMatch.waitForExistence(timeout: 15), "The questions did not start")
+        let field = field(in: app)
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "The chat did not open")
+        field.tap()
+        field.typeText("Marta Blu")
+        app.buttons["coach.send"].firstMatch.tap()
+        let answer = app.buttons["Marta Blu"].firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 10), "The answer is not in the chat")
+        app.buttons["coach.close"].firstMatch.tap()
+
+        let resume = app.buttons["coach.unfinished.resume"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 10), "No notice after the chat closed")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(resume.waitForExistence(timeout: 30), "No notice after a new launch")
+        resume.tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 15), "The chat did not go on from the answer")
+        XCTAssertFalse(noTrade.exists, "The search came before the question left open")
+        app.buttons["coach.close"].firstMatch.tap()
+
+        let delete = app.buttons["coach.unfinished.delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 10), "No notice after the chat closed again")
+        delete.tap()
+        let confirm = app.buttons.matching(NSPredicate(
+            format: "label == %@ AND identifier != %@", "Delete the answers", "coach.unfinished.delete")).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "Delete does not ask first")
+        confirm.tap()
+        XCTAssertTrue(resume.waitForNonExistence(timeout: 10), "The notice stayed")
+        start.tap()
+        XCTAssertTrue(noTrade.waitForExistence(timeout: 15), "The coach did not start from the search")
+        XCTAssertFalse(answer.exists, "The answers came back")
+    }
+
     // MARK: Helpers
+
+    /// The field where an answer is written: a text view, since it wraps, or a text field.
+    @MainActor
+    private func field(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@", [
+            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue
+        ])).firstMatch
+    }
 
     /// The room of the messages, between the bar at the top and the field at the bottom.
     @MainActor
     private func room(in app: XCUIApplication) -> ClosedRange<CGFloat> {
-        let field = app.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@", [
-            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue
-        ])).firstMatch
+        let field = field(in: app)
         let top = app.buttons["coach.skip"].firstMatch.frame.maxY
         return top...max(top, field.frame.minY)
     }

@@ -111,4 +111,86 @@ struct ShellCoachTests {
         #expect(shell.coach == nil)
         #expect(shell.importer != nil)
     }
+
+    // MARK: The notice of the questions left halfway
+
+    @Test("closing the chat halfway shows the notice once the last answer is kept, and the next chat goes on")
+    func remindsOnceClosed() async throws {
+        let shell = shell()
+        await shell.readReminder()
+        #expect(shell.reminder.shown == nil)
+        shell.start(at: .coach)
+        let chat = try #require(shell.coach)
+        await chat.loadToTheQuestions()
+        await coach.keepGate.close()
+        chat.write("Marta Galli")
+
+        shell.closeCoach()
+        await settle()
+        #expect(shell.reminder.shown == nil, "The answer is still being kept")
+        await coach.keepGate.open()
+        await waitUntil("the notice") { shell.reminder.shown == .halfway }
+
+        shell.showCoach()
+        let next = try #require(shell.coach)
+        await next.load()
+        #expect(next.turns.count == 1)
+        #expect(next.status == .asking && next.trades == nil, "It never goes back to the search")
+    }
+
+    @Test("a chat closed with nothing answered leaves no notice")
+    func nothingAnswered() async throws {
+        let shell = shell()
+        shell.start(at: .coach)
+        await shell.coach?.loadToTheQuestions()
+        shell.closeCoach()
+        await waitUntil("the read") { coach.halfwayReads.withLock { $0 } == 1 }
+        await settle()
+        #expect(shell.reminder.shown == nil)
+    }
+
+    @Test("a finished chat takes the notice away, and none comes while its CV is open and not stored")
+    func finishedChat() async throws {
+        let shell = shell()
+        coach.kept.withLock { $0 = CoachFake.session(over: nil) }
+        await shell.readReminder()
+        #expect(shell.reminder.shown == .halfway)
+
+        _ = try await finished(in: shell)
+        shell.coachStatusChanged()
+        #expect(shell.reminder.shown == nil)
+        await shell.readReminder()
+        await settle()
+        #expect(shell.reminder.shown == nil)
+    }
+
+    @Test("while the chat shows nothing is read, since it holds the answers")
+    func notWhileTheChatShows() async {
+        let shell = shell()
+        shell.start(at: .coach)
+        await shell.readReminder()
+        #expect(coach.halfwayReads.withLock { $0 } == 0)
+    }
+
+    @Test("deleting waits for the answer still being kept, so that none comes back")
+    func deletesTheLastAnswerToo() async throws {
+        let shell = shell()
+        shell.start(at: .coach)
+        let chat = try #require(shell.coach)
+        await chat.loadToTheQuestions()
+        await coach.keepGate.close()
+        chat.write("Marta Galli")
+        shell.closeCoach()
+
+        let deleting = Task { await shell.deleteCoachAnswers() }
+        await settle()
+        await coach.keepGate.open()
+        await deleting.value
+
+        #expect(coach.saved.withLock { $0.count } == 1)
+        #expect(coach.kept.withLock { $0 } == nil)
+        #expect(shell.reminder.outcome == .deleted)
+        await settle()
+        #expect(shell.reminder.shown == nil)
+    }
 }

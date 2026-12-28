@@ -3,6 +3,7 @@ import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Synchronization
+import Testing
 import TradeCVs
 import TradeCoach
 
@@ -18,6 +19,9 @@ final class CoachFake: CoachInterviewing {
     let beginError = Mutex<CoachSessionFailure?>(nil)
     let keepError = Mutex<CoachSessionFailure?>(nil)
     let makesNoCV = Mutex(false)
+    let discardError = Mutex<CoachSessionFailure?>(nil)
+    /// How many times it was asked whether a session is left halfway, which reads the file.
+    let halfwayReads = Mutex(0)
     /// Every session kept, in order.
     let saved = Mutex<[PendingCoachSession]>([])
     let stored = Mutex<[CVID]>([])
@@ -27,6 +31,8 @@ final class CoachFake: CoachInterviewing {
     let trades: TradesFake
     /// Holds the answer of `isOffered()`.
     let offerGate = Gate()
+    /// Holds the answer of `isLeftHalfway()`, once it is known.
+    let halfwayGate = Gate()
     /// Holds each `keep(_:)` before it writes.
     let keepGate = Gate()
 
@@ -81,6 +87,21 @@ final class CoachFake: CoachInterviewing {
 
     func cvStored(_ id: CVID) async { stored.withLock { $0.append(id) } }
 
+    /// Whether a session is kept; which ones are done has its tests with the real interview.
+    func isLeftHalfway() async throws(CoachSessionFailure) -> Bool {
+        halfwayReads.withLock { $0 += 1 }
+        let error = beginError.withLock { $0 }
+        let isKept = kept.withLock { $0 != nil }
+        await halfwayGate.pass()
+        if let error { throw error }
+        return isKept
+    }
+
+    func discard() async throws(CoachSessionFailure) {
+        if let error = discardError.withLock({ $0 }) { throw error }
+        kept.withLock { $0 = nil }
+    }
+
     static func session(over script: Script?) -> PendingCoachSession {
         PendingCoachSession(
             market: .italy, seed: CVID(UUID()), form: nil,
@@ -92,6 +113,9 @@ final class CoachFake: CoachInterviewing {
     func chat(ready: @escaping @MainActor () async -> Void = {}) -> CoachChatViewModel {
         CoachChatViewModel(coach: self, makeTrades: { self.trades }, words: { "<\($0)>" }, ready: ready)
     }
+
+    @MainActor
+    func reminder() -> CoachReminderViewModel { CoachReminderViewModel(coach: self) }
 }
 
 /// The search of the trades on the core's own index, with a gate that holds each search. It remembers what it was
@@ -122,6 +146,14 @@ extension CoachChatViewModel {
     func skip(to key: String) {
         for _ in 0..<200 where question?.key != key && status == .asking { skip() }
     }
+
+    /// Taps the answer to the question with this catalog key.
+    func change(_ key: String) throws {
+        change(try #require(turns.first { $0.question.key == key }, "No answer to \(key)"))
+    }
+
+    /// What the person did with the question of this catalog key.
+    func reply(to key: String) -> CoachReply? { turns.first { $0.question.key == key }?.reply }
 
     /// Writes an answer and sends it, as Return does.
     func write(_ words: String) {

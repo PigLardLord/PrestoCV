@@ -16,13 +16,17 @@ struct CoachInterviewTests {
     private final class Sessions: CoachSessionStore {
         let kept = Mutex<PendingCoachSession?>(nil)
         let error = Mutex<CoachSessionFailure?>(nil)
+        let removeError = Mutex<CoachSessionFailure?>(nil)
 
         func load(thisYear: Int) async throws(CoachSessionFailure) -> PendingCoachSession? {
             if let error = error.withLock({ $0 }) { throw error }
             return kept.withLock { $0 }
         }
         func save(_ pending: PendingCoachSession) async throws(CoachSessionFailure) { kept.withLock { $0 = pending } }
-        func remove() async throws(CoachSessionFailure) { kept.withLock { $0 = nil } }
+        func remove() async throws(CoachSessionFailure) {
+            if let error = removeError.withLock({ $0 }) { throw error }
+            kept.withLock { $0 = nil }
+        }
     }
 
     private let sessions = Sessions()
@@ -226,10 +230,44 @@ struct CoachInterviewTests {
         #expect(try await interview.begin().session.history.isEmpty)
     }
 
+    @Test("only a session with something left to give is left halfway, and asking removes none")
+    func leftHalfway() async throws {
+        #expect(try await !interview.isLeftHalfway(), "None is kept")
+
+        let half = try interview.applying(.answer(.text("Marta Galli")), to: interview.startAgain())
+        try await interview.keep(half)
+        #expect(try await interview.isLeftHalfway())
+
+        let done = try finished(name: "Marta Galli")
+        try await interview.keep(done)
+        #expect(try await interview.isLeftHalfway(), "Its CV is not in the store")
+        _ = try await repository.create(try await cv(of: done))
+        #expect(try await !interview.isLeftHalfway(), "Its CV is in the store")
+        #expect(sessions.kept.withLock { $0 } == done)
+
+        try await interview.keep(try finished(name: nil))
+        #expect(try await !interview.isLeftHalfway(), "Every question was skipped")
+    }
+
+    @Test("the session the person throws away is removed, and one that stays is said so")
+    func discards() async throws {
+        let half = try interview.applying(.answer(.text("Marta Galli")), to: interview.startAgain())
+        try await interview.keep(half)
+        sessions.removeError.withLock { $0 = .writeFailed }
+        await #expect(throws: CoachSessionFailure.writeFailed) { try await interview.discard() }
+        #expect(sessions.kept.withLock { $0 } == half)
+
+        sessions.removeError.withLock { $0 = nil }
+        try await interview.discard()
+        #expect(sessions.kept.withLock { $0 } == nil)
+        #expect(try await interview.begin().session.history.isEmpty)
+    }
+
     @Test("a session that cannot be read is said so, and left as it is")
     func unreadable() async {
         sessions.error.withLock { $0 = .unreadable }
         await #expect(throws: CoachSessionFailure.unreadable) { try await interview.begin() }
+        await #expect(throws: CoachSessionFailure.unreadable) { try await interview.isLeftHalfway() }
         await interview.cvStored(CVID(UUID()))
     }
 

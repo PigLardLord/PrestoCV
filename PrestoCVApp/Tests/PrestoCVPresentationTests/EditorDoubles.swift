@@ -268,6 +268,7 @@ struct Editing {
         ShellNavigationModel(makeEditor: { editor($0, alsoTelling: $1) }, makeExportSheet: { exports.sheet(for: $0) },
                              makePreview: { exports.preview(of: $0) },
                              makeImporter: { imports.model() }, makeCoach: { coach.chat(ready: $0) },
+                             reminder: coach.reminder(),
                              files: imports.files, backgroundTime: time)
     }
 }
