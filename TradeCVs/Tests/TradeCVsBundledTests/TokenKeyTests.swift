@@ -159,6 +159,21 @@ struct TokenKeyTests {
         }
     }
 
+    @Test("Every language the app supports has a name for the coach's questions and the CV, in every app language")
+    func supportedLanguagesHaveNames() throws {
+        let headings = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "CVPDFExporter/Sources/CVBundledHeadings/Headings/index.json")
+        let supported = try JSONDecoder().decode([String].self, from: Data(contentsOf: headings))
+        let catalog = try CatalogTexts(catalog: Data(contentsOf: Self.catalogFile))
+        let codes = Script.languages(supported, first: "en")
+        #expect(codes.count > 1)
+        for code in codes {
+            let key = try #require(CatalogKey.option(.language(code)))
+            #expect(catalog.languages.allSatisfy { catalog.has(key, in: $0) }, "\(key)")
+        }
+    }
+
     @Test("Every key the coach derives from a bundled form has a text in every app language")
     func bundledFormsHaveTexts() async throws {
         let listing = await BundledTradeForms().rawForms()

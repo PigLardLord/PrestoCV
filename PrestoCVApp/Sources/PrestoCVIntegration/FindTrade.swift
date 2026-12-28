@@ -4,14 +4,15 @@ import TradeCoach
 
 /// The search of the trades over the phrase bank of one market (#718). It reads the bank and indexes its names once,
 /// at the first search, and keeps the index for as long as it lives: one for each chat, so that the next chat sees
-/// the bank as it is then. Being an actor, it reads, indexes and searches off the main actor.
+/// the bank as it is then. With no market, when none speaks the CV's language, there is nothing to search. Being an
+/// actor, it reads, indexes and searches off the main actor.
 public actor FindTrade: TradeFinding {
     private let banks: any PhraseBanks
-    private let market: Market
+    private let market: Market?
     /// The index, made or being made.
     private var index: Task<TradeSearch, Never>?
 
-    public init(banks: any PhraseBanks, market: Market) {
+    public init(banks: any PhraseBanks, market: Market?) {
         self.banks = banks
         self.market = market
     }
@@ -25,7 +26,10 @@ public actor FindTrade: TradeFinding {
 
     private func indexed() async -> TradeSearch {
         if let index { return await index.value }
-        let making = Task { [banks, market] in TradeSearch(await banks.files(of: market).entries()) }
+        let making = Task { [banks, market] in
+            guard let market else { return TradeSearch([]) }
+            return TradeSearch(await banks.files(of: market).entries())
+        }
         index = making
         return await making.value
     }

@@ -48,7 +48,7 @@ public final class ScreenFactory {
     /// The coach's interview, which the ways to start offer and the shell's chat runs (#719).
     private let coach: any CoachInterviewing
     /// Makes the search of the trades a new chat starts from (#718).
-    private let makeTrades: @MainActor () -> any TradeFinding
+    private let makeTrades: @MainActor (ExportLanguage) -> any TradeFinding
     private let clock: any TimeSource
     /// The clock the editors' autosave pause runs on.
     private let editorClock: any Clock<Duration>
@@ -79,7 +79,7 @@ public final class ScreenFactory {
     ///   - languages: The languages the export sheets offer.
     ///   - languageDetector: Reads the language of the words of a CV that keeps none, for the export sheets (#407).
     ///   - coach: The coach's interview, offered among the ways to start (#719).
-    ///   - makeTrades: Makes the search of the trades of a new chat (#718).
+    ///   - makeTrades: Makes the search of the trades of a new chat, for the language of its CV (#718, #968).
     ///   - wrapListEditing: Gives the list's editing from the workflow: the composition gives it back as it is, and a UI test's
     ///     launch fixture wraps it.
     ///   - wrapImport: Gives the import screens' reading from the workflow: the composition gives it back as it is, and a UI
@@ -96,7 +96,7 @@ public final class ScreenFactory {
         editorClock: any Clock<Duration>, importer: any CVTextImporting, importFiles: any ImportFileReading,
         scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting,
         lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
-        coach: any CoachInterviewing, makeTrades: @escaping @MainActor () -> any TradeFinding,
+        coach: any CoachInterviewing, makeTrades: @escaping @MainActor (ExportLanguage) -> any TradeFinding,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
         autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch,
         rating: RatingViewModel, logger: any DiagnosticLogger
@@ -156,13 +156,15 @@ public final class ScreenFactory {
     /// - Parameters:
     ///   - copyTitle: The title of a copy of a CV with the given title, in the person's words (R13).
     ///   - fileNamePattern: The pattern of the PDF's title in a language, with "%@" where the name goes (R13).
-    ///   - coachWords: The app's words for a key of the coach's options: one picked goes into the CV as it was read
-    ///     (R13).
+    ///   - coachWords: The app's words for a key of the coach's options, as the chat shows them (R13).
+    ///   - coachCVWords: The words for a key of the coach's options in a CV's language: one picked goes into the CV in
+    ///     them (R13, #968).
     ///   - support: Makes the Contact support screen the import's sheet is over, as Settings makes its own (#680).
     public func makeShell(
         list: CVListViewModel, firstRun: FirstRunViewModel, copyTitle: @escaping @MainActor (String) -> String,
         fileNamePattern: @escaping @Sendable (ExportLanguage) -> String,
         coachWords: @escaping @MainActor (String) -> String,
+        coachCVWords: @escaping @Sendable (String, ExportLanguage) -> String,
         support: @escaping @MainActor () -> SupportViewModel
     ) -> ShellNavigationModel {
         ShellNavigationModel(makeEditor: { [weak list, weak firstRun] start, shellTold in
@@ -197,7 +199,9 @@ public final class ScreenFactory {
         }, makePreview: { sheet in
             LivePreviewViewModel(sheet: sheet, clock: self.editorClock, pause: Self.previewPause)
         }, makeImporter: { self.makeImport(support: support) }, makeCoach: { ready in
-            CoachChatViewModel(coach: self.coach, makeTrades: self.makeTrades, words: coachWords, ready: ready)
+            CoachChatViewModel(
+                coach: self.coach, language: self.appLanguage, makeTrades: self.makeTrades, words: coachWords,
+                cvWords: coachCVWords, ready: ready)
         }, reminder: CoachReminderViewModel(coach: coach), files: importFiles, backgroundTime: backgroundTime)
     }
 

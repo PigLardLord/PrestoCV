@@ -67,16 +67,21 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
 
     private let folder: URL
     private let forms: any TradeForms
+    private let languages: [String]
     let logger: any DiagnosticLogger
     private let clock: any TimeSource
 
     /// - Parameters:
     ///   - folder: the store's own folder, which it makes at its first write.
     ///   - forms: the forms a session resumes over.
+    ///   - languages: the tags of the languages the app supports, which the questions offer.
     ///   - clock: the time a damaged file enters the quarantine, and the purge's now.
-    public init(folder: URL, forms: any TradeForms, logger: any DiagnosticLogger, clock: any TimeSource) {
+    public init(
+        folder: URL, forms: any TradeForms, languages: [String], logger: any DiagnosticLogger, clock: any TimeSource
+    ) {
         self.folder = folder
         self.forms = forms
+        self.languages = languages
         self.logger = logger
         self.clock = clock
     }
@@ -88,9 +93,9 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         purgeQuarantine()
         guard let contents = try readKept(in: folder) else { return nil }
         var form: TradeForm?
-        if let trade = contents.trade {
+        if let trade = contents.trade, let market = contents.market {
             do throws(TradeFormFailure) {
-                form = try await forms.form(of: trade, in: contents.market)
+                form = try await forms.form(of: trade, in: market)
             } catch .missing {
                 // A trade no longer bundled: no trade, with the answers its questions still take
                 logger.notice(.coach, "coach.session.tradeMissing")
@@ -101,13 +106,15 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
                 throw .unreadable
             }
         }
-        let script = form.map { Script(form: $0.cv) }
-            ?? contents.bankTrade.map { Script(trade: $0, language: contents.market.languageTag) }
-            ?? Script.withoutForm(searchedFor: contents.searchedFor)
+        let languages = Script.languages(languages, first: contents.language.tag)
+        let script = form.map { Script(form: $0.cv, languages: languages) }
+            ?? contents.bankTrade.map { Script(trade: $0, languages: languages) }
+            ?? Script.withoutForm(searchedFor: contents.searchedFor, languages: languages)
         let session = CoachSession(script: script, answers: contents.answers, skipped: contents.skipped,
                                    thisYear: thisYear)
-        return PendingCoachSession(market: contents.market, seed: contents.seed, form: form, session: session,
-                                   started: contents.started, changed: contents.changed)
+        return PendingCoachSession(
+            language: contents.language, market: contents.market, seed: contents.seed, form: form, session: session,
+            started: contents.started, changed: contents.changed)
     }
 
     public func save(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {

@@ -11,7 +11,7 @@ struct ChangedTradeTests {
 
     /// A nurse's session answered up to the start year: no degree, so the job named without it too.
     private func nurse() throws -> CoachSession {
-        var session = CoachSession(script: Script(trade: ScriptTests.nurse, language: "it"))
+        var session = CoachSession(script: Script(trade: ScriptTests.nurse, languages: CoachFixtures.languages))
         try session.walk(until: .startYear) { question in
             switch question.id {
             case .name: .text("Marta Galli")
@@ -29,7 +29,8 @@ struct ChangedTradeTests {
         let before = try nurse()
         #expect(before.answer(for: .roleWithout) != nil)
 
-        let after = before.changed(to: Script(trade: Self.carer, language: "it"), thisYear: thisYear)
+        let after = before.changed(
+            to: Script(trade: Self.carer, languages: CoachFixtures.languages), thisYear: thisYear)
 
         #expect(after.script.trade == Self.carer)
         for id in [QuestionID.name, .flag("bls-d"), .years, .employer, .jobCity] {
@@ -47,10 +48,11 @@ struct ChangedTradeTests {
 
     @Test("A role that was skipped is asked again, in words when the new choice is no trade of the list")
     func skippedRole() throws {
-        var before = CoachSession(script: Script(trade: ScriptTests.nurse, language: "it"))
+        var before = CoachSession(script: Script(trade: ScriptTests.nurse, languages: CoachFixtures.languages))
         try before.walk(until: .years) { $0.id == .roleForm ? nil : plainReply($0) }
 
-        let after = before.changed(to: .withoutForm(searchedFor: "Pizzaiolo"), thisYear: thisYear)
+        let after = before.changed(
+            to: .withoutForm(searchedFor: "Pizzaiolo", languages: CoachFixtures.languages), thisYear: thisYear)
 
         #expect(after.asked?.id == .roleForm)
         #expect(after.prefill(for: .roleForm) == .text("Pizzaiolo"))

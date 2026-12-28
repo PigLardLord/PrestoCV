@@ -37,12 +37,20 @@ struct CoachInterviewTests {
     init() {
         interview = CoachInterview(
             sessions: sessions, records: records, repository: repository, ids: SequentialIDGenerator(),
-            clock: FixedTimeSource(Date(timeIntervalSince1970: 1_797_000_000)), market: .italy) { true }
+            clock: FixedTimeSource(Date(timeIntervalSince1970: 1_797_000_000)), languages: CoachForms.languages,
+            region: "IT") { true }
+    }
+
+    private static let italian = DocumentLanguage("it") ?? .english
+
+    /// A new session of an Italian CV with no trade.
+    private func startAgain() -> PendingCoachSession {
+        interview.begin(from: .noTrade(searchedFor: ""), language: Self.italian)
     }
 
     /// A session with every question settled, answering the name alone when there is one.
     private func finished(name: String?) throws -> PendingCoachSession {
-        var pending = interview.startAgain()
+        var pending = startAgain()
         if let name { pending = try interview.applying(.answer(.text(name)), to: pending) }
         while case .asking = pending.session.state { pending = try interview.applying(.skip, to: pending) }
         return pending
@@ -52,16 +60,17 @@ struct CoachInterviewTests {
         guard case .finished(let result) = pending.session.state else {
             throw CoachDraftFailure()
         }
-        return try await interview.cv(from: result, of: pending)
+        return try await interview.cv(from: result, of: pending, words: { _ in nil })
     }
 
-    @Test("with none kept it starts a new session, each with an id of its own")
+    @Test("with none kept there is none to go on with, and each new session has an id of its own")
     func starts() async throws {
-        let first = try await interview.begin()
+        #expect(try await interview.begin() == nil)
+        let first = startAgain()
         #expect(first.session.history.isEmpty)
         #expect(first.form == nil)
         #expect(first.market == .italy)
-        #expect(interview.startAgain().seed != first.seed)
+        #expect(startAgain().seed != first.seed)
         #expect(await interview.isOffered())
     }
 
@@ -69,11 +78,11 @@ struct CoachInterviewTests {
     func startsFrom() throws {
         let nurse = TradeEntry(
             trade: "nurse", names: TradeNames(shown: "Infermiere/a", aliases: []), needs: ["nursing-degree"])
-        let picked = interview.begin(from: .trade(nurse))
+        let picked = interview.begin(from: .trade(nurse), language: Self.italian)
         #expect(picked.session.script.trade == nurse)
         #expect(picked.form == nil && picked.market == .italy)
 
-        let own = interview.begin(from: .noTrade(searchedFor: "Pizzaiolo"))
+        let own = interview.begin(from: .noTrade(searchedFor: "Pizzaiolo"), language: Self.italian)
         #expect(own.session.script.trade == nil)
         #expect(own.seed != picked.seed)
         let named = try interview.applying(.answer(.text("Marta Galli")), to: own)
@@ -86,10 +95,10 @@ struct CoachInterviewTests {
         let nurse = TradeEntry(trade: "nurse", names: TradeNames(shown: "Infermiere/a", aliases: []))
         let cook = TradeEntry(trade: "cook", names: TradeNames(shown: "Cuoco/a", aliases: []))
         var pending = try interview.applying(
-            .answer(.text("Marta Galli")), to: interview.begin(from: .trade(nurse)))
+            .answer(.text("Marta Galli")), to: interview.begin(from: .trade(nurse), language: Self.italian))
         pending = try interview.applying(.answer(.choice(.roleName(.shown))), to: pending)
 
-        let changed = interview.changing(pending, to: .trade(cook))
+        let changed = interview.changing(pending, to: .trade(cook), language: Self.italian)
 
         #expect(changed.session.script.trade == cook)
         #expect(changed.session.history.map(\.question.id) == [.name])
@@ -98,14 +107,14 @@ struct CoachInterviewTests {
 
     @Test("a session left halfway goes on where it was")
     func resumes() async throws {
-        let half = try interview.applying(.answer(.text("Marta Galli")), to: interview.startAgain())
+        let half = try interview.applying(.answer(.text("Marta Galli")), to: startAgain())
         try await interview.keep(half)
         #expect(try await interview.begin() == half)
     }
 
     @Test("a year after this one is refused, as the clock tells the year")
     func year() throws {
-        var pending = interview.startAgain()
+        var pending = startAgain()
         while case .asking(let question, _, _) = pending.session.state, question.kind != .year {
             pending = try interview.applying(.skip, to: pending)
         }
@@ -138,7 +147,7 @@ struct CoachInterviewTests {
         let pending = try finished(name: "Marta Galli")
         try await interview.keep(pending)
         _ = try await repository.create(try await cv(of: pending))
-        #expect(try await interview.begin().session.history.isEmpty)
+        #expect(try await interview.begin() == nil)
         #expect(sessions.kept.withLock { $0 } == nil)
     }
 
@@ -150,10 +159,11 @@ struct CoachInterviewTests {
                 shown: "Infermiere/a", gendered: GenderedName(masculine: "Infermiere", feminine: "Infermiera"), aliases: []),
             needs: ["opi-registration"], qualifications: ["bls-d"],
             close: CloseTrade(names: nil, qualifications: ["driving-licence"]))
-        let blank = interview.startAgain()
+        let blank = startAgain()
         var pending = PendingCoachSession(
-            market: .italy, seed: blank.seed, form: nil,
-            session: CoachSession(script: Script(trade: trade, language: "it")), started: blank.started,
+            language: blank.language, market: .italy, seed: blank.seed, form: nil,
+            session: CoachSession(script: Script(trade: trade, languages: CoachForms.languages)),
+            started: blank.started,
             changed: blank.changed)
         while case .asking(let question, _, _) = pending.session.state {
             let event: CoachSession.Event = switch question.id {
@@ -202,7 +212,7 @@ struct CoachInterviewTests {
             expected.qualifications["opi-registration"] = true
             try await records.save(expected)
         }
-        #expect(try await interview.begin().session.history.isEmpty)
+        #expect(try await interview.begin() == nil)
         #expect(records.kept.withLock { $0 } == [pending.seed: expected])
     }
 
@@ -242,14 +252,14 @@ struct CoachInterviewTests {
     @Test("a session with every question skipped gives a CV nothing, so a new one starts")
     func nothingSaid() async throws {
         try await interview.keep(try finished(name: nil))
-        #expect(try await interview.begin().session.history.isEmpty)
+        #expect(try await interview.begin() == nil)
     }
 
     @Test("only a session with something left to give is left halfway, and asking removes none")
     func leftHalfway() async throws {
         #expect(try await !interview.isLeftHalfway(), "None is kept")
 
-        let half = try interview.applying(.answer(.text("Marta Galli")), to: interview.startAgain())
+        let half = try interview.applying(.answer(.text("Marta Galli")), to: startAgain())
         try await interview.keep(half)
         #expect(try await interview.isLeftHalfway())
 
@@ -266,7 +276,7 @@ struct CoachInterviewTests {
 
     @Test("the session the person throws away is removed, and one that stays is said so")
     func discards() async throws {
-        let half = try interview.applying(.answer(.text("Marta Galli")), to: interview.startAgain())
+        let half = try interview.applying(.answer(.text("Marta Galli")), to: startAgain())
         try await interview.keep(half)
         sessions.removeError.withLock { $0 = .writeFailed }
         await #expect(throws: CoachSessionFailure.writeFailed) { try await interview.discard() }
@@ -275,7 +285,7 @@ struct CoachInterviewTests {
         sessions.removeError.withLock { $0 = nil }
         try await interview.discard()
         #expect(sessions.kept.withLock { $0 } == nil)
-        #expect(try await interview.begin().session.history.isEmpty)
+        #expect(try await interview.begin() == nil)
     }
 
     @Test("a session that cannot be read is said so, and left as it is")
@@ -286,11 +296,66 @@ struct CoachInterviewTests {
         await interview.cvStored(CVID(UUID()))
     }
 
-    @Test("a person outside the markets has the one that speaks their language, or the British one", arguments: [
+    @Test("the market of a CV is the person's country when it speaks the language, or one that does, or none",
+          arguments: [
         ("it", "IT", Market.italy), ("en", "IE", .ireland), ("pt-BR", "PT", .portugal), ("de", "AT", .germany),
-        ("it", nil, .italy), ("en", "US", .unitedKingdom), ("pl", "PL", .unitedKingdom),
-    ] as [(String, String?, Market)])
-    func market(language: String, region: String?, market: Market) {
+        ("it", nil, .italy), ("en", "US", .unitedKingdom), ("en", "IT", .unitedKingdom),
+        ("pt-PT", "IT", .portugal), ("pl", "PL", nil), ("tlh", "IT", nil),
+    ] as [(String, String?, Market?)])
+    func market(language: String, region: String?, market: Market?) {
         #expect(Market.closest(language: language, region: region) == market)
+    }
+
+    // MARK: The language of the CV (#968)
+
+    @Test("a CV in a language no market speaks has no trade to search, and the coach goes on all the same")
+    func languageWithNoMarket() async throws {
+        let klingon = try #require(DocumentLanguage("tlh"))
+        var pending = interview.begin(from: .noTrade(searchedFor: ""), language: klingon)
+        #expect(pending.market == nil)
+        pending = try interview.applying(.answer(.text("Marta Galli")), to: pending)
+        while case .asking = pending.session.state { pending = try interview.applying(.skip, to: pending) }
+
+        let made = try await cv(of: pending)
+
+        #expect(made.language == klingon)
+        #expect(made.personal.fullName == "Marta Galli")
+    }
+
+    @Test("an English CV made on an Italian phone holds no Italian word but those the person wrote")
+    func englishOnAnItalianPhone() async throws {
+        let developer = TradeEntry(
+            trade: "ios-developer",
+            names: TradeNames(shown: "iOS developer", aliases: ["Sviluppatore iOS"]))
+        var pending = interview.begin(from: .trade(developer), language: .english)
+        #expect(pending.market == .unitedKingdom)
+        var offered: [Choice] = []
+        while case .asking(let question, _, _) = pending.session.state {
+            let answer: Answer? = switch question.id {
+            case .roleForm: .choice(.roleName(.shown))
+            case .languages: .picks([.option(.language("fr"), label: "Francese"), .ownWords("Napoletano")])
+            case .languageLevel: .choice(.level(.b2))
+            case .qualities: .picks([.option(.quality("precision"), label: "Precisione"), .ownWords("Pazienza")])
+            default: nil
+            }
+            if question.id == .languages, case .multiPick(let options, _, _) = question.kind { offered = options }
+            pending = try interview.applying(answer.map { .answer($0) } ?? .skip, to: pending)
+        }
+        guard case .finished(let result) = pending.session.state else { Issue.record("not finished"); return }
+
+        let made = try await interview.cv(from: result, of: pending) { choice in
+            switch choice {
+            case .language("fr"): "French"
+            case .quality("precision"): "Attention to detail"
+            default: nil
+            }
+        }
+
+        #expect(made.language == .english)
+        #expect(offered.first == .language("en"))
+        #expect(made.personal.professionalTitle == "iOS developer")
+        #expect(made.sections.languages.map(\.language) == ["French", "Napoletano"])
+        #expect(made.sections.skills.map(\.name) == ["Attention to detail", "Pazienza"])
+        #expect(try #require(made.draft).notPlaced.isEmpty, "the words shown on the phone are not kept beside the CV")
     }
 }

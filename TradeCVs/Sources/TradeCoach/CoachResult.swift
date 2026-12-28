@@ -8,6 +8,24 @@ public struct CoachResult: Sendable, Equatable {
     /// With no trade, `trade` is empty: it matches no form, so no trade's lines are filled from these answers.
     public let answers: TradeAnswers
     public let facts: PersonFacts
+    private let script: Script
+    private let book: AnswerBook
+    private let path: [Question]
+
+    /// The same result with each option picked in the words `words` gives for it: the CV's words, which can be of
+    /// another language than those the person tapped (#968). An option it has no words for keeps the ones shown, and
+    /// what the person wrote stays as written.
+    public func worded(by words: (Choice) -> String?) -> CoachResult {
+        var book = book
+        for (id, answer) in book.answers {
+            guard case .picks(let picks) = answer else { continue }
+            book.keep(.picks(picks.map { pick in
+                guard case .option(let choice, _) = pick, let own = words(choice) else { return pick }
+                return .option(choice, label: own)
+            }), for: id)
+        }
+        return CoachResult(script: script, book: book, path: path)
+    }
 }
 
 /// What the person said about themselves, as given.
@@ -87,7 +105,7 @@ public struct Study: Sendable, Equatable {
     }
 }
 
-/// A language with its name as the person picked it (the option's words) or wrote it, and its level unless skipped.
+/// A language with its name, the words of the option picked or those the person wrote, and its level unless skipped.
 public struct SpokenLanguage: Sendable, Equatable {
     public let name: String
     public let level: LanguageLevel?
@@ -116,6 +134,9 @@ public struct Contacts: Sendable, Equatable {
 extension CoachResult {
     /// The result of the answers on the path; the answers off it are not read.
     init(script: Script, book: AnswerBook, path: [Question]) {
+        self.script = script
+        self.book = book
+        self.path = path
         let read = Reading(book: book, path: path)
         let role = read.role(in: script)
         let flags = path.compactMap { question in if case .flag(let token) = question.id, read[question.id] == .yes { token } else { nil } }

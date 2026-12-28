@@ -1,6 +1,7 @@
 import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
+import Synchronization
 import Testing
 import TradeCoach
 
@@ -42,6 +43,31 @@ struct CoachChatViewModelTests {
         #expect(chat.question?.key != "coach.question.name")
         #expect(chat.text.isEmpty)
         #expect(chat.position == 2)
+    }
+
+    @Test("a new chat makes its CV in the language it was given, with the options picked in that language's words")
+    func cvLanguage() async throws {
+        let coach = CoachFake()
+        let asked = Mutex<[String]>([])
+        let chat = CoachChatViewModel(
+            coach: coach, language: .preferred(["it"]),
+            makeTrades: { language in
+                asked.withLock { $0.append(language.tag) }
+                return coach.trades
+            },
+            words: { "<\($0)>" }, cvWords: { "\($1.tag)<\($0)>" }, ready: {})
+        await chat.loadToTheQuestions()
+        #expect(asked.withLock { $0 } == ["it"])
+        #expect(coach.cvLanguages.withLock { $0 } == ["it"])
+
+        chat.skip(to: "coach.question.qualities")
+        chat.toggle(try #require(chat.picks.first))
+        chat.sendPicks()
+        chat.skip(to: "no such question")
+        await waitUntil("the CV") { chat.status == .finished }
+
+        let skill = try #require(chat.result?.cv.sections.skills.first?.name)
+        #expect(skill.hasPrefix("it<coach.quality."))
     }
 
     @Test("with nothing written, or spaces alone, nothing is sent")

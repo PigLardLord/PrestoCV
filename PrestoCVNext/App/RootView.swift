@@ -102,6 +102,7 @@ private final class ShellModels: ObservableObject {
             list: list, firstRun: firstRun, copyTitle: { title in String(localized: "list.copy.title \(title)") },
             fileNamePattern: { language in ExportTitlePattern.pattern(in: language) },
             coachWords: { key in String(localized: String.LocalizationValue(key)) },
+            coachCVWords: { key, language in CoachCVWords.text(for: key, in: language) },
             // The import's own Contact support screen, over the same file, mail and address as Settings (#680)
             support: { factory.makeSupport(subject: subject) }
         )
