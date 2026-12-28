@@ -170,7 +170,8 @@ struct TradeSearchViewTests {
     func reading() async throws {
         try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "held"]) { app in
             let chat = try await search(in: app)
-            #expect(app.screen.shows(String(localized: "coach.trades.reading")))
+            try await app.screen.wait(for: String(localized: "coach.trades.reading"))
+            try await app.screen.wait(for: notListed)
             try app.screen.tap(notListed)
             try await app.screen.wait(for: skip)
             #expect(chat.status == .asking)
@@ -255,7 +256,8 @@ struct TradeSearchViewTests {
         let way = String(localized: "start.coach")
         try await app.screen.wait(for: way)
         try app.screen.tap(way)
-        try await app.screen.wait(for: notListed)
+        // Not for a row: a list draws those in the room alone, and on a small screen the last one lies under the trades
+        try await app.screen.wait(for: field)
         let chat = try #require(app.shell.coach)
         #expect(chat.status == .choosingTrade)
         return chat
