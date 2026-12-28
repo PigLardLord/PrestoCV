@@ -107,8 +107,18 @@ public final class EditorViewModel {
     /// The CV the writer gave back from the last change of the look or the language, nil when none was made since the form
     /// stood on `base`. Writes never carry its look and language: the writer keeps them.
     var restyled: CV?
-    /// The CV the form stands on, with the look and the language chosen last: the one shown, exported and copied.
-    var held: CV? { restyled ?? base }
+    /// The CV the form stands on, with the look and the language chosen last: the one shown, exported and copied. Its
+    /// ready lines are `base`'s, where the person's changes of them go: the writer's CV may not hold the last ones yet.
+    var held: CV? {
+        guard var cv = base else { return nil }
+        if let restyled {
+            cv.choose(design: restyled.design)
+            cv.setLanguage(restyled.language)
+        }
+        return cv
+    }
+    /// The ready lines offered for the CV now (`ReadyLinesViewModel`), nil while nobody has read them.
+    var offeredLines: [LineProposal]?
     /// The CV this editor stores, nil while the store holds none of it: a draft has one after its first write, and after a
     /// copy is saved the copy is the CV it stores.
     var storedReference: CVReference? {

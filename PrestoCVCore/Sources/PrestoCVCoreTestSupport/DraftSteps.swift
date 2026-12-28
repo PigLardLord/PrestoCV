@@ -51,7 +51,7 @@ public enum DraftSteps {
             }
         }
         func did(_ text: String) -> TakenDraftStep { TakenDraftStep(done: text, refusalChangedTheCV: false) }
-        var kind = Int.random(in: 0..<12, using: &random)
+        var kind = Int.random(in: 0..<16, using: &random)
         if kind == 7 || kind == 8, records.isEmpty { kind = 0 }     // no confirmed line to edit: confirm one
         if kind == 9, cv.sections.experiences.isEmpty { kind = 10 } // no job to delete: add a line
         switch kind {
@@ -105,6 +105,27 @@ public enum DraftSteps {
             edit(&cv, at: place, &random, { $0.isEmpty ? text : $0 + "\n" + text },
                  skills: { $0.append(Skill(name: text)) })
             return did("add '\(text)' by hand")
+        case 12, 13:
+            let line = lineID(waiting + records.map(\.line.id), of: cv, &random), undoing = random.chance(50)
+            let words = random.pick(["Parole mie.", "Altre parole.", " ", records.first?.text ?? "Parole mie."])
+            return refusable("rewrite\(undoing ? " and undo" : "") as '\(words)'", line) { cv throws(ProposalError) in
+                let rewritten = try cv.rewrite(line: line, as: words)
+                if undoing, let rewritten { try cv.undo(rewritten) }
+            }
+        case 14:
+            guard let offered = (cv.draft?.proposals ?? []).randomElement(using: &random) else {
+                return did("nothing to offer")
+            }
+            let other = LineID("n\(Int.random(in: 0..<3, using: &random))") ?? offered.line.id
+            let id = random.chance(50) ? offered.line.id : other
+            guard let line = TradeLine(id: id, source: offered.line.source),
+                  let proposal = LineProposal(line: line, form: offered.form, place: offered.place,
+                                              pieces: offered.pieces, label: offered.label)
+            else { return did("nothing to offer") }
+            return refusable("keep the offered", id) { cv throws(ProposalError) in try cv.keep(proposal) }
+        case 15:
+            let line = lineID(waiting + (cv.draft?.handled ?? []), of: cv, &random)
+            return refusable("let go of", line) { cv throws(ProposalError) in try cv.letGo(line: line) }
         default:
             return did("nothing")
         }
