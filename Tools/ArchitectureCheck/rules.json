@@ -1719,6 +1719,7 @@
    "kind": "test",
    "allowedImports": [
     "Testing",
+    "Foundation",
     "TradeCVs",
     "TradeCoach"
    ],
