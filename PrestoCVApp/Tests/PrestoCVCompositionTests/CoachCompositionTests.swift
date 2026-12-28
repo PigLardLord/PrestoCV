@@ -69,6 +69,24 @@ struct CoachCompositionTests {
     }
     #endif
 
+    @Test("The launch removes the coach's record of a CV that is gone, and keeps the one of a CV in the store")
+    func launchRemovesOrphanedRecords() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let first = try await composition(paths)
+        await first.recordsCleanUp.value
+        let cv = try await first.repository.create(CV(id: CVID(UUID()), title: "Marta"))
+        for id in [cv.id, CVID(UUID())] {
+            try await first.coachSessions.save(CoachRecord(
+                cv: id, market: .italy, trade: "nurse", gender: nil, years: nil, qualifications: [:]))
+        }
+
+        let second = try await composition(paths)
+        await second.recordsCleanUp.value
+
+        #expect(await second.coachSessions.recorded() == [cv.id])
+    }
+
     @Test("Erase everything removes the coach's session closed halfway")
     func eraseEverythingRemovesTheSession() async throws {
         let paths = CompositionTests.paths()
