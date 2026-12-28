@@ -41,6 +41,19 @@ enum ToolFiles {
             .replacingOccurrences(of: #""names": "#, with: #""roleNames": {"famiglia": \#(names)}, "names": "#).utf8)
     }
 
+    /// A file of the phrase bank with one trade: a line for everyone and one that needs a qualification.
+    static func bank(source: String) -> Data {
+        Data("""
+            {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1,
+             "trades": [{"id": "tiler", "names": {"shown": "Piastrellista", "aliases": []}, "occupations": [],
+                         "qualifications": ["scaffolding"], "lines": ["it.tiler.p1", "it.tiler.r1"]}],
+             "lines": [{"id": "it.tiler.p1", "section": "profile", "texts": ["{years|anno|anni} di esperienza."],
+                        "origin": "PrestoCV", "source": "prestocv"},
+                       {"id": "it.tiler.r1", "section": "duty", "texts": ["Montaggio dei ponteggi."],
+                        "needs": "scaffolding", "origin": "PrestoCV", "source": "\(source)"}]}
+            """.utf8)
+    }
+
     static let list = Data("""
         {"market": "it-IT", "list": "elenco-prova", "date": "2026-12-01", "entries": [{"id": "N-1", "title": "Posa di piastrelle", "url": "https://example.org/N-1", "name": "Norma N-1"}]}
         """.utf8)
@@ -70,6 +83,8 @@ enum ToolFiles {
         // A junior who skipped the years: the one summary sentence of the band needs them.
         "no-years.json": Data(#"{"trade": "piastrellista", "gender": "feminine", "band": "junior"}"#.utf8),
         "nickname.json": Data(#"{"nickname": "Ninni"}"#.utf8),
+        "bank.json": bank(source: "prestocv"),
+        "bank-unknown-source.json": bank(source: "https://example.org"),
     ]
 
     struct Missing: Error {
@@ -131,6 +146,13 @@ struct CommandRow: Sendable, CustomTestStringConvertible {
             name: "answers the form refuses name the field",
             arguments: ["fill", "cv.json", "--answers", "nickname.json", "--seed", "persona-1", "--norms", "list.json"], heads: [],
             error: "nickname", status: 1),
+        CommandRow(
+            name: "a file of the bank is counted by trade", arguments: ["bank", "bank.json"],
+            heads: ["tiler", "it-IT curated"], error: "", status: 0),
+        CommandRow(
+            name: "a file of the bank the reader refuses names the field",
+            arguments: ["bank", "bank-unknown-source.json"],
+            heads: [], error: "lines[1].source", status: 1),
         CommandRow(
             name: "a file that cannot be read is named", arguments: ["check", "missing.json"], heads: [],
             error: "missing.json", status: 1),
@@ -334,5 +356,19 @@ struct UsageTests {
     @Test("It lists every command of the tool, page included")
     func listsPage() {
         #expect(TradeCVCommand.usage.contains("trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html>"))
+    }
+}
+
+@Suite("trade-cv bank")
+struct BankCommandTests {
+    @Test("the counts hold the lines that need a qualification, and name the gaps")
+    func countsEveryLine() {
+        let outcome = TradeCVCommand.run(["bank", "bank.json"], reading: ToolFiles.read)
+        #expect(outcome.standardOutput == "tiler: profile 1, duty 1, skill 0; gaps: years\nit-IT curated: 1 trades\n")
+    }
+
+    @Test("an option after the file is refused")
+    func takesNoOption() {
+        #expect(TradeCVCommand.run(["bank", "bank.json", "--norms", "list.json"], reading: ToolFiles.read).status == 2)
     }
 }
