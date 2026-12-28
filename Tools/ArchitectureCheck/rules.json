@@ -69,6 +69,7 @@
   "CVEditing.autosaveWriter(startingFrom:)": "Makes the writer object; the saving itself is async.",
   "CoachInterviewing.applying(_:to:)": "Applies one answer to the session in memory, which holds at most a few dozen; keeping it is async.",
   "CoachInterviewing.begin(from:)": "Makes a new session in memory; nothing is read or written.",
+  "CoachInterviewing.changing(_:to:)": "Moves the session in memory, with at most a few dozen answers, to another trade; keeping it is async.",
   "LookOptionsProviding.options()": "Returns the catalog's look options held in memory.",
   "LookOptionsProviding.changes()": "Returns the stream at once; the options arrive through it.",
   "LookOptionsProviding.retry()": "Starts the check again in the background; nothing waits for it.",

@@ -16,6 +16,12 @@ struct TradeSearchViewTests {
     private let notListed = String(localized: "coach.trades.notListed")
     private let ownTrade = String(localized: "coach.question.ownTrade")
     private let skip = String(localized: "coach.skip")
+    private let change = String(localized: "coach.change.title")
+    private let cancel = String(localized: "coach.change.cancel")
+
+    /// The smallest iPhone at the largest text.
+    private static let smallAtTheLargestText = ScreenShape(
+        width: 375, height: 667, textSize: .accessibilityExtraExtraExtraLarge)
 
     @Test("The search opens with the cursor in its field, the common trades, and the way without a trade last")
     func opens() async throws {
@@ -76,6 +82,70 @@ struct TradeSearchViewTests {
             try await app.screen.wait(for: skip)
             chat.skip()
             #expect(chat.text == words)
+        }
+    }
+
+    @Test("A tap on the trade above the answers opens the search again, and another trade says what it leaves out",
+          arguments: [false, true])
+    func changesTheTrade(atTheLargestText isLargest: Bool) async throws {
+        let shape = isLargest ? Self.smallAtTheLargestText : .phone
+        try await ShellInProcess.show([], arguments: Self.invented, in: shape) { app in
+            let chat = try await search(in: app)
+            chat.trades?.query = "nurse"
+            try await app.screen.wait("The nurse is found") { chat.trades?.rows.first?.name == "Nurse" }
+            chat.trades?.pick(try #require(chat.trades?.rows.first))
+            chat.text = "Marta Blu"
+            chat.sendText()
+            guard case .pick(let names)? = chat.question?.input else { Issue.record("no names to pick"); return }
+            chat.pick(try #require(names.first))
+            let turns = chat.turns
+            #expect(chat.trade == .words("Nurse") && turns.count == 2)
+
+            // Above the answers, out of sight at the largest text: a tap reaches it all the same
+            chat.changeTrade()
+            try await app.screen.wait("The search is back, with the way out") {
+                app.screen.shows(change) && app.screen.shows(cancel) && !app.screen.shows(skip)
+            }
+            let search = try #require(chat.trades)
+            try await app.screen.wait("The trades are read") { search.state == .common }
+            search.pick(try #require(search.rows.first { $0.name == "Cook" }))
+            let said = String(localized: "coach.change.losing \(1)")
+            try await app.screen.wait("The notice comes in sight") {
+                let frame = app.screen.frame(of: said)
+                return frame.height > 0 && frame.minY >= 0 && frame.minY < app.screen.window.bounds.height
+            }
+            try await app.screen.wait("The keyboard goes") { !app.screen.hasTheCursor(field) }
+            #expect(chat.turns == turns, "Nothing changed yet")
+
+            try app.screen.tap(String(localized: "coach.change.anyway"))
+            try await app.screen.wait("The chat goes on, with its bar") {
+                app.screen.shows(skip) && !app.screen.shows(cancel)
+            }
+            #expect(chat.trade == .words("Cook") && chat.turns.count == 1)
+        }
+    }
+
+    @Test("The trade stands above the first question, and Cancel in the search leaves it")
+    func leavesTheTrade() async throws {
+        try await ShellInProcess.show([], arguments: Self.invented) { app in
+            let chat = try await search(in: app)
+            try await app.screen.wait(for: "Nurse")
+            try app.screen.tap("Nurse")
+            try await app.screen.wait(for: skip)
+            let name = String(localized: "coach.question.name")
+            try await app.screen.wait("The trade shows above the question") {
+                let trade = app.screen.frame(of: "Nurse")
+                return trade.height >= TapTarget.minimumHeight && trade.maxY <= app.screen.frame(of: name).minY
+            }
+            #expect(app.screen.shows(String(localized: "coach.change.howTo")))
+
+            try app.screen.tap("Nurse")
+            try await app.screen.wait("The search is back, with the way out") {
+                chat.status == .choosingTrade && app.screen.shows(cancel)
+            }
+            try app.screen.tap(cancel)
+            try await app.screen.wait("The question is back") { chat.status == .asking && app.screen.shows(skip) }
+            #expect(chat.trade == .words("Nurse"))
         }
     }
 

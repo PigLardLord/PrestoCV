@@ -28,7 +28,7 @@ public struct Script: Sendable, Equatable {
     /// (`flag x`, `slot y`) and sorted.
     public let unasked: [String]
     /// What the search had typed when it found no trade: the open role question starts from it.
-    let searchedFor: String
+    public let searchedFor: String
     /// The questions up to the trade's own: the name, the role, the qualifications of a trade of the phrase bank, the
     /// latest job and a form's vocabulary.
     let opening: [Question]

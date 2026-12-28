@@ -51,14 +51,24 @@ public struct CoachInterview: CoachInterviewing {
     public func startAgain() -> PendingCoachSession { begin(from: .noTrade(searchedFor: "")) }
 
     public func begin(from start: CoachStart) -> PendingCoachSession {
-        let script = switch start {
-        case .trade(let trade): Script(trade: trade, language: market.languageTag)
-        case .noTrade(let words): Script.withoutForm(searchedFor: words)
-        }
         let now = clock.now()
         return PendingCoachSession(
-            market: market, seed: ids.next(), form: nil, session: CoachSession(script: script),
-            started: now, changed: now)
+            market: market, seed: ids.next(), form: nil,
+            session: CoachSession(script: Self.script(from: start, in: market)), started: now, changed: now)
+    }
+
+    public func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession {
+        let session = pending.session.changed(to: Self.script(from: start, in: pending.market), thisYear: thisYear)
+        return PendingCoachSession(
+            market: pending.market, seed: pending.seed, form: nil, session: session, started: pending.started,
+            changed: clock.now())
+    }
+
+    private static func script(from start: CoachStart, in market: Market) -> Script {
+        switch start {
+        case .trade(let trade): Script(trade: trade, language: market.languageTag)
+        case .noTrade(let words): .withoutForm(searchedFor: words)
+        }
     }
 
     public func applying(

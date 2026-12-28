@@ -55,9 +55,20 @@ final class CoachFake: CoachInterviewing {
 
     func begin(from start: CoachStart) -> PendingCoachSession {
         starts.withLock { $0.append(start) }
-        return switch start {
-        case .trade(let trade): Self.session(over: Script(trade: trade, language: "it"))
-        case .noTrade(let words): Self.session(over: .withoutForm(searchedFor: words))
+        return Self.session(over: Self.script(from: start))
+    }
+
+    func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession {
+        PendingCoachSession(
+            market: pending.market, seed: pending.seed, form: nil,
+            session: pending.session.changed(to: Self.script(from: start), thisYear: Self.thisYear),
+            started: pending.started, changed: pending.changed)
+    }
+
+    private static func script(from start: CoachStart) -> Script {
+        switch start {
+        case .trade(let trade): Script(trade: trade, language: "it")
+        case .noTrade(let words): .withoutForm(searchedFor: words)
         }
     }
 

@@ -1,11 +1,17 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The search of the person's trade, which a new chat of the coach starts from (#718): a field with the keyboard up,
+/// The search of the person's trade, which a new chat of the coach starts from, and a chat whose trade is changed goes
+/// back to (#718): a field with the keyboard up,
 /// the common trades until something is typed, then the trades found. The last row goes on without a trade of the
-/// list, whatever the search shows. The view model searches and decides what to offer.
+/// list, whatever the search shows. When another trade would leave answers out of the CV, a notice over the trades says
+/// so before it is taken. The view model searches and decides what to offer.
 struct TradeSearchView: View {
     @Bindable var search: TradeSearchViewModel
+    /// The notice of the answers the trade tapped would leave out, nil while there is none.
+    let leavesOut: AnswersLeftOutNotice?
+    /// Which notice it is: another trade can leave out as many.
+    let warning: Int?
     @FocusState private var focus: Field?
     @AccessibilityFocusState private var spoken: Field?
 
@@ -13,9 +19,16 @@ struct TradeSearchView: View {
         case search
     }
 
+    private enum Place: Hashable {
+        case leavesOut
+    }
+
     var body: some View {
         ScrollViewReader { scroll in
             Form {
+                if let leavesOut {
+                    Section { leavesOut.id(Place.leavesOut) }
+                }
                 trades
                 Section {
                     PageRow(
@@ -34,6 +47,12 @@ struct TradeSearchView: View {
             // The best match is the first row, which a list scrolled before would hide
             .onChange(of: search.rows) { _, rows in
                 if let first = rows.first { scroll.scrollTo(first.id) }
+            }
+            // The row tapped can be far down, and the keyboard would hide half of the notice
+            .onChange(of: warning) { _, warning in
+                guard warning != nil else { return }
+                focus = nil
+                scroll.scrollTo(Place.leavesOut, anchor: .top)
             }
         }
         .safeAreaBar(edge: .top) {

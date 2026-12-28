@@ -13,6 +13,7 @@ struct NoCoach: CoachInterviewing {
                             session: CoachSession(script: .withoutForm(searchedFor: "")),
                             started: .distantPast, changed: .distantPast)
     }
+    func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession { pending }
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession
     ) throws(SessionRefusal) -> PendingCoachSession { pending }

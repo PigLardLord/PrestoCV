@@ -81,6 +81,21 @@ struct CoachInterviewTests {
         #expect(named.session.prefill(for: role.id) == .text("Pizzaiolo"))
     }
 
+    @Test("a session moved to another trade stays the same one, with the answers that still apply")
+    func changesTheTrade() throws {
+        let nurse = TradeEntry(trade: "nurse", names: TradeNames(shown: "Infermiere/a", aliases: []))
+        let cook = TradeEntry(trade: "cook", names: TradeNames(shown: "Cuoco/a", aliases: []))
+        var pending = try interview.applying(
+            .answer(.text("Marta Galli")), to: interview.begin(from: .trade(nurse)))
+        pending = try interview.applying(.answer(.choice(.roleName(.shown))), to: pending)
+
+        let changed = interview.changing(pending, to: .trade(cook))
+
+        #expect(changed.session.script.trade == cook)
+        #expect(changed.session.history.map(\.question.id) == [.name])
+        #expect(changed.seed == pending.seed && changed.started == pending.started && changed.market == .italy)
+    }
+
     @Test("a session left halfway goes on where it was")
     func resumes() async throws {
         let half = try interview.applying(.answer(.text("Marta Galli")), to: interview.startAgain())

@@ -24,10 +24,11 @@ public struct TradeRow: Hashable, Sendable, Identifiable {
     public let otherName: String?
 }
 
-/// The search of the person's trade, which a new chat starts from (#718): the common trades until something is typed,
-/// then those one of whose names holds it. Whatever it finds, the person can go on without a trade of the list. It
-/// searches off the main actor, one search at a time: the letters typed during a search are searched together after it,
-/// so what it shows never goes back to an older text. It holds no words of its own (R13).
+/// The search of the person's trade, which a new chat starts from and a chat that changes its trade goes back to
+/// (#718): the common trades until something is typed, then those one of whose names holds it. Whatever it finds, the
+/// person can go on without a trade of the list. It searches off the main actor, one search at a time: the letters typed
+/// during a search are searched together after it, so what it shows never goes back to an older text. It holds no words
+/// of its own (R13).
 @MainActor
 @Observable
 public final class TradeSearchViewModel {
@@ -38,7 +39,10 @@ public final class TradeSearchViewModel {
     /// What the field holds.
     public var query = "" {
         didSet {
-            if query != oldValue { search() }
+            if query != oldValue {
+                edited()
+                search()
+            }
         }
     }
 
@@ -52,15 +56,22 @@ public final class TradeSearchViewModel {
 
     @ObservationIgnored private let trades: any TradeFinding
     @ObservationIgnored private let start: @MainActor (CoachStart) -> Void
+    @ObservationIgnored private let edited: @MainActor () -> Void
     /// The trades of the rows, by id.
     @ObservationIgnored private var entries: [String: TradeEntry] = [:]
     /// The search that runs, nil while what is shown is up to date.
     @ObservationIgnored private var searching: Task<Void, Never>?
 
-    /// - Parameter start: Starts the questions from what the person chose.
-    init(trades: any TradeFinding, start: @escaping @MainActor (CoachStart) -> Void) {
+    /// - Parameters:
+    ///   - start: Starts the questions from what the person chose, or asks them over it.
+    ///   - edited: Hears that the person typed: what was said of a choice before no longer holds.
+    init(
+        trades: any TradeFinding, start: @escaping @MainActor (CoachStart) -> Void,
+        edited: @escaping @MainActor () -> Void
+    ) {
         self.trades = trades
         self.start = start
+        self.edited = edited
         search()
     }
 

@@ -188,6 +188,9 @@ public protocol CoachInterviewing: Sendable {
     func begin() async throws(CoachSessionFailure) -> PendingCoachSession
     /// A new session over the questions of `start`, whatever is kept.
     func begin(from start: CoachStart) -> PendingCoachSession
+    /// `pending` over the questions of another `start`, with the answers that still apply: the person changes the trade
+    /// they picked. It stays the same session, so its CV keeps its id.
+    func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession
     /// `pending` with what the person did applied, and the time it changed.
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession
