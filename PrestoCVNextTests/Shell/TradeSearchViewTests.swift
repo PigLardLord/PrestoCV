@@ -48,7 +48,8 @@ struct TradeSearchViewTests {
             #expect(!app.screen.shows(common) && app.screen.shows(notListed))
             try app.screen.type("cook", into: field)
             try await app.screen.wait("Its own name needs no other") {
-                app.screen.shows("Cook") && !app.screen.shows(row)
+                // The whole name: "Cooker assembler" starts with it too
+                app.screen.names.contains("Cook") && !app.screen.names.contains(row)
             }
 
             try app.screen.tap(clear)
