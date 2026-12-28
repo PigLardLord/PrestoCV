@@ -49,7 +49,8 @@ extension ShapeStyle where Self == Color {
     static var chipFill: Color { Color(ColorResource(name: "ChipGround", bundle: .main)) }
     /// The words of a chip: the system's primary colour, black or white
     static var chipInk: Color { .primary }
-    /// The level of a skill after its name on a chip: a grey deep enough to reach 4.5:1 on the chip's ground
+    /// The level of a skill after its name on a chip: a grey deep enough to reach 4.5:1 on the chip's ground.
+    /// Also what the chat says of a question passed over, on the ground of a form
     static var chipLevelInk: Color { Color(ColorResource(name: "ChipLevelText", bundle: .main)) }
     /// The ground of a card that stands on the plain ground of a screen alone, such as the empty list, where white
     /// would not show on white
