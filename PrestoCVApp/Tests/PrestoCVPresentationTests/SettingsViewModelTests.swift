@@ -10,7 +10,7 @@ struct SettingsViewModelTests {
         address: String, version: String = "1.1", build: String = "140", diagnostics: DiagnosticsFake = DiagnosticsFake()
     ) throws -> SettingsViewModel {
         SettingsViewModel(
-            supportAddress: address, privacyPolicy: try #require(URL(string: "https://example.org/privacy.html")),
+            privacyPolicy: try #require(URL(string: "https://example.org/privacy.html")),
             sourceCode: try #require(URL(string: "https://example.org/source.html")), version: version, build: build,
             appName: "PrestoCV", diagnostics: diagnostics
         )
@@ -39,26 +39,24 @@ struct SettingsViewModelTests {
         #expect(settings.appName == "PrestoCV")
     }
 
-    @Test("the support row opens Contact support, and the address shows under it as written")
+    @Test("the support row opens Contact support")
     func supportRowOpensContactSupport() throws {
         let settings = try settings(address: "help+cv@example.org")
 
         #expect(settings.groups.first == SettingsGroup(kind: .support, rows: [.contactSupport]))
-        #expect(settings.supportAddress == "help+cv@example.org")
     }
 
-    @Test("an address that makes no mail link keeps the row, whose screen shows the file, and still shows the address")
+    @Test("an address that makes no mail link keeps the row, whose screen shows the file")
     func addressWithoutLinkKeepsTheRow() throws {
         let settings = try settings(address: "//help")
 
         #expect(settings.groups.first == SettingsGroup(kind: .support, rows: [.contactSupport]))
-        #expect(settings.supportAddress == "//help")
     }
 
     @Test("a link the composition could not make leaves its row out, and Legal with it")
     func missingLinksLeaveTheirRowsOut() async {
         let settings = SettingsViewModel(
-            supportAddress: "help@example.org", privacyPolicy: nil, sourceCode: nil, version: "1.1", build: "140",
+            privacyPolicy: nil, sourceCode: nil, version: "1.1", build: "140",
             appName: "PrestoCV", diagnostics: DiagnosticsFake(available: false)
         )
         await settings.appear()

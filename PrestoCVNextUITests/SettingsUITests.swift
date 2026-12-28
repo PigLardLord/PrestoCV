@@ -73,7 +73,6 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         XCTAssertLessThan(close.frame.midX, bar.midX, "The X is at the leading side")
         XCTAssertTrue(element("settings.app", in: app).label.contains("Version "))
         XCTAssertTrue(app.buttons["settings.contactSupport"].isHittable)
-        XCTAssertTrue(element("settings.support.footer", in: app).label.contains("support@prestocv.app"))
 
         assertLicencesShowTheNoticeAndItsText(in: app)
         for row in ["settings.privacy", "settings.source"] {

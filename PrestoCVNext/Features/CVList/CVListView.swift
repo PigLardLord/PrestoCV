@@ -81,8 +81,6 @@ struct CVListView: View {
                     } else {
                         cvs(list.rows, as: .row)
                     }
-                } footer: {
-                    footnote
                 }
             case .oneCV:
                 Section {
@@ -90,8 +88,6 @@ struct CVListView: View {
                 }
                 Section {
                     duplicateAndAdapt
-                } footer: {
-                    footnote
                 }
             case .cardAndOthers:
                 Section {
@@ -103,8 +99,6 @@ struct CVListView: View {
                     cvs(list.others, as: .row)
                 } header: {
                     SectionHeader("list.others.header")
-                } footer: {
-                    footnote
                 }
             }
         }
@@ -147,19 +141,6 @@ struct CVListView: View {
                 }
             }
             .accessibilityIdentifier("list.duplicateAndAdapt")
-        }
-    }
-
-    /// The line that says the CVs stay on this device, with the device's own word.
-    private var footnote: some View {
-        LockedFootnote("list.footer.private \(deviceWord)")
-    }
-
-    private var deviceWord: String {
-        switch ListDevice.current {
-        case .phone: String(localized: "list.footer.device.iphone")
-        case .pad: String(localized: "list.footer.device.ipad")
-        case .mac: String(localized: "list.footer.device.mac")
         }
     }
 
