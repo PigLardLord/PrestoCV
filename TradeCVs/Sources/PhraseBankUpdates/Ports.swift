@@ -17,9 +17,9 @@ public protocol BankCryptography: Sendable {
 /// that it does not have it; any other failure throws, and a `CancellationError` passes through.
 ///
 /// For the adapter: every request needs a timeout, and ends when its task is cancelled, since the keeper's calls and
-/// the refreshes wait in line and one that hangs holds them all. No call says which refresh it is part of, so what the host
-/// sent for one request must not come back to it with another: a session for each request keeps the rule of section 1.
-/// On a constrained path (Low Data Mode) every call throws.
+/// the refreshes wait in line and one that hangs holds them all. No call says which refresh it is part of, so what the
+/// host sent for one request must not come back to it with another: a session for each request keeps the rule of
+/// section 1. On a constrained path (Low Data Mode) every call throws.
 public protocol BankSite: Sendable {
     func rootMessage(epoch: Int, limit: Int) async throws -> Data?
     func manifest(limit: Int) async throws -> Data?

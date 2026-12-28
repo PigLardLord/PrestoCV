@@ -341,7 +341,9 @@ struct Device {
     }
 
     /// A new keeper over the device's stores, as each launch of the app makes.
-    var keeper: BankTrustKeeper {
+    var keeper: BankTrustKeeper { keeper(states: states, floors: floors) }
+
+    func keeper(states: any BankStateStore, floors: any BankFloorStore) -> BankTrustKeeper {
         BankTrustKeeper(
             pins: BankPins(
                 generation: generation, recoveryKey: recovery.key, epoch: releaseEpoch,
@@ -358,6 +360,13 @@ struct Device {
     func reader(_ keeper: BankTrustKeeper) -> PhraseBankReader {
         PhraseBankReader(
             keeper: keeper, files: files, baseline: baseline, build: build, cryptography: StandInCryptography())
+    }
+
+    /// The refresh of a launch of the app.
+    func refresher(_ keeper: BankTrustKeeper) -> PhraseBankRefresher {
+        PhraseBankRefresher(
+            keeper: keeper, site: site, files: files, records: records, baseline: baseline, clock: clock, build: build,
+            cryptography: StandInCryptography())
     }
 
     /// The app ships these files, under a manifest of its epoch.
