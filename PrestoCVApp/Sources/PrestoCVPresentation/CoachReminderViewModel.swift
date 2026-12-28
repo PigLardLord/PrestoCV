@@ -33,6 +33,9 @@ public final class CoachReminderViewModel {
     @ObservationIgnored private var hidesUnreadable = false
     /// Counts what changes the notice: a read that ends after a newer change shows nothing.
     @ObservationIgnored private var generation = 0
+    /// Counts what ends the notice: clearing it, a deletion, the chat opening. A read that found answers it cannot read
+    /// says so even after a newer read, unless one of these came in between.
+    @ObservationIgnored private var endings = 0
 
     public init(coach: any CoachInterviewing) {
         self.coach = coach
@@ -43,6 +46,7 @@ public final class CoachReminderViewModel {
     func read() async {
         generation += 1
         let mine = generation
+        let begunAfter = endings
         guard await coach.isOffered() else {
             if mine == generation { shown = nil }
             return
@@ -56,7 +60,8 @@ public final class CoachReminderViewModel {
                 shown = nil
             }
         } catch {
-            guard mine == generation else { return }
+            // Said whatever a newer read finds: this one set the damaged file aside, and the newer finds none
+            guard begunAfter == endings else { return }
             shown = hidesUnreadable ? nil : .unreadable
         }
     }
@@ -65,6 +70,7 @@ public final class CoachReminderViewModel {
     func delete() async {
         generation += 1
         let mine = generation
+        endings += 1
         outcome = nil
         do {
             try await coach.discard()
@@ -85,12 +91,14 @@ public final class CoachReminderViewModel {
 
     /// The chat opened: it goes on with the answers, or says itself that they cannot be read.
     func chatOpened() {
+        endings += 1
         if shown == .unreadable { clear() }
     }
 
     /// Takes the notice away, and lets no read that still runs bring it back.
     func clear() {
         generation += 1
+        endings += 1
         shown = nil
     }
 }

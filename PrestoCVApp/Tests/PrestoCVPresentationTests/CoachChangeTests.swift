@@ -190,6 +190,46 @@ struct CoachChangeTests {
             == .texts([.words("<coach.language.en>"), .words("<coach.language.es>"), .words("Latin")]))
     }
 
+    @Test("what is half written in two open questions is kept for each of them")
+    func keepsEachHalfWritten() async throws {
+        let chat = await open()
+        chat.skip(to: "coach.question.startYear")
+        chat.write("2015")
+        chat.answer(yes: false)
+        chat.write("2018")
+        chat.text = "Cook"
+        let left = chat.question?.key
+
+        // The end year no longer fits: it is asked again before the question left
+        try chat.change("coach.question.startYear")
+        chat.write("2020")
+        chat.text = "202"
+        try chat.change("coach.question.name")
+        chat.cancelChange()
+        #expect(chat.question?.key == "coach.question.endYear")
+        #expect(chat.text == "202")
+
+        chat.write("2022")
+        #expect(chat.question?.key == left)
+        #expect(chat.text == "Cook")
+    }
+
+    @Test("a tap on the answer being changed keeps the correction, and the answers it would leave out stay said")
+    func tapsTheOneBeingChanged() async throws {
+        let chat = await withAnEarlierJob()
+        try chat.change("coach.question.earlierJobs")
+        chat.answer(yes: false)
+        try chat.change("coach.question.earlierJobs")
+        #expect(chat.leavesOut == 2)
+        chat.cancelChange()
+
+        try chat.change("coach.question.name")
+        chat.text = "Marta Gal"
+        try chat.change("coach.question.name")
+        #expect(chat.isChanging)
+        #expect(chat.text == "Marta Gal")
+    }
+
     // MARK: Answers a change would leave out of the CV
 
     @Test("a change that leaves answers out says how many before it is taken, skipped ones not counted")

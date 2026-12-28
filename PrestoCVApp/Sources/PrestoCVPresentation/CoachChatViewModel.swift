@@ -86,8 +86,9 @@ public final class CoachChatViewModel {
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
     @ObservationIgnored private var mostPicks: Int?
-    /// What the person had not sent in a question left to change an answer, until that question is asked again.
-    @ObservationIgnored private var unsent: Unsent?
+    /// What the person had not sent in each question left to change an answer, by question, until it is asked again: a
+    /// change can open a second question before the chat is back at the first.
+    @ObservationIgnored private var unsent: [String: Unsent] = [:]
     /// The session with the change that waits for the person's word (`leavesOut`).
     @ObservationIgnored private var proposed: PendingCoachSession?
     /// The writes asked for, each after the one before.
@@ -95,7 +96,6 @@ public final class CoachChatViewModel {
 
     /// What was written and chosen in a question, and not sent.
     private struct Unsent {
-        let question: String
         let text: String
         let picks: [CoachPick]
     }
@@ -191,11 +191,12 @@ public final class CoachChatViewModel {
 
     /// Opens the question of a turn again, with the answer given. What is half written in the question asked waits for
     /// it. Another change that was open is left as `cancelChange()` leaves it.
+    /// The answer being changed already stays open, with what is written in it.
     public func change(_ turn: CoachTurn) {
-        guard status == .asking, let pending else { return }
+        guard status == .asking, let pending, !(isChanging && turn.id == question?.id) else { return }
         let ids = pending.session.history.map(\.question.id)
         guard let id = ids.first(where: { String(describing: $0) == turn.id }) else { return }
-        if !isChanging, let question { unsent = Unsent(question: question.id, text: text, picks: picks) }
+        if !isChanging, let question { unsent[question.id] = Unsent(text: text, picks: picks) }
         apply(.edit(id), to: pending)
     }
 
@@ -345,8 +346,7 @@ public final class CoachChatViewModel {
 
     /// Puts back what was half written in the question asked, when the person left it to change an answer.
     private func takeUpUnsent() {
-        guard let left = unsent, left.question == question?.id else { return }
-        unsent = nil
+        guard let question, let left = unsent.removeValue(forKey: question.id) else { return }
         text = left.text
         picks = left.picks
     }

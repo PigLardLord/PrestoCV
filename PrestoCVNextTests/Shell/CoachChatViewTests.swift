@@ -205,7 +205,8 @@ struct CoachChatViewTests {
             let chat = try await openAndAnswerTheName(in: app)
             let answer = try #require(app.screen.element("Marta Blu"))
             #expect(answer.accessibilityTraits.contains(.button))
-            #expect(answer.accessibilityHint == String(localized: "coach.change.hint"))
+            let hint = try #require(answer.accessibilityHint)
+            #expect(hint == String(localized: "coach.change.hint"))
             #expect(app.screen.frame(of: "Marta Blu").height >= TapTarget.minimumHeight)
             #expect(app.screen.shows(String(localized: "coach.change.howTo")))
 

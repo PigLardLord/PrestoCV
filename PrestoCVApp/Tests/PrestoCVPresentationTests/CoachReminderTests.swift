@@ -97,6 +97,44 @@ struct CoachReminderTests {
         #expect(reminder.shown == nil)
     }
 
+    /// Starts a read that finds a damaged file, and holds its answer until the gate opens.
+    private func heldFailure(of reminder: CoachReminderViewModel) async -> Task<Void, Never> {
+        coach.beginError.withLock { $0 = .corrupt(quarantined: true) }
+        await coach.halfwayGate.close()
+        let reading = Task { await reminder.read() }
+        await waitUntil("the read") { coach.halfwayReads.withLock { $0 } == 1 }
+        // The damaged file was set aside: the next read finds none
+        coach.beginError.withLock { $0 = nil }
+        return reading
+    }
+
+    @Test("a damaged file found by a read that a newer one overtook is said all the same")
+    func overtakenFailure() async {
+        let reminder = coach.reminder()
+        let first = await heldFailure(of: reminder)
+        let second = Task { await reminder.read() }
+        await waitUntil("the newer read") { coach.halfwayReads.withLock { $0 } == 2 }
+        await coach.halfwayGate.open()
+        await first.value
+        await second.value
+        #expect(reminder.shown == .unreadable)
+    }
+
+    @Test("a damaged file found by a read is not said once the notice was cleared, deleted or the chat opened",
+          arguments: ["clear", "delete", "chat"])
+    func endedFailure(by end: String) async {
+        let reminder = coach.reminder()
+        let reading = await heldFailure(of: reminder)
+        switch end {
+        case "clear": reminder.clear()
+        case "delete": await reminder.delete()
+        default: reminder.chatOpened()
+        }
+        await coach.halfwayGate.open()
+        await reading.value
+        #expect(reminder.shown == nil)
+    }
+
     @Test("a fact to know is information, a failure is a problem")
     func tones() {
         #expect(CoachReminder.halfway.tone == .information)
