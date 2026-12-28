@@ -92,6 +92,68 @@ struct KeeperTests {
         #expect(try await device.load().files == [1])
     }
 
+    @Test("A stop whose floor was not written still holds when its state cannot be read at the next call")
+    func stopWithoutItsFloor() async throws {
+        for failure in [Broken(), CancellationError()] as [any Error] {
+            let device = try Device()
+            let keeper = device.keeper
+            _ = try await keeper.load()
+            device.serveStop(epoch: 2, approved: [1])
+            device.floors.saveFailure.withLock { $0 = failure }
+            _ = try? await keeper.refresh()
+            #expect(device.states.copies.withLock { $0.count } == 1)
+            device.states.failure.withLock { $0 = Broken() }
+            device.floors.saveFailure.withLock { $0 = Broken() }
+            for _ in 1...2 {
+                let report = try await keeper.load()
+                #expect(report.files == [1])
+                #expect(report.faults.contains(.floorNotSaved))
+            }
+        }
+    }
+
+    @Test("A stop whose floor alone was written keeps its files in this process, until its state is written too")
+    func stopWithoutItsState() async throws {
+        let keeper = device.keeper
+        device.serveStop(epoch: 2, approved: [1])
+        failStates(Broken())
+        _ = try await keeper.refresh()
+        #expect(keptFloor?.epoch == 2)
+        let held = try await keeper.load()
+        #expect(held.files == [1])
+        #expect(held.faults == [.stateNotSaved])
+        failStates(nil)
+        #expect(try await keeper.load().faults.isEmpty)
+        #expect(try await device.load().files == [1])
+    }
+
+    @Test("A state found by a load holds until its floor is written")
+    func loadedWithoutItsFloor() async throws {
+        device.serveStop(epoch: 2, approved: [1])
+        failFloors(Broken())
+        try await device.start()
+        let keeper = device.keeper
+        #expect(try await keeper.load().files == [1])
+        device.loseState()
+        #expect(try await keeper.load().files == [1])
+        failFloors(nil)
+        #expect(try await keeper.load().faults.isEmpty)
+        #expect(try await device.load().files == [1])
+    }
+
+    @Test("The bundle, held for its floor, is never written over a state that cannot be read")
+    func bundleHeld() async throws {
+        device.publish(epoch: 1, version: 6, [3])
+        failFloors(Broken())
+        try await device.start()
+        device.states.failure.withLock { $0 = Broken() }
+        let keeper = device.keeper
+        for _ in 1...3 { #expect(try await keeper.load().files == [1, 2]) }
+        device.states.failure.withLock { $0 = nil }
+        #expect(device.states.attempts.withLock { $0.count } == 1)
+        #expect(try await keeper.load().files == [3])
+    }
+
     @Test("A floor that is not saved is a fault at each call, until one saves it")
     func unsavedFloor() async throws {
         let keeper = device.keeper
@@ -163,7 +225,7 @@ struct KeeperTests {
         let (first, gate) = await heldRefresh(of: keeper)
         device.publish(epoch: 1, version: 10, [3])
         let second = Task { try await keeper.refresh() }
-        while await keeper.refreshes < 2 { await Task.yield() }
+        while await keeper.openings.count < 2 { await Task.yield() }
         #expect(device.site.requests == ["root 2", "manifest"])
         await gate.open()
         #expect(try await first.value.files == [4])
@@ -188,12 +250,55 @@ struct KeeperTests {
         #expect(try await keeper.load().files == [4])
     }
 
+    @Test("A load behind the first refresh waits for its load step, never for the site")
+    func loadBehindFirstRefresh() async throws {
+        let baseline = Gate()
+        var device = device
+        device.baselineGate = baseline
+        let keeper = device.keeper
+        let gate = Gate()
+        device.site.gate.withLock { $0 = gate }
+        device.publish(epoch: 1, version: 6, [4])
+        let refresh = Task { try await keeper.refresh() }
+        await baseline.arrived()
+        let load = Task { try await keeper.load() }
+        await baseline.open()
+        // Were the load to wait for the site, this would let it end, with [4].
+        let hangGuard = Task {
+            try await Task.sleep(for: .seconds(3))
+            await gate.open()
+        }
+        #expect(try await load.value.files == [1, 2])
+        hangGuard.cancel()
+        await gate.open()
+        #expect(try await refresh.value.files == [4])
+    }
+
+    @Test("A load behind a refresh cancelled before its load step does that step itself")
+    func loadBehindCancelledRefresh() async throws {
+        let baseline = Gate()
+        var device = device
+        device.baselineGate = baseline
+        let keeper = device.keeper
+        let first = Task { try await keeper.load() }
+        await baseline.arrived()
+        let refresh = Task { try await keeper.refresh() }
+        while await keeper.openings.count < 1 { await Task.yield() }
+        refresh.cancel()
+        let load = Task { try await keeper.load() }
+        await baseline.open()
+        await #expect(throws: CancellationError.self) { try await refresh.value }
+        #expect(try await first.value.files == [1, 2])
+        #expect(try await load.value.files == [1, 2])
+        #expect(device.site.requests.isEmpty)
+    }
+
     @Test("A refresh cancelled while it waits its turn asks the site for nothing")
     func cancelledWaiting() async throws {
         let keeper = device.keeper
         let (first, gate) = await heldRefresh(of: keeper)
         let second = Task { try await keeper.refresh() }
-        while await keeper.refreshes < 2 { await Task.yield() }
+        while await keeper.openings.count < 2 { await Task.yield() }
         second.cancel()
         await gate.open()
         await #expect(throws: CancellationError.self) { try await second.value }

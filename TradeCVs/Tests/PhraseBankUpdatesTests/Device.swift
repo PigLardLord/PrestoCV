@@ -77,6 +77,8 @@ actor Gate {
 /// The state's two files, written in turn.
 final class InMemoryStates: BankStateStore {
     let copies = Mutex<[StoredBankCopy]>([])
+    /// Every state given to `save`, written or not.
+    let attempts = Mutex<[StoredBankState]>([])
     let failure = Mutex<(any Error)?>(nil)
     let saveFailure = Mutex<(any Error)?>(nil)
 
@@ -86,6 +88,7 @@ final class InMemoryStates: BankStateStore {
     }
 
     func save(_ state: StoredBankState) async throws {
+        attempts.withLock { $0.append(state) }
         if let error = saveFailure.withLock({ $0 }) { throw error }
         copies.withLock { $0 = [.state(state)] + $0.prefix(1) }
     }
@@ -110,10 +113,21 @@ final class InMemoryFloors: BankFloorStore {
     }
 }
 
-struct InMemoryBaseline: BankBaseline {
+final class InMemoryBaseline: BankBaseline {
     let envelope: Data?
+    /// Holds the first read until it is opened.
+    let gate: Mutex<Gate?>
+
+    init(envelope: Data?, gate: Gate?) {
+        self.envelope = envelope
+        self.gate = Mutex(gate)
+    }
 
     func manifest() async throws -> Data {
+        await gate.withLock { gate in
+            defer { gate = nil }
+            return gate
+        }?.pass()
         guard let envelope else { throw Broken() }
         return envelope
     }
@@ -132,6 +146,8 @@ struct Device {
     var generation = 1
     var releaseEpoch = 1
     var bundle: Data?
+    /// Given to the keepers made after it is set.
+    var baselineGate: Gate?
     let site = InMemorySite()
     let states = InMemoryStates()
     let floors = InMemoryFloors()
@@ -148,8 +164,8 @@ struct Device {
             pins: BankPins(
                 generation: generation, recoveryKey: recovery.key, epoch: releaseEpoch,
                 signingKey: signers[releaseEpoch].key),
-            fileLimit: 1_000_000, baseline: InMemoryBaseline(envelope: bundle), states: states, floors: floors,
-            site: site, cryptography: StandInCryptography())
+            fileLimit: 1_000_000, baseline: InMemoryBaseline(envelope: bundle, gate: baselineGate),
+            states: states, floors: floors, site: site, cryptography: StandInCryptography())
     }
 
     func manifest(epoch: Int, version: Int, _ files: [Int]) -> Data {

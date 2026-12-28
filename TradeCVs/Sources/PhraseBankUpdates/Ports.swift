@@ -15,6 +15,10 @@ public protocol BankCryptography: Sendable {
 /// The signed messages of the site, an untrusted channel. An answer is read up to `limit` plus one byte, so that a
 /// larger one is seen and refused without being taken whole. Nil when the site answers that it does not have it; any
 /// other failure throws, and a `CancellationError` passes through.
+///
+/// For the adapter: every request needs a timeout, since the keeper's calls wait in line and one refresh that hangs
+/// holds them all. For whoever decides when to refresh: with no usable list a refresh is due, whatever the limits by
+/// day and hour say, since only the site ends that.
 public protocol BankSite: Sendable {
     func rootMessage(epoch: Int, limit: Int) async throws -> Data?
     func manifest(limit: Int) async throws -> Data?
@@ -45,7 +49,8 @@ public enum StoredBankCopy: Sendable, Equatable {
     case unreadable
 }
 
-/// The state's copies on the disk. A `CancellationError` passes through.
+/// The state's copies on the disk. A `CancellationError` passes through, but a write that has started ignores the
+/// cancellation and ends: whether it was done is never in doubt.
 public protocol BankStateStore: Sendable {
     /// The copies, the newest first; none before the first is written.
     func load() async throws -> [StoredBankCopy]
@@ -64,7 +69,12 @@ public struct KeptBankFloor: Sendable, Equatable {
     }
 }
 
-/// The floor, kept apart from the state so that it outlives it. A `CancellationError` passes through.
+/// The floor, kept apart from the state so that it outlives it. A `CancellationError` passes through, but a write that
+/// has started ignores the cancellation and ends.
+///
+/// For the adapter: it must tell a floor that is locked now, which a later call reads, from one that is there and does
+/// not read, which no call will. Both throw today, and the second leaves the device without lines for good: what it
+/// gives is an open point of ADR 0048 (section 6), for the pull request that brings the keychain.
 public protocol BankFloorStore: Sendable {
     /// Nil only when none was ever kept: a floor that cannot be read throws, or the device could go back.
     func load() async throws -> KeptBankFloor?

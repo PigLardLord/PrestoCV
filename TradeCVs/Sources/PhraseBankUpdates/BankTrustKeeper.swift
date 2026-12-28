@@ -46,13 +46,15 @@ public enum BankTrustError: Error, Sendable, Equatable {
 ///
 /// **One call at a time.** Each `load` and `refresh` runs alone, in the order they came, so none works on a state that
 /// another is replacing. A cancelled call that is still waiting ends without touching anything, once the one before it
-/// ends. Only a `load` made during a refresh does not wait: it answers with the state the keeper has already verified.
+/// ends. Only a `load` made during a refresh never waits for the site: it answers with the state the keeper has already
+/// verified, and behind the first refresh it waits for that refresh's own load step.
 ///
 /// **The guards of a refresh, in order.** The first two are those of a load.
 /// 1. The device: the bundled manifest reads strictly and is of the release's epoch; the floor reads, and is not of a
 ///    later generation. Otherwise the call throws. An earlier generation's floor and copies are dropped.
 /// 2. The state: the newest copy of this generation of which every envelope verifies and which does not stand below the
-///    floor, else the bundle under the same floor. A state an earlier call could not save comes before both.
+///    floor, else the bundle under the same floor. What an earlier call took and could not write whole
+///    comes before both, unless it is below them.
 /// 3. Each root message above the device's epoch: its size, the chain's 8 MiB, its envelope, the recovery key's
 ///    signature, its payload, its epoch the next one. The first that fails or is missing ends the chain.
 /// 4. A `stop` is taken, and kept unless it stands below the floor, before the next message is asked for. A `key`
@@ -61,7 +63,8 @@ public enum BankTrustError: Error, Sendable, Equatable {
 ///    else by the device's key, its payload.
 /// 6. Its epoch is that key's, and it is above the floor, or at it with the floor's fingerprint. Only then is it taken,
 ///    in one switch with the `key`s that waited; otherwise they are forgotten, and read again by the next refresh.
-/// 7. The state is written first and then the floor, which is written only when it is above the one the call read.
+/// 7. The state is written first and then the floor, which is written only when it is above the one the call read. The
+///    keeper holds what it took until both are written.
 ///
 /// **A state that cannot be written still raises the floor.** The next launch then finds an old state below the floor
 /// and offers no line, where it would bring back what a `stop` or a newer manifest withdrew. That lasts until a
@@ -77,12 +80,13 @@ public actor BankTrustKeeper {
 
     /// The last call in line, which the next one waits for.
     private var last: Task<Void, Never>?
-    /// The refreshes running or waiting.
-    private(set) var refreshes = 0
+    /// The load step of each refresh running or waiting, by the order they came.
+    private(set) var openings: [Int: Task<Void, Never>] = [:]
+    private var refreshCount = 0
     /// What the keeper last verified.
     private var latest: BankTrustReport?
-    /// The newest state while the store does not have it.
-    private var unsaved: BankTrust?
+    /// What the keeper has taken, until both its state and its floor are written.
+    private var held: BankTrust?
 
     /// `fileLimit` is the most bytes a file of the bank may have.
     public init(
@@ -100,30 +104,45 @@ public actor BankTrustKeeper {
 
     /// The state the device is in, without the site. Throws `BankTrustError` or a cancellation.
     public func load() async throws -> BankTrustReport {
-        if refreshes > 0, let latest { return latest }
-        return try await inTurn { keeper in try await keeper.loaded().report }
+        if !openings.isEmpty {
+            for (_, opening) in openings.sorted(by: { $0.key < $1.key }) where latest == nil {
+                await opening.value
+            }
+            try Task.checkCancellation()
+            // Nil when no refresh got past its load step: this call then does its own.
+            if let latest { return latest }
+        }
+        let turn = loading()
+        last = Task { _ = await turn.result }
+        return try await withTaskCancellationHandler { try await turn.value } onCancel: { turn.cancel() }.report
     }
 
     /// The state once the site is read. What fails a guard changes nothing and is a fault. Throws `BankTrustError`, or
     /// a cancellation, which undoes no `stop` already taken.
     public func refresh() async throws -> BankTrustReport {
-        refreshes += 1
-        defer { refreshes -= 1 }
-        return try await inTurn { keeper in try await keeper.refreshed() }
+        let opening = loading()
+        let turn = Task { try await refreshed(from: try await opening.value) }
+        last = Task { _ = await turn.result }
+        refreshCount += 1
+        let number = refreshCount
+        openings[number] = Task { _ = await opening.result }
+        defer { openings[number] = nil }
+        return try await withTaskCancellationHandler {
+            try await turn.value
+        } onCancel: {
+            opening.cancel()
+            turn.cancel()
+        }
     }
 
-    /// Runs `work` once every call before it has ended. Each waits only for the one before it, which keeps the order.
-    private func inTurn(
-        _ work: @escaping @Sendable (isolated BankTrustKeeper) async throws -> BankTrustReport
-    ) async throws -> BankTrustReport {
+    /// A load once every call before it has ended. Each waits only for the one before it, which keeps the order.
+    private func loading() -> Task<Progress, any Error> {
         let before = last
-        let turn = Task {
+        return Task {
             await before?.value
             try Task.checkCancellation()
-            return try await work(self)
+            return try await loaded()
         }
-        last = Task { _ = await turn.result }
-        return try await withTaskCancellationHandler { try await turn.value } onCancel: { turn.cancel() }
     }
 
     // MARK: A call's work
@@ -165,19 +184,18 @@ public actor BankTrustKeeper {
         }
         var progress = Progress(
             trust: restored ?? BankTrust(pins: pins, bundled: bundled, kept: kept), kept: kept, faults: faults)
-        if let unsaved, !unsaved.floor.isBelow(progress.trust.floor) {
-            progress.trust = unsaved
-            try await keep(&progress)
-        } else {
-            unsaved = nil
-            try await raiseFloor(&progress)
-        }
+        if let held, !held.floor.isBelow(progress.trust.floor) { progress.trust = held }
+        // The release alone is no state to write: it could push out a copy that is only unreadable now.
+        let stored = progress.trust.stored
+        let isRelease = stored.rootMessages.isEmpty && stored.manifest == nil
+        try await keep(&progress, stateIsKept: isRelease || stored == restored?.stored)
         latest = progress.report
         return progress
     }
 
-    private func refreshed() async throws -> BankTrustReport {
-        var progress = try await loaded()
+    /// Goes on from the refresh's own load step.
+    private func refreshed(from loaded: Progress) async throws -> BankTrustReport {
+        var progress = loaded
         // The keys after the last stop, which wait for a manifest.
         var keys: [RootMessage] = []
         var bytes = progress.trust.chainBytes
@@ -243,38 +261,41 @@ public actor BankTrustKeeper {
 
     // MARK: Writing
 
-    /// Writes the state and then the floor. The keeper holds the state from before the write until one succeeds, so
-    /// neither a failure nor a cancellation makes this process forget a `stop`.
-    private func keep(_ progress: inout Progress) async throws {
+    /// Writes what the device lacks of the trust: the state, unless `stateIsKept`, and then the floor when it is above
+    /// the one this call read, never otherwise. The keeper holds the trust from before the first write until both are
+    /// done, so neither a failure nor a cancellation, nor a store that cannot be read next, makes this process go back.
+    private func keep(_ progress: inout Progress, stateIsKept: Bool = false) async throws {
         // What stands below the floor would be refused at the next load, and would push a good copy out.
         guard progress.trust.list != nil else { return }
-        unsaved = progress.trust
-        progress.faults.removeAll { $0 == .stateNotSaved }
-        // Until the write succeeds the state is not saved, whatever ends it.
-        latest = BankTrustReport(trust: progress.trust, faults: progress.faults + [.stateNotSaved])
-        do {
-            try await states.save(progress.trust.stored)
-            unsaved = nil
-        } catch let cancellation as CancellationError {
-            throw cancellation
-        } catch {
-            progress.faults.append(.stateNotSaved)
+        let trust = progress.trust
+        held = trust
+        progress.faults.removeAll { $0 == .stateNotSaved || $0 == .floorNotSaved }
+        let floorIsKept = progress.kept.map { !$0.isBelow(trust.floor) } ?? false
+        // Until a write succeeds it is a fault, whatever ends it.
+        if !stateIsKept { progress.faults.append(.stateNotSaved) }
+        if !floorIsKept { progress.faults.append(.floorNotSaved) }
+        latest = progress.report
+        if !stateIsKept, try await succeeds({ try await states.save(trust.stored) }) {
+            progress.faults.removeAll { $0 == .stateNotSaved }
+            latest = progress.report
         }
-        try await raiseFloor(&progress)
+        let floor = KeptBankFloor(generation: pins.generation, floor: trust.floor)
+        if !floorIsKept, try await succeeds({ try await floors.save(floor) }) {
+            progress.kept = trust.floor
+            progress.faults.removeAll { $0 == .floorNotSaved }
+            latest = progress.report
+        }
+        if !progress.faults.contains(.stateNotSaved), !progress.faults.contains(.floorNotSaved) { held = nil }
     }
 
-    /// Writes the floor when it is above the one this call read, never otherwise.
-    private func raiseFloor(_ progress: inout Progress) async throws {
-        let floor = progress.trust.floor
-        guard progress.kept.map({ $0.isBelow(floor) }) ?? true else { return }
-        progress.faults.removeAll { $0 == .floorNotSaved }
+    private func succeeds(_ write: () async throws -> Void) async throws -> Bool {
         do {
-            try await floors.save(KeptBankFloor(generation: pins.generation, floor: floor))
-            progress.kept = floor
+            try await write()
+            return true
         } catch let cancellation as CancellationError {
             throw cancellation
         } catch {
-            progress.faults.append(.floorNotSaved)
+            return false
         }
     }
 
