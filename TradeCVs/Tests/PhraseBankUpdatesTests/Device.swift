@@ -1,5 +1,5 @@
 import Foundation
-import PhraseBankUpdates
+@testable import PhraseBankUpdates
 import Synchronization
 
 struct Broken: Error {}
@@ -17,12 +17,21 @@ final class InMemorySite: BankSite {
     }
 
     let state = Mutex(State())
+    /// Holds the first answer with a manifest, already read from the site, until it is opened.
+    let gate = Mutex<Gate?>(nil)
 
     func rootMessage(epoch: Int, limit: Int) async throws -> Data? {
         try answer("root \(epoch)", limit) { $0.roots[epoch] }
     }
 
-    func manifest(limit: Int) async throws -> Data? { try answer("manifest", limit) { $0.manifest } }
+    func manifest(limit: Int) async throws -> Data? {
+        let answer = try answer("manifest", limit) { $0.manifest }
+        await gate.withLock { gate in
+            defer { gate = nil }
+            return gate
+        }?.pass()
+        return answer
+    }
 
     private func answer(_ name: String, _ limit: Int, _ read: (State) -> Data?) throws -> Data? {
         try state.withLock { state in
@@ -38,10 +47,38 @@ final class InMemorySite: BankSite {
     var requests: [String] { state.withLock { $0.requests } }
 }
 
+/// A place where one caller stops until the test opens it.
+actor Gate {
+    private var isOpen = false
+    private var held: CheckedContinuation<Void, Never>?
+    private var arrival: CheckedContinuation<Void, Never>?
+
+    func pass() async {
+        await withCheckedContinuation { continuation in
+            guard !isOpen else { return continuation.resume() }
+            held = continuation
+            arrival?.resume()
+            arrival = nil
+        }
+    }
+
+    func arrived() async {
+        guard held == nil else { return }
+        await withCheckedContinuation { arrival = $0 }
+    }
+
+    func open() {
+        isOpen = true
+        held?.resume()
+        held = nil
+    }
+}
+
 /// The state's two files, written in turn.
 final class InMemoryStates: BankStateStore {
     let copies = Mutex<[StoredBankCopy]>([])
     let failure = Mutex<(any Error)?>(nil)
+    let saveFailure = Mutex<(any Error)?>(nil)
 
     func load() async throws -> [StoredBankCopy] {
         if let error = failure.withLock({ $0 }) { throw error }
@@ -49,14 +86,17 @@ final class InMemoryStates: BankStateStore {
     }
 
     func save(_ state: StoredBankState) async throws {
-        if let error = failure.withLock({ $0 }) { throw error }
+        if let error = saveFailure.withLock({ $0 }) { throw error }
         copies.withLock { $0 = [.state(state)] + $0.prefix(1) }
     }
 }
 
 final class InMemoryFloors: BankFloorStore {
     let kept = Mutex<KeptBankFloor?>(nil)
+    /// Every floor written, in order.
+    let saved = Mutex<[KeptBankFloor]>([])
     let failure = Mutex<(any Error)?>(nil)
+    let saveFailure = Mutex<(any Error)?>(nil)
 
     func load() async throws -> KeptBankFloor? {
         if let error = failure.withLock({ $0 }) { throw error }
@@ -64,8 +104,9 @@ final class InMemoryFloors: BankFloorStore {
     }
 
     func save(_ floor: KeptBankFloor) async throws {
-        if let error = failure.withLock({ $0 }) { throw error }
+        if let error = saveFailure.withLock({ $0 }) { throw error }
         kept.withLock { $0 = floor }
+        saved.withLock { $0.append(floor) }
     }
 }
 
@@ -101,6 +142,7 @@ struct Device {
         bundle = manifest(epoch: 1, version: 5, Self.bundledFiles)
     }
 
+    /// A new keeper over the device's stores, as each launch of the app makes.
     var keeper: BankTrustKeeper {
         BankTrustKeeper(
             pins: BankPins(
@@ -130,13 +172,11 @@ struct Device {
 
     // MARK: The person's use
 
-    /// A start of the coach: a load, then a check of the site.
+    /// A refresh by a new launch of the app: the keeper is made anew, and knows only what the stores have.
     @discardableResult
-    func start() async throws -> BankTrustReport {
-        let keeper = keeper
-        return try await keeper.check(try await keeper.load().trust)
-    }
+    func start() async throws -> BankTrustReport { try await keeper.refresh() }
 
+    /// A load by a new launch of the app.
     func load() async throws -> BankTrustReport { try await keeper.load() }
 
     /// Loses the state's files, as a reinstall does; the keychain's floor stays.

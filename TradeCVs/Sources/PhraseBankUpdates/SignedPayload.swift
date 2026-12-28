@@ -22,7 +22,7 @@ struct SignedPayload {
     private let payload: String
 
     /// Checks an envelope's size, its form and its signature by `key`, in this order. The key id in the envelope is
-    /// only a label, so its form is checked and nothing rests on what it says.
+    /// only a label, not signed: its form is checked, and what it says is read nowhere.
     init(
         verifying envelope: Data, as kind: Kind, by key: BankKey, cryptography: some BankCryptography
     ) throws(BankRefusal) {
@@ -49,17 +49,16 @@ struct SignedPayload {
     }
 }
 
-/// The three fields of an envelope, not verified.
+/// What an envelope holds, not verified. Its key id is checked for its form and not kept: nothing signs it.
 struct Envelope {
     let payload: String
-    let key: String
     let signature: Data
 
     init(_ bytes: Data, limit: Int) throws(BankRefusal) {
         guard bytes.count <= limit else { throw .tooLarge }
         let fields = try JSONFields(try StrictJSON.value(of: bytes), keys: ["payload", "key", "signature"])
         payload = try fields.string("payload")
-        key = try fields.string("key", where: { BankHash.isHex($0, digits: 16) })
+        _ = try fields.string("key", where: { BankHash.isHex($0, digits: 16) })
         guard let signature = Self.base64(try fields.string("signature")), signature.count == 64 else {
             throw .field("signature")
         }

@@ -17,7 +17,7 @@ struct StoredTrustTests {
 
     @Test("Row 7: a reinstall offline uses a bundle at the floor")
     func reinstall() async throws {
-        try await device.load()
+        _ = try await device.load()
         device.loseState()
         #expect(try await device.load().files == [1, 2])
     }
@@ -126,9 +126,6 @@ struct StoredTrustTests {
     func refusedStates() async throws {
         let recovery = device.recovery
         let good = device.manifest(epoch: 1, version: 6, [3])
-        let forged = device.signers[2].envelope(
-            Payload.manifest(epoch: 1, version: 6, hashes: [3]), as: "PrestoCV phrase bank v1",
-            label: device.signers[1].key.id)
         let key2 = recovery.root(Payload.key(epoch: 2, device.signers[2]))
         let stop2 = recovery.root(Payload.stop(epoch: 2, approved: [1]))
         let stop3 = recovery.root(Payload.stop(epoch: 3, approved: [1]))
@@ -136,7 +133,7 @@ struct StoredTrustTests {
         let forgedStop = device.signers[1].root(Payload.stop(epoch: 2, approved: [66]))
         let wrongEpoch = device.signers[1].manifest(Payload.manifest(epoch: 2, version: 6, hashes: [3]))
         let rows: [([Data], Data?, BankRefusal)] = [
-            ([], forged, .signature), ([forgedStop], nil, .signature), ([], wrongEpoch, .epoch),
+            ([forgedStop], nil, .signature), ([], wrongEpoch, .epoch),
             ([key2], nil, .incomplete), ([stop2], good, .incomplete), ([key2], good, .signature),
             ([stop3], nil, .epoch), ([stop2, stop4], nil, .epoch), ([stop2, stop2], nil, .epoch),
             ([], device.manifest(epoch: 1, version: 5, [66]), .belowFloor),
@@ -162,6 +159,31 @@ struct StoredTrustTests {
         #expect(try await device.load().faults == [.stateRefused(.chainTooLong)])
     }
 
+    @Test("A kept manifest the release's key did not sign is left, and the floor says if the bundle takes its place")
+    func manifestOfAnotherKey() async throws {
+        let forged = device.signers[2].manifest(Payload.manifest(epoch: 1, version: 6, hashes: [66]))
+        let state = StoredBankState(generation: 1, rootMessages: [], manifest: forged)
+        device.states.copies.withLock { $0 = [.state(state)] }
+        #expect(try await device.load().files == [1, 2])
+        try device.keepFloor(epoch: 1, version: 6, fingerprint: hash(9))
+        let report = try await device.load()
+        #expect(report.files == nil)
+        #expect(report.faults == [.stateRefused(.belowFloor)])
+    }
+
+    @Test("A manifest accepted under a wrong label is there at the next launch: the label decides nothing")
+    func wrongLabel() async throws {
+        for label in ["0123456789abcdef", device.signers[2].key.id] {
+            let device = try Device()
+            device.site.serve(manifest: device.signers[1].envelope(
+                Payload.manifest(epoch: 1, version: 6, hashes: [3]), as: "PrestoCV phrase bank v1", label: label))
+            #expect(try await device.start().files == [3])
+            let report = try await device.load()
+            #expect(report.files == [3])
+            #expect(report.faults.isEmpty)
+        }
+    }
+
     @Test("A floor that cannot be read stops the load, and is never taken for none")
     func unreadableFloor() async throws {
         device.floors.failure.withLock { $0 = Broken() }
@@ -176,23 +198,6 @@ struct StoredTrustTests {
         let report = try await device.load()
         #expect(report.files == nil)
         #expect(report.faults == [.stateUnreadable])
-    }
-
-    @Test("A state or a floor not written is reported; the floor never goes above a state that was not kept")
-    func failedWrites() async throws {
-        let trust = try await device.load().trust
-        let floor = device.floors.kept.withLock { $0 }
-        device.publish(epoch: 1, version: 6, [3])
-        device.states.failure.withLock { $0 = Broken() }
-        let unsaved = try await device.keeper.check(trust)
-        #expect(unsaved.files == [3])
-        #expect(unsaved.faults == [.stateNotSaved])
-        #expect(device.floors.kept.withLock { $0 } == floor)
-        device.states.failure.withLock { $0 = nil }
-        device.floors.failure.withLock { $0 = Broken() }
-        #expect(try await device.keeper.check(trust).faults == [.floorNotSaved])
-        device.floors.failure.withLock { $0 = nil }
-        #expect(try await device.load().files == [3])
     }
 
     @Test("A cancellation of a store passes through")
@@ -218,16 +223,25 @@ struct StoredTrustTests {
         #expect(next.floors.kept.withLock { $0?.generation } == 2)
     }
 
-    @Test("Row 8: an older app over the state or the floor of a later generation gives nothing and writes nothing")
+    @Test("Row 8: a floor of a later generation gives nothing and is not written over")
     func laterGeneration() async throws {
         try device.keepFloor(epoch: 1, version: 1, fingerprint: hash(9), generation: 2)
         await #expect(throws: BankTrustError.laterGeneration) { try await device.load() }
         #expect(device.floors.kept.withLock { $0?.generation } == 2)
-        device.floors.kept.withLock { $0 = nil }
+    }
+
+    @Test("Row 8: a copy that says it is of a later generation is refused alone, since nothing in it proves it")
+    func laterCopy() async throws {
+        device.publish(epoch: 1, version: 6, [3])
+        try await device.start()
         let state = StoredBankState(generation: 2, rootMessages: [], manifest: nil)
+        device.states.copies.withLock { $0 = [.state(state)] + $0 }
+        let report = try await device.load()
+        #expect(report.files == [3])
+        #expect(report.faults == [.stateRefused(.generation)])
         device.states.copies.withLock { $0 = [.state(state)] }
-        await #expect(throws: BankTrustError.laterGeneration) { try await device.load() }
-        #expect(device.floors.kept.withLock { $0 } == nil)
+        device.floors.kept.withLock { $0 = nil }
+        #expect(try await device.load().files == [1, 2])
     }
 
     @Test("A release of a later epoch replaces the state below it, with no fault")

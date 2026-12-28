@@ -22,6 +22,10 @@ public protocol BankSite: Sendable {
 
 /// The signed messages a device keeps, as they came. The epoch, the key and the list are derived from them at each
 /// load, so none is written here on its own.
+///
+/// The files set aside and the times of the last check and success (ADR 0048, section 6) are not here, and must not be
+/// added: each save replaces the whole state, and would erase them. They get a port and a file of their own with the
+/// refresh of the files, which uses them first.
 public struct StoredBankState: Sendable, Equatable {
     public let generation: Int
     public let rootMessages: [Data]

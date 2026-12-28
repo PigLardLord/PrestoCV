@@ -38,6 +38,8 @@ public enum BankRefusal: Error, Sendable, Equatable {
     case epoch
     /// It is below the floor, or at it and not the manifest the floor names.
     case belowFloor
+    /// A state kept on the device says it is of a later generation of the recovery key than this version knows.
+    case generation
     /// A state kept on the device ends with a key and has no manifest of its epoch, or with a stop and has one.
     case incomplete
 }

@@ -16,7 +16,7 @@ public enum BankFileRefusal: Error, Sendable, Equatable {
 extension BankEntry {
     /// The file of this entry, checked in the order of ADR 0048, section 5: its length and hash before it is read. A
     /// `minimumBuild` above the app's refuses nothing here: the file waits for the version that can use it.
-    public func file(from bytes: Data, cryptography: some BankCryptography) throws(BankFileRefusal) -> PhraseBankFile {
+    func file(from bytes: Data, cryptography: some BankCryptography) throws(BankFileRefusal) -> PhraseBankFile {
         guard bytes.count == self.bytes, BankHash(of: bytes, by: cryptography) == hash else { throw .notReceived }
         let file: PhraseBankFile
         do throws(FormError) {
@@ -39,26 +39,49 @@ public struct UsableBankFile: Sendable, Equatable {
     public let file: PhraseBankFile
 }
 
+/// Bytes that are not the file their entry names, or break its rules.
+public struct RefusedBankFile: Sendable, Equatable {
+    public let entry: BankEntry
+    public let refusal: BankFileRefusal
+}
+
+/// The outcome for a market and part.
+public struct BankFileChoice: Sendable, Equatable {
+    /// Nil when the market and part gives no lines.
+    public let used: UsableBankFile?
+    /// The newer entries whose bytes were refused, to be set aside or asked for again as `BankFileRefusal` says.
+    public let refused: [RefusedBankFile]
+}
+
 extension BankList {
     /// The entries of a market and part whose schema this version reads, newest first.
-    public func entries(of part: PhraseBankFile.Part, in market: Market) -> [BankEntry] {
+    func entries(of part: PhraseBankFile.Part, in market: Market) -> [BankEntry] {
         entries.filter {
             $0.market == market.rawValue && $0.part == part.rawValue && $0.schema == PhraseBankFile.schema
         }
     }
 
-    /// The first usable file of a market and part (ADR 0048, section 4), or nil when it gives no lines. `read` gives
-    /// the checked file of an entry, or nil when the device does not have it or set it aside. Only entries of the list
-    /// are ever asked for, so an earlier download that it does not name cannot come back.
+    /// The first usable file of a market and part (ADR 0048, section 4). `read` gives the bytes the device has for an
+    /// entry, or nil when it has none or set them aside; every check of them is here, so no store can skip one. Only
+    /// entries of the list are ever asked for, so an earlier download that it does not name cannot come back. It runs
+    /// off the caller's actor, since a file may be large.
+    @concurrent
     public func file(
-        of part: PhraseBankFile.Part, in market: Market, build: Int,
-        read: (BankEntry) async throws -> PhraseBankFile?
-    ) async rethrows -> UsableBankFile? {
+        of part: PhraseBankFile.Part, in market: Market, build: Int, cryptography: any BankCryptography,
+        read: @Sendable (BankEntry) async throws -> Data?
+    ) async rethrows -> BankFileChoice {
+        var refused: [RefusedBankFile] = []
         for entry in entries(of: part, in: market) {
-            if let file = try await read(entry), file.minimumBuild <= build {
-                return UsableBankFile(entry: entry, file: file)
+            guard let bytes = try await read(entry) else { continue }
+            do throws(BankFileRefusal) {
+                let file = try entry.file(from: bytes, cryptography: cryptography)
+                if file.minimumBuild <= build {
+                    return BankFileChoice(used: UsableBankFile(entry: entry, file: file), refused: refused)
+                }
+            } catch {
+                refused.append(RefusedBankFile(entry: entry, refusal: error))
             }
         }
-        return nil
+        return BankFileChoice(used: nil, refused: refused)
     }
 }

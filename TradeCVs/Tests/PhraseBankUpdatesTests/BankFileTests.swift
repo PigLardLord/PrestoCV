@@ -17,6 +17,26 @@ private func bankFile(
         """.utf8)
 }
 
+/// Holds the bytes of the files by revision, as a store on an actor does.
+private actor HeldFiles {
+    let held: [Int: Data]
+    private(set) var asked: [Int] = []
+
+    init(_ held: [Int: Data]) { self.held = held }
+
+    func bytes(_ entry: BankEntry) -> Data? {
+        asked.append(entry.revision)
+        return held[entry.revision]
+    }
+
+    /// Made on this actor, so that the choice is called from one.
+    func choice(_ entries: [BankEntry], build: Int) async -> BankFileChoice {
+        await BankList(entries: entries).file(
+            of: .curated, in: .italy, build: build, cryptography: cryptography
+        ) { entry in await self.bytes(entry) }
+    }
+}
+
 private func entry(
     _ bytes: Data, market: String = "it-IT", part: String = "curated", revision: Int = 1, schema: Int = 1
 ) -> BankEntry {
@@ -67,40 +87,51 @@ struct BankFileTests {
 
     // MARK: Which file is used
 
-    /// The revision used of the Italian curated part, and the revisions asked for, when the device holds `held`.
+    /// The revision used of the Italian curated part, the revisions refused and those asked for.
     private func choice(
         _ entries: [BankEntry], held: [Int: Data], build: Int = 7
-    ) async throws -> (used: Int?, asked: [Int]) {
-        var asked: [Int] = []
-        let used = try await BankList(entries: entries).file(of: .curated, in: .italy, build: build) { entry in
-            asked.append(entry.revision)
-            guard let bytes = held[entry.revision] else { return nil }
-            return try entry.file(from: bytes, cryptography: cryptography)
-        }
-        return (used?.entry.revision, asked)
+    ) async -> (used: Int?, refused: [Int: BankFileRefusal], asked: [Int]) {
+        let files = HeldFiles(held)
+        let choice = await files.choice(entries, build: build)
+        let refused = choice.refused.map { ($0.entry.revision, $0.refusal) }
+        return (choice.used?.entry.revision, Dictionary(uniqueKeysWithValues: refused), await files.asked)
     }
 
     @Test("The newest usable file is used; one missing, set aside or for a newer build gives way to the next")
-    func newestUsable() async throws {
+    func newestUsable() async {
         let new = bankFile("Nuova", build: 9), old = bankFile("Vecchia")
         let entries = [entry(new, revision: 2), entry(old, revision: 1)]
         let held = [2: new, 1: old]
-        #expect(try await choice(entries, held: held, build: 9).used == 2)
-        #expect(try await choice(entries, held: held, build: 8).used == 1)
-        #expect(try await choice(entries, held: [1: old], build: 9).used == 1)
-        #expect(try await choice(entries, held: held, build: 6).used == nil)
-        #expect(try await choice(entries, held: [:]).used == nil)
+        let newest = await choice(entries, held: held, build: 9)
+        #expect(newest.used == 2)
+        #expect(newest.asked == [2])
+        let waiting = await choice(entries, held: held, build: 8)
+        #expect(waiting.used == 1)
+        #expect(waiting.refused.isEmpty)
+        #expect(await choice(entries, held: [1: old], build: 9).used == 1)
+        #expect(await choice(entries, held: held, build: 6).used == nil)
+        #expect(await choice(entries, held: [:]).used == nil)
+    }
+
+    @Test("Bytes the store gives are checked against their entry, and a refused file gives way to the next")
+    func checksWhatIsHeld() async {
+        let new = bankFile("Nuova"), old = bankFile("Vecchia"), open = bankFile(part: "open")
+        let entries = [entry(open, revision: 3), entry(new, revision: 2), entry(old, revision: 1)]
+        let choice = await choice(entries, held: [3: open, 2: old, 1: old])
+        #expect(choice.used == 1)
+        #expect(choice.refused == [3: .otherEntry, 2: .notReceived])
+        #expect(await self.choice(entries, held: [2: old, 1: new]).used == nil)
     }
 
     @Test("Only an entry of the list is asked for: never an older download, another part, market or schema")
-    func onlyListed() async throws {
+    func onlyListed() async {
         let listed = bankFile("Nuova"), dropped = bankFile("Vecchia")
         let entries = [
             entry(listed, revision: 9, schema: 2), entry(listed, part: "open", revision: 8),
             entry(listed, market: "de-DE", revision: 7), entry(listed, part: "extra", revision: 6),
             entry(listed, revision: 5),
         ]
-        let choice = try await choice(entries, held: [1: dropped])
+        let choice = await choice(entries, held: [1: dropped])
         #expect(choice.used == nil)
         #expect(choice.asked == [5])
     }

@@ -111,15 +111,17 @@ public struct BankTrust: Sendable, Equatable {
         var accepted: BankManifest?
         if let envelope = stored.manifest {
             guard let key = release.signingKey else { throw .incomplete }
-            // A manifest of the key before the release's is below the bundle: it is left, not refused.
-            let label = try Envelope(envelope, limit: BankLimits.manifest).key
-            if !messages.isEmpty || label == pins.signingKey.id {
+            do throws(BankRefusal) {
                 let manifest = try BankManifest(
                     verifying: envelope, by: key, fileLimit: fileLimit, cryptography: cryptography)
                 guard manifest.epoch == release.epoch else { throw .epoch }
                 let place = BankFloor(of: manifest), base = BankFloor(of: bundled)
                 guard place.isBelow(base) || base.admits(place) else { throw .belowFloor }
                 accepted = place.isBelow(base) ? nil : manifest
+            } catch {
+                // With no message above the release, the manifest may be of the key before the release's, whose epoch
+                // the bundle ends: it is left, and the floor says whether the bundle may take its place.
+                guard error == .signature, messages.isEmpty else { throw error }
             }
         } else if case .key = messages.last?.action {
             throw .incomplete
