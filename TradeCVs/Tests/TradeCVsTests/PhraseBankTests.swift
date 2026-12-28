@@ -117,6 +117,9 @@ struct RefusedBank: Sendable, CustomTestStringConvertible {
         RefusedBank(
             "a woman's name the text rule refuses", #""feminine": "Infermiera""#, #""feminine": "Infermiera <b>""#,
             at: "trades[0].names"),
+        RefusedBank(
+            "a man's name the text rule refuses", #""masculine": "Infermiere""#, #""masculine": "Infermiere <b>""#,
+            at: "trades[0].names"),
         RefusedBank("a line with no wording", first, #""texts": []"#, at: "lines[1].texts"),
         RefusedBank(
             "a line with four wordings", first, #""texts": ["Uno", "Due", "Tre", "Quattro"]"#, at: "lines[1].texts"),
@@ -265,11 +268,12 @@ struct PhraseBankTests {
     @Test("a source is read as the entry of its origin, or refused", arguments: [
         ("http://data.europa.eu/esco/skill/5dbb9cf0-b226-402c-a295-2f42ef05ff8b", BankOrigin.esco),
         (BankSample.nurseID, .esco), ("47-2111.00", .onet), ("F1602", .rome), ("72200", .noc),
-        ("electrician", .nationalCareers), ("prestocv", .prestoCV),
+        ("ncs:electrician", .nationalCareers), ("ncs:3d-printing-technician", .nationalCareers),
+        ("prestocv", .prestoCV), ("electrician", nil), ("f1602", nil), ("presto-cv", nil), ("prestocv.1", nil),
         (BankSample.nurseID + "0", nil), ("http://example.org/esco/skill/5dbb9cf0-b226-402c-a295-2f42ef05ff8b", nil),
         ("http://data.europa.eu/esco/skill/5DBB9CF0-b226-402c-a295-2f42ef05ff8b", nil),
         ("47-2111", nil), ("47-2111.0a", nil), ("f-1602-", nil), ("7220", nil), ("Electrician job", nil), ("", nil),
-        ("a--b", nil),
+        ("ncs:", nil), ("ncs:a--b", nil), ("NCS:electrician", nil),
     ])
     func sources(source: String, origin: BankOrigin?) {
         let json = BankSample.json(replacing: "29-1141.00", with: source)

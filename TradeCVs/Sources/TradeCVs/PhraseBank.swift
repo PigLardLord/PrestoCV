@@ -98,7 +98,8 @@ public enum BankOrigin: Sendable, Equatable {
     case rome
     /// A unit group of Canada's National Occupational Classification.
     case noc
-    /// The name of a job profile of the British National Careers Service.
+    /// The name of a job profile of the British National Careers Service, after `ncs:`, so that a mistyped source of
+    /// another origin is never read as one.
     case nationalCareers
     /// Written for the bank: the source is `prestocv`.
     case prestoCV
@@ -116,7 +117,7 @@ public enum BankOrigin: Sendable, Equatable {
             self = .rome
         } else if BankText.matches(source, "00000") {
             self = .noc
-        } else if BankText.isIdentifier(source), let first = source.unicodeScalars.first, ("a"..."z").contains(first) {
+        } else if source.hasPrefix("ncs:"), BankText.isIdentifier(String(source.dropFirst(4))) {
             self = .nationalCareers
         } else {
             return nil
