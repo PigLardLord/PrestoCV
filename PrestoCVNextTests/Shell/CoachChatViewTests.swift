@@ -213,7 +213,10 @@ struct CoachChatViewTests {
             try app.screen.tap("Marta Blu")
             try await app.screen.wait("The answer is in the field") { app.screen.text(in: name) == "Marta Blu" }
             try await app.screen.wait("The field has the cursor") { app.screen.hasTheCursor(name) }
-            #expect(app.screen.shows(cancel) && !app.screen.shows(skip))
+            // The bar draws its button in a later pass than the page draws the field.
+            try await app.screen.wait("Cancel is in the bar, in place of Skip") {
+                app.screen.shows(cancel) && !app.screen.shows(skip)
+            }
 
             chat.text = "Marta Verdi"
             try await app.screen.wait("The words are in the field") { app.screen.text(in: name) == "Marta Verdi" }
@@ -222,7 +225,9 @@ struct CoachChatViewTests {
                 app.screen.shows("Marta Verdi") && !app.screen.shows("Marta Blu")
             }
             try await app.screen.wait("The question it was at has the cursor") { app.screen.hasTheCursor(trade) }
-            #expect(app.screen.shows(skip) && !app.screen.shows(cancel))
+            try await app.screen.wait("Skip is back in the bar") {
+                app.screen.shows(skip) && !app.screen.shows(cancel)
+            }
         }
     }
 
