@@ -45,7 +45,7 @@ struct ApprovedListTests {
         let cook = form("cook")
         let french = form("cook", market: .france)
         let problems = ApprovedCheck.problems(forms: [french], list: ApprovedList(approved: [entry(cook)]))
-        #expect(problems == [.notApproved(file: "fr-FR/cook.json"), .noForm(file: "it-IT/cook.json")])
+        #expect(problems == [.notApproved(file: "fr-FR/cook.json"), .noFile(file: "it-IT/cook.json")])
     }
 
     @Test("A file approved twice fails")

@@ -1,0 +1,11 @@
+{
+  "approved": [
+    {
+      "market": "it-IT",
+      "part": "curated",
+      "sha256": "e3b836d70e3afda5b773b039a53d745fa80fe9f6e62db45f9fb938cc7c7ea6c3",
+      "date": "2026-12-28",
+      "givenAt": "PigLardLord/PrestoCV-data, pull request 1"
+    }
+  ]
+}
