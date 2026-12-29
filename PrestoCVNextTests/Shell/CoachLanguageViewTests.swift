@@ -35,7 +35,7 @@ struct CoachLanguageViewTests {
 
     @Test("The language stands above the trade, and a tap on it asks again, with the one in use marked")
     func changes() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "empty"]) { app in
             let chat = try await open(in: app)
             try await app.pickTheLanguage()
             let notListed = String(localized: "coach.trades.notListed")

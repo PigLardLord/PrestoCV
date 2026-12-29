@@ -1,6 +1,20 @@
 {
   "approved": [
     {
+      "market": "en-GB",
+      "part": "curated",
+      "sha256": "59a13adf2474d045b0d1741a3aa18875ea56031741d3179b1f7e274ec531969d",
+      "date": "2026-12-29",
+      "givenAt": "PigLardLord/PrestoCV-data, pull request 5"
+    },
+    {
+      "market": "en-IE",
+      "part": "curated",
+      "sha256": "b3f7c66a2184d2e09d9a8a50c6213f19cb508eb4a3b0395779b38e079d8467e2",
+      "date": "2026-12-29",
+      "givenAt": "PigLardLord/PrestoCV-data, pull request 5"
+    },
+    {
       "market": "it-IT",
       "part": "curated",
       "sha256": "36c0eab05bf0f1abc44368ea7cf0e35cb4d23f14f979eb0818851eb2f933320b",
