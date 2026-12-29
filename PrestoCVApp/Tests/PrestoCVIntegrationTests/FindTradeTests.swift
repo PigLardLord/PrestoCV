@@ -10,14 +10,14 @@ import TradeCoach
 @Suite("The search over the phrase bank")
 struct FindTradeTests {
     private final class Banks: PhraseBanks {
-        private let files: Mutex<[PhraseBankFile]>
+        private let files: Mutex<[PhraseBankFile]?>
         let asked = Mutex<[Market]>([])
         /// While it is true, a reading waits.
         let isHeld = Mutex(false)
-        init(_ files: [PhraseBankFile]) { self.files = Mutex(files) }
-        func give(_ next: [PhraseBankFile]) { files.withLock { $0 = next } }
+        init(_ files: [PhraseBankFile]?) { self.files = Mutex(files) }
+        func give(_ next: [PhraseBankFile]?) { files.withLock { $0 = next } }
 
-        func files(of market: Market) async -> [PhraseBankFile] {
+        func files(of market: Market) async -> [PhraseBankFile]? {
             asked.withLock { $0.append(market) }
             repeat { await Task.yield() } while isHeld.withLock { $0 }
             return files.withLock { $0 }
@@ -89,6 +89,19 @@ struct FindTradeTests {
         #expect(await finder.find("cuoco") == .matches([]))
     }
 
+    @Test("read again, a bank that could not be read gives its trades, and one that has none any more has none")
+    func readsAgainAfterAFailure() async throws {
+        let failing = Banks(nil)
+        let finder = FindTrade(banks: failing, market: .italy)
+        #expect(await finder.find(nil) == .unreadable)
+        failing.give([try Self.file("curated", id: "baker", name: "Panettiere", alias: "Fornaio")])
+        await finder.readAgain()
+        #expect(await finder.trade("baker") != nil)
+        failing.give([])
+        await finder.readAgain()
+        #expect(await finder.find(nil) == .nothingToSearch)
+    }
+
     @Test("while it reads again, a search is answered at once from what was read before")
     func searchesWhileReadingAgain() async throws {
         let finder = FindTrade(banks: banks, market: .italy)
@@ -123,6 +136,14 @@ struct FindTradeTests {
         #expect(await finder.find("cuoco") == .nothingToSearch)
     }
 
+    @Test("a market whose files could not be read is not one with no trade")
+    func unreadable() async {
+        let finder = FindTrade(banks: Banks(nil), market: .italy)
+        #expect(await finder.find(nil) == .unreadable)
+        #expect(await finder.find("cuoco") == .unreadable)
+        #expect(await finder.trade("cook") == nil)
+    }
+
     @Test("With no market, when none speaks the CV's language, there is nothing to search")
     func noMarket() async {
         #expect(await FindTrade(banks: InEveryMarket(), market: nil).find(nil) == .nothingToSearch)
@@ -130,7 +151,7 @@ struct FindTradeTests {
 
     /// Fails the test when it is read.
     private struct InEveryMarket: PhraseBanks {
-        func files(of market: Market) async -> [PhraseBankFile] {
+        func files(of market: Market) async -> [PhraseBankFile]? {
             Issue.record("no market's files are read")
             return []
         }

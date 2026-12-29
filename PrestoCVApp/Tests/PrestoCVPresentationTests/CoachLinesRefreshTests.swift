@@ -3,6 +3,7 @@ import PrestoCVDomain
 import PrestoCVWorkflowPorts
 import Synchronization
 import Testing
+import TradeCVs
 import TradeCoach
 
 /// When the coach's chat asks for the ready lines of our site (#868; ADR 0048, section 5): at its start, while it is on
@@ -11,7 +12,9 @@ import TradeCoach
 @Suite("The coach's chat and the refresh of its lines")
 struct CoachLinesRefreshTests {
     private let editing = Editing()
-    private let coach = CoachFake()
+    private let coach = CoachFake(trades: TradesFake([
+        TradeEntry(trade: "cook", names: TradeNames(shown: "Cook", aliases: []), isCurated: true)
+    ]))
     private var asked: [CoachFake.LinesRefresh] { coach.refreshes.withLock { $0 } }
     private var cutShort: Int { coach.cutShort.withLock { $0 } }
 
@@ -87,7 +90,7 @@ struct CoachLinesRefreshTests {
     @Test("When a refresh ends, the trades shown stay and the bank is read again for the next search")
     func linesArrive() async throws {
         let (_, chat) = try await opened()
-        await waitUntil("the trades") { chat.trades?.state == .nothingToSearch }
+        await waitUntil("the trades") { chat.trades?.state == .common }
         let searches = coach.trades.asked.withLock { $0.count }
         await coach.refreshGate.open()
         await waitUntil("the reading") { coach.trades.readings.withLock { $0 } == 1 }

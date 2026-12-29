@@ -44,20 +44,20 @@ struct TradeSearchViewModelTests {
         #expect(search.ownWords == nil)
     }
 
-    @Test("a chat left halfway never shows the search, nor reads the trades")
+    @Test("a chat left halfway never shows the search, also once its trades are read")
     func resumed() async throws {
         let coach = CoachFake(trades: finder)
         let first = coach.chat()
         await first.loadToTheQuestions()
         first.write("Marta Galli")
         await first.settled()
-        finder.asked.withLock { $0 = [] }
 
         let next = coach.chat()
         await next.load()
 
         #expect(next.status == .asking && next.trades == nil)
-        #expect(finder.asked.withLock { $0.isEmpty })
+        await next.reading?.value
+        #expect(next.status == .asking && next.trades == nil)
     }
 
     @Test("a chat that starts again after an unreadable session starts at the search")
@@ -163,9 +163,48 @@ struct TradeSearchViewModelTests {
         #expect(finder.asked.withLock { $0 } == [nil, "xyz", nil])
     }
 
-    @Test("with no trade at all there is nothing to search, and what is typed goes on as the trade")
+    @Test("with no trade at all the questions start by themselves, with no job proposed")
     func emptyBank() async throws {
-        let (coach, chat, search) = try await searching(TradesFake([]))
+        let (coach, chat, _) = try await searching(TradesFake([]))
+        #expect(chat.status == .asking && chat.trades == nil)
+        #expect(coach.starts.withLock { $0 } == [.noTrade(searchedFor: "")])
+        #expect(chat.question?.key == "coach.question.name")
+        chat.skip()
+        #expect(chat.question?.key == "coach.question.ownTrade" && chat.text.isEmpty)
+    }
+
+    @Test("what was typed while an empty bank was read is proposed as the job")
+    func typedBeforeAnEmptyBank() async throws {
+        let empty = TradesFake([])
+        await empty.gate.close()
+        let coach = CoachFake(trades: empty)
+        let chat = coach.chat()
+        await chat.load()
+        try #require(chat.trades).query = " Giostraio "
+        await empty.gate.open()
+        await waitUntil("the questions") { chat.status == .asking }
+        #expect(coach.starts.withLock { $0 } == [.noTrade(searchedFor: "Giostraio")])
+    }
+
+    @Test("a way on taken before an empty bank is read starts the questions once")
+    func goesOnBeforeAnEmptyBank() async throws {
+        let empty = TradesFake([])
+        await empty.gate.close()
+        let coach = CoachFake(trades: empty)
+        let chat = coach.chat()
+        await chat.load()
+        let search = try #require(chat.trades)
+        search.goOnWithoutATrade()
+        chat.write("Marta Galli")
+        await empty.gate.open()
+        await waitUntil("the read") { search.state != .reading }
+        #expect(coach.starts.withLock { $0.count } == 1 && chat.turns.count == 1)
+    }
+
+    @Test("with a bank that could not be read the search stays, and what is typed goes on as the trade")
+    func unreadableBank() async throws {
+        let (coach, chat, search) = try await searching(TradesFake([], isUnreadable: true))
+        #expect(chat.status == .choosingTrade)
         #expect(search.state == .nothingToSearch)
         #expect(search.rows.isEmpty && search.ownWords == nil)
         search.query = "Cuoco"

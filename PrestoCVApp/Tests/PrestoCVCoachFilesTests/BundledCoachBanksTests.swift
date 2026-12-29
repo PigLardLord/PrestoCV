@@ -15,7 +15,7 @@ struct BundledCoachBanksTests {
 
     @Test("Italy has sixteen trades, all common, each with ready lines and found by its own name")
     func italy() async throws {
-        let search = TradeSearch(await bundled.files(of: .italy).entries())
+        let search = TradeSearch(try #require(await bundled.files(of: .italy)).entries())
         #expect(search.common.count == 16)
         #expect(search.count == 16)
         for entry in search.common {
@@ -28,7 +28,7 @@ struct BundledCoachBanksTests {
     @Test("The other markets have no file, which is no fault",
           arguments: Market.allCases.filter { $0 != .italy && $0.languageTag != "en" })
     func otherMarkets(market: Market) async {
-        #expect(await bundled.files(of: market).isEmpty)
+        #expect(await bundled.files(of: market) == [])
         #expect(logger.entries("coach.banks.unreadable").isEmpty)
     }
 
@@ -44,17 +44,18 @@ struct BundledCoachBanksTests {
         try Data("[]".utf8).write(to: folder.appendingPathComponent("fr-FR.curated.json"))
         let banks = BundledCoachBanks(banks: BundledPhraseBanks(root: folder), logger: logger)
 
-        #expect(await banks.files(of: .italy).map(\.part) == [.curated])
+        #expect(await banks.files(of: .italy)?.map(\.part) == [.curated])
         #expect(logger.entry("coach.banks.unreadable")?.fields.first?.value == .count(1))
-        #expect(await banks.files(of: .france).isEmpty)
+        #expect(await banks.files(of: .france) == nil, "A market whose one file does not read is not one with none")
+        #expect(await banks.files(of: .germany) == [])
         #expect(logger.entries("coach.banks.unreadable").count == 2)
     }
 
-    @Test("A bundle without the folder gives no file and is logged")
+    @Test("A bundle without the folder is a failure, not an empty market, and is logged")
     func missingFolder() async {
         let gone = FileManager.default.temporaryDirectory.appendingPathComponent("no-banks-\(UUID().uuidString)")
         let banks = BundledCoachBanks(banks: BundledPhraseBanks(root: gone), logger: logger)
-        #expect(await banks.files(of: .italy).isEmpty)
+        #expect(await banks.files(of: .italy) == nil)
         #expect(logger.entry("coach.banks.unreadable")?.fields.first?.value == .count(1))
     }
 }
