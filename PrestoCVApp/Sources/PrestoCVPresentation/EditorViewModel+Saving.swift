@@ -51,6 +51,7 @@ extension EditorViewModel {
                 form = admit(EditorContent(stored, ids: &rowIDs), standingOn: stored)
                 pendingRemoval = nil
                 openedEntry = nil
+                reloads += 1
                 standOn(stored, unchangedFrom: stored, writer: editing.autosaveWriter(startingFrom: stored), isStored: true)
             } catch {
                 failed(with: SaveStatus(error))

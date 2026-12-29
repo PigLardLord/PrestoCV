@@ -1,0 +1,95 @@
+{
+ "id": "own-pdfs/fr",
+ "language": "fr",
+ "form": "ownpdf",
+ "person": {
+  "name": "Claire Fontaine",
+  "title": "Électricienne de chantier",
+  "email": "claire@example.org",
+  "phone": "+33 6 39 98 00 01",
+  "location": "12 rue des Lilas, Lyon",
+  "links": [
+   "https://claire.example.org"
+  ],
+  "summary": "Onze ans d'installations dans des maisons et des commerces, du plan à la mise en service."
+ },
+ "experience": [
+  {
+   "role": "Électricienne de chantier",
+   "employer": "Exemple Électricité",
+   "location": "Lyon",
+   "details": 2,
+   "start": [
+    2019,
+    3
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Électricienne de maintenance",
+   "employer": "Clinique Exemple",
+   "location": "Grenoble",
+   "details": 1,
+   "start": [
+    2015,
+    9
+   ],
+   "end": [
+    2019,
+    2
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Brevet professionnel d'électricien",
+   "school": "Lycée Exemple",
+   "start": [
+    2009,
+    null
+   ],
+   "end": [
+    2012,
+    null
+   ]
+  },
+  {
+   "degree": "Brevet des collèges",
+   "school": "Collège Exemple",
+   "start": [
+    2004,
+    null
+   ],
+   "end": [
+    2009,
+    null
+   ]
+  }
+ ],
+ "skills": [
+  "Câblage",
+  "Recherche de pannes",
+  "Essais de sécurité",
+  "Lecture de plans",
+  "Relation client",
+  "Panneaux solaires",
+  "Gestion des stocks",
+  "Premiers secours"
+ ],
+ "languages": [
+  {
+   "name": "Français",
+   "level": "native"
+  },
+  {
+   "name": "Anglais",
+   "level": "b1"
+  }
+ ],
+ "certifications": [],
+ "interests": [
+  "Cyclisme",
+  "Menuiserie",
+  "Chant choral"
+ ]
+}

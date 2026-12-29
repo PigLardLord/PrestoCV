@@ -158,11 +158,12 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 
 | Role | Colour set or system colour | Light | Dark | Light with more contrast | Dark with more contrast | First user |
 |---|---|---|---|---|---|---|
-| `accentInk` | `OnAccentColor` | `#FFFFFF` | `#00201C` | — | — | `PrestoCVNext/DesignSystem/LookCard.swift` |
 | `accentWash` | `AccentWashFill` | `#E0F2F0` | `#12332F` | — | — | `PrestoCVNext/DesignSystem/SelectionWash.swift` |
 | `addMark` | `PositiveMarkColor` | `#248A3D` | `#30D158` | — | — | `PrestoCVNext/DesignSystem/RowSign.swift` |
 | `amberTile` | `AmberTileFill` | `#A67C00` | `#A67C00` | `#A67C00` | `#A67C00` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `azureTile` | `AzureTileFill` | `#0071E3` | `#0071E3` | `#0071E3` | `#0071E3` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
+| `borderedLabel` | `BorderedLabelText` | `#006A5E` | `#00DAC3` | `#00574D` | `#54DFCB` | `PrestoCVNext/DesignSystem/ActionButton.swift` |
+| `borderedRemovalLabel` | `RemovalLabelText` | `#C00012` | `#FF8A8A` | `#9B000E` | `#FFADAB` | `PrestoCVNext/DesignSystem/ActionButton.swift` |
 | `brand` | `BrandFill` | `#0E3B34` | `#0A2925` | — | — | `PrestoCVNext/DesignSystem/FirstRunHeader.swift` |
 | `cardGround` | the system's ground of a row of a grouped list | — | — | — | — | `PrestoCVNext/DesignSystem/Card.swift` |
 | `chipFill` | `ChipGround` | `#EFEFF0` | `#323236` | — | — | `PrestoCVNext/DesignSystem/Chip.swift` |
@@ -175,13 +176,14 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | `greyTile` | `GreyTileFill` | `#7C7C80` | `#7C7C80` | `#7C7C80` | `#7C7C80` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `inkTile` | `InkTileFill` | `#1C1C1E` | `#48484A` | — | — | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `irisTile` | `IrisTileFill` | `#6155F5` | `#6155F5` | `#6155F5` | `#6155F5` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
+| `keyboardDone` | `BorderedLabelText` | `#006A5E` | `#00DAC3` | `#00574D` | `#54DFCB` | `PrestoCVNext/DesignSystem/KeyboardDoneBar.swift` |
 | `mintTile` | `MintTileFill` | `#00806E` | `#00806E` | `#00806E` | `#00806E` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `paper` | the system's white, in both modes | — | — | — | — | `PrestoCVNext/DesignSystem/LookCard.swift` |
 | `pasteButton` | `PasteButtonFill` | `#6C6C74` | `#3A3A3C` | — | — | `PrestoCVNext/DesignSystem/Surfaces.swift` |
 | `pinkTile` | `PinkTileFill` | `#E0245E` | `#E0245E` | `#E0245E` | `#E0245E` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `plainCardGround` | the system's raised grey on a plain ground | — | — | — | — | `PrestoCVNext/DesignSystem/Card.swift` |
 | `problemTile` | `ProblemTileFill` | `#FF383C` | `#FF383C` | `#FF383C` | `#FF383C` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
-| `removalMark` | the system's red | — | — | — | — | `PrestoCVNext/DesignSystem/RowSign.swift` |
+| `removalMark` | `RemovalLabelText` | `#C00012` | `#FF8A8A` | `#9B000E` | `#FFADAB` | `PrestoCVNext/DesignSystem/RowSign.swift` |
 | `savedMark` | `PositiveMarkColor` | `#248A3D` | `#30D158` | — | — | `PrestoCVNext/DesignSystem/SaveStatusTitle.swift` |
 | `startSymbol` | `AccentColor` | `#008575` | `#00DAC3` | `#008575` | `#54DFCB` | `PrestoCVNext/Features/Shell/ShellView.swift` |
 | `statusCaution` | `CautionMarkColor` | `#DB6700` | `#FF9230` | — | — | `PrestoCVNext/DesignSystem/Tone.swift` |
@@ -198,8 +200,6 @@ for more contrast, and in the row of a colour that the system chooses.
 
 What each role marks:
 
-- `accentInk`: the ink on the accent: the tick in the circle that marks the chosen design in the look picker. White in
-  light, and a deep ink in dark, where the accent is bright and white on it reaches about 1.8:1.
 - `accentWash`: the ground of the selected row of a list beside its page, such as the open CV in an iPad's sidebar: a light
   wash of the accent, on which every line of the row is in the colour of text.
 - `addMark`: the sign of a row that adds an entry, a plus in a circle. A green deeper than the system's, so that it
@@ -207,6 +207,11 @@ What each role marks:
 - `azureTile`: the tile of a row in azure, such as the scan among the ways to start: a deep azure, deeper than the
   system's blue, in every appearance, on which the white symbol reads. The colours of a row's tile tell its rows apart,
   as the tiles of the system's Settings do, so their roles are named for their hue.
+- `borderedLabel`: the label of a standard `ActionButton` and the price of a tip on its capsule: the accent, deep
+  enough in light to reach 4.5:1 on the system's grey fill, where the accent reaches 3.40:1 to 3.96:1. In dark it is
+  the accent.
+- `borderedRemovalLabel`: the label of a destructive `ActionButton`, and the words of a row that removes: a red that
+  reaches 4.5:1 on every fill and row they stand on, where the system's red reaches 2.66:1 to 4.40:1.
 - `brand`: the ground of the welcome of the first run, the deep green of the brand, on which white words read.
 - `cardGround`: the ground of a card that stands on the grey of a grouped list or form, such as a notice: the ground
   of the list's own rows, white or the system's dark grey, lighter in a sheet. A card in a section of its own reads
@@ -232,6 +237,8 @@ What each role marks:
   system's Settings, and the words of the row say what it is.
 - `irisTile`: the tile of the header of the summary in the editor: a deep blue violet, in every appearance, on which the
   white symbol reads.
+- `keyboardDone`: the Done of the bar above the keyboard, in the deep accent of `borderedLabel`: the accent itself
+  reaches 4.28:1 on that bar in light.
 - `mintTile`: the tile of the header of the certifications in the editor: a deep mint, in every appearance, on which the
   white symbol reads.
 - `pasteButton`: the fill of the system's paste button, a second action beside a main one in a bar: a quiet grey, on
@@ -242,8 +249,8 @@ What each role marks:
   empty list: the system's raised grey, as white would not show on white.
 - `problemTile`: the tile of a notice of something that went wrong: the system's red of light mode, in every
   appearance, on which the white symbol reads.
-- `removalMark`: the bin of a row that removes an entry. The system's role that removes draws the row's words in
-  red and leaves the icon of a label to the tint, so the bin takes this red itself.
+- `removalMark`: the bin of a row that removes an entry. The row colours its words only, and a row of a form draws
+  the icon of a label in the tint, so the bin takes the red of the words itself.
 - `savedMark`: the mark of work the store holds, the tick beside "Saved on this device" in the editor's bar. The same
   green as `addMark`, on the bar.
 - `startSymbol`: the symbol of a bar's button that starts something new, such as the plus of the list: the accent, which
@@ -274,9 +281,7 @@ Every colour set of `PrestoCV/Assets.xcassets` has a role that reads it, or an e
 each set that has such an entry, and no other (`LedgerTests`): the pull request that gives a set its role also
 removes its bullet.
 
-- `AccentPressedColor`: no code of the app reads it. It is the deep teal that #730 proposes for the labels of bordered
-  buttons, and #730 gives it a role or deletes it. Its entry in `docs/design/look-pending.json` keeps #704, the issue
-  that listed it: the pending list is compared for each family and issue, so the entry cannot move to #730.
+No set has such an entry today.
 
 ## Symbols
 
@@ -321,7 +326,6 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 | `largeTip` | `star.fill` | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `licences` | `doc.text.fill` | `PrestoCVNext/Features/Settings/SettingsView.swift` |
 | `location` | `mappin.and.ellipse` | `PrestoCVNext/Features/Editor/SectionLook.swift` |
-| `lock` | `lock.fill` | `PrestoCVNext/DesignSystem/LockedFootnote.swift` |
 | `mediumTip` | `gift.fill` | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `missingDocument` | `doc.questionmark` | `PrestoCVNext/Features/Editor/EditorView.swift` |
 | `moreActions` | `ellipsis` | `PrestoCVNext/Features/Editor/EditorView.swift` |
@@ -368,7 +372,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | Pair | Where | Floor | Light | Dark | Light with more contrast | Dark with more contrast | State |
 |---|---|---|---|---|---|---|---|
 | `accentSymbolOnBar` | The plus that starts a CV, in the bar of the list. | 3 | 4.08 | 9.57 | — | — | passes |
-| `accentTextOnKeyboardBar` | The Done of the keyboard bar in the editor. | 4.5 | 4.28 | 8.33 | — | — | pending, #748 |
+| `accentTextOnKeyboardBar` | The Done of the keyboard bar in the editor. | 4.5 | 6.12 | 8.33 | — | — | passes |
 | `accentTextOnRaisedRow` | Text in the tint on a row of a sheet or on a card, such as the words of a row that acts on the support page. | 4.5 | 4.55 | 7.84 | — | — | passes |
 | `accentTextOnRow` | Text in the tint on a row, such as the tick of the chosen item in the look picker at the largest text sizes. | 4.5 | 4.55 | 9.57 | — | — | passes |
 | `accentTileOnPlainCard` | The accent tile of a row in a card on the plain ground of a screen alone, such as the import among the ways to start. | 3 | 4.08 | 3.74 | — | — | passes |
@@ -377,8 +381,9 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `amberTileOnRaisedRow` | The amber tile of the large tip, on a row of the settings sheet. | 3 | 3.82 | 3.65 | — | — | passes |
 | `azureTileOnCard` | The azure tile of a notice that informs, on a card on the grey of a list, and of a run in the diagnostics. | 3 | 4.70 | 3.62 | — | — | passes |
 | `azureTileOnPlainCard` | The azure tile of a row in a card on the plain ground of a screen alone, such as the scan among the ways to start. | 3 | 4.21 | 3.62 | — | — | passes |
-| `borderedLabelOnGround` | The label of a standard `ActionButton` on the ground of a form, as in a notice of the editor. | 4.5 | 3.40 | 8.49 | — | — | pending, #730 |
-| `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 3.76 | 8.49 | — | — | pending, #730 |
+| `borderedLabelInRow` | The label of a standard `ActionButton` inside a row of a list, as in the notice of a CV kept unsaved. | 4.5 | 5.37 | 6.47 | — | — | passes |
+| `borderedLabelOnGround` | The label of a standard `ActionButton` on the ground of a form, as in a notice of the editor. | 4.5 | 4.86 | 8.49 | — | — | passes |
+| `borderedLabelOnWhite` | The label of a standard `ActionButton` on a plain ground, as on the first run. | 4.5 | 5.37 | 8.49 | — | — | passes |
 | `cautionMark` | The mark of a CV in the list whose import left details out. | 3 | 3.53 | 7.62 | — | — | passes |
 | `cautionMarkOnAccentWash` | The mark of a CV whose import left details out, on the selected row of the list beside the editor. | 3 | 3.05 | 6.11 | — | — | passes |
 | `cautionMarkOnRaisedRow` | The mark of a value to check, on a row of the sheet of the import's review. | 3 | 3.53 | 6.24 | — | — | passes |
@@ -386,12 +391,12 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `chipAddSymbol` | The plus of the chip that adds a skill or an interest in the editor, on the chip's ground. | 3 | 18.27 | 12.76 | — | — | passes |
 | `chipLevel` | The level of a skill after its name on its chip in the editor. | 4.5 | 5.21 | 5.77 | — | — | passes |
 | `chipWords` | The words of a chip, such as a skill in the editor. | 4.5 | 18.27 | 12.76 | — | — | passes |
-| `chosenBadgeOnPage` | The circle that marks the chosen design on its sample page. | 3 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
-| `chosenBadgeTick` | The tick in the circle that marks the chosen design in the look picker. | 3 | 4.55 | 9.66 | — | — | passes |
+| `chosenBadgeOnPage` | The circle that marks the chosen design on its sample page. | 3 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
+| `chosenBadgeTick` | The tick in the circle that marks the chosen design in the look picker. | 3 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `chosenTileRing` | The ring of the chosen card in the look picker, on the card of the export sheet. | 3 | 4.55 | 7.84 | — | — | passes |
 | `cyanTileOnFormGround` | The tile of the header of the profiles in the editor, on the grey of the form. | 3 | 4.39 | 4.29 | — | — | passes |
 | `dismissSymbolOnCard` | The X that hides a notice card, on its round backing. | 3 | 4.10 | 6.07 | — | — | passes |
-| `doneOnAccent` | The Done of a sheet's bar, which the system fills with the tint. | 4.5 | 4.55 | 1.78 | 4.55 | 1.64 | pending, #748 |
+| `doneOnAccent` | The Done of a sheet's bar, which the system fills with the tint. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `filledLabel` | The label of a preferred `ActionButton` and of the main button of a bar. | 4.5 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `greenTileOnFormGround` | The tile of the header of the languages in the editor, on the grey of the form. | 3 | 3.94 | 4.78 | — | — | passes |
 | `greyTileOnPlainCard` | The grey tile of a row in a card on the plain ground of a screen alone, such as the blank CV among the ways to start. | 3 | 3.73 | 4.09 | — | — | passes |
@@ -401,13 +406,16 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `mintTileOnFormGround` | The tile of the header of the certifications in the editor, on the grey of the form. | 3 | 4.36 | 4.31 | — | — | passes |
 | `pasteLabel` | The words of the system's paste button. | 4.5 | 5.20 | 11.35 | — | — | passes |
 | `pinkTileOnFormGround` | The tile of the header of the interests in the editor, on the grey of the form. | 3 | 4.11 | 4.58 | — | — | passes |
-| `priceOnCapsule` | The price of a tip on its grey capsule, the same teal on grey as a bordered button. | 4.5 | 3.96 | 5.99 | — | — | pending, #730 |
+| `priceOnCapsule` | The price of a tip on its grey capsule, the same deep teal on grey as a bordered button. | 4.5 | 5.67 | 5.99 | — | — | passes |
 | `problemMark` | The mark of a note under a field and of a share that failed. | 3 | 3.57 | 4.96 | — | — | passes |
 | `problemTileOnCard` | The red tile of a notice card on the grey of a list or a form. | 3 | 3.57 | 4.77 | — | — | passes |
 | `problemTileOnPlainCard` | The red tile of a notice card on the plain ground of a screen alone, such as the empty list. | 3 | 3.20 | 4.77 | — | — | passes |
-| `removalBorderedLabel` | The label of a destructive `ActionButton`, as in the notice of a conflict in the editor. | 4.5 | 2.66 | 4.40 | — | — | pending, #730 |
-| `removalMarkOnRow` | The bin of the row that removes an entry in the editor. | 3 | 3.57 | 4.96 | — | — | passes |
-| `removalRowWords` | The red words of a row that removes: the row that removes an entry, and the row that clears the record on the support page. | 4.5 | 3.57 | 4.96 | — | — | pending, #730 |
+| `removalBorderedLabel` | The label of a destructive `ActionButton`, as in the notice of a conflict in the editor. | 4.5 | 4.82 | 6.65 | — | — | passes |
+| `removalBorderedLabelInRow` | The label of a destructive `ActionButton` inside a row of a list. | 4.5 | 5.33 | 5.07 | — | — | passes |
+| `removalBorderedLabelOnBar` | The button that removes the old copies, in the bar of the report of the old app's data. | 4.5 | 6.30 | 8.07 | — | — | passes |
+| `removalBorderedLabelOnWhite` | The label of a destructive `ActionButton` on a plain ground. | 4.5 | 5.33 | 6.65 | — | — | passes |
+| `removalMarkOnRow` | The bin of the row that removes an entry in the editor. | 3 | 6.46 | 7.50 | — | — | passes |
+| `removalRowWords` | The red words of a row that removes: the row that removes an entry, and the row that clears the record on the support page. | 4.5 | 6.46 | 7.50 | — | — | passes |
 | `removalSwipeSymbol` | The symbol of a swipe action that removes. | 3 | 3.57 | 3.43 | — | — | passes |
 | `savedMarkOnBar` | The tick beside "Saved on this device" in the editor's bar. | 3 | 3.94 | 8.42 | — | — | passes |
 | `swipeSymbol` | The symbol of a swipe action that does not remove, such as Duplicate in the CV list. | 3 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
@@ -457,12 +465,11 @@ The table has limits:
 
 - It lists the pairs the app shows today. A ticket that puts a colour on a new ground adds the pair. Text in the
   accent straight on the grey ground of a form would reach 4.08:1 in light, under the floor for text.
-- Two grounds have no pair yet. A bordered button inside a row of a list or on a sheet has another fill in dark,
-  `#39393D`: on it the accent label reaches 6.47:1 and the red label 3.35:1. The button that removes the old copies in
-  the report of the old app's data has a fill of its own, `#FCFCFC` in light and `#141514` in dark: on it the red
-  label reaches 3.48:1 and 5.33:1. #730 adds the grounds it needs.
-- The red words of a row that removes are text, so their floor is 4.5:1, while the red mark of a problem on the same
-  row is a symbol with the floor 3:1. The two pairs have the same colours and different floors.
+- A bordered button has one fill on a plain ground, another on the ground of a form, inside a row of a list and in the
+  bar at the foot of the report of the old app's data. In dark the fill in a row is the lightest, `#39393D`; the label
+  roles have a pair on each. On a sheet the fill was not measured apart from a row's.
+- The red words of a row that removes are text, so their floor is 4.5:1, while the red bin on the same row is a
+  symbol with the floor 3:1. The two pairs have the same colours and different floors.
 - A colour put on a ground that has no pair: the check asks one pair for each role, not one for each ground, so
   `statusProblem` put on a card passes.
 - The system draws some text in its own colours, and the table does not hold it, because the app chooses neither
@@ -595,11 +602,11 @@ screen that uses it.
 |---|---|---|---|
 | `ActionButton` | The one button with a bezel, in the content of a screen or a notice, in the look of its emphasis. Its wide form is as wide as its column. | It is never under the smallest tap target and it grows with the text. The label of a filled button is white on a fill on which white reads. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
 | `ActionRow` | A row that acts when the person taps it: it copies, shares, clears, buys, or opens a sheet. The caller gives the words, or the words with a symbol role, and the action. Its form with a sign (`RowSign`) is a row of a form or a list as wide as its words, such as the row that adds an entry, and the row that removes one, in the middle of its row. Its form `inFormRow` is a row of a form of the system's height, with a coloured symbol tile in front of its words, such as the one that chooses a PDF. | It takes the width it is given, it is at least a tap target tall, and a tap anywhere on it counts. The forms with a sign and `inFormRow` set no height: the system's row gives it its height, at least a tap target, and takes the tap anywhere on the row. The row that removes takes the system's role that removes. | `PrestoCVNext/Features/Settings/SupportView.swift` |
-| `AppCard` | The app at the head of its settings: its icon, its name, its version and a line about it. The caller gives the words. The icon is the image set `AppCardIcon`, a picture of `PrestoCV.icon` (see "Make the picture of the app's icon again"). | VoiceOver reads the texts as one element and skips the icon. At the accessibility text sizes the icon stands over the texts. The person can select the version. | `PrestoCVNext/Features/Settings/SettingsView.swift` |
+| `AppCard` | The app at the head of its settings: its icon, its name and its version. The caller gives the words. The icon is the image set `AppCardIcon`, a picture of `PrestoCV.icon` (see "Make the picture of the app's icon again"). | VoiceOver reads the texts as one element and skips the icon. At the accessibility text sizes the icon stands over the texts. The person can select the version. | `PrestoCVNext/Features/Settings/SettingsView.swift` |
 | `BeatingHeart` | The heart that opens the tip page: a large pink tile that beats while no purchase runs (`heartbeat(while:)`), and bounces once when a tip is given (`bounce(on:)`). | VoiceOver skips it. With Reduce Motion it stands still. | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `BottomButton` | The large button at the bottom of a sheet, for its one main action: words with a symbol role, as wide as the sheet, in the look of `prominentBarButton()`. A screen pins it under its scroll with `safeAreaInset(edge: .bottom)`. | It is at least a tap target tall and grows with the text. Its white label reads on its fill in every appearance. The caller sets what VoiceOver reads of its state. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
 | `ButtonEmphasis` | How a button stands among the others of its notice or screen. | — | `PrestoCVNext/Features/Editor/ActionEmphasisLook.swift` |
-| `ButtonEmphasis.destructive` | A way that drops what the person made: bordered, in the system's red. | It is never filled. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
+| `ButtonEmphasis.destructive` | A way that drops what the person made: bordered, in red. | It is never filled. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
 | `ButtonEmphasis.preferred` | The way to take, the one that keeps the person's work: filled. One per notice or screen at most. | — | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `ButtonEmphasis.standard` | Another way, which drops nothing: bordered. | — | `PrestoCVNext/Features/Import/ImportingOverlay.swift` |
 | `changingBarTitle(_:)` | The title of a sheet whose title changes while it shows, such as the chat's, beside `sheetTitleBar`. | VoiceOver can go on reading the title before when the bar draws its own; this one reads as it shows. | `PrestoCVNext/Features/Coach/CoachChatView.swift` |
@@ -645,7 +652,6 @@ screen that uses it.
 | `ListRowLeading.page` | The page of a CV, at the size the row shows it: small beside the texts, large above them and centred. At the accessibility text sizes it stands above the texts. | VoiceOver skips the page. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `ListRowLeading.tile` | The symbol of what the row stands for on a tile of a colour that tells the rows of a list apart: beside the texts, and above them at the accessibility text sizes. The screen names the symbol role and the case of `TileColour`. | VoiceOver skips the tile: the words of the row say what it stands for. | `PrestoCVNext/Features/Settings/DiagnosticsView.swift` |
 | `LoadingView` | A screen that waits: a progress indicator and what it waits for. | The indicator and the text are one element for VoiceOver, and VoiceOver focus moves to it when it appears. | `PrestoCVNext/App/RootView.swift` |
-| `LockedFootnote` | A note in small print under a list, with a lock in front, for what stays private. The caller gives the words. | VoiceOver reads the words alone. It follows the text size. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `LookCard` | One choice of the look of the PDF: its sample, its name under it, and a ring with a tick when it is chosen. A colour shows no name. The caller gives the name, a case of `LookCardSample`, whether it is chosen, and the action. | The whole card takes the tap and it is at least a tap target tall. VoiceOver reads its name with the selected trait when it is chosen, and skips the sample. At the accessibility text sizes it is a row: the sample beside the name, and the tick at the end. | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `LookCardGrid` | All the look cards of one part of the look, in a grid that fills the width of its column, such as the page of all the designs. | At the accessibility text sizes the cards stand one under the other, and the page scrolls them. | `PrestoCVNext/Features/Export/AllDesignsView.swift` |
 | `LookCardSample` | What a look card shows above its name. Its samples are content of the CV, drawn as the PDF prints it. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
@@ -697,7 +703,7 @@ screen that uses it.
 | `roomySheetDetents(isNarrow:)` | `sheetDetents()` on a narrow screen; on a wide one the sheet opens as a roomy page at once. | At the accessibility text sizes the sheet opens at full height. | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
 | `RowSign` | The sign in front of the words of an `ActionRow` as wide as its words: its symbol and its colour, the role of the row, and where its words stand. | The words say what the sign says. The row that removes takes the system's role that removes. | `PrestoCVNext/DesignSystem/ActionRow.swift` |
 | `RowSign.add` | The row adds an entry to a section: a plus in a circle, in `addMark`. | — | `PrestoCVNext/Features/Editor/RowsSection.swift` |
-| `RowSign.remove` | The row removes an entry: the words in the destructive red of the role that removes and the bin in the same red (`removalMark`), in the middle of the row. | — | `PrestoCVNext/Features/Editor/EntryPage.swift` |
+| `RowSign.remove` | The row removes an entry: the words (`borderedRemovalLabel`) and the bin (`removalMark`) in one red, in the middle of the row. | — | `PrestoCVNext/Features/Editor/EntryPage.swift` |
 | `RowText` | A sentence in a row of its own where a control would be, such as "The record is empty." on the support page. | It is as tall as the row it stands for, so the form keeps its rhythm. | `PrestoCVNext/Features/Settings/SupportView.swift` |
 | `SampleColour` | A colour of a palette, as its red, green and blue from 0 to 1: content of the CV, drawn as the PDF prints it. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `SampleTypeface` | The face of a font scheme's sample. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
@@ -870,7 +876,7 @@ matches it. Every other form joins that list, as one line, by name.
 | a notice with its actions | `InlineNotice` with `NoticeAction`, a `Tone`, and the action of the button that hides it (`NoticeDismissButton`); a row that goes on from it, `NoticeLead` | |
 | a line that says how something went | `StatusLine` | |
 | a screen that is empty, failed or loading | `EmptyStateView`, `ErrorStateView`, `LoadingView` | |
-| the title and the footer of a section | the system's `Section` with words, or with `SectionHeader` in a list of the approved designs; `footerTextStyle()` for a footer outside a form; `LockedFootnote` for what stays private | |
+| the title and the footer of a section | the system's `Section` with words, or with `SectionHeader` in a list of the approved designs; `footerTextStyle()` for a footer outside a form | |
 | a card, a chip | `card()`; `Chip` with a case of `ChipContent`, side by side in a `FlowLayout` | |
 
 ### A new screen
@@ -973,7 +979,6 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 
 | Piece | Kind | Owner | Status | File | What it replaces |
 |---|---|---|---|---|---|
-| `accentInk` | colour role | #704 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | The ink on the accent: the colour set `OnAccentColor`, and the white tick on the tint in the look picker. |
 | `accentWash` | colour role | #694 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | Nothing today: the system's full fill on the selected CV. Needed also by #711. |
 | `AddChip` | a case of `Chip` | #710 | planned | — | Nothing today. |
 | `AppCard` | component | #701 | landed | `PrestoCVNext/DesignSystem/AppCard.swift` | Two rows that showed the version and the build at the end of the settings (`NamedValueRow`, gone with them). |
@@ -981,8 +986,8 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `ApplicationRow` | component | #706 | planned | — | The row of an application with its status line. Needed also by #707, #709, #711. |
 | `ArtEmptyState` | component | #709 | planned | — | Nothing today. |
 | `BeatingHeart` | component | #701 | landed | `PrestoCVNext/DesignSystem/BeatingHeart.swift` | Nothing today. |
-| `borderedLabel` | colour role | #730 | planned | — | The accent label of a bordered `ActionButton`, if deeper labels are chosen. |
-| `borderedRemovalLabel` | colour role | #730 | planned | — | The red label of a bordered `ActionButton` that removes, and the red words of a row that removes, if deeper labels are chosen. |
+| `borderedLabel` | colour role | #730 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | The accent label of a bordered `ActionButton`, and the price of a tip on its capsule. |
+| `borderedRemovalLabel` | colour role | #730 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | The red label of a bordered `ActionButton` that removes, and the red words of a row that removes. |
 | `BottomButton` | component | #699 | landed | `PrestoCVNext/DesignSystem/BottomButton.swift` | The large button at the bottom of a sheet. Needed also by #707, #717. |
 | `brand` | colour role | #695 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | Nothing today. The welcome of the first run is its first user. |
 | `CalendarLeaf` | component | #706 | planned | — | Nothing today. |
@@ -1010,7 +1015,6 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 | `LetterPage` | component | #717 | planned | — | Nothing today. |
 | `LetterThumbnail` | component | #707 | planned | — | Nothing today. Needed also by #709, #710. It is not `LetterPage`. |
 | `ListRow` | component | #694 | landed | `PrestoCVNext/DesignSystem/ListRow.swift` | The rows "a title over a line of detail" that screens build: the CV list, the examples, the licences, the diagnostics, the report of the old app's CVs, with their tap targets and their built labels. The row landed in the first pull request of #694, as the CV list reads today, with the CV list as its first user. Its form with a leading piece, one form with two named cases (a tile, a thumbnail of a page): the thumbnail landed in the main pull request of #694, and the tile in the main pull request of #702, which #694's plan pointed to, with the runs of the diagnostics and the licences (through `PageLinkRow`) as its first users; the report of the old app's CVs uses the row without a piece. Needed also by #695, #696, #700, #701. |
-| `LockedFootnote` | component | #694 | landed | `PrestoCVNext/DesignSystem/LockedFootnote.swift` | The privacy footer of the list. Needed also by #708, #709, #710. |
 | `LookCard` | component | #699 | landed | `PrestoCVNext/DesignSystem/LookCard.swift` | `LookItemButton` and `LookSample` of the look picker. Needed also by #703. |
 | `MiniButton` | component | #720 | planned | — | Nothing today. Needed also by #715. |
 | `NameCard` | component | #696 | landed | `PrestoCVNext/DesignSystem/NameCard.swift` | Nothing today: the editor showed the person's details as fields at the top of its form. Needed also by #700. |
@@ -1351,6 +1355,7 @@ of the walk, they are the pictures that show what it changes.
 |---|---|
 | the accent, in its four appearances | `PrestoCV/Assets.xcassets/AccentColor.colorset/Contents.json` |
 | the deep fill under the system's white labels | `PrestoCV/Assets.xcassets/FilledControlFill.colorset/Contents.json` |
+| the deep accent of a bordered button's label and of the keyboard bar's Done | `PrestoCV/Assets.xcassets/BorderedLabelText.colorset/Contents.json` |
 | the hex cells of the colour table, and the ratios | `docs/design/design-system.md`; the table of `docs/design/app-icon.md` |
 
 What proves it: `FilledControlColourTests` (white reads on the fill), `ContrastPairsTests` (every pair of
@@ -1539,7 +1544,7 @@ The roles reach what the app draws. The system draws the rest, and the app does 
 - menus, alerts, questions, the share sheet and the keyboard;
 - the symbol of a swipe action, which is white whatever its fill;
 - the words of the system's paste button, which are white on its tint;
-- the label of a bordered button, which takes the tint, or the system's red when it removes;
+- the label of a bordered button, which takes `borderedLabel`, or `borderedRemovalLabel` when it removes;
 - the values of the system's colours (its red, its orange, its greys) and of its text styles;
 - the font of text that names no role.
 

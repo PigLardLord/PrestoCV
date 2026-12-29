@@ -3687,37 +3687,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was suchen Sie bei Ihrer nächsten Stelle?"
+            "value" : "Wie würden Sie sich für Ihre nächste Stelle beschreiben?"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What are you looking for in your next job?"
+            "value" : "How would you describe yourself for your next job?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Qué buscas en tu próximo trabajo?"
+            "value" : "¿Cómo te describirías para tu próximo trabajo?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Que cherchez-vous dans votre prochain emploi ?"
+            "value" : "Comment vous décririez-vous pour votre prochain emploi ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Che cosa cerchi nel prossimo lavoro?"
+            "value" : "Come ti descriveresti per una prossima posizione lavorativa?"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O que você procura no próximo trabalho?"
+            "value" : "Como você se descreveria para o próximo trabalho?"
           }
         }
       }
@@ -21652,170 +21652,6 @@
         }
       }
     },
-    "list.footer.device.ipad" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "auf diesem iPad"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on this iPad"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en este iPad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur cet iPad"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "su questo iPad"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "neste iPad"
-          }
-        }
-      }
-    },
-    "list.footer.device.iphone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "auf diesem iPhone"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on this iPhone"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en este iPhone"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur cet iPhone"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "su questo iPhone"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "neste iPhone"
-          }
-        }
-      }
-    },
-    "list.footer.device.mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "auf diesem Mac"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on this Mac"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en este Mac"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur ce Mac"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "su questo Mac"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "neste Mac"
-          }
-        }
-      }
-    },
-    "list.footer.private %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein Konto. Ihre Lebensläufe bleiben %@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No account. Your CVs stay %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin cuenta. Tus CV se quedan %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun compte. Vos CV restent %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun account. I tuoi CV restano %@."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhuma conta. Seus currículos ficam %@."
-          }
-        }
-      }
-    },
     "list.hide" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24143,47 +23979,6 @@
         }
       }
     },
-    "settings.about.tagline" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kostenlos und ohne Konto."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Free and no account."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gratis y sin cuenta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gratuit et sans compte."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gratuito e senza account."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grátis e sem conta."
-          }
-        }
-      }
-    },
     "settings.about.versionBuild %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24758,47 +24553,6 @@
         }
       }
     },
-    "settings.openSource.statement" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV ist Open Source unter der Apache-Lizenz 2.0."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV is open source under the Apache License 2.0."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV es de código abierto con la licencia Apache 2.0."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV est open source sous licence Apache 2.0."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV è open source con licenza Apache 2.0."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O PrestoCV é de código aberto com a licença Apache 2.0."
-          }
-        }
-      }
-    },
     "settings.privacy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24922,47 +24676,6 @@
         }
       }
     },
-    "settings.support.footer %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Support antwortet unter %@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support answers at %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El soporte responde en %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’assistance répond à %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’assistenza risponde a %@."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O suporte responde em %@."
-          }
-        }
-      }
-    },
     "settings.support.header" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25041,47 +24754,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não foi possível carregar as gorjetas."
-          }
-        }
-      }
-    },
-    "settings.tips.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Preis öffnet den App Store zur Bestätigung."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The price opens the App Store to confirm."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El precio abre el App Store para confirmar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le prix ouvre l’App Store pour confirmer."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il prezzo apre l’App Store per la conferma."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O preço abre a App Store para confirmar."
           }
         }
       }
@@ -26640,47 +26312,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Os exemplos não estão disponíveis."
-          }
-        }
-      }
-    },
-    "start.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Lebenslauf bleibt auf diesem Gerät, und Sie können ihn jederzeit ganz ändern."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The CV stays on this device, and you can change all of it at any time."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El CV se queda en este dispositivo y puedes cambiarlo todo cuando quieras."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le CV reste sur cet appareil, et vous pouvez tout modifier à tout moment."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il CV resta su questo dispositivo e puoi cambiarlo tutto quando vuoi."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O CV fica neste dispositivo e você pode alterar tudo quando quiser."
           }
         }
       }
