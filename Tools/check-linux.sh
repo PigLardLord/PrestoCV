@@ -75,6 +75,7 @@ for package in DiagnosticLogging DiagnosticTrace PrestoCVCore CVPDFExporter Trad
 done
 step swift test --package-path Tools/TradeCVTool
 step swift test --package-path Tools/PhraseBankTool
+step swift test --package-path PhraseBankSigner/BankSigning
 step swift test --package-path Tools/ScreenWalk
 step Tools/ScreenWalk/selftest.sh
 

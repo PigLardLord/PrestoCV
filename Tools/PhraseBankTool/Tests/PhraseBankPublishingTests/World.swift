@@ -187,7 +187,13 @@ final class World: PublishingEdge, Sendable {
     /// Prepares, signs and commits the next `key`.
     @discardableResult
     func name(_ phone: Phone) async throws -> CommandOutcome {
-        write(phone.key.publicKey.x963Representation, "/signing.pub")
+        try await name(publicKey: phone.key.publicKey.x963Representation)
+    }
+
+    /// Prepares, signs and commits the next `key`, of a public key given in X9.63 form.
+    @discardableResult
+    func name(publicKey: Data) async throws -> CommandOutcome {
+        write(publicKey, "/signing.pub")
         write(nil, "/root.json")
         let made = await run("root-key", "--public-key", "/signing.pub", "--out", "/root.json")
         guard made.status == 0 else { return made }

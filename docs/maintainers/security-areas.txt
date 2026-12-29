@@ -30,6 +30,8 @@ TradeCVs/Sources/TradeCVs/PhraseBank*
 TradeCVs/Sources/TradeCVs/BankText.swift
 # ... and the tool that prepares what is signed and checks what is published
 Tools/PhraseBankTool/Sources/*
+# ... and the app that signs it, which holds the signing key
+PhraseBankSigner/*
 docs/maintainers/phrase-bank-*
 
 # What leaves the app: sharing, mail and the clipboard

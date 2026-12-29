@@ -74,6 +74,35 @@ struct UnsignedMessageTests {
         #expect(throws: BankRefusal.field("bytes")) { try content([try entry(1, revision: 1, bytes: 0)]) }
     }
 
+    // MARK: What a list changes
+
+    @Test("Each new file is compared with the one before it, by market and part, the oldest first")
+    func newFiles() throws {
+        let open = try entry(9, revision: 4, part: "open")
+        let one = try entry(1, revision: 1), two = try entry(2, revision: 2), three = try entry(3, revision: 3)
+        let changes = BankListChanges(from: [open, one], to: [open, three, two])
+        #expect(changes.listed == [three, two])
+        #expect(changes.leftOut == [one])
+        #expect(changes.steps.map(\.old) == [one, two])
+        #expect(changes.steps.map(\.new) == [two, three])
+        let first = BankListChanges(from: [], to: [open, one])
+        #expect(first.steps.map(\.part) == ["curated", "open"])
+        #expect(first.steps.map(\.old) == [nil, nil])
+    }
+
+    @Test("A newest file left out is compared with what is left, and an older one left out changes no line")
+    func filesLeftOut() throws {
+        let one = try entry(1, revision: 1), two = try entry(2, revision: 2)
+        let back = BankListChanges(from: [two, one], to: [one])
+        #expect(back.steps.map(\.old) == [two])
+        #expect(back.steps.map(\.new) == [one])
+        #expect(BankListChanges(from: [two], to: []).steps.map(\.new) == [nil])
+        let older = BankListChanges(from: [two, one], to: [two])
+        #expect(older.steps.isEmpty)
+        #expect(older.leftOut == [one])
+        #expect(BankListChanges(from: [two, one], to: [two, one]).leftOut.isEmpty)
+    }
+
     // MARK: The envelope
 
     @Test("The envelope of a signature is one a device reads, with the same fingerprint")

@@ -13,7 +13,7 @@ struct PublicationReport {
     let sample: Int
     let last: BankManifest?
     let sections: [Section]
-    private let entries: (added: [BankEntry], left: [BankEntry])
+    private let list: BankListChanges
 
     /// A listed file that the last signed manifest has not, against the one before it in its market and part; or a
     /// market and part whose newest file was left out, with no new one.
@@ -39,36 +39,17 @@ struct PublicationReport {
         let history = try repository.history(), last = history.last, files = try repository.approvedFiles()
         try repository.check(try repository.approved(), after: history, merged)
         self.last = last
-        let listed = files.map(\.entry), signed = last?.files ?? []
-        entries = (listed.filter { !signed.contains($0) }, signed.filter { !listed.contains($0) })
-        let places = Set((listed + signed).map { Place(market: $0.market, part: $0.part) }).sorted()
-        sections = try places.flatMap { place in
-            func section(from old: Listed?, to new: Listed?) -> Section {
-                let changes = PhraseBankChanges(from: old?.file, to: new?.file)
-                return Section(
-                    place: "\(place.market) \(place.part)", old: old?.entry, new: new?.entry, file: new?.file,
-                    oldBuild: old?.file.minimumBuild, changes: changes,
-                    sample: Self.sample(sample, of: changes, seed: new?.entry.hash.hex ?? "", repository.cryptography))
-            }
-            var before: Listed? = try signed.first(where: place.holds).map { ($0, try repository.built($0).file) }
-            let here: [Listed] = files.filter { place.holds($0.entry) }.map { ($0.entry, $0.file) }
-            // The oldest first: a device may use any of them, so each is told, not the newest alone.
-            let new = here.filter { !signed.contains($0.entry) }.reversed()
-            if new.isEmpty, before?.entry != here.first?.entry { return [section(from: before, to: here.first)] }
-            return new.map { file in
-                defer { before = file }
-                return section(from: before, to: file)
-            }
+        list = BankListChanges(from: last?.files ?? [], to: files.map(\.entry))
+        func file(_ entry: BankEntry?) throws -> PhraseBankFile? {
+            try entry.map { entry in try files.first { $0.entry == entry }?.file ?? repository.built(entry).file }
         }
-    }
-
-    private typealias Listed = (entry: BankEntry, file: PhraseBankFile)
-
-    private struct Place: Hashable, Comparable {
-        let market: String
-        let part: String
-        func holds(_ entry: BankEntry) -> Bool { entry.market == market && entry.part == part }
-        static func < (one: Place, other: Place) -> Bool { (one.market, one.part) < (other.market, other.part) }
+        sections = try list.steps.map { step in
+            let old = try file(step.old), new = try file(step.new), changes = PhraseBankChanges(from: old, to: new)
+            return Section(
+                place: "\(step.market) \(step.part)", old: step.old, new: step.new, file: new,
+                oldBuild: old?.minimumBuild, changes: changes,
+                sample: Self.sample(sample, of: changes, seed: step.new?.hash.hex ?? "", repository.cryptography))
+        }
     }
 
     /// The lines whose hash with the file's is lowest: the same at every run, and nobody chooses them without changing
@@ -95,9 +76,9 @@ struct PublicationReport {
             lines.append("The key in use has signed no manifest, so this is the whole bank.")
         }
         lines += ["", "## Files", ""]
-        lines += entries.added.map { "- listed: \(Self.words($0))" }
-        lines += entries.left.map { "- left out: \(Self.words($0))" }
-        if entries.added.isEmpty, entries.left.isEmpty { lines.append("The list is the signed one.") }
+        lines += list.listed.map { "- listed: \(Self.words($0))" }
+        lines += list.leftOut.map { "- left out: \(Self.words($0))" }
+        if list.listed.isEmpty, list.leftOut.isEmpty { lines.append("The list is the signed one.") }
         for section in sections { lines += [""] + text(of: section) }
         lines += ["", "## Checks", ""] + checks
         lines += ["", "## Panels", ""]
