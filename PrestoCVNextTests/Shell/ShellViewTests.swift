@@ -80,28 +80,28 @@ struct ShellViewTests {
     @Test("Add opens the sheet of the ways to start, and an empty CV chosen there opens the editor")
     func newCVSheet() async throws {
         let add = String(localized: "shell.add")
-        let footer = String(localized: "start.footer")
+        let choice = String(localized: "start.import")
         try await ShellInProcess.show([.foreman]) { app in
             try await app.screen.wait(for: "Site Foreman")
             try app.screen.tap(add)
-            try await app.screen.waitToRead(footer)
+            try await app.screen.waitToRead(choice)
             try app.screen.tap(blank)
             let editor = try await app.openEditor()
             #expect(editor.content.fullName.isEmpty)
-            #expect(!app.screen.reads(footer))
+            #expect(!app.screen.reads(choice))
         }
     }
 
     @Test("The sheet of the ways to start closes by its button, and opens nothing")
     func newCVSheetCloses() async throws {
-        let footer = String(localized: "start.footer")
+        let choice = String(localized: "start.import")
         try await ShellInProcess.show([.foreman]) { app in
             try await app.screen.wait(for: "Site Foreman")
             try app.screen.tap(String(localized: "shell.add"))
-            try await app.screen.waitToRead(footer)
+            try await app.screen.waitToRead(choice)
             #expect(app.shell.showsNewCV)
             try app.screen.tap(String(localized: "export.close"))
-            try await app.screen.wait("The sheet goes") { !app.shell.showsNewCV && !app.screen.reads(footer) }
+            try await app.screen.wait("The sheet goes") { !app.shell.showsNewCV && !app.screen.reads(choice) }
             #expect(app.shell.editor == nil)
             #expect(app.shell.importer == nil)
         }
@@ -112,7 +112,7 @@ struct ShellViewTests {
         try await ShellInProcess.show([.foreman]) { app in
             try await app.screen.wait(for: "Site Foreman")
             try app.screen.tap(String(localized: "shell.add"))
-            try await app.screen.waitToRead(String(localized: "start.footer"))
+            try await app.screen.waitToRead(String(localized: "start.import"))
             try app.screen.tap(String(localized: "start.import"))
             try await app.screen.wait("The import opens") { app.shell.importer != nil }
             try await app.screen.wait(for: String(localized: "import.pdf.button"))
@@ -127,7 +127,7 @@ struct ShellViewTests {
         try await ShellInProcess.show([.foreman]) { app in
             try await app.screen.wait(for: "Site Foreman")
             try app.screen.tap(String(localized: "shell.add"))
-            try await app.screen.waitToRead(String(localized: "start.footer"))
+            try await app.screen.waitToRead(String(localized: "start.import"))
             try app.screen.tap(String(localized: "start.import"))
             try await app.screen.wait("The import opens") { app.shell.importer != nil }
             try await app.screen.wait(for: String(localized: "import.pdf.button"))

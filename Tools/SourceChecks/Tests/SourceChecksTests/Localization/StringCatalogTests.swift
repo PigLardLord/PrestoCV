@@ -61,10 +61,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 ],
                 "import.linkedin.step2": ["Richiedi", "Seleccionar", "Demander", "Solicitar"],
                 "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos", "Ficheiros"],
-                "settings.openSource.statement": ["Apache"],
-                // The footnote of the CV list names the device by the name Apple gives it
-                "list.footer.device.mac": ["Mac"],
-                "settings.tips.footer": ["App", "Store"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
@@ -87,7 +83,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"list.action.duplicate.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.action.edit.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.action.export.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
-                #"list.footer.private \(deviceWord)"#: ValueTypes(["%@"], "the device's word is a String"),
                 #"editor.entry.since \(since)"#: ValueTypes(["%@"], "EntryYears' first year is a String"),
                 #"list.delete.title \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.copy.title \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
@@ -112,8 +107,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"editor.row.moveDown.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
                 #"settings.about.versionBuild \(settings.version) \(settings.build)"#:
                     ValueTypes(["%@", "%@"], "SettingsViewModel's version and build are Strings"),
-                #"settings.support.footer \(settings.supportAddress)"#: ValueTypes(
-                    ["%@"], "SettingsViewModel's supportAddress is a String"),
                 #"editor.level \(level) \(EditorChoices.skillLevels.count)"#: ValueTypes(
                     ["%lld", "%lld"], "a skill level and the number of levels are Ints"),
                 #"editor.chip.level \(level.value) \(level.scale)"#: ValueTypes(

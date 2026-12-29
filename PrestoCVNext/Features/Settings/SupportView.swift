@@ -90,6 +90,9 @@ struct SupportView: View {
         if support.offersAddressAndShare {
             WholeWordsText("support.noMail")
                 .accessibilityIdentifier("support.noMail")
+            Text(verbatim: support.supportAddress)
+                .textSelection(.enabled)
+                .accessibilityIdentifier("support.address")
             ActionRow {
                 copyToPasteboard(support.addressToCopy())
             } label: {
