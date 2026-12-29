@@ -3,7 +3,8 @@ import Testing
 
 /// The app that signs the phrase bank holds the key that every update of the coach's lines depends on. It imports only
 /// what ADR 0048 lists (section 10), makes no network request (`SigningAppNetworkTests`), runs no code from outside and
-/// no script when it is built, and is in no release workflow; one Face ID signs one payload (section 8).
+/// no script when it is built (`SigningAppProjectTests`), and is in no release workflow; one Face ID signs one payload
+/// (section 8).
 @Suite("The app that signs the phrase bank")
 struct SigningAppTests {
     static let app = "PhraseBankSigner/App/"
@@ -13,7 +14,6 @@ struct SigningAppTests {
     static let manifest = "PhraseBankSigner/BankSigning/Package.swift"
     static let project = "PhraseBankSigner/PhraseBankSigner.xcodeproj/project.xcproj"
     static let scheme = "PhraseBankSigner/PhraseBankSigner.xcodeproj/xcshareddata/xcschemes/PhraseBankSigner.xcscheme"
-    static let bundle = "com.PigLardLord.prestocv.phrasebanksigner"
 
     /// The Swift files that the app is built from, those of TradeCVs that it links too, with their code: no comments,
     /// strings kept.
@@ -97,91 +97,9 @@ struct SigningAppTests {
         #expect(!Self.problems(inManifest: text).isEmpty)
     }
 
-    /// The parts of the project file that say how the app is built.
-    private struct Project: Decodable {
-        struct Package: Decodable, Equatable { let kind: String, path: String? }
-        struct File: Decodable { let kind: String?, path: String }
-        struct Target: Decodable {
-            let name: String
-            /// Only phases given by name: one with settings of its own, as a script has, does not decode.
-            let buildPhases: [String]
-            let dependencies: [String]?
-
-            enum CodingKeys: String, CodingKey {
-                case name, dependencies, buildPhases = "build-phases"
-            }
-        }
-
-        let packages: [Package]
-        let files: [File]
-        let targets: [Target]
-    }
-
-    static func problems(inProject text: String) -> [String] {
-        let decoder = JSONDecoder()
-        decoder.allowsJSON5 = true
-        let project: Project
-        do {
-            project = try decoder.decode(Project.self, from: Data(text.utf8))
-        } catch {
-            return ["does not read: \(error)"]
-        }
-        var problems: [String] = []
-        if project.packages != [Project.Package(kind: "local", path: "BankSigning")] {
-            problems.append("packages \(project.packages)")
-        }
-        if project.files.map(\.path) != ["BankSigning", "App", "<PRODUCTS>/PhraseBankSigner.app"] {
-            problems.append("files \(project.files.map(\.path))")
-        }
-        if project.targets.map(\.name) != ["PhraseBankSigner"] {
-            problems.append("targets \(project.targets.map(\.name))")
-        }
-        for target in project.targets {
-            let extra = Set(target.buildPhases).subtracting(["compile-sources", "frameworks", "resources"])
-            if !extra.isEmpty || target.dependencies != nil { problems.append("\(target.name) runs \(extra.sorted())") }
-        }
-        problems += text.matches(of: /build-rule|plugin|\.xcconfig|OTHER_[A-Z_]*FLAGS|-load/.ignoresCase())
-            .map { String($0.0) }
-        // The one setting that names scripts is the one that shuts them in.
-        if text.matches(of: /script(?!ion)/.ignoresCase()).count != 1
-            || !text.contains(#""ENABLE_USER_SCRIPT_SANDBOXING": "YES""#) {
-            problems.append("a script")
-        }
-        if text.matches(of: /"PRODUCT_BUNDLE_IDENTIFIER[^"]*": "([^"]*)"/).map({ String($0.1) }) != [bundle] {
-            problems.append("bundle id")
-        }
-        return problems
-    }
-
-    @Test("The project builds the app's folder and its package, with no script and a bundle id of its own")
-    func projectIsClosed() throws {
-        let text = try Repository.text(Self.project)
-        #expect(Self.problems(inProject: text) == [])
+    @Test("The package depends on TradeCVs alone and runs nothing when it is built")
+    func manifestIsClosed() throws {
         #expect(Self.problems(inManifest: try Repository.text(Self.manifest)) == [])
-        #expect(try !Repository.text("PrestoCV.xcodeproj/project.xcproj").contains(Self.bundle))
-    }
-
-    @Test("A project with a script, a package or a file from elsewhere, or PrestoCV's bundle id, is found", arguments: [
-        ("\"compile-sources\",", "\"compile-sources\", { \"kind\": \"shell-script\", \"script\": \"id\" },"),
-        ("\"compile-sources\",", "\"compile-sources\", \"run\","),
-        ("\"path\": \"BankSigning\",\n    },",
-         "\"path\": \"BankSigning\",\n    }, { \"kind\": \"local\", \"path\": \"../PrestoCVApp\" },"),
-        ("{ \"path\": \"BankSigning\" },", "{ \"path\": \"BankSigning\" }, { \"path\": \"../PrestoCV/Info.plist\" },"),
-        (".phrasebanksigner\"", "\""),
-        ("\"ENABLE_USER_SCRIPT_SANDBOXING\": \"YES\"", "\"ENABLE_USER_SCRIPT_SANDBOXING\": \"NO\""),
-        ("\"SWIFT_VERSION\"", "\"OTHER_SWIFT_FLAGS\": \"-load-plugin\", \"SWIFT_VERSION\""),
-    ])
-    func projectReader(_ old: String, _ new: String) throws {
-        let text = try Repository.text(Self.project)
-        #expect(text.contains(old))
-        #expect(!Self.problems(inProject: text.replacingOccurrences(of: old, with: new)).isEmpty)
-    }
-
-    @Test("The scheme runs nothing before or after a step")
-    func schemeRunsNothing() throws {
-        let scheme = try Repository.text(Self.scheme)
-        #expect(scheme.contains("PhraseBankSigner.app"))
-        #expect(scheme.firstMatch(of: /PreActions|PostActions|ExecutionAction|ActionContent|TestPlan/) == nil)
     }
 
     @Test("The app's folder holds only what these checks read")
@@ -191,8 +109,7 @@ struct SigningAppTests {
             path.hasPrefix("PhraseBankSigner/") && !(path.hasSuffix(".swift") && known.contains { path.hasPrefix($0) })
         }
         #expect(Set(others) == [
-            Self.manifest, Self.project, Self.scheme,
-            "PhraseBankSigner/PhraseBankSigner.xcodeproj/project.xcworkspace/contents.xcworkspacedata",
+            Self.manifest, Self.project, Self.scheme, SigningAppProjectTests.workspace,
         ])
     }
 
