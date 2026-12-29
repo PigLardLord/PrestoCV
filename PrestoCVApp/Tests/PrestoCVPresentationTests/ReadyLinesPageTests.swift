@@ -227,6 +227,36 @@ struct ReadyLinesPageTests {
         return page
     }
 
+    @Test("the answer given in the coach is on the page, and its question opens again alone; Back changes nothing")
+    func answerGiven() async throws {
+        let page = try await page(told: false)
+        let answer = try #require(page.page.answers.first)
+        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 0)])
+        #expect(answer.question == "coach.flag.haccp")
+        page.page.open()
+        page.page.reopen(answer)
+        #expect(page.page.reopened == answer && page.editor.pages == [.readyLines, .qualification])
+        page.editor.pagesChanged(to: [.readyLines])
+        #expect(page.page.reopened == nil && page.editor.pages == [.readyLines])
+        #expect(page.page.answers == [answer] && page.bank.kept.isEmpty)
+        page.page.reopen(answer)
+        page.editor.pagesChanged(to: [])
+        page.page.open()
+        #expect(page.editor.pages == [.readyLines], "the page opens on its lines")
+    }
+
+    @Test("the same answer again closes the question, and reads and keeps nothing; the undo before it stays")
+    func sameAnswer() async throws {
+        let page = try await page(told: false)
+        await page.page.tick(try page.id("d1"))
+        page.page.open()
+        page.page.reopen(try #require(page.page.answers.first))
+        let reads = page.bank.asked.count
+        await page.page.answer("haccp", holds: false)
+        #expect(page.editor.pages == [.readyLines] && page.bank.asked.count == reads && page.bank.kept.isEmpty)
+        #expect(page.page.undoable == .ticked)
+    }
+
     @Test("from yes to no the ticked lines stay and are counted to check, until none is left or the answer is yes")
     func linesToCheck() async throws {
         let page = try await page(told: true)
@@ -278,6 +308,14 @@ struct ReadyLinesPageTests {
         await page.editor.reload()
         await page.page.load()
         #expect(page.bank.kept == [["haccp": false]])
+    }
+
+    @Test("a no with no close trade leaves the answer on the page, to be changed, and no card in the editor")
+    func noWithoutACloseTrade() async throws {
+        let page = try await page(told: true, reserving: ["p1", "d1", "k1"])
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.hasNoLines && !page.page.showsNothing && page.page.answers.count == 1)
+        #expect(page.page.card == nil)
     }
 
     // MARK: A line with a gap

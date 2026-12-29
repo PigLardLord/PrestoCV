@@ -41,6 +41,8 @@ public final class EditorViewModel {
     public internal(set) var isDetailsOpen = false
     /// Whether the page of the ready lines is open (`openReadyLines()`), under any other page.
     var isReadyLinesOpen = false
+    /// The qualification whose question is open again over that page, by its token (#720).
+    var reopenedQualification: String?
     /// Whether the page of the corrections is open (`openCorrections()`), under any other page.
     var isCorrectionsOpen = false
     /// How many rows the person added, for the haptic of an addition: it changes once for each row added.

@@ -4,6 +4,16 @@ import SwiftUI
 // The words of the ready lines (#720), which the screens call phrases: the view model gives codes and numbers, and only
 // the view turns them into words (R13).
 
+extension ReadyLinesAnswer {
+    var words: LocalizedStringResource { holds ? "readyLines.answer.yes" : "readyLines.answer.no" }
+
+    /// The coach's own question it answers.
+    var questionWords: LocalizedStringResource { LocalizedStringResource(String.LocalizationValue(question)) }
+
+    /// That lines in the CV ask for the qualification the person lacks; nil when none does.
+    var warning: LocalizedStringResource? { toCheck > 0 ? "readyLines.answer.toCheck \(toCheck)" : nil }
+}
+
 extension ReadyLinesCard {
     var title: LocalizedStringResource {
         if let offered { "readyLines.card.title \(offered)" } else { "readyLines.card.title.uncounted" }

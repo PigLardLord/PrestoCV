@@ -248,6 +248,10 @@ struct EditorView: View {
                     if let readyLines {
                         ReadyLinesPageView(lines: readyLines, editor: editor, export: export, share: share)
                     }
+                case .qualification:
+                    if let readyLines {
+                        QualificationPageView(lines: readyLines)
+                    }
                 case .corrections:
                     if let corrections {
                         CorrectionsPageView(corrections: corrections, export: export, share: share)

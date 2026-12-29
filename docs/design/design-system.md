@@ -628,6 +628,7 @@ screen that uses it.
 |---|---|---|---|
 | `ActionButton` | The one button with a bezel, in the content of a screen or a notice, in the look of its emphasis. Its wide form is as wide as its column. | It is never under the smallest tap target and it grows with the text. The label of a filled button is white on a fill on which white reads. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
 | `ActionRow` | A row that acts when the person taps it: it copies, shares, clears, buys, or opens a sheet. The caller gives the words, or the words with a symbol role, and the action. Its form with a sign (`RowSign`) is a row of a form or a list as wide as its words, such as the row that adds an entry, and the row that removes one, in the middle of its row. Its form `inFormRow` is a row of a form of the system's height, with a coloured symbol tile in front of its words, such as the one that chooses a PDF. | It takes the width it is given, it is at least a tap target tall, and a tap anywhere on it counts. The forms with a sign and `inFormRow` set no height: the system's row gives it its height, at least a tap target, and takes the tap anywhere on the row. The row that removes takes the system's role that removes. | `PrestoCVNext/Features/Settings/SupportView.swift` |
+| `AnswerRow` | What the person answered to a question, over the question, and the `MiniButton` that asks it again; under them a `FieldNote` when the answer leaves something to check. | VoiceOver reads the words and the note as one element, then the button. At the accessibility text sizes the button goes under the words. | `PrestoCVNext/Features/Editor/ReadyLinesPageView.swift` |
 | `AppCard` | The app at the head of its settings: its icon, its name and its version. The caller gives the words. The icon is the image set `AppCardIcon`, a picture of `PrestoCV.icon` (see "Make the picture of the app's icon again"). | VoiceOver reads the texts as one element and skips the icon. At the accessibility text sizes the icon stands over the texts. The person can select the version. | `PrestoCVNext/Features/Settings/SettingsView.swift` |
 | `BeatingHeart` | The heart that opens the tip page: a large pink tile that beats while no purchase runs (`heartbeat(while:)`), and bounces once when a tip is given (`bounce(on:)`). | VoiceOver skips it. With Reduce Motion it stands still. | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `BottomButton` | The large button at the bottom of a sheet, for its one main action: words with a symbol role, as wide as the sheet, in the look of `prominentBarButton()`. A screen pins it under its scroll with `safeAreaInset(edge: .bottom)`. | It is at least a tap target tall and grows with the text. Its white label reads on its fill in every appearance. The caller sets what VoiceOver reads of its state. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
@@ -930,6 +931,7 @@ matches it. Every other form joins that list, as one line, by name.
 | the row that shows the rest of a list | `MoreRow` | |
 | an offer the person can put away | `OfferRow` | |
 | a card that says what waits, and leads to it | `StateMarkCard` | |
+| an answer the person gave and can change | `AnswerRow` | |
 | a text of the person's with a change to accept or refuse, and what they decided | `ProposalCard`, `DecidedRow` | |
 | a small button with no ground inside a card, such as Edit or Undo | `TintedButton` | |
 | a small button that copies the text beside it | `CopyPill` | |
@@ -1048,6 +1050,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 |---|---|---|---|---|---|
 | `accentWash` | colour role | #694 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | Nothing today: the system's full fill on the selected CV. Needed also by #711. |
 | `AddChip` | a case of `Chip` | #710 | planned | — | Nothing today. |
+| `AnswerRow` | component | #720 | landed | `PrestoCVNext/DesignSystem/AnswerRow.swift` | Nothing today. |
 | `AppCard` | component | #701 | landed | `PrestoCVNext/DesignSystem/AppCard.swift` | Two rows that showed the version and the build at the end of the settings (`NamedValueRow`, gone with them). |
 | `ApplicationHeader` | component | #707 | planned | — | Nothing today. |
 | `ApplicationRow` | component | #706 | planned | — | The row of an application with its status line. Needed also by #707, #709, #711. |

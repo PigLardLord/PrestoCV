@@ -263,8 +263,15 @@ extension ReadyLinesViewModel {
         return ReadyLinesAnswer.question(on: qualification)
     }
 
-    /// Whether the page has nothing to show: the bank has no line for the trade any more, and the CV holds none.
-    public var showsNothing: Bool {
+    /// The answer whose question is open again; nil while none is.
+    public var reopened: ReadyLinesAnswer? { answers.first { $0.id == editor.reopenedQualification } }
+
+    /// Whether the page has nothing to show: the bank has no line for the trade any more, the CV holds none, and there
+    /// is no answer to change.
+    public var showsNothing: Bool { hasNoLines && answers.isEmpty }
+
+    /// Whether there is no line to show: none for the trade, or for a person who lacks its qualification.
+    public var hasNoLines: Bool {
         switch status {
         case .loading, .asksQualification: false
         case .none, .lines: sections.isEmpty

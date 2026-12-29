@@ -97,6 +97,7 @@ public final class ReadyLinesViewModel {
                                               unanswered: bank.unanswered, needsAJob: bank.dutiesWithoutAJob > 0))
         }
         editor.offeredLines = offered
+        if reopened == nil { closeQuestion() }
         if case .lines = offer { await letGoOfTheRefused() }
         await keepAnswers()
     }
@@ -105,6 +106,7 @@ public final class ReadyLinesViewModel {
     /// trade, if there is one, and lets go of the lines that need it and wait for the person, which can be undone. A
     /// line in the CV stays. The answer they had given changes nothing; another one takes the place of any undo.
     public func answer(_ qualification: String, holds: Bool) async {
+        closeQuestion()
         let before = given[qualification] ?? answered.first { $0.qualification == qualification }?.holds
         guard before != holds else { return }
         undoing = nil
@@ -114,6 +116,11 @@ public final class ReadyLinesViewModel {
         hasAnswersToKeep = true
         await load()
     }
+
+    /// Opens the question of `answer` again, on a page of its own.
+    public func reopen(_ answer: ReadyLinesAnswer) { editor.reopenedQualification = answer.id }
+
+    private func closeQuestion() { editor.reopenedQualification = nil }
 
     /// Keeps the answers beside the CV once what they changed in it is stored. While it cannot be stored they are kept
     /// in memory alone, and the next read tries again.

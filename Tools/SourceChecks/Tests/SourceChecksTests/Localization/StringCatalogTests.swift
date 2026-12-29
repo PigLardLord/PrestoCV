@@ -69,6 +69,9 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 // The licence categories and the country whose rules a qualification follows keep their capital
                 "coach.flag.cqc": ["C"],
                 "coach.flag.nido-qualification": ["Italia", "Italie", "Itália"],
+                // The answer given, as its button writes it
+                "readyLines.answer.no": ["No", "Non", "Não"],
+                "readyLines.answer.yes": ["Sí", "Oui", "Sì", "Sim"],
                 "import.error.camera": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
                 "import.error.openSettings": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
                 // The hint of LinkedIn's archive names the Files app too, and the first two steps of its guide name
@@ -194,6 +197,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                     ["%@", "%@"], "WordChange holds words"),
                 #"corrections.action \(String(localized: title)) \(item.place.words)"#: ValueTypes(
                     ["%@", "%@"], "a button's words and the text's place, two Strings"),
+                #"readyLines.answer.toCheck \(toCheck)"#: ValueTypes(["%lld"], "ReadyLinesAnswer's toCheck is an Int"),
                 #"readyLines.card.title \(offered)"#: ValueTypes(["%lld"], "ReadyLinesCard's offered is an Int"),
                 #"readyLines.card.inTheCV \(taken)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
                 #"readyLines.inTheCV \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),

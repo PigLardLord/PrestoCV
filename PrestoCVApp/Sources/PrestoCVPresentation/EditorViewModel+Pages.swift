@@ -4,6 +4,8 @@ public enum EditorPage: Hashable, Sendable {
     case details
     case entry(EditorEntry)
     case readyLines
+    /// The question on a qualification, asked again over the page of the ready lines
+    case qualification
     case corrections
 
     /// Whether the page keeps Export in its bar on a wide screen.
@@ -11,16 +13,17 @@ public enum EditorPage: Hashable, Sendable {
 }
 
 extension EditorViewModel {
-    /// The pages over the form, as the screen's stack shows them: one at most.
+    /// The pages over the form, as the screen's stack shows them: one at most, and over the ready lines their question.
     public var pages: [EditorPage] {
         if let openedEntry { return [.entry(openedEntry)] }
         if isDetailsOpen { return [.details] }
-        if isReadyLinesOpen { return [.readyLines] }
+        if isReadyLinesOpen { return reopenedQualification == nil ? [.readyLines] : [.readyLines, .qualification] }
         return isCorrectionsOpen ? [.corrections] : []
     }
 
-    /// The system changed the stack's pages. It only ever takes the page away, as Back does: a page opens from the form.
+    /// The system changed the stack's pages. It only ever takes pages away, as Back does: the app opens them.
     public func pagesChanged(to pages: [EditorPage]) {
+        if pages == [.readyLines] { reopenedQualification = nil }
         guard pages.isEmpty else { return }
         if openedEntry != nil { closeEntry() }
         if isDetailsOpen { closeDetails() }
@@ -45,7 +48,10 @@ extension EditorViewModel {
     }
 
     /// The person went back to the form.
-    func closeReadyLines() { isReadyLinesOpen = false }
+    func closeReadyLines() {
+        isReadyLinesOpen = false
+        reopenedQualification = nil
+    }
 
     /// The person went back to the form.
     func closeCorrections() { isCorrectionsOpen = false }
