@@ -44,6 +44,7 @@ struct ProposalCard<Content: View, Focus: Hashable>: View {
                 HStack(spacing: Spacing.small) { buttons }
                 VStack(spacing: Spacing.small) { buttons }
             }
+            .padding(.top, Spacing.tight)
         }
         .padding(.vertical, Spacing.tight)
         // A row already on screen gave a text that changes too little room, as in `ProposalRow`

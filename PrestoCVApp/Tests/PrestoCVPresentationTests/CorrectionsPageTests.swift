@@ -142,6 +142,7 @@ struct CorrectionsPageTests {
         #expect(shell.exportSheet != nil)
         shell.review(.corrections(counts))
         #expect(shell.exportSheet == nil && editor.pages == [.corrections])
+        #expect(shell.exportNotice.isEmpty, "Beside their own page, the CV's page does not send there")
         await editor.saveNow()
         _ = shell.deselect()
         #expect(shell.corrections == nil)

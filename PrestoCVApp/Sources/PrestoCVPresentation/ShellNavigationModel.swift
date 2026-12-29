@@ -60,9 +60,12 @@ public final class ShellNavigationModel {
     public private(set) var corrections: CorrectionsViewModel?
 
     /// What waits for the person beside the open CV now, for the page beside the form; the export sheet has its own.
+    /// The corrections are left out while their page is open: it is there, beside the CV's page.
     public var exportNotice: [ExportNoticeRow] {
-        ExportNoticeRow.rows(
-            corrections: corrections?.counts ?? CorrectionCounts(corrections: 0, cutOffs: 0),
+        let isPageOpen = editor?.pages == [.corrections]
+        let none = CorrectionCounts(corrections: 0, cutOffs: 0)
+        return ExportNoticeRow.rows(
+            corrections: isPageOpen ? none : corrections?.counts ?? none,
             linesWaiting: readyLines?.count.waiting ?? 0)
     }
 

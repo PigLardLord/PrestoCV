@@ -54,10 +54,10 @@ struct CorrectionsPageTests {
             try await app.screen.tap(exactly: button("corrections.complete", summary))
             let field = String(localized: "corrections.written")
             try await app.screen.wait("The field opens on the person's words") {
-                app.screen.text(in: field) == Self.cutOff
+                app.screen.hasTheCursor(field) && app.screen.text(in: field) == Self.cutOff
             }
             let use = button("corrections.useEdited", summary)
-            try app.screen.type(" i colleghi.", into: field)
+            try app.screen.type(Self.cutOff + " i colleghi.", into: field)
             try await app.screen.wait("The words are typed") { app.screen.isEnabled(use) }
             try await app.screen.tap(exactly: use)
             try await app.screen.wait("The CV has the whole sentence") {
@@ -84,18 +84,19 @@ struct CorrectionsPageTests {
     @Test("What was decided on an earlier visit stands under its own header, with Review, and the menu leads there")
     func decidedBefore() async throws {
         try await open { app, editor in
+            let header = String(localized: "corrections.decided.header")
             try await app.screen.tap(exactly: button("corrections.keep", job))
             try await app.screen.waitToRead(String(localized: "corrections.decided.kept"))
             try await app.screen.tap(exactly: button("corrections.leave", summary))
             try await app.screen.wait("Nothing is left") { app.shell.corrections?.status == .allDecided }
             editor.pagesChanged(to: [])
             try await app.screen.wait("The form is back, with no card") {
-                app.screen.showsTheCard(of: editor) && !app.screen.shows(card)
+                app.screen.showsTheCard(of: editor) && !app.screen.shows(card) && !app.screen.shows(intro)
             }
             try await app.screen.choose(
                 String(localized: "corrections.title"), in: String(localized: "editor.menu.more"))
             try await app.screen.waitToRead(String(localized: "corrections.allDecided.title"))
-            #expect(app.screen.shows(String(localized: "corrections.decided.header")))
+            #expect(app.screen.shows(header))
             try await app.screen.tap(exactly: button("readyLines.export.review", job))
             try await app.screen.wait(for: button("corrections.use", job))
             #expect(editor.content.experiences.first?.description == Self.written, "Review changes nothing")
@@ -121,7 +122,7 @@ struct CorrectionsPageTests {
             let phrases = try #require(app.shell.readyLines)
             try await app.screen.wait("The phrases are read") { phrases.card != nil }
             let gapped = String(localized: "readyLines.gap.number") + " anni di esperienza nei magazzini."
-            editor.openReadyLines()
+            phrases.open()
             try await app.screen.wait(for: gapped)
             try app.screen.tap(gapped)
             try await app.screen.wait("The phrase waits") { phrases.count.waiting == 1 }
@@ -168,7 +169,10 @@ struct CorrectionsPageTests {
             let editor = try await app.openFirst()
             try await app.screen.wait(for: card)
             try app.screen.tap(card)
-            try await app.screen.wait(for: intro)
+            // Until the page has slid in, the form under it is in the window too, with a field of the same words
+            try await app.screen.wait("The page covers the form") {
+                app.screen.shows(intro) && !app.screen.showsTheCard(of: editor)
+            }
             try await body(app, editor)
         }
     }
