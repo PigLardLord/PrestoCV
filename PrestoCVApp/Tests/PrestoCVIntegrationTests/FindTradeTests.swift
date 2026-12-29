@@ -1,5 +1,5 @@
 import Foundation
-import PrestoCVIntegration
+@testable import PrestoCVIntegration
 import PrestoCVWorkflowPorts
 import Synchronization
 import Testing
@@ -82,25 +82,23 @@ struct FindTradeTests {
     }
 
     @Test("while it reads again, a search is answered at once from what was read before")
-    func searchesWhileReadingAgain() async {
+    func searchesWhileReadingAgain() async throws {
         let finder = FindTrade(banks: banks, market: .italy)
-        _ = await finder.find(nil)
+        let answer = await finder.find(nil)
+        let made = await finder.index
         banks.isHeld.withLock { $0 = true }
         let reading = Task { await finder.readAgain() }
         while banks.asked.withLock({ $0.count }) < 2 { await Task.yield() }
 
-        let answer = Mutex<TradesFound?>(nil)
-        let search = Task {
-            let found = await finder.find(nil)
-            answer.withLock { $0 = found }
-        }
-        for _ in 0..<10_000 where answer.withLock({ $0 == nil }) { await Task.yield() }
-        let isAnswered = answer.withLock { $0 != nil }
-        #expect(isAnswered)
+        // Before the search: over an index still being made it would wait for the reading held here
+        let index = await finder.index
+        if index != made { banks.isHeld.withLock { $0 = false } }
+        #expect(index == made)
+        #expect(await finder.find(nil) == answer)
 
         banks.isHeld.withLock { $0 = false }
         await reading.value
-        await search.value
+        #expect(await finder.index != made)
     }
 
     @Test("told to read again before its first search, it reads nothing until one comes")

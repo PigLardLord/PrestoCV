@@ -236,7 +236,7 @@ public protocol CoachInterviewing: Sendable {
     /// Brings the ready lines up to date at a start of the coach (ADR 0048, section 5): those of the market of the CV
     /// being written, and of the markets of the CVs already made with the coach. `market` is that of a session gone on
     /// with; nil when the CV has none yet, and its language tells it. No trade is named. It never fails, and ends early
-    /// when its task is cancelled. True when the bank was asked to, so that what was read of it is read again; false in
-    /// an app whose bank has no updates, where it does nothing.
+    /// when its task is cancelled. True when the bank was asked to, so that what was read of it is read again; false
+    /// when it was not: in an app whose bank has no updates, with no market to ask for, or cancelled before.
     func refreshLines(for language: DocumentLanguage, market: Market?) async -> Bool
 }

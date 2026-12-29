@@ -70,25 +70,24 @@ struct CoachLinesRefreshTests {
     @Test("A bank with no updates is not read again, and is asked once")
     func noUpdates() async throws {
         coach.hasUpdates.withLock { $0 = false }
-        let (shell, _) = try await opened()
+        let (shell, chat) = try await opened()
+        let refresh = try #require(chat.lines.running)
         await coach.refreshGate.open()
-        await waitUntil("the refresh") { await coach.refreshGate.waiting == 0 }
-        // The refresh ended once coming back to the front asks for no other
-        for _ in 0..<100 { await Task.yield() }
+        await refresh.value
         shell.sceneChanged(isActive: true)
-        for _ in 0..<100 { await Task.yield() }
+        #expect(chat.lines.running == nil)
         #expect(asked.count == 1)
         #expect(coach.trades.readings.withLock { $0 } == 0)
     }
 
     @Test("The app leaving the foreground cuts the refresh short, and it starts again when the app is back")
     func foreground() async throws {
-        let (shell, _) = try await opened()
+        let (shell, chat) = try await opened()
+        let refresh = try #require(chat.lines.running)
         shell.sceneChanged(isActive: false)
         await coach.refreshGate.releaseAll()
-        await waitUntil("the end") { cutShort == 1 }
-        // The answer of the refresh cut short comes back to the chat, which leaves it
-        for _ in 0..<100 { await Task.yield() }
+        await refresh.value
+        #expect(cutShort == 1)
         #expect(coach.trades.readings.withLock { $0 } == 0)
         #expect(asked.count == 1)
 
@@ -100,13 +99,15 @@ struct CoachLinesRefreshTests {
 
     @Test("Closing the chat cuts the refresh short, and nothing asks for another")
     func closing() async throws {
-        let (shell, _) = try await opened()
+        let (shell, chat) = try await opened()
+        let refresh = try #require(chat.lines.running)
         shell.closeCoach()
         await coach.refreshGate.open()
-        await waitUntil("the end") { cutShort == 1 }
-        shell.sceneChanged(isActive: false)
-        shell.sceneChanged(isActive: true)
-        for _ in 0..<100 { await Task.yield() }
+        await refresh.value
+        #expect(cutShort == 1)
+        chat.sceneChanged(isActive: false)
+        chat.sceneChanged(isActive: true)
+        #expect(chat.lines.running == nil)
         #expect(asked.count == 1)
     }
 
@@ -117,7 +118,7 @@ struct CoachLinesRefreshTests {
         let chat = try #require(shell.coach)
         shell.sceneChanged(isActive: false)
         await chat.load()
-        for _ in 0..<100 { await Task.yield() }
+        #expect(chat.lines.running == nil)
         #expect(asked.isEmpty)
         shell.sceneChanged(isActive: true)
         await waitUntil("the refresh") { asked.count == 1 }
@@ -130,7 +131,7 @@ struct CoachLinesRefreshTests {
         let chat = try #require(shell.coach)
         shell.closeCoach()
         await chat.load()
-        for _ in 0..<100 { await Task.yield() }
+        #expect(chat.lines.running == nil)
         #expect(asked.isEmpty)
     }
 }

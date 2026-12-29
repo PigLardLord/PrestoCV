@@ -20,7 +20,8 @@ final class CoachLinesRefresh {
     private var isDone = false
     private var isInFront = true
     private var isOver = false
-    private var running: Task<Void, Never>?
+    /// The refresh going on, with the reading that follows it; nil when none does.
+    private(set) var running: Task<Void, Never>?
 
     init(coach: any CoachInterviewing) { self.coach = coach }
 

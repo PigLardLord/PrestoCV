@@ -103,7 +103,7 @@ public final class CoachChatViewModel {
     @ObservationIgnored private var finder: (any TradeFinding)?
     @ObservationIgnored private var pending: PendingCoachSession?
     /// The refresh of the ready lines that a start of the chat asks for.
-    @ObservationIgnored private let lines: CoachLinesRefresh
+    @ObservationIgnored let lines: CoachLinesRefresh
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
     @ObservationIgnored private var mostPicks: Int?

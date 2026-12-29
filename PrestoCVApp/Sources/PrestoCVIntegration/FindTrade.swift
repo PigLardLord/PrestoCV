@@ -10,7 +10,7 @@ public actor FindTrade: TradeFinding {
     private let banks: any PhraseBanks
     private let market: Market?
     /// The index, made or being made.
-    private var index: Task<TradeSearch, Never>?
+    private(set) var index: Task<TradeSearch, Never>?
 
     public init(banks: any PhraseBanks, market: Market?) {
         self.banks = banks
