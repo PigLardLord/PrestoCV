@@ -7,7 +7,7 @@ enum ButtonEmphasis: Hashable, Sendable {
     case preferred
     /// Another way, which drops nothing: bordered.
     case standard
-    /// A way that drops what the person made: bordered, in the system's red.
+    /// A way that drops what the person made: bordered, in red.
     case destructive
 
     /// The role the system gives the button. The destructive role draws the button in red.
@@ -22,13 +22,15 @@ enum ButtonEmphasis: Hashable, Sendable {
 /// A button with a bezel in the content of a screen or a notice (bar buttons keep the system's look). It is Apple's
 /// large rounded button: about 50 points tall at the default text size, never under the smallest tap target, and it
 /// grows with the text, so no minimum height goes inside it. A preferred button is filled with the fill of the filled
-/// controls, on which white reads in both modes (`Color.filledControl`).
+/// controls, on which white reads in both modes (`Color.filledControl`). A bordered button keeps the system's grey fill
+/// and takes a label colour that reads on it (`borderedLabel`, `borderedRemovalLabel`).
 ///
 /// It is the one button with a bezel: a screen that needs another one adds an emphasis or a form here.
 struct ActionButton<Label: View>: View {
     private let emphasis: ButtonEmphasis
     private let action: () -> Void
     private let label: Label
+    @Environment(\.isEnabled) private var isEnabled
 
     init(emphasis: ButtonEmphasis, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
         self.emphasis = emphasis
@@ -37,7 +39,7 @@ struct ActionButton<Label: View>: View {
     }
 
     var body: some View {
-        styled(Button(role: emphasis.role, action: action) { label })
+        styled(Button(role: emphasis.role, action: action) { words })
             .buttonBorderShape(.action)
             .controlSize(.large)
     }
@@ -52,6 +54,19 @@ struct ActionButton<Label: View>: View {
         case .standard, .destructive:
             button
                 .buttonStyle(.bordered)
+        }
+    }
+
+    /// The label. A bordered button that is on takes a colour that reads on its grey fill, on the label itself: a tint
+    /// on the button would colour the fill too (#730). A button that is off keeps the system's grey.
+    @ViewBuilder
+    private var words: some View {
+        if emphasis == .standard && isEnabled {
+            label.foregroundStyle(Color.borderedLabel)
+        } else if emphasis == .destructive && isEnabled {
+            label.foregroundStyle(Color.borderedRemovalLabel)
+        } else {
+            label
         }
     }
 }

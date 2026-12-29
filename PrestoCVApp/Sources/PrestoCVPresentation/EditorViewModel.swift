@@ -117,6 +117,9 @@ public final class EditorViewModel {
     }
     /// The copy this editor was saved as, until the list showed it.
     @ObservationIgnored var unlistedCopy: CVReference?
+    /// The CV of the draft this editor opened, once the list showed it; it goes with the editor, so the next draft
+    /// starts with none.
+    @ObservationIgnored var listedDraft: CVReference?
     @ObservationIgnored var autosave: Autosave<CV>?
     /// The writer of the CV the form stands on, which keeps its revision.
     @ObservationIgnored var writer: (any CVAutosaveWriting)?
@@ -204,6 +207,8 @@ public final class EditorViewModel {
             open(blank, unchangedFrom: blank, stored: nil)
         case .draft(let draft):
             open(draft.cv, unchangedFrom: nil, stored: nil)
+            // Given as a change, so that the pause, the status and a failure are those of any write
+            if draft.isStoredUntouched { autosave?.changed(to: draft.cv) }
         }
     }
 
@@ -335,12 +340,13 @@ public final class EditorViewModel {
     }
 
     /// Brings `saveStatus` up to date. Returns the status it settled on when that is news: not typing or the autosave's
-    /// writes (`pending`, `saving`), which settle nowhere, nor where it stood when the CV opened.
+    /// writes (`pending`, `saving`), which settle nowhere, nor where it stood when the CV opened. A failed write is
+    /// always news, also the first of an import, which opened settled nowhere.
     func settleSaveStatus() -> SaveStatus? {
         let status = currentSaveStatus()
         if status != saveStatus { saveStatus = status }
         guard status != .pending, status != .saving, status != settled else { return nil }
-        let isNews = settled != nil
+        let isNews = settled != nil || failure != nil
         settled = status
         return isNews ? status : nil
     }

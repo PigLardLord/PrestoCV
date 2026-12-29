@@ -87,6 +87,9 @@ public struct Script: Sendable, Equatable {
             Question(id: .startYear, kind: .year, askedWhen: .always),
             Question(id: .stillThere, kind: .yesNo, askedWhen: .always),
             Question(id: .endYear, kind: .year, askedWhen: .no(.stillThere)),
+            Question(id: .jobTasks, kind: .open, askedWhen: .always),
+            Question(id: .jobTools, kind: .open, askedWhen: .always),
+            Question(id: .jobResult, kind: .open, askedWhen: .always),
         ] + trade
         contacts = [
             Question(id: .phone, kind: .open, askedWhen: .always),

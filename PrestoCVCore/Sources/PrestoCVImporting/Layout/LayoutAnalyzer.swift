@@ -77,8 +77,11 @@ enum LayoutAnalyzer {
         }
         var raw: [RawLine] = []
         var previous: ReadLine?
-        for entry in ordered {
-            let line = entry.line
+        try work.count(ordered.count)
+        let lines = try ContactRow.cut(ordered.map(\.line), work: &work)
+        for (entry, line) in zip(ordered, lines) {
+            cellCount += line.cells.count - entry.line.cells.count
+            guard cellCount <= limits.maximumCells else { throw LimitReached(.cells) }
             // A line on a scan has no size of its own words: a recognizer's heights are unsure (#678)
             let ownWords = line.isRecognized ? nil : line.ownWords
             var followsGap = false
