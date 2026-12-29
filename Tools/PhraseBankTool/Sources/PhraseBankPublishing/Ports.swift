@@ -25,6 +25,8 @@ public protocol PublishingEdge: Sendable {
     func folder(_ path: String) -> any BankTree
     /// The files of a commit, given by its 40 digits, of the clone at `repository`. Throws unless `branch` holds it.
     func commit(_ commit: String, of repository: String, on branch: String) throws -> any BankTree
+    /// The files at the tip of a branch, given by its full name, of the clone at `repository`.
+    func branch(_ branch: String, of repository: String) throws -> any BankTree
     /// Nil when the address is not one the monitor may read.
     func site(_ address: String) -> (any PublishedSite)?
     /// A file given on the command line, read up to `limit` plus one byte.

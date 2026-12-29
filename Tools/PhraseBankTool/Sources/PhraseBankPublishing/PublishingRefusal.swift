@@ -24,6 +24,13 @@ public enum PublishingRefusal: Error, Sendable, Equatable {
     case noText(String)
     /// The text builds an older file of the list: the newer ones have to be dropped.
     case olderRevision(String)
+    /// The approved list has an entry that was signed and that the last signed manifest left out for a newer one: a key
+    /// never lists it again.
+    case leftOutBefore(BankEntry)
+    /// A signed message or a built file of the branch is not here, or has other bytes.
+    case notAsMerged(String, branch: String)
+    /// The branch has a root message of this epoch already.
+    case mergedAlready(String, branch: String)
     /// The text still builds the file to be dropped: it has to change first.
     case droppedButBuilt(String)
     /// A hash that the approved list does not hold.
@@ -65,6 +72,14 @@ extension PublishingRefusal: CustomStringConvertible {
             "\(path): the newest approved file is not what this text builds; run `phrase-bank build`"
         case .noText(let path): "\(path): the approved list names this market and part, and its text is not there"
         case .olderRevision(let path): "\(path): the text builds an older approved file; drop the newer ones"
+        case .leftOutBefore(let entry):
+            "\(entry.market) \(entry.part) revision \(entry.revision) was signed and then left out, and cannot come "
+                + "back: take the wrong lines out of the text, which makes a new file with a new revision"
+        case .notAsMerged(let path, let branch):
+            "\(path): not as \(branch) has it: nothing signed or built is ever lost or changed; bring the clone up to "
+                + "date, or put the file back"
+        case .mergedAlready(let path, let branch):
+            "\(path): \(branch) has this root message already; bring the clone up to date"
         case .droppedButBuilt(let path): "\(path): the text still builds the file to drop; change it first"
         case .notApproved(let hash): "\(hash.hex): the approved list does not hold this file"
         case .noRecoveryKey: "there are signed messages to check: give --recovery-key"

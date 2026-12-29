@@ -76,6 +76,44 @@ struct PublicationTests {
         #expect(list.files.map(\.revision) == [1])
     }
 
+    @Test("A text put back after its file was signed and left out is refused by the build, the report and the check")
+    func signedAndLeftOut() async throws {
+        try await published()
+        let old = try #require(world.approved().files.first)
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build", "--drop", old.hash.hex))
+        try await world.publish(with: phone)
+        let newer = try world.newest(), list = try #require(world["/data/publication/approved.json"])
+        let refusal = "it-IT curated revision 1 was signed and then left out, and cannot come back: take the wrong "
+            + "lines out of the text, which makes a new file with a new revision"
+        world.text(["l1": "Uno"])
+        #expect(await world.run("build").standardError.contains(refusal))
+        #expect(await world.run("build", "--drop", newer.hex).standardError.contains(refusal))
+        #expect(world["/data/publication/approved.json"] == list)
+        world.write(try ApprovedBankFiles([old]).written(), "/data/publication/approved.json")
+        #expect(await world.run("report", "--out", "/r.md").standardError.contains(refusal))
+        #expect(await world.run("check").standardError.contains(refusal))
+        world.write(list, "/data/publication/approved.json")
+        world.text(["l1": "Uno di nuovo"])
+        try world.expect(await world.run("build", "--drop", newer.hex))
+        #expect(try world.approved().files.map(\.revision) == [3])
+    }
+
+    @Test("A signed file left out before the key changed may be listed again by the new key")
+    func leftOutBeforeANewKey() async throws {
+        try await published()
+        let old = try #require(world.approved().files.first)
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build", "--drop", old.hash.hex))
+        try await world.publish(with: phone)
+        let newer = try world.newest(), next = Phone(epoch: 2)
+        try world.expect(try await world.name(next))
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build", "--drop", newer.hex))
+        try await world.publish(with: next)
+        #expect(next.last?.files == [old])
+    }
+
     @Test("A text under another market's name, one the reader refuses, and a listed part with no text stop the build")
     func texts() async throws {
         world.text(["l1": "Uno"])
@@ -258,6 +296,85 @@ struct PublicationTests {
         world.write(nil, "/data/publication/r1/manifests/1.3.json")
         world.text(["l1": "Una"])
         #expect(await world.run("check").standardError.contains("run `phrase-bank build`"))
+    }
+
+    @Test("The check holds the list to the signed entries, asks for each listed part's text, and for the tool's form")
+    func checkOfTheList() async throws {
+        try await published()
+        let path = "/data/publication/approved.json", list = try world.approved()
+        let entry = try #require(list.files.first)
+        world.write(try ApprovedBankFiles([entry.at(revision: 2)]).written(), path)
+        #expect(await world.run("check").standardError
+            == "error: publication/approved.json: refused: field(\"revision\")\n")
+
+        world.write(list.written(), path)
+        let text = try #require(world["/data/bank/it-IT.curated.json"])
+        world.write(nil, "/data/bank/it-IT.curated.json")
+        #expect(await world.run("check").standardError.contains("bank/it-IT.curated.json: the approved list names"))
+
+        // A text's own bytes hold the same lines as its built file, in another form.
+        world.write(text, "/data/bank/it-IT.curated.json")
+        world.text(["l1": "Altro"])
+        let other = try #require(world["/data/bank/it-IT.curated.json"])
+        let loose = BankEntry(
+            market: "it-IT", part: "curated", revision: 2, schema: 1,
+            hash: BankHash(of: other, by: world.cryptography), bytes: other.count)
+        world.write(other, "/data/publication/files/\(loose.hash.hex).json")
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build"))
+        let newest = try #require(world.approved().files.first).at(revision: 3)
+        world.write(try ApprovedBankFiles([newest, loose, entry]).written(), path)
+        #expect(await world.run("check").standardError
+            .contains("files/\(loose.hash.hex).json: the bytes are not those the tool writes for this file"))
+    }
+
+    @Test("After a new key the check still holds the list to what the earlier ones signed")
+    func checkOfTheListAfterANewKey() async throws {
+        try await published()
+        let entry = try #require(world.approved().files.first)
+        try world.expect(try await world.name(Phone(epoch: 2)))
+        #expect(await world.run("check").status == 0)
+        world.write(try ApprovedBankFiles([entry.at(revision: 2)]).written(), "/data/publication/approved.json")
+        #expect(await world.run("check").standardError
+            == "error: publication/approved.json: refused: field(\"revision\")\n")
+    }
+
+    @Test("What the branch has signed or built, and the clone lost or changed, stops the check and the site")
+    func lostHistory() async throws {
+        try await published()
+        let dropped = try world.newest()
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build", "--drop", dropped.hex))
+        try await world.publish(with: phone)
+        world.write(nil, "/root.json")
+        try world.expect(await world.run("root-stop", "--out", "/root.json"))
+        try world.signRoot("/root.json", as: "/root.sig")
+        try world.expect(await world.run("root-envelope", "--payload", "/root.json", "--signature", "/root.sig"))
+        world.write(Data("a".utf8), "/data/publication/notes.md")
+        _ = world.merge()
+        // The list and what no tool wrote may change.
+        world.write(Data("b".utf8), "/data/publication/notes.md")
+        #expect(await world.run("check").status == 0)
+
+        let whole = world.files(in: World.data), history = whole.keys.filter { $0.hasPrefix("publication/r1/") }
+        #expect(history.count == 4)
+        func refused(_ path: String) async {
+            let refusal = "error: \(path): not as \(World.branch) has it"
+            let check = await world.run("check").standardError
+            #expect(check.hasPrefix(refusal), "check: \(check)")
+            let site = await world.run("site", "--out", "/lost").standardError
+            #expect(site.hasPrefix(refusal), "site: \(site)")
+            world.restore(whole)
+        }
+        let file = "publication/files/\(dropped.hex).json"
+        for path in ["publication/r1/manifests/1.2.json", "publication/r1/root/2.json", file] {
+            world.write(nil, World.data + "/" + path)
+            await refused(path)
+        }
+        world.write((whole[file] ?? Data()) + Data(" ".utf8), World.data + "/" + file)
+        await refused(file)
+        for path in history { world.write(nil, World.data + "/" + path) }
+        await refused("publication/r1/manifests/1.1.json")
     }
 
     @Test("The check refuses a manifest that the key signed over something else than its source")

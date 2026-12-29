@@ -19,14 +19,14 @@ public enum PhraseBankCommand {
           report        --data <clone> --out <report.md> [--panels <file>] [--sample <n>]
           rebuild       --data <clone> --commit <40 digits> --out <folder> [--branch <ref>]
           envelope      --data <clone> --payload <file> --signature <64 raw bytes> [--branch <ref>]
-          root-key      --data <clone> --public-key <65 bytes> --out <root.json>
-          root-stop     --data <clone> --out <root.json> [--keep <sha256>…]
-          root-envelope --data <clone> --payload <root.json> --signature <root.sig, DER>
+          root-key      --data <clone> --public-key <65 bytes> --out <root.json> [--branch <ref>]
+          root-stop     --data <clone> --out <root.json> [--keep <sha256>…] [--branch <ref>]
+          root-envelope --data <clone> --payload <root.json> --signature <root.sig, DER> [--branch <ref>]
           check         --data <clone> [--branch <ref>]
-          site          --data <clone> --out <new folder>
+          site          --data <clone> --out <new folder> [--branch <ref>]
           monitor       --folder <folder> [--site <https address>]
         build and report run without --recovery-key until the first root message is signed.
-        --branch is the branch that holds the merged commits, origin/main unless given.
+        --branch is the full name of the branch that holds the merged commits, refs/remotes/origin/main unless given.
 
         """
 
@@ -36,11 +36,11 @@ public enum PhraseBankCommand {
         "report": (["--data", "--out"], ["--panels", "--sample"]),
         "rebuild": (["--data", "--commit", "--out"], ["--branch"]),
         "envelope": (["--data", "--payload", "--signature"], ["--branch"]),
-        "root-key": (["--data", "--public-key", "--out"], []),
-        "root-stop": (["--data", "--out"], ["--keep"]),
-        "root-envelope": (["--data", "--payload", "--signature"], []),
+        "root-key": (["--data", "--public-key", "--out"], ["--branch"]),
+        "root-stop": (["--data", "--out"], ["--keep", "--branch"]),
+        "root-envelope": (["--data", "--payload", "--signature"], ["--branch"]),
         "check": (["--data"], ["--branch"]),
-        "site": (["--data", "--out"], []),
+        "site": (["--data", "--out"], ["--branch"]),
         "monitor": (["--folder"], ["--site"]),
     ]
     private static let lists: Set<String> = ["--drop", "--keep"]
@@ -52,11 +52,16 @@ public enum PhraseBankCommand {
         do {
             let result = try await Run(options: given, edge: edge).run(command)
             return CommandOutcome(
-                status: result.findings.isEmpty ? 0 : 1, standardOutput: result.lines.map { $0 + "\n" }.joined(),
-                standardError: result.findings.map { "error: \($0)\n" }.joined())
+                status: result.findings.isEmpty ? 0 : 1, standardOutput: printed(result.lines),
+                standardError: printed(result.findings.map { "error: \($0)" }))
         } catch {
-            return CommandOutcome(status: 1, standardOutput: "", standardError: "error: \(error)\n")
+            return CommandOutcome(status: 1, standardOutput: "", standardError: printed(["error: \(error)"]))
         }
+    }
+
+    /// The one place where the lines of a run are printed: a path, a key or a value in them may come from a file.
+    private static func printed(_ lines: [String]) -> String {
+        lines.map { PrintedText.visible($0) + "\n" }.joined()
     }
 
     /// The options with their values, or nil when one is unknown, missing, given twice, or has not the values it takes.
@@ -105,7 +110,7 @@ private struct Run {
     private func hashes(_ name: String) -> Set<BankHash>? { options[name].map { Set($0.compactMap { BankHash($0) }) } }
     private var generation: Int { Int(option("--generation")) ?? 0 }
     private var data: String { option("--data") }
-    private var branch: String { options["--branch"]?.first ?? "origin/main" }
+    private var branch: String { options["--branch"]?.first ?? "refs/remotes/origin/main" }
 
     private func file(_ option: String, limit: Int) throws -> Data {
         let bytes = try edge.file(at: self.option(option), limit: limit)
@@ -131,15 +136,22 @@ private struct Run {
         try repository(try edge.commit(commit, of: data, on: branch))
     }
 
+    private func merged() throws -> MergedBranch {
+        MergedBranch(name: branch, tree: try edge.branch(branch, of: data))
+    }
+
     private func write(_ files: [WrittenFile], in folder: String) throws -> [String] {
-        try files.map { file in
+        let tree = edge.folder(folder)
+        return try files.map { file in
+            // Reading refuses a link on the way, which writing would follow out of the folder.
+            _ = try tree.bytes(of: file.path, limit: 0)
             try edge.write(file.bytes, to: folder + "/" + file.path, replacing: file.replaces)
             return "wrote \(folder)/\(file.path)"
         }
     }
 
-    private func write(_ bytes: Data, to option: String) throws -> String {
-        try edge.write(bytes, to: self.option(option), replacing: false)
+    private func write(_ bytes: Data, to option: String, replacing: Bool = false) throws -> String {
+        try edge.write(bytes, to: self.option(option), replacing: replacing)
         return "wrote \(self.option(option))"
     }
 
@@ -173,7 +185,7 @@ private struct Run {
         }
         let sample = options["--sample"]?.first.flatMap { Int($0) } ?? Self.defaultSample
         let report = try PublicationReport(of: try clone(), panels: panels, sample: sample)
-        return Result(lines: [try write(Data(report.text.utf8), to: "--out")])
+        return Result(lines: [try write(Data(report.text.utf8), to: "--out", replacing: true)])
     }
 
     private func rebuild() throws -> Result {
@@ -198,7 +210,7 @@ private struct Run {
     }
 
     private func rootKey() throws -> Result {
-        let made = try clone().rootPayload(naming: try file("--public-key", limit: 65))
+        let made = try clone().rootPayload(naming: try file("--public-key", limit: 65), after: try merged())
         return Result(lines: [
             try write(Data(made.content.payload.utf8), to: "--out"), "epoch \(made.content.epoch), a key",
             "fingerprint of the key \(made.key.fingerprint.grouped)",
@@ -206,7 +218,7 @@ private struct Run {
     }
 
     private func rootStop() throws -> Result {
-        let content = try clone().rootPayload(stoppingAllBut: hashes("--keep"))
+        let content = try clone().rootPayload(stoppingAllBut: hashes("--keep"), after: try merged())
         let count = if case .stop(let approved) = content.action { approved.count } else { 0 }
         return Result(lines: [
             try write(Data(content.payload.utf8), to: "--out"),
@@ -216,12 +228,13 @@ private struct Run {
 
     private func rootEnvelope() throws -> Result {
         let made = try clone().rootEnvelope(
-            payload: try file("--payload", limit: BankLimits.rootMessage), der: try file("--signature", limit: 128))
+            payload: try file("--payload", limit: BankLimits.rootMessage), der: try file("--signature", limit: 128),
+            after: try merged())
         return Result(lines: try write([made.file], in: data))
     }
 
     private func check() throws -> Result {
-        guard let last = try clone().check(commit: commit) else {
+        guard let last = try clone().check(against: try merged(), commit: commit) else {
             return Result(lines: ["the list and its files hold; the key in use has signed no manifest"])
         }
         return Result(lines: [
@@ -232,7 +245,7 @@ private struct Run {
     }
 
     private func site() throws -> Result {
-        let set = try PublishedSet(of: try clone()), folder = option("--out")
+        let set = try PublishedSet(of: try clone(), holding: try merged()), folder = option("--out")
         // What an earlier set left there would be copied to the site with this one.
         if let path = try edge.folder(folder).paths(under: "").first { throw PublishingRefusal.unexpected(path) }
         return Result(lines: try write(set.files, in: folder))

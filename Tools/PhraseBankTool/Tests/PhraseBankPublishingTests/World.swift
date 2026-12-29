@@ -17,6 +17,8 @@ final class World: PublishingEdge, Sendable {
         var files: [String: Data] = [:]
         /// The files of the data repository at each merged commit.
         var commits: [String: [String: Data]] = [:]
+        /// The files of the data repository on the merged branch; none before the first merge.
+        var merged: [String: Data] = [:]
         /// What the live site serves.
         var served: [String: Data] = [:]
         var unreachable: Set<String> = []
@@ -24,6 +26,7 @@ final class World: PublishingEdge, Sendable {
     }
 
     static let data = "/data"
+    static let branch = "refs/remotes/origin/main"
     private let state = Mutex(State())
     let cryptography: any BankCryptography = SwiftCryptoBankCryptography()
     let recovery = P256.Signing.PrivateKey()
@@ -56,9 +59,14 @@ final class World: PublishingEdge, Sendable {
     func folder(_ path: String) -> any BankTree { Tree(files: files(in: path)) }
 
     func commit(_ commit: String, of repository: String, on branch: String) throws -> any BankTree {
-        guard repository == Self.data, branch == "origin/main", let files = state.withLock({ $0.commits[commit] })
+        guard repository == Self.data, branch == Self.branch, let files = state.withLock({ $0.commits[commit] })
         else { throw Failure(words: "\(commit) is not merged") }
         return Tree(files: files)
+    }
+
+    func branch(_ branch: String, of repository: String) throws -> any BankTree {
+        guard repository == Self.data, branch == Self.branch else { throw Failure(words: "\(branch) is no branch") }
+        return Tree(files: state.withLock { $0.merged })
     }
 
     func site(_ address: String) -> (any PublishedSite)? {
@@ -101,6 +109,7 @@ final class World: PublishingEdge, Sendable {
             let number = String(state.commits.count + 1, radix: 16)
             let commit = String(repeating: "0", count: 40 - number.count) + number
             state.commits[commit] = files
+            state.merged = files
             return commit
         }
     }
@@ -132,6 +141,12 @@ final class World: PublishingEdge, Sendable {
             ]}
 
             """.utf8), "\(Self.data)/bank/\(market).\(part).json")
+    }
+
+    /// Puts the clone of the data repository back as it was, whatever came after.
+    func restore(_ files: [String: Data]) {
+        for path in self.files(in: Self.data).keys { write(nil, Self.data + "/" + path) }
+        for (path, bytes) in files { write(bytes, Self.data + "/" + path) }
     }
 
     // MARK: The tool

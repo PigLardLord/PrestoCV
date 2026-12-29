@@ -90,6 +90,40 @@ struct RootMessageTests {
         #expect(world["/data/publication/r1/root/\(epoch + 1).json"] != nil)
     }
 
+    @Test("A chain over its limit is refused when it is read")
+    func chainSize() async throws {
+        let key = try BankKey(publicKey: Phone().key.publicKey.x963Representation, cryptography: world.cryptography)
+        var size = try sign(.key(key), 1), epoch = 1
+        let hashes = Set((0..<BankLimits.entries).map { BankHash(of: Data("\($0)".utf8), by: world.cryptography) })
+        while size <= BankLimits.chain {
+            epoch += 1
+            size += try sign(.stop(approved: hashes), epoch)
+        }
+        #expect(await world.run("check").standardError
+            == "error: publication/r1/root/\(epoch).json: refused: chainTooLong\n")
+    }
+
+    @Test("No root message is made for an epoch that the branch has already, in a clone that is behind it")
+    func mergedEpoch() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        try world.expect(try await world.name(Phone()))
+        let behind = world.files(in: World.data)
+        try world.expect(try await stop())
+        let payload = world["/root.json"], signature = world["/root.sig"]
+        _ = world.merge()
+        world.restore(behind)
+        let refusal = "error: publication/r1/root/2.json: \(World.branch) has this root message already; "
+            + "bring the clone up to date\n"
+        #expect(try await stop().standardError == refusal)
+        #expect(try await world.name(Phone(epoch: 2)).standardError == refusal)
+        world.write(payload, "/root.json")
+        world.write(signature, "/root.sig")
+        #expect(await world.run("root-envelope", "--payload", "/root.json", "--signature", "/root.sig").standardError
+            == refusal)
+        #expect(world["/data/publication/r1/root/2.json"] == nil)
+    }
+
     @Test("A chain in the repository that names a key twice, or starts with a stop, is refused by every step")
     func brokenChain() async throws {
         let key = try BankKey(

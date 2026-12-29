@@ -33,7 +33,8 @@ struct PublicationReport {
     init(of repository: DataRepository, panels: String?, sample: Int) throws {
         self.panels = panels
         self.sample = sample
-        let last = try repository.history().last, files = try repository.approvedFiles()
+        let history = try repository.history(), last = history.last, files = try repository.approvedFiles()
+        try repository.check(try repository.approved(), after: history)
         self.last = last
         let listed = files.map(\.entry), signed = last?.files ?? []
         entries = (listed.filter { !signed.contains($0) }, signed.filter { !listed.contains($0) })

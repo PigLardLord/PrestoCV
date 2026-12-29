@@ -24,7 +24,7 @@ extension DataRepository {
     /// Builds every text, and lists each new file above the ones approved before (ADR 0048, section 8, step 1). The
     /// older revisions stay until `dropping` names them: a person decides when no app version needs one.
     func build(dropping: Set<BankHash>) throws -> (approved: ApprovedBankFiles, files: [WrittenFile]) {
-        let list = try approved(), texts = try texts(), signed = try history().signed
+        let list = try approved(), texts = try texts(), history = try history(), signed = history.signed
         if let hash = dropping.subtracting(list.files.map(\.hash)).min(by: { $0.hex < $1.hex }) {
             throw PublishingRefusal.notApproved(hash)
         }
@@ -49,11 +49,11 @@ extension DataRepository {
             throw PublishingRefusal.noText(Self.text(entry.market, entry.part))
         }
         let approved = try naming(Self.approved) { () throws(BankRefusal) in try ApprovedBankFiles(entries) }
+        try check(approved, after: history)
         for text in texts where approved.newest(text.file.market.rawValue, text.file.part.rawValue)?.hash != text.hash {
             // It was signed under its own revision, and a newer one is still listed.
             throw PublishingRefusal.olderRevision(text.path)
         }
-        try naming(Self.approved) { () throws(BankRefusal) in try approved.check(after: signed) }
         let files = texts.map { WrittenFile(Self.file($0.hash), $0.bytes) }
         return (approved, files + [WrittenFile(Self.approved, approved.written(), replaces: true)])
     }
@@ -116,12 +116,14 @@ extension DataRepository {
         return (content, WrittenFile(manifest(content.epoch, content.version), envelope))
     }
 
-    /// The checks of a pull request: the signed history, the list against its texts and its built files, and the last
-    /// signed manifest against the rebuild of its source. Gives that manifest.
-    func check(commit: (String) throws -> DataRepository) throws -> BankManifest? {
+    /// The checks of a pull request: what the branch has signed and built, the signed history, the list
+    /// against its texts and its built files, and the last signed manifest against the rebuild of its source. It gives
+    /// that manifest.
+    func check(against merged: MergedBranch, commit: (String) throws -> DataRepository) throws -> BankManifest? {
+        try checkHolds(merged)
         let history = try history(), list = try approved()
         _ = try approvedFiles()
-        try naming(Self.approved) { () throws(BankRefusal) in try list.check(after: history.signed) }
+        try check(list, after: history)
         guard let last = history.last else { return nil }
         let rebuilt = try commit(last.content.source).rebuild(source: last.content.source)
         guard rebuilt.fingerprint == last.fingerprint else { throw PublishingRefusal.notTheRebuild }
@@ -133,30 +135,39 @@ extension DataRepository {
 
 extension DataRepository {
     /// The payload of the next root message, which names a new signing key.
-    func rootPayload(naming publicKey: Data) throws -> (content: RootMessageContent, key: BankKey) {
+    func rootPayload(
+        naming publicKey: Data, after merged: MergedBranch
+    ) throws -> (content: RootMessageContent, key: BankKey) {
         let key = try naming("the public key") { () throws(BankRefusal) in
             try BankKey(publicKey: publicKey, cryptography: cryptography)
         }
-        return (try rootPayload(.key(key), after: try history().chain), key)
+        return (try rootPayload(.key(key), after: merged), key)
     }
 
     /// The payload of the next root message, a `stop` that leaves approved the files `keeping` names, all of the
     /// approved list when it is nil.
-    func rootPayload(stoppingAllBut keeping: Set<BankHash>?) throws -> RootMessageContent {
-        try rootPayload(.stop(approved: keeping ?? Set(try approved().files.map(\.hash))), after: try history().chain)
+    func rootPayload(
+        stoppingAllBut keeping: Set<BankHash>?, after merged: MergedBranch
+    ) throws -> RootMessageContent {
+        try rootPayload(.stop(approved: keeping ?? Set(try approved().files.map(\.hash))), after: merged)
     }
 
-    private func rootPayload(_ action: RootMessageContent.Action, after chain: RootChain) throws -> RootMessageContent {
+    private func rootPayload(
+        _ action: RootMessageContent.Action, after merged: MergedBranch
+    ) throws -> RootMessageContent {
+        let chain = try history().chain
         let path = rootMessage(chain.epoch + 1)
         let content = try naming(path) { () throws(BankRefusal) in
             try RootMessageContent(epoch: chain.epoch + 1, action: action, cryptography: cryptography)
         }
-        _ = try checked(content, after: chain)
+        _ = try checked(content, after: chain, merged)
         return content
     }
 
     /// The envelope of a root payload that OpenSSL signed with the recovery key.
-    func rootEnvelope(payload: Data, der: Data) throws -> (content: RootMessageContent, file: WrittenFile) {
+    func rootEnvelope(
+        payload: Data, der: Data, after merged: MergedBranch
+    ) throws -> (content: RootMessageContent, file: WrittenFile) {
         let name = "payload"
         guard let recoveryKey else { throw PublishingRefusal.noRecoveryKey }
         guard let text = String(validating: payload, as: UTF8.self) else {
@@ -165,7 +176,7 @@ extension DataRepository {
         let content = try naming(name) { () throws(BankRefusal) in
             try RootMessageContent(payload: text, cryptography: cryptography)
         }
-        let unsigned = try checked(content, after: try history().chain)
+        let unsigned = try checked(content, after: try history().chain, merged)
         let signature = try StrictDER.raw(der)
         let envelope = try naming(name) { () throws(BankRefusal) in
             try unsigned.envelope(signature: signature, by: recoveryKey, cryptography: cryptography)
@@ -173,8 +184,11 @@ extension DataRepository {
         return (content, WrittenFile(rootMessage(content.epoch), envelope))
     }
 
-    /// The message to sign, once the chain may take it and a `stop` names only files of the approved list.
-    private func checked(_ content: RootMessageContent, after chain: RootChain) throws -> UnsignedBankMessage {
+    /// The message to sign, once the chain may take it, the branch has none of its epoch, which a clone behind it would
+    /// not show, and a `stop` names only files of the approved list.
+    private func checked(
+        _ content: RootMessageContent, after chain: RootChain, _ merged: MergedBranch
+    ) throws -> UnsignedBankMessage {
         if case .stop(let approved) = content.action {
             let list = Set(try self.approved().files.map(\.hash))
             if let hash = approved.subtracting(list).min(by: { $0.hex < $1.hex }) {
@@ -186,6 +200,9 @@ extension DataRepository {
             try UnsignedBankMessage(content.payload, as: .rootMessage)
         }
         try chain.check(content, as: unsigned, at: path)
+        guard try merged.tree.bytes(of: path, limit: 0) == nil else {
+            throw PublishingRefusal.mergedAlready(path, branch: merged.name)
+        }
         return unsigned
     }
 }

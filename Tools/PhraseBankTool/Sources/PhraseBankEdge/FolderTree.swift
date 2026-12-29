@@ -1,7 +1,8 @@
 import Foundation
 import PhraseBankPublishing
 
-/// The files of a folder. A link is refused wherever it is: what it leads to may not be what is published.
+/// The files of a folder. A link is refused wherever it is under the folder, on the way to a file too: what it leads to
+/// may not be what is published. The folder itself is the one the person named, and may be a link.
 public struct FolderTree: BankTree {
     private let root: String
 
@@ -15,7 +16,7 @@ public struct FolderTree: BankTree {
 
     private func collect(_ folder: String, into paths: inout [String]) throws {
         let path = root + "/" + folder
-        guard try LocalFile.kind(of: path) != nil else { return }
+        guard try isReached(folder), try LocalFile.kind(of: path) != nil else { return }
         for name in try FileManager.default.contentsOfDirectory(atPath: path) {
             let inside = folder.isEmpty ? name : folder + "/" + name
             switch try LocalFile.kind(of: root + "/" + inside) {
@@ -27,7 +28,19 @@ public struct FolderTree: BankTree {
     }
 
     public func bytes(of path: String, limit: Int) throws -> Data? {
-        try LocalFile.bytes(of: root + "/" + path, limit: limit)
+        let folder = path.split(separator: "/").dropLast().joined(separator: "/")
+        return try isReached(folder) ? LocalFile.bytes(of: root + "/" + path, limit: limit) : nil
+    }
+
+    /// Whether every part of the path of a folder is there. One that is no folder, such as a link to one, throws.
+    private func isReached(_ folder: String) throws -> Bool {
+        var path = root
+        for name in folder.split(separator: "/") {
+            path += "/" + name
+            guard let kind = try LocalFile.kind(of: path) else { return false }
+            guard kind == .typeDirectory else { throw EdgeFailure("\(path): not a folder") }
+        }
+        return true
     }
 }
 

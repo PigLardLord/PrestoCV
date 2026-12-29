@@ -14,6 +14,10 @@ public struct MachineEdge: PublishingEdge {
         try CommitTree(commit, of: repository, on: branch)
     }
 
+    public func branch(_ branch: String, of repository: String) throws -> any BankTree {
+        try CommitTree(tipOf: branch, of: repository)
+    }
+
     public func site(_ address: String) -> (any PublishedSite)? { LiveSite(address) }
 
     public func file(at path: String, limit: Int) throws -> Data {

@@ -22,7 +22,8 @@ struct DataRepository {
 
     static let texts = "bank"
     static let approved = "publication/approved.json"
-    static func file(_ hash: BankHash) -> String { "publication/files/\(hash.hex).json" }
+    private static let files = "publication/files"
+    static func file(_ hash: BankHash) -> String { "\(files)/\(hash.hex).json" }
     private var rootFolder: String { "publication/r\(generation)/root" }
     private var manifestFolder: String { "publication/r\(generation)/manifests" }
     func rootMessage(_ epoch: Int) -> String { "\(rootFolder)/\(epoch).json" }
@@ -151,6 +152,46 @@ struct DataRepository {
         }
         if let path = rest.min() { throw PublishingRefusal.unexpected(path) }
         return history
+    }
+}
+
+// MARK: - What is held to the signed history and to the branch
+
+/// The branch that holds the merged commits, as the clone has it.
+struct MergedBranch {
+    let name: String
+    let tree: any BankTree
+}
+
+extension DataRepository {
+    /// Whether the next manifest may list these files: after every signed one, and after the last of the key in use, as
+    /// the rebuild and the phone check it (ADR 0048, section 2).
+    func check(_ list: ApprovedBankFiles, after history: History) throws {
+        try naming(Self.approved) { () throws(BankRefusal) in try list.check(after: history.signed) }
+        let last = history.last?.files ?? []
+        do throws(BankRefusal) {
+            try list.check(after: last)
+        } catch {
+            // The first check passed, so what the second refuses was signed, and not by the last manifest.
+            let entry = list.files.first { entry in
+                !last.contains(entry) && last.contains {
+                    $0.market == entry.market && $0.part == entry.part && $0.revision > entry.revision
+                }
+            }
+            throw entry.map(PublishingRefusal.leftOutBefore) ?? .message(Self.approved, error)
+        }
+    }
+
+    /// Whether every signed message and every built file of the branch, of any generation, is here with its bytes. A
+    /// branch with no publication yet asks for nothing.
+    func checkHolds(_ merged: MergedBranch) throws {
+        for path in try merged.tree.paths(under: "publication")
+        where path.hasPrefix(Self.files + "/") || path.hasPrefix("publication/r") {
+            let bytes = try merged.tree.bytes(of: path, limit: BankLimits.file)
+            guard try tree.bytes(of: path, limit: BankLimits.file) == bytes else {
+                throw PublishingRefusal.notAsMerged(path, branch: merged.name)
+            }
+        }
     }
 }
 

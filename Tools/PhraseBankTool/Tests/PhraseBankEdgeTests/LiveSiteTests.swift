@@ -35,8 +35,18 @@ struct LiveSiteTests {
     @Test("A body that comes a byte at a time, with no end, ends with the time a request has")
     func drip() async throws {
         server.reply(to: "/drip", with: .init(body: Data("x".utf8), isEndless: true, pause: 20_000))
-        let site = try #require(LiveSite(server.address, timeout: 0.5))
-        await #expect(throws: EdgeFailure.self) { try await site.answer(to: "drip", limit: 1_000_000) }
+        // Foundation on Linux cuts a limit of less than a second to none, and the request would end at once.
+        let site = try #require(LiveSite(server.address, timeout: 1))
+        let answer = Task { try await site.answer(to: "drip", limit: 1_000_000) }
+        // So that an answer with no end fails the test rather than holding it.
+        let guardian = Task {
+            try await Task.sleep(for: .seconds(20))
+            answer.cancel()
+        }
+        defer { guardian.cancel() }
+        let started = ContinuousClock.now
+        await #expect(throws: EdgeFailure.self) { try await answer.value }
+        #expect(ContinuousClock.now - started >= .seconds(0.9))
     }
 
     @Test("A redirect is not followed, and neither it nor a server's failure says that a file is missing")

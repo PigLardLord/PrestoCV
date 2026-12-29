@@ -41,8 +41,10 @@ struct PublishedSet {
 
     // MARK: Made from the data repository
 
-    /// The set of the last signed messages.
-    init(of repository: DataRepository) throws {
+    /// The set of the last signed messages, none of which the branch has and the clone lost: without its `stop` the
+    /// site would serve again what was stopped.
+    init(of repository: DataRepository, holding merged: MergedBranch) throws {
+        try repository.checkHolds(merged)
         let history = try repository.history()
         guard history.chain.epoch > 0 else { throw PublishingRefusal.missing(repository.rootMessage(1)) }
         guard history.chain.signingKey == nil || history.last != nil else {
@@ -70,7 +72,8 @@ struct PublishedSet {
         _ tree: any BankTree, generation: Int, recoveryKey: BankKey, cryptography: any BankCryptography
     ) throws -> (set: PublishedSet?, findings: [MonitorFinding]) {
         let paths = BankPaths(generation: generation)
-        var rest = Set(try tree.paths(under: paths.folder))
+        // The whole folder is copied to the site, so a file beside the generation's is named too.
+        var rest = Set(try tree.paths(under: ""))
         var files: [WrittenFile] = [], findings: [MonitorFinding] = []
         func unnamed() -> [MonitorFinding] { rest.sorted().map(MonitorFinding.unnamed) }
 
