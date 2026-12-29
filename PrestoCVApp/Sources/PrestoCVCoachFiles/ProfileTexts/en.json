@@ -1,0 +1,25 @@
+{
+  "oneYear": "{years} year of experience.",
+  "years": "{years} years of experience.",
+  "yearWords": [
+    "year",
+    "years"
+  ],
+  "ageBefore": [
+    "am",
+    "age",
+    "aged"
+  ],
+  "ageAfter": [
+    "old",
+    "age"
+  ],
+  "qualities": {
+    "precision": "attention to detail",
+    "reliability": "reliability",
+    "teamwork": "teamwork",
+    "calm-in-emergencies": "calm in emergencies",
+    "autonomy": "ability to work independently"
+  },
+  "and": "and"
+}
