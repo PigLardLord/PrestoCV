@@ -3287,37 +3287,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was suchen Sie bei Ihrer nächsten Stelle?"
+            "value" : "Wie würden Sie sich für Ihre nächste Stelle beschreiben?"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What are you looking for in your next job?"
+            "value" : "How would you describe yourself for your next job?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Qué buscas en tu próximo trabajo?"
+            "value" : "¿Cómo te describirías para tu próximo trabajo?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Que cherchez-vous dans votre prochain emploi ?"
+            "value" : "Comment vous décririez-vous pour votre prochain emploi ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Che cosa cerchi nel prossimo lavoro?"
+            "value" : "Come ti descriveresti per una prossima posizione lavorativa?"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O que você procura no próximo trabalho?"
+            "value" : "Como você se descreveria para o próximo trabalho?"
           }
         }
       }
