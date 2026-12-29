@@ -24,6 +24,8 @@ public actor FindTrade: TradeFinding {
         return .matches(search.results(for: words))
     }
 
+    public func trade(_ id: String) async -> TradeEntry? { await indexed().trade(id) }
+
     private func indexed() async -> TradeSearch {
         if let index { return await index.value }
         let making = Task { [banks, market] in
