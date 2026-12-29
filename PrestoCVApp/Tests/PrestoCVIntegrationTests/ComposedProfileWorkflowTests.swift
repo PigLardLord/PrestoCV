@@ -68,7 +68,7 @@ struct ComposedProfileWorkflowTests {
 
     private func composed(_ cv: CV, years: String?) async -> ComposedProfile? {
         let workflow = ComposedProfileWorkflow(answers: ProfileAnswers(answers(years: years)), market: .italy,
-                                               texts: TextsStub(), isCutOff: { _ in false })
+                                               texts: TextsStub())
         return await workflow.composer(for: cv).profile(of: cv)
     }
 
@@ -114,13 +114,21 @@ struct ComposedProfileWorkflowTests {
         #expect(none.years == nil && none.qualities.isEmpty && none.aboutThem == nil)
     }
 
+    @Test("a text cut off is left out by the rule of the corrections, in the CV's language or else the market's",
+          arguments: [(nil, true), ("it", true), ("en", false), ("pl", false)] as [(String?, Bool)])
+    func cutOffText(language tag: String?, isLeftOut: Bool) async {
+        let cv = CV(id: id, personal: PersonalDetails(summary: "Mi piace lavorare con"),
+                    language: tag.flatMap { DocumentLanguage($0) })
+        let profile = await composed(cv, years: "5")
+        #expect(profile?.leftOut == (isLeftOut ? ["Mi piace lavorare con"] : []))
+    }
+
     @Test("the texts are those of the CV's language, in the market's variety when it names only the language",
           arguments: [(nil, "pt-PT"), ("pt", "pt-PT"), ("pt-BR", "pt-BR"), ("en", "en")] as [(String?, String)])
     func language(of tag: String?, asks expected: String) async {
         let texts = TextsStub()
         let cv = CV(id: id, language: tag.flatMap { DocumentLanguage($0) })
-        let workflow = ComposedProfileWorkflow(answers: ProfileAnswers([:]), market: .portugal, texts: texts,
-                                               isCutOff: { _ in false })
+        let workflow = ComposedProfileWorkflow(answers: ProfileAnswers([:]), market: .portugal, texts: texts)
         _ = await workflow.composer(for: cv)
         #expect(texts.asked == [expected])
     }

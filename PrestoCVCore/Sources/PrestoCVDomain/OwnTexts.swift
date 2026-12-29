@@ -86,10 +86,8 @@ public struct OwnText: Hashable, Sendable {
     /// Whether it seems cut off and the person has decided nothing on it.
     public let seemsCutOff: Bool
 
-    /// Whether `other` is this text, on whatever line it stands now.
-    func isSame(as other: OwnText) -> Bool {
-        place == other.place && text == other.text && decision == other.decision
-    }
+    /// Whether a correction can be proposed: nothing was decided on one, and the text ends, or the person said it does.
+    public var waitsForACorrection: Bool { decision.map { $0.kind == .endMeant } ?? !seemsCutOff }
 }
 
 extension CV {
@@ -147,9 +145,10 @@ extension CV {
         let isEndMeant = before?.isEndMeant ?? false
         let words: String, proposal: String?
         switch answer {
-        case .use(let proposed): (words, proposal) = (proposed, proposed)
-        case .edit(let proposed, let edited): (words, proposal) = (TextLines.ownText(of: edited), proposed)
-        case .keep(let proposed): (words, proposal) = (written, proposed)
+        case .use(let proposed): (words, proposal) = (LineID.trimmedLine(proposed), LineID.trimmedLine(proposed))
+        case .edit(let proposed, let edited):
+            (words, proposal) = (TextLines.ownText(of: edited), LineID.trimmedLine(proposed))
+        case .keep(let proposed): (words, proposal) = (written, LineID.trimmedLine(proposed))
         case .leaveAsItIs: (words, proposal) = (text.text, before?.proposal)
         case .complete(let completed): (words, proposal) = (TextLines.ownText(of: completed), nil)
         }
@@ -246,6 +245,8 @@ public struct AnswerChange: Hashable, Sendable {
     /// The text before the answer, and after it.
     public let before: String, after: String
     let decisionBefore: TextDecision?
+    /// The text as the person wrote it, before any decision.
+    public var written: String { decisionBefore?.written ?? before }
     /// The decision the answer made; nil when the person completed the text.
     public let decision: TextDecision?
     /// The place of `decisionBefore` among the decisions.
@@ -257,6 +258,16 @@ public struct AnswerChange: Hashable, Sendable {
     public func isHeld(by cv: CV) -> Bool {
         line(in: OwnLine.lines(at: place, cv.personal, cv.sections, records: cv.draft?.records ?? [],
                                decisions: cv.draft?.decisions ?? [])) != nil
+    }
+
+    /// Whether `text` is what this answer left.
+    public func leaves(_ text: OwnText) -> Bool {
+        place == text.place && after == text.text && decision == text.decision
+    }
+
+    /// Whether this answer was given to what `earlier` left.
+    public func follows(_ earlier: AnswerChange) -> Bool {
+        place == earlier.place && before == earlier.after && decisionBefore == earlier.decision
     }
 
     fileprivate func line(in lines: [OwnLine]) -> OwnLine? {

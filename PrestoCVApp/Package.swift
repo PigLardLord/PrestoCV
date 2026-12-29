@@ -80,6 +80,8 @@ targets.append(.testTarget(name: "PrestoCVIntegrationTests", dependencies: [
     .product(name: "CVRendering", package: "CVPDFExporter"),
     .product(name: "CVRenderingTestSupport", package: "CVPDFExporter"),
     .product(name: "CVBundledHeadings", package: "CVPDFExporter"),
+    // The corrections' use case with a model and a dictionary of the test (#993)
+    .product(name: "CVDrafting", package: "CVGeneratorAI"),
     // The coach's CV, saved and read back through the file store; the bundled forms and the pilot's, in CoachForms
     // (#874)
     tradeCVs, tradeCoach, .product(name: "TradeCVsBundled", package: "TradeCVs"),
