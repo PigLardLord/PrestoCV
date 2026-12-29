@@ -3,7 +3,7 @@
 
 /// The draft an import gave: the editor's start, the review of what was read, and whether the CV can be saved.
 public struct ImportedDraft: Sendable {
-    /// Always a draft that nothing stored: the editor stores it the first time it writes it.
+    /// Always a draft that nothing stored: the editor stores it by itself, a pause after it opened.
     public let start: EditorStart
     public let review: ImportReview
     /// Why the editor cannot store the CV as it is, or nil when it can.

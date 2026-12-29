@@ -211,20 +211,26 @@ public final class ShellNavigationModel {
     }
 
     /// Opens a stored CV or a draft in the detail, in place of what was open. Opening the stored CV that is open changes
-    /// nothing; a draft is new each time, so it always replaces. Opening a CV whose editor was left and still stores it,
+    /// nothing, and opening the row of the draft that is open, once stored, only selects it: its editor and its review
+    /// stay. A draft is new each time, so it always replaces. Opening a CV whose editor was left and still stores it,
     /// or is kept, gets that editor back. The editor that was open stays when its text cannot be stored as it is.
     @discardableResult
     public func open(_ start: EditorStart) -> LeaveVerdict { open(start, review: nil) }
 
     /// Opens `start` as `open(_:)` does, with the review of the import it comes from, if any. The review ends at the
     /// editor's first write the store took that held a change the person made: a draft has nothing another save could
-    /// change before it is stored, and a store of the draft as it was imported, as the list's read or the app leaving
-    /// the foreground makes, leaves the review shown. The hook holds this review only, so that a late write of an editor
-    /// left behind ends no other; while the shell shows this review, its editor is the one made here.
+    /// change before it is stored, and a store of the draft as it was imported, as the editor's own, the list's read or
+    /// the app leaving the foreground makes, leaves the review shown. The hook holds this review only, so that a late
+    /// write of an editor left behind ends no other; while the shell shows this review, its editor is the one made
+    /// here.
     @discardableResult
     func open(_ start: EditorStart, review: ImportReview?) -> LeaveVerdict {
         if case .stored(let reference) = start, reference == selection { return .left }
         if let status = blockingStatus { return .stayed(status) }
+        if case .stored(let reference) = start, reference == editor?.storedReference {
+            detail = start
+            return .left
+        }
         letGo()
         detail = start
         let shown = review.map(ImportReviewViewModel.init(review:))
