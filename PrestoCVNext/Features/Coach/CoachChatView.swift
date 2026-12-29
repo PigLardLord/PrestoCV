@@ -284,7 +284,7 @@ struct CoachChatView: View {
             .wordsLanguage(nil, app: locale)
         }
         // Not as the search's title asks it: with no trade picked, that is the question on the role too
-        if let trade = chat.trade {
+        if chat.showsTrade, let trade = chat.trade {
             ChatBubble(question: "coach.trades.search")
             ChatBubble(
                 answer: trade.shown(in: chatLocale), language: chat.voice(of: [trade])?.tag, hint: "coach.change.hint"

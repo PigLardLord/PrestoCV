@@ -6,8 +6,9 @@ internal import TradeCoach
 public enum TradeSearchState: Hashable, Sendable {
     /// The trades are being read for the first time.
     case reading
-    /// There is no trade to search: the market's could not be read. A new chat of a market that has none starts its
-    /// questions instead (`CoachChatViewModel`).
+    /// There is no trade to search: the market's could not be read. The search is never open over a market that has
+    /// none: a new chat starts its questions, and one whose trade is changed opens the person's job
+    /// (`CoachChatViewModel`).
     case nothingToSearch
     /// Nothing is typed: the common trades.
     case common

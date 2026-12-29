@@ -35,7 +35,7 @@ struct CoachLanguageViewTests {
         }
     }
 
-    @Test("In a language the app has no trades for the chat asks at once, and its trade opens the job written")
+    @Test("In a language the app has no trades for the chat asks at once, with no trade above the answers")
     func noTrades() async throws {
         try await ShellInProcess.show([]) { app in
             let chat = try await open(in: app)
@@ -46,6 +46,8 @@ struct CoachLanguageViewTests {
             let name = String(localized: "coach.question.name")
             try await app.screen.wait("The first question has the cursor") { app.screen.hasTheCursor(name) }
             #expect(chat.status == .asking && chat.language.tag == "fr" && app.screen.shows(skip))
+            let notListed = String(localized: "coach.trades.notListed")
+            #expect(!app.screen.shows(notListed) && !app.screen.shows(field), "Nobody searched a trade")
 
             chat.text = "Marta Blu"
             chat.sendText()
@@ -55,21 +57,23 @@ struct CoachLanguageViewTests {
             }
             chat.text = "Foraine"
             chat.sendText()
-            let notListed = String(localized: "coach.trades.notListed")
-            try await app.screen.wait(for: notListed)
-            try app.screen.tap(notListed)
+            try await app.screen.wait(for: "Foraine")
+            try app.screen.tap("Foraine")
             try await app.screen.wait("The job opens again, with the way out") {
                 app.screen.text(in: job) == "Foraine" && app.screen.shows(cancel)
             }
-            #expect(chat.status == .asking && chat.trades == nil)
+            #expect(chat.status == .asking && !app.screen.shows(notListed))
         }
     }
 
     @Test("The language stands above the trade, and a tap on it asks again, with the one in use marked")
     func changes() async throws {
-        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "empty"]) { app in
+        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "invented"]) { app in
             let chat = try await open(in: app)
             try await app.pickTheLanguage()
+            try await app.screen.wait("The search opens") { chat.trades != nil }
+            chat.trades?.goOnWithoutATrade()
+            try await app.screen.wait(for: skip)
             let notListed = String(localized: "coach.trades.notListed")
             try await app.screen.wait(for: notListed)
             let (first, second) = (name(of: chat.languages[0]), name(of: chat.languages[1]))
