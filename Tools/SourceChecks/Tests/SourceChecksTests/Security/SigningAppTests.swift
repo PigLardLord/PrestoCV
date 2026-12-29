@@ -198,18 +198,110 @@ struct SigningAppTests {
         #expect(!Self.keyNames(in: code).isEmpty == isFound)
     }
 
-    @Test("Only the key's adapter reaches a private key, and every item and key is for this phone with a passcode")
+    @Test("Only the key's adapter reaches a private key")
     func oneAdapter() throws {
         for (path, code) in try Self.code() where path != Self.keyFile {
             #expect(Self.keyNames(in: code).isEmpty, "\(path)")
         }
-        for (path, code) in try Self.code() {
-            let classes = Set(code.matches(of: /kSecAttrAccessible[A-Z]\w*/).map { String($0.0) })
-            let isStore = path == Self.keyFile || path == Self.recordFile
-            #expect(classes == (isStore ? ["kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly"] : []), "\(path)")
-            #expect(!code.contains(/kSecAttrSynchronizable:(?!\s*false\b)/), "\(path)")
+    }
+
+    // MARK: One signature, and an item that stays on the phone
+
+    /// The names of the keychain that each file may use. No other file uses any.
+    private static let keychainNames: [String: Set<String>] = [
+        keyFile: ["kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly", "SecAccessControlCreateWithFlags"],
+        recordFile: [
+            "kSecClass", "kSecClassGenericPassword", "kSecAttrService", "kSecAttrAccount", "kSecAttrSynchronizable",
+            "kSecUseDataProtectionKeychain", "kSecReturnData", "kSecMatchLimit", "kSecMatchLimitOne", "kSecValueData",
+            "kSecAttrAccessible", "kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly", "errSecSuccess",
+            "errSecItemNotFound", "SecItemCopyMatching", "SecItemUpdate", "SecItemAdd",
+        ],
+    ]
+
+    /// What an expression in ICU's form finds, in order.
+    private static func matches(of pattern: String, in code: String) throws -> [String] {
+        let found = try NSRegularExpression(pattern: pattern)
+        return found.matches(in: code, range: NSRange(code.startIndex..., in: code)).compactMap { match in
+            Range(match.range, in: code).map { String(code[$0]) }
         }
-        let record = SwiftCode(try Repository.text(Self.recordFile)).code.joined(separator: "\n")
-        #expect(record.contains("kSecAttrSynchronizable: false"))
+    }
+
+    /// Each use of what signs: the desk asks its custody once to make a key and once to sign, the key's adapter asks
+    /// the Secure Enclave once, and one custody is made.
+    private static let signingUses: [String: [String]] = [
+        sources + "BankSigning/SigningDesk.swift": ["custody.makeKey(", "custody.signature("],
+        keyFile: ["key.signature("], app + "SignerComposition.swift": ["SecureEnclaveKey("],
+    ]
+
+    /// What the files have against one item for this phone alone and one call that signs. An attribute of the keychain
+    /// has a raw name too (`"sync"`), and a query takes any text, so the record's file holds no text but its own.
+    static func problems(inKeychainAndSigning files: [(path: String, code: String)]) throws -> [String] {
+        try files.flatMap { path, code in
+            var problems: [String] = []
+            let names = Set(code.matches(of: /\b(?:k|err)?Sec[A-Z]\w*/.wordBoundaryKind(.simple)).map { String($0.0) })
+                .subtracting(["SecureEnclave", "SecureEnclaveKey", "Security"])
+            if names != keychainNames[path] ?? [] {
+                problems.append("keychain names \(names.symmetricDifference(keychainNames[path] ?? []).sorted())")
+            }
+            if path == recordFile {
+                if code.matches(of: /kSecAttrSynchronizable/).count != 1
+                    || !code.contains("kSecAttrSynchronizable: false,") {
+                    problems.append("an item that may leave the phone")
+                }
+                if code.matches(of: /kSecAttrAccessible\b/.wordBoundaryKind(.simple)).count != 1
+                    || !code.contains("[kSecAttrAccessible] = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly\n") {
+                    problems.append("an item there without a passcode")
+                }
+                let texts = code.matches(of: /"[^"\n]*"/).map { String($0.0) }
+                if texts != [#""signing-key""#] { problems.append("texts \(texts)") }
+            }
+            // A call, and a custody or a signing function handed on without one.
+            let uses = [
+                #"\bcustody\s*\.\s*\w+\s*\(?|[\w)\]]+\s*\.\s*signature\s*\("#,
+                #"\bSecureEnclaveKey\s*\(|\bkey\s*\.\s*signature\b"#,
+            ].joined(separator: "|")
+            let found = try matches(of: uses, in: code)
+            if found != signingUses[path] ?? [] { problems.append("signs with \(found)") }
+            return problems.map { "\(path): \($0)" }
+        }
+    }
+
+    @Test("The item is on this phone alone, while it has a passcode, and one call of the app signs")
+    func keychainAndSigning() throws {
+        let problems = try Self.problems(inKeychainAndSigning: Self.code())
+        #expect(problems == [])
+    }
+
+    private static let desk = sources + "BankSigning/SigningDesk.swift"
+    private static let envelope = "let envelope = try message"
+    private static let account = #"kSecAttrAccount: "signing-key","#
+    private static let load = "query[kSecReturnData] = true"
+    private static let start = "public init() {}"
+
+    @Test("An item that may leave the phone, however written, and a second call that signs are found", arguments: [
+        (recordFile, "kSecAttrSynchronizable: false,", "kSecAttrSynchronizable: true,"),
+        (recordFile, "kSecAttrSynchronizable: false,", ""),
+        (recordFile, load, load + "\nquery[kSecAttrSynchronizable] = true"),
+        (recordFile, load, load + "\nquery[kSecAttrSynchronizable] = kCFBooleanTrue"),
+        (recordFile, load, load + "\nquery.updateValue(true, forKey: kSecAttrSynchronizable)"),
+        (recordFile, load, load + "\nquery[\"sync\" as CFString] = true"),
+        (recordFile, load, load + "\nquery[kSecAttrAccessGroup] = group"),
+        (recordFile, load, load + "\nquery[kSecAttrAccessible] = kSecAttrAccessibleAlways"),
+        (recordFile, account, account + #" "sy\("nc")" as CFString: true,"#),
+        (app + "PinnedRecoveryKey.swift", "return nil", "SecItemDelete([:] as CFDictionary)\nreturn nil"),
+        (desk, envelope, "_ = try await custody.signature(of: a, by: b, reason: c)\n\(envelope)"),
+        (desk, envelope, "let more = custody.signature\n\(envelope)"),
+        (desk, envelope, "let more = self.custody\n_ = more.signature(of: a, by: b)\n\(envelope)"),
+        (keyFile, start, "\(start)\nfunc more(_ key: K) throws { _ = try key.signature(for: a) }"),
+        (keyFile, start, "\(start)\nfunc more(_ key: K) { let sign = key.signature }"),
+        (app + "PinnedRecoveryKey.swift", "return nil", "_ = SecureEnclaveKey()\nreturn nil"),
+    ] as [(String, String, String)])
+    func keychainReader(_ path: String, _ old: String, _ new: String) throws {
+        let text = try Repository.text(path)
+        try #require(text.contains(old))
+        let changed = SwiftCode(text.replacingOccurrences(of: old, with: new)).code.joined(separator: "\n")
+        let files = try Self.code().map { $0.path == path ? (path, changed) : $0 }
+        let problems = try Self.problems(inKeychainAndSigning: files)
+        #expect(!problems.isEmpty)
     }
 }
