@@ -101,6 +101,20 @@ struct ReadyLinesPageTests {
         #expect(page.page.credits == [.esco, .onet])
     }
 
+    @Test("a ticked line that is offered no more stays in sight, before the many lines of the public databases")
+    func withdrawnLineStaysInSight() async throws {
+        let page = try await Page()
+        page.bank.offers { _, _ in CookLines.offer(CookLines.many(1, "s", in: .summary)) }
+        await page.page.load()
+        await page.page.tick(try page.id("s1"))
+        page.bank.offers { _, _ in CookLines.offer(CookLines.many(5, "o", in: .summary), from: CookLines.esco) }
+        await page.page.load()
+        let summary = try #require(page.page.sections.first)
+        #expect(page.page.rows.last?.id == (try page.id("s1")), "the CV lists it last")
+        #expect(summary.curated.map(\.id) == [try page.id("s1")])
+        #expect(summary.open.count == 2 && summary.more == 3)
+    }
+
     @Test("a trade with open lines only shows fewer at first")
     func openLinesOnly() async throws {
         let page = try await Page()
@@ -160,6 +174,9 @@ struct ReadyLinesPageTests {
         for value in ["  ", "molti", "0", "1000", "4 5"] {
             page.page.type(value, in: "years", of: line)
             #expect(!page.page.canPutIn(line), "\(value) is no number of years")
+            await page.page.putIn(line)
+            #expect(try page.row("p1").standing == .waitsForValue && page.editor.content.summary.isEmpty,
+                    "\(value) goes nowhere")
         }
         page.page.type(" 4", in: "years", of: line)
         #expect(page.page.canPutIn(line))
@@ -185,6 +202,18 @@ struct ReadyLinesPageTests {
         page.page.type("Osteria", in: "employer", of: line)
         await page.page.putIn(line)
         #expect(page.editor.content.summary == "Da 1 anno presso Osteria.")
+    }
+
+    @Test("what is written for a line stays with it: another line that asks the same shows its own")
+    func typedByLine() async throws {
+        let page = try await Page()
+        page.bank.offers { job, _ in CookLines.offer(CookLines.all(job: job) + [CookLines.twoGaps]) }
+        await page.page.load()
+        let first = try page.id("p1"), second = try page.id("p2")
+        page.page.type("4", in: "years", of: first)
+        #expect(page.page.typed("years", of: second).isEmpty)
+        page.page.type("7", in: "years", of: second)
+        #expect(page.page.typed("years", of: first) == "4")
     }
 
     @Test("only a skill with no value to write shows as a chip")
@@ -237,7 +266,9 @@ struct ReadyLinesPageTests {
     @Test("the export's notice closes the sheet and leads to the first line that waits, in a section shown whole")
     func review() async throws {
         let bank = OfferingFake()
-        bank.offers { _, _ in CookLines.offer(CookLines.many(4, "s", in: .summary) + [CookLines.twoGaps]) }
+        bank.offers { _, _ in
+            CookLines.offer(CookLines.many(4, "s", in: .summary) + [CookLines.twoGaps, CookLines.gappedSkill])
+        }
         let world = Editing()
         let shell = world.shell(bank: bank)
         #expect(shell.readyLines == nil)
@@ -246,9 +277,10 @@ struct ReadyLinesPageTests {
         await editor.load()
         await lines.load()
         let line = ReadyLineID(line: try #require(LineID("p2")))
+        await lines.tap(ReadyLineID(line: try #require(LineID("k9"))))
         await lines.tap(line)
         shell.openExport()
-        #expect(shell.exportSheet != nil && editor.exportSnapshot()?.linesWaiting == 1)
+        #expect(shell.exportSheet != nil && editor.exportSnapshot()?.linesWaiting == 2)
         shell.reviewReadyLines()
         #expect(shell.exportSheet == nil && editor.pages == [.readyLines])
         #expect(lines.lineToShow == line)
