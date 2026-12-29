@@ -32,6 +32,8 @@ struct AccentOnActionsTests {
             "the ring and the check of the chosen design, colour or fonts, on the card that chooses it",
         "PrestoCVNext/DesignSystem/Motion.swift":
             "the light behind a field that takes the focus, as the person's tap led to it",
+        "PrestoCVNext/DesignSystem/QuickPick.swift":
+            "the tick and the ring of a chosen quick answer, on the button that chooses it",
         "PrestoCVNext/DesignSystem/TickRow.swift":
             "the tick of the chosen row, on the row that chooses it",
     ]

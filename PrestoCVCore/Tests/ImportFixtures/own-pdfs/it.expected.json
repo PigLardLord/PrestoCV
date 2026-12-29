@@ -1,0 +1,95 @@
+{
+ "id": "own-pdfs/it",
+ "language": "it",
+ "form": "ownpdf",
+ "person": {
+  "name": "Marta Bellini",
+  "title": "Elettricista di cantiere",
+  "email": "marta@example.org",
+  "phone": "+39 333 000 0101",
+  "location": "Via Roma 12, Bologna",
+  "links": [
+   "https://marta.example.org"
+  ],
+  "summary": "Undici anni di impianti in case e negozi, dal progetto al collaudo."
+ },
+ "experience": [
+  {
+   "role": "Elettricista di cantiere",
+   "employer": "Impianti Esempio",
+   "location": "Bologna",
+   "details": 2,
+   "start": [
+    2019,
+    3
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Manutentore elettrico",
+   "employer": "Officine Esempio",
+   "location": "Modena",
+   "details": 1,
+   "start": [
+    2015,
+    9
+   ],
+   "end": [
+    2019,
+    2
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Diploma di perito elettrotecnico",
+   "school": "Istituto Tecnico Esempio",
+   "start": [
+    2009,
+    null
+   ],
+   "end": [
+    2012,
+    null
+   ]
+  },
+  {
+   "degree": "Licenza media",
+   "school": "Scuola Esempio",
+   "start": [
+    2004,
+    null
+   ],
+   "end": [
+    2009,
+    null
+   ]
+  }
+ ],
+ "skills": [
+  "Cablaggio",
+  "Ricerca guasti",
+  "Collaudi",
+  "Lettura disegni",
+  "Assistenza clienti",
+  "Pannelli solari",
+  "Gestione scorte",
+  "Primo soccorso"
+ ],
+ "languages": [
+  {
+   "name": "Italiano",
+   "level": "native"
+  },
+  {
+   "name": "Inglese",
+   "level": "b1"
+  }
+ ],
+ "certifications": [],
+ "interests": [
+  "Ciclismo",
+  "Falegnameria",
+  "Canto corale"
+ ]
+}
