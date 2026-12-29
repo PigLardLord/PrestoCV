@@ -141,7 +141,7 @@ struct ApprovedBankTests {
             let files = await banks.files(of: market).files
             #expect(files.flatMap(\.trades).allSatisfy { $0.gaps.isSubset(of: gaps) }, "\(market)")
             for entry in files.entries() {
-                let script = Script(trade: entry, language: String(market.rawValue.prefix(2)))
+                let script = Script(trade: entry, languages: [market.languageTag])
                 #expect(script.unasked.isEmpty, "\(market) \(script.unasked)")
             }
         }

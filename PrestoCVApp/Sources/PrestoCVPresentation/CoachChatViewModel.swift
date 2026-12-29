@@ -93,9 +93,12 @@ public final class CoachChatViewModel {
     @ObservationIgnored private(set) var result: CVDraft?
 
     @ObservationIgnored private let coach: any CoachInterviewing
-    @ObservationIgnored private let makeTrades: @MainActor () -> any TradeFinding
+    @ObservationIgnored private let makeTrades: @MainActor (ExportLanguage) -> any TradeFinding
     @ObservationIgnored private let words: @MainActor (String) -> String
+    @ObservationIgnored private let cvWords: @Sendable (String, ExportLanguage) -> String
     @ObservationIgnored private let ready: @MainActor () async -> Void
+    /// The language of the CV the chat makes: that of the session once there is one.
+    @ObservationIgnored private var language: ExportLanguage
     /// The search over the trades, made once for each chat, when it is first needed.
     @ObservationIgnored private var finder: (any TradeFinding)?
     @ObservationIgnored private var pending: PendingCoachSession?
@@ -117,18 +120,25 @@ public final class CoachChatViewModel {
     }
 
     /// - Parameters:
-    ///   - makeTrades: Makes the search over the trades, which a chat gone on with never needs.
-    ///   - words: The app's words for a key of the catalog: an option picked goes into the CV as the person read it.
+    ///   - language: The language of the CV of a new chat.
+    ///   - makeTrades: Makes the search over the trades a CV in a language is offered, which a chat gone on with
+    ///     never needs.
+    ///   - words: The app's words for a key of the catalog, as the chat shows them.
+    ///   - cvWords: The words for a key of the catalog in a CV's language: an option picked goes into the CV in them.
     ///   - ready: What to wait for before the session kept is read: the answers and the CV another chat may still
     /// store.
     public init(
-        coach: any CoachInterviewing, makeTrades: @escaping @MainActor () -> any TradeFinding,
+        coach: any CoachInterviewing, language: ExportLanguage,
+        makeTrades: @escaping @MainActor (ExportLanguage) -> any TradeFinding,
         words: @escaping @MainActor (String) -> String,
+        cvWords: @escaping @Sendable (String, ExportLanguage) -> String,
         ready: @escaping @MainActor () async -> Void
     ) {
         self.coach = coach
+        self.language = language
         self.makeTrades = makeTrades
         self.words = words
+        self.cvWords = cvWords
         self.ready = ready
     }
 
@@ -143,7 +153,7 @@ public final class CoachChatViewModel {
         do {
             let begun = try await coach.begin()
             guard pending == nil, trades == nil else { return }
-            if begun.session.history.isEmpty { chooseTrade() } else { show(begun) }
+            if let begun, !begun.session.history.isEmpty { show(begun) } else { chooseTrade() }
         } catch {
             guard pending == nil else { return }
             status = .unreadable
@@ -263,7 +273,7 @@ public final class CoachChatViewModel {
     // MARK: The trade
 
     private func chooseTrade() {
-        let finder = finder ?? makeTrades()
+        let finder = finder ?? makeTrades(language)
         self.finder = finder
         trades = TradeSearchViewModel(
             trades: finder, start: { [weak self] start in self?.choose(start) },
@@ -275,9 +285,9 @@ public final class CoachChatViewModel {
     /// their trade, once the person was told how many answers the change leaves out; the same trade changes nothing.
     private func choose(_ start: CoachStart) {
         guard status == .choosingTrade else { return }
-        guard let pending else { return show(coach.begin(from: start)) }
+        guard let pending else { return show(coach.begin(from: start, language: language.language)) }
         if Self.isTheTrade(start, of: pending.session.script) { return cancelChange() }
-        let next = coach.changing(pending, to: start)
+        let next = coach.changing(pending, to: start, language: language.language)
         let left = pending.session.history.count {
             $0.outcome != .skipped && next.session.answer(for: $0.question.id) == nil
         }
@@ -295,7 +305,7 @@ public final class CoachChatViewModel {
         case .trade(let trade):
             return script.trade?.trade == trade.trade
         case .noTrade(let words):
-            let searched = Script.withoutForm(searchedFor: words).searchedFor
+            let searched = Script.searched(words)
             return script.trade == nil && (searched.isEmpty || searched == script.searchedFor)
         }
     }
@@ -364,6 +374,7 @@ public final class CoachChatViewModel {
 
     private func show(_ next: PendingCoachSession) {
         pending = next
+        language = ExportLanguage(language: next.language)
         trades = nil
         let script = next.session.script
         trade = script.trade.map { .words($0.names.shown) } ?? .key("coach.trades.notListed")
@@ -446,7 +457,10 @@ public final class CoachChatViewModel {
 
     private func makeCV(of finished: CoachResult, in session: PendingCoachSession) async {
         do {
-            result = CVDraft(cv: try await coach.cv(from: finished, of: session))
+            let cv = try await coach.cv(from: finished, of: session, words: { [cvWords, language] choice in
+                CatalogKey.option(choice).map { cvWords($0, language) }
+            })
+            result = CVDraft(cv: cv)
             status = .finished
         } catch {
             status = .notMade

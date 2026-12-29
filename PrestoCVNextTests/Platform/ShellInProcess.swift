@@ -45,6 +45,7 @@ struct ShellInProcess {
             list: list, firstRun: firstRun, copyTitle: { String(localized: "list.copy.title \($0)") },
             fileNamePattern: { ExportTitlePattern.pattern(in: $0) },
             coachWords: { key in String(localized: String.LocalizationValue(key)) },
+            coachCVWords: { key, language in CoachCVWords.text(for: key, in: language) },
             support: { settings.makeSupport(subject: subject) })
         shell.legacyReport = report
         let scene = SceneInProcess()

@@ -12,7 +12,7 @@ struct BundledProfileTextsTests {
 
     /// The qualities the coach offers.
     private func offeredQualities() throws -> [String] {
-        let script = Script.withoutForm(searchedFor: "campanaro")
+        let script = Script.withoutForm(searchedFor: "campanaro", languages: Self.languages)
         let question = try #require(CoachSession(script: script).path.first { $0.id == .qualities })
         guard case .multiPick(let options, _, _) = question.kind else { return [] }
         return options.compactMap { if case .quality(let token) = $0 { token } else { nil } }

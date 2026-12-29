@@ -53,25 +53,29 @@ enum CoachFileFixtures {
 
     static let seed = CVID(UUID(uuidString: "5A1E5A1E-0000-4000-8000-000000000874") ?? UUID())
     static let thisYear = 2026
+    static let languages = ["it", "de", "en", "es", "fr", "pt"]
+    static let italian = DocumentLanguage("it") ?? .english
     /// A start with a fraction of a second, which the store keeps as whole seconds.
     static let started = Date(timeIntervalSince1970: 1_797_000_000.75)
 
     /// A session over `form` with Anna's answers up to the employer, and the city skipped.
     static func halfway(_ form: TradeForm?) throws -> PendingCoachSession {
-        var session = CoachSession(script: form.map { Script(form: $0.cv) } ?? Script.withoutForm(searchedFor: ""))
+        var session = CoachSession(script: form.map { Script(form: $0.cv, languages: languages) }
+            ?? .withoutForm(searchedFor: "", languages: languages))
         try session.handle(.answer(.text("Anna Rossi")), thisYear: thisYear)
         let role: Answer = form == nil ? .text("Cuoca di linea") : .choice(.roleName(.feminine))
         try session.handle(.answer(role), thisYear: thisYear)
         try session.handle(.answer(.text("12")), thisYear: thisYear)
         try session.handle(.answer(.text("Trattoria da Ada")), thisYear: thisYear)
         try session.handle(.skip, thisYear: thisYear)
-        return PendingCoachSession(market: .italy, seed: seed, form: form, session: session, started: started,
-                                   changed: started.addingTimeInterval(60))
+        return PendingCoachSession(language: italian, market: .italy, seed: seed, form: form, session: session,
+                                   started: started, changed: started.addingTimeInterval(60))
     }
 
     /// The pending session as the store gives it back: the same, with its times in whole seconds.
     static func asStored(_ pending: PendingCoachSession) -> PendingCoachSession {
-        PendingCoachSession(market: pending.market, seed: pending.seed, form: pending.form, session: pending.session,
+        PendingCoachSession(language: pending.language, market: pending.market, seed: pending.seed,
+                            form: pending.form, session: pending.session,
                             started: Date(timeIntervalSince1970: pending.started.timeIntervalSince1970.rounded(.down)),
                             changed: Date(timeIntervalSince1970: pending.changed.timeIntervalSince1970.rounded(.down)))
     }
@@ -113,7 +117,8 @@ struct World {
     static let start = Date(timeIntervalSince1970: 1_780_000_000)
 
     func store(forms: [String: TradeForm]) -> CoachSessionFiles {
-        CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: forms), logger: logger,
+        CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: forms),
+                          languages: CoachFileFixtures.languages, logger: logger,
                           clock: FixedTimeSource(Self.start))
     }
 
@@ -122,11 +127,12 @@ struct World {
     /// A store whose clock says `now`.
     func store(at now: Date) throws -> CoachSessionFiles {
         CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: ["cook": try CoachFileFixtures.cookForm()]),
-                          logger: logger, clock: FixedTimeSource(now))
+                          languages: CoachFileFixtures.languages, logger: logger, clock: FixedTimeSource(now))
     }
 
     func store(over forms: any TradeForms) -> CoachSessionFiles {
-        CoachSessionFiles(folder: folder, forms: forms, logger: logger, clock: FixedTimeSource(Self.start))
+        CoachSessionFiles(folder: folder, forms: forms,
+                          languages: CoachFileFixtures.languages, logger: logger, clock: FixedTimeSource(Self.start))
     }
 
     func write(_ text: String) throws {
@@ -198,7 +204,7 @@ struct World {
     /// A file of schema 1 written by hand, with `answers` as its answers' JSON and `extra` added at the top level.
     static func file(trade: String? = "cook", answers: String, skipped: String = "[]", extra: String = "") -> String {
         """
-        {"schemaVersion": 1, "market": "it-IT", \(trade.map { "\"trade\": \"\($0)\", " } ?? "")\
+        {"schemaVersion": 1, "language": "it", "market": "it-IT", \(trade.map { "\"trade\": \"\($0)\", " } ?? "")\
         "seed": "5A1E5A1E-0000-4000-8000-000000000874", "started": "2026-12-12T10:00:00Z", \
         "changed": "2026-12-12T10:01:00Z", "answers": \(answers), "skipped": \(skipped)\(extra)}
         """
@@ -238,11 +244,11 @@ struct CoachSessionFilesTests {
     func searchedForKept(text: String) async throws {
         let world = World()
         defer { world.remove() }
-        var session = CoachSession(script: Script.withoutForm(searchedFor: text))
+        var session = CoachSession(script: .withoutForm(searchedFor: text, languages: fixtures.languages))
         try session.handle(.answer(.text("Anna Rossi")), thisYear: fixtures.thisYear)
         let pending = PendingCoachSession(
-            market: .italy, seed: fixtures.seed, form: nil, session: session, started: fixtures.started,
-            changed: fixtures.started)
+            language: fixtures.italian, market: .italy, seed: fixtures.seed, form: nil, session: session,
+            started: fixtures.started, changed: fixtures.started)
 
         try await world.store().save(pending)
         let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
@@ -265,6 +271,23 @@ struct CoachSessionFilesTests {
         try await world.store().save(loaded)
         let bytes = try #require(world.bytes())
         #expect(!String(decoding: bytes, as: UTF8.self).contains("searchedFor"))
+    }
+
+    @Test("A session for a CV in another language keeps it, and one no market speaks has no market in its file",
+          arguments: [("en", Market.unitedKingdom), ("tlh", nil)] as [(String, Market?)])
+    func languageKept(tag: String, market: Market?) async throws {
+        let world = World()
+        defer { world.remove() }
+        let codes = Script.languages(fixtures.languages, first: tag)
+        let pending = PendingCoachSession(
+            language: try #require(DocumentLanguage(tag)), market: market, seed: fixtures.seed, form: nil,
+            session: CoachSession(script: .withoutForm(searchedFor: "", languages: codes)),
+            started: fixtures.started, changed: fixtures.started)
+
+        try await world.store().save(pending)
+
+        #expect(try await world.store().load(thisYear: fixtures.thisYear) == fixtures.asStored(pending))
+        #expect(String(decoding: try #require(world.bytes()), as: UTF8.self).contains("market") == (market != nil))
     }
 
     @Test("A save replaces the session kept before, and leaves only the session's file")
@@ -308,7 +331,12 @@ struct CoachSessionFilesTests {
     @Test("A file that does not decode goes to the quarantine with its bytes, and the store then holds none",
           arguments: [
             (#"not JSON"#, "noEnvelope"),
-            (#"{"schemaVersion": 1, "market": "it-IT"}"#, "notACoachFile"),
+            (#"{"schemaVersion": 1, "language": "it", "market": "it-IT"}"#, "notACoachFile"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""language": "it", "#, with: ""), "notACoachFile"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""it-IT""#, with: "null"), "notACoachFile"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""market": "it-IT", "#, with: ""), "invalid"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""it""#, with: #""IT""#), "invalid"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""it""#, with: #""en""#), "invalid"),
             (World.file(answers: "[]", extra: #", "favouriteColour": "blue""#), "notACoachFile"),
             (World.file(answers: #"[{"question": "name", "answer": {"kind": "shout", "text": "Anna"}}]"#), "invalid"),
             (World.file(answers: #"[{"question": "name", "answer": {"kind": "text"}}]"#), "invalid"),
@@ -680,13 +708,14 @@ struct CoachSessionFilesTests {
         let world = World()
         defer { world.remove() }
         let year = CoachFileFixtures.thisYear
-        var session = CoachSession(script: Script(trade: Self.nurse, language: "it"))
+        var session = CoachSession(script: Script(trade: Self.nurse, languages: CoachFileFixtures.languages))
         let answers: [Answer] = [
             .text("Anna Rossi"), .choice(.roleName(.feminine)), .no, .yes, .choice(.roleName(.shown)),
         ]
         for answer in answers { try session.handle(.answer(answer), thisYear: year) }
         let kept = PendingCoachSession(
-            market: .italy, seed: CoachFileFixtures.seed, form: nil, session: session,
+            language: CoachFileFixtures.italian, market: .italy, seed: CoachFileFixtures.seed, form: nil,
+            session: session,
             started: CoachFileFixtures.started, changed: CoachFileFixtures.started)
         try await world.store(forms: [:]).save(kept)
         let read = try #require(try await world.store(forms: [:]).load(thisYear: year))

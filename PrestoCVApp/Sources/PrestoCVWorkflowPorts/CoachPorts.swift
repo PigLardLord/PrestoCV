@@ -72,7 +72,10 @@ public enum CoachStart: Sendable, Equatable {
 /// (#874). Its session runs over `form`'s script, or, when `form` is nil, over the script of a trade of the phrase bank
 /// (`session.script.trade`) or of "Il mio mestiere non c'è".
 public struct PendingCoachSession: Sendable, Equatable {
-    public let market: Market
+    /// The language of the CV the session makes, which the person chose before the questions (#968).
+    public let language: DocumentLanguage
+    /// The market whose ready lines the CV is offered; nil when no market speaks its language.
+    public let market: Market?
     /// The id of the CV the session makes, given when the session starts. The trade's lines pick their wording by it
     /// (ADR 0036), so a resumed session proposes the same lines.
     public let seed: CVID
@@ -82,7 +85,11 @@ public struct PendingCoachSession: Sendable, Equatable {
     public let started: Date
     public var changed: Date
 
-    public init(market: Market, seed: CVID, form: TradeForm?, session: CoachSession, started: Date, changed: Date) {
+    public init(
+        language: DocumentLanguage, market: Market?, seed: CVID, form: TradeForm?, session: CoachSession, started: Date,
+        changed: Date
+    ) {
+        self.language = language
         self.market = market
         self.seed = seed
         self.form = form
@@ -183,22 +190,28 @@ public struct CoachDraftFailure: Error, Equatable, Sendable {
 public protocol CoachInterviewing: Sendable {
     /// Whether this build offers the coach. It may wait for the store's answer, so no other way to start waits for it.
     func isOffered() async -> Bool
-    /// The session the person left halfway, or a new one, with nothing answered, when none is kept or the one kept
-    /// already became a CV.
-    func begin() async throws(CoachSessionFailure) -> PendingCoachSession
-    /// A new session over the questions of `start`, whatever is kept.
-    func begin(from start: CoachStart) -> PendingCoachSession
-    /// `pending` over the questions of another `start`, with the answers that still apply: the person changes the trade
-    /// they picked. It stays the same session, so its CV keeps its id.
-    func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession
+    /// The session the person left halfway; nil when none is kept or the one kept already became a CV.
+    func begin() async throws(CoachSessionFailure) -> PendingCoachSession?
+    /// A new session over the questions of `start`, for a CV in `language`, whatever is kept.
+    func begin(from start: CoachStart, language: DocumentLanguage) -> PendingCoachSession
+    /// `pending` over the questions of another `start`, or for a CV in another `language`, with the answers that still
+    /// apply: the person changes the trade or the language they picked. It stays the same session, so its CV keeps its
+    /// id.
+    func changing(
+        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage
+    ) -> PendingCoachSession
     /// `pending` with what the person did applied, and the time it changed.
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession
     ) throws(SessionRefusal) -> PendingCoachSession
     /// Keeps the session, so that closing the chat loses no answer.
     func keep(_ pending: PendingCoachSession) async throws(CoachSessionFailure)
-    /// The CV of a finished session, not stored yet. The session stays kept until `cvStored(_:)`.
-    func cv(from result: CoachResult, of pending: PendingCoachSession) async throws(CoachDraftFailure) -> CV
+    /// The CV of a finished session, in the session's language and not stored yet. `words` gives the words of an option
+    /// in that language; one it gives none for is written as the chat showed it. The session stays kept until
+    /// `cvStored(_:)`.
+    func cv(
+        from result: CoachResult, of pending: PendingCoachSession, words: @Sendable (Choice) -> String?
+    ) async throws(CoachDraftFailure) -> CV
     /// The CV made of the session `id` was given to may be in the store: when it is, its record is written
     /// (`CoachRecord`), and then its session is kept no longer.
     func cvStored(_ id: CVID) async

@@ -90,6 +90,7 @@ struct LegacyImportAtLaunchTests {
             list: screens.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { title, number in "\(title) (\(number))" }),
             firstRun: firstRun, copyTitle: { "Copy of \($0)" }, fileNamePattern: { _ in "CV %@" },
             coachWords: { $0 },
+            coachCVWords: { key, _ in key },
             support: supportStub
         )
 

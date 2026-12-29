@@ -27,7 +27,7 @@ struct CoachResultMapperTests {
         let trade = TradeEntry(
             trade: "nurse", names: TradeNames(shown: "Infermiera", aliases: []), needs: ["nursing-degree"],
             qualificationNames: ["nursing-degree": "Laurea in infermieristica"])
-        var session = CoachSession(script: Script(trade: trade, language: "it"))
+        var session = CoachSession(script: Script(trade: trade, languages: CoachForms.languages))
         while case .asking(let question, _, _) = session.state {
             try session.handle(question.id == .flag("nursing-degree") ? .answer(.yes) : .skip, thisYear: 2026)
         }

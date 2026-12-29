@@ -40,7 +40,7 @@ struct PrintedQualificationTests {
     /// The qualifications in the CV of a person who holds `yes.held` and says no to the rest; nil when the coach never
     /// asked about `yes.token`.
     private func printed(_ yes: Yes) throws -> [String]? {
-        var session = CoachSession(script: Script(trade: yes.trade, language: yes.market.languageTag))
+        var session = CoachSession(script: Script(trade: yes.trade, languages: [yes.market.languageTag]))
         var asked = false
         for _ in 0..<200 {
             switch session.state {

@@ -72,4 +72,17 @@ struct FindTradeTests {
         #expect(await finder.find(nil) == .nothingToSearch)
         #expect(await finder.find("cuoco") == .nothingToSearch)
     }
+
+    @Test("With no market, when none speaks the CV's language, there is nothing to search")
+    func noMarket() async {
+        #expect(await FindTrade(banks: InEveryMarket(), market: nil).find(nil) == .nothingToSearch)
+    }
+
+    /// Fails the test when it is read.
+    private struct InEveryMarket: PhraseBanks {
+        func files(of market: Market) async -> [PhraseBankFile] {
+            Issue.record("no market's files are read")
+            return []
+        }
+    }
 }

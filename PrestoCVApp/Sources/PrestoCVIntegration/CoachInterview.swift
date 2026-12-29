@@ -14,60 +14,64 @@ public struct CoachInterview: CoachInterviewing {
     private let repository: any CVRepository
     private let ids: any IDGenerator
     private let clock: any TimeSource
-    private let market: Market
+    private let languages: [String]
+    private let region: String?
     private let offered: @Sendable () async -> Bool
 
     /// - Parameters:
-    ///   - market: The market a new session is kept under. Its language is offered first among the languages
-    ///     of a person who picked a trade.
+    ///   - languages: The tags of the languages the app supports, offered among those the person speaks after the
+    ///     language of the CV.
+    ///   - region: The country the person's device is set to, which says the market of a CV's language.
     ///   - offered: Whether this build offers the coach. It may wait for the store's answer.
     public init(
         sessions: any CoachSessionStore, records: any CoachRecordStore, repository: any CVRepository,
-        ids: any IDGenerator, clock: any TimeSource, market: Market, offered: @escaping @Sendable () async -> Bool
+        ids: any IDGenerator, clock: any TimeSource, languages: [String], region: String?,
+        offered: @escaping @Sendable () async -> Bool
     ) {
         self.sessions = sessions
         self.records = records
         self.repository = repository
         self.ids = ids
         self.clock = clock
-        self.market = market
+        self.languages = languages
+        self.region = region
         self.offered = offered
     }
 
     @concurrent public func isOffered() async -> Bool { await offered() }
 
-    @concurrent public func begin() async throws(CoachSessionFailure) -> PendingCoachSession {
-        guard let kept = try await sessions.load(thisYear: thisYear) else { return startAgain() }
+    @concurrent public func begin() async throws(CoachSessionFailure) -> PendingCoachSession? {
+        guard let kept = try await sessions.load(thisYear: thisYear) else { return nil }
         if await isStored(kept.seed) {
             await finish(kept)
         } else {
             guard await givesNothing(kept) else { return kept }
             await drop()
         }
-        return startAgain()
+        return nil
     }
 
-    /// A new session with no trade: what `begin()` gives when it goes on with none.
-    public func startAgain() -> PendingCoachSession { begin(from: .noTrade(searchedFor: "")) }
-
-    public func begin(from start: CoachStart) -> PendingCoachSession {
+    public func begin(from start: CoachStart, language: DocumentLanguage) -> PendingCoachSession {
         let now = clock.now()
         return PendingCoachSession(
-            market: market, seed: ids.next(), form: nil,
-            session: CoachSession(script: Self.script(from: start, in: market)), started: now, changed: now)
+            language: language, market: .closest(language: language.tag, region: region), seed: ids.next(), form: nil,
+            session: CoachSession(script: script(from: start, in: language)), started: now, changed: now)
     }
 
-    public func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession {
-        let session = pending.session.changed(to: Self.script(from: start, in: pending.market), thisYear: thisYear)
+    public func changing(
+        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage
+    ) -> PendingCoachSession {
+        let session = pending.session.changed(to: script(from: start, in: language), thisYear: thisYear)
         return PendingCoachSession(
-            market: pending.market, seed: pending.seed, form: nil, session: session, started: pending.started,
-            changed: clock.now())
+            language: language, market: .closest(language: language.tag, region: region), seed: pending.seed, form: nil,
+            session: session, started: pending.started, changed: clock.now())
     }
 
-    private static func script(from start: CoachStart, in market: Market) -> Script {
-        switch start {
-        case .trade(let trade): Script(trade: trade, language: market.languageTag)
-        case .noTrade(let words): .withoutForm(searchedFor: words)
+    private func script(from start: CoachStart, in language: DocumentLanguage) -> Script {
+        let languages = Script.languages(languages, first: language.tag)
+        return switch start {
+        case .trade(let trade): Script(trade: trade, languages: languages)
+        case .noTrade(let words): .withoutForm(searchedFor: words, languages: languages)
         }
     }
 
@@ -85,10 +89,13 @@ public struct CoachInterview: CoachInterviewing {
     }
 
     @concurrent public func cv(
-        from result: CoachResult, of pending: PendingCoachSession
+        from result: CoachResult, of pending: PendingCoachSession, words: @Sendable (Choice) -> String?
     ) async throws(CoachDraftFailure) -> CV {
         do {
-            return try CoachResultMapper().cv(from: result, form: pending.form, seed: pending.seed)
+            var cv = try CoachResultMapper().cv(
+                from: result.worded(by: words), form: pending.form, seed: pending.seed)
+            cv.setLanguage(pending.language)
+            return cv
         } catch {
             throw CoachDraftFailure()
         }
@@ -141,7 +148,7 @@ public struct CoachInterview: CoachInterviewing {
     @concurrent private func givesNothing(_ kept: PendingCoachSession) async -> Bool {
         guard case .finished(let result) = kept.session.state else { return false }
         do {
-            return try await cv(from: result, of: kept).saveCheck() == .notEnoughContent
+            return try await cv(from: result, of: kept, words: { _ in nil }).saveCheck() == .notEnoughContent
         } catch {
             return false
         }
@@ -168,7 +175,7 @@ public struct CoachInterview: CoachInterviewing {
 extension CoachRecord {
     /// The record of the CV a finished session made, nil for a session with no trade of the phrase bank.
     init?(_ kept: PendingCoachSession) {
-        guard kept.form == nil, let trade = kept.session.script.trade,
+        guard kept.form == nil, let market = kept.market, let trade = kept.session.script.trade,
               case .finished(let result) = kept.session.state else { return nil }
         var qualifications: [String: Bool] = [:]
         for turn in kept.session.history {
@@ -176,17 +183,19 @@ extension CoachRecord {
             qualifications[token] = answer == .yes
         }
         self.init(
-            cv: kept.seed, market: kept.market, trade: trade.trade, gender: result.answers.gender,
+            cv: kept.seed, market: market, trade: trade.trade, gender: result.answers.gender,
             years: result.answers.slots[GenericSlot.years.rawValue].flatMap { Int($0) }, qualifications: qualifications)
     }
 }
 
 extension Market {
-    /// The market of a person who reads the app in `language` (a tag such as "it" or "pt-BR") in `region` (a country code
-    /// such as "IT"). Outside the seven markets it is one that speaks the language, or the British one.
-    public static func closest(language: String, region: String?) -> Market {
+    /// The market whose ready lines a CV in `language` (a tag such as "it" or "pt-BR") is offered, for a person in
+    /// `region` (a country code such as "IT"): the person's own country when it speaks the language, or else the
+    /// country the tag names, or the first that speaks it. Nil when none does: the coach goes on with no ready lines
+    /// (#968).
+    public static func closest(language: String, region: String?) -> Market? {
         let spoken = language.prefix { $0 != "-" }
         return Market(rawValue: "\(spoken)-\(region ?? "")")
-            ?? allCases.first { $0.rawValue.prefix { $0 != "-" } == spoken } ?? .unitedKingdom
+            ?? Market(rawValue: language) ?? allCases.first { $0.languageTag == spoken }
     }
 }
