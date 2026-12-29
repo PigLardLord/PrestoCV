@@ -10,7 +10,7 @@ import TradeCoach
 struct CoachChatViewModelTests {
     private static func open(_ coach: CoachFake = CoachFake()) async -> CoachChatViewModel {
         let chat = coach.chat()
-        await chat.load()
+        await chat.loadToTheQuestions()
         return chat
     }
 
@@ -19,7 +19,7 @@ struct CoachChatViewModelTests {
         let chat = CoachFake().chat()
         #expect(chat.status == .loading)
 
-        await chat.load()
+        await chat.loadToTheQuestions()
 
         #expect(chat.status == .asking)
         #expect(chat.question?.key == "coach.question.name")
@@ -204,6 +204,7 @@ struct CoachChatViewModelTests {
         #expect(chat.question == nil)
 
         chat.startAgain()
+        chat.trades?.goOnWithoutATrade()
         #expect(chat.status == .asking)
         #expect(chat.question?.key == "coach.question.name")
         chat.write("Marta Galli")

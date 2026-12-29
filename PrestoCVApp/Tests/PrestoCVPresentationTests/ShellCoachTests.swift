@@ -17,7 +17,7 @@ struct ShellCoachTests {
     private func finished(in shell: ShellNavigationModel) async throws -> CoachChatViewModel {
         #expect(shell.start(at: .coach) == .left)
         let chat = try #require(shell.coach)
-        await chat.load()
+        await chat.loadToTheQuestions()
         chat.write("Marta Galli")
         chat.skip(to: "no such question")
         await waitUntil("the CV") { chat.status == .finished }
@@ -55,7 +55,7 @@ struct ShellCoachTests {
         let chat = try #require(shell.coach)
         shell.start(at: .coach)
         #expect(shell.coach === chat, "One chat shows")
-        await chat.load()
+        await chat.loadToTheQuestions()
         await coach.keepGate.close()
         chat.write("Marta Galli")
 
@@ -97,7 +97,7 @@ struct ShellCoachTests {
         let shell = shell()
         shell.start(at: .coach)
         let chat = try #require(shell.coach)
-        await chat.load()
+        await chat.loadToTheQuestions()
         shell.coachStatusChanged()
         #expect(shell.coach === chat)
         #expect(shell.editor == nil)
@@ -121,7 +121,7 @@ struct ShellCoachTests {
         #expect(shell.reminder.shown == nil)
         shell.start(at: .coach)
         let chat = try #require(shell.coach)
-        await chat.load()
+        await chat.loadToTheQuestions()
         await coach.keepGate.close()
         chat.write("Marta Galli")
 
@@ -135,13 +135,14 @@ struct ShellCoachTests {
         let next = try #require(shell.coach)
         await next.load()
         #expect(next.turns.count == 1)
+        #expect(next.status == .asking && next.trades == nil, "It never goes back to the search")
     }
 
     @Test("a chat closed with nothing answered leaves no notice")
     func nothingAnswered() async throws {
         let shell = shell()
         shell.start(at: .coach)
-        await shell.coach?.load()
+        await shell.coach?.loadToTheQuestions()
         shell.closeCoach()
         await waitUntil("the read") { coach.halfwayReads.withLock { $0 } == 1 }
         await settle()
@@ -176,7 +177,7 @@ struct ShellCoachTests {
         let shell = shell()
         shell.start(at: .coach)
         let chat = try #require(shell.coach)
-        await chat.load()
+        await chat.loadToTheQuestions()
         await coach.keepGate.close()
         chat.write("Marta Galli")
         shell.closeCoach()

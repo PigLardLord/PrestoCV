@@ -83,6 +83,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             valueTypes: [
                 #"coach.progress \(chat.position) \(chat.total)"#:
                     ValueTypes(["%lld", "%lld"], "the chat's position and total are Ints"),
+                #"coach.trades.also \(name)"#: ValueTypes(["%@"], "TradeRow's otherName is a String"),
+                #"coach.trades.goOn \(words)"#: ValueTypes(["%@"], "TradeSearchViewModel's ownWords is a String"),
                 #"coach.change.losing \(count)"#: ValueTypes(["%lld"], "CoachChatViewModel's leavesOut is an Int"),
                 #"coach.question.languageLevel \(language)"#: ValueTypes(["%@"], "CoachText's shown is a String"),
                 #"coach.problem.numberOutOfRange \(first) \(last)"#:

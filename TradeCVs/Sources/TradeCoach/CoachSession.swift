@@ -111,6 +111,17 @@ public struct CoachSession: Sendable, Equatable {
         }
     }
 
+    /// The session over another script, when the person changes the trade they picked. The answers on what the job is
+    /// called go, whatever they are, since they were picked or written for the trade before; every other answer the new
+    /// script asks for stays, such as a qualification both trades ask, and one it does not ask is dropped
+    /// (`init(script:answers:skipped:thisYear:)`).
+    public func changed(to script: Script, thisYear: Int) -> CoachSession {
+        let ofTheTrade: Set<QuestionID> = [.roleForm, .roleWithout]
+        return CoachSession(
+            script: script, answers: answers.filter { !ofTheTrade.contains($0.key) },
+            skipped: skipped.subtracting(ofTheTrade), thisYear: thisYear)
+    }
+
     // MARK: Events
 
     /// Applies an event. `thisYear` is the year it is, read by the caller from the app's clock: a year answer may not

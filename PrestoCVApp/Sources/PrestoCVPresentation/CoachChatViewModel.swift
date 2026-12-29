@@ -10,6 +10,8 @@ public enum CoachChatStatus: Hashable, Sendable {
     case loading
     /// The session kept cannot be read: the person can start again.
     case unreadable
+    /// The chat waits for the person's trade (`CoachChatViewModel.trades`): a new one, or one whose trade is changed.
+    case choosingTrade
     /// A question waits for its answer.
     case asking
     /// Every question is settled and the CV is being made.
@@ -27,15 +29,22 @@ public struct CoachPick: Hashable, Sendable, Identifiable {
     public let isChosen: Bool
 }
 
-/// The coach's chat (#719): the questions answered, the one asked and what the person is writing. It asks one question
+/// The coach's chat (#719): the questions answered, the one asked and what the person is writing. A new chat starts
+/// from the person's trade (#718); one left halfway goes on from its question. It asks one question
 /// at a time and sends each answer to the session, which decides the path and what an answer may be; every answer taken
 /// is kept at once, so closing the chat loses none. An answer given can be changed (`change(_:)`): the others stay, and
-/// the chat goes back to the question it was at, with what was half written there. It holds no words of its own (R13).
+/// the chat goes back to the question it was at, with what was half written there. So can the trade (`changeTrade()`),
+/// which goes back to the search. It holds no words of its own (R13).
 /// Once no question is left it makes the CV, which the shell opens in the editor.
 @MainActor
 @Observable
 public final class CoachChatViewModel {
     public private(set) var status: CoachChatStatus = .loading
+    /// The search of the person's trade, while a new chat waits for it or the person changes the one they picked.
+    public private(set) var trades: TradeSearchViewModel?
+    /// The trade the questions are for, which stands above them and can be changed (`changeTrade()`): its name, or that
+    /// it is not in the list. Nil while no question was asked.
+    public private(set) var trade: CoachText?
     /// The questions answered or skipped, in order.
     public private(set) var turns: [CoachTurn] = []
     /// The question asked, nil while none is.
@@ -49,13 +58,17 @@ public final class CoachChatViewModel {
     public private(set) var isNotKept = false
     /// The items of a multiple pick, the question's options first, then the person's own words.
     public private(set) var picks: [CoachPick] = []
-    /// Whether the question asked is one already answered or skipped, opened again to change its answer.
+    /// Whether the person is changing an answer: the question asked is one already answered or skipped, opened again,
+    /// or the trade is searched again.
     public private(set) var isChanging = false
     /// The answer being changed, for a yes or no or a single choice to show the one given; nil while none is.
     public private(set) var given: CoachReply?
     /// How many answers already given the change would leave out of the CV, since their questions would no longer be
     /// asked. The change waits for the person's word: `changeAnyway()` or `cancelChange()`. Nil while none waits.
     public private(set) var leavesOut: Int?
+    /// Which of the chat's warnings that is, so that another change that leaves out as many is said again.
+    public var warning: Int? { leavesOut == nil ? nil : warnings }
+    private var warnings = 0
 
     /// What the bar's field holds.
     public var text = "" {
@@ -80,8 +93,11 @@ public final class CoachChatViewModel {
     @ObservationIgnored private(set) var result: CVDraft?
 
     @ObservationIgnored private let coach: any CoachInterviewing
+    @ObservationIgnored private let makeTrades: @MainActor () -> any TradeFinding
     @ObservationIgnored private let words: @MainActor (String) -> String
     @ObservationIgnored private let ready: @MainActor () async -> Void
+    /// The search over the trades, made once for each chat, when it is first needed.
+    @ObservationIgnored private var finder: (any TradeFinding)?
     @ObservationIgnored private var pending: PendingCoachSession?
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
@@ -101,40 +117,43 @@ public final class CoachChatViewModel {
     }
 
     /// - Parameters:
+    ///   - makeTrades: Makes the search over the trades, which a chat gone on with never needs.
     ///   - words: The app's words for a key of the catalog: an option picked goes into the CV as the person read it.
     ///   - ready: What to wait for before the session kept is read: the answers and the CV another chat may still
     /// store.
     public init(
-        coach: any CoachInterviewing, words: @escaping @MainActor (String) -> String,
+        coach: any CoachInterviewing, makeTrades: @escaping @MainActor () -> any TradeFinding,
+        words: @escaping @MainActor (String) -> String,
         ready: @escaping @MainActor () async -> Void
     ) {
         self.coach = coach
+        self.makeTrades = makeTrades
         self.words = words
         self.ready = ready
     }
 
     // MARK: What the person does
 
-    /// Reads the session kept and asks its first open question. The view calls it from its `.task`; once a session is
-    /// there, it does nothing.
+    /// Reads the session kept and asks its first open question, or asks for the trade when nothing was answered. The
+    /// view calls it from its `.task`; once a session is there, or the search of the trade, it does nothing.
     public func load() async {
-        guard pending == nil else { return }
+        guard pending == nil, trades == nil else { return }
         status = .loading
         await ready()
         do {
             let begun = try await coach.begin()
-            guard pending == nil else { return }
-            show(begun)
+            guard pending == nil, trades == nil else { return }
+            if begun.session.history.isEmpty { chooseTrade() } else { show(begun) }
         } catch {
             guard pending == nil else { return }
             status = .unreadable
         }
     }
 
-    /// Starts from the first question, when the session kept could not be read.
+    /// Starts from the person's trade, when the session kept could not be read.
     public func startAgain() {
         guard status == .unreadable else { return }
-        show(coach.startAgain())
+        chooseTrade()
     }
 
     /// Sends the words of the field; in a multiple pick it adds them to the items, chosen. With nothing written it does
@@ -200,16 +219,28 @@ public final class CoachChatViewModel {
         apply(.edit(id), to: pending)
     }
 
-    /// "Annulla": leaves the answer as it was, and goes back to the question the chat was at.
+    /// Opens the search again, to change the trade. Another change that was open is left as `cancelChange()` leaves it,
+    /// and what is half written in the question asked waits for it.
+    public func changeTrade() {
+        guard status == .asking else { return }
+        cancelChange()
+        if let question { unsent[question.id] = Unsent(text: text, picks: picks) }
+        question = nil
+        answerEdited()
+        isChanging = true
+        chooseTrade()
+    }
+
+    /// "Annulla": leaves the answer, or the trade, as it was, and goes back to the question the chat was at.
     public func cancelChange() {
         guard isChanging, let pending else { return }
-        apply(.cancelEdit, to: pending)
+        if trades == nil { apply(.cancelEdit, to: pending) } else { show(pending) }
     }
 
     /// Takes the change that leaves other answers out of the CV (`leavesOut`), once the person was told.
     public func changeAnyway() {
         guard let proposed else { return }
-        take(proposed)
+        if trades == nil { take(proposed) } else { takeTrade(proposed) }
     }
 
     /// Makes the CV again, when it could not be made.
@@ -229,6 +260,55 @@ public final class CoachChatViewModel {
     /// Waits until every answer given so far was kept, or could not be.
     func settled() async { await writes?.value }
 
+    // MARK: The trade
+
+    private func chooseTrade() {
+        let finder = finder ?? makeTrades()
+        self.finder = finder
+        trades = TradeSearchViewModel(
+            trades: finder, start: { [weak self] start in self?.choose(start) },
+            edited: { [weak self] in self?.answerEdited() })
+        status = .choosingTrade
+    }
+
+    /// The first tap starts the questions: a second one finds them started. Over questions already started it changes
+    /// their trade, once the person was told how many answers the change leaves out; the same trade changes nothing.
+    private func choose(_ start: CoachStart) {
+        guard status == .choosingTrade else { return }
+        guard let pending else { return show(coach.begin(from: start)) }
+        if Self.isTheTrade(start, of: pending.session.script) { return cancelChange() }
+        let next = coach.changing(pending, to: start)
+        let left = pending.session.history.count {
+            $0.outcome != .skipped && next.session.answer(for: $0.question.id) == nil
+        }
+        guard left == 0 else {
+            warn(of: left, leftOutBy: next)
+            return
+        }
+        takeTrade(next)
+    }
+
+    /// Whether `start` gives the questions the chat already asks. A session taken up again knows its trade by its id,
+    /// and "Il mio mestiere non c'è" keeps the words searched before.
+    private static func isTheTrade(_ start: CoachStart, of script: Script) -> Bool {
+        switch start {
+        case .trade(let trade):
+            return script.trade?.trade == trade.trade
+        case .noTrade(let words):
+            let searched = Script.withoutForm(searchedFor: words).searchedFor
+            return script.trade == nil && (searched.isEmpty || searched == script.searchedFor)
+        }
+    }
+
+    /// Goes on over the new trade's questions. What was half written for the role was for the trade before. With no
+    /// question answered nothing is kept yet, as in a new chat.
+    private func takeTrade(_ next: PendingCoachSession) {
+        unsent[String(describing: QuestionID.roleForm)] = nil
+        unsent[String(describing: QuestionID.roleWithout)] = nil
+        if !next.session.history.isEmpty { keep(next) }
+        show(next)
+    }
+
     // MARK: The session
 
     private func send(_ event: CoachSession.Event) {
@@ -238,8 +318,7 @@ public final class CoachChatViewModel {
             let left = Self.answers(of: pending, leftOutBy: next)
             guard left == 0 else {
                 problem = nil
-                proposed = next
-                leavesOut = left
+                warn(of: left, leftOutBy: next)
                 return
             }
             take(next)
@@ -255,6 +334,12 @@ public final class CoachChatViewModel {
         } catch {
             problem = .notTaken
         }
+    }
+
+    private func warn(of count: Int, leftOutBy next: PendingCoachSession) {
+        proposed = next
+        leavesOut = count
+        warnings += 1
     }
 
     private func take(_ next: PendingCoachSession) {
@@ -279,7 +364,9 @@ public final class CoachChatViewModel {
 
     private func show(_ next: PendingCoachSession) {
         pending = next
+        trades = nil
         let script = next.session.script
+        trade = script.trade.map { .words($0.names.shown) } ?? .key("coach.trades.notListed")
         turns = next.session.history.map {
             let names = script.names(for: $0.question.id)
             return CoachTurn(
@@ -350,7 +437,11 @@ public final class CoachChatViewModel {
     private func takeUpUnsent() {
         guard let question, let left = unsent.removeValue(forKey: question.id) else { return }
         text = left.text
-        picks = left.picks
+        // By their words: another trade can offer the same options in another order
+        let chosen = Set(left.picks.filter(\.isChosen).map(\.text))
+        picks = picks.prefix(options.count).map {
+            CoachPick(id: $0.id, text: $0.text, isChosen: chosen.contains($0.text))
+        } + left.picks.dropFirst(options.count)
     }
 
     private func makeCV(of finished: CoachResult, in session: PendingCoachSession) async {

@@ -33,6 +33,39 @@ public protocol TradeForms: Sendable {
     func form(of trade: String, in market: Market) async throws(TradeFormFailure) -> TradeForm
 }
 
+// MARK: - The trades the person searches
+
+/// The files of the phrase bank this build may use (ADR 0047, ADR 0048), for the search of the trades (#718). Reading
+/// waits for the file system, so it runs off the main actor (R19). Its adapter is made by the composition.
+public protocol PhraseBanks: Sendable {
+    /// The files of a market, the curated and the open one, each when it is there and reads; none when neither does.
+    func files(of market: Market) async -> [PhraseBankFile]
+}
+
+/// What the search of the trades found.
+public enum TradesFound: Sendable, Equatable {
+    /// The market has no trade to search: none of its files is there and reads.
+    case nothingToSearch
+    /// With nothing typed: the common trades, those with curated lines.
+    case common([TradeEntry])
+    /// The trades one of whose names holds what the person typed; empty when none does.
+    case matches([TradeMatch])
+}
+
+/// The search a new chat starts from (#718). Its adapter is `FindTrade`, in `PrestoCVIntegration`.
+public protocol TradeFinding: Sendable {
+    /// The trades for the words typed, or the common ones when `words` is nil. The first call waits for the bank.
+    func find(_ words: String?) async -> TradesFound
+}
+
+/// What a new chat starts from.
+public enum CoachStart: Sendable, Equatable {
+    /// A trade the person picked.
+    case trade(TradeEntry)
+    /// No trade of the list: the question on the person's work starts from what they had typed, if anything.
+    case noTrade(searchedFor: String)
+}
+
 // MARK: - The session closed halfway
 
 /// A coach session the person has not finished: kept when they close the questions, resumed when they come back
@@ -150,10 +183,14 @@ public struct CoachDraftFailure: Error, Equatable, Sendable {
 public protocol CoachInterviewing: Sendable {
     /// Whether this build offers the coach. It may wait for the store's answer, so no other way to start waits for it.
     func isOffered() async -> Bool
-    /// The session the person left halfway, or a new one when none is kept or the one kept already became a CV.
+    /// The session the person left halfway, or a new one, with nothing answered, when none is kept or the one kept
+    /// already became a CV.
     func begin() async throws(CoachSessionFailure) -> PendingCoachSession
-    /// A new session, whatever is kept.
-    func startAgain() -> PendingCoachSession
+    /// A new session over the questions of `start`, whatever is kept.
+    func begin(from start: CoachStart) -> PendingCoachSession
+    /// `pending` over the questions of another `start`, with the answers that still apply: the person changes the trade
+    /// they picked. It stays the same session, so its CV keeps its id.
+    func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession
     /// `pending` with what the person did applied, and the time it changed.
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession

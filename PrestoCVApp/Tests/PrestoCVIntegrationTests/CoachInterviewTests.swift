@@ -65,6 +65,37 @@ struct CoachInterviewTests {
         #expect(await interview.isOffered())
     }
 
+    @Test("a trade picked, and words that found none, each start a session of their own over their questions")
+    func startsFrom() throws {
+        let nurse = TradeEntry(
+            trade: "nurse", names: TradeNames(shown: "Infermiere/a", aliases: []), needs: ["nursing-degree"])
+        let picked = interview.begin(from: .trade(nurse))
+        #expect(picked.session.script.trade == nurse)
+        #expect(picked.form == nil && picked.market == .italy)
+
+        let own = interview.begin(from: .noTrade(searchedFor: "Pizzaiolo"))
+        #expect(own.session.script.trade == nil)
+        #expect(own.seed != picked.seed)
+        let named = try interview.applying(.answer(.text("Marta Galli")), to: own)
+        guard case .asking(let role, _, _) = named.session.state else { Issue.record("no question"); return }
+        #expect(named.session.prefill(for: role.id) == .text("Pizzaiolo"))
+    }
+
+    @Test("a session moved to another trade stays the same one, with the answers that still apply")
+    func changesTheTrade() throws {
+        let nurse = TradeEntry(trade: "nurse", names: TradeNames(shown: "Infermiere/a", aliases: []))
+        let cook = TradeEntry(trade: "cook", names: TradeNames(shown: "Cuoco/a", aliases: []))
+        var pending = try interview.applying(
+            .answer(.text("Marta Galli")), to: interview.begin(from: .trade(nurse)))
+        pending = try interview.applying(.answer(.choice(.roleName(.shown))), to: pending)
+
+        let changed = interview.changing(pending, to: .trade(cook))
+
+        #expect(changed.session.script.trade == cook)
+        #expect(changed.session.history.map(\.question.id) == [.name])
+        #expect(changed.seed == pending.seed && changed.started == pending.started && changed.market == .italy)
+    }
+
     @Test("a session left halfway goes on where it was")
     func resumes() async throws {
         let half = try interview.applying(.answer(.text("Marta Galli")), to: interview.startAgain())

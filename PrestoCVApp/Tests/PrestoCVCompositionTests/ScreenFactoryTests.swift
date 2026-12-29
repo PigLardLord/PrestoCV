@@ -353,7 +353,8 @@ struct ScreenFactoryTests {
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), coach: NoCoach(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { NoTrades() },
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -383,7 +384,8 @@ struct ScreenFactoryTests {
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), coach: NoCoach(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { NoTrades() },
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -419,7 +421,8 @@ struct ScreenFactoryTests {
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), coach: NoCoach(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { NoTrades() },
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -451,7 +454,8 @@ struct ScreenFactoryTests {
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), coach: NoCoach(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { NoTrades() },
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )

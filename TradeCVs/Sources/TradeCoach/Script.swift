@@ -28,7 +28,7 @@ public struct Script: Sendable, Equatable {
     /// (`flag x`, `slot y`) and sorted.
     public let unasked: [String]
     /// What the search had typed when it found no trade: the open role question starts from it.
-    let searchedFor: String
+    public let searchedFor: String
     /// The questions up to the trade's own: the name, the role, the qualifications of a trade of the phrase bank, the
     /// latest job and a form's vocabulary.
     let opening: [Question]
@@ -107,9 +107,18 @@ public struct Script: Sendable, Equatable {
     }
 
     /// The script of "Il mio mestiere non c'è": the role is the open question "Che lavoro fai?", which starts from what
-    /// the search had typed.
+    /// the search had typed, cut to what one answer holds: the search's field has no limit.
     public static func withoutForm(searchedFor text: String) -> Script {
-        Script(role: .open, searchedFor: text.trimmed)
+        Script(role: .open, searchedFor: cut(text.trimmed).trimmed)
+    }
+
+    /// The start of `text` that fits in one answer, cut between two characters.
+    private static func cut(_ text: String) -> String {
+        var bytes = 0
+        return String(text.prefix(AnswerLimits.maxCharacters).prefix { character in
+            bytes += character.utf8.count
+            return bytes <= AnswerLimits.maxBytes
+        })
     }
 
     private init(

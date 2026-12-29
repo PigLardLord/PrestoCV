@@ -25,6 +25,7 @@ struct FieldFocusStateTests {
     /// details of the CV and one for its rows. A new screen with a form of its own joins the list.
     static let screens = [
         "PrestoCVNext/Features/Coach/CoachChatView.swift": 1,
+        "PrestoCVNext/Features/Coach/TradeSearchView.swift": 1,
         "PrestoCVNext/Features/Editor/ChipSheet.swift": 1,
         "PrestoCVNext/Features/Editor/DetailsPage.swift": 1,
         "PrestoCVNext/Features/Editor/EditorView.swift": 2,

@@ -10,7 +10,7 @@ struct CoachChangeTests {
 
     private func open() async -> CoachChatViewModel {
         let chat = coach.chat()
-        await chat.load()
+        await chat.loadToTheQuestions()
         return chat
     }
 

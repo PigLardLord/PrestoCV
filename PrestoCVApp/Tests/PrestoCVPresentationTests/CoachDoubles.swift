@@ -25,6 +25,10 @@ final class CoachFake: CoachInterviewing {
     /// Every session kept, in order.
     let saved = Mutex<[PendingCoachSession]>([])
     let stored = Mutex<[CVID]>([])
+    /// What each new session started from, in order.
+    let starts = Mutex<[CoachStart]>([])
+    /// The search each new chat starts from.
+    let trades: TradesFake
     /// Holds the answer of `isOffered()`.
     let offerGate = Gate()
     /// Holds the answer of `isLeftHalfway()`, once it is known.
@@ -32,7 +36,10 @@ final class CoachFake: CoachInterviewing {
     /// Holds each `keep(_:)` before it writes.
     let keepGate = Gate()
 
-    init(isOffered: Bool = true) { offered = isOffered }
+    init(isOffered: Bool = true, trades: TradesFake = TradesFake([])) {
+        offered = isOffered
+        self.trades = trades
+    }
 
     func isOffered() async -> Bool {
         await offerGate.pass()
@@ -45,6 +52,25 @@ final class CoachFake: CoachInterviewing {
     }
 
     func startAgain() -> PendingCoachSession { Self.session(over: nil) }
+
+    func begin(from start: CoachStart) -> PendingCoachSession {
+        starts.withLock { $0.append(start) }
+        return Self.session(over: Self.script(from: start))
+    }
+
+    func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession {
+        PendingCoachSession(
+            market: pending.market, seed: pending.seed, form: nil,
+            session: pending.session.changed(to: Self.script(from: start), thisYear: Self.thisYear),
+            started: pending.started, changed: pending.changed)
+    }
+
+    private static func script(from start: CoachStart) -> Script {
+        switch start {
+        case .trade(let trade): Script(trade: trade, language: "it")
+        case .noTrade(let words): .withoutForm(searchedFor: words)
+        }
+    }
 
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession
@@ -96,14 +122,37 @@ final class CoachFake: CoachInterviewing {
     /// A chat whose option words are the key in angle brackets.
     @MainActor
     func chat(ready: @escaping @MainActor () async -> Void = {}) -> CoachChatViewModel {
-        CoachChatViewModel(coach: self, words: { "<\($0)>" }, ready: ready)
+        CoachChatViewModel(coach: self, makeTrades: { self.trades }, words: { "<\($0)>" }, ready: ready)
     }
 
     @MainActor
     func reminder() -> CoachReminderViewModel { CoachReminderViewModel(coach: self) }
 }
 
+/// The search of the trades on the core's own index, with a gate that holds each search. It remembers what it was
+/// asked.
+final class TradesFake: TradeFinding {
+    private let index: TradeSearch
+    let gate = Gate()
+    let asked = Mutex<[String?]>([])
+
+    init(_ entries: [TradeEntry]) { index = TradeSearch(entries) }
+
+    func find(_ words: String?) async -> TradesFound {
+        asked.withLock { $0.append(words) }
+        await gate.pass()
+        if index.count == 0 { return .nothingToSearch }
+        return words.map { .matches(index.results(for: $0)) } ?? .common(index.common)
+    }
+}
+
 extension CoachChatViewModel {
+    /// Loads the chat up to its first open question: a new one starts with no trade of the list.
+    func loadToTheQuestions() async {
+        await load()
+        trades?.goOnWithoutATrade()
+    }
+
     /// Skips until the question with this catalog key is asked.
     func skip(to key: String) {
         for _ in 0..<200 where question?.key != key && status == .asking { skip() }
