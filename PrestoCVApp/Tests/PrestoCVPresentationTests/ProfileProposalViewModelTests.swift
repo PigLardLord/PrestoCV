@@ -24,6 +24,25 @@ final class ComposingFake: ProfileComposing {
     }
 }
 
+/// Answers each read when the test says, with the years the test gives.
+@MainActor
+private final class HeldComposing: ProfileComposing {
+    private var pending: [CheckedContinuation<ProfileComposer, Never>] = []
+    var asks: Int { pending.count }
+
+    func composer(for cv: CV) async -> ProfileComposer {
+        await withCheckedContinuation { pending.append($0) }
+    }
+
+    func answer(_ read: Int, years: Int) {
+        pending[read].resume(returning: ProfileComposer(
+            answers: ProfileAnswers(years: years, yearsSlot: "years", qualities: [], aboutThem: nil),
+            texts: ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
+                                ageBefore: [], ageAfter: [], qualities: [:], and: "e"),
+            isCutOff: { _ in false }))
+    }
+}
+
 /// The proposal beside an editor open on a stored CV, and the page of the ready lines on the same editor.
 @MainActor
 private struct Page {
@@ -232,6 +251,36 @@ struct ProfileProposalViewModelTests {
         await page.proposing.use(old)
         #expect(page.editor.content.summary == ComposingFake.aboutThem && page.proposing.wasOutdated)
         #expect(try page.proposal().text == old.text, "it is offered again, to decide on the CV as it is now")
+    }
+
+    @Test("the stored CV taken after a conflict keeps its profile, though it is the one that was used")
+    func sameProfileAfterAConflict() async throws {
+        let page = try await Page()
+        let proposal = try page.proposal()
+        await page.proposing.use(proposal)
+        var other = page.stored
+        other.setPersonalDetails(PersonalDetails(fullName: "Mara Ellison", summary: proposal.text))
+        _ = try await page.world.editing.store.update(other)
+        await page.editor.saveNow()
+        await page.editor.reload()
+        #expect(page.editor.content.summary == proposal.text && page.proposing.undoable == nil)
+        await page.proposing.undo()
+        #expect(page.editor.content.summary == proposal.text)
+    }
+
+    @Test("a read that ends after a newer one changes nothing")
+    func staleLoad() async throws {
+        let page = try await Page(), composing = HeldComposing()
+        let proposing = ProfileProposalViewModel(editor: page.editor, composing: composing)
+        let first = Task { await proposing.load() }
+        while composing.asks < 1 { await Task.yield() }
+        let second = Task { await proposing.load() }
+        while composing.asks < 2 { await Task.yield() }
+        composing.answer(1, years: 7)
+        await second.value
+        composing.answer(0, years: 3)
+        await first.value
+        #expect(proposing.proposal?.text == "7 anni. " + ComposingFake.aboutThem)
     }
 
     @Test("nothing is proposed before the CV is open and the answers are read")
