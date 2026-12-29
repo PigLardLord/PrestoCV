@@ -102,6 +102,8 @@ public final class CoachChatViewModel {
     /// The search over the trades, made once for each chat, when it is first needed.
     @ObservationIgnored private var finder: (any TradeFinding)?
     @ObservationIgnored private var pending: PendingCoachSession?
+    /// The refresh of the ready lines that a start of the chat asks for.
+    @ObservationIgnored private let lines: CoachLinesRefresh
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
     @ObservationIgnored private var mostPicks: Int?
@@ -135,6 +137,7 @@ public final class CoachChatViewModel {
         ready: @escaping @MainActor () async -> Void
     ) {
         self.coach = coach
+        lines = CoachLinesRefresh(coach: coach)
         self.language = language
         self.makeTrades = makeTrades
         self.words = words
@@ -153,7 +156,12 @@ public final class CoachChatViewModel {
         do {
             let begun = try await coach.begin()
             guard pending == nil, trades == nil else { return }
-            if let begun, !begun.session.history.isEmpty { show(begun) } else { chooseTrade() }
+            if let begun, !begun.session.history.isEmpty {
+                show(begun)
+                refreshLines(market: begun.market)
+            } else {
+                chooseTrade()
+            }
         } catch {
             guard pending == nil else { return }
             status = .unreadable
@@ -267,6 +275,12 @@ public final class CoachChatViewModel {
         write { [coach] in await coach.cvStored(id) }
     }
 
+    /// The app came to the front, or left it: the ready lines are asked for only while it is there.
+    func sceneChanged(isActive: Bool) { lines.sceneChanged(isActive: isActive) }
+
+    /// The chat left the screen: it asks for no ready line any more.
+    func closed() { lines.end() }
+
     /// Waits until every answer given so far was kept, or could not be.
     func settled() async { await writes?.value }
 
@@ -279,6 +293,13 @@ public final class CoachChatViewModel {
             trades: finder, start: { [weak self] start in self?.choose(start) },
             edited: { [weak self] in self?.answerEdited() })
         status = .choosingTrade
+        refreshLines(market: nil)
+    }
+
+    /// The trades shown stay as they are when the refresh ends, so that no row moves under a finger: the next search
+    /// finds the new ones.
+    private func refreshLines(market: Market?) {
+        lines.begin(in: language, market: market) { [weak self] in await self?.finder?.readAgain() }
     }
 
     /// The first tap starts the questions: a second one finds them started. Over questions already started it changes

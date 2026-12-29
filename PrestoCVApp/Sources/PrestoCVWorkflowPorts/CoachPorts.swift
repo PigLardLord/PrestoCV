@@ -65,6 +65,9 @@ public enum TradesFound: Sendable, Equatable {
 public protocol TradeFinding: Sendable {
     /// The trades for the words typed, or the common ones when `words` is nil. The first call waits for the bank.
     func find(_ words: String?) async -> TradesFound
+    /// Reads the bank again, since a refresh may have changed it. The searches go on over what was read before, and the
+    /// first one asked for after the reading finds the new trades.
+    func readAgain() async
 }
 
 /// What a new chat starts from.
@@ -229,4 +232,10 @@ public protocol CoachInterviewing: Sendable {
     func isLeftHalfway() async throws(CoachSessionFailure) -> Bool
     /// Removes the session kept, with every answer in it, on the person's word.
     func discard() async throws(CoachSessionFailure)
+    /// Brings the ready lines up to date at a start of the coach (ADR 0048, section 5): those of the market of the CV
+    /// being written, and of the markets of the CVs already made with the coach. `market` is that of a session gone on
+    /// with; nil when the CV has none yet, and its language tells it. No trade is named. It never fails, and ends early
+    /// when its task is cancelled. True when the lines may be others now; false in an app whose bank has no updates,
+    /// where it does nothing.
+    func refreshLines(for language: DocumentLanguage, market: Market?) async -> Bool
 }

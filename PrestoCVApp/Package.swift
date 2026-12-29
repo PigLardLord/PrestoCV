@@ -137,6 +137,8 @@ targets.append(.target(name: "PrestoCVComposition", dependencies: [
     "PrestoCVImportFiles", "PrestoCVExportFiles", "PrestoCVLegacyLeftovers", "PrestoCVIntegration", "PrestoCVPresentation", "PrestoCVWorkflowPorts",
     "PrestoCVTipsStoreKit", "PrestoCVCoachFiles", tradeCVs,
     .product(name: "TradeCVsBundled", package: "TradeCVs"),
+    bankUpdates, .product(name: "PhraseBankDisk", package: "TradeCVs"),
+    .product(name: "PhraseBankSite", package: "TradeCVs"), .product(name: "PhraseBankKeychain", package: "TradeCVs"),
     .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
     .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
     .product(name: "PrestoCVImporting", package: "PrestoCVCore"),
@@ -167,6 +169,7 @@ targets.append(.target(name: "PrestoCVComposition", dependencies: [
 targets.append(.testTarget(name: "PrestoCVCompositionTests", dependencies: [
     "PrestoCVComposition", "PrestoCVLegacyLeftovers", "PrestoCVIntegration", "PrestoCVPresentation", "PrestoCVWorkflowPorts",
     "PrestoCVCoachFiles", tradeCVs, tradeCoach, .product(name: "TradeCVsBundled", package: "TradeCVs"),
+    bankUpdates, .product(name: "PhraseBankSite", package: "TradeCVs"),
     .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
     .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
     .product(name: "PrestoCVImporting", package: "PrestoCVCore"),

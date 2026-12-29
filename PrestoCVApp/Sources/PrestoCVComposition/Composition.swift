@@ -134,6 +134,9 @@ public final class Composition {
         let region: String?
         /// What makes the phrase bank the coach searches the trades in (#718)
         let makePhraseBanks: MakePhraseBanks
+        /// What turns on the updates of the phrase bank from our site (ADR 0048), whose lines then take the place of
+        /// the bundled ones. Nil in the app as it ships (`BankUpdates.shipped`): no request, no folder, no keychain item.
+        let bankUpdates: BankUpdates?
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
         let legacyStore: any LegacyStore
         /// What removes the files of the released app that hold nothing the person wrote, once its import has gone through
@@ -201,6 +204,8 @@ public final class Composition {
     /// Erases everything the app keeps about the person: the CVs with every copy, the released app's files, and the
     /// coach's session closed halfway (R12)
     let eraseEverything: EraseEverything
+    /// The phrase bank with its updates on; nil in an app without them
+    let updatedBank: UpdatedBank?
 
     /// What `assemble` made before the composition: the rendering, and the designs with what the export offers.
     private struct Parts {
@@ -239,7 +244,17 @@ public final class Composition {
         coachSessions = CoachSessionFiles(
             folder: inputs.paths.coach, forms: coachForms, languages: spoken, logger: trace.logger, clock: inputs.clock
         )
-        eraseEverything = EraseEverything(maintenance: repository, legacy: inputs.legacyStore, others: [coachSessions])
+        let updatedBank = inputs.bankUpdates.map {
+            UpdatedBank(
+                $0, folder: inputs.paths.phraseBank, clock: inputs.clock, build: inputs.device.build,
+                logger: trace.logger)
+        }
+        self.updatedBank = updatedBank
+        var erased: [any ErasableStore] = [coachSessions]
+        if let updatedBank { erased.append(updatedBank.updates) }
+        eraseEverything = EraseEverything(maintenance: repository, legacy: inputs.legacyStore, others: erased)
+        // One or the other, never both: with the updates on, a bundled file is read only while the signed list names it
+        let banks: any PhraseBanks = updatedBank?.banks ?? inputs.makePhraseBanks(trace.logger)
         settings = SettingsFactory(
             facts: inputs.settings, trace: trace.access, tips: tips,
             support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock, copies: supportFiles),
@@ -269,8 +284,9 @@ public final class Composition {
             exportFiles: parts.exportFiles,
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
-            coach: Self.coach(inputs, sessions: coachSessions, repository: repository, languages: spoken),
-            makeTrades: { [banks = inputs.makePhraseBanks(trace.logger), region = inputs.region] language in
+            coach: Self.coach(
+                inputs, sessions: coachSessions, repository: repository, languages: spoken, bank: updatedBank?.updates),
+            makeTrades: { [region = inputs.region] language in
                 FindTrade(banks: banks, market: .closest(language: language.tag, region: region))
             },
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
@@ -282,12 +298,13 @@ public final class Composition {
     /// The coach's interview (#719), offered only where the diagnostics may record too: in a Debug build, and in a
     /// verified TestFlight install (ADR 0032). An App Store install, and one whose store gives no answer, never shows it.
     private static func coach(
-        _ inputs: Inputs, sessions: CoachSessionFiles, repository: any CVRepository, languages: [String]
+        _ inputs: Inputs, sessions: CoachSessionFiles, repository: any CVRepository, languages: [String],
+        bank: (any PhraseBankRefreshing)?
     ) -> CoachInterview {
         let gate = inputs.gate
         return CoachInterview(
             sessions: sessions, records: sessions, repository: repository, ids: inputs.ids, clock: inputs.clock,
-            languages: languages, region: inputs.region
+            languages: languages, region: inputs.region, bank: bank
         ) {
             await gate.answered()
             return gate.gate.isOpen
@@ -499,6 +516,7 @@ public final class Composition {
         let mailAvailability: any MailAvailability
         let camera: any DocumentScanning
         let makePhraseBanks: MakePhraseBanks
+        let bankUpdates: BankUpdates?
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -544,6 +562,8 @@ public final class Composition {
         autosavePause = fixtures.autosavePause(Autosave<CV>.pause)
         camera = fixtures.scanning(scanning)
         makePhraseBanks = { fixtures.phraseBanks(bundledPhraseBanks(logger: $0)) }
+        // An invented bank stands for the lines, so nothing may take its place
+        bankUpdates = fixtures.trades == nil ? BankUpdates.shipped : nil
         makeTips = { logger in
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
@@ -570,6 +590,7 @@ public final class Composition {
         autosavePause = Autosave<CV>.pause
         camera = scanning
         makePhraseBanks = { bundledPhraseBanks(logger: $0) }
+        bankUpdates = BankUpdates.shipped
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
@@ -614,6 +635,7 @@ public final class Composition {
             sharesWithStandIn: sharesWithStandIn,
             region: Locale.current.region?.identifier,
             makePhraseBanks: makePhraseBanks,
+            bankUpdates: bankUpdates,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },
             makeTips: makeTips,

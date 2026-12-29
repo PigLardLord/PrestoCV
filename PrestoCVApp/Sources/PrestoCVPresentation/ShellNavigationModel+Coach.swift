@@ -18,6 +18,7 @@ extension ShellNavigationModel {
     /// left halfway shows, unless the chat finished and its CV goes to the editor.
     public func closeCoach() {
         guard let coach else { return }
+        coach.closed()
         leftCoach = coach
         self.coach = nil
         guard coach.result == nil else { return reminder.clear() }

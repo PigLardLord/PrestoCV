@@ -10,14 +10,15 @@ import TradeCoach
 @Suite("The search over the phrase bank")
 struct FindTradeTests {
     private final class Banks: PhraseBanks {
-        let files: [PhraseBankFile]
+        private let files: Mutex<[PhraseBankFile]>
         let asked = Mutex<[Market]>([])
-        init(_ files: [PhraseBankFile]) { self.files = files }
+        init(_ files: [PhraseBankFile]) { self.files = Mutex(files) }
+        func give(_ next: [PhraseBankFile]) { files.withLock { $0 = next } }
 
         func files(of market: Market) async -> [PhraseBankFile] {
             asked.withLock { $0.append(market) }
             await Task.yield()
-            return files
+            return files.withLock { $0 }
         }
     }
 
@@ -64,6 +65,25 @@ struct FindTradeTests {
         async let third = finder.find("cuoc")
         _ = await (first, second, third)
         #expect(banks.asked.withLock { $0 } == [.germany])
+    }
+
+    @Test("told to read again, it finds the bank's new trades and no longer the ones it lost; until then the old ones")
+    func readsAgain() async throws {
+        let finder = FindTrade(banks: banks, market: .italy)
+        _ = await finder.find(nil)
+        banks.give([try Self.file("curated", id: "baker", name: "Panettiere", alias: "Fornaio")])
+        #expect(await finder.find("panettiere") == .matches([]))
+        await finder.readAgain()
+        guard case .common(let trades) = await finder.find(nil) else { Issue.record("no common trade"); return }
+        #expect(trades.map(\.trade) == ["baker"])
+        #expect(await finder.find("cuoco") == .matches([]))
+    }
+
+    @Test("told to read again before its first search, it reads nothing until one comes")
+    func readsAgainBeforeTheFirst() async {
+        let finder = FindTrade(banks: banks, market: .italy)
+        await finder.readAgain()
+        #expect(banks.asked.withLock { $0 }.isEmpty)
     }
 
     @Test("a market with no file has nothing to search, typed or not")

@@ -1294,6 +1294,10 @@
     "PrestoCVCoachFiles",
     "TradeCVs",
     "TradeCVsBundled",
+    "PhraseBankUpdates",
+    "PhraseBankDisk",
+    "PhraseBankSite",
+    "PhraseBankKeychain",
     "PrestoCVTipsStoreKit",
     "PrestoCVImportFiles",
     "PrestoCVIntegration",
@@ -1357,6 +1361,9 @@
     "TradeCVs",
     "TradeCoach",
     "TradeCVsBundled",
+    "PhraseBankUpdates",
+    "PhraseBankSite",
+    "CryptoKit",
     "PrestoCVIntegration",
     "PrestoCVPresentation",
     "PrestoCVWorkflowPorts",
@@ -2049,7 +2056,10 @@
     "PrestoCV",
     "PrestoCVComposition",
     "PrestoCVPresentation",
-    "PrestoCVWorkflowPorts"
+    "PrestoCVWorkflowPorts",
+    "PhraseBankUpdates",
+    "PhraseBankKeychain",
+    "Security"
    ],
    "rules": [
     "R16"

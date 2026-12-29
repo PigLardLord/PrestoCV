@@ -32,13 +32,14 @@ struct CoachInterviewTests {
     private let sessions = Sessions()
     private let records = CoachRecordsInMemory()
     private let repository = InMemoryCVRepository()
+    private let bank = BankRefreshSpy()
     private let interview: CoachInterview
 
     init() {
         interview = CoachInterview(
             sessions: sessions, records: records, repository: repository, ids: SequentialIDGenerator(),
             clock: FixedTimeSource(Date(timeIntervalSince1970: 1_797_000_000)), languages: CoachForms.languages,
-            region: "IT") { true }
+            region: "IT", bank: bank) { true }
     }
 
     private static let italian = DocumentLanguage("it") ?? .english
