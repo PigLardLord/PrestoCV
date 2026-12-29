@@ -50,8 +50,15 @@ public final class ReadyLinesViewModel {
     private var sources: [LineID: ReadyLineSource] = [:]
     private var undoing: Undoing?
     private var pickedJob: RowID?
-    /// What the person answered here on the qualifications.
-    @ObservationIgnored private var qualifications: [String: Bool] = [:]
+    /// The qualifications of the trade the person answered on, here or in the coach, as the last read told.
+    private var answered: [QualificationAnswer] = []
+    /// The lines the person is not offered, by the qualification they lack for them.
+    private var reserved: [String: Set<LineID>] = [:]
+    /// What the person answered here on the qualifications, nil for an answer they took back.
+    @ObservationIgnored private var given: [String: Bool?] = [:]
+    /// Whether an answer of `given` is still to be kept beside the CV, and whether that runs.
+    @ObservationIgnored private var hasAnswersToKeep = false
+    @ObservationIgnored private var isKeeping = false
     /// The qualification the person just said they do not hold, and their answer before it, until a read tells its
     /// lines.
     @ObservationIgnored private var refusal: Refusal?
@@ -72,36 +79,73 @@ public final class ReadyLinesViewModel {
         guard let cv = editor.shownCV else { return }
         reads += 1
         let read = reads
-        let offer = await offering.offer(for: cv.id, job: editor.job(of: pickedJob), qualifications: qualifications)
+        let offer = await offering.offer(for: cv.id, job: editor.job(of: pickedJob), qualifications: given)
         guard read == reads else { return }
         var offered: [LineProposal] = []
         sources = [:]
+        answered = []
+        reserved = [:]
         switch offer {
         case .none: status = .none
         case .asks(let qualification, let trade): status = .asksQualification(qualification, trade: trade)
         case .lines(let bank):
             offered = bank.lines
             sources = bank.sources
-            status = .lines(ReadyLinesHeading(trade: bank.trade, missing: bank.missing, unanswered: bank.unanswered,
-                                              needsAJob: bank.dutiesWithoutAJob > 0))
+            answered = bank.answered
+            reserved = bank.reserved
+            status = .lines(ReadyLinesHeading(trade: bank.trade, isCloseTrade: bank.isCloseTrade,
+                                              unanswered: bank.unanswered, needsAJob: bank.dutiesWithoutAJob > 0))
         }
         editor.offeredLines = offered
-        if case .lines(let bank) = offer { await letGo(of: bank.reserved) }
+        if case .lines = offer { await letGoOfTheRefused() }
+        await keepAnswers()
     }
 
     /// The person says whether they hold `qualification`: a yes offers the lines that need it, a no those of the close
     /// trade, if there is one, and lets go of the lines that need it and wait for the person, which can be undone. A
-    /// line in the CV stays.
+    /// line in the CV stays. The answer they had given changes nothing; another one takes the place of any undo.
     public func answer(_ qualification: String, holds: Bool) async {
-        refusal = holds ? nil : Refusal(qualification: qualification, before: qualifications[qualification])
-        qualifications[qualification] = holds
+        let before = given[qualification] ?? answered.first { $0.qualification == qualification }?.holds
+        guard before != holds else { return }
+        undoing = nil
+        problem = nil
+        refusal = holds ? nil : Refusal(qualification: qualification, before: before)
+        given[qualification] = .some(holds)
+        hasAnswersToKeep = true
         await load()
     }
 
-    /// Lets go of the lines of `reserved` that wait, once, after the person's no.
-    private func letGo(of reserved: Set<LineID>) async {
+    /// Keeps the answers beside the CV once what they changed in it is stored. While it cannot be stored they are kept
+    /// in memory alone, and the next read tries again.
+    private func keepAnswers() async {
+        guard !isKeeping else { return }
+        isKeeping = true
+        defer { isKeeping = false }
+        while hasAnswersToKeep, let cv = editor.shownCV?.id {
+            await editor.saveWhatItShows()
+            guard editor.storeHoldsWhatItShows else { return }
+            hasAnswersToKeep = false
+            await offering.keep(given, for: cv)
+        }
+    }
+
+    /// The answers on the qualifications, each with how many lines in the CV ask for one the person lacks.
+    public var answers: [ReadyLinesAnswer] {
+        guard case .lines = status else { return [] }
+        let taken = lines.filter { if case .taken = $0.standing { true } else { false } }.map(\.proposal.line.id)
+        return answered.map { answer in
+            let lacking = answer.holds ? [] : reserved[answer.qualification] ?? []
+            return ReadyLinesAnswer(
+                id: answer.qualification, holds: answer.holds, isRequired: answer.isRequired,
+                toCheck: taken.count(where: lacking.contains))
+        }
+    }
+
+    /// Lets go of the lines that wait and need the qualification the person just said they lack, once.
+    private func letGoOfTheRefused() async {
         guard let refusal else { return }
         self.refusal = nil
+        let reserved = reserved[refusal.qualification] ?? []
         let result = await editor.changeLines { cv throws(ProposalError) in
             let waiting = (cv.draft?.proposals ?? []).filter { $0.state == .open && reserved.contains($0.line.id) }
             var changes: [LineChange] = []
@@ -224,7 +268,8 @@ public final class ReadyLinesViewModel {
         if case .success(let refused) = result { problem = refused }
         guard undoing.reloads == editor.reloads else { return [] }
         if let refusal = undoing.refusal {
-            qualifications[refusal.qualification] = refusal.before
+            given[refusal.qualification] = .some(refusal.before)
+            hasAnswersToKeep = true
             await load()
         }
         return undoing.changes.map { ReadyLineID(line: $0.line) }

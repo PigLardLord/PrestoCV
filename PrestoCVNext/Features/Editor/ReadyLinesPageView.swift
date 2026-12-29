@@ -193,7 +193,7 @@ private struct ReadyLinesIntro: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            if case .lines(let heading) = lines.status, heading.missing != nil {
+            if case .lines(let heading) = lines.status, heading.isCloseTrade {
                 WholeWordsText("readyLines.closeTrade \(heading.trade)")
                     .accessibilityIdentifier("readyLines.closeTrade")
             }

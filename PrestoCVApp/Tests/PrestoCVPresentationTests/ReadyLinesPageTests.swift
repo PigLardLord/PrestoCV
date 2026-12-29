@@ -211,6 +211,75 @@ struct ReadyLinesPageTests {
         #expect(try page.page.otherJob(of: page.row("d2"))?.title == ["Cuoca", "Trattoria"])
     }
 
+    // MARK: The answer on a qualification
+
+    /// A page of a person who told the coach `holds` on the food course, which `reserved` ask for.
+    private func page(told holds: Bool, reserving reserved: [String] = ["p1", "k1"]) async throws -> Page {
+        let page = try await Page()
+        let ids = Set(reserved.compactMap(LineID.init))
+        page.bank.offers { job, told in
+            let holds = told["haccp"] ?? holds, all = CookLines.all(job: job)
+            let answered = [QualificationAnswer(qualification: "haccp", holds: holds, isRequired: true)]
+            return holds ? CookLines.offer(all, answered: answered)
+                : CookLines.offer(all.filter { !ids.contains($0.line.id) }, answered: answered, reserved: ids)
+        }
+        await page.page.load()
+        return page
+    }
+
+    @Test("from yes to no the ticked lines stay and are counted to check, until none is left or the answer is yes")
+    func linesToCheck() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("k1"))
+        await page.page.tick(try page.id("d1"))
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 1)])
+        #expect(page.skills.contains("Gestione delle scorte"))
+        #expect(page.page.undoable == nil, "a new answer takes the place of the undo before it")
+        await page.page.answer("haccp", holds: true)
+        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: true, isRequired: true, toCheck: 0)])
+        await page.page.answer("haccp", holds: false)
+        await page.page.untick(try page.id("k1"))
+        #expect(page.page.answers.map(\.toCheck) == [0])
+    }
+
+    @Test("undoing a no brings back the waiting lines and the answer given in the coach, and keeps that one")
+    func undoOfTheCoachsYes() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.undoable == .letGo(1) && page.page.firstWaiting == nil)
+        await page.page.undo()
+        #expect(page.page.answers.map(\.holds) == [true])
+        #expect(try page.row("p1").standing == .waitsForValue)
+        #expect(page.bank.kept == [["haccp": false], ["haccp": true]])
+    }
+
+    @Test("a yes after a no leaves nothing to undo, so that no older answer comes back")
+    func newAnswerReplacesTheUndo() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        await page.page.answer("haccp", holds: false)
+        await page.page.answer("haccp", holds: true)
+        #expect(page.page.undoable == nil)
+        await page.page.undo()
+        #expect(page.page.answers.map(\.holds) == [true])
+    }
+
+    @Test("an answer is kept beside the CV only once what it changed in the CV is stored")
+    func keptOnceStored() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        var other = try await page.inStore()
+        other.rename("Altrove")
+        _ = try await page.world.editing.store.update(other)
+        await page.page.answer("haccp", holds: false)
+        #expect(page.editor.saveStatus == .conflict && page.bank.kept.isEmpty)
+        await page.editor.reload()
+        await page.page.load()
+        #expect(page.bank.kept == [["haccp": false]])
+    }
+
     // MARK: A line with a gap
 
     @Test("a line with a gap goes in the CV once its value is written, as one change that undo takes back")

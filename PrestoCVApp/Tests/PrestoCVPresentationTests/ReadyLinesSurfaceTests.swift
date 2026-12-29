@@ -9,9 +9,13 @@ import PrestoCVPresentation
 func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
     if case .lines(let heading) = page.status as ReadyLinesStatus {
         let _: String = heading.trade
-        let _: String? = heading.missing
+        let _: Bool = heading.isCloseTrade
         let _: [String] = heading.unanswered
         let _: Bool = heading.needsAJob
+    }
+    for answer: ReadyLinesAnswer in page.answers {
+        let _: [String] = [answer.id, answer.question]
+        let _: (Bool, Bool, Int) = (answer.holds, answer.isRequired, answer.toCheck)
     }
     let _: EntryYears? = page.jobs.first?.years
     let count: ReadyLinesCount = page.count

@@ -14,29 +14,35 @@ public struct NamedBankFile: Sendable, Equatable {
     }
 }
 
-/// The phrase bank as the current list names it (ADR 0048, section 4).
+/// The phrase bank as the current list names it (ADR 0048, section 4), for the lines of a CV. Its adapters are those of
+/// `PhraseBanks`, so the page of the ready lines and the coach's search read the same files.
 public protocol PhraseBankReading: Sendable {
     /// The usable file of each part of a market, one a part at most; none for a market the bank does not have. A file
     /// that cannot be read is the bank's to report, and is not among them.
-    func files(of market: Market) async -> [NamedBankFile]
+    func namedFiles(of market: Market) async -> [NamedBankFile]
 }
 
 // MARK: - The lines offered
 
-/// The ready lines of the bank for one CV and the person who writes it (#720). Nothing is stored: the lines are read
-/// from the current bank at each call.
+/// The ready lines of the bank for one CV and the person who writes it (#720). The lines are read from the current bank
+/// at each call and never stored; the person's trade and answers are those kept beside the CV (`CoachRecord`).
 public protocol ReadyLinesOffering: Sendable {
     /// - Parameters:
     ///   - cv: The CV, whose id picks the wordings, so two people do not read the same list.
     ///   - job: The job the duties are for; nil offers no duty.
-    ///   - qualifications: What the person answered on the legal qualifications, true for one they hold, over what the
-    ///     coach knows already.
-    func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool]) async -> ReadyLinesOffer
+    ///   - qualifications: What the person answered on the legal qualifications since, true for one they hold and nil
+    ///     for an answer they took back, over what is kept beside the CV.
+    func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer
+    /// Keeps `qualifications`, as `offer` takes them, beside the CV, over the answers there: the coach and the page
+    /// share them. It is asked once what the answers changed in the CV is stored, so that they never say more than it.
+    /// One that cannot be kept is asked again at the next opening; the store logs why.
+    func keep(_ qualifications: [String: Bool?], for cv: CVID) async
 }
 
 /// What the bank offers a person.
 public enum ReadyLinesOffer: Sendable, Equatable {
-    /// The bank has no lines for the person's trade in their market.
+    /// There are no lines for this CV: it was not made with the coach, its person's trade is not in the bank, or the
+    /// lines are not offered in this build.
     case none
     /// The law asks a qualification for the person's trade, and they have not said yet whether they hold it: it is
     /// asked before any line is offered.
@@ -44,12 +50,30 @@ public enum ReadyLinesOffer: Sendable, Equatable {
     case lines(OfferedLines)
 }
 
+/// What the person answered on a legal qualification of their trade.
+public struct QualificationAnswer: Sendable, Equatable {
+    /// The qualification's token.
+    public let qualification: String
+    public let holds: Bool
+    /// Whether the law asks it for the trade itself, and not only for some of its lines.
+    public let isRequired: Bool
+
+    public init(qualification: String, holds: Bool, isRequired: Bool) {
+        self.qualification = qualification
+        self.holds = holds
+        self.isRequired = isRequired
+    }
+}
+
 /// The lines offered, as proposals no CV holds yet.
 public struct OfferedLines: Sendable, Equatable {
     /// The name of the trade the lines are of: the person's, or its close trade when they lack its qualification.
     public let trade: String
-    /// The legal qualification of the person's trade that they do not hold; nil when they may do it.
-    public let missing: String?
+    /// Whether that is a close trade, because the person lacks the qualification of their own.
+    public let isCloseTrade: Bool
+    /// What the person answered on the qualifications of their trade, here or in the coach: the one the law asks for
+    /// the trade first.
+    public let answered: [QualificationAnswer]
     /// The other qualifications of the trade the person has not answered on yet: a yes can offer more lines.
     public let unanswered: [String]
     /// The curated lines, then the open ones, each once.
@@ -58,13 +82,15 @@ public struct OfferedLines: Sendable, Equatable {
     public let sources: [LineID: ReadyLineSource]
     /// How many duties are left out because there is no job to put them in.
     public let dutiesWithoutAJob: Int
-    /// The lines of the person's trade that are not offered because they lack a qualification.
-    public let reserved: Set<LineID>
+    /// The lines of the person's trade that are not offered, by the qualification they lack for them.
+    public let reserved: [String: Set<LineID>]
 
-    public init(trade: String, missing: String?, unanswered: [String], lines: [LineProposal],
-                sources: [LineID: ReadyLineSource], dutiesWithoutAJob: Int, reserved: Set<LineID>) {
+    public init(trade: String, isCloseTrade: Bool, answered: [QualificationAnswer], unanswered: [String],
+                lines: [LineProposal], sources: [LineID: ReadyLineSource], dutiesWithoutAJob: Int,
+                reserved: [String: Set<LineID>]) {
         self.trade = trade
-        self.missing = missing
+        self.isCloseTrade = isCloseTrade
+        self.answered = answered
         self.unanswered = unanswered
         self.lines = lines
         self.sources = sources

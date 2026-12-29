@@ -25,6 +25,17 @@ struct BundledCoachBanksTests {
         #expect(logger.entries("coach.banks.unreadable").isEmpty)
     }
 
+    @Test("The lines of a CV come from the files of the search, each with the hash of its bytes",
+          arguments: [Market.italy, .ireland, .unitedKingdom, .france])
+    func namedFiles(market: Market) async throws {
+        let named = await bundled.namedFiles(of: market)
+        #expect(named.map(\.file) == (await bundled.files(of: market)))
+        for file in named {
+            let bytes = try #require(await BundledPhraseBanks().data(of: file.file.part, in: market))
+            #expect(file.hash.hex == SHA256.hex(bytes))
+        }
+    }
+
     @Test("The other markets have no file, which is no fault",
           arguments: Market.allCases.filter { $0 != .italy && $0.languageTag != "en" })
     func otherMarkets(market: Market) async {
@@ -46,9 +57,11 @@ struct BundledCoachBanksTests {
 
         #expect(await banks.files(of: .italy)?.map(\.part) == [.curated])
         #expect(logger.entry("coach.banks.unreadable")?.fields.first?.value == .count(1))
+        #expect(await banks.namedFiles(of: .italy).map(\.file.part) == [.curated])
+        #expect(await banks.namedFiles(of: .france).isEmpty)
         #expect(await banks.files(of: .france) == nil, "A market whose one file does not read is not one with none")
         #expect(await banks.files(of: .germany) == [])
-        #expect(logger.entries("coach.banks.unreadable").count == 2)
+        #expect(logger.entries("coach.banks.unreadable").count == 4, "Each reading says it")
     }
 
     @Test("A bundle without the folder is a failure, not an empty market, and is logged")

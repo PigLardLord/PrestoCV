@@ -85,13 +85,29 @@ public enum ReadyLinesStatus: Hashable, Sendable {
 
 /// What the page says of its lines.
 public struct ReadyLinesHeading: Hashable, Sendable {
-    /// The trade the lines are of: the person's, or a close one when they do not hold `missing`.
+    /// The trade the lines are of: the person's, or a close one when they lack the qualification of their own.
     public let trade: String
-    public let missing: String?
+    public let isCloseTrade: Bool
     /// The qualifications that may be asked too, by their tokens: a yes can offer more lines.
     public let unanswered: [String]
     /// Whether the trade has duties that wait for the CV's first job.
     public let needsAJob: Bool
+}
+
+/// What the person answered on a qualification of their trade, here or in the coach (#720).
+public struct ReadyLinesAnswer: Hashable, Sendable, Identifiable {
+    /// The qualification's token.
+    public let id: String
+    public let holds: Bool
+    /// Whether the law asks it for the trade itself, and not only for some of its lines.
+    public let isRequired: Bool
+    /// How many lines in the CV ask for this qualification, which the person said they lack.
+    public let toCheck: Int
+
+    /// The catalogue's key of the question, the coach's own.
+    public var question: String { Self.question(on: id) }
+
+    static func question(on qualification: String) -> String { "coach.flag." + qualification }
 }
 
 /// The last change of a line, which can be undone.

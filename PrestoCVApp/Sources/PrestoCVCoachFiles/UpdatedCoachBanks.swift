@@ -1,13 +1,15 @@
 import DiagnosticLogging
 import PhraseBankUpdates
 import PrestoCVApplication
+import PrestoCVDomain
 import PrestoCVWorkflowPorts
 import TradeCVs
 
-/// The adapter of `PhraseBanks` over what the device trusts now (ADR 0048, section 4): the files of the current signed
+/// The adapter of `PhraseBanks`, and of `PhraseBankReading` for the lines of a CV, over what the device trusts now
+/// (ADR 0048, section 4): the files of the current signed
 /// list, bundled or downloaded, and no other. It never waits for the site. A device with no list it can trust, or
 /// with no usable file left once some were refused, has no line, and the search hears that they could not be read.
-public struct UpdatedCoachBanks: PhraseBanks {
+public struct UpdatedCoachBanks: PhraseBanks, PhraseBankReading {
     private let reader: PhraseBankReader
     private let log: PhraseBankLog
 
@@ -17,12 +19,23 @@ public struct UpdatedCoachBanks: PhraseBanks {
     }
 
     @concurrent public func files(of market: Market) async -> [PhraseBankFile]? {
+        await usable(of: market)?.map(\.file)
+    }
+
+    @concurrent public func namedFiles(of market: Market) async -> [NamedBankFile] {
+        (await usable(of: market) ?? []).compactMap { usable in
+            FormHash(usable.entry.hash.hex).map { NamedBankFile(file: usable.file, hash: $0) }
+        }
+    }
+
+    /// The files the device may use now, what is wrong with the others logged; nil when it has some and can use none.
+    @concurrent private func usable(of market: Market) async -> [UsableBankFile]? {
         do {
             let bank = try await reader.bank(of: market)
             log.faults(bank.faults)
             for refused in bank.refused { log.refused(refused) }
             let isUnreadable = bank.files.isEmpty && (!bank.hasList || !bank.refused.isEmpty)
-            return isUnreadable ? nil : bank.files.map(\.file)
+            return isUnreadable ? nil : bank.files
         } catch {
             log.stopped(by: error)
             return nil

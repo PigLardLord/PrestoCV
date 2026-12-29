@@ -3,45 +3,42 @@ import PrestoCVWorkflowPorts
 import TradeCVs
 import TradeCoach
 
-/// The ready lines of the bank for one person, as proposals for their CV (#720): what `offer(to:seed:knowing:)`
-/// chooses, each line with its id, its source, its file's hash and its place. A line is offered only with gaps the app
-/// knows how to ask for, and a qualification is asked only when the app has its question (`TokenKinds`): one it does
-/// not know is one the person does not hold.
+/// The ready lines of the bank for a CV made with the coach, as proposals for it (#720): what
+/// `offer(to:seed:knowing:)` chooses for the trade and the answers kept beside the CV, each line with its id, its
+/// source, its file's hash and its place. A CV with nothing beside it has none: one made by hand or imported, or of a
+/// trade the person wrote in their own words. A line is offered only with gaps the app knows how to ask for, and a
+/// qualification is asked only when the app has its question (`TokenKinds`): one it does not know is one the person
+/// does not hold.
 public struct ReadyLinesWorkflow: ReadyLinesOffering {
     private let bank: any PhraseBankReading
-    private let market: Market?
-    private let answers: TradeAnswers
-    private let refused: Set<String>
+    private let records: any CoachRecordStore
     private let kinds: TokenKinds
+    private let offered: @Sendable () async -> Bool
 
     /// - Parameters:
-    ///   - market: The market of the coach's session; with none, when no market speaks the CV's language, there are no
-    ///     lines to offer.
-    ///   - answers: The person's trade, and what they told the coach; its flags are the qualifications they hold.
-    ///   - refused: The qualifications they said they do not hold.
-    public init(bank: any PhraseBankReading, market: Market?, answers: TradeAnswers, refused: Set<String>,
-                kinds: TokenKinds) {
+    ///   - records: What each CV made with the coach keeps beside it.
+    ///   - offered: Whether this build offers the lines. It may wait for the store's answer.
+    public init(bank: any PhraseBankReading, records: any CoachRecordStore, kinds: TokenKinds,
+                offered: @escaping @Sendable () async -> Bool) {
         self.bank = bank
-        self.market = market
-        self.answers = answers
-        self.refused = refused
+        self.records = records
         self.kinds = kinds
+        self.offered = offered
     }
 
     @concurrent public func offer(
-        for cv: CVID, job: EntryID?, qualifications: [String: Bool]
+        for cv: CVID, job: EntryID?, qualifications: [String: Bool?]
     ) async -> ReadyLinesOffer {
-        guard let market else { return .none }
-        let named = await bank.files(of: market)
+        guard await offered(), let record = await records.record(of: cv) else { return .none }
+        let named = await bank.namedFiles(of: record.market)
         let files = named.map(\.file)
-        let yes = Set(qualifications.filter(\.value).keys), no = Set(qualifications.filter { !$0.value }.keys)
-        let held = answers.flags.union(yes).subtracting(no)
+        let told = record.answering(qualifications).qualifications
+        let answers = TradeAnswers(record), held = Set(told.filter(\.value).keys)
         let gaps = Set(GenericSlot.allCases.map(\.rawValue)).union(kinds.slots.keys)
         guard let offer = files.offer(to: answers.holding(held), seed: cv.raw.uuidString, knowing: gaps),
               let picked = files.flatMap(\.trades).first(where: { $0.id == answers.trade }) else { return .none }
-        let answered = held.union(refused).union(no)
         func isToAsk(_ qualification: String) -> Bool {
-            !answered.contains(qualification) && kinds.flags[qualification] == .legalQualification
+            told[qualification] == nil && kinds.flags[qualification] == .legalQualification
         }
         if let missing = offer.missing, isToAsk(missing) {
             return .asks(qualification: missing, trade: picked.names.title(for: answers.gender))
@@ -54,16 +51,41 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
             lines.append(proposal)
             sources[proposal.line.id] = ReadyLineSource(line)
         }
+        var asked: [String] = []
+        for qualification in [picked.needs, offer.missing].compactMap(\.self) + picked.qualifications
+        where !asked.contains(qualification) { asked.append(qualification) }
         // What the person would be offered with the qualifications they lack; every one of a trade they may not do
-        let lacking = picked.qualifications.filter { offer.missing != nil || !isToAsk($0) }
-        let withAll = files.offer(to: answers.holding(held.union(lacking)), seed: cv.raw.uuidString, knowing: gaps)
-        let offered = Set(offer.lines.map(\.line.id))
-        let reserved = (withAll?.lines ?? []).map(\.line.id).filter { !offered.contains($0) }
+        let lacking = Set(asked.filter { !held.contains($0) && (offer.missing != nil || !isToAsk($0)) })
+        func offeredIDs(lacking qualifications: Set<String>) -> Set<String> {
+            let holding = answers.holding(held.union(lacking).subtracting(qualifications))
+            return Set((files.offer(to: holding, seed: cv.raw.uuidString, knowing: gaps)?.lines ?? []).map(\.line.id))
+        }
+        let withAll = offeredIDs(lacking: []).subtracting(offer.lines.map(\.line.id))
+        var reserved: [String: Set<LineID>] = [:]
+        for qualification in lacking {
+            reserved[qualification] = Set(
+                withAll.subtracting(offeredIDs(lacking: [qualification])).compactMap(LineID.init))
+        }
         return .lines(OfferedLines(
-            trade: offer.trade.names.title(for: answers.gender), missing: offer.missing,
+            trade: offer.trade.names.title(for: answers.gender),
+            isCloseTrade: Set(offer.trade.identities).isDisjoint(with: picked.identities),
+            answered: asked.compactMap { qualification in
+                guard kinds.flags[qualification] == .legalQualification else { return nil }
+                return told[qualification].map {
+                    QualificationAnswer(
+                        qualification: qualification, holds: $0, isRequired: qualification == picked.needs)
+                }
+            },
             unanswered: offer.trade.qualifications.filter(isToAsk), lines: lines, sources: sources,
             dutiesWithoutAJob: job == nil ? offer.lines.filter { $0.line.section == .duty }.count : 0,
-            reserved: Set(reserved.compactMap(LineID.init))))
+            reserved: reserved))
+    }
+
+    @concurrent public func keep(_ qualifications: [String: Bool?], for cv: CVID) async {
+        guard let kept = await records.record(of: cv) else { return }
+        let record = kept.answering(qualifications)
+        guard record != kept else { return }
+        do { try await records.save(record) } catch { return }   // the store logged why
     }
 
     /// Where the line goes; nil for a duty when there is no job to put it in.
@@ -118,7 +140,24 @@ private extension ReadyLineSource {
     }
 }
 
+private extension CoachRecord {
+    /// The record with these answers over its own; nil takes one back.
+    func answering(_ given: [String: Bool?]) -> CoachRecord {
+        var record = self
+        for (qualification, holds) in given { record.qualifications[qualification] = holds }
+        return record
+    }
+}
+
 private extension TradeAnswers {
+    /// What the coach kept, with no qualification held yet.
+    init(_ record: CoachRecord) {
+        self.init(
+            trade: record.trade, gender: record.gender, band: nil,
+            slots: record.years.map { [GenericSlot.years.rawValue: String($0)] } ?? [:], flags: [], roles: [],
+            employerTypes: [], goals: [], qualities: [])
+    }
+
     func holding(_ flags: Set<String>) -> TradeAnswers {
         TradeAnswers(trade: trade, gender: gender, band: band, slots: slots, flags: flags, roles: roles,
                      employerTypes: employerTypes, goals: goals, qualities: qualities)

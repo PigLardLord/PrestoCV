@@ -260,7 +260,7 @@ extension ReadyLinesViewModel {
     /// asks none.
     public var qualificationQuestion: String? {
         guard case .asksQualification(let qualification, _) = status else { return nil }
-        return "coach.flag." + qualification
+        return ReadyLinesAnswer.question(on: qualification)
     }
 
     /// Whether the page has nothing to show: the bank has no line for the trade any more, and the CV holds none.

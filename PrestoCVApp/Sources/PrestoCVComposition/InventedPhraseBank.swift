@@ -6,7 +6,7 @@ import TradeCVs
 /// A phrase bank of a few invented trades in English, for the tests of the coach's search and for a look at it in
 /// any market (#718), or a bank whose read never ends or fails. It exists in Debug builds only
 /// (`ReleaseHygieneTests`) and is chosen by the composition from a launch argument (`LaunchFixtures`).
-struct InventedPhraseBank: PhraseBanks {
+struct InventedPhraseBank: PhraseBanks, PhraseBankReading {
     /// Whether the read never ends.
     let isHeld: Bool
     /// Whether it holds no trade, whatever the market.
@@ -31,6 +31,10 @@ struct InventedPhraseBank: PhraseBanks {
             return nil   // cut short, or a mistake here, which `InventedPhraseBankTests` finds
         }
     }
+
+    /// Its trades are for the search: the page of the lines has a fixture of its own, `InventedReadyLines`.
+    @concurrent
+    func namedFiles(of market: Market) async -> [NamedBankFile] { [] }
 
     private static func file(_ part: String, of market: Market, trades: [String]) -> Data {
         Data("""

@@ -20,7 +20,7 @@ private struct BankStub: PhraseBankReading {
         ]
     }
 
-    func files(of market: Market) async -> [NamedBankFile] { market == .italy ? named : [] }
+    func namedFiles(of market: Market) async -> [NamedBankFile] { market == .italy ? named : [] }
 
     static let curated = """
         {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1,
@@ -56,14 +56,21 @@ struct ReadyLinesWorkflowTests {
     private let cv = CVID(UUID(uuidString: "00000000-0000-0000-0000-000000000001")!)
     private let job = EntryID(1)!
 
+    private let records = CoachRecordsInMemory()
+
+    private func workflow(isOffered: Bool = true) throws -> ReadyLinesWorkflow {
+        ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard, offered: { isOffered })
+    }
+
+    /// What the bank offers the CV of a person of `trade` who gave the coach these answers.
     private func offer(_ trade: String, holding flags: Set<String> = [], refused: Set<String> = [],
-                       slots: [String: String] = [:], market: Market? = .italy, job: EntryID?,
-                       told: [String: Bool] = [:]) async throws -> ReadyLinesOffer {
-        let answers = TradeAnswers(trade: trade, gender: nil, band: nil, slots: slots, flags: flags, roles: [],
-                                   employerTypes: [], goals: [], qualities: [])
-        let workflow = ReadyLinesWorkflow(bank: try BankStub(), market: market, answers: answers, refused: refused,
-                                          kinds: .standard)
-        return await workflow.offer(for: cv, job: job, qualifications: told)
+                       gender: Gender? = nil, years: Int? = nil, market: Market = .italy, job: EntryID?,
+                       told: [String: Bool?] = [:]) async throws -> ReadyLinesOffer {
+        var qualifications = Dictionary(uniqueKeysWithValues: refused.map { ($0, false) })
+        for flag in flags { qualifications[flag] = true }
+        try await records.save(CoachRecord(
+            cv: cv, market: market, trade: trade, gender: gender, years: years, qualifications: qualifications))
+        return await (try workflow()).offer(for: cv, job: job, qualifications: told)
     }
 
     private func lines(_ offer: ReadyLinesOffer) throws -> OfferedLines {
@@ -82,13 +89,25 @@ struct ReadyLinesWorkflowTests {
             == [BankStub.curatedHash, BankStub.curatedHash, BankStub.curatedHash, BankStub.openHash])
         #expect(offered.lines.map(\.line.source) == ["prestocv", "prestocv", "prestocv", "53-3032.00"])
         #expect(offered.lines.allSatisfy { $0.state == .open })
-        #expect(offered.trade == "Autista" && offered.missing == nil && offered.unanswered.isEmpty)
+        #expect(offered.trade == "Autista" && !offered.isCloseTrade && offered.unanswered.isEmpty)
         #expect(offered.dutiesWithoutAJob == 0)
     }
 
-    @Test("a session with no market is offered no line")
-    func noMarket() async throws {
-        #expect(try await offer("driver", holding: ["driving-licence"], market: nil, job: job) == .none)
+    @Test("a CV with nothing kept beside it is offered no line: made by hand, imported, or of a trade of no list")
+    func noRecord() async throws {
+        #expect(await (try workflow()).offer(for: cv, job: job, qualifications: [:]) == .none)
+    }
+
+    @Test("a build that does not offer the coach offers no line")
+    func notOffered() async throws {
+        #expect(try await offer("warehouse", job: job) != .none)
+        #expect(await (try workflow(isOffered: false)).offer(for: cv, job: job, qualifications: [:]) == .none)
+    }
+
+    @Test("the trade goes by the name in the person's gender")
+    func gender() async throws {
+        let offer = try await offer("nurse", holding: ["invented-degree"], gender: .feminine, job: job)
+        #expect(try lines(offer).trade == "Infermiera")
     }
 
     @Test("a line says where it comes from, and whether a machine translated it")
@@ -106,7 +125,7 @@ struct ReadyLinesWorkflowTests {
         #expect(empty.lines.first?.pieces == [.text("Guido da "), .gap(slot), .text(".")])
         #expect(empty.lines.first?.label == .typicalOfTheTrade)
         let answered = try lines(try await offer(
-            "driver", holding: ["driving-licence"], slots: ["years": "6"], job: job))
+            "driver", holding: ["driving-licence"], years: 6, job: job))
         #expect(answered.lines.first?.text == "Guido da 6 anni.")
         #expect(answered.lines.first?.label == .fromAnswers)
     }
@@ -130,17 +149,49 @@ struct ReadyLinesWorkflowTests {
                       try await offer("driver", holding: ["driving-licence"], job: job,
                                       told: ["driving-licence": false])] {
             let offered = try lines(offer)
-            #expect(offered.trade == "Magazziniere" && offered.missing == "driving-licence")
+            #expect(offered.trade == "Magazziniere" && offered.isCloseTrade)
+            #expect(offered.answered.first
+                == QualificationAnswer(qualification: "driving-licence", holds: false, isRequired: true))
             #expect(offered.lines.map(\.line.id.value) == ["it.w1"], "a gap the app cannot ask for is not offered")
-            #expect(offered.reserved.map(\.value).sorted() == ["it.d1", "it.food", "it.p1", "open.d1"])
+            #expect(offered.reserved["driving-licence"]?.map(\.value).sorted()
+                == ["it.d1", "it.food", "it.p1", "open.d1"])
         }
+    }
+
+    @Test("each answer on a qualification is told, the trade's own first, with the lines each no keeps away")
+    func answered() async throws {
+        let offered = try lines(try await offer(
+            "driver", holding: ["driving-licence"], refused: ["haccp", "plc"], job: job))
+        #expect(offered.answered == [
+            QualificationAnswer(qualification: "driving-licence", holds: true, isRequired: true),
+            QualificationAnswer(qualification: "haccp", holds: false, isRequired: false),
+        ])
+        #expect(offered.reserved.mapValues { $0.map(\.value) } == ["haccp": ["it.food"]])
+    }
+
+    @Test("an answer changed or taken back on the page counts over the coach's, and is kept beside the CV when asked")
+    func kept() async throws {
+        let change: [String: Bool?] = ["driving-licence": nil, "haccp": false]
+        let asked = try await offer("driver", holding: ["driving-licence", "haccp"], years: 6, job: job, told: change)
+        #expect(asked == .asks(qualification: "driving-licence", trade: "Autista"))
+        #expect(await records.record(of: cv)?.qualifications == ["driving-licence": true, "haccp": true])
+        await (try workflow()).keep(change, for: cv)
+        #expect(await records.record(of: cv) == CoachRecord(
+            cv: cv, market: .italy, trade: "driver", gender: nil, years: 6, qualifications: ["haccp": false]))
+        #expect(await (try workflow()).offer(for: cv, job: job, qualifications: [:]) == asked)
+    }
+
+    @Test("an answer makes no record for a CV that has none")
+    func keepsNothingWithoutARecord() async throws {
+        await (try workflow()).keep(["haccp": true], for: cv)
+        #expect(await records.recorded().isEmpty)
     }
 
     @Test("a yes given here offers the trade's lines, over a no given to the coach, and tells what else may be asked")
     func yes() async throws {
         let offered = try lines(try await offer(
             "driver", refused: ["driving-licence"], job: job, told: ["driving-licence": true]))
-        #expect(offered.trade == "Autista" && offered.missing == nil)
+        #expect(offered.trade == "Autista" && !offered.isCloseTrade)
         #expect(offered.unanswered == ["haccp"])
         #expect(!offered.lines.map(\.line.id.value).contains("it.food"))
         #expect(offered.reserved.isEmpty, "a line whose qualification is still to be asked is not kept from the person")
@@ -149,7 +200,7 @@ struct ReadyLinesWorkflowTests {
     @Test("a qualification the app has no question for counts as not held, and with no close trade no line is offered")
     func unknownQualification() async throws {
         let offered = try lines(try await offer("nurse", job: job))
-        #expect(offered.missing == "invented-degree" && offered.lines.isEmpty)
+        #expect(offered.lines.isEmpty && !offered.isCloseTrade && offered.answered.isEmpty)
     }
 
     @Test("a trade or a market the bank does not have offers nothing")

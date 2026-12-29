@@ -54,6 +54,13 @@ extension ShellNavigationModel {
     public func coachStatusChanged() {
         guard let coach, let draft = coach.result else { return }
         closeCoach()
-        open(.draft(draft), review: nil, stored: { coach.cvStored() })
+        open(.draft(draft), review: nil, stored: { [weak self] in
+            coach.cvStored()
+            // The lines of the trade are found by what is kept beside the CV, which is written only now
+            Task {
+                await coach.settled()
+                await self?.readyLines?.load()
+            }
+        })
     }
 }

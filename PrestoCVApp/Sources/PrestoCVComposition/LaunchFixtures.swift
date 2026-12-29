@@ -480,7 +480,7 @@ struct LaunchFixtures: Equatable, Sendable {
     }
 
     /// The phrase bank of the coach's search: the one it is given, or the fixture's.
-    func phraseBanks(_ banks: any PhraseBanks) -> any PhraseBanks {
+    func phraseBanks(_ banks: any Composition.PhraseBank) -> any Composition.PhraseBank {
         trades.map { InventedPhraseBank(
             isHeld: $0 == .held, isEmpty: $0 == .empty, isUnreadable: $0 == .unreadable) } ?? banks
     }
@@ -495,9 +495,9 @@ struct LaunchFixtures: Equatable, Sendable {
         startingCV.map { StartingCVFixture(cv: CVReference(identity: $0)) }
     }
 
-    /// The ready lines the app offers: the ones it is given, or with the fixture invented ones.
-    func readyLinesOffering(_ offering: any ReadyLinesOffering) -> any ReadyLinesOffering {
-        readyLines.map(InventedReadyLines.init(bank:)) ?? offering
+    /// The invented ready lines of the fixture; nil without it, for the ones of the phrase bank.
+    func readyLinesOffering() -> (any ReadyLinesOffering)? {
+        readyLines.map(InventedReadyLines.init(bank:))
     }
 
     /// What corrects the person's texts: the one it is given, or invented answers with the fixture and in any launch on

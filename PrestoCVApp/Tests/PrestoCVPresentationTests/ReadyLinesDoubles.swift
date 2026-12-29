@@ -9,12 +9,16 @@ import PrestoCVWorkflowPorts
 final class OfferingFake: ReadyLinesOffering {
     struct Asked: Equatable {
         let job: EntryID?
-        let qualifications: [String: Bool]
+        let qualifications: [String: Bool?]
     }
 
     private let answer = Mutex<@Sendable (EntryID?, [String: Bool]) -> ReadyLinesOffer>({ _, _ in .none })
     private let received = Mutex<[Asked]>([])
+    private let keeps = Mutex<[[String: Bool?]]>([])
     let gate = Gate()
+
+    /// What it was asked to keep beside the CV, in order.
+    var kept: [[String: Bool?]] { keeps.withLock { $0 } }
 
     var asked: [Asked] { received.withLock { $0 } }
 
@@ -22,12 +26,14 @@ final class OfferingFake: ReadyLinesOffering {
         answer.withLock { $0 = offer }
     }
 
-    func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool]) async -> ReadyLinesOffer {
+    func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer {
         received.withLock { $0.append(Asked(job: job, qualifications: qualifications)) }
-        let offer = answer.withLock { $0 }(job, qualifications)
+        let offer = answer.withLock { $0 }(job, qualifications.compactMapValues(\.self))
         await gate.pass()
         return offer
     }
+
+    func keep(_ qualifications: [String: Bool?], for cv: CVID) async { keeps.withLock { $0.append(qualifications) } }
 }
 
 /// Invented lines of a cook: a sentence with a gap, a duty and a skill.
@@ -44,16 +50,18 @@ enum CookLines {
     }
 
     static func offer(_ lines: [LineProposal], withoutAJob duties: Int = 0,
-                      reserved: Set<LineID> = [], from source: ReadyLineSource = source) -> ReadyLinesOffer {
-        offer(lines.map { ($0, source) }, withoutAJob: duties, reserved: reserved)
+                      answered: [QualificationAnswer] = [], reserved: Set<LineID> = [],
+                      from source: ReadyLineSource = source) -> ReadyLinesOffer {
+        offer(lines.map { ($0, source) }, withoutAJob: duties, answered: answered, reserved: reserved)
     }
 
     /// The lines each from a source of its own.
     static func offer(_ lines: [(LineProposal, ReadyLineSource)], withoutAJob duties: Int = 0,
-                      reserved: Set<LineID> = []) -> ReadyLinesOffer {
-        .lines(OfferedLines(trade: "Cuoca", missing: nil, unanswered: [], lines: lines.map(\.0),
+                      answered: [QualificationAnswer] = [], reserved: Set<LineID> = []) -> ReadyLinesOffer {
+        .lines(OfferedLines(trade: "Cuoca", isCloseTrade: false, answered: answered, unanswered: [],
+                            lines: lines.map(\.0),
                             sources: Dictionary(uniqueKeysWithValues: lines.map { ($0.0.line.id, $0.1) }),
-                            dutiesWithoutAJob: duties, reserved: reserved))
+                            dutiesWithoutAJob: duties, reserved: ["haccp": reserved]))
     }
 
     /// `count` lines without a gap that go in `place`: `s1`, `s2`, …, by the first letter of their ids.

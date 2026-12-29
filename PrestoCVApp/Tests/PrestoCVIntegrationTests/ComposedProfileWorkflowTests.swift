@@ -33,7 +33,7 @@ private struct BankStub: PhraseBankReading {
                              hash: try #require(FormHash(String(repeating: "a", count: 64))))
     }
 
-    func files(of market: Market) async -> [NamedBankFile] { [file] }
+    func namedFiles(of market: Market) async -> [NamedBankFile] { [file] }
 
     static let json = """
         {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1,
@@ -76,11 +76,10 @@ struct ComposedProfileWorkflowTests {
     private func ticked(_ trade: String, years: String?) async throws -> (cv: CV, lines: [String]) {
         var cv = CV(id: id, personal: PersonalDetails(fullName: "Ada", summary: Self.words),
                     sections: CVSections(skills: [Skill(name: "Affidabilità"), Skill(name: "Pazienza")]))
-        let slots = years.map { ["years": $0] } ?? [:]
-        let person = TradeAnswers(trade: trade, gender: nil, band: nil, slots: slots, flags: [], roles: [],
-                                  employerTypes: [], goals: [], qualities: [])
-        let bank = ReadyLinesWorkflow(bank: try BankStub(), market: .italy, answers: person, refused: [],
-                                      kinds: .standard)
+        let records = CoachRecordsInMemory()
+        try await records.save(CoachRecord(
+            cv: id, market: .italy, trade: trade, gender: nil, years: years.flatMap { Int($0) }, qualifications: [:]))
+        let bank = ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard, offered: { true })
         guard case .lines(let offer) = await bank.offer(for: id, job: nil, qualifications: [:]) else { return (cv, []) }
         let lines = offer.lines.filter { !$0.hasEmptyGap }
         for line in lines {

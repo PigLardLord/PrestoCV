@@ -22,19 +22,23 @@ struct InventedReadyLines: ReadyLinesOffering {
 
     let bank: Bank
 
-    @concurrent func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool]) async -> ReadyLinesOffer {
+    @concurrent func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer {
         switch bank {
         case .curated: Self.lines(Self.curated, trade: "Magazziniera", job: job)
         case .open: Self.lines(Self.open, trade: "Sarta", job: job)
         case .both: Self.lines(Self.curated + Self.open, trade: "Magazziniera", job: job)
         case .asks:
-            switch qualifications[Self.qualification] {
+            switch qualifications[Self.qualification] ?? nil {
             case nil: .asks(qualification: Self.qualification, trade: "Operatrice socio-sanitaria")
-            case true?: Self.lines(Self.curated, trade: "Operatrice socio-sanitaria", job: job)
-            case false?: Self.lines(Self.curated, trade: "Assistente familiare", missing: Self.qualification, job: job)
+            case let holds?:
+                Self.lines(Self.curated, trade: holds ? "Operatrice socio-sanitaria" : "Assistente familiare",
+                           holds: holds, job: job)
             }
         }
     }
+
+    /// The page keeps the answers while it is open; nothing is kept beside a CV here.
+    @concurrent func keep(_ qualifications: [String: Bool?], for cv: CVID) async {}
 
     private struct Line {
         enum Section { case profile, duty, skill }
@@ -68,14 +72,18 @@ struct InventedReadyLines: ReadyLinesOffering {
     }
 
     private static func lines(
-        _ lines: [Line], trade: String, missing: String? = nil, job: EntryID?
+        _ lines: [Line], trade: String, holds: Bool? = nil, job: EntryID?
     ) -> ReadyLinesOffer {
         let offered = lines.compactMap { line in line.proposal(job: job).map { (proposal: $0, source: line.source) } }
         return .lines(OfferedLines(
-            trade: trade, missing: missing, unanswered: [], lines: offered.map(\.proposal),
+            trade: trade, isCloseTrade: holds == false,
+            answered: holds.map {
+                [QualificationAnswer(qualification: qualification, holds: $0, isRequired: true)]
+            } ?? [],
+            unanswered: [], lines: offered.map(\.proposal),
             sources: Dictionary(
                 offered.map { ($0.proposal.line.id, $0.source) }, uniquingKeysWith: { first, _ in first }),
-            dutiesWithoutAJob: job == nil ? lines.count { $0.section == .duty } : 0, reserved: []))
+            dutiesWithoutAJob: job == nil ? lines.count { $0.section == .duty } : 0, reserved: [:]))
     }
 
     private static let own = ReadyLineSource(origin: .prestoCV, isCurated: true, isMachineTranslated: false)
