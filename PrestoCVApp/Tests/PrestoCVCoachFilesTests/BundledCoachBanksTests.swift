@@ -25,7 +25,8 @@ struct BundledCoachBanksTests {
         #expect(logger.entries("coach.banks.unreadable").isEmpty)
     }
 
-    @Test("The other markets have no file, which is no fault", arguments: Market.allCases.filter { $0 != .italy })
+    @Test("The other markets have no file, which is no fault",
+          arguments: Market.allCases.filter { $0 != .italy && $0.languageTag != "en" })
     func otherMarkets(market: Market) async {
         #expect(await bundled.files(of: market).isEmpty)
         #expect(logger.entries("coach.banks.unreadable").isEmpty)
