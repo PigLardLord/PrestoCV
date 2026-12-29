@@ -479,16 +479,15 @@ public final class CoachChatViewModel {
         propose(next, over: pending)
     }
 
-    /// Takes the questions of another trade or language, or tells first what they do to the answers. A name picked for
-    /// a trade that the new language does not have is not told as left out: the job is asked again under a line that
-    /// says that name (`questionFootnote`).
+    /// Takes the questions of another trade or language, or tells first what they do to the answers. A change of
+    /// language does not tell a name picked for the trade as left out: the job is asked again, among the names the
+    /// trade has in the new language, or in words under a line that says the name before (`questionFootnote`).
     private func propose(_ next: PendingCoachSession, over pending: PendingCoachSession) {
         let changesLanguage = next.language != pending.language
-        let isSaidWhereAsked = changesLanguage && next.session.script.trade == nil
         let left = pending.session.history.count {
             guard case .answered(let answer) = $0.outcome,
                   next.session.answer(for: $0.question.id) == nil else { return false }
-            if isSaidWhereAsked, $0.question.id == .roleForm, case .choice = answer { return false }
+            if changesLanguage, $0.question.id == .roleForm, case .choice = answer { return false }
             return true
         }
         let staying = changesLanguage ? Self.staying(in: next) : []

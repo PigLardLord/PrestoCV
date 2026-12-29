@@ -57,6 +57,10 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   alike. A scan comes with
   `*.layout.json`, what Apple's text recognition (Vision) read from it, each word with how sure it was (`c`) and the
   number of the line it read it in (`l`): the Linux tests read it, and the Vision adapter's contract test reads the PDFs.
+- **`own-pdfs/`**: the app's own PDFs (#983): one invented person per heading language, printed by the app in each bundled
+  design, as the words and boxes PDFKit reads in them, and the fields each person's CV holds. A PDF someone exported
+  must come back whole, so `OwnPDFTests` compares every field. The skills and interests of Compact and Minimal, set
+  apart by space alone, still come back as one text for each line, in a field or as text not imported: a known issue there.
 - **`archives/`**: LinkedIn's data archives (#166), ZIPs of LinkedIn's CSV files: `archive-linkedin.zip`, the six files
   the import reads of Emily Carter (`en-emily`) and a file it never reads, each deflated as LinkedIn's are; a ZIP with
   none of LinkedIn's files (`archive-foreign.zip`); and the first half of the first (`archive-damaged.zip`), as a
@@ -78,4 +82,7 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   VisionTextRecognizerTests/record`, which fails on purpose once it wrote them. Record them again when a system update
   changes what Vision reads, and review the change like code.
 - The archives are made by `python3 Tools/ImportFixtures/archives.py`; change their text there, and the test with it.
+- The layouts of `own-pdfs/` were recorded once on a Mac, in December 2026, and are kept as they are: they stand for the
+  PDFs people already have. `OwnPDFRoundTripTests` in `PrestoCVApp` prints and imports with the designs of today; a new
+  bundled design adds its case there.
 - **Rows are never removed or weakened.** A defect found adds a fixture that fails, before its fix.

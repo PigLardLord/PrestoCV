@@ -15,6 +15,7 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         let app = XCUIApplication()
         app.launchArguments += [
             "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
+            "-PrestoCVNextTrades", "empty",
             "-AppleLanguages", "(en)", "-AppleLocale", "en_GB",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ]
@@ -85,6 +86,7 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         let app = XCUIApplication()
         app.launchArguments += [
             "-PrestoCVNextStorage", "coach-\(UUID().uuidString)", "-PrestoCVNextReadyDesigns",
+            "-PrestoCVNextTrades", "empty",
             "-AppleLanguages", "(en)", "-AppleLocale", "en_GB"
         ]
         app.launch()

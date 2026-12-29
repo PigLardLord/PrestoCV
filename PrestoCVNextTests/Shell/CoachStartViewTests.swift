@@ -5,7 +5,7 @@ import Testing
 
 /// The coach before the other ways to start (#719), in a build that may show it.
 @MainActor
-@Suite("The coach leads the ways to start")
+@Suite("The coach leads the ways to start", .keyboardToItself)
 struct CoachStartViewTests {
     private let coach = String(localized: "start.coach")
     private let importing = String(localized: "start.import")

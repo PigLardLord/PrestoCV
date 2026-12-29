@@ -19,15 +19,17 @@ struct CoachQuestionsLanguageTests {
             coach: coach, language: app.language, languages: [Self.italian, Self.english, Self.french],
             makeTrades: { language in
                 switch language.tag {
-                case "it": TradesFake([CoachQuestionsLanguageTests.warehouse("Magazziniere/a")])
+                case "it": TradesFake([CoachQuestionsLanguageTests.warehouse(
+                    "Magazziniere/a", gendered: GenderedName(masculine: "Magazziniere", feminine: "Magazziniera"))])
                 case "en": TradesFake([CoachQuestionsLanguageTests.warehouse("Warehouse worker")])
                 default: TradesFake([])
                 }
             }, words: { "\($1.tag)<\($0)>" }, ready: {})
     }
 
-    private static func warehouse(_ name: String) -> TradeEntry {
-        TradeEntry(trade: "warehouse-worker", names: TradeNames(shown: name, aliases: []), isCurated: true)
+    private static func warehouse(_ name: String, gendered: GenderedName? = nil) -> TradeEntry {
+        TradeEntry(
+            trade: "warehouse-worker", names: TradeNames(shown: name, gendered: gendered, aliases: []), isCurated: true)
     }
 
     /// A chat with no trade of the list, up to its questions.
@@ -341,6 +343,34 @@ struct CoachQuestionsLanguageTests {
         #expect(mark(on: Self.goals, in: chat) == (sentAsItWas ? "it" : nil))
     }
 
+    @Test("What was half written is not marked once the CV is back in its language")
+    func halfWrittenAndBack() async throws {
+        let chat = await chat(cv: Self.italian)
+        chat.write("Marta Galli")
+        chat.skip(to: Self.goals)
+        chat.text = "Imparare a cucinare"
+        try await changeCV(of: chat, to: Self.english)
+        chat.pickForQuestions(Self.english)
+        try await changeCV(of: chat, to: Self.italian)
+        #expect(chat.question?.key == Self.goals && chat.text == "Imparare a cucinare")
+        chat.sendText()
+        #expect(chat.reply(to: Self.goals) == .texts([.words("Imparare a cucinare")]))
+        #expect(mark(on: Self.goals, in: chat) == nil)
+    }
+
+    @Test("Words of their own added and not sent keep the voice of the language they were written in")
+    func voiceOfHalfPicked() async throws {
+        let chat = await chat(cv: Self.italian)
+        chat.write("Marta Galli")
+        chat.skip(to: Self.qualities)
+        chat.write("Colpo d'occhio")
+        try await changeCV(of: chat, to: Self.english)
+        chat.pickForQuestions(Self.english)
+        let own = try #require(chat.picks.last)
+        #expect(own.text == .words("Colpo d'occhio"))
+        #expect(chat.voice(of: own)?.tag == "it")
+    }
+
     @Test("Words of their own added to a multiple pick and not sent are marked too once they are")
     func halfPicked() async throws {
         let chat = await chat(cv: Self.italian)
@@ -449,6 +479,41 @@ struct CoachQuestionsLanguageTests {
 
         chat.write("Magasinier")
         #expect(chat.questionFootnote == .write(in: Self.french.language))
+    }
+
+    @Test("A name picked for a trade that has two names in the new language is asked again, and not told as left out")
+    func nameAskedAgain() async throws {
+        let chat = newChat()
+        await chat.load()
+        chat.pick(Self.english)
+        chat.pickForQuestions(Self.italian)
+        let search = try #require(chat.trades)
+        await waitUntil("the trades") { search.state != .reading }
+        search.pick(try #require(search.rows.first))
+        chat.write("Marta Galli")
+        guard case .pick(let names)? = chat.question?.input else { Issue.record("no name to pick"); return }
+        chat.pick(try #require(names.first))
+
+        try await changeCV(of: chat, to: Self.italian)
+        #expect(chat.notice?.leavesOut == nil)
+        #expect(chat.status == .asking && chat.trade == .words("Magazziniere/a"))
+        guard case .pick(let asked)? = chat.question?.input else { Issue.record("the job is not asked again"); return }
+        #expect(asked.map(\.text) == [.words("Magazziniere"), .words("Magazziniera")])
+    }
+
+    @Test("A job in the person's own words over a trade the new language does not have is told as left out")
+    func ownWordsLeftOut() async throws {
+        let trade = CoachStart.trade(Self.warehouse("Magazziniere/a"))
+        var kept = coach.begin(
+            from: trade, language: Self.italian.language.language, questions: Self.italian.language.language)
+        kept = try coach.applying(.answer(.text("Marta Galli")), to: kept)
+        kept = try coach.applying(.answer(.ownWords("Mulettista")), to: kept)
+        coach.kept.withLock { $0 = kept }
+        let chat = newChat()
+        await chat.load()
+
+        try await changeCV(of: chat, to: Self.french)
+        #expect(chat.notice?.leavesOut == 1)
     }
 
     @Test("The options of a multiple pick are said in the chat's language, and an answer follows it when it changes")

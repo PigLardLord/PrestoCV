@@ -51,8 +51,19 @@ struct BundledPhraseBankTests {
         }
     }
 
+    @Test("Where English is spoken a new chat offers the developer and the tester, and one picked starts its questions",
+          arguments: Market.allCases.filter { $0.languageTag == "en" })
+    func english(market: Market) async throws {
+        try await search(in: market, over: Composition.bundledPhraseBanks(logger:)) { chat, search in
+            #expect(search.state == .common)
+            #expect(search.rows.count == 2)
+            search.pick(try #require(search.rows.first))
+            #expect(chat.status == .asking)
+        }
+    }
+
     @Test("In another market there is no trade to search, and the person's own words start the questions",
-          arguments: Market.allCases.filter { $0 != .italy })
+          arguments: Market.allCases.filter { $0 != .italy && $0.languageTag != "en" })
     func otherMarkets(market: Market) async throws {
         try await search(in: market, over: Composition.bundledPhraseBanks(logger:)) { chat, search in
             try goesOnWithOwnWords(chat, search)

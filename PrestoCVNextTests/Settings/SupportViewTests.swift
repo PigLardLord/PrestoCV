@@ -92,6 +92,7 @@ struct SupportViewTests {
     func withoutMail() async throws {
         try await open(["-PrestoCVNextMail", "none", "-PrestoCVNextShareStandIn"]) { screen, support in
             #expect(screen.shows(String(localized: "support.noMail")))
+            #expect(screen.shows(address), "The address can be read, not only copied")
             #expect(!screen.shows(write))
             UIPasteboard.general.string = ""
             try screen.tap(String(localized: "support.copyAddress"))

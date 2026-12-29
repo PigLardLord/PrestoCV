@@ -31,16 +31,16 @@ struct SettingsViewTests {
         try await open(tips: "offers") { screen in
             let rows = [
                 contact, tipsRow, privacy, String(localized: "settings.openSource.licences"),
-                String(localized: "settings.openSource.source"), String(localized: "settings.openSource.statement"),
+                String(localized: "settings.openSource.source"),
             ]
             try await screen.wait(for: tipsRow)
-            try await screen.wait(for: rows[5])
+            try await screen.wait(for: rows[4])
             let shown = screen.names.compactMap { name in rows.first { name.hasPrefix($0) } }
             #expect(shown == rows, "The screen reads \(screen.names)")
         }
     }
 
-    @Test("The card reads the app's name, its version with the build, and that it is free, before the rows")
+    @Test("The card reads the app's name, its version with the build, and nothing more, before the rows")
     func theCardOfTheApp() async throws {
         let model = try await ScreenInProcess.composition(tips: "offers").settings.makeSettings()
         let version = String(localized: "settings.about.versionBuild \(model.version) \(model.build)")
@@ -48,7 +48,7 @@ struct SettingsViewTests {
             let card = try #require(screen.names.firstIndex { $0.contains(version) }, "No card in \(screen.names)")
             let label = screen.names[card]
             #expect(label.hasPrefix(model.appName), "The name comes first: \(label)")
-            #expect(label.contains(String(localized: "settings.about.tagline")), "\(label)")
+            #expect(label.hasSuffix(version), "Nothing follows the version: \(label)")
             let first = try #require(screen.names.firstIndex { $0.hasPrefix(contact) })
             #expect(card < first, "The card comes before the rows")
         }

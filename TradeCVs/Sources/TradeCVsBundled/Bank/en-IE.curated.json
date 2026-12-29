@@ -1,0 +1,1174 @@
+{
+ "schema": 1,
+ "market": "en-IE",
+ "part": "curated",
+ "minimumBuild": 1,
+ "trades": [
+  {
+   "id": "ios-developer",
+   "names": {
+    "shown": "iOS developer",
+    "aliases": [
+     "iOS engineer",
+     "iOS software engineer",
+     "iPhone developer",
+     "app developer",
+     "mobile developer",
+     "mobile engineer",
+     "Swift developer",
+     "sviluppatore iOS",
+     "sviluppatrice iOS",
+     "programmatore iOS",
+     "sviluppatore di app",
+     "sviluppatrice di app",
+     "programmatore",
+     "programmatrice",
+     "iOS-Entwickler",
+     "iOS-Entwicklerin",
+     "App-Entwickler",
+     "App-Entwicklerin",
+     "développeur iOS",
+     "développeuse iOS",
+     "desarrollador iOS",
+     "desarrolladora iOS",
+     "programador iOS"
+    ]
+   },
+   "occupations": [],
+   "qualifications": [],
+   "lines": [
+    "en.ios-developer.p1",
+    "en.ios-developer.p2",
+    "en.ios-developer.p3",
+    "en.ios-developer.p4",
+    "en.ios-developer.p5",
+    "en.ios-developer.p6",
+    "en.ios-developer.p7",
+    "en.ios-developer.features",
+    "en.ios-developer.screens",
+    "en.ios-developer.services",
+    "en.ios-developer.bugs",
+    "en.ios-developer.unit",
+    "en.ios-developer.review",
+    "en.ios-developer.release",
+    "en.ios-developer.refactor",
+    "en.ios-developer.states",
+    "en.ios-developer.contracts",
+    "en.ios-developer.plan",
+    "en.ios-developer.components",
+    "en.ios-developer.performance",
+    "en.ios-developer.accessibility",
+    "en.ios-developer.offline",
+    "en.ios-developer.updates",
+    "en.ios-developer.migration",
+    "en.ios-developer.ui-tests",
+    "en.ios-developer.monitoring",
+    "en.ios-developer.rollout",
+    "en.ios-developer.push",
+    "en.ios-developer.purchases",
+    "en.ios-developer.sign-in",
+    "en.ios-developer.privacy",
+    "en.ios-developer.ci",
+    "en.ios-developer.beta",
+    "en.ios-developer.libraries",
+    "en.ios-developer.analytics",
+    "en.ios-developer.flags",
+    "en.ios-developer.ab",
+    "en.ios-developer.languages",
+    "en.ios-developer.modules",
+    "en.ios-developer.architecture",
+    "en.ios-developer.onboarding",
+    "en.ios-developer.mentoring",
+    "en.ios-developer.lead",
+    "en.ios-developer.k1",
+    "en.ios-developer.k2",
+    "en.ios-developer.k3",
+    "en.ios-developer.k4",
+    "en.ios-developer.k5",
+    "en.ios-developer.k6",
+    "en.ios-developer.k7",
+    "en.ios-developer.k8",
+    "en.ios-developer.k9",
+    "en.ios-developer.k10",
+    "en.ios-developer.k11",
+    "en.ios-developer.k12",
+    "en.ios-developer.k13",
+    "en.ios-developer.k14"
+   ]
+  },
+  {
+   "id": "qa-engineer",
+   "names": {
+    "shown": "QA engineer",
+    "aliases": [
+     "quality assurance engineer",
+     "QA tester",
+     "QA analyst",
+     "software tester",
+     "test engineer",
+     "test analyst",
+     "manual tester",
+     "test automation engineer",
+     "tester",
+     "tester software",
+     "collaudatore software",
+     "collaudatrice software",
+     "ingegnere QA",
+     "Softwaretester",
+     "Softwaretesterin",
+     "Testingenieur",
+     "Testingenieurin",
+     "testeur logiciel",
+     "testeuse logiciel",
+     "ingénieur QA",
+     "ingeniero QA",
+     "ingeniera QA",
+     "probador de software",
+     "engenheiro de testes"
+    ]
+   },
+   "occupations": [
+    "http://data.europa.eu/esco/occupation/106f79e4-6264-45f1-9e7a-297435cd684b"
+   ],
+   "qualifications": [],
+   "lines": [
+    "en.qa-engineer.p1",
+    "en.qa-engineer.p2",
+    "en.qa-engineer.p3",
+    "en.qa-engineer.p4",
+    "en.qa-engineer.p5",
+    "en.qa-engineer.p6",
+    "en.qa-engineer.p7",
+    "en.qa-engineer.features",
+    "en.qa-engineer.cases",
+    "en.qa-engineer.defects",
+    "en.qa-engineer.regression",
+    "en.qa-engineer.exploratory",
+    "en.qa-engineer.retest",
+    "en.qa-engineer.automation",
+    "en.qa-engineer.api",
+    "en.qa-engineer.requirements",
+    "en.qa-engineer.causes",
+    "en.qa-engineer.devices",
+    "en.qa-engineer.criteria",
+    "en.qa-engineer.failures",
+    "en.qa-engineer.reports",
+    "en.qa-engineer.plans",
+    "en.qa-engineer.estimates",
+    "en.qa-engineer.smoke",
+    "en.qa-engineer.data",
+    "en.qa-engineer.integrations",
+    "en.qa-engineer.roles",
+    "en.qa-engineer.environments",
+    "en.qa-engineer.support",
+    "en.qa-engineer.triage",
+    "en.qa-engineer.accessibility",
+    "en.qa-engineer.performance",
+    "en.qa-engineer.acceptance",
+    "en.qa-engineer.suite",
+    "en.qa-engineer.pipeline",
+    "en.qa-engineer.test-review",
+    "en.qa-engineer.strategy",
+    "en.qa-engineer.mentoring",
+    "en.qa-engineer.lead",
+    "en.qa-engineer.k1",
+    "en.qa-engineer.k2",
+    "en.qa-engineer.k3",
+    "en.qa-engineer.k4",
+    "en.qa-engineer.k5",
+    "en.qa-engineer.k6",
+    "en.qa-engineer.k7",
+    "en.qa-engineer.k8",
+    "en.qa-engineer.k9",
+    "en.qa-engineer.k10",
+    "en.qa-engineer.k11",
+    "en.qa-engineer.k12",
+    "en.qa-engineer.k13",
+    "en.qa-engineer.k14",
+    "en.qa-engineer.k15",
+    "en.qa-engineer.k16"
+   ]
+  }
+ ],
+ "qualificationNames": {},
+ "lines": [
+  {
+   "id": "en.ios-developer.p1",
+   "section": "profile",
+   "texts": [
+    "iOS developer with {years|year|years} of experience.",
+    "iOS developer, {years|year|years} of experience."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p2",
+   "section": "profile",
+   "texts": [
+    "Used to taking features from technical design to release.",
+    "Accustomed to taking a feature from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p3",
+   "section": "profile",
+   "texts": [
+    "I write readable, tested code that other developers can pick up easily.",
+    "I write clear, tested code that other developers can easily pick up."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p4",
+   "section": "profile",
+   "texts": [
+    "Experienced in working with designers, product managers and back-end developers.",
+    "Used to working with designers, product managers and back-end developers."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p5",
+   "section": "profile",
+   "texts": [
+    "Experience with both new apps and established codebases.",
+    "Has worked on new apps as well as established codebases."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p6",
+   "section": "profile",
+   "texts": [
+    "Particular interest in fast, accessible apps.",
+    "Particular interest in making apps fast and accessible."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p7",
+   "section": "profile",
+   "texts": [
+    "Experience helping less experienced developers through code reviews and pairing.",
+    "I have supported less experienced developers through code reviews and pairing."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.features",
+   "section": "duty",
+   "texts": [
+    "Developed new app features, from technical design to release.",
+    "Built new app features, from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.screens",
+   "section": "duty",
+   "texts": [
+    "Built app screens from the designs for different screen and text sizes.",
+    "Turned designs into working screens for different screen and text sizes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.services",
+   "section": "duty",
+   "texts": [
+    "Connected the app to back-end services, handling errors, retries and slow connections.",
+    "Integrated back-end services into the app, handling errors, retries and slow connections."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.bugs",
+   "section": "duty",
+   "texts": [
+    "Reproduced and fixed crashes and bugs reported by users.",
+    "Reproduced and resolved crashes and bugs reported by users."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.unit",
+   "section": "duty",
+   "texts": [
+    "Wrote unit tests for new code and bug fixes.",
+    "Added unit tests with new code and bug fixes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.review",
+   "section": "duty",
+   "texts": [
+    "Reviewed other developers' code and received feedback on mine.",
+    "Took part in code reviews, giving and receiving feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.release",
+   "section": "duty",
+   "texts": [
+    "Prepared app releases, from release candidate to store submission.",
+    "Took app releases from release candidate to store submission."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.refactor",
+   "section": "duty",
+   "texts": [
+    "Refactored older parts of the app in small steps, alongside feature work.",
+    "Refactored older code step by step, alongside feature work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.states",
+   "section": "duty",
+   "texts": [
+    "Built the loading, empty and error states of the app's screens.",
+    "Implemented loading, empty and error states for the app's screens."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.contracts",
+   "section": "duty",
+   "texts": [
+    "Agreed data formats with back-end developers.",
+    "Worked with back-end developers to agree the data formats the app uses."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.plan",
+   "section": "duty",
+   "texts": [
+    "Broke features down into tasks and estimated the work with the team.",
+    "Broke features into smaller tasks and estimated them with the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.components",
+   "section": "duty",
+   "texts": [
+    "Built reusable interface components shared across the app.",
+    "Created interface components reused across the app's screens."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.performance",
+   "section": "duty",
+   "texts": [
+    "Diagnosed performance problems with profiling tools and fixed the causes.",
+    "Profiled the app and fixed the causes of poor performance."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.accessibility",
+   "section": "duty",
+   "texts": [
+    "Tested and improved accessibility: labels, contrast, larger text and screen reader order.",
+    "Checked and corrected labels, contrast, larger text and screen reader order."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.offline",
+   "section": "duty",
+   "texts": [
+    "Built local storage and sync so that the app works offline.",
+    "Implemented local storage and synchronisation for offline use."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.updates",
+   "section": "duty",
+   "texts": [
+    "Updated the app for new operating system versions.",
+    "Prepared the app for new operating system versions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.migration",
+   "section": "duty",
+   "texts": [
+    "Migrated existing screens to newer platform technologies, a few at a time.",
+    "Moved existing screens to newer platform technologies step by step."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ui-tests",
+   "section": "duty",
+   "texts": [
+    "Wrote UI tests for the app's main user journeys.",
+    "Added UI tests for the app's main user journeys."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.monitoring",
+   "section": "duty",
+   "texts": [
+    "Monitored crash reports after each release and prioritised fixes.",
+    "Followed crash reports after each release and decided what to fix first."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.rollout",
+   "section": "duty",
+   "texts": [
+    "Released new versions in stages and watched for problems before full rollout.",
+    "Used phased releases and checked for problems before full rollout."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.push",
+   "section": "duty",
+   "texts": [
+    "Implemented push notifications and links that open the right screen in the app.",
+    "Built push notifications and deep links into the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.purchases",
+   "section": "duty",
+   "texts": [
+    "Implemented in-app purchases and subscriptions.",
+    "Built in-app purchases and subscriptions into the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.sign-in",
+   "section": "duty",
+   "texts": [
+    "Implemented sign-in and permission requests.",
+    "Built the app's sign-in and its permission requests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.privacy",
+   "section": "duty",
+   "texts": [
+    "Stored and handled personal data securely, in line with privacy requirements.",
+    "Handled and stored personal data securely, in line with privacy requirements."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ci",
+   "section": "duty",
+   "texts": [
+    "Maintained the app's automated builds and tests.",
+    "Looked after the app's automated builds and tests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.beta",
+   "section": "duty",
+   "texts": [
+    "Distributed beta builds and collected testers' feedback.",
+    "Sent out beta builds and gathered testers' feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.libraries",
+   "section": "duty",
+   "texts": [
+    "Integrated third-party libraries and kept them up to date.",
+    "Added third-party libraries and kept them up to date."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.analytics",
+   "section": "duty",
+   "texts": [
+    "Added analytics events and reviewed the results with the product team.",
+    "Implemented analytics events and went through the results with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.flags",
+   "section": "duty",
+   "texts": [
+    "Released features gradually using feature flags.",
+    "Used feature flags to release features gradually."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ab",
+   "section": "duty",
+   "texts": [
+    "Built A/B tests agreed with the product team.",
+    "Implemented A/B tests agreed with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.languages",
+   "section": "duty",
+   "texts": [
+    "Localised the app, including plurals, dates and currencies.",
+    "Prepared the app for other languages, including plurals, dates and currencies."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.modules",
+   "section": "duty",
+   "texts": [
+    "Split the app into modules with clear boundaries.",
+    "Divided the app's code into modules with clear boundaries."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.architecture",
+   "section": "duty",
+   "texts": [
+    "Helped shape the app's architecture and documented the main decisions.",
+    "Contributed to the app's architecture and wrote down the main decisions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.onboarding",
+   "section": "duty",
+   "texts": [
+    "Helped new developers get to know the codebase and the team's way of working.",
+    "Introduced new developers to the codebase and the team's practices."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.mentoring",
+   "section": "duty",
+   "texts": [
+    "Mentored less experienced developers through pairing and code reviews.",
+    "Mentored less experienced developers by pairing with them and reviewing their code."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.lead",
+   "section": "duty",
+   "texts": [
+    "Led technical planning and delivery on projects.",
+    "Led the technical side of projects, from planning to delivery."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k1",
+   "section": "skill",
+   "texts": [
+    "App architecture"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k2",
+   "section": "skill",
+   "texts": [
+    "Unit and UI testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k3",
+   "section": "skill",
+   "texts": [
+    "Code review"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k4",
+   "section": "skill",
+   "texts": [
+    "API integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k5",
+   "section": "skill",
+   "texts": [
+    "Debugging and profiling"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k6",
+   "section": "skill",
+   "texts": [
+    "Accessibility"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k7",
+   "section": "skill",
+   "texts": [
+    "App submission and release"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k8",
+   "section": "skill",
+   "texts": [
+    "Continuous integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k9",
+   "section": "skill",
+   "texts": [
+    "Asynchronous programming"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k10",
+   "section": "skill",
+   "texts": [
+    "Offline storage and sync"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k11",
+   "section": "skill",
+   "texts": [
+    "Modular app design"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k12",
+   "section": "skill",
+   "texts": [
+    "Performance optimisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k13",
+   "section": "skill",
+   "texts": [
+    "Localisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k14",
+   "section": "skill",
+   "texts": [
+    "Technical documentation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p1",
+   "section": "profile",
+   "texts": [
+    "QA engineer with {years|year|years} of experience.",
+    "QA engineer, {years|year|years} of experience."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p2",
+   "section": "profile",
+   "texts": [
+    "Experience in both manual and automated testing.",
+    "Experienced in both manual and automated testing."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p3",
+   "section": "profile",
+   "texts": [
+    "Curious and methodical, with an eye for edge cases.",
+    "Methodical and curious, attentive to edge cases."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p4",
+   "section": "profile",
+   "texts": [
+    "Involved in testing from the first discussions of a feature.",
+    "Involved in testing from the initial feature discussions onwards."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p5",
+   "section": "profile",
+   "texts": [
+    "Able to report problems and explain risks clearly and factually.",
+    "Clear and factual when reporting problems and explaining risks."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p6",
+   "section": "profile",
+   "texts": [
+    "Experience testing web and mobile applications.",
+    "Experienced in testing both web and mobile applications."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p7",
+   "section": "profile",
+   "texts": [
+    "Experience organising test work and priorities for a team.",
+    "Experience organising a team's testing and its priorities."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.features",
+   "section": "duty",
+   "texts": [
+    "Tested new features against requirements before each release.",
+    "Checked new features against their requirements before each release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.cases",
+   "section": "duty",
+   "texts": [
+    "Wrote test cases from requirements and user journeys, and kept them up to date.",
+    "Wrote and maintained test cases based on requirements and user journeys."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.defects",
+   "section": "duty",
+   "texts": [
+    "Reported defects with steps to reproduce, expected and actual results.",
+    "Reported defects, including steps to reproduce, expected and actual results."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.regression",
+   "section": "duty",
+   "texts": [
+    "Ran regression tests before each release and reported any failures.",
+    "Carried out regression testing before each release and reported any failures."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.exploratory",
+   "section": "duty",
+   "texts": [
+    "Carried out exploratory testing to find problems that scripted tests miss.",
+    "Used exploratory testing to find problems that scripted tests miss."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.retest",
+   "section": "duty",
+   "texts": [
+    "Retested fixes and followed defects until they were closed.",
+    "Retested fixes and tracked defects through to closure."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.automation",
+   "section": "duty",
+   "texts": [
+    "Wrote and maintained automated tests for the main user journeys.",
+    "Built automated tests for the main user journeys and kept them up to date."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.api",
+   "section": "duty",
+   "texts": [
+    "Tested APIs, checking responses, error codes and data.",
+    "Carried out API testing, checking responses, error codes and data."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.requirements",
+   "section": "duty",
+   "texts": [
+    "Reviewed requirements with product managers and developers before development began.",
+    "Went through requirements with product managers and developers before development began."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.causes",
+   "section": "duty",
+   "texts": [
+    "Worked with developers to reproduce defects and find their causes.",
+    "Helped developers reproduce defects and find their causes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.devices",
+   "section": "duty",
+   "texts": [
+    "Tested on different browsers, devices and screen sizes.",
+    "Carried out testing across browsers, devices and screen sizes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.criteria",
+   "section": "duty",
+   "texts": [
+    "Helped define acceptance criteria and raised unclear points early.",
+    "Helped establish acceptance criteria and flagged unclear points early."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.failures",
+   "section": "duty",
+   "texts": [
+    "Investigated failed automated tests and fixed the unreliable ones.",
+    "Looked into automated test failures and fixed unreliable tests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.reports",
+   "section": "duty",
+   "texts": [
+    "Reported test results and outstanding risks before each release decision.",
+    "Communicated test results and outstanding risks before each release decision."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.plans",
+   "section": "duty",
+   "texts": [
+    "Wrote test plans covering scope, risks and test environments.",
+    "Prepared test plans covering scope, risks and test environments."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.estimates",
+   "section": "duty",
+   "texts": [
+    "Estimated testing effort and agreed priorities with the team.",
+    "Estimated the effort needed for testing and agreed priorities with the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.smoke",
+   "section": "duty",
+   "texts": [
+    "Carried out smoke tests after each deployment.",
+    "Ran smoke tests after each deployment."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.data",
+   "section": "duty",
+   "texts": [
+    "Checked that data was stored, updated and retrieved correctly.",
+    "Verified that the application stored, updated and retrieved data correctly."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.integrations",
+   "section": "duty",
+   "texts": [
+    "Tested integrations between services and external systems.",
+    "Carried out integration testing across services and external systems."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.roles",
+   "section": "duty",
+   "texts": [
+    "Tested access permissions for different user roles.",
+    "Checked access permissions for different user roles."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.environments",
+   "section": "duty",
+   "texts": [
+    "Prepared and maintained test data and test environments.",
+    "Set up test data and test environments and kept them ready for use."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.support",
+   "section": "duty",
+   "texts": [
+    "Reproduced problems reported by customers and added tests for them.",
+    "Turned problems reported by customers into new tests after reproducing them."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.triage",
+   "section": "duty",
+   "texts": [
+    "Reviewed and prioritised defects with developers and product managers.",
+    "Reviewed defects with developers and product managers and prioritised them together."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.accessibility",
+   "section": "duty",
+   "texts": [
+    "Checked accessibility, including keyboard use, contrast and screen readers.",
+    "Tested accessibility, including keyboard use, contrast and screen readers."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.performance",
+   "section": "duty",
+   "texts": [
+    "Ran performance and load tests and reported the results.",
+    "Carried out performance and load testing and reported the results."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.acceptance",
+   "section": "duty",
+   "texts": [
+    "Supported user acceptance testing, from preparation to resolving the issues raised.",
+    "Helped with user acceptance testing, from preparation to resolving the issues raised."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.suite",
+   "section": "duty",
+   "texts": [
+    "Maintained the regression suite and chose what to run for each release according to risk.",
+    "Looked after the regression suite and selected what to run for each release based on risk."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.pipeline",
+   "section": "duty",
+   "texts": [
+    "Integrated automated tests into the build and release pipeline.",
+    "Added automated tests to the build and release pipeline."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.test-review",
+   "section": "duty",
+   "texts": [
+    "Reviewed automated test code written by other team members.",
+    "Reviewed teammates' automated test code."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.strategy",
+   "section": "duty",
+   "texts": [
+    "Defined the test approach for a product: what to automate, what to test by hand and when.",
+    "Decided on the test approach for a product: what to automate, what to test by hand and when."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.mentoring",
+   "section": "duty",
+   "texts": [
+    "Mentored junior testers through pairing and feedback on their work.",
+    "Mentored junior testers by pairing with them and giving feedback on their work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.lead",
+   "section": "duty",
+   "texts": [
+    "Coordinated testing across the team, from planning to release.",
+    "Coordinated the team's testing, from planning to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k1",
+   "section": "skill",
+   "texts": [
+    "Manual testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k2",
+   "section": "skill",
+   "texts": [
+    "Test automation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k3",
+   "section": "skill",
+   "texts": [
+    "Exploratory testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k4",
+   "section": "skill",
+   "texts": [
+    "Regression testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k5",
+   "section": "skill",
+   "texts": [
+    "API testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k6",
+   "section": "skill",
+   "texts": [
+    "Test planning"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k7",
+   "section": "skill",
+   "texts": [
+    "Test case design"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k8",
+   "section": "skill",
+   "texts": [
+    "Defect reporting"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k9",
+   "section": "skill",
+   "texts": [
+    "Agile testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k10",
+   "section": "skill",
+   "texts": [
+    "Mobile testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k11",
+   "section": "skill",
+   "texts": [
+    "Cross-browser testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k12",
+   "section": "skill",
+   "texts": [
+    "Accessibility testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k13",
+   "section": "skill",
+   "texts": [
+    "Performance testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k14",
+   "section": "skill",
+   "texts": [
+    "Risk-based testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k15",
+   "section": "skill",
+   "texts": [
+    "User acceptance testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k16",
+   "section": "skill",
+   "texts": [
+    "Continuous integration"
+   ],
+   "source": "prestocv"
+  }
+ ]
+}

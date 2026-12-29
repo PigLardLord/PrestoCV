@@ -8,6 +8,8 @@ import Testing
 @MainActor
 @Suite("The coach's chat", .keyboardToItself)
 struct CoachChatViewTests {
+    /// No trade to search, whatever the app bundles for the market the tests run in
+    private static let noTrades = ["-PrestoCVNextTrades", "empty"]
     private let name = String(localized: "coach.question.name")
     private let trade = String(localized: "coach.question.ownTrade")
     private let years = String(localized: "coach.question.years")
@@ -18,7 +20,7 @@ struct CoachChatViewTests {
 
     @Test("The first question has the keyboard, and the answer sent stands above the next question")
     func firstAnswer() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             let chat = try await open(in: app)
             #expect(app.screen.shows(name))
             #expect(!app.screen.isEnabled(send), "Nothing is written")
@@ -34,7 +36,7 @@ struct CoachChatViewTests {
 
     @Test("The return key sends the answer, with no line break in it")
     func returnSends() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             let chat = try await open(in: app)
             try app.screen.type("Marta Blu", into: name)
             try await app.screen.wait("The text is written") { chat.text == "Marta Blu" }
@@ -46,7 +48,7 @@ struct CoachChatViewTests {
 
     @Test("A number that is none keeps the text, with the reason as the field's note")
     func wrongNumber() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             let chat = try await open(in: app)
             try await skipTo("coach.question.years", chat, in: app)
             chat.text = "tanti"
@@ -60,7 +62,7 @@ struct CoachChatViewTests {
 
     @Test("Yes and no are answered with a tap, and a question that is skipped says so")
     func yesAndSkip() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             let chat = try await open(in: app)
             try await skipTo("coach.question.stillThere", chat, in: app)
             #expect(app.screen.shows(String(localized: "coach.skipped")))
@@ -76,7 +78,7 @@ struct CoachChatViewTests {
 
     @Test("Several qualities are chosen with a tap and sent together")
     func qualities() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             let chat = try await open(in: app)
             try await skipTo("coach.question.qualities", chat, in: app)
             let precision = String(localized: "coach.quality.precision")
@@ -97,7 +99,7 @@ struct CoachChatViewTests {
 
     @Test("Words of one's own among several qualities keep the cursor in the field, for the next ones")
     func ownQualities() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             let chat = try await open(in: app)
             try await skipTo("coach.question.qualities", chat, in: app)
             let qualities = String(localized: "coach.question.qualities")
@@ -138,7 +140,7 @@ struct CoachChatViewTests {
 
     @Test("The X closes the chat, and the same way in goes on from the question left open")
     func goesOn() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             _ = try await open(in: app)
             try app.screen.type("Marta Blu", into: name)
             try await app.screen.wait("Send is ready") { app.screen.isEnabled(send) }
@@ -155,7 +157,7 @@ struct CoachChatViewTests {
 
     @Test("At the largest text the question, the answers and the button stay inside the phone's width")
     func largestText() async throws {
-        try await ShellInProcess.show([], in: .phoneAtTheLargestText) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades, in: .phoneAtTheLargestText) { app in
             let chat = try await open(in: app)
             try await skipTo("coach.question.qualities", chat, in: app)
             let width = ScreenShape.phoneAtTheLargestText.width
@@ -170,7 +172,7 @@ struct CoachChatViewTests {
 
     @Test("At the largest text a question taller than the room is read from its first line, a chat taken up again too")
     func tallQuestion() async throws {
-        try await ShellInProcess.show([], in: Self.smallAtTheLargestText) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades, in: Self.smallAtTheLargestText) { app in
             let chat = try await open(in: app)
             try await skipTo("coach.question.qualities", chat, in: app)
             let qualities = String(localized: "coach.question.qualities")
@@ -186,7 +188,8 @@ struct CoachChatViewTests {
     @Test("The line on what becomes of the answers stands in the bar, and among the messages at the largest text",
           arguments: [false, true])
     func footnotePlace(atTheLargestText isLargest: Bool) async throws {
-        try await ShellInProcess.show([], in: isLargest ? .phoneAtTheLargestText : .phone) { app in
+        let shape: ScreenShape = isLargest ? .phoneAtTheLargestText : .phone
+        try await ShellInProcess.show([], arguments: Self.noTrades, in: shape) { app in
             let chat = try await open(in: app)
             #expect(app.screen.shows(footnote))
             try await skipTo("coach.question.years", chat, in: app)
@@ -201,7 +204,7 @@ struct CoachChatViewTests {
 
     @Test("A tap on an answer opens it again with its words, and the new one takes its place")
     func changesAnAnswer() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             let chat = try await openAndAnswerTheName(in: app)
             let answer = try #require(app.screen.element("Marta Blu"))
             #expect(answer.accessibilityTraits.contains(.button))
@@ -233,7 +236,7 @@ struct CoachChatViewTests {
 
     @Test("Cancel leaves the answer, and what was half written in the open question")
     func cancelsAChange() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
             let chat = try await openAndAnswerTheName(in: app)
             chat.text = "Cuo"
             try app.screen.tap("Marta Blu")
@@ -247,7 +250,8 @@ struct CoachChatViewTests {
     @Test("A change that leaves answers out of the CV says how many, in sight, before it is taken",
           arguments: [false, true])
     func saysWhatAChangeLeavesOut(atTheLargestText isLargest: Bool) async throws {
-        try await ShellInProcess.show([], in: isLargest ? Self.smallAtTheLargestText : .phone) { app in
+        let shape: ScreenShape = isLargest ? Self.smallAtTheLargestText : .phone
+        try await ShellInProcess.show([], arguments: Self.noTrades, in: shape) { app in
             let chat = try await open(in: app)
             try await skipTo("coach.question.earlierJobs", chat, in: app)
             let yes = String(localized: "coach.yes")
@@ -310,7 +314,7 @@ struct CoachChatViewTests {
         in shape: ScreenShape, _ body: (ShellInProcess, CoachChatViewModel) async throws -> Void
     ) async throws {
         let storage = "coach-\(UUID())"
-        try await ShellInProcess.show([], storage: storage, in: shape) { app in
+        try await ShellInProcess.show([], storage: storage, arguments: Self.noTrades, in: shape) { app in
             let folder = ShellInProcess.storeFolder(of: storage).deletingLastPathComponent().appending(path: "Coach")
             try Data().write(to: folder)
             let way = String(localized: "start.coach")
