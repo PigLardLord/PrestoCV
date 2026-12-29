@@ -128,7 +128,7 @@ public final class TradeSearchViewModel {
         let before = state
         let matches: [(entry: TradeEntry, otherName: String?)]
         switch found {
-        case .nothingToSearch:
+        case .nothingToSearch, .unreadable:
             matches = []
             state = .nothingToSearch
         case .common(let trades):

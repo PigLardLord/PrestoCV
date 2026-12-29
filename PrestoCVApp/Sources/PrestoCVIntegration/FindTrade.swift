@@ -9,8 +9,8 @@ import TradeCoach
 public actor FindTrade: TradeFinding {
     private let banks: any PhraseBanks
     private let market: Market?
-    /// The index, made or being made.
-    private var index: Task<TradeSearch, Never>?
+    /// The index, made or being made; nil in it when the files could not be read.
+    private var index: Task<TradeSearch?, Never>?
 
     public init(banks: any PhraseBanks, market: Market?) {
         self.banks = banks
@@ -18,19 +18,19 @@ public actor FindTrade: TradeFinding {
     }
 
     public func find(_ words: String?) async -> TradesFound {
-        let search = await indexed()
+        guard let search = await indexed() else { return .unreadable }
         if search.count == 0 { return .nothingToSearch }
         guard let words else { return .common(search.common) }
         return .matches(search.results(for: words))
     }
 
-    public func trade(_ id: String) async -> TradeEntry? { await indexed().trade(id) }
+    public func trade(_ id: String) async -> TradeEntry? { await indexed()?.trade(id) }
 
-    private func indexed() async -> TradeSearch {
+    private func indexed() async -> TradeSearch? {
         if let index { return await index.value }
-        let making = Task { [banks, market] in
+        let making = Task<TradeSearch?, Never> { [banks, market] in
             guard let market else { return TradeSearch([]) }
-            return TradeSearch(await banks.files(of: market).entries())
+            return await banks.files(of: market).map { TradeSearch($0.entries()) }
         }
         index = making
         return await making.value

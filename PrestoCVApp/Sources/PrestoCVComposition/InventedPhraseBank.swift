@@ -4,28 +4,31 @@ import PrestoCVWorkflowPorts
 import TradeCVs
 
 /// A phrase bank of a few invented trades in English, for the tests of the coach's search and for a look at it in
-/// any market (#718), or a bank whose read never ends. It exists in Debug builds only
+/// any market (#718), or a bank whose read never ends or fails. It exists in Debug builds only
 /// (`ReleaseHygieneTests`) and is chosen by the composition from a launch argument (`LaunchFixtures`).
 struct InventedPhraseBank: PhraseBanks {
     /// Whether the read never ends.
     let isHeld: Bool
     /// Whether it holds no trade, whatever the market.
     var isEmpty = false
+    /// Whether its files cannot be read, whatever the market.
+    var isUnreadable = false
 
     /// A day stands for never: no test waits for it.
     static let hold = Duration.seconds(86_400)
 
     @concurrent
-    func files(of market: Market) async -> [PhraseBankFile] {
+    func files(of market: Market) async -> [PhraseBankFile]? {
         do {
             if isHeld { try await Task.sleep(for: Self.hold) }
             if isEmpty { return [] }
+            if isUnreadable { return nil }
             return [
                 try .decoded(from: Self.file("curated", of: market, trades: Self.curated)),
                 try .decoded(from: Self.file("open", of: market, trades: Self.open)),
             ]
         } catch {
-            return []   // cut short, or a mistake here, which `InventedPhraseBankTests` finds
+            return nil   // cut short, or a mistake here, which `InventedPhraseBankTests` finds
         }
     }
 

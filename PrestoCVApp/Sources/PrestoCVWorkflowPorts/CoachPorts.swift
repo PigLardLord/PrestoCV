@@ -38,14 +38,17 @@ public protocol TradeForms: Sendable {
 /// The files of the phrase bank this build may use (ADR 0047, ADR 0048), for the search of the trades (#718). Reading
 /// waits for the file system, so it runs off the main actor (R19). Its adapter is made by the composition.
 public protocol PhraseBanks: Sendable {
-    /// The files of a market, the curated and the open one, each when it is there and reads; none when neither does.
-    func files(of market: Market) async -> [PhraseBankFile]
+    /// The files of a market, the curated and the open one, each when it is there and reads; none when it has none. Nil
+    /// when it has some and none reads, so that a failure is never taken for a market with no trade.
+    func files(of market: Market) async -> [PhraseBankFile]?
 }
 
 /// What the search of the trades found.
 public enum TradesFound: Sendable, Equatable {
-    /// The market has no trade to search: none of its files is there and reads.
+    /// The market has no trade to search.
     case nothingToSearch
+    /// The market's files are there and could not be read: which trades it has is not known.
+    case unreadable
     /// With nothing typed: the common trades, those with curated lines.
     case common([TradeEntry])
     /// The trades one of whose names holds what the person typed; empty when none does.

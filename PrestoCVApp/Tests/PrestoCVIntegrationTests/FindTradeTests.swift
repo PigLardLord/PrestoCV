@@ -10,11 +10,11 @@ import TradeCoach
 @Suite("The search over the phrase bank")
 struct FindTradeTests {
     private final class Banks: PhraseBanks {
-        let files: [PhraseBankFile]
+        let files: [PhraseBankFile]?
         let asked = Mutex<[Market]>([])
-        init(_ files: [PhraseBankFile]) { self.files = files }
+        init(_ files: [PhraseBankFile]?) { self.files = files }
 
-        func files(of market: Market) async -> [PhraseBankFile] {
+        func files(of market: Market) async -> [PhraseBankFile]? {
             asked.withLock { $0.append(market) }
             await Task.yield()
             return files
@@ -81,6 +81,14 @@ struct FindTradeTests {
         #expect(await finder.find("cuoco") == .nothingToSearch)
     }
 
+    @Test("a market whose files could not be read is not one with no trade")
+    func unreadable() async {
+        let finder = FindTrade(banks: Banks(nil), market: .italy)
+        #expect(await finder.find(nil) == .unreadable)
+        #expect(await finder.find("cuoco") == .unreadable)
+        #expect(await finder.trade("cook") == nil)
+    }
+
     @Test("With no market, when none speaks the CV's language, there is nothing to search")
     func noMarket() async {
         #expect(await FindTrade(banks: InEveryMarket(), market: nil).find(nil) == .nothingToSearch)
@@ -88,7 +96,7 @@ struct FindTradeTests {
 
     /// Fails the test when it is read.
     private struct InEveryMarket: PhraseBanks {
-        func files(of market: Market) async -> [PhraseBankFile] {
+        func files(of market: Market) async -> [PhraseBankFile]? {
             Issue.record("no market's files are read")
             return []
         }
