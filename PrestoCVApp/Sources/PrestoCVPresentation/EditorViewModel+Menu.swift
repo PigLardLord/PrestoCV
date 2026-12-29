@@ -30,6 +30,8 @@ extension EditorViewModel {
         guard canPerform(action) else { return }
         switch action {
         case .rename:
+            // From the page of the ready lines too, where Back then leads to the form
+            closeReadyLines()
             isDetailsOpen = true
             fieldToFocus = .title
         case .reorder: isReordering = true

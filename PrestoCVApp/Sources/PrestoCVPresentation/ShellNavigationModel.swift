@@ -44,7 +44,15 @@ public final class ShellNavigationModel {
     public private(set) var detail: EditorStart?
 
     /// The editor of what the detail shows, nil when nothing is open.
-    public private(set) var editor: EditorViewModel?
+    public private(set) var editor: EditorViewModel? {
+        didSet {
+            guard editor !== oldValue else { return }
+            readyLines = editor.map(makeReadyLines)
+        }
+    }
+
+    /// The ready lines of the person's trade beside the open CV (#720): they come and go with its editor.
+    public private(set) var readyLines: ReadyLinesViewModel?
 
     /// The export sheet over the open CV, nil when none is open. It goes with the editor it was opened over.
     public private(set) var exportSheet: ExportSheetViewModel?
@@ -117,6 +125,7 @@ public final class ShellNavigationModel {
     @ObservationIgnored private let makeEditor: @MainActor (EditorStart, @escaping @MainActor () -> Void) -> EditorViewModel
     @ObservationIgnored private let makeExportSheet: @MainActor (EditorViewModel) -> ExportSheetViewModel?
     @ObservationIgnored private let makePreview: @MainActor (ExportSheetViewModel) -> LivePreviewViewModel
+    @ObservationIgnored private let makeReadyLines: @MainActor (EditorViewModel) -> ReadyLinesViewModel
     @ObservationIgnored private let makeImporter: @MainActor () -> ImportViewModel
     /// Makes the coach's chat, which waits for the closure it is given before it reads the session kept.
     @ObservationIgnored let makeCoach: @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel
@@ -181,6 +190,7 @@ public final class ShellNavigationModel {
     ///     `storeChanged`.
     ///   - makeExportSheet: Makes the export sheet over an editor; nil while the editor has not read its CV.
     ///   - makePreview: Makes the page beside the form out of an export of its own.
+    ///   - makeReadyLines: Makes the ready lines beside an editor.
     ///   - makeImporter: Makes the import the detail shows (`showImport()`).
     ///   - makeCoach: Makes the coach's chat (`showCoach()`), which reads the session kept once the closure it is given
     ///     ended.
@@ -191,6 +201,7 @@ public final class ShellNavigationModel {
         makeEditor: @escaping @MainActor (EditorStart, @escaping @MainActor () -> Void) -> EditorViewModel,
         makeExportSheet: @escaping @MainActor (EditorViewModel) -> ExportSheetViewModel?,
         makePreview: @escaping @MainActor (ExportSheetViewModel) -> LivePreviewViewModel,
+        makeReadyLines: @escaping @MainActor (EditorViewModel) -> ReadyLinesViewModel,
         makeImporter: @escaping @MainActor () -> ImportViewModel,
         makeCoach: @escaping @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel,
         files: any ImportFileReading,
@@ -199,6 +210,7 @@ public final class ShellNavigationModel {
         self.makeEditor = makeEditor
         self.makeExportSheet = makeExportSheet
         self.makePreview = makePreview
+        self.makeReadyLines = makeReadyLines
         self.makeImporter = makeImporter
         self.makeCoach = makeCoach
         self.files = FileHolder(files: files)
@@ -304,6 +316,12 @@ public final class ShellNavigationModel {
     public func closeExport() {
         dropExportSheet()
         showPreview()
+    }
+
+    /// "Review" on the export's notice: closes the sheet, and leads to the first line that waits for a value.
+    public func reviewReadyLines() {
+        if exportSheet != nil { closeExport() }
+        readyLines?.review()
     }
 
     private func dropExportSheet() {

@@ -29,6 +29,7 @@ struct FieldFocusStateTests {
         "PrestoCVNext/Features/Editor/DetailsPage.swift": 1,
         "PrestoCVNext/Features/Editor/EditorView.swift": 2,
         "PrestoCVNext/Features/Editor/EntryPage.swift": 1,
+        "PrestoCVNext/Features/Editor/ReadyLinesPageView.swift": 1,
         "PrestoCVNext/Features/Import/ImportView.swift": 1,
     ]
 

@@ -21,6 +21,9 @@ import SwiftUI
 /// the field's name; the text in grey, the person's own word, at the trailing edge; as wide as its text or its prompt,
 /// at least a tap target wide and tall, and a tap on it puts the cursor in it. It keeps to one line at every text size.
 ///
+/// Its boxed form (`init(boxed:text:focus:as:)`) is a field inside a row that says something else, such as the value a
+/// phrase waits for (#720): the text stands in a grey box, which shows where to write, under the label.
+///
 /// The keyboard, the corrections and what the return key does come from the modifiers around it.
 struct LabeledField<Focus: Hashable>: View {
     private let label: LocalizedStringResource
@@ -31,6 +34,8 @@ struct LabeledField<Focus: Hashable>: View {
     private let refreshed: Int
     /// The words shown in grey while the field is empty, in the row-value form; nil in the form with a label above.
     private var prompt: LocalizedStringResource?
+    /// Whether the text stands in a grey box, inside a row that says something else.
+    private var isBoxed = false
     /// The way to the field's text input, for a tap on the field beside its text (see
     /// `focusingOnTap(_:as:reaching:)`).
     @State private var textInput = TextInputReach()
@@ -72,6 +77,12 @@ struct LabeledField<Focus: Hashable>: View {
         self.prompt = prompt
     }
 
+    /// The boxed form: a field under its label inside a row that says something else.
+    init(boxed label: LocalizedStringResource, text: Binding<String>, focus: FieldFocus<Focus>, as name: Focus) {
+        self.init(label, text: text, focus: focus, as: name)
+        isBoxed = true
+    }
+
     var body: some View {
         if let prompt {
             rowValue(prompt: prompt)
@@ -107,6 +118,8 @@ struct LabeledField<Focus: Hashable>: View {
                 )
                 .wrappedTextNeverScrolls(dynamicTypeSize.isAccessibilitySize)
                 .frame(minHeight: TapTarget.minimumHeight)
+                .padding(.horizontal, isBoxed ? FieldBox.inset : 0)
+                .background(isBoxed ? Color.chipFill : Color.clear, in: .rect(cornerRadius: CornerRadius.control))
                 .focused(focus.keyboard, equals: name)
                 .accessibilityFocused(focus.voiceOver, equals: name)
                 .id(refreshed)

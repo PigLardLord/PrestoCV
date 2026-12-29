@@ -121,7 +121,7 @@ struct CompositionTests {
             backgroundTime: NoBackgroundTime(),
             mail: mail, scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
-            sharesWithStandIn: false, market: .italy,
+            sharesWithStandIn: false, readyLines: NoReadyLines(), market: .italy,
             legacyStore: legacyStore,
             legacyLeftovers: legacyLeftovers,
             makeTips: makeTips,

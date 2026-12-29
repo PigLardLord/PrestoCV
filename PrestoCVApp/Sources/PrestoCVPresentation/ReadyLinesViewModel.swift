@@ -36,7 +36,16 @@ public final class ReadyLinesViewModel {
     /// Whether there is a job to pick for the duties: the CV has more than one.
     public var asksForTheJob: Bool { editor.form.experiences.count > 1 }
 
-    private let editor: EditorViewModel
+    /// Whether the person closed the card in the editor, while this CV is open: the menu leads to the page then.
+    public private(set) var isCardClosed = false
+    /// The line the page scrolls to, then reports with `lineWasShown()`.
+    public internal(set) var lineToShow: ReadyLineID?
+    /// The sections that show all their lines.
+    private(set) var whole: Set<ReadyLinesSection.Kind> = []
+    /// What the person writes in the fields of a line, kept here until it goes in the CV.
+    private var typed: [ReadyLineID: [String: String]] = [:]
+
+    let editor: EditorViewModel
     private let offering: any ReadyLinesOffering
     private var sources: [LineID: ReadyLineSource] = [:]
     private var undoing: Undoing?
@@ -164,6 +173,32 @@ public final class ReadyLinesViewModel {
         await change(id) { cv, offered throws(ProposalError) in
             try cv.rewrite(line: id.line, offered: offered, as: words)
             return cv.draft?.records.contains { $0.line.id == id.line } == true ? .ticked : .edited
+        }
+    }
+
+    /// Closes the card in the editor.
+    public func closeCard() { isCardClosed = true }
+
+    /// Shows all the lines of a section.
+    public func showAll(_ section: ReadyLinesSection.Kind) { whole.insert(section) }
+
+    /// The page has scrolled to the line.
+    public func lineWasShown() { lineToShow = nil }
+
+    /// What the field of the gap `token` holds.
+    public func typed(_ token: String, of id: ReadyLineID) -> String { typed[id]?[token] ?? "" }
+
+    /// The person writes in the field of the gap `token`. The line takes it with `putIn(_:)`.
+    public func type(_ value: String, in token: String, of id: ReadyLineID) { typed[id, default: [:]][token] = value }
+
+    /// Puts the line in the CV with the values written in its fields, as one change: undone, the line waits again and
+    /// its fields still hold them.
+    public func putIn(_ id: ReadyLineID) async {
+        guard canPutIn(id), let row = rows.first(where: { $0.id == id }) else { return }
+        await change(id) { cv, _ throws(ProposalError) in
+            for field in row.fields { try cv.fillGap(field.id, inLine: id.line, with: typed(field.id, of: id)) }
+            try cv.confirm(line: id.line)
+            return .ticked
         }
     }
 

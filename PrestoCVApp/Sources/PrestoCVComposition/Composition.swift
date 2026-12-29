@@ -127,6 +127,9 @@ public final class Composition {
         /// True when a share opens the stand-in of the system's share sheet: only a Debug build's launch argument sets it
         /// (`LaunchFixtures`), for the UI tests.
         let sharesWithStandIn: Bool
+        /// The ready lines of the person's trade (#720): none until the phrase bank is composed, or in a Debug build a
+        /// UI test's fixture
+        let readyLines: any ReadyLinesOffering
         /// The market the coach's new sessions are kept under (#719)
         let market: Market
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
@@ -257,6 +260,7 @@ public final class Composition {
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
             coach: Self.coach(inputs, sessions: coachSessions, repository: repository),
+            readyLines: inputs.readyLines,
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
@@ -481,6 +485,7 @@ public final class Composition {
         let makeTips: MakeTips
         let mailAvailability: any MailAvailability
         let camera: any DocumentScanning
+        let readyLines: any ReadyLinesOffering
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -525,6 +530,7 @@ public final class Composition {
         wrapGate = { fixtures.designGate($0) }
         autosavePause = fixtures.autosavePause(Autosave<CV>.pause)
         camera = fixtures.scanning(scanning)
+        readyLines = fixtures.readyLinesOffering(NoReadyLines())
         makeTips = { logger in
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
@@ -550,6 +556,7 @@ public final class Composition {
         wrapGate = { $0 }
         autosavePause = Autosave<CV>.pause
         camera = scanning
+        readyLines = NoReadyLines()
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
@@ -592,6 +599,7 @@ public final class Composition {
             scanning: camera,
             appLanguage: appLanguage,
             sharesWithStandIn: sharesWithStandIn,
+            readyLines: readyLines,
             market: .closest(language: appLanguage.tag, region: Locale.current.region?.identifier),
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },

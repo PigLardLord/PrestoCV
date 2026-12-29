@@ -56,6 +56,7 @@ extension EditorViewModel {
         pendingRemoval = nil
         spotsAsked += 1
         let place = place(of: reviewed)
+        closeReadyLines()
         switch place {
         case .details:
             openedEntry = nil

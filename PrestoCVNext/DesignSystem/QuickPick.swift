@@ -1,19 +1,40 @@
 import SwiftUI
 
-/// A short answer the person gives with a tap, under the question of a chat (#719): its words in a capsule on the
-/// ground of a card. Among several that can be chosen together, a chosen one has a tick, the wash of the accent and a
-/// ring, and VoiceOver reads it as selected. The capsule is a little shorter than a tap target, and the room above and
-/// under it takes the tap too. It grows with the text, whose words wrap and never break inside. Picks stand side by
-/// side in a `FlowLayout`.
+/// What a quick pick stands on, which decides the ground of its capsule. A chosen pick has the wash of the accent on
+/// both.
+enum QuickPickGround: CaseIterable {
+    /// The grey of a chat: the capsule has the ground of a card
+    case page
+    /// A row or a card, such as a skill to take in the page of the phrases (#720): the capsule has the grey of a chip
+    case row
+
+    fileprivate var fill: Color {
+        switch self {
+        case .page: Color.cardGround
+        case .row: Color.chipFill
+        }
+    }
+}
+
+/// A short answer the person gives with a tap, under the question of a chat (#719) or in a row of a form (#720): its
+/// words in a capsule on a ground that stands out from what is around it (`QuickPickGround`). Among several that can be
+/// chosen together, a chosen one has a tick, the wash of the accent and a ring, and VoiceOver reads it as selected. The
+/// capsule is a little shorter than a tap target, and the room above and under it takes the tap too. It grows with the
+/// text, whose words wrap and never break inside. Picks stand side by side in a `FlowLayout`.
 struct QuickPick: View {
     private let words: String
     private let isChosen: Bool
+    private let ground: QuickPickGround
     private let action: () -> Void
     @ScaledMetric(relativeTo: .subheadline) private var gap = Spacing.small
 
     /// `words` are shown as they are and never looked up: a pick can be the person's own.
-    init(verbatim words: String, isChosen: Bool = false, action: @escaping () -> Void) {
+    init(
+        verbatim words: String, isChosen: Bool = false, ground: QuickPickGround = .page,
+        action: @escaping () -> Void
+    ) {
         self.words = words
+        self.ground = ground
         self.isChosen = isChosen
         self.action = action
     }
@@ -35,7 +56,7 @@ struct QuickPick: View {
             .padding(.horizontal, ChatBubbleSize.inset)
             .padding(.vertical, Spacing.tight)
             .frame(minWidth: TapTarget.minimumHeight, minHeight: QuickPickSize.height)
-            .background(isChosen ? Color.accentWash : Color.cardGround, in: shape)
+            .background(isChosen ? Color.accentWash : ground.fill, in: shape)
             .overlay {
                 if isChosen {
                     shape.strokeBorder(.tint, lineWidth: SelectionRing.width)

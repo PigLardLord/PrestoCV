@@ -12,19 +12,24 @@ enum SideBySidePieces: CaseIterable {
     /// The number of a step and the words of the step: level at the first line, so that the lines of the words stand
     /// under each other
     case numberAndWords
+    /// The mark in front of something the person can take, and its words: level at the first line
+    case markAndWords
+    /// A field under its label, and the button that takes what it holds: level at the bottom, where the text is
+    case fieldAndButton
 
     fileprivate var alignment: VerticalAlignment {
         switch self {
         case .rowParts, .tileAndWords: .center
         case .textAndButton: .top
-        case .numberAndWords: .firstTextBaseline
+        case .numberAndWords, .markAndWords: .firstTextBaseline
+        case .fieldAndButton: .bottom
         }
     }
 
     fileprivate var gap: CGFloat {
         switch self {
-        case .rowParts, .textAndButton: Spacing.small
-        case .tileAndWords, .numberAndWords: Spacing.medium
+        case .rowParts, .textAndButton, .fieldAndButton: Spacing.small
+        case .tileAndWords, .numberAndWords, .markAndWords: Spacing.medium
         }
     }
 }

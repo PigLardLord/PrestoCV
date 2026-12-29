@@ -57,6 +57,11 @@ extension ShapeStyle where Self == Color {
     /// The level of a skill after its name on a chip: a grey deep enough to reach 4.5:1 on the chip's ground.
     /// Also what the chat says of a question passed over, on the ground of a form
     static var chipLevelInk: Color { Color(ColorResource(name: "ChipLevelText", bundle: .main)) }
+    /// The ground of the word that stands in the gap of a phrase, such as "how many?" (#720): a light amber, which says
+    /// that a value of the person's goes there
+    static var gapFill: Color { Color(ColorResource(name: "PhraseGapGround", bundle: .main)) }
+    /// The word that stands in the gap of a phrase, on `gapFill`: a deep amber that reaches 4.5:1 on it
+    static var gapInk: Color { Color(ColorResource(name: "PhraseGapText", bundle: .main)) }
     /// The ground of a card that stands on the plain ground of a screen alone, such as the empty list, where white
     /// would not show on white
     static var plainCardGround: Color { .plainRaisedBackground }

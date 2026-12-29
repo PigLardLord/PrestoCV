@@ -33,13 +33,14 @@ public struct ReadyLineRow: Hashable, Sendable, Identifiable {
         case text(String)
         /// The person's value in the slot `token`, and the words it prints as, such as "4" and "4 anni".
         case answer(token: String, value: String, printed: String)
-        case gap(token: String)
+        /// A value is missing in the slot `token`; `noun` follows it when it is a number, as "anni" does.
+        case gap(token: String, noun: String?)
     }
 
     /// Where the bank has a line from, for the words under it.
     public struct Source: Hashable, Sendable {
         /// Whose words the line is, each with its own credit.
-        public enum Origin: Hashable, Sendable {
+        public enum Origin: Hashable, Sendable, CaseIterable {
             case esco, onet, rome, noc, nationalCareers, prestoCV
         }
 
@@ -170,7 +171,8 @@ private extension ReadyLineRow.Piece {
         case .text(let words): self = .text(words)
         case .answer(let slot, let value):
             self = .answer(token: slot.token, value: value, printed: piece.printed ?? value)
-        case .gap(let slot): self = .gap(token: slot.token)
+        case .gap(.plain(let token)): self = .gap(token: token, noun: nil)
+        case .gap(.counted(let token, _, let other)): self = .gap(token: token, noun: other)
         }
     }
 }

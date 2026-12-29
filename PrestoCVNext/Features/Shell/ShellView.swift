@@ -96,7 +96,7 @@ struct ShellView: View {
             )
         }
         .sheet(item: exportSheet) { sheet in
-            ExportSheetView(sheet: sheet, close: { shell.closeExport() })
+            ExportSheetView(sheet: sheet, close: { shell.closeExport() }, review: { shell.reviewReadyLines() })
         }
         .sheet(isPresented: reportShown) {
             LegacyImportReportView(report: report)
@@ -158,7 +158,8 @@ struct ShellView: View {
         if let editor = shell.editor {
             EditorView(
                 editor: editor, title: Text(verbatim: barTitle(of: editor)),
-                pageLook: shell.selectedRow(in: list.rows)?.pageLook, review: shell.review,
+                pageLook: shell.selectedRow(in: list.rows)?.pageLook,
+                readyLines: shell.readyLines, review: shell.review,
                 export: { shell.openExport() }, share: shell.preview?.sheet.openShare,
                 discard: { shell.discardEditor() }
             )

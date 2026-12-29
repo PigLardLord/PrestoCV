@@ -20,7 +20,15 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // A format that carries only the order of its values and the punctuation, which a translation may still change.
             // A skill's level on its chip ("4/5") is two numbers and a slash in every language, and a step of a guide
             // read aloud ("1. On a computer") its number and its words.
-            sameInEveryLanguage: ["shell.numbered %@ %lld", "editor.chip.level %lld %lld", "step.numbered %lld %@"],
+            // Two short lines side by side, and the names of the public databases of phrases
+            // with their publishers, which no translation changes (#720).
+            sameInEveryLanguage: [
+                "shell.numbered %@ %lld", "editor.chip.level %lld %lld", "step.numbered %lld %@",
+                "readyLines.both %@ %@", "readyLines.source.esco", "readyLines.source.onet", "readyLines.source.rome",
+                "readyLines.source.noc",
+                "readyLines.source.nationalCareers", "readyLines.source.prestoCV", "readyLines.credit.onet",
+                "readyLines.credit.rome", "readyLines.credit.noc",
+            ],
             // German writes "Website" and "Link" as English does, Italian and Portuguese "Link", and French "Description" and
             // "Certification". German also names the website a CV of the released app lost "Website".
             // Spanish, French and Italian say "CV" as English does; French counts pages with the English word. German names
@@ -38,6 +46,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "editor.entry.title.certification": ["fr"], "import.review.field.certification %lld": ["fr"],
                 "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt"],
+                // Two credits after each other: French puts a no-break space before the semicolon
+                "readyLines.credits.next %@ %@": ["de", "es", "it", "pt"],
                 "legacyImport.detail.website": ["de"], "notice.tone.info": ["de", "fr"], "notice.tone.problem": ["de"],
                 "settings.about.versionBuild %@ %@": ["de", "fr"],
                 "settings.support.header": ["de"], "settings.licences.title": ["fr"], "settings.openSource.licences": ["fr"],
@@ -68,6 +78,12 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 ],
                 "import.linkedin.step2": ["Richiedi", "Seleccionar", "Demander", "Solicitar"],
                 "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
+                // The public databases of phrases and who publishes them, by their names (#720)
+                "readyLines.credit.esco": ["Comisión", "Europea", "Commission", "Commissione", "Comissão", "Europeia"],
+                "readyLines.credit.noc": ["Statistics", "Canada"],
+                "readyLines.credit.onet": ["Labor"],
+                "readyLines.credit.rome": ["France", "Travail"],
+                "readyLines.source.nationalCareers": ["Careers", "Service"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
@@ -147,6 +163,21 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"legacyImport.result.kept \(count)"#: ValueTypes(["%lld"], "LegacyReportState.keptSome holds an Int"),
                 #"legacyImport.failed.count \(report.notImportedTotal)"#: ValueTypes(["%lld"], "notImportedTotal is an Int"),
                 #"legacyImport.failed.damaged \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
+                #"readyLines.card.title \(offered)"#: ValueTypes(["%lld"], "ReadyLinesCard's offered is an Int"),
+                #"readyLines.card.inTheCV \(taken)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
+                #"readyLines.inTheCV \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
+                #"readyLines.waiting \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
+                #"readyLines.both \(taken) \(waiting)"#: ValueTypes(["%@", "%@"], "two texts already looked up"),
+                #"readyLines.source.translated \(name)"#: ValueTypes(["%@"], "the database's name, looked up"),
+                #"readyLines.credits.next \($0) \($1)"#: ValueTypes(["%@", "%@"], "two credits, looked up"),
+                #"readyLines.credits \(all)"#: ValueTypes(["%@"], "the credits as one String"),
+                #"readyLines.closeTrade \(heading.trade)"#: ValueTypes(["%@"], "ReadyLinesHeading's trade is a String"),
+                #"readyLines.section.taken \(taken) \(total)"#:
+                    ValueTypes(["%lld", "%lld"], "ReadyLinesSection's counts are Ints"),
+                #"readyLines.section.taken.spoken \(taken) \(total)"#:
+                    ValueTypes(["%lld", "%lld"], "ReadyLinesSection's counts are Ints"),
+                #"readyLines.more \(section.more)"#: ValueTypes(["%lld"], "ReadyLinesSection's more is an Int"),
+                #"readyLines.export.waiting \(waiting)"#: ValueTypes(["%lld"], "how many lines wait, an Int"),
                 #"legacyImport.failed.notSaved \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
             ],
             // The design system's views take a key; the screens hand one to ErrorStateView as title:, message:,
