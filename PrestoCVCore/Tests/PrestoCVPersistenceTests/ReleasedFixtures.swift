@@ -142,4 +142,17 @@ enum ReleasedFixtures {
         + #""personal":{"fullName":"Ada","location":"","professionalTitle":"","#
         + #""summary":"Cuoca.\nLavoro in cucina da 10 anni."},"profiles":[],"revision":1,"schemaVersion":2,"#
         + #""skills":[],"title":"","updatedAt":"1970-01-01T00:00:00Z"}"#
+
+    /// A CV with a draft of version 3, as the builds from the composed profile to the corrections (#993) wrote it: the
+    /// profile's mark, and a ticked line that stands inside it.
+    static let draftVersion3 = #"{"certifications":[],"createdAt":"1970-01-01T00:00:00Z","#
+        + #""draft":{"handled":["r7"],"notPlaced":[],"#
+        + #""origins":[{"field":"personal.summary","origin":{"kind":"composed"}}],"proposals":[],"#
+        + #""records":[{"form":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","#
+        + #""label":"answers","line":"sj1","pieces":[{"text":"Lavoro in cucina."}],"place":"summary","#
+        + #""source":"model","text":"Lavoro in cucina."}],"version":3},"education":[],"experiences":[],"#
+        + #""id":"11111111-1111-1111-1111-111111111111","interests":[],"languages":[],"#
+        + #""personal":{"fullName":"Ada","location":"","professionalTitle":"","#
+        + #""summary":"Cuoca. Lavoro in cucina. Libera subito."},"profiles":[],"revision":1,"schemaVersion":2,"#
+        + #""skills":[],"title":"","updatedAt":"1970-01-01T00:00:00Z"}"#
 }

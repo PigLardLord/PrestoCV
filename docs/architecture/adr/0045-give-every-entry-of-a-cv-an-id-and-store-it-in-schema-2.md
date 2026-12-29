@@ -2,7 +2,7 @@
 
 - **Status:** Accepted; amended 2026-12-19, 2026-12-20 and 2026-12-28
 - **Date:** 2026-12-18
-- **Amended:** 2026-12-19: a CV keeps projects, stored under an optional `projects` key of schema 2, with no new schema version (#851) (Decision, "Projects in schema 2"); 2026-12-20: the draft block's version 2 keeps the coach's proposed lines and the records of the confirmed ones (#871) (Decision, "The draft block, version 2"); 2026-12-28: a handled line is offered again, unticked, where the person picks from the bank's lines, and the editor's copy says how the lines stand (#720; the stored form does not change); 2026-12-29: the draft block's version 3 has the origin of a composed profile (#993) (Decision, "The draft block, version 3")
+- **Amended:** 2026-12-19: a CV keeps projects, stored under an optional `projects` key of schema 2, with no new schema version (#851) (Decision, "Projects in schema 2"); 2026-12-20: the draft block's version 2 keeps the coach's proposed lines and the records of the confirmed ones (#871) (Decision, "The draft block, version 2"); 2026-12-28: a handled line is offered again, unticked, where the person picks from the bank's lines, and the editor's copy says how the lines stand (#720; the stored form does not change); 2026-12-29: the draft block's version 3 has the origin of a composed profile (#993) (Decision, "The draft block, version 3"), and its version 4 what the person decided on the corrections of their own texts (#993) (Decision, "The draft block, version 4")
 - **Related:** issue #535 (this decision), #522 (the draft block), #507 (the coach, which needs it); [ADR 0009](0009-persisted-schema-v1.md) (amended by this one), [ADR 0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md); [R2](../rules.md#r2-pure-layers-read-no-ambient-state), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)
 
 ## Context
@@ -125,6 +125,16 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **Version 3 is written only where it is needed:** the draft has the composed mark, or a record that stands as a sentence. Every other draft is written in version 2, byte for byte as before, and a CV goes back to version 2 when it has neither any more. So a build that knows version 2 at most opens every CV without a composed profile, and leaves the others alone (`upgradeRequired`); in version 2 it would take a record that stands as a sentence for a damaged file. Versions 1 and 2 are still read.
 - **Checks:** a kept file with a draft of version 2 opens with every mark, proposal and record, and is written as the same bytes; the mark and a record that stands as a sentence are saved and read back; the damaged forms above are corrupt; and the random sequences of the draft's operations use a composed profile and undo it.
 
+### The draft block, version 4 (amended 2026-12-29, #993)
+
+- **`decisions`** lists what the person decided on their own texts ([ADR 0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)), one line of the summary or of a description each: the `field` and `entry` of the text as a mark names them, the text as it was `written`, the `proposal` when a correction was decided on, the `text` now in the CV, and `endMeant`, true when a sentence that seemed cut off was left as it is. The kind follows from them: the text is the proposal (used), the one written (kept), or another (used after an edit).
+- **The text as written stays in the file,** so that the page can show it and bring it back at any later visit.
+- **A decision lives as long as its text.** The content holds `text` as a line of its own at the place, without the mark of a list and never the line of a record; two equal lines have a decision each. When the person changes or removes that line, the decision goes with it, and the new text can be proposed for correction. Using a composed profile takes the decisions on the summary away, and its undo brings them back.
+- **A corrected text has an origin of its own:** `{"kind":"corrected"}`, with no other value, on `personal.summary` or a description. An edit of the value drops the mark, as it drops any other.
+- **Damaged forms:** a decision whose text the content does not hold, that names a field of another kind, whose texts are not one trimmed line each, whose proposal is the text written, or that decides nothing is "draft decision"; the corrected mark elsewhere, with a value beside it or before version 4 is "draft origin". The list is required in version 4, never null, and counts in the size limits.
+- **Version 4 is written only where it is needed:** the draft has a decision or the corrected mark. Every other draft is written in version 3 or 2, byte for byte as before. A build that knows version 3 at most leaves a CV with decisions alone (`upgradeRequired`), and opens every other. Versions 1 to 3 are still read.
+- **Checks:** kept files with a draft of version 2 and of version 3 open with every value and are written as the same bytes; decisions are saved and read back; the damaged forms are corrupt; and the random sequences of the draft's operations answer, edit and undo.
+
 ## Consequences
 
 - **#535 is fixed:** editing one value of an imported entry keeps the marks of the others.
@@ -137,7 +147,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **Entries now differ by their id.** Two entries with the same values and different ids are not equal. A test that compares entries it built with entries a CV holds must give the ids, or compare the values.
 - **Each edit of the sections looks up entries by id.** A CV holds at most a few hundred entries (`CVLimits`), so this costs nothing that matters.
 - **Checks:** tests of the domain (numbering, copies, anchoring by id), of the store (both schemas, every damaged id, the files written by 1.1 and 1.1.1 kept as fixtures, the next save), of the legacy import, of the editor (new rows, copies, removed rows), and of the autosave.
-- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says. It did: version 2 (#871, "The draft block, version 2") and version 3 (#993, "The draft block, version 3").
+- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says. It did: version 2 (#871, "The draft block, version 2") version 3 (#993, "The draft block, version 3") and version 4 (#993, "The draft block, version 4").
 
 ## Alternatives considered
 
