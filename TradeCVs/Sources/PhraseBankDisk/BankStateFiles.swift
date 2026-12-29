@@ -7,9 +7,9 @@ import PhraseBankUpdates
 /// (`BankStateFileV1`). Each save takes a number above every other one there, so the newer copy is known by its name
 /// alone, whatever can be read of it. The newest copy that reads is there until another is whole.
 ///
-/// - A copy that is damaged, that cannot be read now or that a newer version of the app wrote is given as `unreadable`,
-///   in its place among the others. A save removes a damaged one, and never touches the last two kinds (R12): while two
-///   copies are such, it throws.
+/// - A copy that is `damaged`, and one that is `unreadable` (it cannot be read now, or a newer version of the app wrote
+///   it), are given in their place among the others. A save removes a damaged one, and never touches an unreadable one
+///   (R12): while two copies are such, it throws.
 /// - What is saved beside a copy that cannot be read is the newer one once that copy reads again, however often each of
 ///   the two is hidden in turn.
 /// - It judges no signature: the keeper verifies every envelope at each load.
@@ -28,6 +28,7 @@ public actor BankStateFiles: BankStateStore {
             switch copy.found {
             case .success(nil): nil
             case .success(let file?): .state(file.state)
+            case .failure(.damaged): .damaged
             case .failure: .unreadable
             }
         }

@@ -47,7 +47,9 @@ public struct StoredBankState: Sendable, Equatable {
 /// A copy of the state, as the store finds it.
 public enum StoredBankCopy: Sendable, Equatable {
     case state(StoredBankState)
-    /// The file is there and does not read as a state.
+    /// It is there and does not read as a state, and no later call will read it.
+    case damaged
+    /// It cannot be read now, or a newer version of the app wrote it: a later call may read it.
     case unreadable
 }
 

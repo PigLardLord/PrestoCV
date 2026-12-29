@@ -120,8 +120,10 @@ private struct Run {
         }
         if random.oneIn(10) { device.loseState() }
         if random.oneIn(10) {
-            device.states.copies.withLock { if !$0.isEmpty { $0[0] = .unreadable } }
+            device.states.copies.withLock { if !$0.isEmpty { $0[0] = .damaged } }
         }
+        let hidden: Set<Int> = random.oneIn(6) ? (random.oneIn(3) ? [0, 1] : [0]) : []
+        device.states.hidden.withLock { $0 = hidden }
         let replayed = random.oneIn(3) ? manifests.randomElement(using: &random) : manifests.last
         device.site.serve(manifest: replayed)
         let siteFails = random.oneIn(6)
@@ -132,6 +134,7 @@ private struct Run {
         device.states.saveFailure.withLock { $0 = nil }
         device.floors.saveFailure.withLock { $0 = nil }
         device.states.failure.withLock { $0 = nil }
+        device.states.hidden.withLock { $0 = [] }
         device.floors.failure.withLock { $0 = nil }
         device.site.serve(manifest: manifests.last)
         device.site.state.withLock { $0.failures = [:] }
@@ -171,14 +174,14 @@ private struct Run {
         noteTaken()
     }
 
-    /// With the floor lost, all that a launch can know is the newest state it can read, and it offers nothing before
-    /// the site has given a manifest.
+    /// With the floor lost, all that a launch can know is the newest state on the disk, which it waits for while it
+    /// cannot be read, and it offers nothing before the site has given a manifest.
     mutating func checkLostFloor(_ report: BankTrustReport, refreshed: Bool, wasDamaged: Bool, onDisk: Place?) {
         guard wasDamaged, !knowsTheFloor else { return }
         if report.files != nil { #expect(refreshed || hasTakenAManifest) }
         hasTakenAManifest = hasTakenAManifest || report.files != nil
         let place = Place(epoch: report.trust.floor.epoch, version: report.trust.floor.version)
-        if let onDisk, !report.faults.contains(.stateUnreadable) { #expect(place >= onDisk) }
+        if let onDisk { #expect(place >= onDisk) }
     }
 
     mutating func call() async throws {

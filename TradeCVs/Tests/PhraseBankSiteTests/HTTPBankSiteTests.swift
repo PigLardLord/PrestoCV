@@ -13,8 +13,10 @@ struct HTTPBankSiteTests {
     init() throws { server = try LoopbackServer() }
 
     /// The site at this server; the public initialiser takes https alone.
-    private func site(silence: TimeInterval = 30, whole: TimeInterval = 60) throws -> HTTPBankSite {
-        let url = try #require(URL(string: "http://127.0.0.1:\(server.port)"))
+    private func site(
+        port: Int? = nil, silence: TimeInterval = 30, whole: TimeInterval = 60
+    ) throws -> HTTPBankSite {
+        let url = try #require(URL(string: "http://127.0.0.1:\(port ?? server.port)"))
         let address = try #require(SiteAddress(url, generation: 1, scheme: "http"))
         return HTTPBankSite(address, times: SiteTimes(silence: silence, whole: whole))
     }
@@ -157,8 +159,8 @@ struct HTTPBankSiteTests {
         server.reply(to: manifestPath, with: isAnswering ? .drip : .silence)
         let site = try site()
         let request = Task { try await site.manifest(limit: 1_000_000) }
-        var arrivals = server.arrivals.makeAsyncIterator(), closings = server.closings.makeAsyncIterator()
-        _ = await arrivals.next()
+        var closings = server.closings.makeAsyncIterator()
+        for await _ in isAnswering ? server.bodies : server.arrivals { break }
         request.cancel()
         await #expect(throws: CancellationError.self) { try await request.value }
         // The connection ends with it.
@@ -179,10 +181,12 @@ struct HTTPBankSiteTests {
 
     @Test("With nobody there it fails at once")
     func nobody() async throws {
-        let site = try site()
-        server.stop()
-        for await _ in server.end {}
-        await #expect(throws: BankSiteFailure.self) { try await site.manifest(limit: 10) }
+        defer { server.stop() }
+        let port = try SilentPort()
+        let site = try site(port: port.number)
+        await #expect(throws: BankSiteFailure.noAnswer(URLError.cannotConnectToHost.rawValue)) {
+            try await site.manifest(limit: 10)
+        }
     }
 
     @Test("The session keeps nothing, waits for nothing and stays out of Low Data Mode")

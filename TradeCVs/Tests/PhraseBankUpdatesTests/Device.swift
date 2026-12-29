@@ -129,12 +129,15 @@ final class InMemoryStates: BankStateStore {
     let attempts = Mutex<[StoredBankState]>([])
     let failure = Mutex<(any Error)?>(nil)
     let saveFailure = Mutex<(any Error)?>(nil)
+    /// The places of the copies that cannot be read now.
+    let hidden = Mutex<Set<Int>>([])
 
     init(_ lifetime: Lifetime) { self.lifetime = lifetime }
 
     func load() async throws -> [StoredBankCopy] {
         if let error = failure.withLock({ $0 }) { throw error }
-        return copies.withLock { $0 }
+        let hidden = hidden.withLock { $0 }
+        return copies.withLock { $0 }.enumerated().map { hidden.contains($0.offset) ? .unreadable : $0.element }
     }
 
     func save(_ state: StoredBankState) async throws {

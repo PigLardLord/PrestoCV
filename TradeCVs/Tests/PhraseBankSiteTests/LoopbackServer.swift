@@ -38,9 +38,9 @@ final class LoopbackServer: Sendable {
     /// The bytes of the body sent on each connection, once the other side has closed it.
     let closings: AsyncStream<Int>
     private let closed: AsyncStream<Int>.Continuation
-    /// Ends once the server listens no more.
-    let end: AsyncStream<Void>
-    private let ended: AsyncStream<Void>.Continuation
+    /// A value when the first piece of a body with no end has left.
+    let bodies: AsyncStream<Void>
+    private let begun: AsyncStream<Void>.Continuation
 
     struct Failure: Error { let step: String }
 
@@ -67,7 +67,7 @@ final class LoopbackServer: Sendable {
         port = Int(UInt16(bigEndian: address.sin_port))
         (arrivals, arrived) = AsyncStream.makeStream()
         (closings, closed) = AsyncStream.makeStream()
-        (end, ended) = AsyncStream.makeStream()
+        (bodies, begun) = AsyncStream.makeStream()
         Thread { [self] in serve() }.start()
     }
 
@@ -89,7 +89,7 @@ final class LoopbackServer: Sendable {
         close(last)
     }
 
-    private static func address(port: Int) -> sockaddr_in {
+    fileprivate static func address(port: Int) -> sockaddr_in {
         var address = sockaddr_in()
         address.sin_family = sa_family_t(AF_INET)
         address.sin_addr.s_addr = UInt32(0x7F00_0001).bigEndian
@@ -118,7 +118,6 @@ final class LoopbackServer: Sendable {
             }.start()
         }
         close(listener)
-        ended.finish()
     }
 
     private func answer(on connection: Int32) {
@@ -159,6 +158,7 @@ final class LoopbackServer: Sendable {
             return sent
         }
         while send(piece, on: connection) {
+            if sent == 0 { begun.yield() }
             sent += piece.count
             usleep(pause)
         }
@@ -187,4 +187,30 @@ final class LoopbackServer: Sendable {
         }
         return true
     }
+}
+
+/// A port of this machine that nobody listens on, held so that no server can take it meanwhile.
+final class SilentPort {
+    let number: Int
+    private let descriptor: Int32
+
+    init() throws {
+        #if canImport(Glibc)
+        descriptor = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
+        #else
+        descriptor = socket(AF_INET, SOCK_STREAM, 0)
+        #endif
+        var address = LoopbackServer.address(port: 0)
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let descriptor = descriptor
+        let isHeld = withUnsafeMutablePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(descriptor, $0, length) == 0 && getsockname(descriptor, $0, &length) == 0
+            }
+        }
+        number = Int(UInt16(bigEndian: address.sin_port))
+        guard isHeld else { throw LoopbackServer.Failure(step: "hold") }
+    }
+
+    deinit { close(descriptor) }
 }

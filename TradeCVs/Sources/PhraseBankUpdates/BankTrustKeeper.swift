@@ -185,6 +185,8 @@ public actor BankTrustKeeper {
         for copy in copies {
             guard restored == nil else { break }
             guard case .state(let state) = copy else {
+                // With the floor lost nothing else tells how far this newer copy had come, which a later call may read.
+                guard !isLost || copy == .damaged else { throw BankTrustError.floorUnreadable }
                 faults.append(.stateUnreadable)
                 continue
             }

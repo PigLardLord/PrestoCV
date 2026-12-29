@@ -160,7 +160,7 @@ struct DiskTests {
         try await scratch.states.save(state(1))
         try await scratch.states.save(state(2))
         try scratch.put(text, "state-2.json")
-        #expect(try await scratch.states.load() == [.unreadable, .state(state(1))])
+        #expect(try await scratch.states.load() == [.damaged, .state(state(1))])
         try await scratch.states.save(state(3))
         #expect(try await scratch.states.load() == [.state(state(3)), .state(state(1))])
     }
@@ -168,7 +168,7 @@ struct DiskTests {
     @Test("A state file over its limit is not taken whole, and is damaged")
     func largeState() async throws {
         try scratch.put(String(repeating: " ", count: BankStateFileV1.maxBytes + 1), "state-1.json")
-        #expect(try await scratch.states.load() == [.unreadable])
+        #expect(try await scratch.states.load() == [.damaged])
     }
 
     @Test("The longest chain with the largest manifest is written and read back")
@@ -242,6 +242,30 @@ struct DiskTests {
             let found = try await scratch.states.load()
             #expect(found == [.unreadable, .state(state(6))])
         }
+    }
+
+    @Test("With the floor lost, a state hidden for now is waited for: the site cannot replay the one before it",
+          arguments: [true, false])
+    func hiddenWithTheFloorLost(newer: Bool) async throws {
+        let device = try Device()
+        // Each call is a new launch of the app over the same folder.
+        var keeper: BankTrustKeeper { device.keeper(states: scratch.states, floors: device.floors) }
+        for version in [6, 7] {
+            device.publish(epoch: 1, version: version, [version])
+            _ = try await keeper.refresh()
+        }
+        device.floors.isDamaged.withLock { $0 = true }
+        device.publish(epoch: 1, version: 6, [6])
+        try await hiding("state-2.json", newer: newer) {
+            await #expect(throws: BankTrustError.floorUnreadable) { try await keeper.refresh() }
+        }
+        let replayed = try await keeper.refresh()
+        #expect(replayed.files == nil)
+        #expect(replayed.faults == [.floorDamaged, .manifestRefused(.belowFloor)])
+
+        // One that will never read is not waited for.
+        try scratch.put("{", "state-2.json")
+        #expect(try await keeper.refresh().files == [6])
     }
 
     @Test("A third copy, left by a save that ended before it could remove it, does no harm and goes at the next one")
@@ -470,7 +494,7 @@ struct DiskTests {
                 at: folder.appendingPathComponent("link"), withDestinationURL: outside)
         }
         await #expect(throws: BankDiskFailure.damaged) { try await scratch.downloads.file(one, limit: 5) }
-        #expect(try await scratch.states.load() == [.unreadable, .unreadable])
+        #expect(try await scratch.states.load() == [.damaged, .damaged])
         await #expect(throws: BankDiskFailure.damaged) { try await scratch.records.load() }
 
         try await scratch.downloads.save(Data("first".utf8), as: one)

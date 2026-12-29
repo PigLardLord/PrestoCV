@@ -115,6 +115,46 @@ struct LostFloorTests {
         #expect(try await device.start().files == [6])
     }
 
+    @Test("While the newest state cannot be read now the site ends nothing, though the one before it reads")
+    func newestStateHidden() async throws {
+        try await take(6, 7)
+        device.publish(epoch: 1, version: 6, [6])
+        device.states.hidden.withLock { $0 = [0] }
+        await #expect(throws: BankTrustError.floorUnreadable) { try await device.load() }
+        await #expect(throws: BankTrustError.floorUnreadable) { try await device.start() }
+        #expect(isDamaged)
+        device.states.hidden.withLock { $0 = [] }
+        #expect(try await device.start().faults == [.floorDamaged, .manifestRefused(.belowFloor)])
+    }
+
+    @Test("While no state can be read now a site that hides a stop brings nothing back")
+    func everyStateHidden() async throws {
+        try await take(6)
+        device.serveStop(epoch: 2, approved: [1])
+        try await device.start()
+        device.site.state.withLock { $0.roots = [:] }
+        device.states.hidden.withLock { $0 = [0, 1] }
+        await #expect(throws: BankTrustError.floorUnreadable) { try await device.start() }
+        device.states.hidden.withLock { $0 = [] }
+        let report = try await device.start()
+        #expect(report.files == nil)
+        #expect(report.place == "2.0")
+    }
+
+    @Test("A state older than the one that reads is not waited for, nor is a damaged one")
+    func otherStatesHidden() async throws {
+        try await take(6, 7)
+        device.states.hidden.withLock { $0 = [1] }
+        #expect(try await device.start().files == [7])
+
+        damageFloor()
+        device.states.hidden.withLock { $0 = [] }
+        device.states.copies.withLock { $0[0] = .damaged }
+        let report = try await device.start()
+        #expect(report.files == [7])
+        #expect(report.faults == [.floorDamaged, .stateUnreadable])
+    }
+
     @Test("A process that knew the floor goes on with it, and writes it again")
     func knownFloor() async throws {
         device.publish(epoch: 1, version: 6, [6])
