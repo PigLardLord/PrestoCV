@@ -41,6 +41,7 @@ struct ReadyLinesPageTests {
             try await app.screen.wait("The skill is chosen") { app.screen.isSelected(skill) }
             #expect(editor.content.skills.map(\.name) == [skill])
             try await app.screen.waitToRead(String(localized: "readyLines.inTheCV \(2)"))
+            #expect(app.shell.readyLines?.barLine.mark == nil, "No tick beside the numbers")
             try await app.screen.tap(exactly: undo)
             try await app.screen.wait("The skill goes") { !app.screen.isSelected(skill) }
             #expect(editor.content.skills.isEmpty)
@@ -55,6 +56,8 @@ struct ReadyLinesPageTests {
             try await app.screen.wait("The field opens") { app.screen.text(in: years) == "" }
             #expect(stands(gapped, waiting, on: app.screen))
             #expect(!app.screen.isEnabled(putIn), "Nothing is written")
+            let question = app.screen.frame(of: years), button = app.screen.frame(of: putIn)
+            #expect(button.maxX <= app.screen.window.frame.width && question.maxX <= button.minX)
             #expect(editor.content.summary.isEmpty)
             try app.screen.type("4", into: years)
             try await app.screen.wait("The button is ready") { app.screen.isEnabled(putIn) }
@@ -132,6 +135,42 @@ struct ReadyLinesPageTests {
         }
     }
 
+    @Test("With the card put away, the More menu opens the page")
+    func moreMenu() async throws {
+        try await ShellInProcess.show([Self.oneJob], arguments: Self.phrases("curated"), in: .longForm) { app in
+            _ = try await app.openFirst()
+            try await app.screen.wait(for: String(localized: "readyLines.card.title \(21)"))
+            try await app.screen.tap(exactly: String(localized: "readyLines.card.hide.label"))
+            try await app.screen.choose(
+                String(localized: "readyLines.title"), in: String(localized: "editor.menu.more"))
+            try await app.screen.wait(for: String(localized: "readyLines.intro"))
+            #expect(app.screen.shows(duty))
+        }
+    }
+
+    @Test("A duty goes in the job picked; under the other job its row says where it is, and a tap takes it out")
+    func dutyOfAnotherJob() async throws {
+        let menu = String(localized: "readyLines.job")
+        try await open(Self.twoJobs, bank: "curated") { app, editor in
+            #expect(app.screen.shows("\(menu), Oak Yard"), "The latest job is picked first")
+            try await app.screen.choose("Venn Build", in: menu)
+            try await app.screen.wait("The first job is picked") {
+                app.screen.shows("\(menu), Venn Build") && stands(duty, offered, on: app.screen)
+            }
+            try app.screen.tap(duty)
+            try await app.screen.wait("The duty is taken") { stands(duty, taken, on: app.screen) }
+            #expect(editor.content.experiences.map(\.description) == [duty, ""])
+            try await app.screen.choose("Oak Yard", in: menu)
+            let elsewhere = String(localized: "readyLines.alreadyIn \("Foreman · Venn Build")") + ", " + taken
+            try await app.screen.wait("The row says which job has the duty") {
+                stands(duty, elsewhere, on: app.screen)
+            }
+            try app.screen.tap(duty)
+            try await app.screen.wait("The duty goes") { stands(duty, offered, on: app.screen) }
+            #expect(editor.content.experiences.map(\.description) == ["", ""])
+        }
+    }
+
     @Test("With no phrase bank the editor shows no card")
     func noBank() async throws {
         try await ShellInProcess.show([Self.oneJob], in: .longForm) { app in
@@ -159,6 +198,26 @@ struct ReadyLinesPageTests {
             try await app.screen.wait("The page opens at the phrase") {
                 app.shell.exportSheet == nil && app.screen.text(in: years) == ""
             }
+        }
+    }
+
+    @Test(
+        "On an iPad, Review beside the page of the CV leads to the phrase that waits",
+        .enabled("Only an iPad shows the page of the CV beside the form") { await ListDevice.current == .pad })
+    func reviewBesideThePage() async throws {
+        try await open(Self.oneJob, bank: "curated", in: .padSideways) { app, editor in
+            let review = String(localized: "readyLines.export.review.label")
+            #expect(!app.screen.shows(review), "Nothing waits")
+            try app.screen.tap(gapped)
+            try await app.screen.wait("The field opens") { app.screen.text(in: years) == "" }
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form is back") {
+                app.screen.text(in: years) == nil && app.screen.showsTheCard(of: editor)
+            }
+            #expect(app.shell.exportSheet == nil, "The notice stands in the column, not in the export's sheet")
+            #expect(app.screen.shows(String(localized: "readyLines.export.waiting \(1)")))
+            try await app.screen.tap(exactly: review)
+            try await app.screen.wait("The page opens at the phrase") { app.screen.text(in: years) == "" }
         }
     }
 
