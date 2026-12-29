@@ -56,6 +56,20 @@ struct FolderTests {
         #expect(try scratch.names == ["1.2.sig"])
     }
 
+    #if canImport(Darwin)
+    @Test("A picked file is read one byte past the limit at most, and the address of a site is refused")
+    func picked() async throws {
+        let file = try await OutgoingFolder(scratch.folder).place(Data("abc".utf8), named: "a.json")
+        #expect(try await PickedFiles().bytes(of: file, limit: 9) == Data("abc".utf8))
+        #expect(try await PickedFiles().bytes(of: file, limit: 1) == Data("ab".utf8))
+        let site = try #require(URL(string: "https://example.org/a.json"))
+        let refusal = await #expect(throws: CocoaError.self) {
+            try await PickedFiles().bytes(of: site, limit: 9)
+        }
+        #expect(refusal?.code == .fileReadUnsupportedScheme)
+    }
+    #endif
+
     @Test("A draw has every number once, and two draws differ")
     func draw() {
         let draw = SystemDraw(), first = draw.order(of: 200)

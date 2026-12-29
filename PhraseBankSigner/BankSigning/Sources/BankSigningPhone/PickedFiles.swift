@@ -9,6 +9,8 @@ public struct PickedFiles: IncomingFiles {
 
     @concurrent
     public func bytes(of file: URL, limit: Int) async throws -> Data {
+        // The address of a site is none: Foundation has readers that take either.
+        guard file.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
         // False for a file of the app's own, which needs no permission.
         let isScoped = file.startAccessingSecurityScopedResource()
         defer { if isScoped { file.stopAccessingSecurityScopedResource() } }

@@ -2,8 +2,8 @@ import Foundation
 import Testing
 
 /// The app that signs the phrase bank holds the key that every update of the coach's lines depends on. It imports only
-/// what ADR 0048 lists (section 10), makes no network request, runs no code from outside and no script when it is
-/// built, and is in no release workflow; one Face ID signs one payload (section 8).
+/// what ADR 0048 lists (section 10), makes no network request (`SigningAppNetworkTests`), runs no code from outside and
+/// no script when it is built, and is in no release workflow; one Face ID signs one payload (section 8).
 @Suite("The app that signs the phrase bank")
 struct SigningAppTests {
     static let app = "PhraseBankSigner/App/"
@@ -15,19 +15,18 @@ struct SigningAppTests {
     static let scheme = "PhraseBankSigner/PhraseBankSigner.xcodeproj/xcshareddata/xcschemes/PhraseBankSigner.xcscheme"
     static let bundle = "com.PigLardLord.prestocv.phrasebanksigner"
 
-    /// The Swift files that the app is built from, with their code: no comments, strings kept.
+    /// The Swift files that the app is built from, those of TradeCVs that it links too, with their code: no comments,
+    /// strings kept.
     static func code() throws -> [(path: String, code: String)] {
-        let files = try Repository.trackedFiles().filter {
-            $0.hasSuffix(".swift") && ($0.hasPrefix(app) || $0.hasPrefix(sources))
-        }
-        return try files.map { ($0, SwiftCode(try Repository.text($0)).code.joined(separator: "\n")) }
+        try SigningAppNetworkTests.sources().map { ($0.path, $0.source.code.joined(separator: "\n")) }
     }
 
     @Test("The checks read the app's code")
     func readsTheCode() throws {
         let files = try Self.code().map(\.path)
         for file in [Self.keyFile, Self.recordFile, Self.app + "SignerComposition.swift",
-                     Self.sources + "BankSigning/SigningDesk.swift"] {
+                     Self.sources + "BankSigning/SigningDesk.swift", "TradeCVs/Sources/TradeCVs/PhraseBank.swift",
+                     "TradeCVs/Sources/PhraseBankUpdates/SigningFile.swift"] {
             #expect(files.contains(file), "\(file) is not read")
         }
     }
@@ -41,9 +40,10 @@ struct SigningAppTests {
     }
 
     /// What a file may import: the domains and Foundation everywhere, SwiftUI in the app's folder alone, and the
-    /// frameworks that reach the key in the adapters alone. Security is not in the ADR's table, and section 8 needs it:
-    /// the keychain and the access control of the key have no other API.
+    /// frameworks that reach the key in the adapters alone.
     static func allowed(in path: String) -> Set<String> {
+        if path.hasPrefix("TradeCVs/Sources/TradeCVs/") { return ["Foundation"] }
+        if path.hasPrefix("TradeCVs/") { return ["Foundation", "TradeCVs"] }
         let domains: Set = ["Foundation", "TradeCVs", "PhraseBankUpdates", "BankSigning"]
         if path.hasPrefix(app) { return domains.union(["SwiftUI", "BankSigningPresentation", "BankSigningPhone"]) }
         if path.hasPrefix(sources + "BankSigningPhone/") {
@@ -69,49 +69,6 @@ struct SigningAppTests {
         for (path, code) in try Self.code() {
             let extra = Set(Self.imports(in: code)).subtracting(Self.allowed(in: path))
             #expect(extra.isEmpty, "\(path) imports \(extra.sorted())")
-        }
-    }
-
-    // MARK: No network
-
-    /// The names by which Foundation, SwiftUI or C reach the network, another app or the web, the readers of Foundation
-    /// that take the address of a site as well as a file, and the ways to call what no name shows.
-    private static let networkNames = [
-        #"URLSession|URLRequest|URLConnection|URLProtocol|NWConnection|NetService|SocketPort|getaddrinfo"#,
-        #"CFSocket|CFStream|CFReadStream|CFWriteStream|CFHTTP|getStreamsTo|InputStream|OutputStream|\bsocket\s*\("#,
-        #"AsyncImage|openURL|\bLink\s*\(|\.open\s*\(|https?:"#,
-        #"(?:Data|String|XMLParser|Dictionary|Array)\s*\(\s*contentsOf|\.(?:resourceBytes|lines)\b(?!\s*\()"#,
-        #"dlopen|dlsym|NSClassFromString|@_silgen_name"#,
-    ].joined(separator: "|")
-
-    static func network(in code: String) throws -> [String] {
-        let names = try NSRegularExpression(pattern: networkNames)
-        return names.matches(in: code, range: NSRange(code.startIndex..., in: code)).compactMap { match in
-            Range(match.range, in: code).map { String(code[$0]) }
-        }
-    }
-
-    @Test("Each way to the network is found, and the app's own reading of files is none", arguments: [
-        ("URLSession.shared.data(from: u)", true), ("Data(contentsOf: file)", true), ("String (contentsOf: u)", true),
-        ("for try await line in url.lines {", true), ("let b = url.resourceBytes", true), ("AsyncImage(url: u)", true),
-        ("Link(\"a\", destination: u)", true), ("UIApplication.shared.open(u)", true), ("socket(AF_INET, 1, 0)", true),
-        ("Stream.getStreamsToHost(withName: h)", true), ("URL(string: \"https://a.it\")", true),
-        ("dlsym(handle, name)", true), ("InputStream(url: u)", true),
-        ("FileHandle(forReadingFrom: file)", false), ("try handle.write(contentsOf: bytes)", false),
-        ("files.bytes(of: name, limit: 1)", false), ("changes.lines(with: words)", false),
-    ])
-    func networkReader(_ code: String, _ isFound: Bool) throws {
-        let found = try Self.network(in: code)
-        #expect(!found.isEmpty == isFound)
-    }
-
-    @Test("No file reaches the network")
-    func noNetwork() throws {
-        for (path, code) in try Self.code() {
-            // The lines of a file of the bank, and of what it changes, are values of the app.
-            let own = code.replacing(/\b(?:file|new)\??\.lines\b/.wordBoundaryKind(.simple), with: "")
-            let found = try Self.network(in: own)
-            #expect(found.isEmpty, "\(path): \(found)")
         }
     }
 
