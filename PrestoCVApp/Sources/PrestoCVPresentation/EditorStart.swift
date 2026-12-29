@@ -25,11 +25,16 @@ public struct CVReference: Hashable, Sendable {
 }
 
 /// A CV made by the app and not stored yet, such as an import or an example. The editor stores it under its own identity
-/// the first time it writes it; opening it stores nothing.
+/// the first time it writes it.
 public struct CVDraft: Sendable {
     let cv: CV
+    /// Whether the editor stores it by itself, as it is, a pause after it opened. An import is: what it was read from
+    /// may be gone by the next launch (#278). Any other draft waits for a change, or for the editor to be left.
+    let isStoredUntouched: Bool
 
-    init(cv: CV) { self.cv = cv }
+    init(cv: CV, isStoredUntouched: Bool = false) {
+        self.cv = cv; self.isStoredUntouched = isStoredUntouched
+    }
 }
 
 /// How far the editor got with opening its CV.

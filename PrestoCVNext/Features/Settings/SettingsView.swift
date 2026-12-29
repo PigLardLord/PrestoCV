@@ -19,8 +19,7 @@ struct SettingsView: View {
                 Section {
                     AppCard(
                         name: settings.appName,
-                        version: "settings.about.versionBuild \(settings.version) \(settings.build)",
-                        tagline: "settings.about.tagline"
+                        version: "settings.about.versionBuild \(settings.version) \(settings.build)"
                     )
                     .accessibilityIdentifier("settings.app")
                 }
@@ -29,8 +28,6 @@ struct SettingsView: View {
                         ForEach(group.rows, id: \.self, content: row)
                     } header: {
                         header(of: group.kind)
-                    } footer: {
-                        footer(of: group.kind)
                     }
                 }
             }
@@ -54,23 +51,6 @@ struct SettingsView: View {
         case .openSource: Text("settings.openSource.header")
         case .diagnostics: Text("diagnostics.group.header")
         case .tips: EmptyView()
-        }
-    }
-
-    /// The support address under its row, as written, so it can be read and copied with no mail app, and the licence of
-    /// the app under its open source rows.
-    @ViewBuilder
-    private func footer(of kind: SettingsGroup.Kind) -> some View {
-        switch kind {
-        case .support:
-            Text("settings.support.footer \(settings.supportAddress)")
-                .textSelection(.enabled)
-                .accessibilityIdentifier("settings.support.footer")
-        case .openSource:
-            Text("settings.openSource.statement")
-                .accessibilityIdentifier("settings.openSource.statement")
-        case .tips, .legal, .diagnostics:
-            EmptyView()
         }
     }
 
