@@ -37,6 +37,8 @@ var targets: [Target] = [
         "PrestoCVWorkflowPorts",
         .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
         .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
+        // The questions of the coach's chat (#719)
+        tradeCVs, tradeCoach,
     ]),
     // The files handed to the import: a portable outbound adapter, tested on Linux against the real file system
     .target(name: "PrestoCVImportFiles", dependencies: [
@@ -114,6 +116,7 @@ targets.append(.testTarget(name: "PrestoCVPresentationTests", dependencies: [
     .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
     .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
     .product(name: "PrestoCVCoreTestSupport", package: "PrestoCVCore"),
+    tradeCVs, tradeCoach,
 ]))
 
 // The composition root is Apple-only (docs/architecture/modules.md): it wires the platform adapters.
@@ -129,7 +132,7 @@ targets.append(.testTarget(name: "PrestoCVTipsStoreKitTests", dependencies: [
 products.append(.library(name: "PrestoCVComposition", targets: ["PrestoCVComposition"]))
 targets.append(.target(name: "PrestoCVComposition", dependencies: [
     "PrestoCVImportFiles", "PrestoCVExportFiles", "PrestoCVLegacyLeftovers", "PrestoCVIntegration", "PrestoCVPresentation", "PrestoCVWorkflowPorts",
-    "PrestoCVTipsStoreKit", "PrestoCVCoachFiles",
+    "PrestoCVTipsStoreKit", "PrestoCVCoachFiles", tradeCVs,
     .product(name: "TradeCVsBundled", package: "TradeCVs"),
     .product(name: "PrestoCVApplication", package: "PrestoCVCore"),
     .product(name: "PrestoCVDomain", package: "PrestoCVCore"),

@@ -353,7 +353,7 @@ struct ScreenFactoryTests {
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -383,7 +383,7 @@ struct ScreenFactoryTests {
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -419,7 +419,7 @@ struct ScreenFactoryTests {
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -451,7 +451,7 @@ struct ScreenFactoryTests {
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -459,6 +459,7 @@ struct ScreenFactoryTests {
         let shell = factory.makeShell(
             list: list, firstRun: factory.makeFirstRun(), copyTitle: { $0 },
             fileNamePattern: { _ in "CV %@" },
+            coachWords: { $0 },
             support: supportStub
         )
         shell.open(.blank)
@@ -758,6 +759,7 @@ struct ScreenFactoryTests {
         fixture.composition.screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { "Copy of \($0)" },
             fileNamePattern: { _ in "CV %@" },
+            coachWords: { $0 },
             support: supportStub
         )
     }

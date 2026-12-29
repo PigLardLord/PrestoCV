@@ -90,3 +90,31 @@ public protocol CoachSessionStore: Sendable {
     /// Removes the session kept, once it became a CV or the person dropped it. Removing none is no failure.
     func remove() async throws(CoachSessionFailure)
 }
+
+// MARK: - The interview the chat runs
+
+/// Why a finished session made no CV: the CV refused what the coach wrote beside its content. The session stays kept.
+public struct CoachDraftFailure: Error, Equatable, Sendable {
+    public init() {}
+}
+
+/// What the coach's chat asks of the app (#719): whether this build offers the coach, the session to go on with, each
+/// step of it, and the CV of a finished one. Its adapter is `CoachInterview`, in `PrestoCVIntegration`.
+public protocol CoachInterviewing: Sendable {
+    /// Whether this build offers the coach. It may wait for the store's answer, so no other way to start waits for it.
+    func isOffered() async -> Bool
+    /// The session the person left halfway, or a new one when none is kept or the one kept already became a CV.
+    func begin() async throws(CoachSessionFailure) -> PendingCoachSession
+    /// A new session, whatever is kept.
+    func startAgain() -> PendingCoachSession
+    /// `pending` with what the person did applied, and the time it changed.
+    func applying(
+        _ event: CoachSession.Event, to pending: PendingCoachSession
+    ) throws(SessionRefusal) -> PendingCoachSession
+    /// Keeps the session, so that closing the chat loses no answer.
+    func keep(_ pending: PendingCoachSession) async throws(CoachSessionFailure)
+    /// The CV of a finished session, not stored yet. The session stays kept until `cvStored(_:)`.
+    func cv(from result: CoachResult, of pending: PendingCoachSession) async throws(CoachDraftFailure) -> CV
+    /// The CV made of the session `id` was given to may be in the store: when it is, its session is kept no longer.
+    func cvStored(_ id: CVID) async
+}
