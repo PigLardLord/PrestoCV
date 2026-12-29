@@ -50,8 +50,7 @@ struct ScriptTests {
     func noFormOrder() throws {
         var session = CoachSession(nil)
         let asked = try session.walk(stillThere)
-        let tail = Self.tail.map { $0 == .languageLevel(.code("it")) ? .languageLevel(.code("de")) : $0 }
-        #expect(asked == Self.head + tail, "with no form the languages are in the order of their codes")
+        #expect(asked == Self.head + Self.tail)
     }
 
     @Test("A trade with no employer types, roles or flags of its own skips straight to the earlier jobs")
@@ -72,7 +71,7 @@ struct ScriptTests {
 
     @Test("A trade of the bank is asked its qualifications after the role, those it needs first, and no gender")
     func bankTradeOrder() throws {
-        let script = Script(trade: Self.nurse, language: "it")
+        let script = Script(trade: Self.nurse, languages: CoachFixtures.languages)
         var session = CoachSession(script: script)
         let asked = try session.walk { $0.id == .roleForm ? .ownWords("Caposala") : stillThere($0) }
         let qualifications: [QuestionID] = [.flag("nursing-degree"), .flag("bls-d")]
@@ -82,7 +81,7 @@ struct ScriptTests {
 
     @Test("The result of a trade of the bank names the trade, the name picked, its gender and the qualifications held")
     func bankTradeResult() throws {
-        var session = CoachSession(script: Script(trade: Self.nurse, language: "it"))
+        var session = CoachSession(script: Script(trade: Self.nurse, languages: CoachFixtures.languages))
         try session.walk { question in
             switch question.id {
             case .roleForm: .choice(.roleName(.feminine))
@@ -97,14 +96,21 @@ struct ScriptTests {
         #expect(result.facts.role == "Infermiera")
     }
 
+    @Test("The languages offered are those given, each once and without its region, a new one like the others")
+    func languagesOffered() {
+        #expect(Script.languages(["de", "pt", "pt-PT", "tlh"], first: "pt-PT") == ["pt", "de", "tlh"])
+        #expect(Script.languages(["de", "en"], first: "tlh") == ["tlh", "de", "en"])
+    }
+
     @Test("A trade of the bank with one name for both offers its shown name, and the language given comes first")
     func bankTradeOfOneName() throws {
         let florist = TradeEntry(trade: "o.florist", names: TradeNames(shown: "Fleuriste", aliases: []))
-        let script = Script(trade: florist, language: "fr")
+        let codes = Script.languages(CoachFixtures.languages, first: "fr")
+        #expect(codes == ["fr", "it", "de", "en", "es", "pt"])
+        let script = Script(trade: florist, languages: codes)
         let role = try #require(try CoachSession(script: script).askedAfterWalk(to: .roleForm))
         #expect(role.kind == .pick(options: [.roleName(.shown)], allowsOwn: true))
         let languages = try #require(try CoachSession(script: script).askedAfterWalk(to: .languages))
-        let codes = ["fr", "de", "en", "es", "it", "pt"]
         #expect(languages.kind == .multiPick(options: codes.map(Choice.language), max: nil, allowsOwn: true))
         #expect(CoachSession(script: script).prefill(for: .roleForm) == nil)
     }
@@ -125,7 +131,7 @@ struct ScriptTests {
     func walked(
         _ trade: TradeEntry, degree: Answer?, instead: Answer?
     ) throws -> (session: CoachSession, asked: [QuestionID]) {
-        var session = CoachSession(script: Script(trade: trade, language: "it"))
+        var session = CoachSession(script: Script(trade: trade, languages: CoachFixtures.languages))
         let asked = try session.walk { question in
             switch question.id {
             case .roleForm: .choice(.roleName(.feminine))
@@ -161,7 +167,7 @@ struct ScriptTests {
             trade: "nurse", names: Self.nurse.names, needs: ["nursing-degree"],
             qualifications: ["bls-d", "driving-licence"],
             qualificationNames: ["nursing-degree": "Laurea in infermieristica", "bls-d": "Attestato BLSD"])
-        var session = CoachSession(script: Script(trade: trade, language: "it"))
+        var session = CoachSession(script: Script(trade: trade, languages: CoachFixtures.languages))
         try session.walk { question in
             [.flag("nursing-degree"), .flag("driving-licence")].contains(question.id) ? .yes : plainReply(question)
         }
@@ -190,7 +196,7 @@ struct ScriptTests {
         let (session, asked) = try walked(Self.nurseWithClose, degree: .yes, instead: nil)
         #expect(!asked.contains(.roleWithout) && !asked.contains(.flag("driving-licence")))
         #expect(session.result?.facts.role == "Infermiera")
-        var own = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        var own = CoachSession(script: Script(trade: Self.nurseWithClose, languages: CoachFixtures.languages))
         #expect(try !own.walk { $0.id == .roleForm ? .ownWords("Volontaria") : plainReply($0) }.contains(.roleWithout))
         #expect(own.result?.facts.role == "Volontaria")
     }
@@ -198,7 +204,7 @@ struct ScriptTests {
     @Test("In their own words or with the role skipped, who lacks the qualification is asked the close trade's own ones",
           arguments: [Answer.ownWords("Volontaria"), nil])
     func closeTradeAskedWithoutAPick(role: Answer?) throws {
-        var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        var session = CoachSession(script: Script(trade: Self.nurseWithClose, languages: CoachFixtures.languages))
         let asked = try session.walk { $0.id == .roleForm ? role : plainReply($0) }
         #expect(asked.contains(.flag("driving-licence")) && !asked.contains(.roleWithout))
     }
@@ -220,7 +226,7 @@ struct ScriptTests {
             guard case .asking(_, _, let total) = session.state else { throw CancellationError() }
             return total
         }
-        var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        var session = CoachSession(script: Script(trade: Self.nurseWithClose, languages: CoachFixtures.languages))
         try session.walk(until: .flag("nursing-degree"))
         let before = try total(session)
         var holder = session
@@ -232,7 +238,7 @@ struct ScriptTests {
 
     @Test("Changing the No to Yes brings the name picked back")
     func changedToYes() throws {
-        var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        var session = CoachSession(script: Script(trade: Self.nurseWithClose, languages: CoachFixtures.languages))
         try session.walk(until: .years) { question in
             question.id == .roleWithout ? .ownWords("Badante") : plainReply(question)
         }
@@ -260,7 +266,7 @@ struct ScriptTests {
 
     @Test("With no trade the role is an open question, filled with what the search had typed")
     func roleFormWithoutTrade() throws {
-        var session = CoachSession(script: Script.withoutForm(searchedFor: "pizzaiolo"))
+        var session = CoachSession(script: .withoutForm(searchedFor: "pizzaiolo", languages: CoachFixtures.languages))
         try session.walk(until: .roleForm)
         let question = try #require(session.asked)
         #expect(question.id == .roleForm)
@@ -270,7 +276,7 @@ struct ScriptTests {
 
     @Test("A blank search gives no prefill to the open role question")
     func blankSearchNoPrefill() {
-        let session = CoachSession(script: Script.withoutForm(searchedFor: "  "))
+        let session = CoachSession(script: .withoutForm(searchedFor: "  ", languages: CoachFixtures.languages))
         #expect(session.prefill(for: .roleForm) == nil)
     }
 
@@ -278,7 +284,7 @@ struct ScriptTests {
           arguments: [("a", AnswerLimits.maxCharacters), ("👩‍🍳", AnswerLimits.maxBytes / 11)])
     func longSearchCut(character: String, kept: Int) throws {
         let text = String(repeating: character, count: AnswerLimits.maxCharacters + 1)
-        var session = CoachSession(script: Script.withoutForm(searchedFor: "  " + text))
+        var session = CoachSession(script: .withoutForm(searchedFor: "  " + text, languages: CoachFixtures.languages))
         #expect(session.script.searchedFor == String(repeating: character, count: kept))
         try session.walk(until: .roleForm)
         let start = try #require(session.prefill(for: .roleForm))
@@ -351,7 +357,7 @@ struct ScriptTests {
 
     @Test("A flag or a slot the coach has no metadata for is not asked, and the script names it")
     func unknownTokensNotAsked() throws {
-        let script = Script(form: CoachFixtures.unknownTokens)
+        let script = Script(form: CoachFixtures.unknownTokens, languages: CoachFixtures.languages)
         var session = CoachSession(script: script)
         let asked = try session.walk(stillThere)
         #expect(!asked.contains(.flag("bell-tower-access")))
@@ -363,13 +369,16 @@ struct ScriptTests {
     @Test("A slot of the trade with metadata is asked after the flags, as text, a number or a year")
     func tradeSlotsAsked() throws {
         let kinds = TokenKinds(flags: TokenKinds.standard.flags, slots: ["metal": .text])
-        var session = CoachSession(script: Script(form: CoachFixtures.unknownTokens, kinds: kinds))
+        var session = CoachSession(script: Script(
+            form: CoachFixtures.unknownTokens, languages: CoachFixtures.languages, kinds: kinds))
         let asked = try session.walk(stillThere)
         let index = try #require(asked.firstIndex(of: .slot("metal")))
         #expect(asked[index - 1] == .flag("driving-licence"))
         #expect(asked[index + 1] == .earlierJobs)
         for (kind, expected) in [(SlotKind.text, QuestionKind.open), (.number, .number(0...999)), (.year, .year)] {
-            let script = Script(form: CoachFixtures.unknownTokens, kinds: TokenKinds(flags: [:], slots: ["metal": kind]))
+            let script = Script(
+                form: CoachFixtures.unknownTokens, languages: CoachFixtures.languages,
+                kinds: TokenKinds(flags: [:], slots: ["metal": kind]))
             let question = try #require(try CoachSession(script: script).askedAfterWalk(to: .slot("metal")))
             #expect(question.kind == expected)
         }

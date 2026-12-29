@@ -13,8 +13,6 @@ public struct Script: Sendable, Equatable {
     static let yearsInTrade = 0...60
     /// The range of a slot of the trade answered by a number.
     static let slotNumbers = 0...999
-    /// The languages offered, by code: the languages of the app.
-    static let languageCodes = ["de", "en", "es", "fr", "it", "pt"]
     /// The qualities offered (board CoachDomande): precision, reliability, team work, calm in emergencies, autonomy.
     static let qualityTokens = ["precision", "reliability", "teamwork", "calm-in-emergencies", "autonomy"]
     /// At most three qualities (decisions:41).
@@ -38,8 +36,15 @@ public struct Script: Sendable, Equatable {
     /// Whether the gender is asked when the role is in the person's own words: the trade has a gendered wording.
     let asksGender: Bool
 
-    /// The script of a trade, asking each token of its vocabulary that `kinds` knows.
-    public init(form: TradeCV, kinds: TokenKinds = .standard) {
+    /// The codes of the languages a script offers the person among those they speak: the languages of `tags`, each
+    /// once, that of `first` before the others, which keep their order. A region is no language of its own.
+    public static func languages(_ tags: [String], first: String) -> [String] {
+        ([first] + tags).map { String($0.prefix { $0 != "-" }) }.uniqued
+    }
+
+    /// The script of a trade, asking each token of its vocabulary that `kinds` knows. `languages` are the codes offered
+    /// among the languages the person speaks, in order (`languages(_:first:)`).
+    public init(form: TradeCV, languages: [String], kinds: TokenKinds = .standard) {
         let vocabulary = form.vocabulary
         var trade: [Question] = []
         let employerTypes = vocabulary.employerTypes.uniqued
@@ -59,18 +64,18 @@ public struct Script: Sendable, Equatable {
             + tradeSlots.filter { kinds.slots[$0] == nil }.map { "slot " + $0 }
         self.init(
             form: form, trade: TradeEntry(form), role: Self.role(among: form.names), vocabulary: trade,
-            asksGender: form.hasGenderedWordings, firstLanguage: form.language, unasked: unasked.sorted())
+            asksGender: form.hasGenderedWordings, languages: languages, unasked: unasked.sorted())
     }
 
     /// The script of a trade of the phrase bank (ADR 0047): right after the role, each qualification of the trade that
-    /// `kinds` knows, as a yes or no, since the answers say which lines the person is offered. `language` is the code of
-    /// the market's language, offered first among the languages. The gender is not asked: a name picked for the role
-    /// says it, and the lines are neutral without it.
+    /// `kinds` knows, as a yes or no, since the answers say which lines the person is offered. `languages` are the
+    /// codes offered among the languages, in order. The gender is not asked: a name picked for the role says it, and
+    /// the lines are neutral without it.
     ///
     /// Who does not hold a qualification the trade needs is asked for the qualifications of the close trade, whose lines
     /// they are offered; before them, who picked the trade's name is asked which job the CV names, since it cannot name
     /// that one. A need `kinds` does not know is not asked, so nobody is said to lack it.
-    public init(trade: TradeEntry, language: String, kinds: TokenKinds = .standard) {
+    public init(trade: TradeEntry, languages: [String], kinds: TokenKinds = .standard) {
         func questions(_ tokens: [String], _ askedWhen: Condition) -> [Question] {
             tokens.filter { kinds.flags[$0] != nil }
                 .map { Question(id: .flag($0), kind: .yesNo, askedWhen: askedWhen) }
@@ -83,7 +88,7 @@ public struct Script: Sendable, Equatable {
         self.init(
             form: nil, trade: trade, role: Self.role(among: Self.offered(trade.names)),
             qualifications: questions(own, .always) + [instead] + questions(others, .notHeld(trade.needs)),
-            firstLanguage: language,
+            languages: languages,
             unasked: (own + others).filter { kinds.flags[$0] == nil }.map { "flag " + $0 }.sorted())
     }
 
@@ -108,9 +113,12 @@ public struct Script: Sendable, Equatable {
 
     /// The script of "Il mio mestiere non c'è": the role is the open question "Che lavoro fai?", which starts from what
     /// the search had typed, cut to what one answer holds: the search's field has no limit.
-    public static func withoutForm(searchedFor text: String) -> Script {
-        Script(role: .open, searchedFor: cut(text.trimmed).trimmed)
+    public static func withoutForm(searchedFor text: String, languages: [String]) -> Script {
+        Script(role: .open, languages: languages, searchedFor: searched(text))
     }
+
+    /// What a script keeps of the words the search had typed.
+    public static func searched(_ text: String) -> String { cut(text.trimmed).trimmed }
 
     /// The start of `text` that fits in one answer, cut between two characters.
     private static func cut(_ text: String) -> String {
@@ -123,7 +131,7 @@ public struct Script: Sendable, Equatable {
 
     private init(
         form: TradeCV? = nil, trade: TradeEntry? = nil, role: QuestionKind, qualifications: [Question] = [],
-        vocabulary: [Question] = [], asksGender: Bool = false, firstLanguage: String? = nil, searchedFor: String = "",
+        vocabulary: [Question] = [], asksGender: Bool = false, languages: [String], searchedFor: String = "",
         unasked: [String] = []
     ) {
         self.form = form
@@ -131,8 +139,7 @@ public struct Script: Sendable, Equatable {
         self.unasked = unasked
         self.searchedFor = searchedFor
         self.asksGender = asksGender
-        let first = Self.languageCodes.filter { $0 == firstLanguage }
-        languageOptions = (first + Self.languageCodes.filter { $0 != firstLanguage }).map(Choice.language)
+        languageOptions = languages.map(Choice.language)
         opening = [
             Question(id: .name, kind: .open, askedWhen: .always),
             Question(id: .roleForm, kind: role, askedWhen: .always),

@@ -130,8 +130,8 @@ public final class Composition {
         /// True when a share opens the stand-in of the system's share sheet: only a Debug build's launch argument sets it
         /// (`LaunchFixtures`), for the UI tests.
         let sharesWithStandIn: Bool
-        /// The market the coach's new sessions are kept under (#719)
-        let market: Market
+        /// The country the device is set to, which says the market of a CV's language (#968)
+        let region: String?
         /// What makes the phrase bank the coach searches the trades in (#718)
         let makePhraseBanks: MakePhraseBanks
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
@@ -234,8 +234,10 @@ public final class Composition {
         traceAccess = trace.access
         sharesWithStandIn = inputs.sharesWithStandIn
         coachForms = BundledCoachForms(forms: BundledTradeForms(), logger: trace.logger)
+        // The languages the coach offers among those the person speaks: the ones the app supports, its own first
+        let spoken = ([inputs.appLanguage] + parts.languages).map(\.tag)
         coachSessions = CoachSessionFiles(
-            folder: inputs.paths.coach, forms: coachForms, logger: trace.logger, clock: inputs.clock
+            folder: inputs.paths.coach, forms: coachForms, languages: spoken, logger: trace.logger, clock: inputs.clock
         )
         eraseEverything = EraseEverything(maintenance: repository, legacy: inputs.legacyStore, others: [coachSessions])
         settings = SettingsFactory(
@@ -267,9 +269,9 @@ public final class Composition {
             exportFiles: parts.exportFiles,
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
-            coach: Self.coach(inputs, sessions: coachSessions, repository: repository),
-            makeTrades: { [banks = inputs.makePhraseBanks(trace.logger), market = inputs.market] in
-                FindTrade(banks: banks, market: market)
+            coach: Self.coach(inputs, sessions: coachSessions, repository: repository, languages: spoken),
+            makeTrades: { [banks = inputs.makePhraseBanks(trace.logger), region = inputs.region] language in
+                FindTrade(banks: banks, market: .closest(language: language.tag, region: region))
             },
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
@@ -280,12 +282,12 @@ public final class Composition {
     /// The coach's interview (#719), offered only where the diagnostics may record too: in a Debug build, and in a
     /// verified TestFlight install (ADR 0032). An App Store install, and one whose store gives no answer, never shows it.
     private static func coach(
-        _ inputs: Inputs, sessions: CoachSessionFiles, repository: any CVRepository
+        _ inputs: Inputs, sessions: CoachSessionFiles, repository: any CVRepository, languages: [String]
     ) -> CoachInterview {
         let gate = inputs.gate
         return CoachInterview(
             sessions: sessions, records: sessions, repository: repository, ids: inputs.ids, clock: inputs.clock,
-            market: inputs.market
+            languages: languages, region: inputs.region
         ) {
             await gate.answered()
             return gate.gate.isOpen
@@ -610,7 +612,7 @@ public final class Composition {
             scanning: camera,
             appLanguage: appLanguage,
             sharesWithStandIn: sharesWithStandIn,
-            market: .closest(language: appLanguage.tag, region: Locale.current.region?.identifier),
+            region: Locale.current.region?.identifier,
             makePhraseBanks: makePhraseBanks,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },

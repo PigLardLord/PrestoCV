@@ -13,7 +13,7 @@ import TradeCVsBundled
 @MainActor
 @Suite("The bundled phrase bank in the coach's search")
 struct BundledPhraseBankTests {
-    /// A new chat of a composition over a bank, once its search has read it.
+    /// A new chat of a composition over a bank, once its search has read it, on a phone set to `market`.
     private func search(
         in market: Market, over makePhraseBanks: @escaping Composition.MakePhraseBanks,
         _ body: (CoachChatViewModel, TradeSearchViewModel) async throws -> Void
@@ -22,12 +22,14 @@ struct BundledPhraseBankTests {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let counter = CompositionTests.CompileCounter()
         let composition = try CompositionTests.ready(await Composition.make(CompositionTests.inputs(
-            paths, compileRules: CompositionTests.counting(counter), gate: .debug, market: market,
+            paths, compileRules: CompositionTests.counting(counter), gate: .debug,
+            appLanguage: .preferred([market.languageTag]), region: String(market.rawValue.suffix(2)),
             makePhraseBanks: makePhraseBanks)))
         let screens = composition.screens
         let shell = screens.makeShell(
             list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),
             firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" }, coachWords: { $0 },
+            coachCVWords: { key, _ in key },
             support: supportStub)
         #expect(shell.showCoach() == .left)
         let chat = try #require(shell.coach)

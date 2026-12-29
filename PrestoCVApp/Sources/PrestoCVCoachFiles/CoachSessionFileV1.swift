@@ -5,18 +5,18 @@ import TradeCVs
 import TradeCoach
 
 /// The file of the coach's session closed halfway, schema 1 (R12): a DTO, apart from `PendingCoachSession`, with its
-/// `schemaVersion` at the top level. It holds the market, the trade's id (absent for "Il mio mestiere non c'è"), the
-/// seed (the id of the CV the session makes), when the session started and last changed in whole seconds, the answers
-/// by question and the questions skipped. The form is not in it: the store reads the one the app bundles now. A trade
-/// of the phrase bank is in it whole, as `bankTrade` in place of `trade`: the bank's files may not be on the device
-/// when the person comes back, and the questions must be the same.
+/// `schemaVersion` at the top level. It holds the language of the CV, the market (absent when none speaks it), the
+/// trade's id (absent for "Il mio mestiere non c'è"), the seed (the id of the CV the session makes), when the session
+/// started and last changed in whole seconds, the answers by question and the questions skipped. The form is not in it:
+/// the store reads the one the app bundles now. A trade of the phrase bank is in it whole, as `bankTrade` in place of
+/// `trade`: the bank's files may not be on the device when the person comes back, and the questions must be the same.
 /// With no trade it holds what the search had typed (`searchedFor`, absent when nothing was), which the question on the
 /// role starts from when the person comes back.
 ///
-/// Decoding is strict: every field is required but the two trades and `searchedFor`, no key is unknown, each text and
-/// list is capped, and every value reads (a market the app knows, a seed that is an id, an answer of a known kind with
-/// the fields of its kind, a question answered or skipped once). An answer to a question whose id this app
-/// does not know is not an error: an app update can change a trade's form, so the answer is ignored.
+/// Decoding is strict: every field is required but the market, the two trades and `searchedFor`, no key is unknown,
+/// each text and list is capped, and every value reads (a market the app knows, a seed that is an id, an answer of a
+/// known kind with the fields of its kind, a question answered or skipped once). An answer to a question whose id this
+/// app does not know is not an error: an app update can change a trade's form, so the answer is ignored.
 struct CoachSessionFileV1: Codable, Equatable {
     static let version = 1
     /// The most answers and skipped questions a file holds: far more than the coach asks.
@@ -27,7 +27,8 @@ struct CoachSessionFileV1: Codable, Equatable {
     static let maxIDCharacters = 300
 
     let schemaVersion: Int
-    let market: String
+    let language: String
+    let market: String?
     let trade: String?
     let bankTrade: StoredTrade?
     let searchedFor: String?
@@ -104,21 +105,23 @@ struct CoachSessionFileV1: Codable, Equatable {
         case noEnvelope
         /// JSON of another shape: a field missing or of another type, a key not known
         case notACoachFile
-        /// A value that does not read: a market, a seed, a time not in whole seconds, an answer, a cap
+        /// A value that does not read: a language, a market, a seed, a time not in whole seconds, an answer, a cap
         case invalid
     }
 
     // MARK: Decoding
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
-        case schemaVersion, market, trade, bankTrade, searchedFor, seed, started, changed, answers, skipped
+        case schemaVersion, language, market, trade, bankTrade, searchedFor, seed, started, changed, answers, skipped
     }
 
     init(from decoder: any Decoder) throws {
         try Self.refuseUnknownKeys(in: decoder, known: CodingKeys.allCases.map(\.stringValue))
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
-        market = try container.decode(String.self, forKey: .market)
+        language = try container.decode(String.self, forKey: .language)
+        // A null is refused, as below: a language of no market has one form, no key
+        market = container.contains(.market) ? try container.decode(String.self, forKey: .market) : nil
         trade = try container.decodeIfPresent(String.self, forKey: .trade)
         bankTrade = try container.decodeIfPresent(StoredTrade.self, forKey: .bankTrade)
         // A null is refused: nothing typed has one form, no key
@@ -130,10 +133,11 @@ struct CoachSessionFileV1: Codable, Equatable {
         skipped = try container.decode([String].self, forKey: .skipped)
     }
 
-    init(schemaVersion: Int, market: String, trade: String?, bankTrade: StoredTrade?, searchedFor: String?,
-         seed: String, started: Date, changed: Date, answers: [AnswerEntry], skipped: [String]) {
+    init(schemaVersion: Int, language: String, market: String?, trade: String?, bankTrade: StoredTrade?,
+         searchedFor: String?, seed: String, started: Date, changed: Date, answers: [AnswerEntry], skipped: [String]) {
         self.bankTrade = bankTrade; self.searchedFor = searchedFor
-        self.schemaVersion = schemaVersion; self.market = market; self.trade = trade; self.seed = seed
+        self.schemaVersion = schemaVersion; self.language = language; self.market = market
+        self.trade = trade; self.seed = seed
         self.started = started; self.changed = changed; self.answers = answers; self.skipped = skipped
     }
 
@@ -181,7 +185,9 @@ struct CoachSessionFileV1: Codable, Equatable {
 
     /// What the file holds, in the coach's terms.
     struct Contents: Equatable {
-        let market: Market
+        let language: DocumentLanguage
+        /// Nil when no market speaks the language
+        let market: Market?
         let trade: String?
         let bankTrade: TradeEntry?
         /// What the search had typed, empty when it was nothing or a trade was picked
@@ -195,7 +201,10 @@ struct CoachSessionFileV1: Codable, Equatable {
 
     /// Every value read, or `invalid`. An answer or a skip of a question whose id this app does not know is left out.
     func contents() throws(Invalid) -> Contents {
-        guard schemaVersion == Self.version, let market = Market(rawValue: market),
+        let market = market.flatMap(Market.init)
+        guard schemaVersion == Self.version, let written = DocumentLanguage(language), written.tag == language,
+              (market == nil) == (self.market == nil),
+              market.map({ $0.languageTag == language.prefix { $0 != "-" } }) ?? (trade == nil && bankTrade == nil),
               let uuid = UUID(uuidString: seed), uuid.uuidString == seed,
               trade.map(Self.isID) ?? true, trade == nil || bankTrade == nil,
               bankTrade?.isValid ?? true, isSearchedForValid,
@@ -209,7 +218,7 @@ struct CoachSessionFileV1: Codable, Equatable {
             let answer = try entry.answer.answer()
             if let id = QuestionID(stored: entry.question) { read[id] = answer }
         }
-        return Contents(market: market, trade: trade, bankTrade: bankTrade?.entry,
+        return Contents(language: written, market: market, trade: trade, bankTrade: bankTrade?.entry,
                         searchedFor: searchedFor ?? "", seed: CVID(uuid), started: started, changed: changed,
                         answers: read, skipped: Set(skipped.compactMap(QuestionID.init(stored:))))
     }
@@ -219,7 +228,7 @@ struct CoachSessionFileV1: Codable, Equatable {
     private var isSearchedForValid: Bool {
         guard let searchedFor else { return true }
         return trade == nil && bankTrade == nil && !searchedFor.isEmpty
-            && Script.withoutForm(searchedFor: searchedFor).searchedFor == searchedFor
+            && Script.searched(searchedFor) == searchedFor
     }
 
     /// Whether a text of an answer fits: as long as a text of the CV may be.
@@ -243,7 +252,8 @@ struct CoachSessionFileV1: Codable, Equatable {
     init(_ pending: PendingCoachSession) {
         let script = pending.session.script
         self.init(
-            schemaVersion: Self.version, market: pending.market.rawValue, trade: pending.form?.cv.trade,
+            schemaVersion: Self.version, language: pending.language.tag, market: pending.market?.rawValue,
+            trade: pending.form?.cv.trade,
             bankTrade: pending.form == nil ? script.trade.map(StoredTrade.init) : nil,
             searchedFor: script.trade == nil && !script.searchedFor.isEmpty ? script.searchedFor : nil,
             seed: pending.seed.raw.uuidString, started: Self.wholeSeconds(pending.started),

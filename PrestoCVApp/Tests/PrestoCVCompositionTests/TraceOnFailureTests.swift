@@ -56,7 +56,7 @@ struct TraceOnFailureTests {
             backgroundTime: NoBackgroundTime(),
             mail: NoMail(), scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
-            sharesWithStandIn: false, market: .italy, makePhraseBanks: { _ in NoPhraseBanks() },
+            sharesWithStandIn: false, region: nil, makePhraseBanks: { _ in NoPhraseBanks() },
             legacyStore: EmptyLegacyStore(),
             legacyLeftovers: { _ in NoLeftovers() },
             makeTips: { _ in NoTips() },

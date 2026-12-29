@@ -7,18 +7,22 @@ import TradeCoach
 /// A coach that no build offers, for a factory whose test shows none.
 struct NoCoach: CoachInterviewing {
     func isOffered() async -> Bool { false }
-    func begin() async throws(CoachSessionFailure) -> PendingCoachSession { throw .unreadable }
-    func begin(from start: CoachStart) -> PendingCoachSession {
-        PendingCoachSession(market: .italy, seed: CVID(UUID()), form: nil,
-                            session: CoachSession(script: .withoutForm(searchedFor: "")),
+    func begin() async throws(CoachSessionFailure) -> PendingCoachSession? { throw .unreadable }
+    func begin(from start: CoachStart, language: DocumentLanguage) -> PendingCoachSession {
+        PendingCoachSession(language: language, market: nil, seed: CVID(UUID()), form: nil,
+                            session: CoachSession(script: .withoutForm(searchedFor: "", languages: ["en"])),
                             started: .distantPast, changed: .distantPast)
     }
-    func changing(_ pending: PendingCoachSession, to start: CoachStart) -> PendingCoachSession { pending }
+    func changing(
+        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage
+    ) -> PendingCoachSession { pending }
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession
     ) throws(SessionRefusal) -> PendingCoachSession { pending }
     func keep(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {}
-    func cv(from result: CoachResult, of pending: PendingCoachSession) async throws(CoachDraftFailure) -> CV {
+    func cv(
+        from result: CoachResult, of pending: PendingCoachSession, words: @Sendable (Choice) -> String?
+    ) async throws(CoachDraftFailure) -> CV {
         throw CoachDraftFailure()
     }
     func cvStored(_ id: CVID) async {}

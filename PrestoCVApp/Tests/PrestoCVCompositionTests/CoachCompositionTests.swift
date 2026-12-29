@@ -114,11 +114,13 @@ struct CoachCompositionTests {
         let paths = CompositionTests.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let composition = try await composition(paths)
-        var session = CoachSession(script: Script.withoutForm(searchedFor: ""))
+        var session = CoachSession(script: Script.withoutForm(
+            searchedFor: "", languages: ["it", "en", "de", "es", "fr", "pt"]))
         try session.handle(.answer(.text("Marta Galli")), thisYear: 2026)
-        let pending = PendingCoachSession(market: .italy, seed: CVID(UUID()), form: nil, session: session,
-                                          started: Date(timeIntervalSince1970: 1_797_000_000),
-                                          changed: Date(timeIntervalSince1970: 1_797_000_060))
+        let pending = PendingCoachSession(
+            language: try #require(DocumentLanguage("it")), market: .italy, seed: CVID(UUID()), form: nil,
+            session: session, started: Date(timeIntervalSince1970: 1_797_000_000),
+            changed: Date(timeIntervalSince1970: 1_797_000_060))
         try await composition.coachSessions.save(pending)
         #expect(try await composition.coachSessions.load(thisYear: 2026) == pending)
         #expect(FileManager.default.fileExists(atPath: paths.coach.appendingPathComponent("session.json").path),

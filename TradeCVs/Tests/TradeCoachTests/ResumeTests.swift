@@ -110,7 +110,7 @@ struct ResumeTests {
     @Test("A trade no longer bundled resumes as no trade, with every answer its questions still take")
     func tradeNoLongerBundled() throws {
         let session = try halfway()
-        let again = resumed(session, over: Script.withoutForm(searchedFor: ""))
+        let again = resumed(session, over: Script.withoutForm(searchedFor: "", languages: CoachFixtures.languages))
         #expect(again.script.form == nil)
         for id in [QuestionID.name, .years, .employer, .jobCity, .earlierJobs, .earlierJob(1, .role)] {
             #expect(again.answer(for: id) == session.answer(for: id), "\(id)")
@@ -124,8 +124,9 @@ struct ResumeTests {
 
     @Test("An empty session resumes at the first question")
     func nothingKept() {
-        let again = CoachSession(script: Script(form: CoachFixtures.cook), answers: [:], skipped: [],
-                                 thisYear: thisYear)
+        let again = CoachSession(
+            script: Script(form: CoachFixtures.cook, languages: CoachFixtures.languages),
+            answers: [:], skipped: [], thisYear: thisYear)
         #expect(again == CoachSession(CoachFixtures.cook))
         #expect(again.asked?.id == .name)
     }
