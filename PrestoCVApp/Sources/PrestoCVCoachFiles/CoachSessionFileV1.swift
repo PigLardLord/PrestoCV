@@ -7,9 +7,11 @@ import TradeCoach
 /// The file of the coach's session closed halfway, schema 1 (R12): a DTO, apart from `PendingCoachSession`, with its
 /// `schemaVersion` at the top level. It holds the market, the trade's id (absent for "Il mio mestiere non c'è"), the
 /// seed (the id of the CV the session makes), when the session started and last changed in whole seconds, the answers
-/// by question and the questions skipped. The form is not in it: the store reads the one the app bundles now.
+/// by question and the questions skipped. The form is not in it: the store reads the one the app bundles now. A trade
+/// of the phrase bank is in it whole, as `bankTrade` in place of `trade`: the bank's files may not be on the device
+/// when the person comes back, and the questions must be the same.
 ///
-/// Decoding is strict: every field is required but the trade, no key is unknown, each text and list is capped, and
+/// Decoding is strict: every field is required but the two trades, no key is unknown, each text and list is capped, and
 /// every value reads (a market the app knows, a seed that is an id, an answer of a known kind with the fields of its
 /// kind, a question answered or skipped once). An answer to a question whose id this app does not know is not an
 /// error: an app update can change a trade's form, so the answer is ignored.
@@ -25,6 +27,7 @@ struct CoachSessionFileV1: Codable, Equatable {
     let schemaVersion: Int
     let market: String
     let trade: String?
+    let bankTrade: StoredTrade?
     let seed: String
     let started: Date
     let changed: Date
@@ -105,7 +108,7 @@ struct CoachSessionFileV1: Codable, Equatable {
     // MARK: Decoding
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
-        case schemaVersion, market, trade, seed, started, changed, answers, skipped
+        case schemaVersion, market, trade, bankTrade, seed, started, changed, answers, skipped
     }
 
     init(from decoder: any Decoder) throws {
@@ -114,6 +117,7 @@ struct CoachSessionFileV1: Codable, Equatable {
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
         market = try container.decode(String.self, forKey: .market)
         trade = try container.decodeIfPresent(String.self, forKey: .trade)
+        bankTrade = try container.decodeIfPresent(StoredTrade.self, forKey: .bankTrade)
         seed = try container.decode(String.self, forKey: .seed)
         started = try container.decode(Date.self, forKey: .started)
         changed = try container.decode(Date.self, forKey: .changed)
@@ -121,8 +125,9 @@ struct CoachSessionFileV1: Codable, Equatable {
         skipped = try container.decode([String].self, forKey: .skipped)
     }
 
-    init(schemaVersion: Int, market: String, trade: String?, seed: String, started: Date, changed: Date,
-         answers: [AnswerEntry], skipped: [String]) {
+    init(schemaVersion: Int, market: String, trade: String?, bankTrade: StoredTrade?, seed: String, started: Date,
+         changed: Date, answers: [AnswerEntry], skipped: [String]) {
+        self.bankTrade = bankTrade
         self.schemaVersion = schemaVersion; self.market = market; self.trade = trade; self.seed = seed
         self.started = started; self.changed = changed; self.answers = answers; self.skipped = skipped
     }
@@ -173,6 +178,7 @@ struct CoachSessionFileV1: Codable, Equatable {
     struct Contents: Equatable {
         let market: Market
         let trade: String?
+        let bankTrade: TradeEntry?
         let seed: CVID
         let started: Date
         let changed: Date
@@ -184,7 +190,8 @@ struct CoachSessionFileV1: Codable, Equatable {
     func contents() throws(Invalid) -> Contents {
         guard schemaVersion == Self.version, let market = Market(rawValue: market),
               let uuid = UUID(uuidString: seed), uuid.uuidString == seed,
-              trade.map(Self.isID) ?? true, Self.isWholeSeconds(started), Self.isWholeSeconds(changed),
+              trade.map(Self.isID) ?? true, trade == nil || bankTrade == nil,
+              bankTrade?.isValid ?? true, Self.isWholeSeconds(started), Self.isWholeSeconds(changed),
               answers.count <= Self.maxEntries, skipped.count <= Self.maxEntries,
               Set(answers.map(\.question)).count == answers.count, Set(skipped).count == skipped.count,
               Set(answers.map(\.question)).isDisjoint(with: skipped),
@@ -194,14 +201,14 @@ struct CoachSessionFileV1: Codable, Equatable {
             let answer = try entry.answer.answer()
             if let id = QuestionID(stored: entry.question) { read[id] = answer }
         }
-        return Contents(market: market, trade: trade, seed: CVID(uuid), started: started, changed: changed,
-                        answers: read, skipped: Set(skipped.compactMap(QuestionID.init(stored:))))
+        return Contents(market: market, trade: trade, bankTrade: bankTrade?.entry, seed: CVID(uuid), started: started,
+                        changed: changed, answers: read, skipped: Set(skipped.compactMap(QuestionID.init(stored:))))
     }
 
     /// Whether a text of an answer fits: as long as a text of the CV may be.
     static func fits(_ text: String) -> Bool { text.count <= CVLimits.maxTextCharacters }
 
-    private static func isID(_ text: String) -> Bool {
+    static func isID(_ text: String) -> Bool {
         !text.isEmpty && text.count <= maxIDCharacters && !text.contains(where: \.isNewline)
     }
 
@@ -219,6 +226,7 @@ struct CoachSessionFileV1: Codable, Equatable {
     init(_ pending: PendingCoachSession) {
         self.init(
             schemaVersion: Self.version, market: pending.market.rawValue, trade: pending.form?.cv.trade,
+            bankTrade: pending.form == nil ? pending.session.script.trade.map(StoredTrade.init) : nil,
             seed: pending.seed.raw.uuidString, started: Self.wholeSeconds(pending.started),
             changed: Self.wholeSeconds(pending.changed),
             answers: pending.session.answers
@@ -297,6 +305,7 @@ extension QuestionID {
         switch self {
         case .name: "name"
         case .roleForm: "roleForm"
+        case .roleWithout: "roleWithout"
         case .years: "years"
         case .employer: "employer"
         case .jobCity: "jobCity"
@@ -364,8 +373,8 @@ extension QuestionID {
 
     /// The ids that carry no value.
     private static let plain: [QuestionID] = [
-        .name, .roleForm, .years, .employer, .jobCity, .startYear, .stillThere, .endYear, .jobTasks, .jobTools,
-        .jobResult, .employerType, .earlierJobs, .degree, .school, .studyYear, .languages, .qualities,
+        .name, .roleForm, .roleWithout, .years, .employer, .jobCity, .startYear, .stillThere, .endYear, .jobTasks,
+        .jobTools, .jobResult, .employerType, .earlierJobs, .degree, .school, .studyYear, .languages, .qualities,
         .goals, .gender, .phone, .email, .homeCity,
     ]
 }

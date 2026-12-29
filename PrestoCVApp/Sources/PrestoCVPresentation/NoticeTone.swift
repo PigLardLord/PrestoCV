@@ -33,6 +33,16 @@ extension KeptNotice {
     public var tone: NoticeTone { .problem }
 }
 
+extension CoachReminder {
+    /// Questions left halfway are a fact to know; answers that could not be deleted or read are a problem.
+    public var tone: NoticeTone {
+        switch self {
+        case .halfway: .information
+        case .notDeleted, .unreadable: .problem
+        }
+    }
+}
+
 extension LegacyImportNotice {
     /// Old CVs the import left out, while the others came in; or an import that did not run at all.
     public var tone: NoticeTone {

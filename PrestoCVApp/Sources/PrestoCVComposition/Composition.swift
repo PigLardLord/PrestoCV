@@ -188,8 +188,11 @@ public final class Composition {
     let tips: any TipsListening
     /// The trades' forms the coach reads: those that ship in the app's bundle. No network reaches the coach (#874).
     let coachForms: BundledCoachForms
-    /// The coach's session closed halfway, in its own folder on this device, over the bundled forms (#874)
+    /// The coach's session closed halfway and its records of the CVs it made, in its own folder on this device, over the
+    /// bundled forms (#874, #720)
     let coachSessions: CoachSessionFiles
+    /// The launch's removal of the coach's records whose CV is gone (#720)
+    let recordsCleanUp: Task<Void, Never>
     /// Erases everything the app keeps about the person: the CVs with every copy, the released app's files, and the
     /// coach's session closed halfway (R12)
     let eraseEverything: EraseEverything
@@ -235,6 +238,9 @@ public final class Composition {
             support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock, copies: supportFiles),
             mail: inputs.mail
         )
+        let stored = RecordedCVs(inputs.wrapStore(repository), maintenance: repository, records: coachSessions)
+        // Off the launch's way: nothing on screen waits for it
+        recordsCleanUp = Task { await stored.removeOrphanedRecords() }
         let importer = ImportCV(
             pdfReader: PDFKitTextExtractor(logger: trace.logger),
             textRecognizer: VisionTextRecognizer(languages: CVLanguage.allCases, logger: trace.logger), limits: .standard,
@@ -251,7 +257,7 @@ public final class Composition {
             records: ratings, version: version, clock: ContinuousClock(), pause: Self.pauseBeforeAsking
         )
         screens = ScreenFactory(
-            repository: inputs.wrapStore(repository), samples: samples, ids: inputs.ids, clock: inputs.clock,
+            repository: stored, samples: samples, ids: inputs.ids, clock: inputs.clock,
             editorClock: ContinuousClock(), importer: importer, importFiles: importFiles, scanning: inputs.scanning,
             exportFiles: parts.exportFiles,
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
@@ -270,7 +276,8 @@ public final class Composition {
     ) -> CoachInterview {
         let gate = inputs.gate
         return CoachInterview(
-            sessions: sessions, repository: repository, ids: inputs.ids, clock: inputs.clock, market: inputs.market
+            sessions: sessions, records: sessions, repository: repository, ids: inputs.ids, clock: inputs.clock,
+            market: inputs.market
         ) {
             await gate.answered()
             return gate.gate.isOpen

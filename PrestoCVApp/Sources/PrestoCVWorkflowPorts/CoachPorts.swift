@@ -36,7 +36,8 @@ public protocol TradeForms: Sendable {
 // MARK: - The session closed halfway
 
 /// A coach session the person has not finished: kept when they close the questions, resumed when they come back
-/// (#874). Its session runs over `form`'s script, or over the script of "Il mio mestiere non c'è" when `form` is nil.
+/// (#874). Its session runs over `form`'s script, or, when `form` is nil, over the script of a trade of the phrase bank
+/// (`session.script.trade`) or of "Il mio mestiere non c'è".
 public struct PendingCoachSession: Sendable, Equatable {
     public let market: Market
     /// The id of the CV the session makes, given when the session starts. The trade's lines pick their wording by it
@@ -91,6 +92,52 @@ public protocol CoachSessionStore: Sendable {
     func remove() async throws(CoachSessionFailure)
 }
 
+// MARK: - What the page of the ready lines reads again
+
+/// What a CV made with the coach keeps beside it, so that the page of the ready lines knows them after a relaunch
+/// (#720): the trade of the phrase bank, and the answers that say which of its lines the person is offered. The CV's
+/// own file holds none of this. A CV with no trade of the bank has no record.
+public struct CoachRecord: Sendable, Equatable {
+    public let cv: CVID
+    public let market: Market
+    /// The id of the trade in the market's files.
+    public let trade: String
+    /// The gender of the name picked for the role, nil when the person did not say it.
+    public let gender: Gender?
+    /// The years in the trade, nil when skipped.
+    public let years: Int?
+    /// The qualifications answered: true when held. One that was skipped, or never asked, is not there.
+    public var qualifications: [String: Bool]
+
+    public init(cv: CVID, market: Market, trade: String, gender: Gender?, years: Int?, qualifications: [String: Bool]) {
+        self.cv = cv
+        self.market = market
+        self.trade = trade
+        self.gender = gender
+        self.years = years
+        self.qualifications = qualifications
+    }
+}
+
+/// Why a record was not written or removed; the store logs what happened.
+public struct CoachRecordFailure: Error, Equatable, Sendable {
+    public init() {}
+}
+
+/// The coach's records, one for each CV that has one, on this device only. Its adapter is `CoachSessionFiles`, which
+/// "Erase everything" empties. Who shows them asks the person again when there is none.
+public protocol CoachRecordStore: Sendable {
+    /// The record of a CV; nil when there is none, and when it does not read: a newer app wrote it, or it is damaged.
+    func record(of cv: CVID) async -> CoachRecord?
+    /// Keeps the record in place of the one before. A change made on the CV's page is kept here only once the CV's own
+    /// change is stored, so that a record never says more than its CV.
+    func save(_ record: CoachRecord) async throws(CoachRecordFailure)
+    /// Removes the record of a CV. Removing none is no failure.
+    func removeRecord(of cv: CVID) async throws(CoachRecordFailure)
+    /// The CVs that have a record, whether it reads or not; none when the records cannot be listed.
+    func recorded() async -> [CVID]
+}
+
 // MARK: - The interview the chat runs
 
 /// Why a finished session made no CV: the CV refused what the coach wrote beside its content. The session stays kept.
@@ -115,6 +162,12 @@ public protocol CoachInterviewing: Sendable {
     func keep(_ pending: PendingCoachSession) async throws(CoachSessionFailure)
     /// The CV of a finished session, not stored yet. The session stays kept until `cvStored(_:)`.
     func cv(from result: CoachResult, of pending: PendingCoachSession) async throws(CoachDraftFailure) -> CV
-    /// The CV made of the session `id` was given to may be in the store: when it is, its session is kept no longer.
+    /// The CV made of the session `id` was given to may be in the store: when it is, its record is written
+    /// (`CoachRecord`), and then its session is kept no longer.
     func cvStored(_ id: CVID) async
+    /// Whether a session is kept that `begin()` would go on with. It changes nothing: a session that has nothing left
+    /// to give is removed by the next `begin()`.
+    func isLeftHalfway() async throws(CoachSessionFailure) -> Bool
+    /// Removes the session kept, with every answer in it, on the person's word.
+    func discard() async throws(CoachSessionFailure)
 }
