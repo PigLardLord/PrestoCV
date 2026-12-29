@@ -504,7 +504,8 @@ struct HeaderReaderTests {
         #expect(person.name?.check == .nameByPosition, "\(name) / \(title)")
         #expect(person.title?.value == (title.isEmpty ? nil : "Nurse"), "\(name) / \(title)")
         #expect(person.location == nil, "\(name) / \(title)")
-        #expect(result.unplaced.map(\.text) == ["Built a scheduling application"], "\(name) / \(title)")
+        #expect(result.unplaced.map(\.text) == ["University Projects", "Built a scheduling application"],
+                "\(name) / \(title)")
         #expect(result.unplaced.first?.heading == "University Projects", "\(name) / \(title)")
     }
 
@@ -516,7 +517,7 @@ struct HeaderReaderTests {
             #expect(result.cv.person.name?.value == before, "\(before)")
             #expect(result.cv.person.name?.check == .nameByPosition, "\(before)")
             #expect(result.cv.person.title == nil, "\(before)")
-            #expect(result.unplaced.map(\.text) == ["Nurse"], "\(before)")
+            #expect(result.unplaced.map(\.text) == ["Anna Weber", "Nurse"], "\(before)")
             #expect(result.unplaced.first?.heading == "Anna Weber", "\(before)")
             // A heading with no line of its own is shown, with the head
             let bare = try importer.importText("\(before)\nperson@example.com\n\n# Anna Weber\n\n## Experience\n2019 - 2021 Nurse, Northgate Hospital")
@@ -540,7 +541,8 @@ struct HeaderReaderTests {
             let person = result.cv.person
             #expect(person.name?.value == "Anna Weber" && person.name?.check == .nameByPosition, "\(between)")
             #expect(person.title == nil && person.location == nil, "\(between)")
-            #expect(result.unplaced.map(\.text) == ["Built a scheduling application"], "\(between)")
+            #expect(result.unplaced.map(\.text) == ["University Projects", "Built a scheduling application"],
+                    "\(between)")
             #expect(result.unplaced.first?.heading == "University Projects", "\(between)")
             let bare = try importer.importText("Anna Weber\n\(between)\n\n# University Projects\n\n## Experience\n2019 - 2021 Nurse, Northgate Hospital")
             #expect(bare.cv.person.location == nil, "\(between)")

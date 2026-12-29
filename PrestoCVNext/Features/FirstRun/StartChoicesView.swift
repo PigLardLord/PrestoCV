@@ -6,6 +6,8 @@ import SwiftUI
 /// it does, and the rows stand in one card. The examples are one way here, which opens them in a sheet; the scan opens
 /// the import with its camera. When the examples cannot be read, a line says why in their place. The first run shows
 /// the ways under its welcome, "+" in the sidebar in a sheet of its own.
+///
+/// Where the build offers the coach it comes first, in a card of its own (#719).
 struct StartChoicesView: View {
     let firstRun: FirstRunViewModel
     /// Opens what the person chose, once the examples sheet has closed.
@@ -15,8 +17,35 @@ struct StartChoicesView: View {
     @State private var pickedExample: ExampleChoice?
 
     var body: some View {
-        let entries = firstRun.entries
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Spacing.medium) {
+            if firstRun.entries.contains(.coach) {
+                coachWay
+            }
+            otherWays
+        }
+        .sheet(isPresented: $showingExamples, onDismiss: openPickedExample) {
+            ExamplesSheet(examples: Self.examples(in: firstRun.entries)) { example in
+                pickedExample = example
+                showingExamples = false
+            }
+        }
+    }
+
+    /// The way that leads the others: larger, and apart from them.
+    private var coachWay: some View {
+        ChoiceRow(
+            "start.coach", detail: "start.coach.detail", symbol: .coach, colour: TileColour.accent,
+            size: TileSize.prominent
+        ) {
+            choose(.coach)
+        }
+        .accessibilityIdentifier("start.coach")
+        .card()
+    }
+
+    private var otherWays: some View {
+        let entries = firstRun.entries.filter { $0 != .coach }
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 if index > 0 {
                     Divider()
@@ -33,12 +62,6 @@ struct StartChoicesView: View {
             }
         }
         .card()
-        .sheet(isPresented: $showingExamples, onDismiss: openPickedExample) {
-            ExamplesSheet(examples: Self.examples(in: entries)) { example in
-                pickedExample = example
-                showingExamples = false
-            }
-        }
     }
 
     private func issueLine(_ issue: ExamplesIssue) -> some View {
@@ -51,6 +74,7 @@ struct StartChoicesView: View {
     /// What a tap on the row of an entry opens: the examples open their sheet, every other way goes to the presenter.
     private func open(_ entry: StartEntry) {
         switch entry {
+        case .coach: choose(.coach)
         case .importCV: choose(.importCV)
         case .scan: choose(.scan)
         case .examples: showingExamples = true
@@ -78,6 +102,7 @@ struct StartChoicesView: View {
 private extension StartRow {
     var symbol: Symbol {
         switch self {
+        case .coach: Symbol.coach
         case .importCV: Symbol.importCV
         case .scan: Symbol.scan
         case .examples: Symbol.example
@@ -87,15 +112,17 @@ private extension StartRow {
 
     var tile: TileColour {
         switch self {
-        case .importCV: TileColour.accent
+        case .coach: TileColour.accent
+        case .importCV: TileColour.iris
         case .scan: TileColour.azure
         case .examples: TileColour.orange
         case .blank: TileColour.grey
         }
     }
 
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
+        case .coach: "start.coach"
         case .importCV: "start.import"
         case .scan: "start.scan"
         case .examples: "start.examples"
@@ -103,8 +130,9 @@ private extension StartRow {
         }
     }
 
-    var detail: LocalizedStringKey {
+    var detail: LocalizedStringResource {
         switch self {
+        case .coach: "start.coach.detail"
         case .importCV: "start.import.detail"
         case .scan: "start.scan.detail"
         case .examples: "start.examples.detail"
@@ -115,12 +143,13 @@ private extension StartRow {
     var hint: Text {
         switch self {
         case .scan: Text("start.scan.hint")
-        case .importCV, .examples, .blank: Text(verbatim: "")
+        case .coach, .importCV, .examples, .blank: Text(verbatim: "")
         }
     }
 
     var identifier: String {
         switch self {
+        case .coach: "start.coach"
         case .importCV: "start.import"
         case .scan: "start.scan"
         case .examples: "start.examples"

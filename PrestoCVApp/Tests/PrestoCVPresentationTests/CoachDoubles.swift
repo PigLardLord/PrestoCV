@@ -1,0 +1,125 @@
+import Foundation
+import PrestoCVDomain
+@testable import PrestoCVPresentation
+import PrestoCVWorkflowPorts
+import Synchronization
+import Testing
+import TradeCVs
+import TradeCoach
+
+/// The coach's interview on the core's own session, with what a test sets: whether it is offered, the session kept, and
+/// the failures of each step. It remembers what it kept and which CVs it was told of.
+final class CoachFake: CoachInterviewing {
+    static let thisYear = 2026
+    static let start = Date(timeIntervalSince1970: 1_797_000_000)
+
+    let offered: Bool
+    /// What `begin()` gives; a new session of the script without a form unless a test sets one.
+    let kept = Mutex<PendingCoachSession?>(nil)
+    let beginError = Mutex<CoachSessionFailure?>(nil)
+    let keepError = Mutex<CoachSessionFailure?>(nil)
+    let makesNoCV = Mutex(false)
+    let discardError = Mutex<CoachSessionFailure?>(nil)
+    /// How many times it was asked whether a session is left halfway, which reads the file.
+    let halfwayReads = Mutex(0)
+    /// Every session kept, in order.
+    let saved = Mutex<[PendingCoachSession]>([])
+    let stored = Mutex<[CVID]>([])
+    /// Holds the answer of `isOffered()`.
+    let offerGate = Gate()
+    /// Holds the answer of `isLeftHalfway()`, once it is known.
+    let halfwayGate = Gate()
+    /// Holds each `keep(_:)` before it writes.
+    let keepGate = Gate()
+
+    init(isOffered: Bool = true) { offered = isOffered }
+
+    func isOffered() async -> Bool {
+        await offerGate.pass()
+        return offered
+    }
+
+    func begin() async throws(CoachSessionFailure) -> PendingCoachSession {
+        if let error = beginError.withLock({ $0 }) { throw error }
+        return kept.withLock { $0 } ?? startAgain()
+    }
+
+    func startAgain() -> PendingCoachSession { Self.session(over: nil) }
+
+    func applying(
+        _ event: CoachSession.Event, to pending: PendingCoachSession
+    ) throws(SessionRefusal) -> PendingCoachSession {
+        var next = pending
+        try next.session.handle(event, thisYear: Self.thisYear)
+        return next
+    }
+
+    func keep(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {
+        await keepGate.pass()
+        if let error = keepError.withLock({ $0 }) { throw error }
+        saved.withLock { $0.append(pending) }
+        kept.withLock { $0 = pending }
+    }
+
+    /// A CV with the person's name and role; the real mapping has its own tests.
+    func cv(from result: CoachResult, of pending: PendingCoachSession) async throws(CoachDraftFailure) -> CV {
+        if makesNoCV.withLock({ $0 }) { throw CoachDraftFailure() }
+        var cv = CV(id: pending.seed)
+        cv.setPersonalDetails(PersonalDetails(
+            fullName: result.facts.name ?? "", professionalTitle: result.facts.role ?? ""))
+        return cv
+    }
+
+    func cvStored(_ id: CVID) async { stored.withLock { $0.append(id) } }
+
+    /// Whether a session is kept; which ones are done has its tests with the real interview.
+    func isLeftHalfway() async throws(CoachSessionFailure) -> Bool {
+        halfwayReads.withLock { $0 += 1 }
+        let error = beginError.withLock { $0 }
+        let isKept = kept.withLock { $0 != nil }
+        await halfwayGate.pass()
+        if let error { throw error }
+        return isKept
+    }
+
+    func discard() async throws(CoachSessionFailure) {
+        if let error = discardError.withLock({ $0 }) { throw error }
+        kept.withLock { $0 = nil }
+    }
+
+    static func session(over script: Script?) -> PendingCoachSession {
+        PendingCoachSession(
+            market: .italy, seed: CVID(UUID()), form: nil,
+            session: CoachSession(script: script ?? .withoutForm(searchedFor: "")), started: start, changed: start)
+    }
+
+    /// A chat whose option words are the key in angle brackets.
+    @MainActor
+    func chat(ready: @escaping @MainActor () async -> Void = {}) -> CoachChatViewModel {
+        CoachChatViewModel(coach: self, words: { "<\($0)>" }, ready: ready)
+    }
+
+    @MainActor
+    func reminder() -> CoachReminderViewModel { CoachReminderViewModel(coach: self) }
+}
+
+extension CoachChatViewModel {
+    /// Skips until the question with this catalog key is asked.
+    func skip(to key: String) {
+        for _ in 0..<200 where question?.key != key && status == .asking { skip() }
+    }
+
+    /// Taps the answer to the question with this catalog key.
+    func change(_ key: String) throws {
+        change(try #require(turns.first { $0.question.key == key }, "No answer to \(key)"))
+    }
+
+    /// What the person did with the question of this catalog key.
+    func reply(to key: String) -> CoachReply? { turns.first { $0.question.key == key }?.reply }
+
+    /// Writes an answer and sends it, as Return does.
+    func write(_ words: String) {
+        text = words
+        sendText()
+    }
+}

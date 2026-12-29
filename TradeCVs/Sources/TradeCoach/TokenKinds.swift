@@ -53,13 +53,40 @@ public struct TokenKinds: Sendable, Equatable {
         self.slots = slots
     }
 
-    /// The tokens of the bundled trades. The pilot trades (#507) declare four flags and no slot of their own.
+    /// The tokens the coach can ask: the qualifications of the phrase bank's trades (#927), and the one practice of the
+    /// pilot trades (#507), `plc`. None declares a slot of its own. A token keeps its meaning for ever (ADR 0048).
     public static let standard = TokenKinds(
         flags: [
+            "adr": .legalQualification,
+            "bls-d": .legalQualification,
+            "ce-licence": .legalQualification,
+            "cqc": .legalQualification,
+            "crane": .legalQualification,
+            "dm37-requirements": .legalQualification,
             "driving-licence": .legalQualification,
+            "earthmoving": .legalQualification,
+            "f-gas": .legalQualification,
+            "f-gas-vehicles": .legalQualification,
+            "family-assistant-qualification": .legalQualification,
+            "forklift": .legalQualification,
             "haccp": .legalQualification,
+            "hybrid-electric": .practice,
+            "inspector": .legalQualification,
+            "iso-9606-1": .legalQualification,
+            "iso-9606-2": .legalQualification,
+            "nido-qualification": .legalQualification,
+            "nursing-degree": .legalQualification,
+            "opi-registration": .legalQualification,
+            "oss-qualification": .legalQualification,
+            "paediatric-first-aid": .legalQualification,
+            "pes-pav": .legalQualification,
             "plc": .practice,
-            "work-at-height": .practice,
+            "safety-course": .legalQualification,
+            "scaffolding": .legalQualification,
+            "sommelier": .legalQualification,
+            "tachograph-card": .legalQualification,
+            "technical-manager": .legalQualification,
+            "work-at-height": .legalQualification,
         ],
         slots: [:])
 }

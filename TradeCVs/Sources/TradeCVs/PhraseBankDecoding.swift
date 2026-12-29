@@ -26,7 +26,7 @@ extension BankLine.Section: Decodable {
 
 extension PhraseBankFile: Decodable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case schema, market, part, minimumBuild, trades, lines
+        case schema, market, part, minimumBuild, trades, lines, qualificationNames
     }
 
     public init(from decoder: any Decoder) throws {
@@ -72,9 +72,24 @@ extension PhraseBankFile: Decodable {
         if let index = lines.firstIndex(where: { !used.contains($0.id) }) {
             throw container.fault(at: .lines, index, "id", "no trade offers the line")
         }
+        let names = try container.presentValue([String: String].self, forKey: .qualificationNames) ?? [:]
+        try Self.check(names, of: trades, in: container)
         self.init(
             market: try container.decode(Market.self, forKey: .market), part: part, minimumBuild: minimumBuild,
-            trades: trades)
+            trades: trades, qualificationNames: names)
+    }
+
+    /// Each printed name follows the text rule and is of a qualification some trade lists.
+    private static func check(
+        _ names: [String: String], of trades: [BankTrade], in container: KeyedDecodingContainer<CodingKeys>
+    ) throws {
+        let listed = Set(trades.flatMap(\.qualifications))
+        for (token, name) in names.sorted(by: { $0.key < $1.key }) {
+            try container.require(
+                listed.contains(token), at: .qualificationNames,
+                "no trade lists the qualification \(FormError.shortened(token))")
+            if let fault = BankText.fault(of: name) { throw container.fault(at: .qualificationNames, fault) }
+        }
     }
 
     /// The rules between trades: each id and each occupation once, and a close trade that a person without the

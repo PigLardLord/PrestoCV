@@ -16,8 +16,16 @@ extension ShapeStyle where Self == Color {
     static var statusCaution: Color { Color(ColorResource(name: "CautionMarkColor", bundle: .main)) }
     /// The fill of a swipe action that removes what the person made. The system draws its symbol in white.
     static var destructiveFill: Color { .red }
-    /// The bin of a row that removes an entry: the red of the system's role that removes, which draws the row's words
-    static var removalMark: Color { .red }
+    /// The bin of a row that removes an entry: the same red as the row's words (`borderedRemovalLabel`)
+    static var removalMark: Color { Color(ColorResource(name: "RemovalLabelText", bundle: .main)) }
+    /// The label of a bordered button, and the price of a tip on its capsule: the accent, deep enough in light mode to
+    /// reach 4.5:1 on the system's grey fill (#730). The accent itself stays for what stands on a plain row.
+    static var borderedLabel: Color { Color(ColorResource(name: "BorderedLabelText", bundle: .main)) }
+    /// The label of a bordered button that removes, and the words of a row that removes: a red that reaches 4.5:1 on
+    /// the button's fill and on a row in light and in dark, where the system's red does not (#730)
+    static var borderedRemovalLabel: Color { Color(ColorResource(name: "RemovalLabelText", bundle: .main)) }
+    /// The Done of the bar above the keyboard: the deep accent of a bordered button's label, on the grey of the bar
+    static var keyboardDone: Color { Color(ColorResource(name: "BorderedLabelText", bundle: .main)) }
     /// The sign of a row that adds an entry: a green deep enough to reach 3:1 on a row (`PositiveMarkColor`, #696)
     static var addMark: Color { Color(ColorResource(name: "PositiveMarkColor", bundle: .main)) }
     /// The mark of work the store holds, beside "Saved on this device" in the editor's bar: the same green, on the bar
@@ -26,9 +34,6 @@ extension ShapeStyle where Self == Color {
     /// in white, so the fill is one deep teal in every appearance: white on the bright accent of dark mode reaches
     /// about 1.8:1.
     static var swipeFill: Color { Color(ColorResource(name: "SwipeActionColor", bundle: .main)) }
-    /// The ink on the accent, such as the tick on the circle that marks the chosen design: white in light mode, and a
-    /// deep ink in dark mode, where the accent is bright.
-    static var accentInk: Color { Color(ColorResource(name: "OnAccentColor", bundle: .main)) }
     /// The tile of the large tip, a dark amber: one value in every appearance, on which the white symbol reads
     static var amberTile: Color { Color(ColorResource(name: "AmberTileFill", bundle: .main)) }
     /// The ground of the selected row of a list beside its page: a light wash of the accent under the row's own words
@@ -49,7 +54,8 @@ extension ShapeStyle where Self == Color {
     static var chipFill: Color { Color(ColorResource(name: "ChipGround", bundle: .main)) }
     /// The words of a chip: the system's primary colour, black or white
     static var chipInk: Color { .primary }
-    /// The level of a skill after its name on a chip: a grey deep enough to reach 4.5:1 on the chip's ground
+    /// The level of a skill after its name on a chip: a grey deep enough to reach 4.5:1 on the chip's ground.
+    /// Also what the chat says of a question passed over, on the ground of a form
     static var chipLevelInk: Color { Color(ColorResource(name: "ChipLevelText", bundle: .main)) }
     /// The ground of a card that stands on the plain ground of a screen alone, such as the empty list, where white
     /// would not show on white

@@ -86,6 +86,8 @@ enum TileSize: CaseIterable {
     case notice
     /// At the head of a row, such as a way to start a CV
     case row
+    /// At the head of the one row that leads the others, such as the coach's among the ways to start
+    case prominent
     /// In front of the title of a section, such as a section of the editor: smaller, with a smaller symbol
     case header
     /// At the head of a page, over its title, such as the heart of the tip page
@@ -95,6 +97,7 @@ enum TileSize: CaseIterable {
         switch self {
         case .notice: TileSide.notice
         case .row: TileSide.row
+        case .prominent: TileSide.prominent
         case .header: TileSide.header
         case .opening: TileSide.opening
         }
@@ -103,6 +106,7 @@ enum TileSize: CaseIterable {
     fileprivate var corner: CGFloat {
         switch self {
         case .notice, .row, .header: CornerRadius.tile
+        case .prominent: CornerRadius.prominentTile
         case .opening: CornerRadius.openingTile
         }
     }
@@ -120,7 +124,7 @@ private struct TileFace: View {
         self.colour = colour
         self.size = size
         switch size {
-        case .notice, .row, .header:
+        case .notice, .row, .prominent, .header:
             _side = ScaledMetric(wrappedValue: size.side, relativeTo: .headline)
         // It grows with the largest title, as its symbol does: with the headline it would take the whole page
         case .opening:
@@ -139,6 +143,7 @@ private struct TileFace: View {
     private var mark: some View {
         switch size {
         case .notice, .row: Image(symbol: symbol).font(.lead)
+        case .prominent: Image(symbol: symbol).font(.sectionTitle)
         // A header's tile is smaller, and so is its symbol
         case .header: Image(symbol: symbol).font(.groupLabel)
         case .opening: Glyph(symbol, size: .openingTile)

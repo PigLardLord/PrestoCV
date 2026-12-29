@@ -45,6 +45,8 @@ public final class ScreenFactory {
     /// The language of the app: the PDF's in the shell's export sheets when a CV keeps no language and its words tell
     /// none.
     private let appLanguage: ExportLanguage
+    /// The coach's interview, which the ways to start offer and the shell's chat runs (#719).
+    private let coach: any CoachInterviewing
     private let clock: any TimeSource
     /// The clock the editors' autosave pause runs on.
     private let editorClock: any Clock<Duration>
@@ -74,6 +76,7 @@ public final class ScreenFactory {
     ///   - lookOptions: The designs, palettes and fonts the look pickers offer.
     ///   - languages: The languages the export sheets offer.
     ///   - languageDetector: Reads the language of the words of a CV that keeps none, for the export sheets (#407).
+    ///   - coach: The coach's interview, offered among the ways to start (#719).
     ///   - wrapListEditing: Gives the list's editing from the workflow: the composition gives it back as it is, and a UI test's
     ///     launch fixture wraps it.
     ///   - wrapImport: Gives the import screens' reading from the workflow: the composition gives it back as it is, and a UI
@@ -90,6 +93,7 @@ public final class ScreenFactory {
         editorClock: any Clock<Duration>, importer: any CVTextImporting, importFiles: any ImportFileReading,
         scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting,
         lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
+        coach: any CoachInterviewing,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
         autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch,
         rating: RatingViewModel, logger: any DiagnosticLogger
@@ -107,6 +111,7 @@ public final class ScreenFactory {
         self.lookOptions = lookOptions
         self.languages = languages
         self.languageDetector = languageDetector
+        self.coach = coach
         self.clock = clock
         self.editorClock = editorClock
         self.autosavePause = autosavePause
@@ -147,10 +152,13 @@ public final class ScreenFactory {
     /// - Parameters:
     ///   - copyTitle: The title of a copy of a CV with the given title, in the person's words (R13).
     ///   - fileNamePattern: The pattern of the PDF's title in a language, with "%@" where the name goes (R13).
+    ///   - coachWords: The app's words for a key of the coach's options: one picked goes into the CV as it was read
+    ///     (R13).
     ///   - support: Makes the Contact support screen the import's sheet is over, as Settings makes its own (#680).
     public func makeShell(
         list: CVListViewModel, firstRun: FirstRunViewModel, copyTitle: @escaping @MainActor (String) -> String,
         fileNamePattern: @escaping @Sendable (ExportLanguage) -> String,
+        coachWords: @escaping @MainActor (String) -> String,
         support: @escaping @MainActor () -> SupportViewModel
     ) -> ShellNavigationModel {
         ShellNavigationModel(makeEditor: { [weak list, weak firstRun] start, shellTold in
@@ -184,13 +192,17 @@ public final class ScreenFactory {
             )
         }, makePreview: { sheet in
             LivePreviewViewModel(sheet: sheet, clock: self.editorClock, pause: Self.previewPause)
-        }, makeImporter: { self.makeImport(support: support) }, files: importFiles, backgroundTime: backgroundTime)
+        }, makeImporter: { self.makeImport(support: support) }, makeCoach: { ready in
+            CoachChatViewModel(coach: self.coach, words: coachWords, ready: ready)
+        }, reminder: CoachReminderViewModel(coach: coach), files: importFiles, backgroundTime: backgroundTime)
     }
 
     /// The first run and the ways to start another CV, the import first and, where the device's camera scans, the scan
-    /// right after it: the shell shows the import (`showImport()`), with its camera open for the scan (#679).
+    /// right after it: the shell shows the import (`showImport()`), with its camera open for the scan (#679). The coach
+    /// comes before them where it is offered (#719).
     public func makeFirstRun() -> FirstRunViewModel {
-        FirstRunViewModel(browsing: browsing, editing: editing, offersImport: true, offersScan: scanning.canScan)
+        FirstRunViewModel(
+            browsing: browsing, editing: editing, coach: coach, offersImport: true, offersScan: scanning.canScan)
     }
 
     /// The report of what the launch's import of the released app's store left out.

@@ -16,6 +16,7 @@ public enum CatalogKey {
         case .earlierJob(_, let field): "coach.question.earlierJob." + field.rawValue
         case .anotherJob: "coach.question.anotherJob"
         case .languageLevel: "coach.question.languageLevel"
+        case .roleWithout: "coach.question.roleWithout"
         case .name: "coach.question.name"
         case .years: "coach.question.years"
         case .employer: "coach.question.employer"
@@ -23,6 +24,9 @@ public enum CatalogKey {
         case .startYear: "coach.question.startYear"
         case .stillThere: "coach.question.stillThere"
         case .endYear: "coach.question.endYear"
+        case .jobTasks: "coach.question.jobTasks"
+        case .jobTools: "coach.question.jobTools"
+        case .jobResult: "coach.question.jobResult"
         case .employerType: "coach.question.employerType"
         case .earlierJobs: "coach.question.earlierJobs"
         case .degree: "coach.question.degree"
