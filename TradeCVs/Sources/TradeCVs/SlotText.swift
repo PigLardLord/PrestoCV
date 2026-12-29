@@ -64,11 +64,20 @@ enum SlotText {
         }
     }
 
+    /// The names of the number slots of a wording, in order; empty when the wording cannot be read.
+    static func countedSlots(of wording: String) -> [String] {
+        (pieces(of: wording) ?? []).compactMap { if case .counted(let name, _, _) = $0 { name } else { nil } }
+    }
+
+    /// The whole number an answer is, written with or without spaces around it; nil for any other answer.
+    static func number(_ answer: String) -> Int? {
+        Int(String(answer.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed()))
+    }
+
     /// The noun after a number answer: `one` when the answer is the number one, written with or without spaces around
     /// it, `other` for any other answer.
     static func noun(after answer: String, one: String, other: String) -> String {
-        let trimmed = answer.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed()
-        return Int(String(trimmed)) == 1 ? one : other
+        number(answer) == 1 ? one : other
     }
 }
 
