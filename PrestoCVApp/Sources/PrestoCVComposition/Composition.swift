@@ -75,6 +75,9 @@ public final class Composition {
     /// once, at its start, and starts what it gets; a retry reuses it. A test gives one that touches no store.
     typealias MakeTips = @Sendable (any DiagnosticLogger) -> any TipsListening
 
+    /// Makes the phrase bank the coach searches the trades in, with the log of the launch
+    typealias MakePhraseBanks = @Sendable (any DiagnosticLogger) -> any PhraseBanks
+
     /// What a composition is built from: everything that reaches outside the process comes in here, chosen by `launch`.
     struct Inputs {
         let paths: AppPaths
@@ -129,8 +132,8 @@ public final class Composition {
         let sharesWithStandIn: Bool
         /// The market the coach's new sessions are kept under (#719)
         let market: Market
-        /// The files of the phrase bank the coach searches the trades in (#718)
-        let phraseBanks: any PhraseBanks
+        /// What makes the phrase bank the coach searches the trades in (#718)
+        let makePhraseBanks: MakePhraseBanks
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
         let legacyStore: any LegacyStore
         /// What removes the files of the released app that hold nothing the person wrote, once its import has gone through
@@ -265,7 +268,7 @@ public final class Composition {
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
             coach: Self.coach(inputs, sessions: coachSessions, repository: repository),
-            makeTrades: { [banks = inputs.phraseBanks, market = inputs.market] in
+            makeTrades: { [banks = inputs.makePhraseBanks(trace.logger), market = inputs.market] in
                 FindTrade(banks: banks, market: market)
             },
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
@@ -493,7 +496,7 @@ public final class Composition {
         let makeTips: MakeTips
         let mailAvailability: any MailAvailability
         let camera: any DocumentScanning
-        let phraseBanks: any PhraseBanks
+        let makePhraseBanks: MakePhraseBanks
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -538,7 +541,7 @@ public final class Composition {
         wrapGate = { fixtures.designGate($0) }
         autosavePause = fixtures.autosavePause(Autosave<CV>.pause)
         camera = fixtures.scanning(scanning)
-        phraseBanks = fixtures.phraseBanks(NoPhraseBanks())
+        makePhraseBanks = { fixtures.phraseBanks(bundledPhraseBanks(logger: $0)) }
         makeTips = { logger in
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
@@ -564,7 +567,7 @@ public final class Composition {
         wrapGate = { $0 }
         autosavePause = Autosave<CV>.pause
         camera = scanning
-        phraseBanks = NoPhraseBanks()
+        makePhraseBanks = { bundledPhraseBanks(logger: $0) }
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
@@ -608,7 +611,7 @@ public final class Composition {
             appLanguage: appLanguage,
             sharesWithStandIn: sharesWithStandIn,
             market: .closest(language: appLanguage.tag, region: Locale.current.region?.identifier),
-            phraseBanks: phraseBanks,
+            makePhraseBanks: makePhraseBanks,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },
             makeTips: makeTips,
@@ -666,6 +669,11 @@ public final class Composition {
             maximumBytes: ImportLimits.standard.maximumPDFBytes,
             maximumArchiveBytes: ArchiveLimits.standard.maximumArchiveBytes, logger: logger
         )
+    }
+
+    /// The phrase bank of the coach's search as the app ships it: the files of its own bundle.
+    nonisolated static func bundledPhraseBanks(logger: any DiagnosticLogger) -> any PhraseBanks {
+        BundledCoachBanks(banks: BundledPhraseBanks(), logger: logger)
     }
 
     /// The process's import file adapter, made at its first use: the first window's inbox, before any file is handed to
