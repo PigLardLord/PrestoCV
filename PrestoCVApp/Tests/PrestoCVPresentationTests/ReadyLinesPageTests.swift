@@ -248,18 +248,13 @@ struct ReadyLinesPageTests {
 
     // MARK: The page over the form
 
-    @Test("the page takes the place of any other, Back closes it, and Rename leads from it to the title")
+    @Test("the page takes the place of any other, and Back closes it")
     func pages() async throws {
         let page = try await Page()
         page.editor.openDetails()
         page.page.open()
         #expect(page.editor.pages == [.readyLines] && page.editor.showsAPage)
         page.editor.pagesChanged(to: [])
-        #expect(page.editor.pages.isEmpty)
-        page.page.open()
-        page.editor.perform(.rename)
-        #expect(page.editor.pages == [.details])
-        page.editor.closeDetails()
         #expect(page.editor.pages.isEmpty)
     }
 

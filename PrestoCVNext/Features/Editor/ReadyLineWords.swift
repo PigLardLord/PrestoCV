@@ -54,11 +54,12 @@ extension ReadyLinesBarLine {
         }
     }
 
-    /// The mark in front of the words: the arrows of a save, then the tick of what is stored.
+    /// The mark in front of the words: the arrows of a save. The numbers have none: a tick beside how many phrases wait
+    /// would say that they are done.
     var mark: SaveStatusTitle.Mark? {
         switch self {
         case .saving(let status): status.progress?.mark
-        case .progress: SaveStatusTitle.Mark.saved
+        case .progress: nil
         }
     }
 }

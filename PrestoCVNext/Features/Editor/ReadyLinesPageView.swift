@@ -7,7 +7,7 @@ import SwiftUI
 /// goes in the CV once the field is filled. With more than one job a menu says which one takes the duties; with none,
 /// the page asks for one. Where the law asks for a qualification, the page asks that question alone. Undo, in the bar,
 /// takes back the last change. The bar says where the save stands, then how many phrases are in the CV; on a wide
-/// screen, where the page stands beside the CV's page, it also keeps the editor's menu and Export.
+/// screen, where the page stands beside the CV's page, it also keeps Export.
 struct ReadyLinesPageView: View {
     let lines: ReadyLinesViewModel
     let editor: EditorViewModel
@@ -55,15 +55,6 @@ struct ReadyLinesPageView: View {
             }
         }
         if !isNarrow {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("editor.menu.rename", symbol: .rename) { editor.perform(.rename) }
-                        .accessibilityIdentifier("editor.menu.rename")
-                } label: {
-                    Label("editor.menu.more", symbol: .moreActions)
-                }
-                .accessibilityIdentifier("editor.more")
-            }
             ToolbarItem(placement: .primaryAction) {
                 Button(action: export) {
                     Label("editor.export", symbol: .export)
@@ -288,6 +279,8 @@ private struct ReadyLineRows: View {
                         .accessibilityIdentifier("readyLines.skill")
                 }
             }
+            // The line under the chips starts where the words of the row under it start, not at the first chip's words
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             if let problem = lines.problem, chips.contains(where: { $0.id == problem.line }) {
                 FieldNote(problem.words)
             }
@@ -313,31 +306,31 @@ private struct ReadyLineRows: View {
     }
 }
 
-/// The fields of the values a phrase waits for, each under its question, and the button that puts the phrase in the CV,
-/// off until they are filled.
+/// The fields of the values a phrase waits for, each under its question, and beside the last one the button that puts
+/// the phrase in the CV, off until they are filled.
 private struct ReadyLineFields: View {
     let lines: ReadyLinesViewModel
     let row: ReadyLineRow
     let focus: FieldFocus<ReadyLineFieldName>
 
     var body: some View {
-        SideBySide(.fieldAndButton) {
-            VStack(alignment: .leading, spacing: Spacing.small) {
-                ForEach(row.fields) { field in
-                    LabeledField(
-                        boxed: field.words, text: value(of: field), focus: focus,
-                        as: ReadyLineFieldName(line: row.id, token: field.id)
-                    )
-                    .fieldInput(field.isNumber ? .year : .plain)
-                    .accessibilityIdentifier("readyLines.field")
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            ForEach(row.fields) { field in
+                LabeledField(
+                    boxed: field.words, text: value(of: field), focus: focus,
+                    as: ReadyLineFieldName(line: row.id, token: field.id)
+                ) {
+                    if field.id == row.fields.last?.id {
+                        MiniButton("readyLines.putIn", emphasis: .preferred) {
+                            focus.keyboard.wrappedValue = nil
+                            Task { await lines.putIn(row.id) }
+                        }
+                        .disabled(!lines.canPutIn(row.id))
+                        .accessibilityIdentifier("readyLines.putIn")
+                    }
                 }
+                .fieldInput(field.isNumber ? .year : .plain)
             }
-            MiniButton("readyLines.putIn", emphasis: .preferred) {
-                focus.keyboard.wrappedValue = nil
-                Task { await lines.putIn(row.id) }
-            }
-            .disabled(!lines.canPutIn(row.id))
-            .accessibilityIdentifier("readyLines.putIn")
         }
     }
 

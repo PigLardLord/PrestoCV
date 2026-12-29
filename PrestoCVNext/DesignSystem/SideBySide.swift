@@ -14,7 +14,7 @@ enum SideBySidePieces: CaseIterable {
     case numberAndWords
     /// The mark in front of something the person can take, and its words: level at the first line
     case markAndWords
-    /// A field under its label, and the button that takes what it holds: level at the bottom, where the text is
+    /// The box of a field, whose label stands over both, and the button that takes what it holds: level at the bottom
     case fieldAndButton
 
     fileprivate var alignment: VerticalAlignment {
