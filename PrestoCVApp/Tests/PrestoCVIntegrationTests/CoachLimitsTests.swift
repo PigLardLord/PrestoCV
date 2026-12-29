@@ -127,7 +127,10 @@ private func held(in cv: CV) -> Set<String> {
 /// Records each word of `session` that `cv` does not keep, by the first characters of the word.
 private func expectEveryWordKept(of session: CoachSession, in cv: CV, _ who: String) {
     let kept = held(in: cv)
-    for word in words(of: session) where !kept.contains(TextRules.singleLine(word)) {
+    // A job's description holds several answers, each on lines of its own
+    let descriptions = cv.sections.experiences.map { " " + TextRules.singleLine($0.description) + " " }
+    for word in words(of: session).map(TextRules.singleLine) where !kept.contains(word) {
+        if descriptions.contains(where: { $0.contains(" " + word + " ") }) { continue }
         Issue.record("\(who): the answer '\(word.prefix(40))' is nowhere in the CV, its proposals or beside it")
     }
 }

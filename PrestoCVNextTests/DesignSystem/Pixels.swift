@@ -31,7 +31,7 @@ struct Pixels {
     /// shapes in a fainter grey give less, in the colour of the text more.
     let ink: Double
     /// Each pixel's red, green and blue, from 0 to 1, in the order of the image
-    private let colours: [(red: Double, green: Double, blue: Double)]
+    let colours: [(red: Double, green: Double, blue: Double)]
 
     /// How many pixels are of a colour that `matches` accepts, given its red, green and blue from 0 to 1.
     func count(where matches: (_ red: Double, _ green: Double, _ blue: Double) -> Bool) -> Int {

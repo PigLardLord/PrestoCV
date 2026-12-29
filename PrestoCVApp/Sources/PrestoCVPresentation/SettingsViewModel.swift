@@ -18,8 +18,6 @@ public final class SettingsViewModel {
         if isDiagnosticsOffered { groups.append(SettingsGroup(kind: .diagnostics, rows: [.diagnostics])) }
         return groups
     }
-    /// Shown under the support row as written, also when it makes no mail link.
-    public let supportAddress: String
     /// The app's name, version and build stand on the card above the groups.
     public let appName: String
     public let version: String
@@ -34,11 +32,10 @@ public final class SettingsViewModel {
     /// stays whatever the address: its screen shows the support file, and offers to write only when the address makes a
     /// mail link (`SupportViewModel`).
     public init(
-        supportAddress: String, privacyPolicy: URL?, sourceCode: URL?, version: String, build: String, appName: String,
+        privacyPolicy: URL?, sourceCode: URL?, version: String, build: String, appName: String,
         diagnostics: any DiagnosticsReading
     ) {
         self.diagnostics = diagnostics
-        self.supportAddress = supportAddress
         self.appName = appName
         self.version = version
         self.build = build

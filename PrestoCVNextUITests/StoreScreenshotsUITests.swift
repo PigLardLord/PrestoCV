@@ -166,6 +166,12 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         share.tap()
         let shareSheet = app.otherElements["ActivityListView"]
         XCTAssertTrue(shareSheet.waitForExistence(timeout: 30), "Share opens the system's share sheet")
+        // The sheet opens with a blank page and the file's name in gray, and shows the PDF's first page and its name a
+        // moment later: before that, the screenshot would show a sheet that is still loading
+        waitUntilStill(shareSheet)
+        let header = ShareSheetHeader(of: shareSheet.frame)
+        XCTAssertTrue(
+            waitUntilFilled(header, of: app, timeout: 60), "The share sheet shows the PDF: \(shareSheet.frame)")
         attachScreenshot(6, of: language, showing: shareSheet)
     }
 
@@ -242,6 +248,22 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Half a second")], timeout: 0.5)
             let now = ScreenPart.onScreen(points, of: app)
             if let before = last, let now, ScreenPart.isDrawnPage(before, then: now) { return true }
+            last = now
+        } while Date.now < deadline
+        return false
+    }
+
+    /// Waits until the share sheet's header shows the file: two captures of it half a second apart hold the dark ink of
+    /// the file's page and of its name, and are the same (`ShareSheetHeader.isFilled`). Says whether it was within
+    /// `timeout` seconds.
+    @MainActor
+    private func waitUntilFilled(_ header: ShareSheetHeader, of app: XCUIApplication, timeout: TimeInterval) -> Bool {
+        var last = header.onScreen(of: app)
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Half a second")], timeout: 0.5)
+            let now = header.onScreen(of: app)
+            if ShareSheetHeader.isFilled(last, then: now) { return true }
             last = now
         } while Date.now < deadline
         return false

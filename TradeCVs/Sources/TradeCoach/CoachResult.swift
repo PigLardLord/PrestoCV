@@ -46,16 +46,22 @@ public struct Job: Sendable, Equatable {
     public let city: String?
     public let start: Int?
     public let end: JobEnd
+    /// What the person said of the work itself, each answer in their own words, in the order asked: the day, the tools
+    /// (of the latest job) and what went well.
+    public let work: [String]
 
-    public init(role: String?, company: String?, city: String?, start: Int?, end: JobEnd) {
+    public init(role: String?, company: String?, city: String?, start: Int?, end: JobEnd, work: [String]) {
         self.role = role
         self.company = company
         self.city = city
         self.start = start
         self.end = end
+        self.work = work
     }
 
-    var isEmpty: Bool { role == nil && company == nil && city == nil && start == nil && end == .unknown }
+    var isEmpty: Bool {
+        role == nil && company == nil && city == nil && start == nil && end == .unknown && work.isEmpty
+    }
 }
 
 /// How a job ends: still held, in a year, or ended in a year not given, which is never invented.
@@ -191,7 +197,9 @@ private struct Reading {
     /// The latest job, unless the person gave nothing of it.
     func latestJob(role: String?) -> Job? {
         let end: JobEnd = if self[.stillThere] == .yes { .current } else { number(.endYear).map(JobEnd.year) ?? .unknown }
-        let latest = Job(role: role, company: words(.employer), city: words(.jobCity), start: number(.startYear), end: end)
+        let latest = Job(
+            role: role, company: words(.employer), city: words(.jobCity), start: number(.startYear), end: end,
+            work: [.jobTasks, .jobTools, .jobResult].compactMap(words))
         return latest.isEmpty ? nil : latest
     }
 
@@ -201,7 +209,8 @@ private struct Reading {
             Job(
                 role: words(.earlierJob(block, .role)), company: words(.earlierJob(block, .company)),
                 city: words(.earlierJob(block, .city)), start: number(.earlierJob(block, .from)),
-                end: number(.earlierJob(block, .to)).map(JobEnd.year) ?? .unknown)
+                end: number(.earlierJob(block, .to)).map(JobEnd.year) ?? .unknown,
+                work: [.earlierJob(block, .tasks), .earlierJob(block, .result)].compactMap(words))
         }.filter { !$0.isEmpty }
     }
 }

@@ -97,6 +97,28 @@ final class ScreenPartUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(underTheBar.maxY, corner.minY, accuracy: 0.001, "The area still ends above the corner button")
     }
 
+    /// The share sheet opens with a blank page and the file's name in mid gray: the screenshot waits, also when only
+    /// one of the two has come, and is taken once both show the file and stand still.
+    @MainActor
+    func testAShareSheetThatHasNotReadItsFileKeepsTheScreenshotWaiting() throws {
+        let gray = try XCTUnwrap(ScreenPart(of: capture(textLines: 1, gray: 0.54), in: page), "The gray is captured")
+        let dark = try XCTUnwrap(ScreenPart(of: capture(textLines: 1, gray: 0.1), in: page), "The ink is captured")
+        XCTAssertFalse(ShareSheetHeader.isFilled([gray, gray], then: [gray, gray]), "The sheet is still loading")
+        XCTAssertFalse(ShareSheetHeader.isFilled([dark, gray], then: [dark, gray]), "The name is still loading")
+        XCTAssertFalse(ShareSheetHeader.isFilled([gray, dark], then: [gray, dark]), "The page is still loading")
+        XCTAssertFalse(ShareSheetHeader.isFilled([gray, gray], then: [dark, dark]), "The file came in between")
+        XCTAssertFalse(ShareSheetHeader.isFilled([dark], then: [dark]), "A part of the header is off the screen")
+        XCTAssertTrue(ShareSheetHeader.isFilled([dark, dark], then: [dark, dark]), "The sheet shows the file")
+    }
+
+    /// The header is the top of the sheet: the small page at its leading edge, and the name in the rest of the width.
+    @MainActor
+    func testTheShareSheetsHeaderIsItsTop() {
+        let header = ShareSheetHeader(of: CGRect(x: 10, y: 320, width: 420, height: 360))
+        XCTAssertEqual(header.page, CGRect(x: 10, y: 320, width: 80, height: 104), "The page is at the leading edge")
+        XCTAssertEqual(header.name, CGRect(x: 90, y: 320, width: 340, height: 104), "The name has the rest")
+    }
+
     // MARK: Helpers
 
     /// A made-up capture of the export sheet: the preview's gray, its white page, and `textLines` lines of text in
