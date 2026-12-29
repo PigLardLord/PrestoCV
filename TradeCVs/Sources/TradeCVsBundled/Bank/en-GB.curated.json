@@ -1,0 +1,602 @@
+{
+ "schema": 1,
+ "market": "en-GB",
+ "part": "curated",
+ "minimumBuild": 1,
+ "trades": [
+  {
+   "id": "ios-developer",
+   "names": {
+    "shown": "iOS developer",
+    "aliases": [
+     "iOS engineer",
+     "iOS software engineer",
+     "iPhone developer",
+     "app developer",
+     "mobile developer",
+     "mobile engineer",
+     "Swift developer",
+     "sviluppatore iOS",
+     "sviluppatrice iOS",
+     "programmatore iOS",
+     "sviluppatore di app",
+     "sviluppatrice di app",
+     "programmatore",
+     "programmatrice",
+     "iOS-Entwickler",
+     "iOS-Entwicklerin",
+     "App-Entwickler",
+     "App-Entwicklerin",
+     "développeur iOS",
+     "développeuse iOS",
+     "desarrollador iOS",
+     "desarrolladora iOS",
+     "programador iOS"
+    ]
+   },
+   "occupations": [],
+   "qualifications": [],
+   "lines": [
+    "en.ios-developer.p1",
+    "en.ios-developer.p2",
+    "en.ios-developer.p3",
+    "en.ios-developer.p4",
+    "en.ios-developer.p5",
+    "en.ios-developer.p6",
+    "en.ios-developer.p7",
+    "en.ios-developer.features",
+    "en.ios-developer.screens",
+    "en.ios-developer.services",
+    "en.ios-developer.bugs",
+    "en.ios-developer.unit",
+    "en.ios-developer.review",
+    "en.ios-developer.release",
+    "en.ios-developer.refactor",
+    "en.ios-developer.states",
+    "en.ios-developer.contracts",
+    "en.ios-developer.plan",
+    "en.ios-developer.components",
+    "en.ios-developer.performance",
+    "en.ios-developer.accessibility",
+    "en.ios-developer.offline",
+    "en.ios-developer.updates",
+    "en.ios-developer.migration",
+    "en.ios-developer.ui-tests",
+    "en.ios-developer.monitoring",
+    "en.ios-developer.rollout",
+    "en.ios-developer.push",
+    "en.ios-developer.purchases",
+    "en.ios-developer.sign-in",
+    "en.ios-developer.privacy",
+    "en.ios-developer.ci",
+    "en.ios-developer.beta",
+    "en.ios-developer.libraries",
+    "en.ios-developer.analytics",
+    "en.ios-developer.flags",
+    "en.ios-developer.ab",
+    "en.ios-developer.languages",
+    "en.ios-developer.modules",
+    "en.ios-developer.architecture",
+    "en.ios-developer.onboarding",
+    "en.ios-developer.mentoring",
+    "en.ios-developer.lead",
+    "en.ios-developer.k1",
+    "en.ios-developer.k2",
+    "en.ios-developer.k3",
+    "en.ios-developer.k4",
+    "en.ios-developer.k5",
+    "en.ios-developer.k6",
+    "en.ios-developer.k7",
+    "en.ios-developer.k8",
+    "en.ios-developer.k9",
+    "en.ios-developer.k10",
+    "en.ios-developer.k11",
+    "en.ios-developer.k12",
+    "en.ios-developer.k13",
+    "en.ios-developer.k14"
+   ]
+  }
+ ],
+ "qualificationNames": {},
+ "lines": [
+  {
+   "id": "en.ios-developer.p1",
+   "section": "profile",
+   "texts": [
+    "iOS developer with {years|year|years} of experience.",
+    "iOS developer, {years|year|years} of experience."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p2",
+   "section": "profile",
+   "texts": [
+    "Used to taking features from technical design to release.",
+    "Accustomed to taking a feature from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p3",
+   "section": "profile",
+   "texts": [
+    "I write readable, tested code that other developers can pick up easily.",
+    "I write clear, tested code that other developers can easily pick up."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p4",
+   "section": "profile",
+   "texts": [
+    "Experienced in working with designers, product managers and back-end developers.",
+    "Used to working with designers, product managers and back-end developers."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p5",
+   "section": "profile",
+   "texts": [
+    "Experience with both new apps and established codebases.",
+    "Has worked on new apps as well as established codebases."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p6",
+   "section": "profile",
+   "texts": [
+    "Particular interest in fast, accessible apps.",
+    "Particular interest in making apps fast and accessible."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p7",
+   "section": "profile",
+   "texts": [
+    "Experience helping less experienced developers through code reviews and pairing.",
+    "I have supported less experienced developers through code reviews and pairing."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.features",
+   "section": "duty",
+   "texts": [
+    "Developed new app features, from technical design to release.",
+    "Built new app features, from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.screens",
+   "section": "duty",
+   "texts": [
+    "Built app screens from the designs for different screen and text sizes.",
+    "Turned designs into working screens for different screen and text sizes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.services",
+   "section": "duty",
+   "texts": [
+    "Connected the app to back-end services, handling errors, retries and slow connections.",
+    "Integrated back-end services into the app, handling errors, retries and slow connections."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.bugs",
+   "section": "duty",
+   "texts": [
+    "Reproduced and fixed crashes and bugs reported by users.",
+    "Reproduced and resolved crashes and bugs reported by users."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.unit",
+   "section": "duty",
+   "texts": [
+    "Wrote unit tests for new code and bug fixes.",
+    "Added unit tests with new code and bug fixes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.review",
+   "section": "duty",
+   "texts": [
+    "Reviewed other developers' code and received feedback on mine.",
+    "Took part in code reviews, giving and receiving feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.release",
+   "section": "duty",
+   "texts": [
+    "Prepared app releases, from release candidate to store submission.",
+    "Took app releases from release candidate to store submission."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.refactor",
+   "section": "duty",
+   "texts": [
+    "Refactored older parts of the app in small steps, alongside feature work.",
+    "Refactored older code step by step, alongside feature work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.states",
+   "section": "duty",
+   "texts": [
+    "Built the loading, empty and error states of the app's screens.",
+    "Implemented loading, empty and error states for the app's screens."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.contracts",
+   "section": "duty",
+   "texts": [
+    "Agreed data formats with back-end developers.",
+    "Worked with back-end developers to agree the data formats the app uses."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.plan",
+   "section": "duty",
+   "texts": [
+    "Broke features down into tasks and estimated the work with the team.",
+    "Broke features into smaller tasks and estimated them with the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.components",
+   "section": "duty",
+   "texts": [
+    "Built reusable interface components shared across the app.",
+    "Created interface components reused across the app's screens."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.performance",
+   "section": "duty",
+   "texts": [
+    "Diagnosed performance problems with profiling tools and fixed the causes.",
+    "Profiled the app and fixed the causes of poor performance."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.accessibility",
+   "section": "duty",
+   "texts": [
+    "Tested and improved accessibility: labels, contrast, larger text and screen reader order.",
+    "Checked and corrected labels, contrast, larger text and screen reader order."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.offline",
+   "section": "duty",
+   "texts": [
+    "Built local storage and sync so that the app works offline.",
+    "Implemented local storage and synchronisation for offline use."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.updates",
+   "section": "duty",
+   "texts": [
+    "Updated the app for new operating system versions.",
+    "Prepared the app for new operating system versions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.migration",
+   "section": "duty",
+   "texts": [
+    "Migrated existing screens to newer platform technologies, a few at a time.",
+    "Moved existing screens to newer platform technologies step by step."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ui-tests",
+   "section": "duty",
+   "texts": [
+    "Wrote UI tests for the app's main user journeys.",
+    "Added UI tests for the app's main user journeys."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.monitoring",
+   "section": "duty",
+   "texts": [
+    "Monitored crash reports after each release and prioritised fixes.",
+    "Followed crash reports after each release and decided what to fix first."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.rollout",
+   "section": "duty",
+   "texts": [
+    "Released new versions in stages and watched for problems before full rollout.",
+    "Used phased releases and checked for problems before full rollout."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.push",
+   "section": "duty",
+   "texts": [
+    "Implemented push notifications and links that open the right screen in the app.",
+    "Built push notifications and deep links into the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.purchases",
+   "section": "duty",
+   "texts": [
+    "Implemented in-app purchases and subscriptions.",
+    "Built in-app purchases and subscriptions into the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.sign-in",
+   "section": "duty",
+   "texts": [
+    "Implemented sign-in and permission requests.",
+    "Built the app's sign-in and its permission requests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.privacy",
+   "section": "duty",
+   "texts": [
+    "Stored and handled personal data securely, in line with privacy requirements.",
+    "Handled and stored personal data securely, in line with privacy requirements."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ci",
+   "section": "duty",
+   "texts": [
+    "Maintained the app's automated builds and tests.",
+    "Looked after the app's automated builds and tests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.beta",
+   "section": "duty",
+   "texts": [
+    "Distributed beta builds and collected testers' feedback.",
+    "Sent out beta builds and gathered testers' feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.libraries",
+   "section": "duty",
+   "texts": [
+    "Integrated third-party libraries and kept them up to date.",
+    "Added third-party libraries and kept them up to date."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.analytics",
+   "section": "duty",
+   "texts": [
+    "Added analytics events and reviewed the results with the product team.",
+    "Implemented analytics events and went through the results with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.flags",
+   "section": "duty",
+   "texts": [
+    "Released features gradually using feature flags.",
+    "Used feature flags to release features gradually."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ab",
+   "section": "duty",
+   "texts": [
+    "Built A/B tests agreed with the product team.",
+    "Implemented A/B tests agreed with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.languages",
+   "section": "duty",
+   "texts": [
+    "Localised the app, including plurals, dates and currencies.",
+    "Prepared the app for other languages, including plurals, dates and currencies."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.modules",
+   "section": "duty",
+   "texts": [
+    "Split the app into modules with clear boundaries.",
+    "Divided the app's code into modules with clear boundaries."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.architecture",
+   "section": "duty",
+   "texts": [
+    "Helped shape the app's architecture and documented the main decisions.",
+    "Contributed to the app's architecture and wrote down the main decisions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.onboarding",
+   "section": "duty",
+   "texts": [
+    "Helped new developers get to know the codebase and the team's way of working.",
+    "Introduced new developers to the codebase and the team's practices."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.mentoring",
+   "section": "duty",
+   "texts": [
+    "Mentored less experienced developers through pairing and code reviews.",
+    "Mentored less experienced developers by pairing with them and reviewing their code."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.lead",
+   "section": "duty",
+   "texts": [
+    "Led technical planning and delivery on projects.",
+    "Led the technical side of projects, from planning to delivery."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k1",
+   "section": "skill",
+   "texts": [
+    "App architecture"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k2",
+   "section": "skill",
+   "texts": [
+    "Unit and UI testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k3",
+   "section": "skill",
+   "texts": [
+    "Code review"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k4",
+   "section": "skill",
+   "texts": [
+    "API integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k5",
+   "section": "skill",
+   "texts": [
+    "Debugging and profiling"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k6",
+   "section": "skill",
+   "texts": [
+    "Accessibility"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k7",
+   "section": "skill",
+   "texts": [
+    "App submission and release"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k8",
+   "section": "skill",
+   "texts": [
+    "Continuous integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k9",
+   "section": "skill",
+   "texts": [
+    "Asynchronous programming"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k10",
+   "section": "skill",
+   "texts": [
+    "Offline storage and sync"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k11",
+   "section": "skill",
+   "texts": [
+    "Modular app design"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k12",
+   "section": "skill",
+   "texts": [
+    "Performance optimisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k13",
+   "section": "skill",
+   "texts": [
+    "Localisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k14",
+   "section": "skill",
+   "texts": [
+    "Technical documentation"
+   ],
+   "source": "prestocv"
+  }
+ ]
+}
