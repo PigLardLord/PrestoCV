@@ -20,11 +20,27 @@ struct SigningAppNetworkTests {
         let manifests = try PackageManifests(packages: packages, isFile: { tracked.contains($0) }, read: {
             try Repository.text($0 + "/Package.swift")
         })
+        let others = packages.flatMap { otherManifests(of: $0, in: tracked.sorted()) }
         let start = ["BankSigning", "BankSigningPhone", "BankSigningPresentation"].map {
             PackageManifests.ProductReference(name: $0, package: packages[0])
         }
         let walk = manifests.reached(from: start)
-        return (walk.targets, manifests.unreadable + walk.unresolved.map { "\($0.package)/\($0.name)" })
+        return (walk.targets, others + manifests.unreadable + walk.unresolved.map { "\($0.package)/\($0.name)" })
+    }
+
+    /// The manifests that a compiler of another version reads in place of `Package.swift`: they could link other code.
+    static func otherManifests(of package: String, in files: [String]) -> [String] {
+        // The volume of a Mac does not tell the cases apart.
+        files.filter { $0.lowercased().hasPrefix(package.lowercased() + "/package@") }
+    }
+
+    @Test("A linked package has no manifest for one version of the compiler")
+    func otherManifestsAreFound() {
+        let files = [
+            "TradeCVs/Package.swift", "TradeCVs/Package@swift-6.4.swift", "TradeCVs/package@Swift-7.swift",
+            "TradeCVs/Sources/TradeCVs/Package.swift", "Other/Package@swift-6.swift",
+        ]
+        #expect(Self.otherManifests(of: "TradeCVs", in: files) == Array(files[1...2]))
     }
 
     /// Every Swift file of the app and of the targets it links.
@@ -76,16 +92,33 @@ struct SigningAppNetworkTests {
         "case", "for", "guard", "in", "init", "private", "return", "switch", "throws",
     ]
 
+    /// The other words that stand bare in the code and that it does not declare: those of the language, and the
+    /// constants of others. A function of others that is taken as a value, `let f = popen`, is one more.
+    private static let words: Set<String> = [
+        "actor", "any", "as", "async", "await", "break", "catch", "class", "continue", "defer", "do", "else",
+        "enum", "extension", "false", "fileprivate", "filter", "final", "func", "if", "inout", "mutating",
+        "nonisolated", "protocol", "public", "rawValue", "repeat", "rethrows", "self", "some", "static", "struct",
+        "throw", "true", "try", "typealias", "var", "where", "while", "withTaskCancellationHandler",
+        "kSecAttrAccessible", "kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly", "kSecClassGenericPassword",
+        "kSecMatchLimit", "kSecMatchLimitOne", "kSecReturnData",
+    ]
+
+    /// A file as the checks read it. Backticks change no name: `` Data(`contentsOf`: u) `` is `Data(contentsOf: u)`.
+    private static func text(of source: SwiftCode) -> String {
+        source.skeleton.joined(separator: "\n").replacing("`", with: "")
+    }
+
+    /// The same without the imports and their conditions, which are the import check's.
+    private static func textWithoutImports(of source: SwiftCode) -> String {
+        text(of: source).replacing(/canImport\s*\(\s*\w+\s*\)/, with: "").replacing(/\bimport[ \t]+[\w. ]+/, with: "")
+    }
+
     /// What the code names and does not declare: its types, wherever they stand, and the functions called by their bare
     /// name, each with the file.
     static func namesOfOthers(
         in sources: [(path: String, source: SwiftCode)]
     ) -> (types: [String: String], functions: [String: String]) {
-        let code = sources.map { source in
-            // An import and its condition are the import check's.
-            (path: source.path, text: source.source.skeleton.joined(separator: "\n")
-                .replacing(/canImport\s*\(\s*\w+\s*\)/, with: "").replacing(/\bimport[ \t]+[\w. ]+/, with: ""))
-        }
+        let code = sources.map { (path: $0.path, text: textWithoutImports(of: $0.source)) }
         func names(_ pattern: Regex<(Substring, Substring)>, in text: String) -> Set<String> {
             Set(text.matches(of: pattern.wordBoundaryKind(.simple)).map { String($0.1) })
         }
@@ -109,6 +142,33 @@ struct SigningAppNetworkTests {
         return (types, functions)
     }
 
+    /// The lower-case words that stand bare in the code, neither a member of something nor a label, and that neither
+    /// their file nor a declaration of another declares, each with the file. The parameters of a closure are declared.
+    static func bareWords(in sources: [(path: String, source: SwiftCode)]) -> [String: String] {
+        let code = sources.map { (path: $0.path, text: textWithoutImports(of: $0.source)) }
+        func names(_ pattern: Regex<(Substring, Substring)>, in text: String) -> Set<String> {
+            // One match may hold several names: `case a, b`, `{ first, second in`.
+            Set(text.matches(of: pattern.wordBoundaryKind(.simple)).flatMap {
+                $0.1.split { !$0.isLetter && !$0.isNumber && $0 != "_" }.map(String.init)
+            })
+        }
+        let declared = code.reduce(into: Set<String>()) {
+            $0.formUnion(names(/\b(?:let|var|case|func)\s+(\w+(?:\s*,\s*\w+)*)/, in: $1.text))
+        }
+        var found: [String: String] = [:]
+        for (path, text) in code {
+            let own = names(/\b(\w+):/, in: text)
+                .union(names(/[(,]\s*(\w+)\s+\w+:/, in: text))
+                .union(names(/\b(?:let|var|for)\s*\(([^()]*)\)/, in: text))
+                .union(names(/\blet\s[^\n]*,\s*(\w+)\s*=/, in: text))
+                .union(names(/\bfor\s+(\w+)\s+in\b/, in: text))
+                .union(names(/\{\s*(?:\[[^\]]*\]\s*)?\(?(\w+(?:\s*,\s*\w+)*)\)?(?:\s*->\s*[\w?.]+)?\s+in\b/, in: text))
+            for word in names(/(?:^|[^.\w@#$])([a-z_]\w*)\b(?!:)/, in: text)
+            where !declared.contains(word) && !own.contains(word) { found[word] = path }
+        }
+        return found
+    }
+
     // MARK: What reads an address
 
     /// The text of each place that opens a file, by the file it is in. The folder's addresses start from the two of
@@ -125,6 +185,16 @@ struct SigningAppNetworkTests {
         App.app + "SignerComposition.swift": ["URL.applicationSupportDirectory", "URL.temporaryDirectory"],
     ]
 
+    /// The text of each place that takes the `lines` of something: an address has them too, and reads itself for them.
+    private static let lines = [
+        App.sources + "BankSigning/Publication.swift": ["file.lines", "new?.lines"],
+        App.sources + "BankSigningPresentation/PublicationViewModel.swift": ["file.lines"],
+        "TradeCVs/Sources/TradeCVs/BankOffer.swift": ["\\.trade.lines"],
+        "TradeCVs/Sources/TradeCVs/PhraseBankChanges.swift": ["old?.lines", "new?.lines"],
+        "TradeCVs/Sources/TradeCVs/PhraseBankDecoding.swift": ["trade.lines"],
+        "TradeCVs/Sources/TradeCVs/PhraseBankWriting.swift": ["\\.lines"],
+    ]
+
     /// Each place of a file that could read an address, but for the ones listed.
     static func readers(in text: String, of path: String) -> [String] {
         // By default `file.lines` is one word to a pattern.
@@ -139,14 +209,14 @@ struct SigningAppNetworkTests {
         // `Data`, `String` and others read an address given as `contentsOf`; an array and a file handle take bytes so.
         problems += all(/[\w.]*\s*\(\s*contentsOf\s*:/).filter { !$0.contains(/\.(?:write|append)\s*\(/) }
         problems += all(/\.\s*resourceBytes\b|\bfor\s+(?:try\s+)?await\b|@_\w+/)
-        // An address has `lines` too, read with `await`. The bank's own are read on values of these names.
-        problems += all(/\b(?:await|async\s+let)\b(?:[^;{}\n]|\n\s*\.)*\.\s*lines\b(?!\s*\()/)
-        for match in text.matches(of: /\.\s*lines\b(?!\s*\()/.wordBoundaryKind(.simple)) {
-            let before = text[..<match.range.lowerBound].suffix(80)
-            let isOwn = before.contains(
-                /(?:(?:^|[^.\w])(?:file|trade|new\?|old\?)|\\\.trade|\\|:\s*|\bcase\s+)$/)
-            if !isOwn { problems.append(String(before.suffix(30)) + ".lines") }
-        }
+        // `.lines` with nothing before it is a case, never an address's.
+        let lines = text.matches(
+            of: /(?:[\w?!.\\)\]}]+\s*)?\.\s*lines\b(?!\s*\()/.wordBoundaryKind(.simple)
+        ).filter { match in
+            let isCase = match.0 == ".lines" && text[..<match.range.lowerBound].last { !$0.isWhitespace } == ":"
+            return !isCase && match.0 != "case .lines"
+        }.map { String($0.0) }
+        if lines != Self.lines[path] ?? [] { problems.append("takes the lines \(lines)") }
         return problems
     }
 
@@ -155,8 +225,10 @@ struct SigningAppNetworkTests {
         let found = namesOfOthers(in: sources)
         return found.types.filter { !types.contains($0.key) }.map { "\($0.value) names \($0.key)" }
             + found.functions.filter { !functions.contains($0.key) }.map { "\($0.value) calls \($0.key)" }
+            + bareWords(in: sources).filter { !words.union(functions).contains($0.key) }
+                .map { "\($0.value) has the word \($0.key)" }
             + sources.flatMap { file in
-                readers(in: file.source.skeleton.joined(separator: "\n"), of: file.path).map { "\(file.path): \($0)" }
+                readers(in: text(of: file.source), of: file.path).map { "\(file.path): \($0)" }
             }
     }
 
@@ -168,8 +240,14 @@ struct SigningAppNetworkTests {
         let found = Self.namesOfOthers(in: sources)
         #expect(Self.types.subtracting(found.types.keys) == [])
         #expect(Self.functions.subtracting(found.functions.keys) == [])
-        #expect(Set(Self.openings.keys).union(Self.addresses.keys).isSubset(of: Set(sources.map(\.path))))
+        #expect(Self.words.subtracting(Self.bareWords(in: sources).keys) == [])
+        let listed = Set(Self.openings.keys).union(Self.addresses.keys).union(Self.lines.keys)
+        #expect(listed.subtracting(sources.map(\.path)) == [])
     }
+
+    /// What the planted code uses is declared, so that only what it is planted for can be found.
+    private static let planted =
+        "func planted(_ u: URL, _ file: URL, a: Int, b: Int, c: Int, d: Int, run: (Any) -> Void) async throws"
 
     /// The same files with a function more in one of them.
     private static func planting(_ code: String, in path: String) throws -> [(path: String, source: SwiftCode)] {
@@ -178,7 +256,7 @@ struct SigningAppNetworkTests {
         let text = try Repository.text(path)
         return sources.map { source in
             source.path == path
-                ? (path, SwiftCode(text + "\nfunc planted(_ u: URL, _ file: URL) async throws {\n\(code)\n}\n"))
+                ? (path, SwiftCode(text + "\n" + planted + " {\n\(code)\n}\n"))
                 : source
         }
     }
@@ -195,6 +273,10 @@ struct SigningAppNetworkTests {
         "_ = dlsym(a, b)", "_ = NSClassFromString(a)", "@_silgen_name(\"socket\") func s() -> Int32",
         "_ = AsyncImage(url: u)", "_ = Link(a, destination: u)", "await UIApplication.shared.open(u)",
         "@Environment(\\.openURL) var open",
+        "let l = file.lines", "let l = trade.lines.map { $0 }", "let p = \\URL.lines", "let l = file.`lines`",
+        "let f = popen", "let f = dlopen", "let f: Any = getaddrinfo", "run(connect)", "run(posix_spawn)",
+        "let f = a ? b : system", "let all = [socket]",
+        "_ = try Data(`contentsOf`: u)", "_ = u.`resourceBytes`", "_ = `popen`(a, b)",
     ])
     func networkIsFound(_ code: String) throws {
         for path in [App.sources + "BankSigning/SigningDesk.swift", "TradeCVs/Sources/TradeCVs/PhraseBank.swift"] {
@@ -203,8 +285,9 @@ struct SigningAppNetworkTests {
     }
 
     @Test("What the app does with its own files and lines is no way to the network", arguments: [
-        "try handle.write(contentsOf: bytes)", "all.append(contentsOf: more)", "_ = trade.lines.count",
-        "_ = new?.lines ?? []", "_ = trades.flatMap(\\.lines)", "_ = publication.lines(with: words)",
+        "try file.write(contentsOf: a)", "u.append(contentsOf: a)", "_ = file.path",
+        "let ids = [a].map { first in first }", "for (e, f) in c { run(e, f) }", "run(at: .lines)",
+        "_ = file.lines(with: a)", "let `in` = a",
         "// URLSession.shared", "_ = \"URLSession\"",
     ])
     func ownReading(_ code: String) throws {
