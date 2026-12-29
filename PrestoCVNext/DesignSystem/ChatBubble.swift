@@ -82,7 +82,7 @@ struct ChatBubble: View {
             bubble
             if let mark {
                 WholeWordsText(mark)
-                    .font(.note)
+                    .font(.noteStrong)
                     .foregroundStyle(.waitingInk)
                     .multilineTextAlignment(.trailing)
             }

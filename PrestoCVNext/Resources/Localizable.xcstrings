@@ -413,13 +413,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After the change you find it marked in the chat: tap it to rewrite it in %@."
+            "value" : "After the change it is marked in the chat: tap it to rewrite it in %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después del cambio la encuentras marcada en el chat: tócala para reescribirla en %@."
+            "value" : "Después del cambio quedará marcada en el chat: tócala para reescribirla en %@."
           }
         },
         "fr" : {
@@ -454,13 +454,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After the change you find them marked in the chat: tap them to rewrite them in %@."
+            "value" : "After the change they are marked in the chat: tap them to rewrite them in %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después del cambio las encuentras marcadas en el chat: tócalas para reescribirlas en %@."
+            "value" : "Después del cambio quedarán marcadas en el chat: tócalas para reescribirlas en %@."
           }
         },
         "fr" : {
@@ -528,13 +528,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld respuesta que escribiste queda en %2$@."
+                  "value" : "%1$lld respuesta que escribiste se queda en %2$@."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld respuestas que escribiste quedan en %2$@."
+                  "value" : "%1$lld respuestas que escribiste se quedan en %2$@."
                 }
               }
             }
