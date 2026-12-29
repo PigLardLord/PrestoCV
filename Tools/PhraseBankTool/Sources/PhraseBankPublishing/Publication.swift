@@ -34,7 +34,7 @@ extension DataRepository {
         }
         var highest = HighestRevisions(of: known), entries: [BankEntry] = []
         func add(_ entry: BankEntry) {
-            highest.add(entry)
+            highest.add([entry])
             entries.insert(entry, at: 0)
         }
         for entry in list.files.reversed() where !dropping.contains(entry.hash) {
@@ -104,7 +104,7 @@ extension DataRepository {
         let bytes = Dictionary(uniqueKeysWithValues: files.map { ($0.entry.hash, $0.bytes) })
         do throws(SigningFileRefusal) {
             let file = try SigningFile(of: content, after: history.last, cryptography: cryptography) { bytes[$0.hash] }
-            try file.check(epoch: history.chain.epoch, after: history.last)
+            try file.check(epoch: history.chain.epoch, after: history.last, signed: history.highest)
             return Rebuild(content: content, signingFile: file, fingerprint: file.message.fingerprint(by: cryptography))
         } catch {
             throw PublishingRefusal.signingFile(error)
@@ -129,7 +129,7 @@ extension DataRepository {
         let history = try history()
         guard let key = history.chain.signingKey else { throw PublishingRefusal.noSigningKey }
         let envelope = try naming(name) { () throws(BankRefusal) in
-            try content.check(epoch: history.chain.epoch, after: history.last)
+            try content.check(epoch: history.chain.epoch, after: history.last, signed: history.highest)
             try content.checkEntries(after: history.signed)
             return try rebuilt.signingFile.message.envelope(signature: signature, by: key, cryptography: cryptography)
         }

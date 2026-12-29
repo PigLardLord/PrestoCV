@@ -37,6 +37,8 @@ struct KeyRecord: Codable, Equatable {
     struct Signed: Codable, Equatable {
         let version: Int
         let fingerprint: String
+        /// Of this manifest and of every one before it.
+        let revisions: HighestRevisions
     }
 
     static let schema = 1

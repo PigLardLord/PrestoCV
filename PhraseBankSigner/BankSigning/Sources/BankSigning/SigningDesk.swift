@@ -144,7 +144,10 @@ public actor SigningDesk {
         } catch {
             throw .notKept
         }
-        record.signed = KeyRecord.Signed(version: manifest.version, fingerprint: manifest.fingerprint.hex)
+        var revisions = last?.revisions ?? HighestRevisions()
+        revisions.add(manifest.files)
+        record.signed = KeyRecord.Signed(
+            version: manifest.version, fingerprint: manifest.fingerprint.hex, revisions: revisions)
         let after = try await keep(record)
         guard case .ready(_, _, let set?) = after else { throw .notKept }
         await tidy(after: after)
@@ -152,10 +155,11 @@ public actor SigningDesk {
     }
 
     /// Whether the key of `epoch` may sign this after `last`: rows 1 and 2 of section 3's table, no hash whose revision
-    /// changed, and every listed file in the signing file or in the last signed set, never in both.
+    /// changed, no file under a revision the key signed before, and every listed file in the signing file or in the
+    /// last signed set, never in both.
     private static func check(_ file: SigningFile, of epoch: Int, after last: SignedSet?) throws(DeskRefusal) {
         do throws(SigningFileRefusal) {
-            try file.check(epoch: epoch, after: last?.manifest)
+            try file.check(epoch: epoch, after: last?.manifest, signed: last?.revisions ?? HighestRevisions())
         } catch {
             throw .signingFile(error)
         }
@@ -229,9 +233,9 @@ public actor SigningDesk {
         } catch {
             return nil
         }
-        guard manifest.fingerprint == name, manifest.version == signed.version, manifest.epoch == epoch else {
-            return nil
-        }
+        guard manifest.fingerprint == name, manifest.version == signed.version, manifest.epoch == epoch,
+              manifest.files.allSatisfy(signed.revisions.reaches)
+        else { return nil }
         var contents: [BankHash: PhraseBankFile] = [:]
         for entry in manifest.files {
             guard let bytes = try await bytes(of: entry.hash, limit: entry.bytes) else { return nil }
@@ -241,7 +245,8 @@ public actor SigningDesk {
                 return nil
             }
         }
-        return SignedSet(manifest: manifest, signature: signature, files: contents)
+        return SignedSet(
+            manifest: manifest, signature: signature, files: contents, revisions: signed.revisions)
     }
 
     /// The signature of an envelope that has been verified.

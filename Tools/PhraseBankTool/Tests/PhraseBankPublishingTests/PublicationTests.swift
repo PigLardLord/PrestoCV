@@ -174,8 +174,8 @@ struct PublicationTests {
         try world.expect(await world.run("build", "--drop", old.hash.hex))
         try await world.publish(with: phone)
         let newer = try world.newest(), list = try #require(world["/data/publication/approved.json"])
-        let refusal = "it-IT curated revision 1 was signed and then left out, and cannot come back: take the wrong "
-            + "lines out of the text, which makes a new file with a new revision"
+        let refusal = "it-IT curated revision 1 was signed and then left out, and cannot come back: change the text, "
+            + "which makes a new file with a new revision"
         world.text(["l1": "Uno"])
         #expect(await world.run("build").standardError.contains(refusal))
         #expect(await world.run("build", "--drop", newer.hex).standardError.contains(refusal))
@@ -187,6 +187,33 @@ struct PublicationTests {
         world.text(["l1": "Uno di nuovo"])
         try world.expect(await world.run("build", "--drop", newer.hex))
         #expect(try world.approved().files.map(\.revision) == [3])
+    }
+
+    @Test("A newest file that was withdrawn is refused when its text comes back, and another text takes a new revision")
+    func withdrawnAndBack() async throws {
+        try await published()
+        world.text(["l1": "Una"])
+        try await world.publish(with: phone)
+        let withdrawn = try #require(world.approved().files.first)
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build", "--drop", withdrawn.hash.hex))
+        try await world.publish(with: phone)
+        let list = try world.approved(), path = "/data/publication/approved.json"
+        #expect(list.files.map(\.revision) == [1])
+        world.text(["l1": "Una"])
+        let refusal = "it-IT curated revision 2 was signed and then left out, and cannot come back"
+        #expect(await world.run("build").standardError.contains(refusal))
+        world.write(try ApprovedBankFiles([withdrawn] + list.files).written(), path)
+        #expect(await world.run("report", "--out", "/r.md").standardError.contains(refusal))
+        #expect(await world.run("check").standardError.contains(refusal))
+        // The rebuild holds the rule too, so that no signing file goes to a phone that refuses it.
+        #expect(await world.run("rebuild", "--commit", world.merge(), "--out", "/n").standardError.contains("revision"))
+        world.write(list.written(), path)
+        world.text(["l1": "Una ancora"])
+        try world.expect(await world.run("build"))
+        #expect(try world.approved().files.map(\.revision) == [3, 1])
+        try await world.publish(with: phone)
+        #expect(await world.run("check").status == 0)
     }
 
     @Test("A signed file left out before the key changed may be listed again by the new key")

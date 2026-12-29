@@ -166,17 +166,19 @@ struct UnsignedMessageTests {
     func versions() throws {
         let one = try entry(1, revision: 1)
         let first = try content([one]), last = try signed(first)
-        try first.check(epoch: 1, after: nil)
+        let none = HighestRevisions(), highest = HighestRevisions(of: last.files)
+        try first.check(epoch: 1, after: nil, signed: none)
         let second = try content(version: 2, previous: last.fingerprint, [one])
-        try second.check(epoch: 1, after: last)
-        #expect(throws: BankRefusal.field("version")) { try second.check(epoch: 1, after: nil) }
-        #expect(throws: BankRefusal.field("version")) { try first.check(epoch: 1, after: last) }
+        try second.check(epoch: 1, after: last, signed: highest)
+        #expect(throws: BankRefusal.field("version")) { try second.check(epoch: 1, after: nil, signed: none) }
+        #expect(throws: BankRefusal.field("version")) { try first.check(epoch: 1, after: last, signed: highest) }
         let third = try content(version: 3, previous: last.fingerprint, [one])
-        #expect(throws: BankRefusal.field("version")) { try third.check(epoch: 1, after: last) }
+        #expect(throws: BankRefusal.field("version")) { try third.check(epoch: 1, after: last, signed: highest) }
         let other = try content(version: 2, previous: try hashOf(7), [one])
-        #expect(throws: BankRefusal.field("previous")) { try other.check(epoch: 1, after: last) }
-        #expect(throws: BankRefusal.epoch) { try second.check(epoch: 2, after: last) }
-        #expect(throws: BankRefusal.epoch) { try content(epoch: 2, [one]).check(epoch: 2, after: last) }
+        #expect(throws: BankRefusal.field("previous")) { try other.check(epoch: 1, after: last, signed: highest) }
+        #expect(throws: BankRefusal.epoch) { try second.check(epoch: 2, after: last, signed: highest) }
+        let later = try content(epoch: 2, [one])
+        #expect(throws: BankRefusal.epoch) { try later.check(epoch: 2, after: last, signed: highest) }
     }
 
     @Test("An entry signed before never changes, and a new file is above every revision signed before")
@@ -194,6 +196,48 @@ struct UnsignedMessageTests {
             #expect(throws: BankRefusal.field("revision"), "\(entry)") {
                 try ApprovedBankFiles([entry]).check(after: signed)
             }
+        }
+    }
+
+    @Test("A file that the last manifest lacks is above every revision its key signed, one it has signed itself too")
+    func withdrawn() throws {
+        let kept = try entry(1, revision: 1), withdrawn = try entry(2, revision: 2)
+        let last = try self.signed(try content([kept]))
+        let highest = HighestRevisions(of: [withdrawn, kept])
+        func next(_ files: [BankEntry]) throws -> BankManifestContent {
+            try content(version: 2, previous: last.fingerprint, files)
+        }
+        for back in [withdrawn, try entry(3, revision: 2)] {
+            let next = try next([back, kept]), list = try ApprovedBankFiles([back, kept])
+            #expect(throws: BankRefusal.field("revision")) { try next.check(epoch: 1, after: last, signed: highest) }
+            #expect(throws: BankRefusal.field("revision")) { try list.check(after: last, signed: highest) }
+        }
+        let higher = try next([try entry(3, revision: 3), kept])
+        try higher.check(epoch: 1, after: last, signed: highest)
+        // Another part has its own numbers.
+        try next([kept, try entry(4, revision: 1, part: "open")]).check(epoch: 1, after: last, signed: highest)
+    }
+
+    @Test("The highest revisions are of each market and part, whatever the order they are given in")
+    func highestRevisions() throws {
+        var highest = HighestRevisions(of: [try entry(1, revision: 3), try entry(2, revision: 2)])
+        highest.add([try entry(3, revision: 1, part: "open")])
+        #expect(highest.next("it-IT", "curated") == 4)
+        #expect(highest.next("it-IT", "open") == 2)
+        #expect(highest.next("de-DE", "curated") == 1)
+        #expect(highest.reaches(try entry(4, revision: 3)))
+        #expect(!highest.reaches(try entry(4, revision: 4)))
+        let stored = try JSONEncoder().encode(highest)
+        #expect(try JSONDecoder().decode(HighestRevisions.self, from: stored) == highest)
+    }
+
+    @Test("Stored revisions of no market, no part or no number are refused", arguments: [
+        #"{"it-IT":1}"#, #"{"it-IT/":1}"#, #"{"it-IT/Curated":1}"#, #"{"italian/curated":1}"#,
+        #"{"it-IT/curated/x":1}"#, #"{"it-IT/curated":0}"#, #"{"it-IT/curated":-1}"#, "[]",
+    ])
+    func storedRevisions(_ text: String) {
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(HighestRevisions.self, from: Data(text.utf8))
         }
     }
 
@@ -289,7 +333,7 @@ struct SigningFileTests {
         #expect(read == made)
         #expect(read.message.payload == manifest.payload)
         #expect(read.files.map { $0.file.lines[0].texts } == [["Due"], ["Uno"]])
-        try read.check(epoch: 1, after: nil)
+        try read.check(epoch: 1, after: nil, signed: HighestRevisions())
     }
 
     @Test("A later one holds the files its last signed manifest lacks, and one listed again after it was left out")
@@ -299,7 +343,7 @@ struct SigningFileTests {
         let next = try manifest(files, version: 2, previous: first.fingerprint)
         let made = try signingFile(next, after: first, files)
         #expect(made.files.map(\.bytes) == [files[0]])
-        try made.check(epoch: 1, after: first)
+        try made.check(epoch: 1, after: first, signed: HighestRevisions(of: first.files))
         let without = try signed(try manifest([files[0]], version: 1))
         #expect(try signingFile(next, after: without, files).files.map(\.bytes) == [files[1]])
     }
@@ -310,7 +354,7 @@ struct SigningFileTests {
         let manifest = try manifest(files), lacking = SigningFileRefusal.missingFile(BankHash(of: files[0], by: cryptography))
         #expect(throws: lacking) { try signingFile(manifest, [files[1]]) }
         let read = try SigningFile(text(manifest.payload, [pair(files[1])]), cryptography: cryptography)
-        #expect(throws: lacking) { try read.check(epoch: 1, after: nil) }
+        #expect(throws: lacking) { try read.check(epoch: 1, after: nil, signed: HighestRevisions()) }
     }
 
     @Test("The version, the epoch and the entries are checked against the last signed manifest")
@@ -318,9 +362,12 @@ struct SigningFileTests {
         let file = try Self.canonical("Uno")
         let first = try manifest([file]), made = try signingFile(first, [file])
         #expect(throws: SigningFileRefusal.message(.field("version"))) {
-            try made.check(epoch: 1, after: try signed(first))
+            try made.check(
+                epoch: 1, after: try signed(first), signed: HighestRevisions(of: first.files))
         }
-        #expect(throws: SigningFileRefusal.message(.epoch)) { try made.check(epoch: 2, after: nil) }
+        #expect(throws: SigningFileRefusal.message(.epoch)) {
+            try made.check(epoch: 2, after: nil, signed: HighestRevisions())
+        }
     }
 
     @Test("A file under another name, twice, out of order or not named at all is refused")

@@ -26,8 +26,8 @@ public enum PublishingRefusal: Error, Sendable, Equatable {
     case noText(String)
     /// The text builds an older file of the list: the newer ones have to be dropped.
     case olderRevision(String)
-    /// The approved list has an entry that was signed and that the last signed manifest left out for a newer one: a key
-    /// never lists it again.
+    /// The approved list has an entry that the key in use signed and that its last manifest left out: a key never lists
+    /// it again.
     case leftOutBefore(BankEntry)
     /// An entry whose revision is past the next one of its market and part.
     case skippedRevision(BankEntry, next: Int)
@@ -82,7 +82,7 @@ extension PublishingRefusal: CustomStringConvertible {
         case .olderRevision(let path): "\(path): the text builds an older approved file; drop the newer ones"
         case .leftOutBefore(let entry):
             "\(entry.market) \(entry.part) revision \(entry.revision) was signed and then left out, and cannot come "
-                + "back: take the wrong lines out of the text, which makes a new file with a new revision"
+                + "back: change the text, which makes a new file with a new revision"
         case .skippedRevision(let entry, let next):
             "\(DataRepository.approved): \(entry.market) \(entry.part) revision \(entry.revision) skips ahead: the "
                 + "next one is \(next); give it that number"

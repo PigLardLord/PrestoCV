@@ -267,4 +267,38 @@ struct SigningRuleTests {
             try await desk.review(Made.signing(manifest, with: [(entry.hash, file.written())]))
         }
     }
+
+    // MARK: What was withdrawn
+
+    @Test("A file withdrawn comes back under no revision the key has signed, whatever the last set holds",
+          arguments: ["curated", "open"])
+    func withdrawn(part: String) async throws {
+        let (phone, desk) = try await Phone.ready()
+        let good = try Made.file(["l1": "Uno"]), bad = try Made.file(["l1": "Falso"], part: part)
+        var last = try await desk.publish([(bad, 5), (good, 1)])
+        // The set after it lists an older file of the part, or none.
+        last = try await desk.publish([(good, 1)], after: last)
+        last = try await desk.publish([(good, 1)], after: last)
+        let revision = DeskRefusal.signingFile(.message(.field("revision")))
+        let other = try Made.file(["l1": "Altro"], part: part)
+        // Another start of the app: what it signed is in what the phone keeps.
+        for file in [(bad, 5), (other, 5), (other, 4)] {
+            await #expect(throws: revision, "\(file.1)") {
+                try await phone.desk().review(try Made.next([file, (good, 1)], after: last))
+            }
+        }
+        let back = try await phone.desk().publish([(other, 6), (good, 1)], after: last)
+        #expect(back.manifest.version == 4)
+    }
+
+    @Test("A new key starts with no revision signed")
+    func newKeyStartsEmpty() async throws {
+        let (_, desk) = try await Phone.ready()
+        let file = try Made.file(["l1": "Uno"])
+        _ = try await desk.publish([(try Made.file(["l1": "Due"]), 7)])
+        _ = try await desk.makeKey(replacing: try key(1).fingerprint)
+        _ = try await desk.importRootMessage(try Made.root(.key(try key(2)), epoch: 2))
+        let publication = try await desk.review(try Made.next([(file, 1)], epoch: 2))
+        #expect(publication.previousVersion == nil)
+    }
 }

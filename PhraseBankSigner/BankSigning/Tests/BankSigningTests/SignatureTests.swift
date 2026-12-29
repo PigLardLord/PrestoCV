@@ -134,7 +134,7 @@ struct SignatureTests {
 
     @Test("A set with a file or its manifest missing or changed signs nothing more, and is left for a new key to clear",
           arguments: ["no file", "changed file", "no manifest", "changed manifest", "older manifest",
-                      "another manifest of the version"])
+                      "another manifest of the version", "revisions below the set's"])
     func lostSet(_ kind: String) async throws {
         let (phone, desk) = try await Phone.ready()
         let one = try file("Uno"), first = try await desk.publish([(one, 1)])
@@ -146,6 +146,11 @@ struct SignatureTests {
         case "no manifest": phone.put(nil, as: name)
         case "changed manifest": phone.put(set.manifest.envelope.dropLast() + Data(" }".utf8), as: name)
         case "older manifest": phone.put(first.manifest.envelope, as: name)
+        case "revisions below the set's":
+            let item = String(decoding: try #require(phone.item), as: UTF8.self)
+            let lower = item.replacingOccurrences(of: #""it-IT/curated":2"#, with: #""it-IT/curated":1"#)
+            try #require(lower != item)
+            phone.put(Data(lower.utf8))
         default:
             // Signed by the key too, as by an app that stopped before it kept the record.
             let other = try Made.manifest(version: 2, previous: first.manifest.fingerprint, [

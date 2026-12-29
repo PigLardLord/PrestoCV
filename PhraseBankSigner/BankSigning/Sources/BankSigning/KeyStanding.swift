@@ -47,6 +47,8 @@ public struct SignedSet: Sendable, Equatable {
     public let signature: Data
     /// Every file the manifest names, by its hash.
     public let files: [BankHash: PhraseBankFile]
+    /// The highest revisions of every manifest the key signed: a file that is not in this set needs one above them.
+    public let revisions: HighestRevisions
 }
 
 // MARK: - Why a step is refused

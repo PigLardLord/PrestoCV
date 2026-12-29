@@ -224,17 +224,19 @@ final class Phone {
     let key = P256.Signing.PrivateKey()
     let epoch: Int
     private(set) var last: BankManifest?
+    private var signed = HighestRevisions()
 
     init(epoch: Int = 1) { self.epoch = epoch }
 
     func sign(_ bytes: Data, _ cryptography: any BankCryptography) throws -> Data {
         let file = try SigningFile(bytes, cryptography: cryptography)
-        try file.check(epoch: epoch, after: last)
+        try file.check(epoch: epoch, after: last, signed: signed)
         let signature = try key.signature(for: file.message.signedBytes).rawRepresentation
         let publicKey = try BankKey(publicKey: key.publicKey.x963Representation, cryptography: cryptography)
         let envelope = try file.message.envelope(signature: signature, by: publicKey, cryptography: cryptography)
         last = try BankManifest(
             verifying: envelope, by: publicKey, fileLimit: BankLimits.file, cryptography: cryptography)
+        signed.add(file.manifest.files)
         return signature
     }
 }

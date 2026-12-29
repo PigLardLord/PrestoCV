@@ -78,6 +78,12 @@ extension BankEntry {
             && bytes[3...].allSatisfy(uppercase.contains)
     }
 
+    /// Whether a text is the `place` of an entry.
+    static func isPlace(_ text: String) -> Bool {
+        let pieces = text.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        return pieces.count == 2 && isMarket(pieces[0]) && isPart(pieces[1])
+    }
+
     /// `^[a-z0-9-]{1,32}$`
     private static func isPart(_ text: String) -> Bool {
         (1...32).contains(text.utf8.count) && text.utf8.allSatisfy {

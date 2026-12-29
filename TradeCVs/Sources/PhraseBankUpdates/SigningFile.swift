@@ -72,7 +72,7 @@ public struct SigningFile: Sendable, Equatable {
     // MARK: Reading one
 
     /// Reads a signing file strictly: its size, its form, its payload, and each file against its entry with the bank's
-    /// reader and its text rule. What may be signed next is `check(epoch:after:)`'s.
+    /// reader and its text rule. What may be signed next is `check(epoch:after:signed:)`'s.
     /// - Parameter fileLimit: the most bytes of a file of the bank, `BankLimits.file`.
     public init(
         _ bytes: Data, fileLimit: Int = BankLimits.file, cryptography: some BankCryptography
@@ -127,9 +127,11 @@ public struct SigningFile: Sendable, Equatable {
 
     /// Whether a key of `epoch` whose last signed manifest is `last` may sign this one: `BankManifestContent.check`, and
     /// every file it names is here or in `last`.
-    public func check(epoch: Int, after last: BankManifest?) throws(SigningFileRefusal) {
+    public func check(
+        epoch: Int, after last: BankManifest?, signed: HighestRevisions
+    ) throws(SigningFileRefusal) {
         do throws(BankRefusal) {
-            try manifest.check(epoch: epoch, after: last)
+            try manifest.check(epoch: epoch, after: last, signed: signed)
         } catch {
             throw .message(error)
         }

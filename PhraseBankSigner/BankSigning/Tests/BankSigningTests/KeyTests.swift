@@ -147,7 +147,8 @@ struct KeyTests {
         case "no private key": bytes = text.replacingOccurrences(of: #""privateKey":"AQ==""#, with: #""privateKey":"""#)
         case "signed and never named":
             var record = KeyRecord(MadeKey(privateKey: Data([1]), publicKey: publicKey(1)))
-            record.signed = KeyRecord.Signed(version: 1, fingerprint: String(repeating: "a", count: 64))
+            record.signed = KeyRecord.Signed(
+                version: 1, fingerprint: String(repeating: "a", count: 64), revisions: HighestRevisions())
             bytes = String(decoding: try record.bytes(), as: UTF8.self)
         default: bytes = kind
         }
