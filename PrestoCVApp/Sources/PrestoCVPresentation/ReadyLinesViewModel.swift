@@ -1,0 +1,229 @@
+import Observation
+internal import PrestoCVDomain
+import PrestoCVWorkflowPorts
+
+/// The ready lines of a trade beside the CV an editor has open (#720): the person ticks a line to put it in the CV,
+/// takes it back, writes its missing value or their own words, removes it from the list, and undoes the last of these.
+/// Nothing enters the CV by itself, and nothing the person wrote goes without an undo. The rules are the domain's
+/// (`CV.readyLines(offered:)` and the operations on a line); the editor stores. It does not depend on where the lines
+/// are shown.
+@MainActor
+@Observable
+public final class ReadyLinesViewModel {
+
+    public private(set) var status: ReadyLinesStatus = .loading
+    /// The last change, while it can be undone: not once the editor took the stored CV after a conflict.
+    public var undoable: ReadyLineChange? { undoing.flatMap { $0.reloads == editor.reloads ? $0.change : nil } }
+    /// Why the last change was refused, until the next one.
+    public private(set) var problem: ReadyLineProblem?
+
+    /// The lines to choose from, those the person began and those in the CV, also while a qualification is asked, the
+    /// curated ones first; a line stays where it is when it is ticked.
+    public var rows: [ReadyLineRow] {
+        lines.compactMap { ReadyLineRow($0, source: sources[$0.proposal.line.id], jobRow: editor.row(ofJob:)) }
+    }
+
+    /// The numbers of the card. The export's notice has its own from the same rule
+    /// (`ExportSheetViewModel.linesWaiting`).
+    public var count: ReadyLinesCount { ReadyLinesCount(ReadyLineCounts(lines)) }
+
+    /// The first line that waits for a value, where the export's notice leads.
+    public var firstWaiting: ReadyLineID? { rows.first { $0.standing == .waitsForValue }?.id }
+
+    /// The job the duties go in, nil while the CV has none: the one the person picked, else the latest.
+    public var job: RowID? { editor.job(of: pickedJob).flatMap(editor.row(ofJob:)) }
+
+    /// Whether there is a job to pick for the duties: the CV has more than one.
+    public var asksForTheJob: Bool { editor.form.experiences.count > 1 }
+
+    private let editor: EditorViewModel
+    private let offering: any ReadyLinesOffering
+    private var sources: [LineID: ReadyLineSource] = [:]
+    private var undoing: Undoing?
+    private var pickedJob: RowID?
+    /// What the person answered here on the qualifications.
+    @ObservationIgnored private var qualifications: [String: Bool] = [:]
+    /// The qualification the person just said they do not hold, and their answer before it, until a read tells its
+    /// lines.
+    @ObservationIgnored private var refusal: Refusal?
+    /// Counts the reads, so that only the last one asked for is shown.
+    @ObservationIgnored private var reads = 0
+
+    public init(editor: EditorViewModel, offering: any ReadyLinesOffering) {
+        self.editor = editor
+        self.offering = offering
+    }
+
+    private var lines: [ReadyLine] { editor.shownCV?.readyLines(offered: editor.offeredLines ?? []) ?? [] }
+
+    // MARK: - What is offered
+
+    /// Reads the lines from the bank as it is now: the view calls it each time it appears, once the CV is open.
+    public func load() async {
+        guard let cv = editor.shownCV else { return }
+        reads += 1
+        let read = reads
+        let offer = await offering.offer(for: cv.id, job: editor.job(of: pickedJob), qualifications: qualifications)
+        guard read == reads else { return }
+        var offered: [LineProposal] = []
+        sources = [:]
+        switch offer {
+        case .none: status = .none
+        case .asks(let qualification, let trade): status = .asksQualification(qualification, trade: trade)
+        case .lines(let bank):
+            offered = bank.lines
+            sources = bank.sources
+            status = .lines(ReadyLinesHeading(trade: bank.trade, missing: bank.missing, unanswered: bank.unanswered,
+                                              needsAJob: bank.dutiesWithoutAJob > 0))
+        }
+        editor.offeredLines = offered
+        if case .lines(let bank) = offer { await letGo(of: bank.reserved) }
+    }
+
+    /// The person says whether they hold `qualification`: a yes offers the lines that need it, a no those of the close
+    /// trade, if there is one, and lets go of the lines that need it and wait for the person, which can be undone. A
+    /// line in the CV stays.
+    public func answer(_ qualification: String, holds: Bool) async {
+        refusal = holds ? nil : Refusal(qualification: qualification, before: qualifications[qualification])
+        qualifications[qualification] = holds
+        await load()
+    }
+
+    /// Lets go of the lines of `reserved` that wait, once, after the person's no.
+    private func letGo(of reserved: Set<LineID>) async {
+        guard let refusal else { return }
+        self.refusal = nil
+        let result = await editor.changeLines { cv throws(ProposalError) in
+            let waiting = (cv.draft?.proposals ?? []).filter { $0.state == .open && reserved.contains($0.line.id) }
+            var changes: [LineChange] = []
+            for line in waiting.map(\.line.id) {
+                let change = try cv.changeLine(line, offered: nil) { cv throws(ProposalError) in
+                    try cv.letGo(line: line)
+                }
+                if let change { changes.append(change) }
+            }
+            return changes
+        }
+        guard case .success(let changes) = result, !changes.isEmpty else { return }
+        undoing = Undoing(change: .letGo(changes.count), changes: changes,
+                          refusal: refusal, reloads: editor.reloads)
+    }
+
+    /// Offers the duties for the job of `row`. A duty already in the CV stays in its job.
+    public func pickJob(_ row: RowID) async {
+        pickedJob = row
+        await load()
+    }
+
+    // MARK: - What the person does
+
+    /// Puts the line in the CV. A line with a gap is chosen instead, and waits: once its value is written (`fill`), a
+    /// tick puts it in the CV.
+    public func tick(_ id: ReadyLineID) async {
+        await change(id) { cv, _ throws(ProposalError) in
+            guard cv.draft?.proposals.first(where: { $0.line.id == id.line })?.hasEmptyGap != true
+            else { return .chosen }
+            try cv.confirm(line: id.line)
+            return .ticked
+        }
+    }
+
+    /// Takes the line out of the CV, or lets go of one that waits for a value: it is offered again. What the person
+    /// wrote stays in the CV: a line they had before the tick, or a skill they gave a level since.
+    public func untick(_ id: ReadyLineID) async {
+        await change(id) { cv, _ throws(ProposalError) in
+            if cv.draft?.records.contains(where: { $0.line.id == id.line }) == true {
+                try cv.unconfirm(line: id.line)
+                guard cv.draft?.handled.contains(id.line) == true else { return .unticked }
+            }
+            try cv.letGo(line: id.line)
+            return .unticked
+        }
+    }
+
+    /// Takes a line off the list: it is not offered again, unless this is undone. A line the CV has because the person
+    /// wrote the same text leaves that text there; a ticked one is refused (`inTheCV`).
+    public func remove(_ id: ReadyLineID) async {
+        await change(id) { cv, offered throws(ProposalError) in
+            try cv.takeOff(line: id.line, offered: offered)
+            return .removed
+        }
+    }
+
+    /// Writes the person's `value` in the gap `token`; a blank one empties it again. The line is not ticked by it.
+    public func fill(_ token: String, of id: ReadyLineID, with value: String) async {
+        await change(id) { cv, _ throws(ProposalError) in
+            try cv.fillGap(token, inLine: id.line, with: value)
+            return .filled
+        }
+    }
+
+    /// Puts the person's own `words` in the CV for the line, in the CV already or not: the text is theirs from then on,
+    /// and the line is offered unticked.
+    public func edit(_ id: ReadyLineID, as words: String) async {
+        await change(id) { cv, offered throws(ProposalError) in
+            try cv.rewrite(line: id.line, offered: offered, as: words)
+            return cv.draft?.records.contains { $0.line.id == id.line } == true ? .ticked : .edited
+        }
+    }
+
+    /// Undoes the last change, once: the line, and what the person wrote in it, are as they were before. Of several
+    /// lines let go together, each that can come back does, and `problem` tells the first that cannot.
+    public func undo() async {
+        guard let undoing else { return }
+        self.undoing = nil
+        problem = nil
+        let result = await editor.changeLines { cv throws(ProposalError) -> ReadyLineProblem? in
+            guard undoing.reloads == editor.reloads else { return nil }
+            var first: ReadyLineProblem?
+            // The last one first, so that each finds the lines where it left them
+            for change in undoing.changes.reversed() {
+                do throws(ProposalError) { try cv.undo(change) } catch {
+                    first = ReadyLineProblem(line: ReadyLineID(line: change.line), code: .init(error))
+                }
+            }
+            return first
+        }
+        if case .success(let refused) = result { problem = refused }
+        guard undoing.reloads == editor.reloads, let refusal = undoing.refusal else { return }
+        qualifications[refusal.qualification] = refusal.before
+        await load()
+    }
+
+    /// Runs `change` on the CV with the line kept as it is offered now, and remembers how to undo it. A change that
+    /// changed nothing leaves the undo of the one before.
+    private func change(
+        _ id: ReadyLineID, _ change: (inout CV, LineProposal?) throws(ProposalError) -> ReadyLineChange
+    ) async {
+        problem = nil
+        let offered = editor.offeredLines?.first { $0.line.id == id.line }
+        let result = await editor.changeLines { cv throws(ProposalError) in
+            var kind = ReadyLineChange.edited
+            let done = try cv.changeLine(id.line, offered: offered) { cv throws(ProposalError) in
+                kind = try change(&cv, offered)
+            }
+            return done.map { Undoing(change: kind, changes: [$0], refusal: nil, reloads: editor.reloads) }
+        }
+        switch result {
+        case .success(let undoing): if let undoing { self.undoing = undoing }
+        case .failure(let error): problem = ReadyLineProblem(line: id, code: .init(error))
+        case nil: break
+        }
+    }
+
+    /// A no to a qualification, and the answer the person had given before it.
+    private struct Refusal {
+        let qualification: String
+        let before: Bool?
+    }
+
+    /// What takes the last change back.
+    private struct Undoing {
+        let change: ReadyLineChange
+        let changes: [LineChange]
+        /// The no that let go of the lines, which is taken back with them.
+        let refusal: Refusal?
+        /// `EditorViewModel.reloads` when the change was made.
+        let reloads: Int
+    }
+}

@@ -65,7 +65,7 @@ var targets: [Target] = [
         .product(name: "PrestoCVDomain", package: "PrestoCVCore"),
         tradeCVs, tradeCoach, .product(name: "TradeCVsBundled", package: "TradeCVs"),
         .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
-    ]),
+    ], resources: [.copy("ProfileTexts")]),
 ]
 
 targets.append(.testTarget(name: "PrestoCVIntegrationTests", dependencies: [
