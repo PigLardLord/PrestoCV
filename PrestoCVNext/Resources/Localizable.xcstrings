@@ -483,6 +483,1195 @@
         }
       }
     },
+    "coach.flag.adr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie die ADR-Bescheinigung für Gefahrguttransporte?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have the ADR certificate for carrying dangerous goods?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado ADR para transportar mercancías peligrosas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous le certificat ADR pour le transport de marchandises dangereuses ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai il patentino ADR per il trasporto di merci pericolose?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado ADR para transportar mercadorias perigosas?"
+          }
+        }
+      }
+    },
+    "coach.flag.bls-d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie eine gültige BLSD-Bescheinigung (Wiederbelebung und Defibrillator)?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a valid BLSD certificate (basic life support and defibrillator)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes un certificado BLSD vigente (reanimación y desfibrilador)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous une attestation BLSD en cours de validité (réanimation et défibrillateur) ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai l’attestato BLSD in corso di validità?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem um certificado BLSD válido (reanimação e desfibrilador)?"
+          }
+        }
+      }
+    },
+    "coach.flag.ce-licence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie den Führerschein der Klasse CE?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a category CE driving licence?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes la licencia de conducir europea de categoría CE?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous le permis CE ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai la patente CE?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem carteira de motorista europeia categoria CE?"
+          }
+        }
+      }
+    },
+    "coach.flag.cqc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie den Führerschein der Klasse C und die Berufskraftfahrerqualifikation (CQC) für den Güterverkehr?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a category C driving licence and the CQC for goods transport?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes la licencia de conducir europea de categoría C y la CQC para transporte de mercancías?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous le permis C et la CQC pour le transport de marchandises ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai la patente C e la CQC merci?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem carteira de motorista europeia categoria C e a CQC para transporte de mercadorias?"
+          }
+        }
+      }
+    },
+    "coach.flag.crane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie den Befähigungsnachweis für Ladekrane?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you certified to operate a lorry-mounted crane?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes la habilitación para usar una grúa hidráulica de carga montada en camión?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous l’habilitation pour utiliser une grue de chargement sur camion ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai l’abilitazione all’uso della gru su autocarro?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem habilitação para operar guindaste articulado (munck) montado em caminhão?"
+          }
+        }
+      }
+    },
+    "coach.flag.dm37-requirements" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfüllen Sie die italienischen Voraussetzungen für die technische Leitung eines Installationsbetriebs (D.M. 37/2008)?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you meet the Italian requirements for a technical manager of installations (D.M. 37/2008)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cumples los requisitos italianos de responsable técnico de instalaciones (D.M. 37/2008)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplissez-vous les conditions italiennes de responsable technique des installations (D.M. 37/2008) ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai i requisiti di responsabile tecnico degli impianti (D.M. 37/2008)?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você cumpre os requisitos italianos de responsável técnico de instalações (D.M. 37/2008)?"
+          }
+        }
+      }
+    },
+    "coach.flag.driving-licence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie einen Führerschein?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a driving licence?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes licencia de conducir?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous le permis de conduire ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai la patente di guida?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem carteira de motorista?"
+          }
+        }
+      }
+    },
+    "coach.flag.earthmoving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie den Befähigungsnachweis für Erdbaumaschinen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have the certificate for earthmoving machinery?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado para maquinaria de movimiento de tierras?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous l’habilitation pour les engins de terrassement ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai il patentino per le macchine movimento terra?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado para máquinas de terraplenagem?"
+          }
+        }
+      }
+    },
+    "coach.flag.f-gas" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie das Zertifikat für fluorierte Gase (FGAS) in Klimaanlagen und Wärmepumpen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have the certificate for fluorinated gases (FGAS) in air conditioners and heat pumps?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado de gases fluorados (FGAS) para aires acondicionados y bombas de calor?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous la certification pour les gaz fluorés (FGAS) des climatiseurs et des pompes à chaleur ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai la certificazione per i gas fluorurati (FGAS) dei climatizzatori e delle pompe di calore?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado de gases fluorados (FGAS) para ar-condicionado e bombas de calor?"
+          }
+        }
+      }
+    },
+    "coach.flag.f-gas-vehicles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie die FGAS-Bescheinigung für Klimaanlagen in Fahrzeugen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have the FGAS certificate for vehicle air conditioning?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado FGAS para el aire acondicionado de vehículos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous l’attestation FGAS pour la climatisation des véhicules ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai l’attestato FGAS per i climatizzatori dei veicoli?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado FGAS para o ar-condicionado de veículos?"
+          }
+        }
+      }
+    },
+    "coach.flag.family-assistant-qualification" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie die regionale italienische Bescheinigung als häusliche Betreuungskraft (assistente familiare)?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have the Italian regional certificate for home carers (assistente familiare)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado regional italiano de cuidador o cuidadora (assistente familiare)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous l’attestation régionale italienne d’auxiliaire de vie à domicile (assistente familiare) ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai l’attestato regionale di assistente familiare?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado regional italiano de cuidador ou cuidadora (assistente familiare)?"
+          }
+        }
+      }
+    },
+    "coach.flag.forklift" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie einen Staplerschein?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a forklift certificate?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado para manejar montacargas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous l’habilitation pour les chariots élévateurs ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai il patentino del muletto?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado para operar empilhadeira?"
+          }
+        }
+      }
+    },
+    "coach.flag.haccp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie eine HACCP-Bescheinigung für Lebensmittelhygiene?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have an HACCP food hygiene certificate?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado HACCP de higiene alimentaria?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous une attestation HACCP d’hygiène alimentaire ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai l’attestato HACCP?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado HACCP de higiene alimentar?"
+          }
+        }
+      }
+    },
+    "coach.flag.hybrid-electric" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeiten Sie auch an Hybrid- oder Elektrofahrzeugen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you also work on hybrid or electric vehicles?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Trabajas también con vehículos híbridos o eléctricos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travaillez-vous aussi sur des véhicules hybrides ou électriques ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavori anche su veicoli ibridi o elettrici?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você também trabalha com veículos híbridos ou elétricos?"
+          }
+        }
+      }
+    },
+    "coach.flag.inspector" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie das italienische Zertifikat als Prüfperson für die Hauptuntersuchung von Fahrzeugen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you a certified inspector for vehicle roadworthiness tests in Italy?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado italiano de inspector de revisión de vehículos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous le certificat italien d’inspecteur du contrôle technique ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai il certificato di ispettore dei centri di revisione?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado italiano de inspetor de vistoria de veículos?"
+          }
+        }
+      }
+    },
+    "coach.flag.iso-9606-1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie eine Schweißerprüfbescheinigung für Stahl (ISO 9606-1)?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a welder certificate for steel (ISO 9606-1)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado de soldador para acero (ISO 9606-1)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous une qualification de soudeur pour l’acier (ISO 9606-1) ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai il patentino di saldatura per gli acciai (ISO 9606-1)?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado de soldador para aço (ISO 9606-1)?"
+          }
+        }
+      }
+    },
+    "coach.flag.iso-9606-2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie eine Schweißerprüfbescheinigung für Aluminium (ISO 9606-2)?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a welder certificate for aluminium (ISO 9606-2)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado de soldador para aluminio (ISO 9606-2)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous une qualification de soudeur pour l’aluminium (ISO 9606-2) ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai il patentino di saldatura per l’alluminio (ISO 9606-2)?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado de soldador para alumínio (ISO 9606-2)?"
+          }
+        }
+      }
+    },
+    "coach.flag.nido-qualification" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie den Abschluss, der in Italien für pädagogische Fachkräfte in einer Kinderkrippe verlangt wird?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have the qualification required to work as a nursery educator in Italy?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el título que se exige en Italia para trabajar como educador o educadora en una guardería?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous le diplôme exigé en Italie pour travailler comme éducateur ou éducatrice en crèche ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai il titolo di studio per lavorare come educatore o educatrice al nido?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o diploma exigido na Itália para trabalhar como educador ou educadora em creche?"
+          }
+        }
+      }
+    },
+    "coach.flag.nursing-degree" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie ein Pflegestudium abgeschlossen oder einen in Italien als gleichwertig anerkannten Abschluss?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a nursing degree or a qualification recognised as equivalent?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el título universitario de enfermería o uno reconocido como equivalente?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous un diplôme d’infirmier ou un titre reconnu équivalent ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai la laurea in infermieristica o un titolo equipollente?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem graduação em enfermagem ou um título reconhecido como equivalente?"
+          }
+        }
+      }
+    },
+    "coach.flag.opi-registration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sind Sie im italienischen Pflegeregister (OPI) eingetragen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you on the Italian register of nurses (OPI)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes la inscripción en el colegio italiano de enfermería (OPI)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figurez-vous au tableau de l’ordre italien des infirmiers (OPI) ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai l’iscrizione all’albo degli infermieri (OPI)?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem registro na ordem italiana de enfermagem (OPI)?"
+          }
+        }
+      }
+    },
+    "coach.flag.oss-qualification" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie die italienische OSS-Qualifikation für die Pflegeassistenz?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have the Italian OSS healthcare assistant qualification?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el título italiano OSS de auxiliar sociosanitario?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous la qualification italienne OSS d’aide-soignant ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai l’attestato di qualifica OSS?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem a qualificação italiana OSS de auxiliar de saúde?"
+          }
+        }
+      }
+    },
+    "coach.flag.paediatric-first-aid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie eine Bescheinigung über Erste Hilfe am Kind?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a paediatric first aid certificate?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes el certificado de primeros auxilios pediátricos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous une attestation de premiers secours pédiatriques ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai l’attestato di primo soccorso pediatrico?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o certificado de primeiros socorros pediátricos?"
+          }
+        }
+      }
+    },
+    "coach.flag.pes-pav" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat Ihr Betrieb Ihnen die italienische Qualifikation PES oder PAV für Elektroarbeiten erteilt?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has your employer given you the Italian PES or PAV status for electrical work?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tu empleador te dio la calificación italiana PES o PAV para trabajos eléctricos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre employeur vous a-t-il donné la qualification italienne PES ou PAV pour les travaux électriques ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo datore di lavoro ti ha dato la qualifica PES o PAV per i lavori elettrici?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu empregador deu a você a qualificação italiana PES ou PAV para trabalhos elétricos?"
+          }
+        }
+      }
+    },
+    "coach.flag.safety-course" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie die italienische Sicherheitsschulung für Beschäftigte (Stufe hohes Risiko) gemacht?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have you done the Italian workers’ safety training (high-risk level)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Hiciste la formación italiana de seguridad para trabajadores (nivel de riesgo alto)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous suivi la formation italienne à la sécurité des travailleurs (niveau risque élevé) ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai fatto la formazione sulla sicurezza dei lavoratori per il rischio alto?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você fez o treinamento italiano de segurança para trabalhadores (nível de risco alto)?"
+          }
+        }
+      }
+    },
+    "coach.flag.scaffolding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie den Kurs für den Auf- und Abbau von Gerüsten gemacht?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have you done the course for putting up and taking down scaffolding?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Hiciste el curso para montar y desmontar andamios?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous suivi la formation au montage et au démontage des échafaudages ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai fatto il corso per montare e smontare i ponteggi?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você fez o curso de montagem e desmontagem de andaimes?"
+          }
+        }
+      }
+    },
+    "coach.flag.sommelier" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie eine Sommelier-Ausbildung abgeschlossen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a sommelier qualification?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes un título de sommelier?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous une qualification de sommelier ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai una qualifica di sommelier?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem uma qualificação de sommelier?"
+          }
+        }
+      }
+    },
+    "coach.flag.tachograph-card" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie eine Fahrerkarte für den digitalen Tachografen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you have a driver’s tachograph card?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Tienes la tarjeta de conductor para el tacógrafo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous une carte de conducteur pour le tachygraphe ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai la carta tachigrafica del conducente?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tem o cartão de motorista para o tacógrafo?"
+          }
+        }
+      }
+    },
+    "coach.flag.technical-manager" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfüllen Sie die italienischen Voraussetzungen für die technische Leitung einer Kfz-Werkstatt (meccatronica)?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you meet the Italian requirements for a technical manager of a vehicle workshop (meccatronica)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cumples los requisitos italianos de responsable técnico de un taller mecánico (meccatronica)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplissez-vous les conditions italiennes de responsable technique d’un atelier automobile (meccatronica) ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai i requisiti di responsabile tecnico di officina per la meccatronica?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você cumpre os requisitos italianos de responsável técnico de oficina mecânica (meccatronica)?"
+          }
+        }
+      }
+    },
+    "coach.flag.work-at-height" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haben Sie den Kurs für Arbeiten in der Höhe mit persönlicher Schutzausrüstung gegen Absturz gemacht?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have you done the course for work at height with fall protection equipment?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Hiciste el curso de trabajo en altura con equipos anticaídas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avez-vous suivi la formation au travail en hauteur avec protection antichute ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai fatto il corso per i lavori in quota con i dispositivi anticaduta?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você fez o curso de trabalho em altura com equipamentos contra quedas?"
+          }
+        }
+      }
+    },
     "coach.footnote" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2939,6 +4128,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quais são suas qualidades no trabalho? Escolha até três ou escreva as suas."
+          }
+        }
+      }
+    },
+    "coach.question.roleForm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie soll Ihr Beruf im Lebenslauf stehen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How should your job read on the CV?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cómo escribimos tu trabajo en el CV?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment écrire votre métier sur le CV ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come scriviamo il tuo mestiere nel CV?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como escrevemos a sua profissão no CV?"
+          }
+        }
+      }
+    },
+    "coach.question.roleWithout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welchen Beruf soll der Lebenslauf ohne die nötige Qualifikation nennen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without the required qualification, which job should the CV name?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin el título o certificado requerido, ¿qué trabajo escribimos en el CV?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans la qualification requise, quel métier écrire sur le CV ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza la qualifica richiesta, che lavoro scriviamo nel CV?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem a qualificação exigida, qual profissão escrevemos no CV?"
           }
         }
       }
@@ -19889,170 +21160,6 @@
         }
       }
     },
-    "list.footer.device.ipad" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "auf diesem iPad"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on this iPad"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en este iPad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur cet iPad"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "su questo iPad"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "neste iPad"
-          }
-        }
-      }
-    },
-    "list.footer.device.iphone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "auf diesem iPhone"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on this iPhone"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en este iPhone"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur cet iPhone"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "su questo iPhone"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "neste iPhone"
-          }
-        }
-      }
-    },
-    "list.footer.device.mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "auf diesem Mac"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on this Mac"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en este Mac"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur ce Mac"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "su questo Mac"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "neste Mac"
-          }
-        }
-      }
-    },
-    "list.footer.private %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kein Konto. Ihre Lebensläufe bleiben %@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No account. Your CVs stay %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin cuenta. Tus CV se quedan %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun compte. Vos CV restent %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun account. I tuoi CV restano %@."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhuma conta. Seus currículos ficam %@."
-          }
-        }
-      }
-    },
     "list.hide" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22380,47 +23487,6 @@
         }
       }
     },
-    "settings.about.tagline" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kostenlos und ohne Konto."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Free and no account."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gratis y sin cuenta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gratuit et sans compte."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gratuito e senza account."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grátis e sem conta."
-          }
-        }
-      }
-    },
     "settings.about.versionBuild %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22995,47 +24061,6 @@
         }
       }
     },
-    "settings.openSource.statement" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV ist Open Source unter der Apache-Lizenz 2.0."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV is open source under the Apache License 2.0."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV es de código abierto con la licencia Apache 2.0."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV est open source sous licence Apache 2.0."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PrestoCV è open source con licenza Apache 2.0."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O PrestoCV é de código aberto com a licença Apache 2.0."
-          }
-        }
-      }
-    },
     "settings.privacy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23159,47 +24184,6 @@
         }
       }
     },
-    "settings.support.footer %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Support antwortet unter %@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support answers at %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El soporte responde en %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’assistance répond à %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’assistenza risponde a %@."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O suporte responde em %@."
-          }
-        }
-      }
-    },
     "settings.support.header" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23278,47 +24262,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não foi possível carregar as gorjetas."
-          }
-        }
-      }
-    },
-    "settings.tips.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Preis öffnet den App Store zur Bestätigung."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The price opens the App Store to confirm."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El precio abre el App Store para confirmar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le prix ouvre l’App Store pour confirmer."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il prezzo apre l’App Store per la conferma."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O preço abre a App Store para confirmar."
           }
         }
       }
@@ -24877,47 +25820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Os exemplos não estão disponíveis."
-          }
-        }
-      }
-    },
-    "start.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Lebenslauf bleibt auf diesem Gerät, und Sie können ihn jederzeit ganz ändern."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The CV stays on this device, and you can change all of it at any time."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El CV se queda en este dispositivo y puedes cambiarlo todo cuando quieras."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le CV reste sur cet appareil, et vous pouvez tout modifier à tout moment."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il CV resta su questo dispositivo e puoi cambiarlo tutto quando vuoi."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O CV fica neste dispositivo e você pode alterar tudo quando quiser."
           }
         }
       }

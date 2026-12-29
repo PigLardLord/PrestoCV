@@ -14,6 +14,7 @@ import UIKit
 final class ScreenInProcess {
     let window: UIWindow
     private let letTheTreeGo: () -> Void
+    private var toldOfTheKeyboard = false
 
     /// Shows `screen` in a window taller than a device, so that a form lays out all its rows with no scrolling.
     private init<Screen: View>(_ screen: Screen, in shape: ScreenShape) async throws {
@@ -71,7 +72,16 @@ final class ScreenInProcess {
     var frontController: UIViewController? {
         var top = window.rootViewController
         while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+        if top !== window.rootViewController { expectTheKeyboard() }
         return top
+    }
+
+    /// Fails a test that shows a sheet or an alert without the keyboard to itself: as it closes, UIKit would put the
+    /// cursor back in a field that a test beside it has left (`keyboardToItself`). Told once for each screen.
+    private func expectTheKeyboard() {
+        guard !UIWindow.testHasTheKeyboard, !toldOfTheKeyboard else { return }
+        toldOfTheKeyboard = true
+        Issue.record("A test that opens a sheet or an alert has the trait .keyboardToItself")
     }
 
     /// Waits until VoiceOver reaches a name that starts with `start`: a row reads its name first, then its value.

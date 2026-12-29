@@ -10,6 +10,7 @@ import TradeCoach
 /// words (ADR 0047).
 public struct CoachInterview: CoachInterviewing {
     private let sessions: any CoachSessionStore
+    private let records: any CoachRecordStore
     private let repository: any CVRepository
     private let ids: any IDGenerator
     private let clock: any TimeSource
@@ -20,10 +21,11 @@ public struct CoachInterview: CoachInterviewing {
     ///   - market: The market a new session is kept under. Without a form, no question depends on it.
     ///   - offered: Whether this build offers the coach. It may wait for the store's answer.
     public init(
-        sessions: any CoachSessionStore, repository: any CVRepository, ids: any IDGenerator, clock: any TimeSource,
-        market: Market, offered: @escaping @Sendable () async -> Bool
+        sessions: any CoachSessionStore, records: any CoachRecordStore, repository: any CVRepository,
+        ids: any IDGenerator, clock: any TimeSource, market: Market, offered: @escaping @Sendable () async -> Bool
     ) {
         self.sessions = sessions
+        self.records = records
         self.repository = repository
         self.ids = ids
         self.clock = clock
@@ -35,8 +37,12 @@ public struct CoachInterview: CoachInterviewing {
 
     @concurrent public func begin() async throws(CoachSessionFailure) -> PendingCoachSession {
         guard let kept = try await sessions.load(thisYear: thisYear) else { return startAgain() }
-        guard await isDone(kept) else { return kept }
-        await drop()
+        if await isStored(kept.seed) {
+            await finish(kept)
+        } else {
+            guard await givesNothing(kept) else { return kept }
+            await drop()
+        }
         return startAgain()
     }
 
@@ -72,25 +78,49 @@ public struct CoachInterview: CoachInterviewing {
 
     @concurrent public func cvStored(_ id: CVID) async {
         guard await isStored(id) else { return }
+        let kept: PendingCoachSession?
         do {
-            guard try await sessions.load(thisYear: thisYear)?.seed == id else { return }
+            kept = try await sessions.load(thisYear: thisYear)
         } catch {
             return   // what cannot be read is left as it is; the next chat says so
         }
+        if let kept, kept.seed == id { await finish(kept) }
+    }
+
+    /// Ends the session of a CV in the store: its record is written first, so closing the app in between loses neither.
+    @concurrent private func finish(_ kept: PendingCoachSession) async {
+        await writeRecord(of: kept)
         await drop()
     }
 
     @concurrent public func isLeftHalfway() async throws(CoachSessionFailure) -> Bool {
         guard let kept = try await sessions.load(thisYear: thisYear) else { return false }
-        return await !isDone(kept)
+        if await isStored(kept.seed) { return false }
+        return await !givesNothing(kept)
     }
 
     @concurrent public func discard() async throws(CoachSessionFailure) { try await sessions.remove() }
 
-    /// Whether the session kept has nothing left to give: its CV is in the store, or every question was settled and the
-    /// answers give a CV nothing.
-    @concurrent private func isDone(_ kept: PendingCoachSession) async -> Bool {
-        if await isStored(kept.seed) { return true }
+    /// A record already there is newer than the session. Without one the CV is whole all the same, and its page asks:
+    /// the store logged the failure. A CV deleted while its record was written takes the record with it.
+    @concurrent private func writeRecord(of kept: PendingCoachSession) async {
+        guard let record = CoachRecord(kept), await records.record(of: kept.seed) == nil else { return }
+        do {
+            try await records.save(record)
+        } catch {
+            return
+        }
+        do throws(RepositoryError) {
+            _ = try await repository.load(kept.seed)
+        } catch .notFound {
+            do { try await records.removeRecord(of: kept.seed) } catch { return }
+        } catch {
+            return   // the CV may be there: the launch looks again
+        }
+    }
+
+    /// Whether every question was settled and the answers give a CV nothing.
+    @concurrent private func givesNothing(_ kept: PendingCoachSession) async -> Bool {
         guard case .finished(let result) = kept.session.state else { return false }
         do {
             return try await cv(from: result, of: kept).saveCheck() == .notEnoughContent
@@ -115,6 +145,22 @@ public struct CoachInterview: CoachInterviewing {
 
     /// The year of the CV's dates, in the calendar they are written in.
     private var thisYear: Int { Calendar(identifier: .gregorian).component(.year, from: clock.now()) }
+}
+
+extension CoachRecord {
+    /// The record of the CV a finished session made, nil for a session with no trade of the phrase bank.
+    init?(_ kept: PendingCoachSession) {
+        guard kept.form == nil, let trade = kept.session.script.trade,
+              case .finished(let result) = kept.session.state else { return nil }
+        var qualifications: [String: Bool] = [:]
+        for turn in kept.session.history {
+            guard case .flag(let token) = turn.question.id, case .answered(let answer) = turn.outcome else { continue }
+            qualifications[token] = answer == .yes
+        }
+        self.init(
+            cv: kept.seed, market: kept.market, trade: trade.trade, gender: result.answers.gender,
+            years: result.answers.slots[GenericSlot.years.rawValue].flatMap { Int($0) }, qualifications: qualifications)
+    }
 }
 
 extension Market {

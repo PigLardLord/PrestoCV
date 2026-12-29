@@ -22,6 +22,23 @@ private func printed(_ cv: CV) throws -> String {
 
 @Suite("ADR 0036 · the coach's answers become the person's CV, and the trade's lines wait as proposals (#874)")
 struct CoachResultMapperTests {
+    @Test("The qualifications held open the skills, in the words of the trade's files, marked as answered")
+    func qualificationsAsSkills() throws {
+        let trade = TradeEntry(
+            trade: "nurse", names: TradeNames(shown: "Infermiera", aliases: []), needs: ["nursing-degree"],
+            qualificationNames: ["nursing-degree": "Laurea in infermieristica"])
+        var session = CoachSession(script: Script(trade: trade, language: "it"))
+        while case .asking(let question, _, _) = session.state {
+            try session.handle(question.id == .flag("nursing-degree") ? .answer(.yes) : .skip, thisYear: 2026)
+        }
+        try session.handle(.finish, thisYear: 2026)
+        guard case .finished(let result) = session.state else { Issue.record("the session has no result"); return }
+        let cv = try CoachResultMapper().cv(from: result, form: nil, seed: CVID(UUID()))
+        #expect(cv.sections.skills.map(\.name) == ["Laurea in infermieristica"])
+        let id = try #require(cv.sections.skills.first?.id)
+        #expect(cv.draft?.origins[.entry(.skillName, id)] == .answered)
+    }
+
     @Test("Every answer lands word for word in its field, marked as answered", arguments: try CoachedPerson.everyone())
     func answersWordForWord(person: CoachedPerson) throws {
         let (result, cv) = try coached(person)

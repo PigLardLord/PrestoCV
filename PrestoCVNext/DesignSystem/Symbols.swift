@@ -103,8 +103,6 @@ enum Symbol: CaseIterable, Sendable {
     case opensOutside
     /// Opens the settings
     case settings
-    /// What stays on the device, with no account
-    case lock
     /// Opens the menu of a screen's other actions
     case moreActions
     /// Turns on the moving and the deleting of rows
@@ -186,7 +184,6 @@ enum Symbol: CaseIterable, Sendable {
         case .expand: "arrow.up.left.and.arrow.down.right"
         case .opensOutside: "arrow.up.right"
         case .settings: "gearshape"
-        case .lock: "lock.fill"
         case .moreActions: "ellipsis"
         case .reorder: "arrow.up.arrow.down"
         case .saving: "arrow.triangle.2.circlepath"
