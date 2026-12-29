@@ -1,19 +1,31 @@
 /// What the check of a correction knows about a language's words. Every word is folded: small letters, no accents.
 struct CorrectionWords: Sendable {
-    /// Articles, prepositions, conjunctions and the pronouns that name no other person: a correction may add, drop or
-    /// swap them.
+    /// Articles, prepositions, conjunctions and pronouns: they tell the language of a text, and count as known without
+    /// a dictionary.
     let small: Set<String>
     /// Negations and limiting words ("only", "a little", "about"): a correction may not add, drop or change them.
     let fixed: Set<String>
-    /// Words often written one for the other, each group standing for one word.
+    /// Words people confuse in writing, each group standing for one word: they sound alike, or are forms of one word
+    /// that tell no other fact. Left out, for example, are "since" and "for", "ces" and "ses", "der" and "den".
     let alike: [Set<String>]
+    /// Words a correction may write in one piece where the person wrote two words the language has, or the reverse.
+    let joined: Set<String>
+    /// Words after which a single letter is a grade ("patente e"), in all the languages.
+    static let grades: Set<String> = [
+        "patente", "patenti", "categoria", "livello", "classe", "gruppo", "serie", "tipo", "epatite", "vitamina",
+        "licence", "license", "category", "class", "level", "grade", "group", "type", "hepatitis", "vitamin", "plan",
+        "permis", "categorie", "niveau", "groupe", "carnet", "permiso", "nivel", "clase", "grupo", "carta",
+        "klasse", "kategorie", "gruppe", "typ", "stufe", "hepatite", "vitamine",
+    ]
     /// A slip in writing a fixed word, or words run together, and what it stands for.
     let slips: [String: [String]]
 
-    init(small: String, fixed: String, alike: [String] = [], slips: [String: [String]] = [:]) {
+    init(small: String, fixed: String, alike: [String] = [], joined: Set<String> = [],
+         slips: [String: [String]] = [:]) {
         self.small = Set(small.split(separator: " ").map(String.init))
         self.fixed = Set(fixed.split(separator: " ").map(String.init))
         self.alike = alike.map { Set($0.split(separator: " ").map(String.init)) }
+        self.joined = joined
         self.slips = slips
     }
 
@@ -32,7 +44,9 @@ struct CorrectionWords: Sendable {
         small: "a an the of in on at to for from by with and or but as that which who it i me this these those so",
         fixed: "not no never without nor none only just about around almost nearly some little bit few basic mostly "
             + "sometimes yet still over under less more least most up was were",
-        alike: ["am is are", "was were", "have has", "do does", "a an", "to too", "there their theyre", "since for"],
+        alike: ["am is are", "was were", "have has", "do does", "a an", "to too", "there their theyre",
+                "then than", "your youre"],
+        joined: ["without", "sometimes", "today", "weekend"],
         slips: ["abit": ["a", "bit"], "alot": ["a", "lot"], "upto": ["up", "to"], "somtimes": ["sometimes"],
                 "allmost": ["almost"], "dont": ["do", "not"], "doesnt": ["does", "not"], "didnt": ["did", "not"],
                 "cant": ["can", "not"],
@@ -50,7 +64,10 @@ struct CorrectionWords: Sendable {
             + "questa questi queste quello quella quelli quelle quel come c",
         fixed: "non no mai senza ne nessuno nessuna niente nulla solo soltanto po poco poca pochi poche quasi circa "
             + "ancora appena base scolastico scolastica meno piu almeno oltre massimo talvolta",
-        alike: ["o ho", "a ha", "ai hai", "anno hanno", "e ed", "ce ci", "da dal dalla", "lo lho", "la lha"],
+        alike: ["o ho od", "a ha ad", "ai hai", "anno hanno", "e ed", "ce ci", "da dal", "lo lho", "la lha", "il lo",
+                "i gli", "un uno", "del dello", "dei degli", "al allo", "ai agli", "dal dallo", "dai dagli",
+                "nel nello", "nei negli", "sul sullo", "sui sugli"],
+        joined: ["perche"],
         slips: ["nn": ["non"], "scolastiko": ["scolastico"]])
 
     private static let german = CorrectionWords(
@@ -60,8 +77,10 @@ struct CorrectionWords: Sendable {
         fixed: "nicht kein keine keinen keinem keiner keines nie niemals ohne nur etwas wenig wenige bisschen kaum "
             + "fast ungefahr etwa ca circa noch erst manchmal grundkenntnisse schulniveau teilweise mindestens "
             + "hochstens mehr weniger unter war waren",
-        alike: ["das dass", "seid seit", "den denn", "hab habe", "war waren"],
-        slips: ["nich": ["nicht"], "nciht": ["nicht"], "bischen": ["bisschen"], "bißchen": ["bisschen"],
+        alike: ["das dass", "seid seit", "den denn", "hab habe", "war waren", "den dem", "einen einem", "ein einen",
+                "meinen meinem", "mein meinen", "keinen keinem", "kein keinen", "in im"],
+        slips: ["kan": ["kann"], "uber": ["über"],
+                "nich": ["nicht"], "nciht": ["nicht"], "bischen": ["bisschen"], "bißchen": ["bisschen"],
                 "ungefar": ["ungefahr"], "ungefaehr": ["ungefahr"], "grundkentnisse": ["grundkenntnisse"],
                 "grundkentnissen": ["grundkenntnissen"], "fuer": ["fur"], "schulnivo": ["schulniveau"]])
 
@@ -70,7 +89,8 @@ struct CorrectionWords: Sendable {
             + "ou je j me m se s y ce cet cette ces c mon ma mes comme ne n si",
         fixed: "pas jamais sans aucun aucune rien ni non seulement juste peu presque environ encore base bases "
             + "scolaire parfois moins plus quelques uniquement surtout jusqu jusque",
-        alike: ["a as", "et est", "est sont", "son sont", "on ont", "ce se", "ces ses", "sa ca", "base bases"],
+        alike: ["a as", "et est", "est sont", "son sont", "on ont", "ce se", "sa ca", "base bases", "j je",
+                "d de", "l le la", "m me", "n ne", "s se", "qu que"],
         slips: ["jai": ["j", "ai"], "nai": ["n", "ai"], "cest": ["c", "est"], "jamai": ["jamais"], "quil": ["qu", "il"],
                 "ya": ["y", "a"], "jetais": ["j", "etais"], "seulment": ["seulement"], "seulemen": ["seulement"]])
 
@@ -80,8 +100,10 @@ struct CorrectionWords: Sendable {
         fixed: "no nunca jamas sin ni ningun ninguna ninguno nada solo solamente poco poca pocos pocas casi unos unas "
             + "todavia aun basico basica basicos basicas apenas menos mas aproximadamente alrededor veces hasta "
             + "era fue",
-        alike: ["e he", "a ha", "as has", "ay hay ahi", "hace ace", "e y", "es son"],
-        slips: ["todabia": ["todavia"], "aveces": ["a", "veces"], "nunka": ["nunca"], "basco": ["basico"]])
+        alike: ["e he", "a ha", "as has", "ay hay ahi", "hace ace", "e y", "es son", "asta hasta",
+                "echo hecho", "ago hago", "tubo tuvo"],
+        joined: ["porque", "tambien"],
+        slips: ["todabia": ["todavia"], "aveces": ["a", "veces"], "nunka": ["nunca"]])
 
     private static let portuguese = CorrectionWords(
         small: "o a os as um uma uns umas de do da dos das em no na nos nas num numa a ao aos por pelo pela pelos "
@@ -90,5 +112,6 @@ struct CorrectionWords: Sendable {
         fixed: "nao nunca jamais sem nem nenhum nenhuma nada so apenas somente pouco pouca poucos poucas quase cerca "
             + "ainda basico basica basicos basicas menos mais ate vezes uns umas era foi",
         alike: ["a ha", "esta estao"],
+        joined: ["porque"],
         slips: ["naum": ["nao"], "n": ["nao"], "asvezes": ["as", "vezes"]])
 }

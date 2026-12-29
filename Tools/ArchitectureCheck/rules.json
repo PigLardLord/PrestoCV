@@ -923,8 +923,20 @@
    "allowedImports": [
     "Testing",
     "CVDrafting",
+    "CVDraftingTestSupport",
     "DiagnosticLogging",
     "DiagnosticLoggingTestSupport"
+   ],
+   "rules": [
+    "R16"
+   ],
+   "kind": "test"
+  },
+  {
+   "name": "CVDraftingTestSupport",
+   "path": "CVGeneratorAI/Sources/CVDraftingTestSupport",
+   "allowedImports": [
+    "CVDrafting"
    ],
    "rules": [
     "R16"

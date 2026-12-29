@@ -7,8 +7,9 @@ var products: [Product] = [
 ]
 var targets: [Target] = [
     .target(name: "CVDrafting", dependencies: [.product(name: "DiagnosticLogging", package: "DiagnosticLogging")]),
+    .target(name: "CVDraftingTestSupport", dependencies: ["CVDrafting"]),
     .testTarget(name: "CVDraftingTests", dependencies: [
-        "CVDrafting", .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
+        "CVDrafting", "CVDraftingTestSupport", .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
         .product(name: "DiagnosticLoggingTestSupport", package: "DiagnosticLogging"),
     ]),
 ]

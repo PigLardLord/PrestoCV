@@ -11,31 +11,38 @@ struct CorrectionText {
         let isName: Bool
         /// Has a capital where a sentence does not start.
         let isCapital: Bool
+        /// The word as written, its apostrophes in one form.
+        let text: String
+        /// Stands right after an apostrophe or a hyphen that joins it to the word before.
+        let isBound: Bool
+        /// The signs between the word before and this one: everything but blanks, sentence punctuation, and the
+        /// apostrophes and hyphens inside words.
+        let signs: String
         /// Follows a full stop, a question or exclamation mark, a colon or a new line, or is the first of the text.
         let starts: Bool
 
-        static func number(_ value: String, written: String, starts: Bool) -> Piece {
-            Piece(key: value, word: written, exact: written, isNumber: true, isName: false, isCapital: false,
-                  starts: starts)
-        }
     }
 
+    /// The signs after the last word.
+    let lastSigns: String
     let pieces: [Piece]
 
     /// Reads a text. A slip people often make ("abit") is read as the words it stands for.
     init(_ text: String, in language: CorrectionLanguage) {
         let words = CorrectionWords.of(language)
         var raw: [Raw] = []
-        for word in Self.split(text, atApostrophes: language == .french) {
-            let key = Self.folded(word.text)
-            guard let stands = words.slips[key] else {
-                raw.append(Raw(text: word.text, key: key, starts: word.starts))
+        let (split, lastSigns) = Self.split(text, atApostrophes: language == .french)
+        for word in split {
+            guard let stands = words.slips[word.key] else {
+                raw.append(word)
                 continue
             }
             for (index, part) in stands.enumerated() {
-                raw.append(Raw(text: part, key: part, starts: word.starts && index == 0))
+                raw.append(Raw(text: part, starts: word.starts && index == 0, isBound: word.isBound && index == 0,
+                               signs: index == 0 ? word.signs : ""))
             }
         }
+        self.lastSigns = lastSigns
         pieces = Self.pieces(raw, names: Self.names(in: raw, language: language), numbers: .of(language))
     }
 
@@ -43,6 +50,22 @@ struct CorrectionText {
         let text: String
         let key: String
         let starts: Bool
+        let isBound: Bool
+        let signs: String
+
+        init(text: String, starts: Bool, isBound: Bool, signs: String) {
+            self.text = text
+            key = CorrectionText.folded(text)
+            self.starts = starts
+            self.isBound = isBound
+            self.signs = signs
+        }
+
+        func piece(key: String, word: String, exact: String, isNumber: Bool, isName: Bool = false,
+                   isCapital: Bool = false, signs: String? = nil) -> Piece {
+            Piece(key: key, word: word, exact: exact, isNumber: isNumber, isName: isName, isCapital: isCapital,
+                  text: text, isBound: isBound, signs: signs ?? self.signs, starts: starts)
+        }
     }
 
     private static func pieces(_ raw: [Raw], names: Set<Int>, numbers: WrittenNumbers) -> [Piece] {
@@ -52,15 +75,17 @@ struct CorrectionText {
         while index < raw.count {
             let word = raw[index]
             if word.text.first?.isWholeNumber == true {
-                pieces.append(.number(digits(word.text), written: word.key, starts: word.starts))
+                pieces.append(word.piece(key: digits(word.text), word: word.key, exact: word.key, isNumber: true))
             } else if let number = numbers.read(keys[index...]) {
                 let written = keys[index..<index + number.count].joined()
-                pieces.append(.number(String(number.value), written: written, starts: word.starts))
+                let signs = raw[index..<index + number.count].map(\.signs).joined()
+                pieces.append(word.piece(key: String(number.value), word: written, exact: written, isNumber: true,
+                                         signs: signs))
                 index += number.count - 1
             } else {
                 let isCapital = !word.starts && word.text.contains { $0.isUppercase }
-                pieces.append(Piece(key: word.key, word: word.key, exact: plain(word.text), isNumber: false,
-                                    isName: names.contains(index), isCapital: isCapital, starts: word.starts))
+                pieces.append(word.piece(key: word.key, word: word.key, exact: plain(word.text), isNumber: false,
+                                         isName: names.contains(index), isCapital: isCapital))
             }
             index += 1
         }
@@ -87,19 +112,25 @@ struct CorrectionText {
         return language == .english ? names.filter { !["i", "im", "ive", "id"].contains(raw[$0].key) } : names
     }
 
-    /// Runs of letters and runs of digits, with whether a sentence starts there.
-    private static func split(_ text: String, atApostrophes: Bool) -> [(text: String, starts: Bool)] {
-        var words: [(text: String, starts: Bool)] = []
+    /// Runs of letters and runs of digits, each with whether a sentence starts there and the signs before it, and the
+    /// signs at the end.
+    private static func split(_ text: String, atApostrophes: Bool) -> (words: [Raw], lastSigns: String) {
+        var words: [Raw] = []
         var current = ""
         var starts = true
+        var isBound = false
+        var signs = ""
         let characters = Array(text)
         func close() {
-            guard current.contains(where: { $0.isLetter || $0.isNumber }) else { return current = "" }
-            words.append((current, starts))
+            guard !current.isEmpty else { return }
+            words.append(Raw(text: current, starts: starts, isBound: isBound, signs: signs))
             starts = false
+            isBound = false
+            signs = ""
             current = ""
         }
         for (index, character) in characters.enumerated() {
+            let last = index > 0 ? characters[index - 1] : " "
             let next = index + 1 < characters.count ? characters[index + 1] : " "
             if character.isLetter {
                 if current.last?.isNumber == true { close() }
@@ -109,15 +140,38 @@ struct CorrectionText {
                 current.append(character)
             } else if ".,".contains(character), current.last?.isNumber == true, next.isNumber {
                 current.append(character)
-            } else if "'’".contains(character), !atApostrophes {
-                continue
+            } else if apostrophes.contains(character), last.isLetter || (next.isLetter && "'’".contains(character)) {
+                if !current.isEmpty, next.isLetter {
+                    if atApostrophes { close() } else { current.append("'") }
+                    isBound = atApostrophes
+                }
             } else {
                 close()
+                if character == "-", last.isLetter, next.isLetter {
+                    isBound = true
+                } else if !character.isWhitespace, !isPunctuation(character, last: last, next: next) {
+                    signs.append(character)
+                }
                 if ".!?:\n".contains(character) { starts = true }
             }
         }
         close()
-        return words
+        return (words, signs)
+    }
+
+    /// As people type an apostrophe or, after a letter, an accent.
+    private static let apostrophes: Set<Character> = ["'", "’", "`", "´"]
+
+    /// What a correction may put in or take out. A question mark is not: it takes back what the person says. Nor is a
+    /// stop or a colon inside a word ("node.js"), or a stop or a comma that begins a number (".5").
+    private static func isPunctuation(_ character: Character, last: Character, next: Character) -> Bool {
+        switch character {
+        case ",": !next.isNumber || !last.isWhitespace
+        case ".": !(last.isLetter && next.isLetter) && !(last.isWhitespace && next.isNumber)
+        case ":": !(last.isLetter && next.isLetter)
+        case ";", "!", "¡", "…": true
+        default: false
+        }
     }
 
     /// "1.200", "1,200" and "1200" are one number; so are "7.5" and "7,5".
@@ -128,7 +182,7 @@ struct CorrectionText {
     }
 
     private static func plain(_ text: String) -> String {
-        text.lowercased().filter { $0 != "'" && $0 != "’" }
+        text.lowercased().filter { !apostrophes.contains($0) }
     }
 
     static func folded(_ text: String) -> String {

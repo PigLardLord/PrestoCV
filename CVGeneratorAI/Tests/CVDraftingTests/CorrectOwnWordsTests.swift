@@ -1,4 +1,5 @@
 @testable import CVDrafting
+import CVDraftingTestSupport
 import DiagnosticLogging
 import DiagnosticLoggingTestSupport
 import Testing
@@ -10,7 +11,8 @@ struct CorrectOwnWordsTests {
     private func useCase(
         _ corrector: any TextCorrecting, clock: any Clock<Duration> = PatientClock()
     ) -> CorrectOwnWords {
-        CorrectOwnWords(corrector: corrector, limit: .seconds(10), clock: clock, logger: logger)
+        CorrectOwnWords(corrector: corrector, dictionary: SampleDictionary(), limit: .seconds(10), clock: clock,
+                        logger: logger)
     }
 
     private func request(_ text: String) -> CorrectionRequest { CorrectionRequest(text: text, language: .italian) }

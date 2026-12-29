@@ -20,15 +20,18 @@ public struct CorrectOwnWords: Sendable {
     static let longestText = 500
 
     private let corrector: any TextCorrecting
+    private let dictionary: any KnownWords
     private let limit: Duration
     private let clock: any Clock<Duration>
     private let logger: any DiagnosticLogger
 
     /// - Parameter limit: how long the model may take before the person's text stays as it is.
     public init(
-        corrector: any TextCorrecting, limit: Duration, clock: any Clock<Duration>, logger: any DiagnosticLogger
+        corrector: any TextCorrecting, dictionary: any KnownWords, limit: Duration, clock: any Clock<Duration>,
+        logger: any DiagnosticLogger
     ) {
         self.corrector = corrector
+        self.dictionary = dictionary
         self.limit = limit
         self.clock = clock
         self.logger = logger
@@ -51,7 +54,8 @@ public struct CorrectOwnWords: Sendable {
         try Task.checkCancellation()
         switch answer {
         case .text(let text):
-            return judged(Self.trimmed(text), written: written, language: request.language, stopwatch: stopwatch)
+            return try await judged(Self.trimmed(text), written: written, language: request.language,
+                                    stopwatch: stopwatch)
         case .error(.unavailable): return dropped("unavailable", stopwatch, .unavailable)
         case .error(.refused): return dropped("refused", stopwatch, .failed)
         case .error(.failed): return dropped("failed", stopwatch, .failed)
@@ -96,15 +100,19 @@ public struct CorrectOwnWords: Sendable {
 
     // MARK: - The check
 
+    @concurrent
     private func judged(
         _ text: String, written: String, language: CorrectionLanguage, stopwatch: Stopwatch
-    ) -> CorrectionOutcome {
+    ) async throws -> CorrectionOutcome {
         let elapsed = LogField.duration("elapsed", stopwatch.elapsed)
         guard text != written else {
             logger.info(.correction, "correction.finished", .token("outcome", "unchanged"), elapsed)
             return .unchanged
         }
-        if let refusal = CorrectionCheck(language: language).refusal(of: text, for: written) {
+        let check = CorrectionCheck(language: language, dictionary: dictionary)
+        let refusal = await check.refusal(of: text, for: written)
+        try Task.checkCancellation()
+        if let refusal {
             logger.notice(.correction, "correction.stopped", .token("check", refusal.logName), elapsed)
             return .failed
         }
@@ -143,11 +151,12 @@ extension CorrectionCheck.Refusal {
         case .limit: "limit"
         case .ending: "ending"
         case .addedWord: "addedWord"
+        case .otherWord: "otherWord"
+        case .sign: "sign"
         case .lostWord: "lostWord"
         case .addedAtEnd: "addedAtEnd"
         case .sentence: "sentence"
         case .language: "language"
-        case .tooFewWordsKept: "tooFewWordsKept"
         }
     }
 }
