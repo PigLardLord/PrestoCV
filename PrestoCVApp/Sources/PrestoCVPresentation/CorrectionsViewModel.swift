@@ -134,7 +134,10 @@ public final class CorrectionsViewModel {
                 return asking = nil
             }
         }
-        if !Task.isCancelled { asking = nil }
+        guard !Task.isCancelled else { return }
+        // Nothing is left to ask in the language of now, which may have changed since the last text was asked for
+        readLanguage = language
+        asking = nil
     }
 
     // MARK: - The page

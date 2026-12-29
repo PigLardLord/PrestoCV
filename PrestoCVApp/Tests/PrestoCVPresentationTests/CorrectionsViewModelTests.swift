@@ -280,6 +280,26 @@ struct CorrectionsViewModelTests {
         #expect(page.page.status == .nothing && page.correcting.asked.last == "stage [en]")
     }
 
+    @Test("a language changed and changed back while a text is read ends as read, with nothing left to look at")
+    func changedBackWhileReading() async throws {
+        let page = try await CorrectionsPage(summary: "", correcting: CorrectingFake())
+        #expect(page.page.status == .nothing)
+        await page.correcting.gate.close()
+        await page.editor.setDocumentLanguage("en")
+        let english = Task { await page.page.load() }
+        await waitUntil("the English text") { await page.correcting.gate.waiting == 1 }
+        await page.editor.setDocumentLanguage("it")
+        let italian = Task { await page.page.load() }
+        await settle()
+        english.cancel()
+        await settle()
+        await page.correcting.gate.open()
+        await english.value
+        await italian.value
+        #expect(page.correcting.asked == [orders, trucks, "stage", orders + " [en]"])
+        #expect(page.page.status == .nothing && page.page.content != .checking)
+    }
+
     @Test("an answer in the old language that comes after the change is on no card, and ends nothing of the new asking",
           arguments: [CorrectionAnswer.proposal(CorrectingFake.correction(ordersRight)), .unavailable])
     func lateInTheOldLanguage(answer: CorrectionAnswer) async throws {
