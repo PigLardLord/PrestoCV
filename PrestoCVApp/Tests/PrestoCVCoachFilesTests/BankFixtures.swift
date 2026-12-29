@@ -101,7 +101,7 @@ struct BankFixtureDevice {
             publicKey: Data([0x04] + [UInt8](repeating: 2, count: 64)), cryptography: signatures)
         let keeper = BankTrustKeeper(
             pins: BankPins(generation: 1, recoveryKey: recovery, epoch: 1, signingKey: signing),
-            fileLimit: BundledPhraseBanks.fileLimit, baseline: baseline,
+            fileLimit: BankLimits.file, baseline: baseline,
             states: BankStateFiles(folder: store, protection: protection), floors: site, site: site,
             cryptography: signatures)
         reader = PhraseBankReader(

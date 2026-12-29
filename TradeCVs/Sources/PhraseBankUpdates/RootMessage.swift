@@ -1,39 +1,34 @@
 import Foundation
+import TradeCVs
 
-// MARK: - Root messages
+// MARK: - What a root message says
 
-/// A message of the recovery key, the only one that can change the signing key or stop it (ADR 0048, section 3).
-struct RootMessage: Sendable, Equatable {
-    enum Action: Sendable, Equatable {
+/// The payload of a root message (ADR 0048, section 3), read or to be signed. A device takes a `RootMessage`.
+public struct RootMessageContent: Sendable, Equatable {
+    public enum Action: Sendable, Equatable {
         /// This key signs the manifests of the message's epoch.
         case key(BankKey)
         /// The signing key is used no more; of the bundled files, only these stay approved.
         case stop(approved: Set<BankHash>)
     }
 
-    let epoch: Int
-    let action: Action
-    /// The envelope as it came, which the device keeps and verifies again at each load.
-    let envelope: Data
+    public let epoch: Int
+    public let action: Action
 
-    /// The files a `stop` leaves approved; nil for a `key`.
-    var approved: Set<BankHash>? {
-        if case .stop(let approved) = action { approved } else { nil }
+    /// A message to be signed, held to every rule of the reading.
+    public init(epoch: Int, action: Action, cryptography: some BankCryptography) throws(BankRefusal) {
+        try self.init(payload: Self.payload(epoch: epoch, action: action), cryptography: cryptography)
     }
 
-    /// The message of an envelope signed by the recovery key, if it is of `epoch`, the one due.
-    init(
-        verifying envelope: Data, by recoveryKey: BankKey, epoch due: Int, cryptography: some BankCryptography
-    ) throws(BankRefusal) {
-        try self.init(verifying: envelope, by: recoveryKey, cryptography: cryptography)
-        guard epoch == due else { throw .epoch }
+    /// Reads a payload that is written in the one form of `payload`; any other text is refused.
+    public init(payload: String, cryptography: some BankCryptography) throws(BankRefusal) {
+        // Bounds what is parsed.
+        _ = try UnsignedBankMessage(payload, as: .rootMessage)
+        try self.init(try StrictJSON.value(of: payload.utf8), cryptography: cryptography)
+        guard self.payload.utf8.elementsEqual(payload.utf8) else { throw .syntax }
     }
 
-    /// The message of an envelope signed by the recovery key, of whatever epoch.
-    init(verifying envelope: Data, by recoveryKey: BankKey, cryptography: some BankCryptography) throws(BankRefusal) {
-        let payload = try SignedPayload(
-            verifying: envelope, as: .rootMessage, by: recoveryKey, cryptography: cryptography)
-        let json = try payload.json()
+    init(_ json: JSONValue, cryptography: some BankCryptography) throws(BankRefusal) {
         guard case .object(let members) = json else { throw .syntax }
         let fields: JSONFields
         switch members["action"] {
@@ -48,7 +43,6 @@ struct RootMessage: Sendable, Equatable {
         }
         _ = try fields.integer("format", in: 1...1)
         epoch = try fields.integer("epoch", in: BankLimits.numbers)
-        self.envelope = envelope
     }
 
     private static func key(_ json: JSONValue, _ cryptography: some BankCryptography) throws(BankRefusal) -> BankKey {
@@ -67,5 +61,59 @@ struct RootMessage: Sendable, Equatable {
             }
         }
         return hashes
+    }
+
+    /// The payload in its one written form: the keys in a fixed order, no space, and the hashes of a `stop` sorted.
+    public var payload: String { Self.payload(epoch: epoch, action: action) }
+
+    private static func payload(epoch: Int, action: Action) -> String {
+        let members = switch action {
+        case .key(let key):
+            [
+                "\"action\":\"key\"",
+                "\"key\":" + BankJSON.object([
+                    "\"id\":\"\(key.id)\"", "\"publicKey\":\"\(key.publicKey.base64EncodedString())\"",
+                ]),
+            ]
+        case .stop(let approved):
+            [
+                "\"action\":\"stop\"",
+                "\"approved\":" + BankJSON.array(approved.map(\.hex).sorted().map(BankJSON.string)),
+            ]
+        }
+        return BankJSON.object(["\"format\":1", "\"epoch\":\(epoch)"] + members)
+    }
+}
+
+// MARK: - Root messages
+
+/// A message of the recovery key, the only one that can change the signing key or stop it (ADR 0048, section 3).
+public struct RootMessage: Sendable, Equatable {
+    public let content: RootMessageContent
+    /// The envelope as it came, which the device keeps and verifies again at each load.
+    public let envelope: Data
+
+    public var epoch: Int { content.epoch }
+    public var action: RootMessageContent.Action { content.action }
+
+    /// The files a `stop` leaves approved; nil for a `key`.
+    var approved: Set<BankHash>? {
+        if case .stop(let approved) = action { approved } else { nil }
+    }
+
+    /// The message of an envelope signed by the recovery key, if it is of `epoch`, the one due.
+    public init(
+        verifying envelope: Data, by recoveryKey: BankKey, epoch due: Int, cryptography: some BankCryptography
+    ) throws(BankRefusal) {
+        try self.init(verifying: envelope, by: recoveryKey, cryptography: cryptography)
+        guard epoch == due else { throw .epoch }
+    }
+
+    /// The message of an envelope signed by the recovery key, of whatever epoch.
+    init(verifying envelope: Data, by recoveryKey: BankKey, cryptography: some BankCryptography) throws(BankRefusal) {
+        let payload = try SignedPayload(
+            verifying: envelope, as: .rootMessage, by: recoveryKey, cryptography: cryptography)
+        content = try RootMessageContent(try payload.json(), cryptography: cryptography)
+        self.envelope = envelope
     }
 }

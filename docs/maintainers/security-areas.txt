@@ -28,6 +28,9 @@ PrestoCVApp/Sources/PrestoCVCoachFiles/UpdatedCoachBanks.swift
 PrestoCVApp/Sources/PrestoCVComposition/BankUpdates.swift
 TradeCVs/Sources/TradeCVs/PhraseBank*
 TradeCVs/Sources/TradeCVs/BankText.swift
+# ... and the tool that prepares what is signed and checks what is published
+Tools/PhraseBankTool/Sources/*
+docs/maintainers/phrase-bank-*
 
 # What leaves the app: sharing, mail and the clipboard
 PrestoCVNext/Platform/SharePresentation.swift

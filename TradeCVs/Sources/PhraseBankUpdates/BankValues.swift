@@ -10,8 +10,13 @@ public enum BankLimits {
     public static let rootMessage = 96 * 1_024
     /// The bytes of the root messages a device reads and keeps for a generation.
     public static let chain = 8 * 1_024 * 1_024
+    /// The bytes of a file of the bank.
+    public static let file = 1_024 * 1_024
+    /// The bytes of a signing file, which only the app that signs reads: three revisions of the two parts of seven
+    /// markets at the most a file may have, in base64.
+    public static let signingFile = 64 * 1_024 * 1_024
     /// The entries of a manifest, and the hashes of a `stop`.
-    static let entries = 1_000
+    public static let entries = 1_000
     /// Versions, epochs, revisions and schemas: the whole numbers that JSON carries exactly.
     static let numbers = 1...9_007_199_254_740_991
 }
@@ -56,7 +61,13 @@ public struct BankHash: Sendable, Hashable {
         self.hex = hex
     }
 
-    init(of bytes: Data, by cryptography: some BankCryptography) {
+    /// The digits in groups of four, as a person compares them.
+    public var grouped: String {
+        let digits = Array(hex)
+        return stride(from: 0, to: digits.count, by: 4).map { String(digits[$0..<($0 + 4)]) }.joined(separator: " ")
+    }
+
+    public init(of bytes: Data, by cryptography: some BankCryptography) {
         let digits = Array("0123456789abcdef")
         hex = String(cryptography.sha256(bytes).flatMap { [digits[Int($0 >> 4)], digits[Int($0 & 15)]] })
     }
