@@ -197,7 +197,99 @@ struct CoachChatViewTests {
         }
     }
 
+    // MARK: Changing an answer
+
+    @Test("A tap on an answer opens it again with its words, and the new one takes its place")
+    func changesAnAnswer() async throws {
+        try await ShellInProcess.show([]) { app in
+            let chat = try await openAndAnswerTheName(in: app)
+            let answer = try #require(app.screen.element("Marta Blu"))
+            #expect(answer.accessibilityTraits.contains(.button))
+            let hint = try #require(answer.accessibilityHint)
+            #expect(hint == String(localized: "coach.change.hint"))
+            #expect(app.screen.frame(of: "Marta Blu").height >= TapTarget.minimumHeight)
+            #expect(app.screen.shows(String(localized: "coach.change.howTo")))
+
+            try app.screen.tap("Marta Blu")
+            try await app.screen.wait("The answer is in the field") { app.screen.text(in: name) == "Marta Blu" }
+            try await app.screen.wait("The field has the cursor") { app.screen.hasTheCursor(name) }
+            // The bar draws its button in a later pass than the page draws the field.
+            try await app.screen.wait("Cancel is in the bar, in place of Skip") {
+                app.screen.shows(cancel) && !app.screen.shows(skip)
+            }
+
+            chat.text = "Marta Verdi"
+            try await app.screen.wait("The words are in the field") { app.screen.text(in: name) == "Marta Verdi" }
+            try app.screen.tap(send)
+            try await app.screen.wait("The new answer shows") {
+                app.screen.shows("Marta Verdi") && !app.screen.shows("Marta Blu")
+            }
+            try await app.screen.wait("The question it was at has the cursor") { app.screen.hasTheCursor(trade) }
+            try await app.screen.wait("Skip is back in the bar") {
+                app.screen.shows(skip) && !app.screen.shows(cancel)
+            }
+        }
+    }
+
+    @Test("Cancel leaves the answer, and what was half written in the open question")
+    func cancelsAChange() async throws {
+        try await ShellInProcess.show([]) { app in
+            let chat = try await openAndAnswerTheName(in: app)
+            chat.text = "Cuo"
+            try app.screen.tap("Marta Blu")
+            try await app.screen.wait(for: cancel)
+            try app.screen.tap(cancel)
+            try await app.screen.wait("The half answer is back") { app.screen.text(in: trade) == "Cuo" }
+            #expect(app.screen.shows("Marta Blu"))
+        }
+    }
+
+    @Test("A change that leaves answers out of the CV says how many, in sight, before it is taken",
+          arguments: [false, true])
+    func saysWhatAChangeLeavesOut(atTheLargestText isLargest: Bool) async throws {
+        try await ShellInProcess.show([], in: isLargest ? Self.smallAtTheLargestText : .phone) { app in
+            let chat = try await open(in: app)
+            try await skipTo("coach.question.earlierJobs", chat, in: app)
+            let yes = String(localized: "coach.yes")
+            try await app.screen.wait(for: yes)
+            try app.screen.tap(yes)
+            try await app.screen.wait("The job is asked") { chat.question?.key != "coach.question.earlierJobs" }
+            chat.text = "Aiuto cuoco"
+            chat.sendText()
+            chat.change(try #require(chat.turns.first { $0.question.key == "coach.question.earlierJobs" }))
+            let no = String(localized: "coach.no")
+            try await app.screen.wait("The answer given is marked") { chat.given == .yes && app.screen.shows(no) }
+
+            chat.answer(yes: false)
+            let count = try #require(chat.leavesOut)
+            #expect(count == 1)
+            let said = String(localized: "coach.change.losing \(count)")
+            let anyway = String(localized: "coach.change.anyway")
+            try await app.screen.wait("The notice comes in sight") {
+                let top = app.screen.frame(of: said).minY
+                return app.screen.frame(of: said).height > 0 && top >= 0 && top < app.screen.window.bounds.height
+            }
+            #expect(app.screen.shows(String(localized: "coach.change.leave")))
+            try app.screen.tap(anyway)
+            try await app.screen.wait("The change is taken") { !chat.isChanging && !app.screen.shows(said) }
+            #expect(chat.turns.last?.reply == .no)
+        }
+    }
+
     // MARK: Helpers
+
+    private var cancel: String { String(localized: "coach.change.cancel") }
+
+    /// Opens the chat, answers the name and waits for the trade.
+    private func openAndAnswerTheName(in app: ShellInProcess) async throws -> CoachChatViewModel {
+        let chat = try await open(in: app)
+        try app.screen.type("Marta Blu", into: name)
+        try await app.screen.wait("Send is ready") { app.screen.isEnabled(send) }
+        try app.screen.tap(send)
+        try await app.screen.wait(for: trade)
+        try await app.screen.wait("The answer shows") { app.screen.shows("Marta Blu") }
+        return chat
+    }
 
     /// The smallest iPhone at the largest text, where a question can be taller than the room.
     private static let smallAtTheLargestText = ScreenShape(

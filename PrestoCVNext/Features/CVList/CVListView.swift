@@ -7,7 +7,8 @@ import SwiftUI
 /// work is said in a notice of its own that names the row and stays until the person hides it. An editor the person left
 /// whose text is not stored has a notice under its CV's row, or above the rows when the list does not have that CV
 /// (#402, decisions 16 and 17). Old CVs of the released app that the import did not bring in are said in a notice above
-/// the others, which stays until the person hides it for this launch (#406).
+/// the others, which stays until the person hides it for this launch (#406). The coach's questions left halfway have a
+/// notice too, with the way back to them (#719).
 ///
 /// On a phone the CV saved last is a card over the other CVs, and one CV has a page of its own; beside the editor, on an
 /// iPad or a Mac, the CVs are rows. Each CV shows a small picture of its page (#694). A copy and a removal the store
@@ -25,6 +26,8 @@ struct CVListView: View {
     let isBesideThePage: Bool
     /// Opens the way to start the person chose in the empty list.
     let choose: (StartChoice) -> Void
+    /// The notice of the coach's questions left halfway, nil while there is none.
+    let coachReminder: CoachReminderView?
     /// The notices of the editors the shell kept, where the list shows them
     let kept: KeptNotices
     /// Writes a kept editor's text again, by its number.
@@ -202,6 +205,9 @@ struct CVListView: View {
                         .accessibilityIdentifier("list.rowFailure")
                 }
             }
+        }
+        if let coachReminder {
+            Section { coachReminder }
         }
     }
 

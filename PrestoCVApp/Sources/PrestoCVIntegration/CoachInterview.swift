@@ -93,6 +93,14 @@ public struct CoachInterview: CoachInterviewing {
         await drop()
     }
 
+    @concurrent public func isLeftHalfway() async throws(CoachSessionFailure) -> Bool {
+        guard let kept = try await sessions.load(thisYear: thisYear) else { return false }
+        if await isStored(kept.seed) { return false }
+        return await !givesNothing(kept)
+    }
+
+    @concurrent public func discard() async throws(CoachSessionFailure) { try await sessions.remove() }
+
     /// A record already there is newer than the session. Without one the CV is whole all the same, and its page asks:
     /// the store logged the failure. A CV deleted while its record was written takes the record with it.
     @concurrent private func writeRecord(of kept: PendingCoachSession) async {

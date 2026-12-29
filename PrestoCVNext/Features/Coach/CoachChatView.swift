@@ -3,9 +3,11 @@ import SwiftUI
 
 /// The coach's chat (#719): one question at a time, with the answers given above it. An open question, a number or
 /// a year is answered in the bar under the chat, which brings the keyboard; yes or no and a single choice are answered
-/// with a tap; several choices are sent with the bar's button, where the person can add their own words. Skip passes any
-/// question. The X closes the chat at once, since every answer given is kept, and the next chat goes on from there. The
-/// view model decides the questions and what an answer may be; the shell opens the CV once the last one is settled.
+/// with a tap; several choices are sent with the bar's button, where the person can add their own words. Skip passes
+/// any question. A tap on an answer opens its question again, to change it: Cancel takes the place of Skip, and a
+/// change that would leave other answers out of the CV says so first, in a notice under the question. The X closes the
+/// chat at once, since every answer given is kept, and the next chat goes on from there. The view model decides the
+/// questions and what an answer may be; the shell opens the CV once the last one is settled.
 struct CoachChatView: View {
     @Bindable var chat: CoachChatViewModel
     let close: () -> Void
@@ -25,8 +27,8 @@ struct CoachChatView: View {
     /// How many times a question came that goes on under the room: each one shows the scroll bar for a moment.
     @State private var flashes = 0
 
-    /// The field of one question. Each question has a field of its own, made anew when its return key is refused, so that
-    /// the keyboard is the one the question asks for and the focus moves to a field that is on the screen.
+    /// The field of one question. Each question has a field of its own, made anew when its return key is refused, so
+    /// that the keyboard is the one the question asks for and the focus moves to a field that is on the screen.
     private struct Field: Hashable {
         let question: String
         let refreshed: Int
@@ -38,10 +40,12 @@ struct CoachChatView: View {
         let goesOnBelow: Bool
     }
 
-    /// Where the chat scrolls to: the question asked, with its picks, or the notice above it.
+    /// Where the chat scrolls to: the question asked, with its picks, the notice above it, or the one under it about
+    /// the answers a change leaves out.
     private enum Place: Hashable {
         case notice
         case asked
+        case leavesOut
     }
 
     var body: some View {
@@ -53,8 +57,13 @@ struct CoachChatView: View {
                 .toolbar {
                     if chat.status == .asking {
                         ToolbarItem(placement: .primaryAction) {
-                            Button("coach.skip") { chat.skip() }
-                                .accessibilityIdentifier("coach.skip")
+                            if chat.isChanging {
+                                Button("coach.change.cancel") { chat.cancelChange() }
+                                    .accessibilityIdentifier("coach.change.cancel")
+                            } else {
+                                Button("coach.skip") { chat.skip() }
+                                    .accessibilityIdentifier("coach.skip")
+                            }
                         }
                     }
                 }
@@ -63,11 +72,12 @@ struct CoachChatView: View {
         .onChange(of: fieldAsked, initial: true) { _, field in focus = field }
         .announce(chat.question) { $0.words }
         .announce(chat.problem) { $0.words }
+        .announce(chat.leavesOut) { leavingOut($0) }
         .announce(chat.isNotKept ? true : nil) { _ in "coach.notKept" }
     }
 
-    /// The field the keyboard comes up for. Several choices take words too, but start from the taps: their field has the
-    /// keyboard once the person sent words of their own with the return key, for the next ones.
+    /// The field the keyboard comes up for. Several choices take words too, but start from the taps: their field has
+    /// the keyboard once the person sent words of their own with the return key, for the next ones.
     private var fieldAsked: Field? {
         guard let question = chat.question else { return nil }
         switch question.input {
@@ -79,7 +89,8 @@ struct CoachChatView: View {
     }
 
     private var title: Text {
-        chat.status == .asking ? Text("coach.progress \(chat.position) \(chat.total)") : Text("coach.title")
+        if chat.isChanging { return Text("coach.change.title") }
+        return chat.status == .asking ? Text("coach.progress \(chat.position) \(chat.total)") : Text("coach.title")
     }
 
     @ViewBuilder
@@ -131,9 +142,13 @@ struct CoachChatView: View {
                             ChatFootnote("coach.footnote", in: .messages)
                         }
                         if turn.reply == .skipped {
-                            ChatBubble(skipped: "coach.skipped")
+                            ChatBubble(skipped: "coach.skipped", hint: "coach.change.hint") { chat.change(turn) }
                         } else {
-                            ChatBubble(answer: turn.reply.shown)
+                            ChatBubble(answer: turn.reply.shown, hint: "coach.change.hint") { chat.change(turn) }
+                        }
+                        if turn.id == chat.turns.first?.id {
+                            WholeWordsText("coach.change.howTo")
+                                .footerTextStyle()
                         }
                     }
                     // Beside the question, where the chat stands: above the answers it would be out of sight
@@ -147,6 +162,10 @@ struct CoachChatView: View {
                         asked(question)
                             .padding(.top, Spacing.small)
                             .id(Place.asked)
+                    }
+                    if let count = chat.leavesOut {
+                        leavesOut(count)
+                            .id(Place.leavesOut)
                     }
                 }
                 .screenColumn(.content)
@@ -175,12 +194,17 @@ struct CoachChatView: View {
                 noticed = chat.question?.id
                 scroll.scrollTo(Place.notice, anchor: .top)
             }
+            // Under the choices, which can fill the room: the person is told before the change is taken
+            .onChange(of: chat.leavesOut) { _, count in
+                if count != nil { scroll.scrollTo(Place.leavesOut, anchor: .top) }
+            }
             // The keyboard takes its room after the question came into view, and the bar grows with what is written. The
             // note about a choice too many takes room too: there the person is looking at the choices, which stay put
             .onScrollGeometryChange(for: Double.self) { geometry in
                 Double(geometry.containerSize.height - geometry.contentInsets.bottom)
             } action: { old, new in
-                if focus != nil, chat.problem == nil, EditorChrome.roomShrank(from: old, to: new) { showQuestion(scroll) }
+                if focus != nil, chat.problem == nil, chat.leavesOut == nil,
+                   EditorChrome.roomShrank(from: old, to: new) { showQuestion(scroll) }
             }
         }
     }
@@ -190,6 +214,25 @@ struct CoachChatView: View {
     private func showQuestion(_ scroll: ScrollViewProxy) {
         let isNoticed = chat.isNotKept && noticed == chat.question?.id
         scroll.scrollTo(isNoticed ? Place.notice : Place.asked, anchor: .top)
+    }
+
+    /// How many answers the change would leave out of the CV, and the two ways on.
+    private func leavesOut(_ count: Int) -> some View {
+        InlineNotice(
+            tone: Tone.caution,
+            actions: [
+                NoticeAction("coach.change.leave", actionIdentifier: "coach.change.leave") { chat.cancelChange() },
+                NoticeAction(
+                    "coach.change.anyway", actionIdentifier: "coach.change.anyway", emphasis: .destructive
+                ) { chat.changeAnyway() }
+            ]
+        ) {
+            WholeWordsText(leavingOut(count))
+        }
+    }
+
+    private func leavingOut(_ count: Int) -> LocalizedStringResource {
+        "coach.change.losing \(count)"
     }
 
     private func asked(_ question: CoachQuestion) -> some View {
@@ -203,15 +246,17 @@ struct CoachChatView: View {
                 EmptyView()
             case .yesNo:
                 FlowLayout {
-                    QuickPick(verbatim: CoachReply.yes.shown) { chat.answer(yes: true) }
+                    QuickPick(verbatim: CoachReply.yes.shown, isChosen: chat.given == .yes) { chat.answer(yes: true) }
                         .accessibilityIdentifier("coach.yes")
-                    QuickPick(verbatim: CoachReply.no.shown) { chat.answer(yes: false) }
+                    QuickPick(verbatim: CoachReply.no.shown, isChosen: chat.given == .no) { chat.answer(yes: false) }
                         .accessibilityIdentifier("coach.no")
                 }
             case .pick(let options):
                 FlowLayout {
                     ForEach(options) { option in
-                        QuickPick(verbatim: option.text.shown) { chat.pick(option) }
+                        QuickPick(verbatim: option.text.shown, isChosen: chat.given == .texts([option.text])) {
+                            chat.pick(option)
+                        }
                     }
                 }
             case .picks:
