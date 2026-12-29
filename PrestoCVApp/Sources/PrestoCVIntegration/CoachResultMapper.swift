@@ -58,7 +58,7 @@ public struct CoachResultMapper: Sendable {
             }
             return LanguageSkill(language: language.name, proficiency: level)
         }
-        sections.skills = result.answers.qualities.map { Skill(name: $0) }
+        sections.skills = (facts.qualifications + result.answers.qualities).map { Skill(name: $0) }
 
         var cv = CV(id: seed)
         cv.setPersonalDetails(PersonalDetails(

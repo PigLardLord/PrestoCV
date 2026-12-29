@@ -23,12 +23,14 @@ public struct PersonFacts: Sendable, Equatable {
     public let studies: [Study]
     public let languages: [SpokenLanguage]
     public let contacts: Contacts
+    /// The legal qualifications the person said they hold, in the words the trade's files print and the order asked.
+    public let qualifications: [String]
 
     /// The latest job first, then the earlier jobs in the order given.
     public var jobs: [Job] { (latestJob.map { [$0] } ?? []) + earlierJobs }
 
     public init(name: String?, role: String?, latestJob: Job?, earlierJobs: [Job], studies: [Study],
-                languages: [SpokenLanguage], contacts: Contacts) {
+                languages: [SpokenLanguage], contacts: Contacts, qualifications: [String] = []) {
         self.name = name
         self.role = role
         self.latestJob = latestJob
@@ -36,6 +38,7 @@ public struct PersonFacts: Sendable, Equatable {
         self.studies = studies
         self.languages = languages
         self.contacts = contacts
+        self.qualifications = qualifications
     }
 }
 
@@ -114,12 +117,13 @@ extension CoachResult {
     /// The result of the answers on the path; the answers off it are not read.
     init(script: Script, book: AnswerBook, path: [Question]) {
         let read = Reading(book: book, path: path)
-        let role = read.role(of: script.form)
+        let role = read.role(in: script)
         let flags = path.compactMap { question in if case .flag(let token) = question.id, read[question.id] == .yes { token } else { nil } }
         let roles = path.compactMap { question in if case .role(let token) = question.id, read[question.id] == .yes { token } else { nil } }
         let employerType: [String] = if case .choice(.employerType(let token)) = read[.employerType] { [token] } else { [] }
         answers = TradeAnswers(
-            trade: script.form?.trade ?? "", gender: read.gender, band: read.number(.years).map(Seniority.band(forYears:)),
+            trade: script.trade?.trade ?? "", gender: read.gender,
+            band: read.number(.years).map(Seniority.band(forYears:)),
             slots: read.slots, flags: Set(flags), roles: Set(roles), employerTypes: Set(employerType),
             goals: read.words(.goals).map { [$0] } ?? [], qualities: read.picks(.qualities).map(\.text))
         facts = PersonFacts(
@@ -134,7 +138,8 @@ extension CoachResult {
                 }
                 return SpokenLanguage(name: pick.text, level: level)
             },
-            contacts: Contacts(phone: read.words(.phone), email: read.words(.email), city: read.words(.homeCity)))
+            contacts: Contacts(phone: read.words(.phone), email: read.words(.email), city: read.words(.homeCity)),
+            qualifications: flags.compactMap { script.trade?.qualificationNames[$0] }.uniqued)
     }
 }
 
@@ -162,22 +167,29 @@ private struct Reading {
         if case .picks(let picks) = self[id] { picks } else { [] }
     }
 
-    /// The role as it reads in the CV: the trade's name picked, or the person's words.
-    func role(of form: TradeCV?) -> String? {
-        switch self[.roleForm] {
-        case .choice(.roleName(.masculine)): form?.names.gendered?.masculine
-        case .choice(.roleName(.feminine)): form?.names.gendered?.feminine
-        case .choice(.roleName(.shown)): form?.names.shown
+    /// The question that says the role: the one asked in its place when a needed qualification is not held.
+    var roleQuestion: QuestionID { ids.contains(.roleWithout) ? .roleWithout : .roleForm }
+
+    /// The role as it reads in the CV: the name picked, or the person's words. Without a qualification the trade needs
+    /// it is never that trade's name, even when the question asked in its place was skipped.
+    func role(in script: Script) -> String? {
+        let names = script.names(for: roleQuestion)
+        return switch self[roleQuestion] {
+        case .choice(.roleName(.masculine)): names?.gendered?.masculine
+        case .choice(.roleName(.feminine)): names?.gendered?.feminine
+        case .choice(.roleName(.shown)): names?.shown
         case let answer?: answer.words
         case nil: nil
         }
     }
 
-    /// The gender of the name picked for the role, or the one the person gave when the role is in their own words.
+    /// The gender of a name picked for the role, or the one the person gave when the role is in their own words.
     var gender: Gender? {
-        switch self[.roleForm] {
-        case .choice(.roleName(.masculine)): .masculine
-        case .choice(.roleName(.feminine)): .feminine
+        switch (self[.roleWithout], self[.roleForm]) {
+        case (.choice(.roleName(.masculine)), _): .masculine
+        case (.choice(.roleName(.feminine)), _): .feminine
+        case (_, .choice(.roleName(.masculine))): .masculine
+        case (_, .choice(.roleName(.feminine))): .feminine
         default: if case .choice(.gender(let gender)) = self[.gender] { gender } else { nil }
         }
     }
