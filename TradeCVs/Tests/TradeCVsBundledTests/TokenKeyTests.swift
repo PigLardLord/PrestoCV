@@ -108,9 +108,9 @@ struct TokenKeyTests {
 
     @Test("A token the coach has no metadata for fails, because the coach would never ask it")
     func unaskedToken() throws {
-        let form = try form(flags: ["haccp", "forklift"])
+        let form = try form(flags: ["haccp", "bell-tower-access"])
         let catalog = try catalog(["coach.flag.haccp": Self.languages])
-        #expect(problems(form, catalog) == [.notAsked(file: "it-IT/cook.json", token: "flag forklift")])
+        #expect(problems(form, catalog) == [.notAsked(file: "it-IT/cook.json", token: "flag bell-tower-access")])
     }
 
     @Test("A token shared by two forms has one key, and is reported for each form")
@@ -141,6 +141,36 @@ struct TokenKeyTests {
         #expect(!catalog.texts.isEmpty)
         for language in Self.languages {
             #expect(catalog.texts.values.contains { $0[language] != nil }, "\(language)")
+        }
+    }
+
+    @Test("Every qualification the coach can ask has its question in every app language, and no other is there")
+    func qualificationsHaveQuestions() throws {
+        let catalog = try CatalogTexts(catalog: Data(contentsOf: Self.catalogFile))
+        let asked = Set(TokenKinds.standard.flags.keys.map {
+            CatalogKey.question(Question(id: .flag($0), kind: .yesNo, askedWhen: .always))
+        })
+        let worded = catalog.texts.keys.filter { $0.hasPrefix("coach.flag.") }
+        #expect(Set(worded).subtracting(asked).isEmpty)
+        // The one practice of the pilot trades waits for a trade that asks it
+        #expect(asked.subtracting(worded) == ["coach.flag.plc"])
+        for key in worded {
+            #expect(catalog.languages.allSatisfy { catalog.texts[key]?[$0] != nil }, "\(key)")
+        }
+    }
+
+    @Test("Every language the app supports has a name for the coach's questions and the CV, in every app language")
+    func supportedLanguagesHaveNames() throws {
+        let headings = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "CVPDFExporter/Sources/CVBundledHeadings/Headings/index.json")
+        let supported = try JSONDecoder().decode([String].self, from: Data(contentsOf: headings))
+        let catalog = try CatalogTexts(catalog: Data(contentsOf: Self.catalogFile))
+        let codes = Script.languages(supported, first: "en")
+        #expect(codes.count > 1)
+        for code in codes {
+            let key = try #require(CatalogKey.option(.language(code)))
+            #expect(catalog.languages.allSatisfy { catalog.has(key, in: $0) }, "\(key)")
         }
     }
 

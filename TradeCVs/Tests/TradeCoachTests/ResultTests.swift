@@ -14,6 +14,9 @@ struct ResultTests {
         .jobCity: .text("Parma"),
         .startYear: .text("2016"),
         .stillThere: .yes,
+        .jobTasks: .text("Controllo gli impianti di notte\ne riparo le pompe"),
+        .jobTools: .text("Multimetro, chiavi dinamometriche"),
+        .jobResult: .text("Ho rimesso in funzione la caldaia in un'ora"),
         .employerType: .choice(.employerType("hospital")),
         .role("on-call"): .yes,
         .flag("driving-licence"): .yes,
@@ -25,6 +28,7 @@ struct ResultTests {
         .earlierJob(1, .city): .text("Reggio Emilia"),
         .earlierJob(1, .from): .text("2010"),
         .earlierJob(1, .to): .text("2015"),
+        .earlierJob(1, .tasks): .text("Tiravo cavi nei cantieri"),
         .anotherJob(1): .yes,
         .earlierJob(2, .role): .text("Apprendista"),
         .anotherJob(2): .no,
@@ -46,6 +50,26 @@ struct ResultTests {
         return try #require(session.result)
     }
 
+    @Test("What the person wrote is left out when an option beside it says the same in the CV's words")
+    func repeatedInTheCVsWords() throws {
+        var session = CoachSession(nil)
+        while let question = session.asked {
+            let event: CoachSession.Event = switch question.id {
+            case .qualities:
+                .answer(.picks([
+                    .option(.quality("precision"), label: "Precisione"), .ownWords("précision"), .ownWords("Pazienza"),
+                ]))
+            default: .skip
+            }
+            try session.handle(event, thisYear: thisYear)
+        }
+        guard case .finished(let result) = session.state else { Issue.record("not finished"); return }
+
+        #expect(result.answers.qualities == ["Precisione", "précision", "Pazienza"])
+        #expect(result.worded { _ in "Precision" }.answers.qualities == ["Precision", "Pazienza"])
+        #expect(result.worded { _ in nil } == result)
+    }
+
     @Test("The trade's answers hold the trade, gender, band, slots, flags, roles, employer type, goals and qualities")
     func tradeAnswers() throws {
         let result = try finished(CoachFixtures.maintenance, Self.maintenanceAnswers)
@@ -62,10 +86,14 @@ struct ResultTests {
         #expect(result.facts == PersonFacts(
             name: "Anna Rossi", role: "Manutentrice elettromeccanica",
             latestJob: Job(role: "Manutentrice elettromeccanica", company: "Ospedale Maggiore", city: "Parma",
-                           start: 2016, end: .current),
+                           start: 2016, end: .current,
+                           work: ["Controllo gli impianti di notte\ne riparo le pompe",
+                                  "Multimetro, chiavi dinamometriche",
+                                  "Ho rimesso in funzione la caldaia in un'ora"]),
             earlierJobs: [
-                Job(role: "Elettricista", company: "Impianti Bassi", city: "Reggio Emilia", start: 2010, end: .year(2015)),
-                Job(role: "Apprendista", company: nil, city: nil, start: nil, end: .unknown),
+                Job(role: "Elettricista", company: "Impianti Bassi", city: "Reggio Emilia", start: 2010,
+                    end: .year(2015), work: ["Tiravo cavi nei cantieri"]),
+                Job(role: "Apprendista", company: nil, city: nil, start: nil, end: .unknown, work: []),
             ],
             studies: [Study(degree: "Diploma di perito elettrotecnico", school: "ITIS Da Vinci", year: 2009)],
             languages: [SpokenLanguage(name: "Italiano", level: .native), SpokenLanguage(name: "Rumeno", level: nil)],

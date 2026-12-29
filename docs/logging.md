@@ -212,6 +212,9 @@ The coach keeps a session closed halfway in a file of its own on the device, and
 | `coach.session.tradeMissing` | notice | none | The session's trade is no longer in the app's bundle: it resumes as "my trade is not listed", with the answers its questions still take. |
 | `coach.session.formUnreadable` | error | none | The form of the session's trade is in the app's bundle and does not read: the session is not resumed, and its file is left as it is. |
 | `coach.forms.unreadable` | error | `forms` (count) | Listing a market's trades, the app's bundle held forms that do not read; they are left out of the list. |
+| `coach.banks.unreadable` | error | `files` (count) | Reading a market's trades for the coach's search, the app's bundle held files of the phrase bank that cannot be used, or lacks their folder (counted once); the search goes on with the others, or with none. |
+| `coach.record.unread` | error | `reason` (`newer`, `damaged`, `unreadable`, or `notListed`: the records' folder could not be listed) | What a CV made with the coach keeps beside it (#720) does not read: it counts as none, and the CV's page asks again. |
+| `coach.record.notWritten` | error | `of` (`save` or `remove`) | The record of a CV could not be written or removed; the CV is whole all the same. |
 
 The events carry a reason, a kind of step or a count: never an answer, a trade or a path.
 

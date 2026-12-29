@@ -13,21 +13,22 @@ public struct Script: Sendable, Equatable {
     static let yearsInTrade = 0...60
     /// The range of a slot of the trade answered by a number.
     static let slotNumbers = 0...999
-    /// The languages offered, by code: the languages of the app.
-    static let languageCodes = ["de", "en", "es", "fr", "it", "pt"]
     /// The qualities offered (board CoachDomande): precision, reliability, team work, calm in emergencies, autonomy.
     static let qualityTokens = ["precision", "reliability", "teamwork", "calm-in-emergencies", "autonomy"]
     /// At most three qualities (decisions:41).
     static let maxQualities = 3
 
-    /// The trade's form; nil for "Il mio mestiere non c'è".
+    /// The trade's form; nil for "Il mio mestiere non c'è" and for a trade of the phrase bank.
     public let form: TradeCV?
+    /// The trade the person picked; nil for "Il mio mestiere non c'è".
+    public let trade: TradeEntry?
     /// The tokens of the form's vocabulary that the coach has no metadata for and so does not ask, each named by its kind
     /// (`flag x`, `slot y`) and sorted.
     public let unasked: [String]
     /// What the search had typed when it found no trade: the open role question starts from it.
-    let searchedFor: String
-    /// The questions up to the trade's own: the name, the role, the latest job and the trade's vocabulary.
+    public let searchedFor: String
+    /// The questions up to the trade's own: the name, the role, the qualifications of a trade of the phrase bank, the
+    /// latest job and a form's vocabulary.
     let opening: [Question]
     /// The questions after the gender's place: the contacts.
     let contacts: [Question]
@@ -35,12 +36,16 @@ public struct Script: Sendable, Equatable {
     /// Whether the gender is asked when the role is in the person's own words: the trade has a gendered wording.
     let asksGender: Bool
 
-    /// The script of a trade, asking each token of its vocabulary that `kinds` knows.
-    public init(form: TradeCV, kinds: TokenKinds = .standard) {
+    /// The codes of the languages a script offers the person among those they speak: the languages of `tags`, each
+    /// once, that of `first` before the others, which keep their order. A region is no language of its own.
+    public static func languages(_ tags: [String], first: String) -> [String] {
+        ([first] + tags).map { String($0.prefix { $0 != "-" }) }.uniqued
+    }
+
+    /// The script of a trade, asking each token of its vocabulary that `kinds` knows. `languages` are the codes offered
+    /// among the languages the person speaks, in order (`languages(_:first:)`).
+    public init(form: TradeCV, languages: [String], kinds: TokenKinds = .standard) {
         let vocabulary = form.vocabulary
-        let roleOptions: [Choice] = form.names.gendered == nil
-            ? [.roleName(.shown)]
-            : [.roleName(.masculine), .roleName(.feminine)]
         var trade: [Question] = []
         let employerTypes = vocabulary.employerTypes.uniqued
         if !employerTypes.isEmpty {
@@ -49,7 +54,8 @@ public struct Script: Sendable, Equatable {
         }
         trade += vocabulary.roles.uniqued.map { Question(id: .role($0), kind: .yesNo, askedWhen: .always) }
         let flags = vocabulary.flags.uniqued
-        trade += flags.filter { kinds.flags[$0] != nil }.map { Question(id: .flag($0), kind: .yesNo, askedWhen: .always) }
+        trade += flags.filter { kinds.flags[$0] != nil }
+            .map { Question(id: .flag($0), kind: .yesNo, askedWhen: .always) }
         let tradeSlots = vocabulary.slots.uniqued.filter { GenericSlot(rawValue: $0) == nil }
         trade += tradeSlots.compactMap { slot in
             kinds.slots[slot].map { Question(id: .slot(slot), kind: $0.questionKind, askedWhen: .always) }
@@ -57,29 +63,87 @@ public struct Script: Sendable, Equatable {
         let unasked = flags.filter { kinds.flags[$0] == nil }.map { "flag " + $0 }
             + tradeSlots.filter { kinds.slots[$0] == nil }.map { "slot " + $0 }
         self.init(
-            form: form, role: .pick(options: roleOptions, allowsOwn: true), trade: trade, asksGender: form.hasGenderedWordings,
-            firstLanguage: form.language, searchedFor: "", unasked: unasked.sorted())
+            form: form, trade: TradeEntry(form), role: Self.role(among: form.names), vocabulary: trade,
+            asksGender: form.hasGenderedWordings, languages: languages, unasked: unasked.sorted())
+    }
+
+    /// The script of a trade of the phrase bank (ADR 0047): right after the role, each qualification of the trade that
+    /// `kinds` knows, as a yes or no, since the answers say which lines the person is offered. `languages` are the
+    /// codes offered among the languages, in order. The gender is not asked: a name picked for the role says it, and
+    /// the lines are neutral without it.
+    ///
+    /// Who does not hold a qualification the trade needs is asked for the qualifications of the close trade, whose lines
+    /// they are offered; before them, who picked the trade's name is asked which job the CV names, since it cannot name
+    /// that one. A need `kinds` does not know is not asked, so nobody is said to lack it.
+    public init(trade: TradeEntry, languages: [String], kinds: TokenKinds = .standard) {
+        func questions(_ tokens: [String], _ askedWhen: Condition) -> [Question] {
+            tokens.filter { kinds.flags[$0] != nil }
+                .map { Question(id: .flag($0), kind: .yesNo, askedWhen: askedWhen) }
+        }
+        let own = trade.qualifications
+        let others = (trade.close?.qualifications ?? []).filter { !own.contains($0) }
+        let instead = Question(
+            id: .roleWithout, kind: (trade.close?.names).map { Self.role(among: Self.offered($0)) } ?? .open,
+            askedWhen: .pickedNotHeld(trade.needs))
+        self.init(
+            form: nil, trade: trade, role: Self.role(among: Self.offered(trade.names)),
+            qualifications: questions(own, .always) + [instead] + questions(others, .notHeld(trade.needs)),
+            languages: languages,
+            unasked: (own + others).filter { kinds.flags[$0] == nil }.map { "flag " + $0 }.sorted())
+    }
+
+    /// The names whose words the options of a question read: the close trade's for the job named without a needed
+    /// qualification, the trade's for any other; nil with no trade.
+    public func names(for question: QuestionID) -> TradeNames? {
+        question == .roleWithout ? trade?.close?.names : trade?.names
+    }
+
+    /// The names of a trade of the bank as options: one name when a man and a woman are called the same.
+    private static func offered(_ names: TradeNames) -> TradeNames {
+        guard let gendered = names.gendered, gendered.masculine == gendered.feminine else { return names }
+        return TradeNames(shown: gendered.masculine, aliases: names.aliases)
+    }
+
+    /// The role, picked among the names of a trade or in the person's own words.
+    private static func role(among names: TradeNames) -> QuestionKind {
+        let options: [Choice] = names.gendered == nil
+            ? [.roleName(.shown)] : [.roleName(.masculine), .roleName(.feminine)]
+        return .pick(options: options, allowsOwn: true)
     }
 
     /// The script of "Il mio mestiere non c'è": the role is the open question "Che lavoro fai?", which starts from what
-    /// the search had typed.
-    public static func withoutForm(searchedFor text: String) -> Script {
-        Script(form: nil, role: .open, trade: [], asksGender: false, firstLanguage: nil, searchedFor: text.trimmed, unasked: [])
+    /// the search had typed, cut to what one answer holds: the search's field has no limit.
+    public static func withoutForm(searchedFor text: String, languages: [String]) -> Script {
+        Script(role: .open, languages: languages, searchedFor: searched(text))
+    }
+
+    /// What a script keeps of the words the search had typed.
+    public static func searched(_ text: String) -> String { cut(text.trimmed).trimmed }
+
+    /// The start of `text` that fits in one answer, cut between two characters.
+    private static func cut(_ text: String) -> String {
+        var bytes = 0
+        return String(text.prefix(AnswerLimits.maxCharacters).prefix { character in
+            bytes += character.utf8.count
+            return bytes <= AnswerLimits.maxBytes
+        })
     }
 
     private init(
-        form: TradeCV?, role: QuestionKind, trade: [Question], asksGender: Bool, firstLanguage: String?, searchedFor: String,
-        unasked: [String]
+        form: TradeCV? = nil, trade: TradeEntry? = nil, role: QuestionKind, qualifications: [Question] = [],
+        vocabulary: [Question] = [], asksGender: Bool = false, languages: [String], searchedFor: String = "",
+        unasked: [String] = []
     ) {
         self.form = form
+        self.trade = trade
         self.unasked = unasked
         self.searchedFor = searchedFor
         self.asksGender = asksGender
-        let first = Self.languageCodes.filter { $0 == firstLanguage }
-        languageOptions = (first + Self.languageCodes.filter { $0 != firstLanguage }).map(Choice.language)
+        languageOptions = languages.map(Choice.language)
         opening = [
             Question(id: .name, kind: .open, askedWhen: .always),
             Question(id: .roleForm, kind: role, askedWhen: .always),
+        ] + qualifications + [
             Question(id: .years, kind: .number(Self.yearsInTrade), askedWhen: .always),
             // Skipping the employer still asks the town and the start year (2.4), so they are always asked.
             Question(id: .employer, kind: .open, askedWhen: .always),
@@ -87,7 +151,10 @@ public struct Script: Sendable, Equatable {
             Question(id: .startYear, kind: .year, askedWhen: .always),
             Question(id: .stillThere, kind: .yesNo, askedWhen: .always),
             Question(id: .endYear, kind: .year, askedWhen: .no(.stillThere)),
-        ] + trade
+            Question(id: .jobTasks, kind: .open, askedWhen: .always),
+            Question(id: .jobTools, kind: .open, askedWhen: .always),
+            Question(id: .jobResult, kind: .open, askedWhen: .always),
+        ] + vocabulary
         contacts = [
             Question(id: .phone, kind: .open, askedWhen: .always),
             Question(id: .email, kind: .open, askedWhen: .always),

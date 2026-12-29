@@ -19,7 +19,8 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func launch(largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-PrestoCVNextEmptyStorage"]
+        // The screen of an App Store install, which does not offer the coach: `CoachStartViewTests` covers it with one
+        app.launchArguments += ["-PrestoCVNextEmptyStorage", "-PrestoCVNextDistribution", "production"]
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }

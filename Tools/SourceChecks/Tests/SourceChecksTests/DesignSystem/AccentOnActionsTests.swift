@@ -34,6 +34,8 @@ struct AccentOnActionsTests {
             "the light behind a field that takes the focus, as the person's tap led to it",
         "PrestoCVNext/DesignSystem/PriceCapsule.swift":
             "the price of a tip, on the row that buys it",
+        "PrestoCVNext/DesignSystem/QuickPick.swift":
+            "the tick and the ring of a chosen quick answer, on the button that chooses it",
         "PrestoCVNext/DesignSystem/TickRow.swift":
             "the tick of the chosen row, on the row that chooses it",
     ]

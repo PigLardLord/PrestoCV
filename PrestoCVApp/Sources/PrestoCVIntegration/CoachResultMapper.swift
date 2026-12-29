@@ -7,14 +7,15 @@ import TradeCoach
 /// lines of their trade's form waiting in its draft as proposals.
 ///
 /// - **The answers go word for word into their fields**, each marked `answered` in the draft: the name, the role as the
-///   title, the contacts, the goal as the summary, the jobs (the latest first) with their periods, the studies, the
-///   languages with their levels, and the qualities as skills.
+///   title, the contacts, the goal as the summary, the jobs (the latest first) with their periods and what the person
+///   said of the work as the description, one answer after the other, the studies, the languages with their levels, and
+///   the qualities as skills.
 /// - **No answer is lost:** once the fields and the proposals are made, every answer of the session that none of them
 ///   holds word for word (as a field of one line reads it, `TextRules.singleLine`) is kept beside the CV, once, among
 ///   the texts not placed: an answer a field cannot hold (an email or a phone its rule refuses, a language with no
-///   level, a year no period can hold), and one only a line of the trade holds when no proposal holds that line (the
-///   years in the trade, an answer to a question of the trade, when the filler keeps none of their lines or the
-///   duties wait for a latest job the person did not give).
+///   level, a year no period can hold, an answer on the work that a full description has no room for), and one only a
+///   line of the trade holds when no proposal holds that line (the years in the trade, an answer to a question of the
+///   trade, when the filler keeps none of their lines or the duties wait for a latest job the person did not give).
 /// - **The trade's lines are proposals, never content:** the form filled with the person's answers, its gaps kept
 ///   (`fill(_:answers:seed:gaps:)`), each line open under its place (the summary, the latest job, the skills) with its
 ///   line id, its source and the form's hash. A line that holds an answer is labelled as such and comes first; each
@@ -44,7 +45,7 @@ public struct CoachResultMapper: Sendable {
         var sections = CVSections()
         sections.experiences = facts.jobs.map { job in
             Experience(role: job.role ?? "", company: job.company ?? "", location: job.city ?? "",
-                       period: kept.period(of: job))
+                       period: kept.period(of: job), description: kept.description(of: job))
         }
         sections.education = facts.studies.map { study in
             Education(degree: study.degree ?? "", school: study.school ?? "",
@@ -57,7 +58,7 @@ public struct CoachResultMapper: Sendable {
             }
             return LanguageSkill(language: language.name, proficiency: level)
         }
-        sections.skills = result.answers.qualities.map { Skill(name: $0) }
+        sections.skills = (facts.qualifications + result.answers.qualities).map { Skill(name: $0) }
 
         var cv = CV(id: seed)
         cv.setPersonalDetails(PersonalDetails(
@@ -71,7 +72,7 @@ public struct CoachResultMapper: Sendable {
         let latestJob = facts.latestJob == nil ? nil : cv.sections.experiences.first?.id
         let proposals = form.map { Self.proposals(of: result, over: $0, seed: seed, latestJob: latestJob) } ?? []
         // Last, whatever left an answer out of the fields and the proposals, it is kept beside the CV
-        kept.besideUnless(heldIn: Self.held(in: cv, proposals: proposals), Self.words(of: result))
+        kept.besideUnless(heldIn: Self.held(in: cv, proposals: proposals).union(kept.described), Self.words(of: result))
         try cv.setDraft(DraftBlock(origins: Self.answered(cv), notPlaced: kept.beside, proposals: proposals))
         return cv
     }
@@ -89,6 +90,7 @@ public struct CoachResultMapper: Sendable {
         for job in facts.jobs {
             words += [job.role, job.company, job.city, job.start.map { String($0) }].compactMap { $0 }
             if case .year(let year) = job.end { words.append(String(year)) }
+            words += job.work
         }
         for study in facts.studies {
             words += [study.degree, study.school, study.year.map { String($0) }].compactMap { $0 }
@@ -98,7 +100,8 @@ public struct CoachResultMapper: Sendable {
     }
 
     /// Every text the CV holds of the session, as a field of one line reads it: the texts of the fields the mapper
-    /// writes, the years of their periods, and the answers in the proposals.
+    /// writes, the years of their periods, and the answers in the proposals. The answers in the jobs' descriptions,
+    /// which hold several, are in `KeptAnswers.described`.
     private static func held(in cv: CV, proposals: [LineProposal]) -> Set<String> {
         let personal = cv.personal, sections = cv.sections
         func years(_ period: Period?) -> [String] {
@@ -135,7 +138,8 @@ public struct CoachResultMapper: Sendable {
         for job in cv.sections.experiences {
             guard let id = job.id else { continue }
             places += [(EntryField.experienceRole, !job.role.isEmpty), (.experienceCompany, !job.company.isEmpty),
-                       (.experienceLocation, !job.location.isEmpty), (.experiencePeriod, job.period != nil)]
+                       (.experienceLocation, !job.location.isEmpty), (.experiencePeriod, job.period != nil),
+                       (.experienceDescription, !job.description.isEmpty)]
                 .filter(\.1).map { .entry($0.0, id) }
         }
         for study in cv.sections.education {
@@ -181,6 +185,8 @@ public struct CoachResultMapper: Sendable {
 /// The answers no field of the CV can hold, kept as texts beside it, in the order they were met.
 private struct KeptAnswers {
     private(set) var beside: [NotPlacedText] = []
+    /// The answers the jobs' descriptions hold, as a field of one line reads them (`TextRules.singleLine`).
+    private(set) var described: Set<String> = []
 
     mutating func beside(_ text: String) {
         if let kept = NotPlacedText(text: text, heading: nil) { beside.append(kept) }
@@ -201,6 +207,20 @@ private struct KeptAnswers {
             return nil
         }
         return value
+    }
+
+    /// The job's description: what the person said of the work, each answer on lines of its own, in the order given. An
+    /// answer the text has no room for is left out whole, and is then kept beside the CV.
+    mutating func description(of job: Job) -> String {
+        var text = ""
+        for answer in job.work {
+            let longer = text.isEmpty ? answer : text + "\n" + answer
+            guard longer.count <= CVLimits.maxTextCharacters,
+                  longer.utf8.count <= CVLimits.maxTextBytes else { continue }
+            text = longer
+            described.insert(TextRules.singleLine(answer))
+        }
+        return text
     }
 
     /// The job's period: from its start to its end, still running, or ended at a year not given. A year no period can
