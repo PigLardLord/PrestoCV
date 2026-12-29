@@ -13,6 +13,9 @@ public struct PhraseBankFile: Sendable, Equatable {
     /// The lowest app build that may use the file.
     public let minimumBuild: Int
     public let trades: [BankTrade]
+    /// How a CV of the market writes a legal qualification the person holds, by its token. One with no name here is
+    /// asked about all the same, and nothing is printed for it.
+    public let qualificationNames: [String: String]
 
     /// The two layers of the bank.
     public enum Part: String, Sendable, Equatable, CaseIterable {
@@ -22,11 +25,14 @@ public struct PhraseBankFile: Sendable, Equatable {
         case open
     }
 
-    init(market: Market, part: Part, minimumBuild: Int, trades: [BankTrade]) {
+    init(
+        market: Market, part: Part, minimumBuild: Int, trades: [BankTrade], qualificationNames: [String: String]
+    ) {
         self.market = market
         self.part = part
         self.minimumBuild = minimumBuild
         self.trades = trades
+        self.qualificationNames = qualificationNames
     }
 }
 

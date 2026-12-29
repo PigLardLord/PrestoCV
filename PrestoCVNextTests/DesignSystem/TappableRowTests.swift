@@ -46,6 +46,10 @@ struct TappableRowTests {
                                      colour: TileColour.accent, size: TileSize.prominent) {})),
             (name: "QuickPick", view: AnyView(QuickPick(verbatim: "a") {})),
             (name: "QuickPick chosen", view: AnyView(QuickPick(verbatim: "a", isChosen: true) {})),
+            (name: "ChatBubble with an answer",
+             view: AnyView(ChatBubble(answer: "a", hint: "coach.change.hint") {})),
+            (name: "ChatBubble passed over",
+             view: AnyView(ChatBubble(skipped: "coach.skipped", hint: "coach.change.hint") {})),
             (name: "ChatSendButton",
              view: AnyView(ChatSendButton(
                  ChatSending(words: "coach.send", isReady: true, actionIdentifier: "a", perform: {})))),

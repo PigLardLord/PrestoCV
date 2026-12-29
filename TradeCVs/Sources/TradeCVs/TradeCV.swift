@@ -62,7 +62,7 @@ public enum Market: String, Sendable, Equatable, CaseIterable, Encodable {
 
 extension Market {
     /// The language tag the wordings of a market are written in.
-    var languageTag: String {
+    public var languageTag: String {
         switch self {
         case .italy: "it"
         case .germany: "de"

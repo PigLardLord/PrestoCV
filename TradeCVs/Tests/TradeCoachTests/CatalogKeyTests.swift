@@ -40,6 +40,8 @@ struct CatalogKeyTests {
         let pick = QuestionKind.pick(options: [.roleName(.shown)], allowsOwn: true)
         #expect(CatalogKey.question(question(.roleForm, kind: pick)) == "coach.question.roleForm")
         #expect(CatalogKey.question(question(.roleForm, kind: .open)) == "coach.question.ownTrade")
+        #expect(CatalogKey.question(question(.roleWithout, kind: pick)) == "coach.question.roleWithout")
+        #expect(CatalogKey.question(question(.roleWithout, kind: .open)) == "coach.question.roleWithout")
     }
 
     @Test("Each option is keyed by its token; a trade's name is the form's own words and has no key")
