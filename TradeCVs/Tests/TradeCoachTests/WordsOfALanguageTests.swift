@@ -16,16 +16,18 @@ struct WordsOfALanguageTests {
             default: plainReply(question)
             }
         }
-        #expect(session.inWordsOfALanguage == [
+        #expect(Set(session.wordsOfALanguage.keys) == [
             .roleForm, .jobTasks, .jobTools, .jobResult, .earlierJob(1, .role), .earlierJob(1, .tasks),
             .earlierJob(1, .result), .degree, .goals,
         ])
     }
 
-    @Test("A pick is when it holds words of the person's own, and a skipped question is not")
+    @Test("Of a pick only the words of the person's own are, and a skipped question has none")
     func picks() throws {
         var session = CoachSession(nil)
-        try session.reach(.qualities, answering: .picks([.ownWords("Colpo d'occhio")])) { _ in nil }
-        #expect(session.inWordsOfALanguage == [.qualities])
+        try session.reach(.qualities, answering: .picks([
+            .ownWords("Colpo d'occhio"), .option(.quality("precision"), label: "Precisione"), .ownWords("Pazienza"),
+        ])) { _ in nil }
+        #expect(session.wordsOfALanguage == [.qualities: ["Colpo d'occhio", "Pazienza"]])
     }
 }

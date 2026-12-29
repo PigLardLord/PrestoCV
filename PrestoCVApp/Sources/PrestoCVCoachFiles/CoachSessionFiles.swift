@@ -112,10 +112,11 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
             ?? Script.withoutForm(searchedFor: contents.searchedFor, languages: languages)
         let session = CoachSession(script: script, answers: contents.answers, skipped: contents.skipped,
                                    thisYear: thisYear)
-        let inWords = session.inWordsOfALanguage
+        let words = session.wordsOfALanguage
+        let leftIn = contents.leftIn.filter { words[$0.key] != nil }
         return PendingCoachSession(
             language: contents.language, questions: contents.questions,
-            leftIn: contents.leftIn.filter { inWords.contains($0.key) }, market: contents.market, seed: contents.seed,
+            leftIn: leftIn, market: contents.market, seed: contents.seed,
             form: form, session: session, started: contents.started, changed: contents.changed)
     }
 

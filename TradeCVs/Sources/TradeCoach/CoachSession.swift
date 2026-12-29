@@ -61,21 +61,23 @@ public struct CoachSession: Sendable, Equatable {
         }
     }
 
-    /// The questions of the path whose answer holds words of the person's own that belong to a language, so that a CV
-    /// in another language needs them written again (#968): what they said of their work and studies, a role in their
-    /// own words, a quality or a language they added. A tap, a number, a contact and the name of a person, of a
+    /// The texts of the person's own that belong to a language, by question of the path and in the order given, so that
+    /// a CV in another language needs them written again (#968): what they said of their work and studies, a role in
+    /// their own words, a quality or a language they added. A tap, a number, a contact and the name of a person, of a
     /// company, of a school or of a town are the same in every language.
-    public var inWordsOfALanguage: Set<QuestionID> {
-        Set(history.compactMap { turn in
-            guard case .answered(let answer) = turn.outcome else { return nil }
-            return switch answer {
-            case .text: turn.question.kind == .open && !turn.question.id.asksForAName ? turn.question.id : nil
-            case .ownWords: turn.question.id
-            case .picks(let picks):
-                picks.contains { if case .ownWords = $0 { true } else { false } } ? turn.question.id : nil
-            case .yes, .no, .choice: nil
+    public var wordsOfALanguage: [QuestionID: [String]] {
+        var found: [QuestionID: [String]] = [:]
+        for turn in history {
+            guard case .answered(let answer) = turn.outcome else { continue }
+            let words: [String] = switch answer {
+            case .text(let words): turn.question.kind == .open && !turn.question.id.asksForAName ? [words] : []
+            case .ownWords(let words): [words]
+            case .picks(let picks): picks.compactMap { if case .ownWords(let words) = $0 { words } else { nil } }
+            case .yes, .no, .choice: []
             }
-        })
+            if !words.isEmpty { found[turn.question.id] = words }
+        }
+        return found
     }
 
     /// The answer kept for a question, on the path or hidden.

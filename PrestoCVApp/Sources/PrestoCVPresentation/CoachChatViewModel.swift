@@ -164,6 +164,8 @@ public final class CoachChatViewModel {
     /// What the person had not sent in each question left to change an answer, by question, until it is asked again: a
     /// change can open a second question before the chat is back at the first.
     @ObservationIgnored private var unsent: [String: Unsent] = [:]
+    /// The texts taken up again in the question asked that were half written in another language than the CV's.
+    @ObservationIgnored private var leftUnsent: [String: DocumentLanguage] = [:]
     /// The session with the change that waits for the person's word (`notice`).
     @ObservationIgnored private var proposed: PendingCoachSession?
     /// Looks for the trade in the bank of the language just picked, until the person does something else.
@@ -177,10 +179,11 @@ public final class CoachChatViewModel {
         let name: String
     }
 
-    /// What was written and chosen in a question, and not sent.
+    /// What was written and chosen in a question, and not sent, with the language of each text.
     private struct Unsent {
         let text: String
         let picks: [CoachPick]
+        let written: [String: DocumentLanguage]
     }
 
     /// - Parameters:
@@ -301,7 +304,7 @@ public final class CoachChatViewModel {
         guard status == .asking, let pending, !(isChanging && turn.id == question?.id) else { return }
         let ids = pending.session.history.map(\.question.id)
         guard let id = ids.first(where: { String(describing: $0) == turn.id }) else { return }
-        if !isChanging, let question { unsent[question.id] = Unsent(text: text, picks: picks) }
+        if !isChanging { putAside(in: pending) }
         apply(.edit(id), to: pending)
     }
 
@@ -340,7 +343,7 @@ public final class CoachChatViewModel {
     private func leaveTheQuestion() -> Bool {
         guard status == .asking else { return false }
         cancelChange()
-        if let question { unsent[question.id] = Unsent(text: text, picks: picks) }
+        if let pending { putAside(in: pending) }
         question = nil
         answerEdited()
         isChanging = true
@@ -400,12 +403,9 @@ public final class CoachChatViewModel {
         answerEdited()
         let script = pending.session.script
         let trade = script.trade?.trade ?? leftJob?.trade
-        // What the search had typed is in the language left: it stays only as the job already settled with it
-        let isJobSettled = pending.session.history.contains { $0.question.id == .roleForm }
-        let words = isJobSettled ? script.searchedFor : ""
         let finder = makeTrades(picked.language)
         translating = Task { [weak self] in
-            let start = await Self.start(of: trade, searchedFor: words, in: finder)
+            let start = await Self.start(of: trade, in: finder)
             guard let self, !Task.isCancelled else { return }
             let next = coach.changing(
                 pending, to: start, language: picked.language.language,
@@ -434,11 +434,10 @@ public final class CoachChatViewModel {
     }
 
     /// The trade of the questions in the bank of another language. One that bank does not have goes on in the person's
-    /// own words: its name is not offered to them, since it is in the language they leave.
-    private static func start(
-        of trade: String?, searchedFor words: String, in finder: any TradeFinding
-    ) async -> CoachStart {
-        guard let trade, let found = await finder.trade(trade) else { return .noTrade(searchedFor: words) }
+    /// own words: neither its name nor what the search had typed is offered to them, since both are in the language
+    /// they leave.
+    private static func start(of trade: String?, in finder: any TradeFinding) async -> CoachStart {
+        guard let trade, let found = await finder.trade(trade) else { return .noTrade(searchedFor: "") }
         return .trade(found)
     }
 
@@ -480,14 +479,17 @@ public final class CoachChatViewModel {
         propose(next, over: pending)
     }
 
-    /// Takes the questions of another trade or language, or tells first what they do to the answers. In another
-    /// language a job with no name is asked again at once, so its answer is not told as left out.
+    /// Takes the questions of another trade or language, or tells first what they do to the answers. A name picked for
+    /// a trade that the new language does not have is not told as left out: the job is asked again under a line that
+    /// says that name (`questionFootnote`).
     private func propose(_ next: PendingCoachSession, over pending: PendingCoachSession) {
         let changesLanguage = next.language != pending.language
-        let askedAgain = changesLanguage ? Set(next.session.path.map(\.id)) : []
+        let isSaidWhereAsked = changesLanguage && next.session.script.trade == nil
         let left = pending.session.history.count {
-            $0.outcome != .skipped && next.session.answer(for: $0.question.id) == nil
-                && !askedAgain.contains($0.question.id)
+            guard case .answered(let answer) = $0.outcome,
+                  next.session.answer(for: $0.question.id) == nil else { return false }
+            if isSaidWhereAsked, $0.question.id == .roleForm, case .choice = answer { return false }
+            return true
         }
         let staying = changesLanguage ? Self.staying(in: next) : []
         guard left == 0, staying.isEmpty else { return tell(next, leavesOut: left, staying: staying) }
@@ -496,7 +498,7 @@ public final class CoachChatViewModel {
 
     /// The answers of `session` left in another language than its CV's, the language of the most first.
     private static func staying(in session: PendingCoachSession) -> [CoachChangeNotice.Left] {
-        Dictionary(grouping: session.leftIn.values, by: { $0 })
+        Dictionary(grouping: session.answersLeft.values, by: { $0 })
             .map { CoachChangeNotice.Left(language: ExportLanguage(language: $0.key), count: $0.value.count) }
             .sorted { ($1.count, $0.language.tag) < ($0.count, $1.language.tag) }
     }
@@ -546,7 +548,7 @@ public final class CoachChatViewModel {
     private func send(_ event: CoachSession.Event) {
         guard status == .asking, let pending else { return }
         do {
-            let next = try coach.applying(event, to: pending)
+            let next = try coach.applying(event, to: knowingWhatIsLeft(pending))
             let left = Self.answers(of: pending, leftOutBy: next)
             guard left == 0 else {
                 problem = nil
@@ -602,11 +604,12 @@ public final class CoachChatViewModel {
         trades = nil
         let script = next.session.script
         trade = script.trade.map { .words($0.names.shown) } ?? .key("coach.trades.notListed")
+        let left = next.answersLeft
         turns = next.session.history.map {
             let names = script.names(for: $0.question.id)
             return CoachTurn(
                 question: CoachQuestion($0.question, names: names), reply: CoachReply($0.outcome, names: names),
-                leftIn: next.leftIn[$0.question.id].map(ExportLanguage.init(language:)))
+                leftIn: left[$0.question.id].map(ExportLanguage.init(language:)))
         }
         answerEdited()
         switch next.session.state {
@@ -632,11 +635,11 @@ public final class CoachChatViewModel {
         }
     }
 
-    /// The language a session kept goes on in. With a CV in the app's language there is no other to choose, whatever
-    /// the app's was when the session was kept.
+    /// The language a session kept goes on in: that of its CV when the person chose it, else the app's, whatever the
+    /// app's was when the session was kept.
     private static func questions(of session: PendingCoachSession, app: ExportLanguage) -> ExportLanguage {
-        let isTheApps = [session.language, session.questions].contains { $0.primary == app.primary }
-        return isTheApps ? app : ExportLanguage(language: session.questions)
+        let isTheCVs = session.questions.primary == session.language.primary && session.language.primary != app.primary
+        return isTheCVs ? ExportLanguage(language: session.questions) : app
     }
 
     private func ask(_ asked: Question, in session: PendingCoachSession) {
@@ -644,6 +647,7 @@ public final class CoachChatViewModel {
         options = []
         mostPicks = nil
         picks = []
+        leftUnsent = [:]
         text = if case .text(let words) = session.session.prefill(for: asked.id) { words } else { "" }
         switch asked.kind {
         case .pick(let choices, _): options = choices
@@ -676,10 +680,29 @@ public final class CoachChatViewModel {
         }
     }
 
+    /// Keeps what is half written in the question asked until it is asked again. Its texts are in the language of the
+    /// CV of `session`, but those that were left in another before.
+    private func putAside(in session: PendingCoachSession) {
+        guard let question else { return }
+        var written: [String: DocumentLanguage] = [:]
+        for words in [text] + picks.dropFirst(options.count).map({ shown($0.text) }) {
+            let words = Self.trimmed(words)
+            if !words.isEmpty { written[words] = leftUnsent[words] ?? session.language }
+        }
+        unsent[question.id] = Unsent(text: text, picks: picks, written: written)
+    }
+
+    /// `session` with the languages of the texts taken up again, for the answer about to be sent.
+    private func knowingWhatIsLeft(_ session: PendingCoachSession) -> PendingCoachSession {
+        guard !leftUnsent.isEmpty, case .asking(let asked, _, _) = session.session.state else { return session }
+        return session.knowing(leftUnsent, for: asked.id)
+    }
+
     /// Puts back what was half written in the question asked, when the person left it to change an answer.
     private func takeUpUnsent() {
         guard let question, let left = unsent.removeValue(forKey: question.id) else { return }
         text = left.text
+        leftUnsent = left.written.filter { $0.value.primary != language.primary }
         // By their words: another trade can offer the same options in another order
         let chosen = Set(left.picks.filter(\.isChosen).map(\.text))
         picks = picks.prefix(options.count).map {
@@ -703,9 +726,13 @@ public final class CoachChatViewModel {
 
     private func addOwnWords() {
         if isFull() { return }
-        let own = String(text.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
-        picks.append(CoachPick(id: picks.count, text: .words(own), isChosen: true))
+        picks.append(CoachPick(id: picks.count, text: .words(Self.trimmed(text)), isChosen: true))
         text = ""
+    }
+
+    /// The words as an answer keeps them, without the spaces around them.
+    private static func trimmed(_ words: String) -> String {
+        String(words.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
     }
 
     /// Whether the question takes no other item, which the chat then says.
@@ -720,6 +747,32 @@ public final class CoachChatViewModel {
         case .key(let key): words(key, questionsLanguage)
         case .words(let words): words
         }
+    }
+
+    // MARK: The voice
+
+    /// The language VoiceOver reads the answer of a turn in, nil for that of the chat: the one it was left in, or as
+    /// `voice(of:)` says.
+    public func voice(of turn: CoachTurn) -> ExportLanguage? {
+        if let left = turn.leftIn { return left }
+        return if case .texts(let texts) = turn.reply { voice(of: texts) } else { nil }
+    }
+
+    /// The language VoiceOver reads texts in, nil for that of the chat: the CV's for words written or for the name of a
+    /// trade; the options of the catalog follow the chat.
+    public func voice(of texts: [CoachText]) -> ExportLanguage? {
+        texts.allSatisfy { if case .words = $0 { true } else { false } } ? language : nil
+    }
+
+    /// The language VoiceOver reads an item of the multiple pick asked in, nil for that of the chat: words of the
+    /// person's own left in another language than the CV's keep it.
+    public func voice(of pick: CoachPick) -> ExportLanguage? {
+        guard case .words(let words) = pick.text else { return nil }
+        let left: DocumentLanguage? = switch pending?.session.state {
+        case .editing(let asked), .asking(let asked, _, _): pending?.leftIn[asked.id]?[words]
+        case .finished, nil: nil
+        }
+        return (left ?? leftUnsent[words]).map(ExportLanguage.init(language:)) ?? language
     }
 
     // MARK: Keeping

@@ -208,6 +208,11 @@ struct World {
         #"[{"question": "\#(question)", "answer": {"kind": "text", "text": "5"}, "language": \#(language)}]"#
     }
 
+    /// The answer to the question on the qualities with one pick, the pick and the answer each with that JSON in it.
+    static func quality(_ pick: String, language: String = "") -> String {
+        #"[{"question": "qualities", "answer": {"kind": "picks", "picks": [{\#(pick)}]}\#(language)}]"#
+    }
+
     /// A file of schema 1 written by hand, with `answers` as its answers' JSON and `extra` added at the top level.
     static func file(
         language: String = "it", questions: String = "it", trade: String? = "cook", answers: String,
@@ -341,7 +346,7 @@ struct CoachSessionFilesTests {
         #expect(world.quarantined().isEmpty)
     }
 
-    @Test("The questions' language and the answers left in another than the CV's come back as they were kept")
+    @Test("The questions' language and the texts left in another than the CV's come back as they were kept")
     func languages() async throws {
         let world = World()
         defer { world.remove() }
@@ -350,8 +355,17 @@ struct CoachSessionFilesTests {
         var session = CoachSession(script: .withoutForm(searchedFor: "", languages: codes))
         try session.handle(.answer(.text("Marta Galli")), thisYear: fixtures.thisYear)
         try session.handle(.answer(.text("Giostraia")), thisYear: fixtures.thisYear)
+        while case .asking(let question, _, _) = session.state, question.id != .qualities {
+            try session.handle(.skip, thisYear: fixtures.thisYear)
+        }
+        try session.handle(.answer(.picks([
+            .option(.quality("precision"), label: "Precision"), .ownWords("Colpo d'occhio"), .ownWords("Patience"),
+        ])), thisYear: fixtures.thisYear)
         let pending = PendingCoachSession(
-            language: .english, questions: fixtures.italian, leftIn: [.roleForm: fixtures.italian],
+            language: .english, questions: fixtures.italian,
+            leftIn: [
+                .roleForm: ["Giostraia": fixtures.italian], .qualities: ["Colpo d'occhio": fixtures.italian],
+            ],
             market: .unitedKingdom, seed: fixtures.seed, form: nil, session: session, started: World.start,
             changed: World.start)
         try await store.save(pending)
@@ -376,6 +390,11 @@ struct CoachSessionFilesTests {
             (World.file(answers: World.text(of: "years", in: #""it""#)), "invalid"),
             (World.file(answers: World.text(of: "years", in: #""it-CH""#)), "invalid"),
             (World.file(answers: #"[{"question": "goals", "answer": {"kind": "yes"}, "language": "en"}]"#), "invalid"),
+            (World.file(answers: World.quality(#""ownWords": "Occhio", "language": "it""#)), "invalid"),
+            (World.file(answers: World.quality(#""ownWords": "Occhio", "language": null"#)), "notACoachFile"),
+            (World.file(answers: World.quality(#""ownWords": "Occhio""#, language: #", "language": "en""#)), "invalid"),
+            (World.file(answers: World.quality(
+                #""choice": "quality:precision", "label": "Precision", "language": "en""#)), "invalid"),
             (World.file(answers: "[]", extra: #", "favouriteColour": "blue""#), "notACoachFile"),
             (World.file(answers: #"[{"question": "name", "answer": {"kind": "shout", "text": "Anna"}}]"#), "invalid"),
             (World.file(answers: #"[{"question": "name", "answer": {"kind": "text"}}]"#), "invalid"),

@@ -232,6 +232,199 @@ struct CoachQuestionsLanguageTests {
         #expect(next.notice == nil && next.turns.allSatisfy { $0.leftIn == nil })
     }
 
+    // MARK: What was written in which language
+
+    /// A chat for a CV in Italian at the qualities, where the person picked one and added words of their own.
+    private func chatWithOwnQuality() async throws -> CoachChatViewModel {
+        let chat = await chat(cv: Self.italian)
+        chat.write("Marta Galli")
+        chat.skip(to: Self.qualities)
+        chat.toggle(try #require(chat.picks.first))
+        chat.text = "Colpo d'occhio"
+        chat.sendPicks()
+        return chat
+    }
+
+    private static let qualities = "coach.question.qualities"
+    private static let goals = "coach.question.goals"
+
+    private func mark(on key: String, in chat: CoachChatViewModel) -> String? {
+        chat.turns.first { $0.question.key == key }?.leftIn?.tag
+    }
+
+    @Test("Another option beside the person's own words leaves them marked; without those words the mark goes")
+    func ownWordsBesideAnOption() async throws {
+        let chat = try await chatWithOwnQuality()
+        try await changeCV(of: chat, to: Self.english)
+        chat.changeAnyway()
+        chat.pickForQuestions(Self.english)
+
+        try chat.change(Self.qualities)
+        chat.toggle(chat.picks[1])
+        chat.sendPicks()
+        #expect(chat.reply(to: Self.qualities) == .texts([
+            .key("coach.quality.precision"), .key("coach.quality.reliability"), .words("Colpo d'occhio"),
+        ]))
+        #expect(mark(on: Self.qualities, in: chat) == "it")
+
+        try chat.change(Self.qualities)
+        chat.toggle(try #require(chat.picks.last))
+        chat.sendPicks()
+        #expect(mark(on: Self.qualities, in: chat) == nil)
+    }
+
+    @Test("An answer sent again as it was stays marked, in a chat taken up again too")
+    func sentAgainUnchanged() async throws {
+        let first = await chat(cv: Self.italian)
+        first.write("Marta Galli")
+        first.write("Giostraia")
+        try await changeCV(of: first, to: Self.english)
+        first.changeAnyway()
+        first.pickForQuestions(Self.english)
+        try first.change("coach.question.ownTrade")
+        first.write(" \(first.text) ")
+        #expect(mark(on: "coach.question.ownTrade", in: first) == "it")
+        await first.settled()
+
+        let next = newChat()
+        await next.load()
+        try next.change("coach.question.ownTrade")
+        next.sendText()
+        #expect(mark(on: "coach.question.ownTrade", in: next) == "it")
+        try next.change("coach.question.ownTrade")
+        next.text = ""
+        next.sendText()
+        #expect(next.reply(to: "coach.question.ownTrade") == .skipped)
+        #expect(mark(on: "coach.question.ownTrade", in: next) == nil)
+    }
+
+    @Test("Each text keeps its own language when the CV changes it twice and goes back")
+    func twiceAndBack() async throws {
+        let chat = try await chatWithOwnQuality()
+        try await changeCV(of: chat, to: Self.english)
+        chat.changeAnyway()
+        chat.pickForQuestions(Self.english)
+        try chat.change(Self.qualities)
+        chat.text = "Quick learner"
+        chat.sendPicks()
+        #expect(mark(on: Self.qualities, in: chat) == "it")
+
+        try await changeCV(of: chat, to: Self.french)
+        // One answer, in the language of its first words left
+        #expect(chat.notice?.staying == [.init(language: Self.italian.language, count: 1)])
+        chat.changeAnyway()
+        chat.pickForQuestions(Self.french)
+        #expect(mark(on: Self.qualities, in: chat) == "it")
+
+        try await changeCV(of: chat, to: Self.italian)
+        #expect(chat.notice?.staying == [.init(language: Self.english.language, count: 1)])
+        chat.changeAnyway()
+        #expect(mark(on: Self.qualities, in: chat) == "en")
+    }
+
+    @Test("What was half written before the change is marked when sent as it was, and not when written again",
+          arguments: [true, false])
+    func halfWritten(sentAsItWas: Bool) async throws {
+        let chat = await chat(cv: Self.italian)
+        chat.write("Marta Galli")
+        chat.skip(to: Self.goals)
+        chat.text = "Imparare a cucinare "
+        try await changeCV(of: chat, to: Self.english)
+        #expect(chat.notice == nil && chat.status == .choosingQuestionsLanguage)
+        chat.pickForQuestions(Self.english)
+        try await changeCV(of: chat, to: Self.french)
+        chat.pickForQuestions(Self.french)
+        #expect(chat.question?.key == Self.goals && chat.text == "Imparare a cucinare ")
+
+        if !sentAsItWas { chat.text = "Apprendre la cuisine" }
+        chat.sendText()
+        #expect(mark(on: Self.goals, in: chat) == (sentAsItWas ? "it" : nil))
+    }
+
+    @Test("Words of their own added to a multiple pick and not sent are marked too once they are")
+    func halfPicked() async throws {
+        let chat = await chat(cv: Self.italian)
+        chat.write("Marta Galli")
+        chat.skip(to: Self.qualities)
+        chat.write("Colpo d'occhio")
+        try await changeCV(of: chat, to: Self.english)
+        chat.pickForQuestions(Self.english)
+        chat.toggle(try #require(chat.picks.first))
+        chat.sendPicks()
+        #expect(mark(on: Self.qualities, in: chat) == "it")
+    }
+
+    @Test("Each text is read with the voice of the language it is written in, and an option with the chat's")
+    func voices() async throws {
+        let chat = try await chatWithOwnQuality()
+        try await changeCV(of: chat, to: Self.english)
+        chat.changeAnyway()
+        chat.pickForQuestions(Self.italian)
+        let name = try #require(chat.turns.first)
+        let quality = try #require(chat.turns.first { $0.question.key == Self.qualities })
+        let skipped = try #require(chat.turns.first { $0.reply == .skipped })
+        #expect(chat.voice(of: name) == Self.english.language, "Words with no mark are the CV's")
+        #expect(chat.voice(of: quality) == Self.italian.language)
+        #expect(chat.voice(of: skipped) == nil)
+        #expect(chat.voice(of: [.key("coach.quality.precision")]) == nil)
+        #expect(chat.voice(of: [.words("Warehouse worker")]) == Self.english.language)
+
+        try chat.change(Self.qualities)
+        chat.write("Patience")
+        #expect(chat.picks.suffix(2).map { chat.voice(of: $0)?.tag } == ["it", "en"])
+        #expect(chat.voice(of: try #require(chat.picks.first)) == nil)
+    }
+
+    @Test("A job skipped does not come back as the words searched in the language before")
+    func skippedJob() async throws {
+        let chat = newChat()
+        await chat.load()
+        chat.pick(Self.italian)
+        let search = try #require(chat.trades)
+        search.query = "Giostraia"
+        await waitUntil("no match") { search.state == .noMatch }
+        search.goOnWithOwnWords()
+        chat.write("Marta Galli")
+        #expect(chat.text == "Giostraia")
+        chat.skip()
+        try await changeCV(of: chat, to: Self.english)
+        chat.pickForQuestions(Self.english)
+        #expect(chat.reply(to: "coach.question.ownTrade") == .skipped)
+        try chat.change("coach.question.ownTrade")
+        #expect(chat.text.isEmpty)
+    }
+
+    @Test("A job in the person's own words that a trade of the new language replaces is told as left out")
+    func replacedJob() async throws {
+        let chat = newChat()
+        await chat.load()
+        chat.pick(Self.italian)
+        let search = try #require(chat.trades)
+        await waitUntil("the trades") { search.state != .reading }
+        search.pick(try #require(search.rows.first))
+        chat.write("Marta Galli")
+        try await changeCV(of: chat, to: Self.french)
+        chat.pickForQuestions(Self.french)
+        chat.write("Magasinier")
+
+        try await changeCV(of: chat, to: Self.english)
+        #expect(chat.notice?.leavesOut == 1 && chat.notice?.staying == [])
+        chat.changeAnyway()
+        chat.pickForQuestions(Self.english)
+        #expect(chat.trade == .words("Warehouse worker") && chat.reply(to: "coach.question.ownTrade") == nil)
+    }
+
+    @Test("Questions in the app's language follow it when it changes between two launches")
+    func appChangesItsLanguage() async throws {
+        let first = await chat(cv: Self.english, questions: Self.italian)
+        first.write("Marta Galli")
+        await first.settled()
+        let next = newChat(app: Self.french)
+        await next.load()
+        #expect(next.questionsLanguage == Self.french.language && next.questionsLanguageInUse == Self.french)
+        #expect(next.showsQuestionsLanguage && next.questionsLanguages == [Self.english, Self.french])
+    }
+
     // MARK: The trade with no name in the new language
 
     @Test("A trade the new language does not have is asked in words, and its old name is said until it is answered")

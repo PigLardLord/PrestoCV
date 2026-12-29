@@ -8,11 +8,12 @@ import TradeCoach
 /// `schemaVersion` at the top level. It holds the language of the CV, that of the questions, the market (absent when
 /// none speaks the CV's), the trade's id (absent for "Il mio mestiere non c'è"), the seed (the id of the CV the session
 /// makes), when the session started and last changed in whole seconds, the answers by question and the questions
-/// skipped. An answer in words written before the CV changed its language says the one it is in (`language`, absent for
-/// the CV's own). The form is not in it: the store reads the one the app bundles now. A trade of the phrase bank is in
-/// it whole, as `bankTrade` in place of `trade`: the bank's files may not be on the device when the person comes back,
-/// and the questions must be the same. With no trade it holds what the search had typed (`searchedFor`, absent when
-/// nothing was), which the question on the role starts from when the person comes back.
+/// skipped. A text the person wrote before the CV changed its language says the one it is in (`language`, on the answer
+/// or on the pick, absent for the CV's own). The form is not in it: the store reads the one the app bundles now. A
+/// trade of the phrase bank is in it whole, as `bankTrade` in place of `trade`: the bank's files may not be on the
+/// device when the person comes back, and the questions must be the same. With no trade it holds what the search had
+/// typed (`searchedFor`, absent when nothing was), which the question on the role starts from when the person comes
+/// back.
 ///
 /// Decoding is strict: every field is required but the market, the two trades, `searchedFor` and the language of an
 /// answer, no key is unknown, each text and list is capped, and every value reads (a market the app knows, a seed that
@@ -44,7 +45,7 @@ struct CoachSessionFileV1: Codable, Equatable {
     struct AnswerEntry: Codable, Equatable {
         let question: String
         let answer: StoredAnswer
-        /// The language of the answer's words, when it is not the CV's
+        /// The language of the answer's text, when it is not the CV's; a pick says its own
         let language: String?
 
         private enum CodingKeys: String, CodingKey, CaseIterable { case question, answer, language }
@@ -87,16 +88,18 @@ struct CoachSessionFileV1: Codable, Equatable {
         }
     }
 
-    /// A pick: an option with the words shown for it, or words of one's own.
+    /// A pick: an option with the words shown for it, or words of one's own, with their language when it is not the
+    /// CV's.
     struct StoredPick: Codable, Equatable {
         let choice: String?
         let label: String?
         let ownWords: String?
+        let language: String?
 
-        private enum CodingKeys: String, CodingKey, CaseIterable { case choice, label, ownWords }
+        private enum CodingKeys: String, CodingKey, CaseIterable { case choice, label, ownWords, language }
 
-        init(choice: String?, label: String?, ownWords: String?) {
-            self.choice = choice; self.label = label; self.ownWords = ownWords
+        init(choice: String?, label: String?, ownWords: String?, language: String?) {
+            self.choice = choice; self.label = label; self.ownWords = ownWords; self.language = language
         }
 
         init(from decoder: any Decoder) throws {
@@ -105,6 +108,7 @@ struct CoachSessionFileV1: Codable, Equatable {
             choice = try container.decodeIfPresent(String.self, forKey: .choice)
             label = try container.decodeIfPresent(String.self, forKey: .label)
             ownWords = try container.decodeIfPresent(String.self, forKey: .ownWords)
+            language = container.contains(.language) ? try container.decode(String.self, forKey: .language) : nil
         }
     }
 
@@ -209,8 +213,8 @@ struct CoachSessionFileV1: Codable, Equatable {
         let started: Date
         let changed: Date
         let answers: [QuestionID: Answer]
-        /// The answers in another language than the CV's
-        let leftIn: [QuestionID: DocumentLanguage]
+        /// The texts in another language than the CV's, by question
+        let leftIn: [QuestionID: [String: DocumentLanguage]]
         let skipped: Set<QuestionID>
     }
 
@@ -229,13 +233,13 @@ struct CoachSessionFileV1: Codable, Equatable {
               Set(answers.map(\.question)).isDisjoint(with: skipped),
               (answers.map(\.question) + skipped).allSatisfy(Self.isQuestionID) else { throw .invalid }
         var read: [QuestionID: Answer] = [:]
-        var leftIn: [QuestionID: DocumentLanguage] = [:]
+        var leftIn: [QuestionID: [String: DocumentLanguage]] = [:]
         for entry in answers {
             let answer = try entry.answer.answer()
-            let left = try entry.languageLeft(in: written)
+            let left = try entry.textsLeft(in: written)
             guard let id = QuestionID(stored: entry.question) else { continue }
             read[id] = answer
-            leftIn[id] = left
+            if !left.isEmpty { leftIn[id] = left }
         }
         return Contents(language: written, questions: questions, market: market, trade: trade,
                         bankTrade: bankTrade?.entry, searchedFor: searchedFor ?? "", seed: CVID(uuid),
@@ -286,7 +290,14 @@ struct CoachSessionFileV1: Codable, Equatable {
             changed: Self.wholeSeconds(pending.changed),
             answers: pending.session.answers
                 .map { id, answer in
-                    AnswerEntry(question: id.stored, answer: StoredAnswer(answer), language: pending.leftIn[id]?.tag)
+                    let left = pending.leftIn[id] ?? [:]
+                    let text: String? = switch answer {
+                    case .text(let words), .ownWords(let words): words
+                    case .yes, .no, .choice, .picks: nil
+                    }
+                    return AnswerEntry(
+                        question: id.stored, answer: StoredAnswer(answer, leftIn: left),
+                        language: text.flatMap { left[$0]?.tag })
                 }
                 .sorted { $0.question < $1.question },
             skipped: pending.session.skipped.map(\.stored).sorted())
@@ -303,21 +314,24 @@ struct CoachSessionFileV1: Codable, Equatable {
 // MARK: - Answers
 
 extension CoachSessionFileV1.AnswerEntry {
-    /// The language of the answer's words, nil when it is that of a CV in `language`. Only an answer with words of the
-    /// person's own names one, and never the CV's.
-    func languageLeft(in cv: DocumentLanguage) throws(CoachSessionFileV1.Invalid) -> DocumentLanguage? {
-        guard let language else { return nil }
-        let hasWords = ["text", "ownWords"].contains(answer.kind)
-            || answer.picks?.contains { $0.ownWords != nil } == true
-        guard hasWords, let left = CoachSessionFileV1.language(language), left.primary != cv.primary else {
-            throw .invalid
+    /// The texts of the answer in another language than that of a CV in `cv`. Only a text of the person's own names a
+    /// language, and never the CV's.
+    func textsLeft(in cv: DocumentLanguage) throws(CoachSessionFileV1.Invalid) -> [String: DocumentLanguage] {
+        var left: [String: DocumentLanguage] = [:]
+        let picks = (answer.picks ?? []).map { (words: $0.ownWords, language: $0.language) }
+        for text in [(words: answer.text, language: language)] + picks {
+            guard let tag = text.language else { continue }
+            guard let words = text.words, let written = CoachSessionFileV1.language(tag),
+                  written.primary != cv.primary else { throw .invalid }
+            left[words] = written
         }
         return left
     }
 }
 
 extension CoachSessionFileV1.StoredAnswer {
-    init(_ answer: Answer) {
+    /// The answer with the texts of its picks in another language than the CV's.
+    init(_ answer: Answer, leftIn: [String: DocumentLanguage]) {
         switch answer {
         case .text(let text): self.init(kind: "text", text: text, choice: nil, picks: nil)
         case .yes: self.init(kind: "yes", text: nil, choice: nil, picks: nil)
@@ -325,7 +339,9 @@ extension CoachSessionFileV1.StoredAnswer {
         case .choice(let choice): self.init(kind: "choice", text: nil, choice: choice.stored, picks: nil)
         case .ownWords(let words): self.init(kind: "ownWords", text: words, choice: nil, picks: nil)
         case .picks(let picks):
-            self.init(kind: "picks", text: nil, choice: nil, picks: picks.map(CoachSessionFileV1.StoredPick.init))
+            self.init(kind: "picks", text: nil, choice: nil, picks: picks.map { pick in
+                CoachSessionFileV1.StoredPick(pick, leftIn: leftIn)
+            })
         }
     }
 
@@ -350,10 +366,12 @@ extension CoachSessionFileV1.StoredAnswer {
 }
 
 extension CoachSessionFileV1.StoredPick {
-    init(_ pick: Pick) {
+    init(_ pick: Pick, leftIn: [String: DocumentLanguage]) {
         switch pick {
-        case .option(let choice, let label): self.init(choice: choice.stored, label: label, ownWords: nil)
-        case .ownWords(let words): self.init(choice: nil, label: nil, ownWords: words)
+        case .option(let choice, let label):
+            self.init(choice: choice.stored, label: label, ownWords: nil, language: nil)
+        case .ownWords(let words):
+            self.init(choice: nil, label: nil, ownWords: words, language: leftIn[words]?.tag)
         }
     }
 
