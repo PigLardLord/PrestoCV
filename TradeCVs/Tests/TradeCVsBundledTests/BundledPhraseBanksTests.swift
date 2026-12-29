@@ -1,4 +1,5 @@
 import Foundation
+import PhraseBankUpdates
 import Testing
 import TradeCVs
 import TradeCVsBundled
@@ -41,9 +42,9 @@ struct BundledPhraseBanksTests {
 
     @Test("A file at the limit is read, and one byte more is refused before it is parsed")
     func limit() async throws {
-        #expect(BundledPhraseBanks.fileLimit == 1_048_576)
+        #expect(BankLimits.file == 1_048_576)
         let json = Self.json()
-        let full = json + Data(repeating: UInt8(ascii: " "), count: BundledPhraseBanks.fileLimit - json.count)
+        let full = json + Data(repeating: UInt8(ascii: " "), count: BankLimits.file - json.count)
         let folder = try FormsFolder().write("it-IT.curated.json", full).write("it-IT.open.json", full + Data(" ".utf8))
         let banks = BundledPhraseBanks(root: folder.root)
         let tooLarge = BundledBankError(file: "it-IT.open.json", reason: .tooLarge)
