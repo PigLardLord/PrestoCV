@@ -126,7 +126,7 @@
 
   The coach does not wait: the lines the device has show at once, and the rest when it arrives.
 - **Whole markets, never a trade** (D7): every part of the market of the CV the person is writing with the coach, and of the markets of the CVs they made with it, whatever their trades. The host can tell which markets an address took, never which trade.
-- **Low Data Mode is respected:** no download on a constrained path (Network framework); cellular is allowed. **Bounded:** cancelled when the app leaves the foreground, and a file not finished is taken again; off the main actor ([R19](../rules.md#r19-long-work-never-runs-on-the-main-actor)); one refresh at a time.
+- **Low Data Mode is respected:** no download on a constrained path, which the session itself refuses (`allowsConstrainedNetworkAccess`); cellular is allowed. **Bounded:** cancelled when the app leaves the foreground, and a file not finished is taken again; off the main actor ([R19](../rules.md#r19-long-work-never-runs-on-the-main-actor)); one refresh at a time.
 - **Every file is checked before use:** its size and SHA-256; a strict reading by the bank's reader, with its entry's market, part and schema and a `minimumBuild` from 1 to 2⁵³−1; and the text rule on every line and name.
 - **The text rule** is one piece of code, so that the pipeline, the bundle's test, the signing app and the device refuse the same files:
   - Unicode NFC: a text NFC would change is refused, never normalised (standard library only, [R18](../rules.md#r18-pure-targets-stay-portable-to-android)).
@@ -211,7 +211,7 @@
   | Domain: manifests, root messages, trust, choice and checks of files, refresh, current list | iOS, macOS, Linux, Android | the bank's domain, Foundation |
   | Adapter: the store | iOS, macOS, Linux | the updates' domain, Foundation, Synchronization |
   | Adapter: the floor | iOS, macOS | the updates' domain, Foundation, Security |
-  | Adapter: the site's answers, CryptoKit, the network path (Low Data Mode) | iOS, macOS | the updates' domain, Foundation, CryptoKit, Network, Synchronization |
+  | Adapter: the site's answers, CryptoKit | iOS, macOS | the updates' domain, Foundation, CryptoKit |
   | Adapter: the baseline | as the bundle today | adds the updates' domain |
   | The app's workflow ports: one more port | unchanged | unchanged |
   | The composition root: edges to the targets above | unchanged | adds them |
