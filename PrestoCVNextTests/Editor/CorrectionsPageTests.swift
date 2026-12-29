@@ -1,0 +1,176 @@
+#if os(iOS)
+@testable import PrestoCV
+import PrestoCVPresentation
+import Testing
+import UIKit
+
+/// The corrections of the person's own texts on the screen (#993), from the card of the editor: invented ones, which a
+/// launch argument puts in place of the on-device model's. What is proposed and what a tap changes is tested on the
+/// view model; here, that the screen shows it and its taps reach it.
+@MainActor
+@Suite("The page of the corrections of the person's own texts", .keyboardToItself)
+struct CorrectionsPageTests {
+    private static let arguments = ["-PrestoCVNextCorrections"]
+    static let written = "preparo gli ordini con il lettore di codici perche sono precisa"
+    static let corrected = "Preparo gli ordini con il lettore di codici perché sono precisa."
+    static let cutOff = "Mi piace lavorare con"
+    private static let storeman = #"[{"role":"Magazziniera","company":"Venn Logistica","location":"","description":""#
+        + written + #"","start":{"year":2015},"end":{"year":2019},"current":false}]"#
+
+    /// A CV in Italian with a text to correct and a sentence cut off.
+    static var cv: SeededCV {
+        var cv = SeededCV.foreman(holding: ["experiences": storeman])
+        cv.language = "it"
+        cv.summary = cutOff
+        return cv
+    }
+
+    private let intro = String(localized: "corrections.intro")
+    private let card = String(localized: "corrections.card.title \(1)")
+    private var job: String { String(localized: "editor.section.experience") + " · Venn Logistica" }
+    private var summary: String { String(localized: "editor.section.summary") }
+
+    @Test("The card opens the page; Use the correction changes the CV, and Undo gives the text back")
+    func useAndUndo() async throws {
+        try await open { app, editor in
+            #expect(app.screen.shows(String(localized: "corrections.cutOff.title")))
+            #expect(app.screen.shows(Self.written), "The person's own text stands first")
+            try await app.screen.tap(exactly: button("corrections.use", job))
+            try await app.screen.wait("The CV has the correction") {
+                editor.content.experiences.first?.description == Self.corrected
+            }
+            try await app.screen.waitToRead(String(localized: "corrections.decided.used"))
+            try await app.screen.tap(exactly: button("corrections.undo", job))
+            try await app.screen.wait("The text is back") {
+                editor.content.experiences.first?.description == Self.written
+            }
+            try await app.screen.wait(for: button("corrections.use", job))
+        }
+    }
+
+    @Test("A sentence cut off is left as it is, or completed in its field, whose button is off with no words")
+    func complete() async throws {
+        try await open { app, editor in
+            try await app.screen.tap(exactly: button("corrections.complete", summary))
+            let field = String(localized: "corrections.written")
+            try await app.screen.wait("The field opens on the person's words") {
+                app.screen.text(in: field) == Self.cutOff
+            }
+            let use = button("corrections.useEdited", summary)
+            try app.screen.type(" i colleghi.", into: field)
+            try await app.screen.wait("The words are typed") { app.screen.isEnabled(use) }
+            try await app.screen.tap(exactly: use)
+            try await app.screen.wait("The CV has the whole sentence") {
+                editor.content.summary == Self.cutOff + " i colleghi."
+            }
+            try await app.screen.waitToRead(String(localized: "corrections.decided.completed"))
+        }
+    }
+
+    @Test("Edit opens the corrected text in a field, and Cancel leaves everything as it was")
+    func edit() async throws {
+        try await open { app, editor in
+            try await app.screen.tap(exactly: button("corrections.edit", job))
+            let field = String(localized: "corrections.proposed")
+            try await app.screen.wait("The field opens on the correction") {
+                app.screen.text(in: field) == Self.corrected
+            }
+            try await app.screen.tap(exactly: button("editor.cancel", job))
+            try await app.screen.wait(for: button("corrections.use", job))
+            #expect(editor.content.experiences.first?.description == Self.written)
+        }
+    }
+
+    @Test("What was decided on an earlier visit stands under its own header, with Review, and the menu leads there")
+    func decidedBefore() async throws {
+        try await open { app, editor in
+            try await app.screen.tap(exactly: button("corrections.keep", job))
+            try await app.screen.waitToRead(String(localized: "corrections.decided.kept"))
+            try await app.screen.tap(exactly: button("corrections.leave", summary))
+            try await app.screen.wait("Nothing is left") { app.shell.corrections?.status == .allDecided }
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form is back, with no card") {
+                app.screen.showsTheCard(of: editor) && !app.screen.shows(card)
+            }
+            try await app.screen.choose(
+                String(localized: "corrections.title"), in: String(localized: "editor.menu.more"))
+            try await app.screen.waitToRead(String(localized: "corrections.allDecided.title"))
+            #expect(app.screen.shows(String(localized: "corrections.decided.header")))
+            try await app.screen.tap(exactly: button("readyLines.export.review", job))
+            try await app.screen.wait(for: button("corrections.use", job))
+            #expect(editor.content.experiences.first?.description == Self.written, "Review changes nothing")
+        }
+    }
+
+    @Test("The X puts the card away")
+    func closeCard() async throws {
+        try await ShellInProcess.show([Self.cv], arguments: Self.arguments, in: .longForm) { app in
+            _ = try await app.openFirst()
+            try await app.screen.wait(for: card)
+            try await app.screen.tap(exactly: String(localized: "corrections.card.hide.label"))
+            try await app.screen.wait("The card goes") { !app.screen.shows(card) }
+        }
+    }
+
+    @Test("The export's one card has the phrases that wait, then the corrections, whose Review opens their page")
+    func exportNotice() async throws {
+        let arguments = Self.arguments + ["-PrestoCVNextReadyLines", "curated"]
+        try await ShellInProcess.show([Self.cv], arguments: arguments, in: .longForm) { app in
+            let editor = try await app.openFirst()
+            try await app.screen.wait(for: card)
+            let phrases = try #require(app.shell.readyLines)
+            try await app.screen.wait("The phrases are read") { phrases.card != nil }
+            let gapped = String(localized: "readyLines.gap.number") + " anni di esperienza nei magazzini."
+            editor.openReadyLines()
+            try await app.screen.wait(for: gapped)
+            try app.screen.tap(gapped)
+            try await app.screen.wait("The phrase waits") { phrases.count.waiting == 1 }
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form is back") { app.screen.showsTheCard(of: editor) }
+            app.shell.openExport()
+            let waiting = String(localized: "readyLines.export.waiting \(1)")
+            try await app.screen.wait("Both rows show") { app.screen.shows(waiting) && app.screen.shows(card) }
+            #expect(app.screen.frame(of: waiting).maxY <= app.screen.frame(of: card).minY)
+            try await app.screen.tap(exactly: String(localized: "corrections.export.review.label"))
+            try await app.screen.wait("The page opens") { app.shell.exportSheet == nil && app.screen.shows(intro) }
+        }
+    }
+
+    @Test("With nothing to correct the editor shows no card")
+    func nothing() async throws {
+        try await ShellInProcess.show([.foreman], arguments: Self.arguments, in: .longForm) { app in
+            _ = try await app.openFirst()
+            try await app.screen.wait("The texts are read") { app.shell.corrections?.status == .nothing }
+            #expect(!app.screen.shows(card) && app.shell.corrections?.isInTheMenu == false)
+        }
+    }
+
+    @Test("At the largest text the buttons stand one under the other, inside the screen, each a full tap target")
+    func largestText() async throws {
+        try await open(in: .longFormAtTheLargestText) { app, _ in
+            let use = app.screen.frame(of: button("corrections.use", job))
+            let keep = app.screen.frame(of: button("corrections.keep", job))
+            #expect(use.maxY <= keep.minY && use.height >= TapTarget.minimumHeight)
+            #expect(use.maxX <= app.screen.window.frame.width && keep.maxX <= app.screen.window.frame.width)
+        }
+    }
+
+    /// What VoiceOver reads for a button of the card of the text at `place`.
+    private func button(_ title: String.LocalizationValue, _ place: String) -> String {
+        String(localized: "corrections.action \(String(localized: title)) \(place)")
+    }
+
+    /// Opens the CV, then the page from its card.
+    private func open(
+        in shape: ScreenShape = .longForm, _ body: (ShellInProcess, EditorViewModel) async throws -> Void
+    ) async throws {
+        try await ShellInProcess.show([Self.cv], arguments: Self.arguments, in: shape) { app in
+            let editor = try await app.openFirst()
+            try await app.screen.wait(for: card)
+            try app.screen.tap(card)
+            try await app.screen.wait(for: intro)
+            try await body(app, editor)
+        }
+    }
+}
+#endif

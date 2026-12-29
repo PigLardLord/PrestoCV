@@ -8,13 +8,19 @@ import TradeCVs
 public struct OwnTextCorrectionWorkflow: OwnTextCorrecting {
     private let correct: CorrectOwnWords
     private let market: Market?
+    private let offered: @Sendable () async -> Bool
 
-    /// - Parameter market: The market of the coach's session: the language of a CV that says none. With none
-    ///   either, such a CV has no corrections.
-    public init(correct: CorrectOwnWords, market: Market?) {
+    /// - Parameters:
+    ///   - market: The market of the coach's session: the language of a CV that says none. With none either, such a CV
+    ///     has no corrections.
+    ///   - offered: Whether this install has the corrections: the composition's gate.
+    public init(correct: CorrectOwnWords, market: Market?, offered: @escaping @Sendable () async -> Bool) {
         self.correct = correct
         self.market = market
+        self.offered = offered
     }
+
+    @concurrent public func isOffered() async -> Bool { await offered() }
 
     public func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool {
         CorrectionLanguage(of: language, in: market).map { CutOffText.isCutOff(text, in: $0) } ?? false
@@ -63,48 +69,74 @@ extension CorrectionLanguage {
 extension WordChange {
     init(_ change: TextChange) {
         let kinds: [Kind] = switch change.kind {
-        case .added: [.added(change.proposed)]
-        case .removed: [.removed(change.written)]
-        case .changed: Self.kinds(from: change.written, to: change.proposed)
+        case .added: [.added(Affixed(change.proposed).shown)]
+        case .removed: [.removed(Affixed(change.written).shown)]
+        case .changed: Self.kinds(from: Affixed(change.written), to: Affixed(change.proposed))
         }
         self.init(kinds: kinds, marks: change.marks)
     }
 
-    /// How one word became another: the changes that have a name, or that it became the other when one has none.
-    private static func kinds(from written: String, to proposed: String) -> [Kind] {
-        let (old, oldEnd) = parts(of: written), (new, newEnd) = parts(of: proposed)
-        let other = [Kind.becomes(written: written, proposed: proposed)]
-        guard old.count == new.count, !old.contains(where: \.isWhitespace) else { return other }
-        var kinds: [Kind] = []
-        for (index, (before, after)) in zip(old, new).enumerated() where before != after {
-            var letter = before
-            if index == 0, before.isLowercase, after.isUppercase, let capital = before.uppercased().first {
-                letter = capital
-                kinds.append(.capital)
-            }
-            guard letter != after else { continue }
-            guard hasAccent(after, over: letter) else { return other }
-            if !kinds.contains(.accentAdded) { kinds.append(.accentAdded) }
+    /// How a word became another: what changed in its letters, then what changed in the punctuation beside it.
+    private static func kinds(from old: Affixed, to new: Affixed) -> [Kind] {
+        let letters = letters(from: old.word, to: new.word)
+        if old.start == new.start, old.end == new.end { return [letters ?? other(old, new)] }
+        let punctuation: Kind = switch (old.end, new.end) {
+        case _ where new.word.isEmpty: other(old, new)
+        case _ where old.start != new.start: .punctuation(new.word)
+        case ("", ","): .commaAdded(after: new.word)
+        case (",", ""): .commaRemoved(after: new.word)
+        case ("", "."): .fullStopAdded(after: new.word)
+        default: .punctuation(new.word)
         }
-        switch (oldEnd, newEnd) {
-        case let (before, after) where before == after: break
-        case ("", "."): kinds.append(.fullStopAdded)
-        case ("", ","): kinds.append(.commaAdded)
-        default: return other
-        }
-        return kinds.isEmpty ? other : kinds
+        return (letters.map { [$0] } ?? []) + [punctuation]
     }
 
-    /// A word and the punctuation after it.
-    private static func parts(of word: String) -> (word: [Character], end: String) {
-        let end = word.reversed().prefix { ".,;:!?…".contains($0) }
-        return (Array(word.dropLast(end.count)), String(end.reversed()))
+    /// What changed in the letters; nil when they are the same.
+    private static func letters(from old: String, to new: String) -> Kind? {
+        if old == new { return nil }
+        if String(old.map(withoutAccent)) == String(new.map(withoutAccent)) { return .accent(new) }
+        if old.lowercased() == new.lowercased() {
+            let changed = zip(old, new).first { $0 != $1 }?.1
+            return changed?.isUppercase == true ? .capital(new) : .small(new)
+        }
+        return .becomes(written: old, proposed: new)
     }
 
-    /// Whether `accented` is `letter` with an accent: a letter equals itself followed by its combining mark.
-    private static func hasAccent(_ accented: Character, over letter: Character) -> Bool {
-        ["\u{300}", "\u{301}", "\u{302}", "\u{303}", "\u{308}", "\u{327}"].contains { mark in
-            String(letter) + mark == String(accented)
+    private static func other(_ old: Affixed, _ new: Affixed) -> Kind {
+        .becomes(written: old.whole, proposed: new.whole)
+    }
+
+    /// A letter without its accent. The umlauts of German and the ñ of Spanish are other letters, not accents.
+    private static func withoutAccent(_ letter: Character) -> Character { plain[letter] ?? letter }
+
+    private static let plain: [Character: Character] = {
+        let accents = ["\u{300}": "aeiou", "\u{301}": "aeiou", "\u{302}": "aeiou", "\u{303}": "ao", "\u{308}": "ei",
+                       "\u{327}": "c"]
+        var plain: [Character: Character] = [:]
+        for (accent, letters) in accents {
+            for letter in letters + letters.uppercased() { plain[Character(String(letter) + accent)] = letter }
+        }
+        return plain
+    }()
+
+    /// A word, or a few, with the punctuation at its ends apart.
+    private struct Affixed {
+        let whole: String
+        let start: String
+        let word: String
+        let end: String
+
+        /// The word as VoiceOver reads it; the marks themselves when there is nothing else.
+        var shown: String { word.isEmpty ? whole : word }
+
+        init(_ text: String) {
+            func isMark(_ character: Character) -> Bool { ".,;:!?…\"«»“”„()–—-".contains(character) }
+            whole = text
+            let rest = text.drop(while: isMark)
+            start = String(text.prefix(text.count - rest.count))
+            let marks = rest.reversed().prefix(while: isMark).count
+            word = String(rest.dropLast(marks))
+            end = String(rest.suffix(marks))
         }
     }
 }

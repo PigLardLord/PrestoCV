@@ -33,14 +33,18 @@ public final class CorrectionsViewModel {
 
     /// Why the last action changed nothing, until the next one.
     public private(set) var problem: CorrectionProblem?
+    /// The card of that action.
+    private(set) var problemItem: CorrectionItem.ID?
     /// Where the focus goes after the last action.
     public private(set) var focus: CorrectionFocus?
+    /// Whether the person closed the card in the editor, while this CV is open: the menu leads to the page then.
+    private(set) var isCardClosed = false
     /// The field open on a card, one at a time; the screen writes `words` in it.
     public var editing: CorrectionEditing?
 
     // MARK: What it works on
 
-    private let editor: EditorViewModel
+    let editor: EditorViewModel
     private let correcting: any OwnTextCorrecting
     /// The decisions made in this visit, in their order.
     private var visit: [Made] = []
@@ -68,9 +72,10 @@ public final class CorrectionsViewModel {
     // MARK: - Asking
 
     /// Asks for the corrections the texts lack, one at a time, until every text has its answer or the task that calls
-    /// is cancelled. A view calls it each time it appears, once the CV is open. A model that is missing ends it.
+    /// is cancelled. The view calls it at each `occasion`. A model that is missing ends it, and an install without the
+    /// corrections never starts.
     public func load() async {
-        guard editor.shownCV != nil else { return }
+        guard editor.shownCV != nil, await correcting.isOffered(), !Task.isCancelled else { return }
         if editor.corrections == nil { editor.corrections = CorrectionsRead(correcting: correcting) }
         lastCaller += 1
         let caller = lastCaller
@@ -120,6 +125,9 @@ public final class CorrectionsViewModel {
     }
 
     // MARK: - The page
+
+    /// Closes the card in the editor.
+    public func closeCard() { isCardClosed = true }
 
     /// The page is opened: the cards decided before are under "Already decided", and what was open is closed.
     public func startVisit() {
@@ -187,7 +195,10 @@ public final class CorrectionsViewModel {
         let result = await editor.changeLines { cv throws(TextAnswerError) in
             made.reloads == editor.reloads && cv.undo(made.change)
         }
-        guard case .success(true) = result else { return problem = .textChanged }
+        guard case .success(true) = result else {
+            problemItem = item.id
+            return problem = .textChanged
+        }
         visit.removeAll { $0.id == made.id }
         focus = .item(made.id)
     }
@@ -232,7 +243,9 @@ public final class CorrectionsViewModel {
             if editing?.item.id == item.id { editing = nil }
             focus = next(after: item.id)
             return true
-        case .failure(let error): problem = CorrectionProblem(error)
+        case .failure(let error):
+            problemItem = item.id
+            problem = CorrectionProblem(error)
         case nil: break
         }
         return false

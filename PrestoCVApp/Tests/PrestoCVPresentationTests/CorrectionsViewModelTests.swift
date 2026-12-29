@@ -15,8 +15,10 @@ final class CorrectingFake: OwnTextCorrecting {
     let gate = Gate()
     /// A model that answers though it was cancelled.
     let answersLate: Bool
+    private let offered: Bool
 
-    init(_ answers: [String: CorrectionAnswer] = [:], answersLate: Bool = false) {
+    init(_ answers: [String: CorrectionAnswer] = [:], answersLate: Bool = false, offered: Bool = true) {
+        self.offered = offered
         self.answers = Mutex(answers)
         self.answersLate = answersLate
     }
@@ -26,6 +28,8 @@ final class CorrectingFake: OwnTextCorrecting {
     var mostAtOnce: Int { running.withLock { $0.most } }
 
     func answers(_ text: String, _ answer: CorrectionAnswer) { answers.withLock { $0[text] = answer } }
+
+    func isOffered() async -> Bool { offered }
 
     func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool { text.hasSuffix(" con") }
 
@@ -56,7 +60,8 @@ final class CorrectingFake: OwnTextCorrecting {
     /// `text` with its first word as the changed one.
     static func correction(_ text: String) -> TextCorrection {
         let end = text.firstIndex(of: " ") ?? text.endIndex
-        return TextCorrection(text: text, changes: [WordChange(kinds: [.capital], marks: [text.startIndex..<end])])
+        let first = WordChange(kinds: [.capital(String(text[..<end]))], marks: [text.startIndex..<end])
+        return TextCorrection(text: text, changes: [first])
     }
 }
 
@@ -556,12 +561,12 @@ struct CorrectionsViewModelTests {
         #expect(page.decisions.map(\.kind) == [.used])
     }
 
-    @Test("the export's notice is one card: the corrections, then the lines that wait, each only when there are some")
+    @Test("the export's notice is one card: the lines that wait, then the corrections, each only when there are some")
     func exportNotice() async throws {
         let page = try await CorrectionsPage()
         let counts = CorrectionCounts(corrections: 2, cutOffs: 1), none = CorrectionCounts(corrections: 0, cutOffs: 0)
         #expect(page.editor.exportSnapshot()?.corrections == counts)
-        #expect(ExportNoticeRow.rows(corrections: counts, linesWaiting: 1) == [.corrections(counts), .readyLines(1)])
+        #expect(ExportNoticeRow.rows(corrections: counts, linesWaiting: 1) == [.readyLines(1), .corrections(counts)])
         #expect(ExportNoticeRow.rows(corrections: none, linesWaiting: 1) == [.readyLines(1)])
         #expect(ExportNoticeRow.rows(corrections: none, linesWaiting: 0).isEmpty)
         for item in page.page.items where item.standing != .cutOff { await page.page.keep(item) }

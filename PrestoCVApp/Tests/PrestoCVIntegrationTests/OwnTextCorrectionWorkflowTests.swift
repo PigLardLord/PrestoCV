@@ -57,7 +57,7 @@ struct OwnTextCorrectionWorkflowTests {
         OwnTextCorrectionWorkflow(
             correct: CorrectOwnWords(corrector: model, dictionary: WordsStub(), limit: limit,
                                      clock: ContinuousClock(), logger: SilentLogger()),
-            market: market)
+            market: market, offered: { true })
     }
 
     private func marked(_ correction: TextCorrection) -> [String] {
@@ -84,23 +84,39 @@ struct OwnTextCorrectionWorkflowTests {
         guard case .proposal(let correction) = answer else { Issue.record("\(answer)"); return }
         #expect(correction.text == "Preparo gli ordini, perché i clienti sono tanti.")
         #expect(marked(correction) == ["Preparo", "ordini,", "perché", "tanti."])
-        #expect(correction.changes.map(\.kinds) == [[.capital], [.commaAdded], [.accentAdded], [.fullStopAdded]])
+        #expect(correction.changes.map(\.kinds) == [
+            [.capital("Preparo")], [.commaAdded(after: "ordini")], [.accent("perché")],
+            [.fullStopAdded(after: "tanti")],
+        ])
         #expect(model.requests == [CorrectionRequest(text: written, language: .italian)])
         #expect(!model.ranOnTheMainActor)
     }
 
-    @Test("each change of a word has its name, or says what the word becomes", arguments: [
-        ("citta", "Città.", [.capital, .accentAdded, .fullStopAdded]), ("è", "È", [.capital]),
+    @Test("each change of a word has its name, letters before punctuation, or says what it becomes", arguments: [
+        ("perche", "perché", [.accent("perché")]), ("perchè", "perché", [.accent("perché")]),
+        ("però", "pero", [.accent("pero")]), ("naïf", "naif", [.accent("naif")]),
+        ("è", "È", [.capital("È")]), ("Rossi", "rossi", [.small("rossi")]),
+        ("tanti", "tanti,", [.commaAdded(after: "tanti")]), ("tanti,", "tanti", [.commaRemoved(after: "tanti")]),
+        ("tanti", "tanti.", [.fullStopAdded(after: "tanti")]), ("tanti,", "tanti.", [.punctuation("tanti")]),
+        ("tanti", "tanti!", [.punctuation("tanti")]), ("tanti", "«tanti»", [.punctuation("tanti")]),
+        ("codici", "Codici,", [.capital("Codici"), .commaAdded(after: "Codici")]),
+        ("citta", "Città.", [.becomes(written: "citta", proposed: "Città"), .fullStopAdded(after: "Città")]),
         ("dita", "ditta", [.becomes(written: "dita", proposed: "ditta")]),
+        ("dita,", "ditta,", [.becomes(written: "dita", proposed: "ditta")]),
         ("linventario", "l’inventario", [.becomes(written: "linventario", proposed: "l’inventario")]),
-        ("tanti", "tanti!", [.becomes(written: "tanti", proposed: "tanti!")]),
-        ("tanti,", "tanti.", [.becomes(written: "tanti,", proposed: "tanti.")]),
-        ("Rossi", "rossi", [.becomes(written: "Rossi", proposed: "rossi")]),
-        ("però", "pero", [.becomes(written: "però", proposed: "pero")]),
+        ("fur", "für", [.becomes(written: "fur", proposed: "für")]),
+        ("espanol", "español", [.becomes(written: "espanol", proposed: "español")]),
     ] as [(String, String, [WordChange.Kind])])
     func kinds(written: String, proposed: String, kinds: [WordChange.Kind]) async {
         let correction = await workflow(ModelStub(.never)).correction(from: "uso \(written)", to: "uso \(proposed)")
         #expect(correction.changes.map(\.kinds) == [kinds])
+    }
+
+    @Test("whether this install has the corrections is the composition's word", arguments: [true, false])
+    func offered(answer: Bool) async {
+        let correct = CorrectOwnWords(corrector: ModelStub(.never), dictionary: WordsStub(), limit: .seconds(1),
+                                      clock: ContinuousClock(), logger: SilentLogger())
+        #expect(await OwnTextCorrectionWorkflow(correct: correct, market: nil) { answer }.isOffered() == answer)
     }
 
     @Test("a word taken away marks the two beside it, and a word added marks itself")

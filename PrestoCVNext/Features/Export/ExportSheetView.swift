@@ -16,7 +16,7 @@ struct ExportSheetView: View {
     /// Closes the sheet, which stops an export that runs.
     let close: () -> Void
     /// Closes the sheet and opens the page of the phrases at the first that waits for a value (#720).
-    let review: () -> Void
+    let review: (ExportNoticeRow) -> Void
 
     var body: some View {
         NavigationStack {
@@ -91,11 +91,11 @@ struct ExportSheetView: View {
         }
     }
 
-    /// What stands under the page, or beside it: the phrases that wait for a value, the look, the headings, where the
-    /// export stands and what the CV lacks. The phrases are first, so that they are seen before the PDF is sent.
+    /// What stands under the page, or beside it: what waits for the person, the look, the headings, where the
+    /// export stands and what the CV lacks. What waits is first, so that it is seen before the PDF is sent.
     @ViewBuilder
     private var lines: some View {
-        ReadyLinesExportNotice(waiting: sheet.linesWaiting, review: review)
+        ExportNotice(rows: sheet.notice, review: review)
         ExportChoices(sheet: sheet)
         ExportLines(sheet: sheet, saysItRuns: true)
     }

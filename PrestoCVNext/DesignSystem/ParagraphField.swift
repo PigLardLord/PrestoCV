@@ -3,11 +3,15 @@ import SwiftUI
 /// A field of several lines under its label, as `LabeledField` is for a line of text. Its return key starts a new line,
 /// and it is a few lines tall before the person writes, taller at a larger text size. It shows its whole text and never
 /// scrolls it: the form around it scrolls.
+///
+/// Its boxed form (`init(boxed:text:focus:as:)`) stands inside a card that says something else, such as a correction
+/// the person changes (#993): the text is in a grey box, which shows where to write.
 struct ParagraphField<Focus: Hashable>: View {
     private let label: LocalizedStringResource
     @Binding private var text: String
     private let focus: FieldFocus<Focus>
     private let name: Focus
+    private let isBoxed: Bool
     /// The way to the field's text input, for a tap on the field beside its text (see
     /// `focusingOnTap(_:as:reaching:)`).
     @State private var textInput = TextInputReach()
@@ -20,22 +24,43 @@ struct ParagraphField<Focus: Hashable>: View {
         _text = text
         self.focus = focus
         self.name = name
+        isBoxed = false
+    }
+
+    /// The boxed form.
+    init(boxed label: LocalizedStringResource, text: Binding<String>, focus: FieldFocus<Focus>, as name: Focus) {
+        self.label = label
+        _text = text
+        self.focus = focus
+        self.name = name
+        isBoxed = true
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             FieldLabel(label)
-            textForHeight
-                .frame(minHeight: minimumHeight, alignment: .topLeading)
-                .overlay {
-                    TextEditor(text: $text)
-                        .scrollDisabled(true)
-                        .focused(focus.keyboard, equals: name)
-                        .accessibilityLabel(Text(label))
-                        .accessibilityFocused(focus.voiceOver, equals: name)
-                }
+            if isBoxed {
+                editor
+                    .padding(.horizontal, FieldBox.inset)
+                    .background(Color.chipFill, in: .rect(cornerRadius: CornerRadius.control))
+            } else {
+                editor
+            }
         }
         .focusingOnTap(focus.keyboard, as: name, reaching: textInput)
+    }
+
+    private var editor: some View {
+        textForHeight
+            .frame(minHeight: minimumHeight, alignment: .topLeading)
+            .overlay {
+                TextEditor(text: $text)
+                    .scrollDisabled(true)
+                    .scrollContentBackground(isBoxed ? .hidden : .automatic)
+                    .focused(focus.keyboard, equals: name)
+                    .accessibilityLabel(Text(label))
+                    .accessibilityFocused(focus.voiceOver, equals: name)
+            }
     }
 
     /// The field's text laid out as the editor lays it out, unseen: the editor takes its height. An editor left to

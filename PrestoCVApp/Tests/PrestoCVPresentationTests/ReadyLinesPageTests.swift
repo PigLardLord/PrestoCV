@@ -322,7 +322,7 @@ struct ReadyLinesPageTests {
         await lines.tap(line)
         shell.openExport()
         #expect(shell.exportSheet != nil && editor.exportSnapshot()?.linesWaiting == 2)
-        shell.reviewReadyLines()
+        shell.review(.readyLines(2))
         #expect(shell.exportSheet == nil && editor.pages == [.readyLines])
         #expect(lines.lineToShow == line)
         #expect(lines.sections.first?.curated.contains { $0.id == line } == true)

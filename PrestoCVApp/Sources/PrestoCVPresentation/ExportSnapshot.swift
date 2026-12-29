@@ -20,14 +20,14 @@ public struct ExportSnapshot: Sendable {
 
 /// One row of the export's notice, with its own "Review": what waits for the person, never a reason not to export.
 public enum ExportNoticeRow: Hashable, Sendable {
-    /// The PDF has the person's own text.
-    case corrections(CorrectionCounts)
     /// Lines that wait for a value, which are not in the PDF.
     case readyLines(Int)
+    /// The PDF has the person's own text.
+    case corrections(CorrectionCounts)
 
-    /// The rows of the one card, in the order of the cards in the CV: the corrections, then the ready lines.
+    /// The rows of the one card: first what is missing from the PDF, last what is in it as the person wrote it.
     static func rows(corrections: CorrectionCounts, linesWaiting: Int) -> [ExportNoticeRow] {
-        (corrections.toDecide > 0 ? [.corrections(corrections)] : [])
-            + (linesWaiting > 0 ? [.readyLines(linesWaiting)] : [])
+        (linesWaiting > 0 ? [.readyLines(linesWaiting)] : [])
+            + (corrections.toDecide > 0 ? [.corrections(corrections)] : [])
     }
 }

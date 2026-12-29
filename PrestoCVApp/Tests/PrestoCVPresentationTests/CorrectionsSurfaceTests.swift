@@ -9,10 +9,13 @@ struct CorrectionsSurfaceTests {
     /// The words a view would say of a change.
     private func said(_ kind: WordChange.Kind) -> String {
         switch kind {
-        case .accentAdded: "accent"
-        case .capital: "capital"
-        case .fullStopAdded: "full stop"
-        case .commaAdded: "comma"
+        case .accent(let word): "accent of \(word)"
+        case .capital(let word): "capital \(word)"
+        case .small(let word): "small \(word)"
+        case .commaAdded(let word): "comma after \(word)"
+        case .commaRemoved(let word): "no comma after \(word)"
+        case .fullStopAdded(let word): "full stop after \(word)"
+        case .punctuation(let word): "punctuation of \(word)"
         case .becomes(let written, let proposed): "\(written) becomes \(proposed)"
         case .added(let words): "added \(words)"
         case .removed(let words): "removed \(words)"
@@ -36,7 +39,7 @@ struct CorrectionsSurfaceTests {
         }
         guard case .proposed(let correction) = item.standing else { Issue.record("\(item.standing)"); return }
         let text: String = correction.text
-        #expect(correction.changes.flatMap(\.kinds).map(said) == ["capital"])
+        #expect(correction.changes.flatMap(\.kinds).map(said) == ["capital Preparo"])
         #expect(correction.changes.flatMap(\.marks).map { String(text[$0]) } == ["Preparo"])
         let counts: CorrectionCounts = page.counts
         #expect(counts.corrections == 1 && counts.cutOffs == 0 && counts.toDecide == 1)
@@ -59,5 +62,12 @@ struct CorrectionsSurfaceTests {
         await page.leaveAsItIs(decided)
         await page.useEdited()
         let _: CorrectionProblem? = page.problem
+        let _: CorrectionsContent = page.content
+        let _: CorrectionsBarLine = page.barLine
+        let _: CorrectionsOccasion = page.occasion
+        let _: CorrectionsCard? = page.card
+        let _: Bool = page.isInTheMenu
+        page.open()
+        page.closeCard()
     }
 }

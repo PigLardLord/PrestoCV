@@ -397,6 +397,19 @@ struct ReleaseHygieneTests {
         }
     }
 
+    /// The tests of the corrections read invented answers (#993); no Release build may put them in place of the
+    /// model's.
+    @Test("The invented corrections are read and given only by Debug builds")
+    func theInventedCorrectionsAreReadOnlyInDebugBuilds() {
+        let lines = Self.shippedLines()
+        for name in ["correctionsArgument", "InventedCorrections", "inventsCorrections", "fixtures.corrector"] {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
+    }
+
     /// A UI test scans through a stand-in of the camera, which hands over a scan of the corpus, as the simulator has no
     /// camera (#167); no Release build may offer a camera the device lacks, or import pages the person did not scan.
     @Test("The fixture and the stand-in of the camera are read, passed on and shown only by Debug builds")

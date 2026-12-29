@@ -48,11 +48,23 @@ public final class ShellNavigationModel {
         didSet {
             guard editor !== oldValue else { return }
             readyLines = editor.map(makeReadyLines)
+            corrections = editor.map(makeCorrections)
         }
     }
 
     /// The ready lines of the person's trade beside the open CV (#720): they come and go with its editor.
     public private(set) var readyLines: ReadyLinesViewModel?
+
+    /// The corrections of the person's own texts (#993), the same for the card, the menu and the page: they come and go
+    /// with the editor.
+    public private(set) var corrections: CorrectionsViewModel?
+
+    /// What waits for the person beside the open CV now, for the page beside the form; the export sheet has its own.
+    public var exportNotice: [ExportNoticeRow] {
+        ExportNoticeRow.rows(
+            corrections: corrections?.counts ?? CorrectionCounts(corrections: 0, cutOffs: 0),
+            linesWaiting: readyLines?.count.waiting ?? 0)
+    }
 
     /// The export sheet over the open CV, nil when none is open. It goes with the editor it was opened over.
     public private(set) var exportSheet: ExportSheetViewModel?
@@ -129,6 +141,7 @@ public final class ShellNavigationModel {
     @ObservationIgnored private let makeExportSheet: @MainActor (EditorViewModel) -> ExportSheetViewModel?
     @ObservationIgnored private let makePreview: @MainActor (ExportSheetViewModel) -> LivePreviewViewModel
     @ObservationIgnored private let makeReadyLines: @MainActor (EditorViewModel) -> ReadyLinesViewModel
+    @ObservationIgnored private let makeCorrections: @MainActor (EditorViewModel) -> CorrectionsViewModel
     @ObservationIgnored private let makeImporter: @MainActor () -> ImportViewModel
     /// Makes the coach's chat, which waits for the closure it is given before it reads the session kept.
     @ObservationIgnored let makeCoach: @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel
@@ -194,6 +207,7 @@ public final class ShellNavigationModel {
     ///   - makeExportSheet: Makes the export sheet over an editor; nil while the editor has not read its CV.
     ///   - makePreview: Makes the page beside the form out of an export of its own.
     ///   - makeReadyLines: Makes the ready lines beside an editor.
+    ///   - makeCorrections: Makes the corrections beside an editor.
     ///   - makeImporter: Makes the import the detail shows (`showImport()`).
     ///   - makeCoach: Makes the coach's chat (`showCoach()`), which reads the session kept once the closure it is given
     ///     ended.
@@ -206,6 +220,7 @@ public final class ShellNavigationModel {
         makeExportSheet: @escaping @MainActor (EditorViewModel) -> ExportSheetViewModel?,
         makePreview: @escaping @MainActor (ExportSheetViewModel) -> LivePreviewViewModel,
         makeReadyLines: @escaping @MainActor (EditorViewModel) -> ReadyLinesViewModel,
+        makeCorrections: @escaping @MainActor (EditorViewModel) -> CorrectionsViewModel,
         makeImporter: @escaping @MainActor () -> ImportViewModel,
         makeCoach: @escaping @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel,
         reminder: CoachReminderViewModel,
@@ -216,6 +231,7 @@ public final class ShellNavigationModel {
         self.makeExportSheet = makeExportSheet
         self.makePreview = makePreview
         self.makeReadyLines = makeReadyLines
+        self.makeCorrections = makeCorrections
         self.makeImporter = makeImporter
         self.makeCoach = makeCoach
         self.reminder = reminder
@@ -325,10 +341,14 @@ public final class ShellNavigationModel {
         showPreview()
     }
 
-    /// "Review" on the export's notice: closes the sheet, and leads to the first line that waits for a value.
-    public func reviewReadyLines() {
+    /// "Review" on a row of the export's notice: closes the sheet, and leads to the first line that waits for a value,
+    /// or to the corrections.
+    public func review(_ row: ExportNoticeRow) {
         if exportSheet != nil { closeExport() }
-        readyLines?.review()
+        switch row {
+        case .readyLines: readyLines?.review()
+        case .corrections: corrections?.open()
+        }
     }
 
     private func dropExportSheet() {

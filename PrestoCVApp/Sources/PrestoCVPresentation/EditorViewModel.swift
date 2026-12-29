@@ -41,6 +41,8 @@ public final class EditorViewModel {
     public internal(set) var isDetailsOpen = false
     /// Whether the page of the ready lines is open (`openReadyLines()`), under any other page.
     var isReadyLinesOpen = false
+    /// Whether the page of the corrections is open (`openCorrections()`), under any other page.
+    var isCorrectionsOpen = false
     /// How many rows the person added, for the haptic of an addition: it changes once for each row added.
     public internal(set) var rowsAdded = 0
     /// How many rows went, for the haptic of a removal: it changes once for each row taken out of the form, never for a

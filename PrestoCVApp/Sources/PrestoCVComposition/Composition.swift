@@ -2,6 +2,9 @@ import CVBundledDesigns
 import CVBundledHeadings
 import CVDesignCatalog
 import CVDesignCatalogFileStore
+import CVDrafting
+import CVDraftingFoundationModels
+import CVDraftingSpellChecker
 import CVRendering
 import CVRenderingPDFKitInspector
 import CVRenderingWebKitSupport
@@ -140,6 +143,10 @@ public final class Composition {
         /// The ready lines of the person's trade (#720): none until the phrase bank is composed, or in a Debug build a
         /// UI test's fixture
         let readyLines: any ReadyLinesOffering
+        /// What corrects the person's own texts and which words a language has (#993): the on-device model and the
+        /// system's spelling checker, or in a Debug build a UI test's fixture
+        let corrector: any TextCorrecting
+        let dictionary: any KnownWords
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
         let legacyStore: any LegacyStore
         /// What removes the files of the released app that hold nothing the person wrote, once its import has gone through
@@ -293,6 +300,7 @@ public final class Composition {
                 FindTrade(banks: banks, market: .closest(language: language.tag, region: region))
             },
             region: inputs.region, readyLines: inputs.readyLines,
+            corrections: Self.corrections(inputs, logger: trace.logger),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
@@ -305,15 +313,35 @@ public final class Composition {
         _ inputs: Inputs, sessions: CoachSessionFiles, repository: any CVRepository, languages: [String],
         bank: (any PhraseBankRefreshing)?
     ) -> CoachInterview {
-        let gate = inputs.gate
-        return CoachInterview(
+        CoachInterview(
             sessions: sessions, records: sessions, repository: repository, ids: inputs.ids, clock: inputs.clock,
-            languages: languages, region: inputs.region, bank: bank
-        ) {
+            languages: languages, region: inputs.region, bank: bank, offered: isCoachOffered(inputs)
+        )
+    }
+
+    /// Where the coach is: what comes with it, such as the corrections, asks the same.
+    private static func isCoachOffered(_ inputs: Inputs) -> @Sendable () async -> Bool {
+        let gate = inputs.gate
+        return {
             await gate.answered()
             return gate.gate.isOpen
         }
     }
+
+    /// The corrections of the person's own texts (#993), only where the coach is until they are heard on a real iPhone.
+    /// Without the model they propose nothing: the spelling checker only says which words exist. A CV that names no
+    /// language has none.
+    private static func corrections(_ inputs: Inputs, logger: any DiagnosticLogger) -> OwnTextCorrectionWorkflow {
+        OwnTextCorrectionWorkflow(
+            correct: CorrectOwnWords(
+                corrector: inputs.corrector, dictionary: inputs.dictionary, limit: longestCorrection,
+                clock: ContinuousClock(), logger: logger),
+            market: nil, offered: isCoachOffered(inputs)
+        )
+    }
+
+    /// How long the model may take for one text before the person's stays as it is.
+    private static let longestCorrection: Duration = .seconds(20)
 
     /// How long after a PDF is saved or sent a rating is asked for: the share sheet has closed by then.
     private static let pauseBeforeAsking = Duration.seconds(1)
@@ -522,6 +550,8 @@ public final class Composition {
         let makePhraseBanks: MakePhraseBanks
         let bankUpdates: BankUpdates?
         let readyLines: any ReadyLinesOffering
+        let corrector: any TextCorrecting
+        let dictionary: any KnownWords
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -570,6 +600,8 @@ public final class Composition {
         // An invented bank stands for the lines, so nothing may take its place
         bankUpdates = fixtures.trades == nil ? BankUpdates.shipped : nil
         readyLines = fixtures.readyLinesOffering(NoReadyLines())
+        corrector = fixtures.corrector(FoundationModelsCorrector())
+        dictionary = fixtures.dictionary(SystemSpellChecker())
         makeTips = { logger in
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
@@ -598,6 +630,8 @@ public final class Composition {
         makePhraseBanks = { bundledPhraseBanks(logger: $0) }
         bankUpdates = BankUpdates.shipped
         readyLines = NoReadyLines()
+        corrector = FoundationModelsCorrector()
+        dictionary = SystemSpellChecker()
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
@@ -644,6 +678,8 @@ public final class Composition {
             makePhraseBanks: makePhraseBanks,
             bankUpdates: bankUpdates,
             readyLines: readyLines,
+            corrector: corrector,
+            dictionary: dictionary,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },
             makeTips: makeTips,

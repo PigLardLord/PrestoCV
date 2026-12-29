@@ -57,6 +57,7 @@ extension EditorViewModel {
         spotsAsked += 1
         let place = place(of: reviewed)
         closeReadyLines()
+        closeCorrections()
         switch place {
         case .details:
             openedEntry = nil
