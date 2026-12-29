@@ -30,7 +30,8 @@ public struct ProfileProposal: Hashable, Sendable {
     public var sentences: [Sentence] {
         profile.sentences.map { Sentence(text: $0.text, source: Source($0.source)) }
     }
-    /// The texts of the profile left out because they seem cut off, for the screen to say so.
+    /// The person's own texts left out because they seem cut off. They leave the CV when the proposal is used, and only
+    /// its undo brings them back: the screen shows them before that, beside `text`.
     public var leftOut: [String] { profile.leftOut }
 
     let profile: ComposedProfile

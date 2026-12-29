@@ -5,6 +5,15 @@
     "year",
     "years"
   ],
+  "ageBefore": [
+    "am",
+    "age",
+    "aged"
+  ],
+  "ageAfter": [
+    "old",
+    "age"
+  ],
   "qualities": {
     "precision": "attention to detail",
     "reliability": "reliability",

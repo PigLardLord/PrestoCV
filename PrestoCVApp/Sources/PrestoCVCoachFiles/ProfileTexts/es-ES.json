@@ -5,6 +5,14 @@
     "año",
     "años"
   ],
+  "ageBefore": [
+    "tengo",
+    "edad"
+  ],
+  "ageAfter": [
+    "edad",
+    "cumplidos"
+  ],
   "qualities": {
     "precision": "atención al detalle",
     "reliability": "fiabilidad",

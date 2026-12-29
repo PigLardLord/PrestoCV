@@ -11,6 +11,7 @@ import TradeCoach
 private final class TextsStub: ProfileTextsReading {
     static let italian = ProfileTexts(
         oneYear: "{years} anno di esperienza.", years: "{years} anni di esperienza.", yearWords: ["anno", "anni"],
+        ageBefore: ["ho"], ageAfter: [],
         qualities: ["reliability": "affidabilità", "precision": "attenzione ai dettagli"], and: "e")
     private let received = Mutex<[String]>([])
 

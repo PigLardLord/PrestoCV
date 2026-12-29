@@ -7,6 +7,13 @@
     "année",
     "années"
   ],
+  "ageBefore": [
+    "ai",
+    "âge"
+  ],
+  "ageAfter": [
+    "âge"
+  ],
   "qualities": {
     "precision": "souci du détail",
     "reliability": "fiabilité",

@@ -6,6 +6,13 @@
     "jahre",
     "jahren"
   ],
+  "ageBefore": [
+    "bin",
+    "alter"
+  ],
+  "ageAfter": [
+    "alt"
+  ],
   "qualities": {
     "precision": "Genauigkeit",
     "reliability": "Zuverlässigkeit",

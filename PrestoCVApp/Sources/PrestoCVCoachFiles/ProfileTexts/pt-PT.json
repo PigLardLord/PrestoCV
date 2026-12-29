@@ -5,6 +5,13 @@
     "ano",
     "anos"
   ],
+  "ageBefore": [
+    "tenho",
+    "idade"
+  ],
+  "ageAfter": [
+    "idade"
+  ],
   "qualities": {
     "precision": "atenção ao pormenor",
     "reliability": "fiabilidade",

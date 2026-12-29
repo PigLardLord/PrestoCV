@@ -147,7 +147,7 @@ public enum DraftSteps {
         let before = cv
         let answers = ProfileAnswers(years: 5, yearsSlot: "years", qualities: [], aboutThem: nil)
         let texts = ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
-                                 qualities: [:], and: "e")
+                                 ageBefore: [], ageAfter: [], qualities: [:], and: "e")
         guard let profile = cv.composedProfile(from: answers, texts: texts, isCutOff: { _ in false }),
               let change = cv.use(profile) else {
             return TakenDraftStep(done: "no profile to use", refusalChangedTheCV: cv != before)

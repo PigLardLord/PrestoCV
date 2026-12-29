@@ -19,7 +19,7 @@ final class ComposingFake: ProfileComposing {
             answers: ProfileAnswers(years: 5, yearsSlot: "years", qualities: [.init(label: "HACCP", token: "haccp")],
                                     aboutThem: Self.aboutThem),
             texts: ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
-                                qualities: ["haccp": "igiene"], and: "e"),
+                                ageBefore: ["ho"], ageAfter: [], qualities: ["haccp": "igiene"], and: "e"),
             isCutOff: { $0.hasSuffix(" e") })
     }
 }
@@ -164,6 +164,17 @@ struct ProfileProposalViewModelTests {
         #expect(page.lines.rows.first?.standing != .inTheCV)
         await page.lines.untick(try page.line())
         #expect(page.editor.content.summary == "Cucina da 5 anni, anche di pesce. Igiene.")
+    }
+
+    @Test("a sentence that seems cut off is named before the profile is used, and the undo brings it back")
+    func cutOffIsNamed() async throws {
+        let page = try await Page(summary: "Sono puntuale.\nLavoro bene e")
+        let proposal = try page.proposal()
+        #expect(proposal.leftOut == ["Lavoro bene e"] && proposal.current == "Sono puntuale.\nLavoro bene e")
+        await page.proposing.use(proposal)
+        #expect(page.editor.content.summary == "5 anni. Igiene. Sono puntuale.")
+        await page.proposing.undo()
+        #expect(page.editor.content.summary == "Sono puntuale.\nLavoro bene e")
     }
 
     @Test("an edit of the used profile makes it the person's, and leaves nothing to undo")

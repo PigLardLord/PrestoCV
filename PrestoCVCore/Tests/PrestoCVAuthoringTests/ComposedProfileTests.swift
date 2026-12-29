@@ -19,6 +19,7 @@ private let ownWords = "Sono preciso, puntuale e mi piace lavorare in squadra."
 
 private let italian = ProfileTexts(
     oneYear: "{years} anno di esperienza.", years: "{years} anni di esperienza.", yearWords: ["anno", "anni"],
+    ageBefore: ["ho", "età"], ageAfter: ["età"],
     qualities: ["reliability": "affidabilità", "precision": "attenzione ai dettagli", "teamwork": "lavoro in squadra"],
     and: "e")
 
@@ -84,6 +85,28 @@ struct ComposedProfileTests {
         #expect(profile.sentences.map(\.source) == [.years, .qualities, .text])
     }
 
+    @Test("the person's age is not their experience: the years are said",
+          arguments: ["Ho 45 anni.", "Ho 45 anni e vivo a Roma.", "Ho quarantacinque anni, sono preciso.",
+                      "Età: 45 anni", "Cuoco, 45 anni di età."])
+    func age(words: String) throws {
+        let profile = try #require(try cv(words).composedProfile(from: told(), texts: italian, isCutOff: whole))
+        #expect(profile.sentences.map(\.source) == [.years, .qualities, .text])
+    }
+
+    @Test("years of experience said with the words of an age still count",
+          arguments: ["Ho 5 anni di esperienza.", "Ho lavorato 5 anni.", "Ho 45 anni, di cui 20 anni in cucina."])
+    func experienceWithTheWordsOfAnAge(words: String) throws {
+        let profile = try #require(try cv(words).composedProfile(from: told(), texts: italian, isCutOff: whole))
+        #expect(profile.sentences.map(\.source) == [.qualities, .text])
+    }
+
+    @Test("years and qualities said only in a sentence left out are said")
+    func saidOnlyInACutOffSentence() throws {
+        let profile = try #require(try cv("Affidabilità provata da 7 anni e").composedProfile(
+            from: told([reliability]), texts: italian) { $0.hasSuffix(" e") })
+        #expect(profile.text == "5 anni di esperienza. Affidabilità.")
+    }
+
     @Test("no years and 0 years say nothing, and one year is in the singular",
           arguments: [(nil, nil), (0, nil), (1, "1 anno di esperienza."), (2, "2 anni di esperienza.")]
               as [(Int?, String?)])
@@ -128,6 +151,31 @@ struct ComposedProfileTests {
         #expect(other.sentences.map(\.text) == ["Affidabilità.", said])
     }
 
+    @Test("a quality of the person's own is not taken for a part of another word, and its stop goes in the list")
+    func ownQualities() throws {
+        func said(_ labels: [String], beside words: String) throws -> [String] {
+            let qualities = labels.map { ProfileAnswers.Quality(label: $0, token: nil) }
+            let profile = try cv(words, skills: labels)
+                .composedProfile(from: told(years: nil, qualities), texts: italian, isCutOff: whole)
+            return profile?.sentences.filter { $0.source == .qualities }.map(\.text) ?? []
+        }
+        for words in ["Lavoro in sicurezza.", "Lavoro in procura.", "Lavoro curato."] {
+            #expect(try said(["Cura"], beside: words) == ["Cura."])
+        }
+        #expect(try said(["Cura"], beside: "Lavoro con cura, sempre.") == [])
+        #expect(try said(["Sono puntuale.", "paziente"], beside: "") == ["Sono puntuale, paziente."])
+        #expect(try said(["- puntuale", "Puntuale"], beside: "") == ["Puntuale."])
+        #expect(try said(["Sempre puntuale!"], beside: "") == ["Sempre puntuale!"])
+    }
+
+    @Test("a quality of the person's own that a fixed text says is said once")
+    func ownQualityLikeAFixedOne() throws {
+        let own = ProfileAnswers.Quality(label: "affidabilità", token: nil)
+        let profile = try cv("", skills: ["Affidabilità", "affidabilità"])
+            .composedProfile(from: told([reliability, own], aboutThem: nil), texts: italian, isCutOff: whole)
+        #expect(profile?.text == "5 anni di esperienza. Affidabilità.")
+    }
+
     @Test("in a language with no fixed texts only what the person has is joined")
     func noTexts() throws {
         let cv = try cv(ticking: [orders])
@@ -141,6 +189,64 @@ struct ComposedProfileTests {
     func fullStop(words: String, sentence: String) throws {
         let profile = try #require(try cv(words).composedProfile(from: told(), texts: italian, isCutOff: whole))
         #expect(profile.sentences.last?.text == sentence)
+    }
+
+    // MARK: Line breaks and lists
+
+    /// The sentences composed of `words` alone, with one quality so that there is a proposal. A text that ends with
+    /// "e" or "in una" is cut off.
+    private func sentences(of words: String) throws -> (own: [String], leftOut: [String]) {
+        let profile = try #require(try cv(words, skills: ["Precisione"])
+            .composedProfile(from: told(years: nil), texts: italian) { $0.hasSuffix(" e") || $0.hasSuffix(" in una") })
+        return (profile.sentences.filter { $0.source != .qualities }.map(\.text), profile.leftOut)
+    }
+
+    @Test("a line break inside a sentence ends nothing: the lines are joined, with no word or stop of the app",
+          arguments: [("Cerco lavoro in una cucina\ndove poter crescere.",
+                       ["Cerco lavoro in una cucina dove poter crescere."]),
+                      ("Cerco lavoro in una\nTrattoria", ["Cerco lavoro in una Trattoria."]),
+                      ("Sono preciso,\nPuntuale", ["Sono preciso, Puntuale."]),
+                      ("Cerco lavoro\n(anche di notte)", ["Cerco lavoro (anche di notte)."]),
+                      ("Sono preciso\nHo la patente B", ["Sono preciso.", "Ho la patente B."]),
+                      ("Sono preciso.\nho la patente B", ["Sono preciso.", "ho la patente B."]),
+                      ("Sono preciso\n\nho la patente B", ["Sono preciso.", "ho la patente B."])])
+    func wrapped(words: String, expected: [String]) throws {
+        #expect(try sentences(of: words).own == expected)
+    }
+
+    @Test("the marks of a list stay out of the paragraph",
+          arguments: [("- Uso del muletto\n- Inventario", ["Uso del muletto.", "Inventario."]),
+                      ("•Uso del muletto\n• Inventario.", ["Uso del muletto.", "Inventario."]),
+                      ("1. Uso del muletto\n2) Inventario", ["Uso del muletto.", "Inventario."]),
+                      ("Cerco:\n– un posto fisso\n– turni", ["Cerco: un posto fisso, turni."]),
+                      ("* uso del muletto;\n* inventario", ["uso del muletto; inventario."]),
+                      ("- Uso del\nmuletto\n-\n- Inventario", ["Uso del muletto.", "Inventario."]),
+                      ("2010. Un buon anno", ["2010. Un buon anno."]), ("2010 e poi", ["2010 e poi."]),
+                      ("-5 gradi in cella", ["-5 gradi in cella."])])
+    func listMarks(words: String, expected: [String]) throws {
+        #expect(try sentences(of: words).own == expected)
+    }
+
+    @Test("only a sentence whose last line seems cut off is left out, whole")
+    func cutOffAcrossLines() throws {
+        let read = try sentences(of: "Lavoro bene.\nCerco lavoro in una cucina\ngrande e")
+        #expect(read.own == ["Lavoro bene."] && read.leftOut == ["Cerco lavoro in una cucina grande e"])
+    }
+
+    @Test("a sentence written twice is said once, with or without its full stop")
+    func duplicates() throws {
+        #expect(try sentences(of: "Sono preciso\nLavoro bene.\nSono preciso.").own == ["Sono preciso.", "Lavoro bene."])
+    }
+
+    @Test("a sentence that ends with a mark inside its brackets or quotes gets no second one",
+          arguments: ["Cerco lavoro (anche part-time.)", "Dico sempre «si può fare!»"])
+    func endedInside(words: String) throws {
+        #expect(try sentences(of: words).own == [words])
+    }
+
+    @Test("a name that ends with a sign still gets its full stop")
+    func signIsNoStop() throws {
+        #expect(try sentences(of: "Programmo in C#").own == ["Programmo in C#."])
     }
 
     // MARK: When there is a proposal

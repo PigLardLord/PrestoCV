@@ -38,14 +38,18 @@ public struct ProfileTexts: Hashable, Sendable {
     public let oneYear: String, years: String
     /// The words that say years in a text, in lower case: a profile that has one says the years already.
     public let yearWords: Set<String>
+    /// The words that make a number of years an age, in lower case: before the number ("I am 45"), and after the word
+    /// for years ("years old"). An age does not say the years in the trade.
+    public let ageBefore: Set<String>, ageAfter: Set<String>
     /// Each quality by its token, as a part of a list that agrees with nobody's gender.
     public let qualities: [String: String]
     /// The word before the last item of a list.
     public let and: String
 
-    public init(oneYear: String, years: String, yearWords: Set<String>, qualities: [String: String], and: String) {
-        self.oneYear = oneYear; self.years = years; self.yearWords = yearWords; self.qualities = qualities
-        self.and = and
+    public init(oneYear: String, years: String, yearWords: Set<String>, ageBefore: Set<String>, ageAfter: Set<String>,
+                qualities: [String: String], and: String) {
+        self.oneYear = oneYear; self.years = years; self.yearWords = yearWords
+        self.ageBefore = ageBefore; self.ageAfter = ageAfter; self.qualities = qualities; self.and = and
     }
 }
 
@@ -101,8 +105,10 @@ extension CV {
     /// The profile composed from the text this CV has now and what the person told the coach; nil when there is nothing
     /// to join, when the CV's profile is a composed one, or when a CV could not hold the result.
     ///
-    /// - The texts are the lines of the profile as they are now, so an edit or a correction is followed. A quality
-    ///   counts while the CV has it among the skills.
+    /// - The texts are those of the profile as they are now, so an edit or a correction is followed: a ticked line as
+    ///   it is, and the person's own sentences, with no mark of a list and whole when a line break splits them
+    ///   (`TextLines.sentences`). One written twice is said once.
+    /// - A quality counts while the CV has it among the skills.
     /// - The years are said only when no sentence of the profile says them, and never as zero.
     /// - Parameters:
     ///   - texts: The fixed texts in the CV's language; nil when the app has none, and then none is used.
@@ -111,8 +117,9 @@ extension CV {
                                 isCutOff: (String) -> Bool) -> ComposedProfile? {
         guard draft?.origins[.personal(.summary)] != .composed else { return nil }
         let ticked = (draft?.records ?? []).filter { $0.place == .summary }
-        let answered = Set(TextLines.lines(of: TextRules.multiLine(answers.aboutThem ?? "")).map(LineID.trimmedLine))
-        let present = presentTexts(ticked: ticked)
+        let answered = Set(TextLines.sentences(
+            in: TextLines.lines(of: TextRules.multiLine(answers.aboutThem ?? "")), isCutOff: isCutOff))
+        let present = presentTexts(ticked: ticked, isCutOff: isCutOff)
         var seen: Set<String> = []
         var lines: [ProfileSentence] = [], own: [ProfileSentence] = [], leftOut: [String] = []
         for (text, line) in present {
@@ -127,7 +134,7 @@ extension CV {
                 own.append(ProfileSentence(text: sentence, source: answered.contains(text) ? .answer : .text))
             }
         }
-        let said = present.map(\.text)
+        let said = (lines + own).map(\.text)
         let saysYears = said.contains { text in
             texts?.sayYears(in: text) ?? false || ticked.contains {
                 $0.proposal.answers(answers.yearsSlot) && TextLines.sentence($0.text, in: text) != nil
@@ -143,22 +150,43 @@ extension CV {
         return profile
     }
 
-    /// The texts of the profile in their order: each of the `ticked` lines with its id, and the person's own lines.
-    private func presentTexts(ticked: [ConfirmedLine]) -> [(text: String, line: LineID?)] {
-        TextLines.lines(of: personal.summary).map(LineID.trimmedLine).filter { !$0.isEmpty }.map { text in
-            (text, ticked.first { LineID.trimmedLine($0.text) == text }?.line.id)
+    /// The texts of the profile in their order: each of the `ticked` lines with its id, and between them the person's
+    /// own sentences.
+    private func presentTexts(ticked: [ConfirmedLine],
+                              isCutOff: (String) -> Bool) -> [(text: String, line: LineID?)] {
+        var texts: [(text: String, line: LineID?)] = [], own: [String] = []
+        func takeOwn() {
+            texts += TextLines.sentences(in: own, isCutOff: isCutOff).map { ($0, nil) }
+            own = []
         }
+        for line in TextLines.lines(of: personal.summary) {
+            let text = LineID.trimmedLine(line)
+            if let record = ticked.first(where: { LineID.trimmedLine($0.text) == text }) {
+                takeOwn()
+                texts.append((text, record.line.id))
+            } else {
+                own.append(line)
+            }
+        }
+        takeOwn()
+        return texts
     }
 
-    /// The qualities the texts of the profile do not say yet: those with a fixed text as one list, then the person's
-    /// own words.
+    /// The qualities the sentences of the profile do not say yet: those with a fixed text as one list, then the
+    /// person's own words as another, each said once. In a list only the last one keeps its full stop.
     private static func sentences(on qualities: [ProfileAnswers.Quality], texts: ProfileTexts?,
-                                  notIn present: [String]) -> [ProfileSentence] {
-        func isNew(_ words: String) -> Bool { !present.contains { $0.lowercased().contains(words.lowercased()) } }
+                                  notIn said: [String]) -> [ProfileSentence] {
+        var known = said
+        func isNew(_ words: String) -> Bool {
+            guard !words.isEmpty, !known.contains(where: { TextLines.says(words, in: $0) }) else { return false }
+            known.append(words)
+            return true
+        }
         let fixed = qualities.compactMap { $0.token.flatMap { texts?.qualities[$0] } }.filter(isNew)
-        let written = qualities.filter { $0.token == nil }.map(\.label).filter(isNew)
-        let lists = [texts.map { $0.list(fixed) } ?? "", written.joined(separator: ", ")]
-        return lists.filter { !$0.isEmpty }.map { list in
+        let written = qualities.filter { $0.token == nil }.map { TextLines.withoutListMark($0.label) }
+            .filter { isNew(TextLines.withoutStop($0)) }
+        let list = (written.dropLast().map(TextLines.withoutStop) + written.suffix(1)).joined(separator: ", ")
+        return [texts.map { $0.list(fixed) } ?? "", list].filter { !$0.isEmpty }.map { list in
             ProfileSentence(text: TextLines.ended(list.prefix(1).uppercased() + list.dropFirst()), source: .qualities)
         }
     }
@@ -215,8 +243,24 @@ private extension LineProposal {
 }
 
 private extension ProfileTexts {
+    /// Whether `text` says a number of years that is not an age.
     func sayYears(in text: String) -> Bool {
-        text.lowercased().split { !$0.isLetter }.contains { yearWords.contains(String($0)) }
+        let text = text.lowercased()
+        let words = text.split { !$0.isLetter && !$0.isNumber }
+        return words.indices.contains { index in
+            yearWords.contains(String(words[index].drop(while: \.isNumber))) && !isAge(at: index, of: words, in: text)
+        }
+    }
+
+    /// Whether the word for years at `index` ends an age: a word of `ageAfter` is one of the two after it, or one of
+    /// `ageBefore` stands before the number and the clause ends there ("I am 45 years and ...", not "of experience").
+    private func isAge(at index: Int, of words: [Substring], in text: String) -> Bool {
+        let next = words[(index + 1)...]
+        if next.prefix(2).contains(where: { ageAfter.contains(String($0)) }) { return true }
+        guard index >= 2, ageBefore.contains(String(words[index - 2])) else { return false }
+        guard let word = next.first, text[words[index].endIndex..<word.startIndex].allSatisfy(\.isWhitespace)
+        else { return true }
+        return String(word) == and
     }
 
     func sentence(forYears count: Int?) -> ProfileSentence? {

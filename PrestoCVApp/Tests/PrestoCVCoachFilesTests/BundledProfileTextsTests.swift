@@ -34,6 +34,29 @@ struct BundledProfileTextsTests {
         #expect(logger.entries("coach.profile.textsUnreadable").isEmpty)
     }
 
+    /// An age in each language, and years of experience said with the same words.
+    static let ages: [(language: String, age: String, experience: String)] = [
+        ("de", "Ich bin 45 Jahre alt.", "Ich habe 5 Jahre Erfahrung."),
+        ("en", "I am 45 years old.", "I have 5 years of experience."),
+        ("es", "Tengo 45 años.", "Tengo 5 años de experiencia."),
+        ("es-ES", "Tengo 45 años y vivo en Soria.", "Tengo 5 años de experiencia."),
+        ("fr", "J’ai 45 ans.", "J’ai 5 ans d’expérience."), ("it", "Ho 45 anni.", "Ho 5 anni di esperienza."),
+        ("pt", "Tenho 45 anos de idade.", "Tenho 5 anos de experiência."),
+        ("pt-PT", "Tenho 45 anos.", "Tenho 5 anos de experiência."),
+    ]
+
+    @Test("in every language an age leaves the years of experience to say, and experience does not", arguments: ages)
+    func ageIsNoExperience(language: String, age: String, experience: String) async throws {
+        let texts = try #require(await BundledProfileTexts(logger: RecordingLogger()).texts(for: language))
+        let answers = ProfileAnswers(years: 5, yearsSlot: "years", qualities: [], aboutThem: nil)
+        func profile(_ summary: String) -> ComposedProfile? {
+            CV(id: CVID(UUID()), personal: PersonalDetails(fullName: "Ada", summary: summary))
+                .composedProfile(from: answers, texts: texts, isCutOff: { _ in false })
+        }
+        #expect(profile(age)?.sentences.map(\.source) == [.years, .text])
+        #expect(profile(experience) == nil, "one sentence that says the years leaves nothing to join")
+    }
+
     @Test("a tag reads its own variety, else its language, and a language the app lacks has no texts")
     func lookup() async {
         let texts = BundledProfileTexts(logger: RecordingLogger())
