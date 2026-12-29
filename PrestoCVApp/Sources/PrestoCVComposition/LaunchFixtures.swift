@@ -459,12 +459,7 @@ struct LaunchFixtures: Equatable, Sendable {
 
     /// The phrase bank of the coach's search: the one it is given, or the fixture's.
     func phraseBanks(_ banks: any PhraseBanks) -> any PhraseBanks {
-        switch trades {
-        case .invented: InventedPhraseBank(isHeld: false)
-        case .held: InventedPhraseBank(isHeld: true)
-        case .empty: NoPhraseBanks()
-        case nil: banks
-        }
+        trades.map { InventedPhraseBank(isHeld: $0 == .held, isEmpty: $0 == .empty) } ?? banks
     }
 
     /// What the app puts on the clipboard as its own copy once its shell shows: the text of the argument.

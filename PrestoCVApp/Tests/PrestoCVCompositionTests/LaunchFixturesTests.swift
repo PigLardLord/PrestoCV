@@ -387,13 +387,9 @@ struct LaunchFixturesTests {
             #expect(fixtures.trades == trades)
             #expect(fixtures.storage == .device)
             #expect(fixtures.unknownArguments.isEmpty)
-            let real = InventedPhraseBank(isHeld: false)
-            switch (trades, fixtures.phraseBanks(trades == .empty ? real : NoPhraseBanks())) {
-            case (.invented, let bank as InventedPhraseBank): #expect(!bank.isHeld)
-            case (.held, let bank as InventedPhraseBank): #expect(bank.isHeld)
-            case (.empty, is NoPhraseBanks): break
-            case (_, let bank): Issue.record("\(trades) gives \(type(of: bank))")
-            }
+            let bank = try #require(fixtures.phraseBanks(NoPhraseBanks()) as? InventedPhraseBank)
+            #expect(bank.isHeld == (trades == .held))
+            #expect(bank.isEmpty == (trades == .empty))
         }
         let plain = try LaunchFixtures.parse([Self.program])
         #expect(plain.trades == nil && plain.phraseBanks(NoPhraseBanks()) is NoPhraseBanks)

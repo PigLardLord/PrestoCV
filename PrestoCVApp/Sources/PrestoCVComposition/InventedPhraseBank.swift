@@ -9,6 +9,8 @@ import TradeCVs
 struct InventedPhraseBank: PhraseBanks {
     /// Whether the read never ends.
     let isHeld: Bool
+    /// Whether it holds no trade, whatever the market.
+    var isEmpty = false
 
     /// A day stands for never: no test waits for it.
     static let hold = Duration.seconds(86_400)
@@ -17,6 +19,7 @@ struct InventedPhraseBank: PhraseBanks {
     func files(of market: Market) async -> [PhraseBankFile] {
         do {
             if isHeld { try await Task.sleep(for: Self.hold) }
+            if isEmpty { return [] }
             return [
                 try .decoded(from: Self.file("curated", of: market, trades: Self.curated)),
                 try .decoded(from: Self.file("open", of: market, trades: Self.open)),
