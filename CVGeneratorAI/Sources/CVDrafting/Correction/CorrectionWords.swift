@@ -13,8 +13,8 @@ struct CorrectionWords: Sendable {
             self.places = places
         }
 
-        func puts(_ new: CorrectionText.Piece, for old: CorrectionText.Piece,
-                  after previous: CorrectionText.Piece?) -> Bool {
+        func allows(_ new: CorrectionText.Piece, for old: CorrectionText.Piece,
+                    after previous: CorrectionText.Piece?) -> Bool {
             guard from.exact == old.exact, to.exact == new.exact else { return false }
             return places.isEmpty || places.contains(old.starts ? "^" : previous?.key ?? "")
         }

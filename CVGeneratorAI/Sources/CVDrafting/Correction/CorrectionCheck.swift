@@ -91,7 +91,7 @@ struct CorrectionCheck: Sendable {
         if old.isName { return .name }
         let isGrade = old.key.count == 1 && previous.map { CorrectionWords.grades.contains($0.key) } == true
         if isGrade { return .otherWord }
-        if words.swaps.contains(where: { $0.puts(new, for: old, after: previous) }) { return nil }
+        if words.swaps.contains(where: { $0.allows(new, for: old, after: previous) }) { return nil }
         let isAgreement = CorrectionAgreement.of(language).asks(for: new, insteadOf: old, after: previous)
         if isAgreement, lexicon.has(new.text) { return nil }
         // A capital that comes with other letters makes a name, and an unknown word with a capital may be one. German
