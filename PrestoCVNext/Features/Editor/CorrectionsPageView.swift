@@ -50,7 +50,7 @@ struct CorrectionsPageView: View {
             .sharePresentationFromTheLastBarButton(share)
         }
         // The editor's own reading stops while the page covers it
-        .task { await corrections.load() }
+        .task(id: corrections.occasion) { await corrections.load() }
         .announce(corrections.problem) { $0.words }
         .onChange(of: corrections.focus) { _, now in speak(now) }
         .accessibilityElement(children: .contain)

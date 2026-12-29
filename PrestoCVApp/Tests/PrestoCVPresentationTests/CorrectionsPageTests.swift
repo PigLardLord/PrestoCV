@@ -126,6 +126,30 @@ struct CorrectionsPageTests {
         #expect(page.editor.pages.isEmpty && page.occasion == before)
     }
 
+    @Test("the texts are looked at again when the CV's language changes, and not when it keeps the one used")
+    func occasionOfTheLanguage() async {
+        let page = await corrections(on: pack)
+        await page.editor.saveNow()
+        let before = page.occasion
+        await page.editor.keepFoundLanguage("it")
+        #expect(page.editor.held?.language == DocumentLanguage("it") && page.occasion == before)
+        await page.editor.setDocumentLanguage("en")
+        #expect(page.occasion != before)
+    }
+
+    @Test("a CV made by hand has its card once the export finds its language")
+    func foundLanguage() async {
+        let page = await corrections(on: pack, CorrectingFake(
+            [pack: .proposal(CorrectingFake.correction("Preparo pacchi"))], hasMarket: false))
+        await page.editor.saveNow()
+        let before = page.occasion
+        #expect(page.card == nil)
+        await page.editor.keepFoundLanguage("it")
+        #expect(page.occasion != before)
+        await page.load()
+        #expect(page.card == .corrections(1))
+    }
+
     @Test("Review on the corrections' row closes the sheet and opens their page; they go with the editor")
     func review() async throws {
         let world = Editing()

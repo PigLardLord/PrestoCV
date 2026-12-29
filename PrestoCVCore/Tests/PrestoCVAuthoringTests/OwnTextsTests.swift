@@ -46,6 +46,7 @@ private extension CV {
 
 private let proposal = "Preparo gli ordini."
 private let written = "preparo gli ordini"
+private let right = "Lavoro in città.", wrong = "Lavoro in citta."
 
 @Suite("#993 · the texts a person wrote, and what they decide on them")
 struct OwnTextsTests {
@@ -235,6 +236,16 @@ struct OwnTextsTests {
         #expect(cv == before)
     }
 
+    @Test("an answer longer than a text can be is refused as too large, and not as a text that changed")
+    func tooLong() throws {
+        var cv = try lucasCV()
+        let before = cv, long = String(repeating: "b", count: CVLimits.maxTextCharacters + 1)
+        for answer in [TextAnswer.edit(proposal: proposal, words: long), .complete(words: long)] {
+            #expect(throws: TextAnswerError.noRoom) { try cv.answer(answer, to: cv.text(written)) }
+        }
+        #expect(cv == before)
+    }
+
     @Test("two equal lines are two texts: each is decided on its own, and a line removed takes one decision")
     func equalLines() throws {
         var cv = try lucasCV(work: written + "\n" + written)
@@ -248,6 +259,72 @@ struct OwnTextsTests {
         sections.experiences[0].description = written
         cv.setSections(sections)
         #expect(cv.decisions.count == 1 && cv.saveCheck() == .ok)
+    }
+
+    /// Two lines that a correction of the second made equal, the first with nothing decided on it.
+    private func twins(before: String = "", after: String = "") throws -> CV {
+        var cv = try lucasCV(work: before + right + "\n" + wrong + after)
+        try cv.answer(.use(proposal: right), to: cv.text(wrong))
+        return cv
+    }
+
+    @Test("a correction that makes a line equal to one above stays on its own line, also turned round and undone")
+    func correctedIntoAnEqualLine() throws {
+        let cv = try twins()
+        func decided(_ cv: CV) -> [Int] { cv.texts.filter { $0.decision != nil }.map(\.line) }
+        #expect(cv.job == right + "\n" + right && decided(cv) == [1])
+        var kept = cv
+        let made = try kept.answer(.keep(proposal: right), to: try #require(cv.texts.first { $0.decision != nil }))
+        #expect(kept.job == right + "\n" + wrong && decided(kept) == [1])
+        let undone = kept.undo(try #require(made))
+        #expect(undone && kept == cv)
+        #expect(cv.saveCheck() == .ok)
+    }
+
+    @Test("an edit beside equal lines moves the decision with its line, and one that could be of either line drops it",
+          arguments: [
+              ("Nuovo.\n{r}\n{r}\nFine.", 2), ("{r}\n{r}\nNuovo.\nFine.", 1), ("{r}\nNuovo.\n{r}\nFine.", 2),
+              ("- {r}\n- {r}\nFine.", 1), ("{r}\n{r}\nAltro.", 1), ("{r}\nFine.\n{r}", 2),
+              ("{r}\nFine.", nil), ("{r}\n{r}\n{r}\nFine.", nil), ("Fine.", nil),
+          ] as [(String, Int?)])
+    func editBesideEqualLines(work: String, line: Int?) throws {
+        var cv = try twins(after: "\nFine.")
+        var sections = cv.sections
+        sections.experiences[0].description = work.replacingOccurrences(of: "{r}", with: right)
+        cv.setSections(sections)
+        #expect(cv.texts.filter { $0.decision != nil }.map(\.line) == [line].compactMap { $0 })
+        #expect(cv.decisions.count == (line == nil ? 0 : 1) && cv.saveCheck() == .ok)
+    }
+
+    @Test("a sentence completed into the text of another line is taken back on its own line, and not once a line went")
+    func completedIntoAnEqualLine() throws {
+        let cv = try lucasCV(work: "Scarico con cura\nScarico con")
+        var done = cv
+        let made = try done.answer(.complete(words: "Scarico con cura"), to: cv.text("Scarico con"))
+        let change = try #require(made)
+        var shorter = done
+        let undone = done.undo(change)
+        #expect(undone && done == cv)
+        var sections = shorter.sections
+        sections.experiences[0].description = "Scarico con cura"
+        shorter.setSections(sections)
+        let before = shorter, undoneLater = shorter.undo(change)
+        #expect(!undoneLater && shorter == before, "the line left can be the other one")
+    }
+
+    @Test("a corrected line keeps its decision when a ticked line with the same words is taken out")
+    func equalToATickedLineTakenOut() throws {
+        var cv = try lucasCV(summary: "")
+        try cv.keep(ticked("p1", "Cuoca.", at: .summary))
+        try cv.confirm(line: try #require(LineID("p1")))
+        var details = cv.personal
+        details.summary += "\ncuoca"
+        cv.setPersonalDetails(details)
+        try cv.answer(.use(proposal: "Cuoca."), to: cv.text("cuoca"))
+        #expect(cv.texts.filter { $0.decision != nil }.map(\.line) == [1])
+        try cv.unconfirm(line: try #require(LineID("p1")))
+        #expect(cv.personal.summary == "Cuoca." && cv.decisions.map(\.written) == ["cuoca"])
+        #expect(cv.saveCheck() == .ok)
     }
 
     @Test("an undo is refused once the text or its decision changed, and leaves the CV as it is")

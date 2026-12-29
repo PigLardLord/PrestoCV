@@ -71,8 +71,10 @@ private func lines(proposals: [String] = [stored()], records: [String] = [record
 
 /// A decision on "Cuoca.", the summary's own line, or on another text.
 private func decision(field: String = #""field":"personal.summary""#, written: String = "cuoca",
-                      proposal: String? = "Cuoca.", text: String = "Cuoca.", endMeant: Bool = false) -> String {
-    #"{\#(field),"written":"\#(written)","# + (proposal.map { #""proposal":"\#($0)","# } ?? "")
+                      proposal: String? = "Cuoca.", text: String = "Cuoca.", endMeant: Bool = false,
+                      line: Int? = 0) -> String {
+    #"{\#(field),"# + (line.map { #""line":\#($0),"# } ?? "")
+        + #""written":"\#(written)","# + (proposal.map { #""proposal":"\#($0)","# } ?? "")
         + #""text":"\#(text)","endMeant":\#(endMeant)}"#
 }
 
@@ -137,6 +139,9 @@ let corruptLines: [(draft: String, reason: String)] = [
     (lines(origins: [mark(#"{"kind":"corrected","line":"r1"}"#, on: "personal.summary")], decisions: [], version: 4),
      "draft origin"),
     (lines(decisions: [decision(proposal: "cuoca")], version: 4), "draft decision"),
+    (lines(decisions: [decision(line: 1)], version: 4), "draft decision"),
+    (lines(decisions: [decision(line: -1)], version: 4), "draft decision"),
+    (lines(decisions: [decision(line: 2)], version: 4), "draft decision"),
     (lines(decisions: [decision(proposal: nil)], version: 4), "draft decision"),
     (lines(decisions: [decision(proposal: nil, endMeant: true)], version: 4), "draft decision"),
     (lines(decisions: [decision(written: " cuoca")], version: 4), "draft decision"),
@@ -298,8 +303,9 @@ struct ProposalStoreTests {
         #expect(draft.decisions.map(\.written) == ["cuoca", "Primi piatti."])
         #expect(draft.decisions.map(\.kind) == [.used, .endMeant])
         let file = try written(cv)
-        #expect(file.contains(#""decisions":[{"endMeant":false,"field":"personal.summary","proposal":"Cuoca.","#
-            + #""text":"Cuoca.","written":"cuoca"},{"endMeant":true,"entry":7,"field":"experiences.description","#
+        #expect(file.contains(#""decisions":[{"endMeant":false,"field":"personal.summary","line":0,"#
+            + #""proposal":"Cuoca.","text":"Cuoca.","written":"cuoca"},"#
+            + #"{"endMeant":true,"entry":7,"field":"experiences.description","line":0,"#
             + #""text":"Primi piatti.","written":"Primi piatti."}],"handled""#), "\(file)")
         #expect(file.contains(#""origins":[{"field":"personal.summary","origin":{"kind":"corrected"}}]"#))
         #expect(file.contains(#""version":4}"#))
@@ -308,6 +314,15 @@ struct ProposalStoreTests {
         let marked = try written(decodeV2(coachFile(draft: lines(origins: [correctedMark], decisions: [], version: 4))))
         #expect(marked.contains(#""version":4}"#) && marked.contains(#""decisions":[]"#))
         #expect(try decodeV2(marked).draft?.origins == [.personal(.summary): .corrected])
+    }
+
+    @Test("a decision on the second of two equal lines is read back on the second")
+    func decisionOnAnEqualLine() throws {
+        let file = coachFile(draft: lines(records: [], decisions: [decision(line: 1)], version: 4),
+                             summary: #"Cuoca.\nCuoca."#)
+        let cv = try decodeV2(file)
+        #expect(cv.ownTexts { _ in false }.filter { $0.decision != nil }.map(\.line) == [1])
+        #expect(try decodeV2(written(cv)).draft == cv.draft)
     }
 
     @Test("with no decision left the draft goes back to the version it needs, and an empty version 4 list opens")
@@ -324,7 +339,8 @@ struct ProposalStoreTests {
     @Test("a version 4 draft without its decisions, or with null, is not a CV file; version 3 reads past that key")
     func requiredDecisions() throws {
         let noList = lines(version: 4), null = noList.dropLast() + #","decisions":null}"#
-        for draft in [noList, String(null)] {
+        let noLine = lines(decisions: [decision(line: nil)], version: 4)
+        for draft in [noList, String(null), noLine] {
             #expect(try read(coachFile(draft: draft)) == .failure(.corrupt("not a CV file")), "\(draft)")
         }
         for version in [2, 3] {

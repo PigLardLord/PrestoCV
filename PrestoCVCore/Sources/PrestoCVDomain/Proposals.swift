@@ -391,16 +391,18 @@ extension DraftBlock {
     /// its entry is there, a record while its line is. A line edited (a skill given a level too) or deleted, alone or
     /// with its job, is the person's own: its record goes and its line is handled, so the coach never proposes it
     /// again. So is a line of the summary the person went on writing after, unless it was a sentence of a composed
-    /// profile in `old`, the details before the change. A decision stays while its text does. A block with nothing left
-    /// is none.
-    func held(by personal: PersonalDetails, _ sections: CVSections, from old: PersonalDetails) -> DraftBlock? {
+    /// profile in `old`, the details before the change. A decision stays while its text does, on the line it went to
+    /// from `old` and `oldSections` (`followedDecisions`). A block with nothing left is none.
+    func held(by personal: PersonalDetails, _ sections: CVSections, from old: PersonalDetails,
+              _ oldSections: CVSections) -> DraftBlock? {
         let gone = records.filter { record in
             !record.isUntouched(in: personal, sections)
                 || record.isOnlyASentence(of: personal, sections) && !record.isOnlyASentence(of: old, sections)
         }.map(\.line.id)
         let block = changing(proposals: proposals.filter { $0.place.isInside(sections) },
                              records: records.filter { !gone.contains($0.line.id) }, handled: handled + gone)
-        let held = block.changing(decisions: block.heldDecisions(by: personal, sections))
+        let followed = followedDecisions(to: personal, sections, from: old, oldSections)
+        let held = block.changing(decisions: block.changing(decisions: followed).heldDecisions(by: personal, sections))
         return held.isEmpty ? nil : held
     }
 

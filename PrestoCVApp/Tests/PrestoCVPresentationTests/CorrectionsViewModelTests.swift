@@ -11,14 +11,19 @@ import PrestoCVWorkflowPorts
 final class CorrectingFake: OwnTextCorrecting {
     private let answers: Mutex<[String: CorrectionAnswer]>
     private let received = Mutex<[String]>([])
+    private let first = Mutex<CorrectionAnswer?>(nil)
     private let running = Mutex((now: 0, most: 0))
     let gate = Gate()
     /// A model that answers though it was cancelled.
     let answersLate: Bool
     private let offered: Bool
+    /// Whether a CV that says no language has the market's.
+    private let hasMarket: Bool
 
-    init(_ answers: [String: CorrectionAnswer] = [:], answersLate: Bool = false, offered: Bool = true) {
+    init(_ answers: [String: CorrectionAnswer] = [:], answersLate: Bool = false, offered: Bool = true,
+         hasMarket: Bool = true) {
         self.offered = offered
+        self.hasMarket = hasMarket
         self.answers = Mutex(answers)
         self.answersLate = answersLate
     }
@@ -26,6 +31,9 @@ final class CorrectingFake: OwnTextCorrecting {
     /// Every text asked for, with the language after a text not in Italian and "!" after one whose end is meant.
     var asked: [String] { received.withLock { $0 } }
     var mostAtOnce: Int { running.withLock { $0.most } }
+
+    /// The answer to the text asked for first, whatever `answers` says since.
+    func givesFirst(_ answer: CorrectionAnswer) { first.withLock { $0 = answer } }
 
     func answers(_ text: String, _ answer: CorrectionAnswer) { answers.withLock { $0[text] = answer } }
 
@@ -35,7 +43,7 @@ final class CorrectingFake: OwnTextCorrecting {
 
     /// The market's is Italian, and Polish has no corrections.
     func correctionLanguage(for language: DocumentLanguage?) -> DocumentLanguage? {
-        language?.tag == "pl" ? nil : language ?? DocumentLanguage("it")
+        language?.tag == "pl" ? nil : language ?? (hasMarket ? DocumentLanguage("it") : nil)
     }
 
     func correction(
@@ -47,7 +55,11 @@ final class CorrectingFake: OwnTextCorrecting {
         defer { running.withLock { $0.now -= 1 } }
         await gate.pass()
         if Task.isCancelled, !answersLate { throw CancellationError() }
-        return answers.withLock { $0[text] } ?? .nothing
+        let once = first.withLock { answer in
+            defer { answer = nil }
+            return answer
+        }
+        return once ?? answers.withLock { $0[text] } ?? .nothing
     }
 
     func correction(from written: String, to proposal: String) async -> TextCorrection { Self.correction(proposal) }
@@ -258,6 +270,36 @@ struct CorrectionsViewModelTests {
         #expect(page.correcting.asked.count == 3)
     }
 
+    @Test("a CV whose language changes says that it looks at the texts until they are read in the new one")
+    func unreadInTheNewLanguage() async throws {
+        let page = try await CorrectionsPage(summary: "", correcting: CorrectingFake())
+        #expect(page.page.status == .nothing)
+        await page.editor.setDocumentLanguage("en")
+        #expect(page.page.status == .checking && page.page.content == .checking)
+        await page.page.load()
+        #expect(page.page.status == .nothing && page.correcting.asked.last == "stage [en]")
+    }
+
+    @Test("an answer in the old language that comes after the change is on no card, and ends nothing of the new asking",
+          arguments: [CorrectionAnswer.proposal(CorrectingFake.correction(ordersRight)), .unavailable])
+    func lateInTheOldLanguage(answer: CorrectionAnswer) async throws {
+        let page = try await CorrectionsPage(summary: "", loads: false, correcting: CorrectingFake([orders: answer]))
+        await page.correcting.gate.close()
+        let first = Task { await page.page.load() }
+        await waitUntil("the first text") { await page.correcting.gate.waiting == 1 }
+        await page.editor.setDocumentLanguage("en")
+        let second = Task { await page.page.load() }
+        await settle()
+        page.correcting.answers(orders, .nothing)
+        page.correcting.answers(trucks, .proposal(CorrectingFake.correction(trucksRight)))
+        page.correcting.givesFirst(answer)
+        await page.correcting.gate.open()
+        await first.value
+        await second.value
+        #expect(page.correcting.asked == [orders, orders + " [en]", trucks + " [en]", "stage [en]"])
+        #expect(page.page.items.map(\.written) == [trucks])
+    }
+
     // MARK: Deciding
 
     @Test("a correction used goes in the form and in the store, the card stays in its place, and the focus moves on")
@@ -461,6 +503,47 @@ struct CorrectionsViewModelTests {
         #expect(page.page.editing?.words == ordersRight && page.decisions.isEmpty)
         await page.page.use(try page.item(trucks))
         #expect(page.page.problem == nil && page.work == "Preparo pacchi\n" + trucksRight)
+    }
+
+    @Test("a correction made longer than a text can be says that it is too large, and the field keeps the words")
+    func tooLong() async throws {
+        let page = try await CorrectionsPage()
+        let long = String(repeating: "b", count: CVLimits.maxTextCharacters + 1)
+        page.page.startEditing(try page.item(orders))
+        page.page.editing?.words = long
+        await page.page.useEdited()
+        #expect(page.page.problem == .noRoom && page.page.editing?.words == long)
+        #expect(page.work == orders + "\n" + trucks && page.decisions.isEmpty)
+    }
+
+    @Test("a correction that makes two lines equal is shown, turned round and undone on its own line")
+    func equalLines() async throws {
+        let right = "Lavoro in città.", wrong = "Lavoro in citta."
+        let page = try await CorrectionsPage(summary: "", correcting: CorrectingFake([
+            wrong: .proposal(CorrectingFake.correction(right))]))
+        page.editor.content.experiences[0].description = right + "\n" + wrong
+        await page.page.load()
+        await page.page.use(try page.item(wrong))
+        #expect(page.work == right + "\n" + right && page.page.items.map(\.id.line) == [1])
+        page.page.startVisit()
+        await page.page.review(try page.before(wrong))
+        await page.page.keep(try page.before(wrong))
+        #expect(page.work == right + "\n" + wrong)
+        await page.page.undo(try page.before(wrong))
+        #expect(page.work == right + "\n" + right && page.decisions.map(\.kind) == [.used])
+    }
+
+    @Test("a sentence completed into the words of the line above has its card, and its undo, on its own line")
+    func completedIntoAnEqualLine() async throws {
+        let whole = "Scarico con cura", cut = "Scarico con"
+        let page = try await CorrectionsPage(summary: "", correcting: CorrectingFake())
+        page.editor.content.experiences[0].description = whole + "\n" + cut
+        page.page.startEditing(try page.item(cut))
+        page.page.editing?.words = whole
+        await page.page.useEdited()
+        #expect(page.page.items.map(\.text.line) == [1])
+        await page.page.undo(try page.item(cut))
+        #expect(page.work == whole + "\n" + cut)
     }
 
     @Test("a save that fails keeps the decision in the CV shown, and the next one stores it")

@@ -53,18 +53,18 @@ public struct CV: Hashable, Sendable {
 
     public mutating func rename(_ newTitle: String) { title = TextRules.singleLine(newTitle) }
     /// A detail with another value loses its draft mark, and a record of the coach whose line the summary no longer
-    /// holds goes (`DraftBlock.held(by:_:from:)`).
+    /// holds goes (`DraftBlock.held(by:_:from:_:)`).
     public mutating func setPersonalDetails(_ details: PersonalDetails) {
-        draft = draft?.keeping(personal, changedTo: details)?.held(by: details, sections, from: personal)
+        draft = draft?.keeping(personal, changedTo: details)?.held(by: details, sections, from: personal, sections)
         personal = details
     }
     /// Every edit of the entries goes through here; the order is the one the user chose. An entry keeps its id; an
     /// entry with none (a new one), or with one that an entry before it has (a copy), gets one that no entry of the CV
     /// has or had before this edit. The draft's marks and the coach's proposals follow the ids
-    /// (`DraftBlock.anchored(from:to:)`, `DraftBlock.held(by:_:from:)`).
+    /// (`DraftBlock.anchored(from:to:)`, `DraftBlock.held(by:_:from:_:)`).
     public mutating func setSections(_ newSections: CVSections) {
         let numbered = newSections.numbered(after: sections)
-        draft = draft?.anchored(from: sections, to: numbered)?.held(by: personal, numbered, from: personal)
+        draft = draft?.anchored(from: sections, to: numbered)?.held(by: personal, numbered, from: personal, sections)
         sections = numbered
     }
     public mutating func choose(design: DesignChoice?) { self.design = design }
@@ -111,8 +111,13 @@ public struct CV: Hashable, Sendable {
             settle(id, handled: true)
             return
         }
+        let before = self
         erase(record.text, at: record.place)
-        draft = (draft ?? DraftBlock(origins: [:], notPlaced: [])).takingBack(record)
+        let block = (draft ?? DraftBlock(origins: [:], notPlaced: [])).takingBack(record)
+        // A line of the person's with the same words keeps its decision: the line that went is the ticked one
+        let followed = before.draft?.followedDecisions(to: personal, sections, from: before.personal, before.sections)
+        draft = block.changing(decisions: block.changing(decisions: followed ?? [])
+            .heldDecisions(by: personal, sections))
     }
 
     /// Puts the person's `answer` in the slot `token` of the proposed line `id`, as one line without the white space
@@ -153,7 +158,8 @@ public struct CV: Hashable, Sendable {
         result.setPersonalDetails(other.personal)
         result.setSections(other.sections)
         result.draft = (result.draft ?? DraftBlock(origins: [:], notPlaced: []))
-            .keeping(marksAndLinesOf: other.draft)?.held(by: result.personal, result.sections, from: result.personal)
+            .keeping(marksAndLinesOf: other.draft)?
+            .held(by: result.personal, result.sections, from: result.personal, result.sections)
         return result
     }
 
