@@ -72,6 +72,10 @@ Used by the project, not included in this repository:
   it to build the architecture checker (Tools/ArchitectureCheck) and the
   prototype's checker (Prototypes/ADRValidation/checker). The app does not
   contain it.
+- swift-crypto (https://github.com/apple/swift-crypto) and swift-asn1
+  (https://github.com/apple/swift-asn1), under the Apache License 2.0. Swift
+  Package Manager fetches them to build the publishing tool of the phrase bank
+  (Tools/PhraseBankTool). The app does not contain them.
 - Apple's SDK frameworks (among them SwiftUI, UIKit, WebKit, PDFKit and
   Foundation Models) and SF Symbols, which the operating system provides. They
   are used under Apple's terms. SF Symbols may be used only in apps for Apple

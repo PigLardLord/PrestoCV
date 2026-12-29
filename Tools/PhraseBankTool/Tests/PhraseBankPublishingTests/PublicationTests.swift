@@ -1,0 +1,284 @@
+import Crypto
+import Foundation
+import PhraseBankPublishing
+import PhraseBankUpdates
+import Testing
+
+private let manifests = "/data/publication/r1/manifests/"
+
+@Suite("Phrase bank tool - build, rebuild and envelope")
+struct PublicationTests {
+    private let world = World()
+    private let phone = Phone()
+
+    /// A repository whose first manifest is signed: line `l1` alone.
+    private func published() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        try world.expect(try await world.name(phone))
+        try await world.publish(with: phone)
+    }
+
+    // MARK: The build
+
+    @Test("A first build lists each text's file as revision 1, before any key and with no recovery key")
+    func firstBuild() async throws {
+        world.text(["l1": "Uno"])
+        world.text(["o1": "Due"], part: "open")
+        let made = await PhraseBankCommand.run(["build", "--generation", "1", "--data", World.data], edge: world)
+        #expect(made.status == 0, "\(made.standardError)")
+        let list = try world.approved()
+        #expect(list.files.map(\.part) == ["curated", "open"])
+        #expect(list.files.map(\.revision) == [1, 1])
+        for entry in list.files {
+            let bytes = try #require(world["/data/publication/files/\(entry.hash.hex).json"])
+            #expect(try entry.file(from: bytes, cryptography: world.cryptography).written() == bytes)
+        }
+    }
+
+    @Test("A build with nothing changed writes the same bytes, and a changed text comes above the older revision")
+    func revisions() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        let first = world.files(in: World.data), old = try world.newest()
+        try world.expect(await world.run("build"))
+        #expect(world.files(in: World.data) == first)
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build"))
+        let list = try world.approved()
+        #expect(list.files.map(\.revision) == [2, 1])
+        #expect(list.files.last?.hash == old)
+    }
+
+    @Test("A dropped file leaves the list, and its revision is never given to another")
+    func dropping() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        let old = try world.newest()
+        #expect(await world.run("build", "--drop", old.hex).standardError.contains("still builds the file to drop"))
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build", "--drop", old.hex))
+        let list = try world.approved()
+        #expect(list.files.map(\.revision) == [2])
+        #expect(await world.run("build", "--drop", old.hex).standardError.contains("does not hold this file"))
+    }
+
+    @Test("A text put back as it was is refused while a newer revision is listed, and then keeps its own revision")
+    func putBack() async throws {
+        try await published()
+        world.text(["l1": "Una"])
+        try await world.publish(with: phone)
+        let newer = try world.newest()
+        world.text(["l1": "Uno"])
+        #expect(await world.run("build").standardError.contains("drop the newer ones"))
+        try world.expect(await world.run("build", "--drop", newer.hex))
+        let list = try world.approved()
+        #expect(list.files.map(\.revision) == [1])
+    }
+
+    @Test("A text under another market's name, one the reader refuses, and a listed part with no text stop the build")
+    func texts() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        let good = try #require(world["/data/bank/it-IT.curated.json"])
+        world.write(good, "/data/bank/de-DE.curated.json")
+        #expect(await world.run("build").standardError == "error: bank/de-DE.curated.json: the file has no place there\n")
+        world.write(nil, "/data/bank/de-DE.curated.json")
+        world.write(nil, "/data/bank/it-IT.curated.json")
+        #expect(await world.run("build").standardError.contains("its text is not there"))
+        world.text(["l1": "Scrivi a www.example"])
+        #expect(await world.run("build").standardError.contains("lines[0].texts: the text reads as an address"))
+    }
+
+    // MARK: The rebuild
+
+    @Test("A publication, from the text to the envelope, is one that a device reads with the key's own reader")
+    func publication() async throws {
+        try await published()
+        world.text(["l1": "Uno", "l2": "Due"])
+        try await world.publish(with: phone)
+        let key = try BankKey(publicKey: phone.key.publicKey.x963Representation, cryptography: world.cryptography)
+        let second = try BankManifest(
+            verifying: try #require(world[manifests + "1.2.json"]), by: key, fileLimit: BankLimits.file,
+            cryptography: world.cryptography)
+        #expect(second == phone.last)
+        #expect(second.files.map(\.revision) == [2, 1])
+        #expect(await world.run("check").status == 0)
+    }
+
+    @Test("A new key's first manifest is version 1 with nothing before it, and its signing file has every file again")
+    func newKey() async throws {
+        try await published()
+        let next = Phone(epoch: 2)
+        try world.expect(try await world.name(next))
+        try await world.publish(with: next)
+        #expect(next.last?.version == 1 && next.last?.content.previous == nil)
+        let file = try SigningFile(try #require(world["/out/2.1.signing.json"]), cryptography: world.cryptography)
+        #expect(file.files.map(\.entry) == next.last?.files)
+        #expect(await world.run("check").status == 0)
+    }
+
+    @Test("The same commit gives the same bytes at every run, whatever the clone holds now")
+    func sameBytes() async throws {
+        try await published()
+        world.text(["l1": "Uno", "l2": "Due"])
+        try world.expect(await world.run("build"))
+        let commit = world.merge()
+        let first = await world.run("rebuild", "--commit", commit, "--out", "/a")
+        world.text(["l1": "Altro"])
+        let second = await world.run("rebuild", "--commit", commit, "--out", "/b")
+        #expect(first.status == 0 && second.status == 0)
+        #expect(world.files(in: "/a") == world.files(in: "/b"))
+        #expect(world.files(in: "/a").keys.sorted() == ["1.2.payload.json", "1.2.signing.json"])
+        let payload = try #require(world["/a/1.2.payload.json"])
+        let fingerprint = BankHash(
+            of: Data("PrestoCV phrase bank v1\n".utf8) + payload, by: world.cryptography)
+        #expect(first.standardOutput.contains("fingerprint \(fingerprint.grouped)\n"))
+        #expect(first.standardOutput.contains("2 files, 1 of them in the signing file"))
+    }
+
+    @Test("A rebuild asks for a key that signs, a built file for every entry, and the list of what the texts build")
+    func rebuildRefusals() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        func rebuild() async -> String {
+            await world.run("rebuild", "--commit", world.merge(), "--out", "/out").standardError
+        }
+        #expect(await rebuild().contains("no key signs now"))
+        try world.expect(try await world.name(phone))
+        let path = "/data/publication/files/\(try world.newest().hex).json", bytes = try #require(world[path])
+        world.write(nil, path)
+        #expect(await rebuild().contains("the file is not there"))
+        world.write(bytes + Data(" ".utf8), path)
+        #expect(await rebuild().contains("refused: notReceived"))
+        world.write(bytes, path)
+        world.text(["l1": "Una"])
+        #expect(await rebuild().contains("run `phrase-bank build`"))
+        #expect(await world.run("rebuild", "--commit", String(repeating: "f", count: 40), "--out", "/out").status == 1)
+    }
+
+    @Test("A hand edit of the list that gives a signed file another revision, or a new one an old revision, is refused")
+    func changedRevisions() async throws {
+        try await published()
+        let path = "/data/publication/approved.json", list = try world.approved()
+        let entry = try #require(list.files.first)
+        world.write(try ApprovedBankFiles([entry.at(revision: 2)]).written(), path)
+        #expect(await world.run("rebuild", "--commit", world.merge(), "--out", "/out").standardError
+            .contains(#"approved.json: refused: field("revision")"#))
+        #expect(await world.run("build").status == 1)
+        world.write(list.written(), path)
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build", "--drop", entry.hash.hex))
+        let newer = try #require(world.approved().files.first)
+        world.write(try ApprovedBankFiles([newer.at(revision: 1)]).written(), path)
+        #expect(await world.run("rebuild", "--commit", world.merge(), "--out", "/out").standardError
+            .contains(#"approved.json: refused: field("revision")"#))
+    }
+
+    // MARK: The envelope
+
+    @Test("A signature the epoch's key did not make, or in another form, makes no envelope")
+    func signatures() async throws {
+        try await published()
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build"))
+        try world.expect(await world.run("rebuild", "--commit", world.merge(), "--out", "/n"))
+        let message = Data("PrestoCV phrase bank v1\n".utf8) + (try #require(world["/n/1.2.payload.json"]))
+        let good = try phone.key.signature(for: message)
+        func envelope(_ signature: Data) async -> String {
+            world.write(signature, "/x.sig")
+            return await world.run("envelope", "--payload", "/n/1.2.payload.json", "--signature", "/x.sig").standardError
+        }
+        #expect(await envelope(try P256.Signing.PrivateKey().signature(for: message).rawRepresentation)
+            == "error: payload: refused: signature\n")
+        #expect(await envelope(try world.recovery.signature(for: message).rawRepresentation)
+            == "error: payload: refused: signature\n")
+        #expect(await envelope(good.derRepresentation).contains("tooLarge"))
+        #expect(await envelope(good.rawRepresentation.dropLast()).contains("not of 64 raw bytes"))
+        #expect(world[manifests + "1.2.json"] == nil)
+        #expect(await envelope(good.rawRepresentation).isEmpty)
+        #expect(world[manifests + "1.2.json"] != nil)
+    }
+
+    @Test("A payload that is not the rebuild of its source makes no envelope, though the key signed it")
+    func otherPayload() async throws {
+        try await published()
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build"))
+        let commit = world.merge()
+        let content = try #require(phone.last).content
+        let empty = try BankManifestContent(
+            epoch: 1, version: 2, previous: phone.last?.fingerprint, source: commit, files: content.files)
+        func envelope(_ payload: String) async throws -> String {
+            world.write(Data(payload.utf8), "/p.json")
+            let message = Data("PrestoCV phrase bank v1\n\(payload)".utf8)
+            world.write(try phone.key.signature(for: message).rawRepresentation, "/p.sig")
+            return await world.run("envelope", "--payload", "/p.json", "--signature", "/p.sig").standardError
+        }
+        #expect(try await envelope(empty.payload) == "error: the payload is not what its source rebuilds\n")
+        #expect(try await envelope(empty.payload + "\n") == "error: payload: refused: syntax\n")
+        let elsewhere = empty.payload.replacingOccurrences(of: commit, with: String(repeating: "e", count: 40))
+        #expect(try await envelope(elsewhere).contains("is not merged"))
+    }
+
+    @Test("A payload rebuilt before another signature or another key came in is no longer the next one")
+    func stale() async throws {
+        try await published()
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build"))
+        try world.expect(await world.run("rebuild", "--commit", world.merge(), "--out", "/old"))
+        let payload = try #require(world["/old/1.2.payload.json"])
+        let signature = try phone.key.signature(for: Data("PrestoCV phrase bank v1\n".utf8) + payload)
+        world.write(signature.rawRepresentation, "/old.sig")
+        func envelope() async -> String {
+            await world.run("envelope", "--payload", "/old/1.2.payload.json", "--signature", "/old.sig").standardError
+        }
+        let before = world.files(in: World.data)
+        world.text(["l1": "Un altro"])
+        try await world.publish(with: phone)
+        #expect(await envelope() == "error: payload: refused: field(\"version\")\n")
+        for path in world.files(in: World.data).keys where before[path] == nil {
+            world.write(nil, World.data + "/" + path)
+        }
+        for (path, bytes) in before { world.write(bytes, World.data + "/" + path) }
+        try world.expect(try await world.name(Phone(epoch: 2)))
+        #expect(await envelope() == "error: payload: refused: epoch\n")
+    }
+
+    // MARK: The check
+
+    @Test("The check passes on a signed publication, and fails when the history or the source is not what was signed")
+    func check() async throws {
+        try await published()
+        let checked = await world.run("check")
+        #expect(checked.status == 0, "\(checked.standardError)")
+        #expect(checked.standardOutput.contains("epoch 1 version 1 is the rebuild of"))
+        world.write(Data(), "/data/publication/r1/manifests/1.3.json")
+        #expect(await world.run("check").standardError.contains("1.3.json: the file has no place there"))
+        world.write(nil, "/data/publication/r1/manifests/1.3.json")
+        world.text(["l1": "Una"])
+        #expect(await world.run("check").standardError.contains("run `phrase-bank build`"))
+    }
+
+    @Test("The check refuses a manifest that the key signed over something else than its source")
+    func checkOfTheSource() async throws {
+        try await published()
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build"))
+        let last = try #require(phone.last)
+        let forged = try UnsignedBankMessage(try BankManifestContent(
+            epoch: 1, version: 2, previous: last.fingerprint, source: world.merge(), files: last.files).payload,
+            as: .manifest)
+        let key = try BankKey(publicKey: phone.key.publicKey.x963Representation, cryptography: world.cryptography)
+        let signature = try phone.key.signature(for: forged.signedBytes).rawRepresentation
+        world.write(
+            try forged.envelope(signature: signature, by: key, cryptography: world.cryptography), manifests + "1.2.json")
+        #expect(await world.run("check").standardError == "error: the payload is not what its source rebuilds\n")
+    }
+}
+
+extension BankEntry {
+    func at(revision: Int) -> BankEntry {
+        BankEntry(market: market, part: part, revision: revision, schema: schema, hash: hash, bytes: bytes)
+    }
+}

@@ -2211,6 +2211,74 @@
    "rules": []
   },
   {
+   "name": "PhraseBankPublishing",
+   "path": "Tools/PhraseBankTool/Sources/PhraseBankPublishing",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "PhraseBankUpdates",
+    "TradeCVs"
+   ],
+   "rules": []
+  },
+  {
+   "name": "PhraseBankEdge",
+   "path": "Tools/PhraseBankTool/Sources/PhraseBankEdge",
+   "kind": "tool",
+   "allowedImports": [
+    "Crypto",
+    "Foundation",
+    "FoundationNetworking",
+    "PhraseBankPublishing",
+    "PhraseBankUpdates",
+    "Synchronization"
+   ],
+   "rules": []
+  },
+  {
+   "name": "phrase-bank",
+   "path": "Tools/PhraseBankTool/Sources/phrase-bank",
+   "kind": "tool",
+   "allowedImports": [
+    "Foundation",
+    "PhraseBankEdge",
+    "PhraseBankPublishing"
+   ],
+   "rules": []
+  },
+  {
+   "name": "PhraseBankPublishingTests",
+   "path": "Tools/PhraseBankTool/Tests/PhraseBankPublishingTests",
+   "kind": "tool",
+   "allowedImports": [
+    "Crypto",
+    "Foundation",
+    "PhraseBankEdge",
+    "PhraseBankPublishing",
+    "PhraseBankUpdates",
+    "Synchronization",
+    "Testing"
+   ],
+   "rules": []
+  },
+  {
+   "name": "PhraseBankEdgeTests",
+   "path": "Tools/PhraseBankTool/Tests/PhraseBankEdgeTests",
+   "kind": "tool",
+   "allowedImports": [
+    "Crypto",
+    "Darwin",
+    "Foundation",
+    "Glibc",
+    "PhraseBankEdge",
+    "PhraseBankPublishing",
+    "PhraseBankUpdates",
+    "Synchronization",
+    "Testing"
+   ],
+   "rules": []
+  },
+  {
    "name": "ScreenWalkTools",
    "path": "Tools/ScreenWalk/Sources/ScreenWalkTools",
    "kind": "tool",
@@ -2385,6 +2453,18 @@
   {
    "name": "TradeCVToolManifest",
    "path": "Tools/TradeCVTool/Package.swift",
+   "kind": "manifest",
+   "allowedImports": [
+    "PackageDescription"
+   ],
+   "rules": [
+    "R9m",
+    "R15"
+   ]
+  },
+  {
+   "name": "PhraseBankToolManifest",
+   "path": "Tools/PhraseBankTool/Package.swift",
    "kind": "manifest",
    "allowedImports": [
     "PackageDescription"

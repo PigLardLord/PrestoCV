@@ -41,7 +41,7 @@ Go on only when the fingerprint the last command prints equals the one on paper 
 
 ## Sign a root message
 
-The bank's tool writes the payload, `root.json`, with no line feed at its end; it comes in on the drive. The pull request that builds the tool names its commands here.
+The bank's tool writes the payload, `root.json`, with no line feed at its end; it comes in on the drive. `phrase-bank root-key` makes a `key` and `phrase-bank root-stop` a `stop` ([Publishing the phrase bank](phrase-bank-publishing.md#a-new-signing-key)).
 
 ```sh
 cat root.json
@@ -50,4 +50,4 @@ grep -o '"publicKey":"[^"]*"' root.json | cut -d'"' -f4 | base64 -d | openssl dg
 openssl dgst -sha256 -sign k.pem -out root.sig m
 ```
 
-Read the payload first: its action, its epoch and, for a `stop`, its hashes, those of `approved.json`: a device under the `stop` uses only the bundled files they name. For a `key`, the second command prints the fingerprint of the key the payload names: sign only when all 64 digits equal those on the signing app's screen. `root.sig` leaves on the drive, and the machine is shut down. OpenSSL writes the signature in DER: the bank's tool converts it to raw (r, s), refusing a DER that is not strict, verifies it with the pinned recovery key and makes the envelope, for a pull request.
+Read the payload first: its action, its epoch and, for a `stop`, its hashes, those of `approved.json`: a device under the `stop` uses only the bundled files they name. For a `key`, the second command prints the fingerprint of the key the payload names: sign only when all 64 digits equal those on the signing app's screen. `root.sig` leaves on the drive, and the machine is shut down. OpenSSL writes the signature in DER: `phrase-bank root-envelope` converts it to raw (r, s), refusing a DER that is not strict, verifies it with the pinned recovery key and writes the envelope in the data repository, for a pull request.
