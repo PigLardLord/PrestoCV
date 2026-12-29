@@ -31,10 +31,12 @@ struct EnglishBankTests {
     }
 
     @Test(
-        "A developer is found in the words of their own language",
+        "A developer or a tester is found in the words of their own language",
         arguments: [
             ("swift", "ios-developer"), ("programmatore", "ios-developer"), ("sviluppatrice", "ios-developer"),
             ("App-Entwickler", "ios-developer"), ("développeur", "ios-developer"),
+            ("tester", "qa-engineer"), ("QA", "qa-engineer"), ("collaudatore software", "qa-engineer"),
+            ("ingénieur", "qa-engineer"),
         ])
     func search(query: String, trade: String) async {
         let search = TradeSearch(await BundledPhraseBanks().files(of: .ireland).files.entries())

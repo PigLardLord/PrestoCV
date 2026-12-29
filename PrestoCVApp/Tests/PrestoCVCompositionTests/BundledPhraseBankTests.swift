@@ -49,12 +49,12 @@ struct BundledPhraseBankTests {
         }
     }
 
-    @Test("Where English is spoken a new chat offers the iOS developer, and it starts its questions",
+    @Test("Where English is spoken a new chat offers the developer and the tester, and one picked starts its questions",
           arguments: Market.allCases.filter { $0.languageTag == "en" })
     func english(market: Market) async throws {
         try await search(in: market, over: Composition.bundledPhraseBanks(logger:)) { chat, search in
             #expect(search.state == .common)
-            #expect(search.rows.count == 1)
+            #expect(search.rows.count == 2)
             search.pick(try #require(search.rows.first))
             #expect(chat.status == .asking)
         }
