@@ -98,7 +98,8 @@ struct CompositionTests {
         mail: any MailAvailability = NoMail(),
         wrapStore: @escaping Composition.WrapStore = { $0 },
         gate: TraceLaunchGate = .asking(FixedDistribution(.production)),
-        phraseBanks: any PhraseBanks = NoPhraseBanks()
+        market: Market = .italy,
+        makePhraseBanks: @escaping Composition.MakePhraseBanks = { _ in NoPhraseBanks() }
     ) -> Composition.Inputs {
         Composition.Inputs(
             paths: paths,
@@ -123,7 +124,7 @@ struct CompositionTests {
             backgroundTime: NoBackgroundTime(),
             mail: mail, scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
-            sharesWithStandIn: false, market: .italy, phraseBanks: phraseBanks,
+            sharesWithStandIn: false, market: market, makePhraseBanks: makePhraseBanks,
             legacyStore: legacyStore,
             legacyLeftovers: legacyLeftovers,
             makeTips: makeTips,

@@ -213,6 +213,7 @@ The coach keeps a session closed halfway in a file of its own on the device, and
 | `coach.session.formUnreadable` | error | none | The form of the session's trade is in the app's bundle and does not read: the session is not resumed, and its file is left as it is. |
 | `coach.forms.unreadable` | error | `forms` (count) | Listing a market's trades, the app's bundle held forms that do not read; they are left out of the list. |
 | `coach.profile.textsUnreadable` | error | none | The fixed texts of a composed profile are in the app's bundle and do not read, or their folder is missing: the profile is composed with none. |
+| `coach.banks.unreadable` | error | `files` (count) | Reading a market's trades for the coach's search, the app's bundle held files of the phrase bank that cannot be used, or lacks their folder (counted once); the search goes on with the others, or with none. |
 | `coach.record.unread` | error | `reason` (`newer`, `damaged`, `unreadable`, or `notListed`: the records' folder could not be listed) | What a CV made with the coach keeps beside it (#720) does not read: it counts as none, and the CV's page asks again. |
 | `coach.record.notWritten` | error | `of` (`save` or `remove`) | The record of a CV could not be written or removed; the CV is whole all the same. |
 

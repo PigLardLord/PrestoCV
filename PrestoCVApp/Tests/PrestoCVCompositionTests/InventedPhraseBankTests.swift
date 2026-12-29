@@ -32,7 +32,7 @@ struct InventedPhraseBankTests {
         let counter = CompositionTests.CompileCounter()
         let composition = try CompositionTests.ready(await Composition.make(CompositionTests.inputs(
             paths, compileRules: CompositionTests.counting(counter), gate: .debug,
-            phraseBanks: InventedPhraseBank(isHeld: false))))
+            makePhraseBanks: { _ in InventedPhraseBank(isHeld: false) })))
         let screens = composition.screens
         let shell = screens.makeShell(
             list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),

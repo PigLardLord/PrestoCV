@@ -115,7 +115,9 @@
   "BundledTradeForms",
   "BankStateFiles",
   "BankRecordFile",
-  "DownloadedBankFiles"
+  "DownloadedBankFiles",
+  "BundledCoachBanks",
+  "BundledPhraseBanks"
  ],
  "serviceSuffixes": [
   "UseCase",
