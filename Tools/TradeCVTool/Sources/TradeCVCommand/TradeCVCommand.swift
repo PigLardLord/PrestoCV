@@ -20,10 +20,12 @@ public enum TradeCVCommand {
     public static let usage = """
         usage: trade-cv check <cv.json> [--norms <list.json>...]
                trade-cv fill <cv.json> --answers <answers.json> --seed <id> [--norms <list.json>...]
+               trade-cv bank <file.json>
                trade-cv generate --inputs <inputs.json> --config <config.json> --ledger <ledger.jsonl>
                  --cap-usd <amount> --out <dir> [--secrets <secrets.json>] [--new-ledger] [--replace]
                trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html> [--verdicts <dir>] [--norms <list.json>...]
         fill checks the CV first and refuses it when the check finds an error.
+        bank reads a file of the phrase bank as the app does, and prints its counts or the field it refuses.
         generate asks the config's model for the trade's whole CV in at most 3 calls, and makes no call whose worst
         case would take the ledger's sum over the cap. The key comes from a secrets bundle kept outside the
         repository: --secrets, or the file TRADE_CV_SECRETS names. --ledger names a ledger that exists;
@@ -57,6 +59,9 @@ public enum TradeCVCommand {
                 let answers = try read(answersPath, as: TradeAnswers.decoded, reading: reading)
                 let filled = fill(cv, answers: answers, seed: seed, gaps: .dropped)
                 return Outcome(standardOutput: try json(filled), standardError: "", status: 0)
+            case .bank(let path):
+                let file = try read(path, as: PhraseBankFile.decoded, reading: reading)
+                return Outcome(standardOutput: counts(of: file), standardError: "", status: 0)
             }
         } catch {
             return Outcome(standardOutput: "", standardError: "error: \(error.message)\n", status: 1)
@@ -71,6 +76,20 @@ public enum TradeCVCommand {
         return Outcome(
             standardOutput: lines.joined() + "errors \(errors), warnings \(warnings)\n", standardError: "",
             status: errors > 0 ? 1 : 0)
+    }
+
+    /// A line per trade: how many lines it offers in each section to a person who holds every qualification it
+    /// lists, and the tokens of their gaps, which the app must know.
+    static func counts(of file: PhraseBankFile) -> String {
+        let trades = file.trades.map { trade in
+            let lines = trade.lines(holding: Set(trade.qualifications), knowing: trade.gaps)
+            let sections = BankLine.Section.allCases.map { section in
+                "\(section.rawValue) \(lines.count { $0.section == section })"
+            }
+            let gaps = trade.gaps.sorted().joined(separator: ", ")
+            return "\(trade.id): \(sections.joined(separator: ", ")); gaps: \(gaps)\n"
+        }
+        return trades.joined() + "\(file.market.rawValue) \(file.part.rawValue): \(trades.count) trades\n"
     }
 
     static func lists(at paths: [String], reading: (String) throws -> Data) throws(Refusal) -> [NormList] {
