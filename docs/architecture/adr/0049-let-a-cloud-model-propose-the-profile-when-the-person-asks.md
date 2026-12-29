@@ -44,7 +44,7 @@
   - after a refusal, a failure, the deadline or the daily limit;
   - when the check below drops the model's text.
 
-  The app says in plain words why there is no rewritten profile. It does not send the person to buy a higher limit.
+  When a request ends without one, or Apple Intelligence is turned off, the app says in a few plain words why there is no rewritten profile. A device that cannot have Apple Intelligence shows no action and no explanation: nobody should feel their CV is worth less for it (the owner's choice, 2026-12-29). It does not send the person to buy a higher limit.
 - **Private Cloud Compute is the candidate, not yet the choice.** It becomes the choice only by passing the gate below. Another cloud model needs a new decision: it would bring a cost for each use, and another company that reads the text.
 - **The person agrees before anything leaves the device.**
   - Before the first request a system alert asks. It says that Apple Intelligence, Apple's artificial intelligence, rewrites the profile over the internet, that it may use Google's machines, and that Apple states it does not keep the text. Nothing is sent before a yes, and a no records nothing.
