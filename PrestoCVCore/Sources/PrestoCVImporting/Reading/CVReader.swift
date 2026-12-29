@@ -54,7 +54,12 @@ enum CVReader {
             case .certifications:
                 CertificationReader.read(section, into: &findings)
             case .projects, .volunteering, .references, .drivingLicence, .additional, .unknown:
-                // The CV has no field for these: they stay visible, with their heading
+                // The CV has no field for these: they stay visible, with their heading. One the vocabulary does not
+                // know may be no heading at all, but a job title or a degree in capitals: its words are shown (#983)
+                if section.kind == .unknown, let span = section.headingSpan {
+                    let heading = Piece(text: document.text(of: span), span: span)
+                    if !EntryVocabulary.isDocumentTitle(heading.text) { findings.unplace(heading, in: section) }
+                }
                 for block in section.blocks where !findings.consumedBlocks.contains(block.index) {
                     findings.unplaceValues(of: block, in: section)
                 }

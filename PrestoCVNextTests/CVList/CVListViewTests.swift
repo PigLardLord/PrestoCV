@@ -1,6 +1,7 @@
 #if os(iOS)
 @testable import PrestoCV
 import PrestoCVPresentation
+import SwiftUI
 import Testing
 import UIKit
 
@@ -179,6 +180,40 @@ struct CVListViewTests {
             try await app.screen.wait(for: String(localized: "start.blank"))
             #expect(!app.screen.shows("Site Foreman"))
             #expect(app.list.rows.isEmpty)
+        }
+    }
+
+    @Test("A list left with no CV reads the store and then rests")
+    func emptyListRests() async throws {
+        try await ShellInProcess.show([.foreman]) { app in
+            try await app.screen.wait(for: "Site Foreman")
+            try app.screen.perform(delete, on: "Site Foreman")
+            try await app.screen.waitToBeAsked(String(localized: "list.delete.title \("Site Foreman")"))
+            try await app.screen.answer(String(localized: "list.delete.confirm"))
+            try await app.screen.wait(for: String(localized: "start.blank"))
+            #expect(try await changesAtRest(of: { _ = app.list.status }) == 0)
+        }
+    }
+
+    @Test("The list behind the import of a first CV reads the store and then rests")
+    func listBehindTheImportRests() async throws {
+        try await ShellInProcess.show([]) { app in
+            let start = String(localized: "start.import")
+            try await app.screen.wait(for: start)
+            try app.screen.tap(start)
+            try await app.screen.wait(for: String(localized: "import.pdf.button"))
+            #expect(try await changesAtRest(of: { _ = app.list.status }) == 0)
+        }
+    }
+
+    @Test("The list behind the editor of a first, blank CV reads the store and then rests")
+    func listBehindABlankCVRests() async throws {
+        try await ShellInProcess.show([]) { app in
+            let start = String(localized: "start.blank")
+            try await app.screen.wait(for: start)
+            try app.screen.tap(start)
+            _ = try await app.openEditor()
+            #expect(try await changesAtRest(of: { _ = app.list.status }) == 0)
         }
     }
 
@@ -425,6 +460,15 @@ struct CVListViewTests {
         }
     }
 
+    /// How often the value `read` reads changes in a second, after a second to settle: a screen that loads again and
+    /// again shows on its status each time.
+    private func changesAtRest(of read: @escaping @MainActor () -> Void) async throws -> Int {
+        try await Task.sleep(for: .seconds(1))
+        let changes = Changes(read)
+        try await Task.sleep(for: .seconds(1))
+        return changes.count
+    }
+
     private static func identity(_ number: Int) -> String {
         "2B000000-0000-4000-8000-00000000000\(number)"
     }
@@ -450,6 +494,29 @@ struct CVListViewTests {
         var words = words
         words.locale = Locale(identifier: "en")
         return String(localized: words)
+    }
+}
+
+/// Counts the changes of what `read` reads, from the moment it is made.
+@MainActor
+private final class Changes {
+    private(set) var count = 0
+    private let read: @MainActor () -> Void
+
+    init(_ read: @escaping @MainActor () -> Void) {
+        self.read = read
+        watch()
+    }
+
+    private func watch() {
+        withObservationTracking {
+            read()
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.count += 1
+                self?.watch()
+            }
+        }
     }
 }
 #endif
