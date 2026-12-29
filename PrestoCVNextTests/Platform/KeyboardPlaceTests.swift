@@ -27,6 +27,11 @@ struct KeyboardPlaceTests {
                 == [false, false, false, false, false, false, true])
     }
 
+    @Test("A did-show that comes late, on the way down, does not end it")
+    func lateDidShow() {
+        #expect(places(after: [.willShow, .willHide, .didShow, .didHide]) == [false, false, false, true])
+    }
+
     @Test("A will-hide with no will-show before it is a way down too")
     func hidesUnannounced() {
         #expect(places(after: [.willHide, .didHide]) == [false, true])
