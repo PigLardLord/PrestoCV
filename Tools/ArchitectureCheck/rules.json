@@ -118,7 +118,12 @@
   "BankRecordFile",
   "DownloadedBankFiles",
   "BundledCoachBanks",
-  "BundledPhraseBanks"
+  "BundledPhraseBanks",
+  "BundledBankBaseline",
+  "UpdatedCoachBanks",
+  "CoachBankUpdates",
+  "HTTPBankSite",
+  "KeychainBankFloors"
  ],
  "serviceSuffixes": [
   "UseCase",
@@ -1163,6 +1168,7 @@
     "TradeCVs",
     "TradeCoach",
     "TradeCVsBundled",
+    "PhraseBankUpdates",
     "DiagnosticLogging",
     "Foundation",
     "Glibc",
@@ -1197,6 +1203,9 @@
     "TradeCVs",
     "TradeCoach",
     "TradeCVsBundled",
+    "PhraseBankUpdates",
+    "PhraseBankDisk",
+    "Synchronization",
     "DiagnosticLogging",
     "DiagnosticLoggingTestSupport"
    ],
@@ -1286,6 +1295,10 @@
     "PrestoCVCoachFiles",
     "TradeCVs",
     "TradeCVsBundled",
+    "PhraseBankUpdates",
+    "PhraseBankDisk",
+    "PhraseBankSite",
+    "PhraseBankKeychain",
     "PrestoCVTipsStoreKit",
     "PrestoCVImportFiles",
     "PrestoCVIntegration",
@@ -1349,6 +1362,9 @@
     "TradeCVs",
     "TradeCoach",
     "TradeCVsBundled",
+    "PhraseBankUpdates",
+    "PhraseBankSite",
+    "CryptoKit",
     "PrestoCVIntegration",
     "PrestoCVPresentation",
     "PrestoCVWorkflowPorts",
@@ -1874,7 +1890,8 @@
    "path": "TradeCVs/Sources/TradeCVsBundled",
    "allowedImports": [
     "Foundation",
-    "TradeCVs"
+    "TradeCVs",
+    "PhraseBankUpdates"
    ],
    "rules": [
     "R1",
@@ -1894,7 +1911,8 @@
     "Foundation",
     "TradeCVs",
     "TradeCoach",
-    "TradeCVsBundled"
+    "TradeCVsBundled",
+    "PhraseBankUpdates"
    ],
    "rules": []
   },
@@ -2039,7 +2057,10 @@
     "PrestoCV",
     "PrestoCVComposition",
     "PrestoCVPresentation",
-    "PrestoCVWorkflowPorts"
+    "PrestoCVWorkflowPorts",
+    "PhraseBankUpdates",
+    "PhraseBankKeychain",
+    "Security"
    ],
    "rules": [
     "R16"

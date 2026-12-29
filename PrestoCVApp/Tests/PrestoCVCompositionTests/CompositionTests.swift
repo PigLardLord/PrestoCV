@@ -100,7 +100,8 @@ struct CompositionTests {
         gate: TraceLaunchGate = .asking(FixedDistribution(.production)),
         appLanguage: ExportLanguage = .preferred(["en"]),
         region: String? = nil,
-        makePhraseBanks: @escaping Composition.MakePhraseBanks = { _ in NoPhraseBanks() }
+        makePhraseBanks: @escaping Composition.MakePhraseBanks = { _ in NoPhraseBanks() },
+        bankUpdates: BankUpdates? = nil
     ) -> Composition.Inputs {
         Composition.Inputs(
             paths: paths,
@@ -126,7 +127,7 @@ struct CompositionTests {
             mail: mail, scanning: NoScanning(),
             appLanguage: appLanguage,
             sharesWithStandIn: false, region: region, makePhraseBanks: makePhraseBanks,
-            legacyStore: legacyStore,
+            bankUpdates: bankUpdates, legacyStore: legacyStore,
             legacyLeftovers: legacyLeftovers,
             makeTips: makeTips,
             settings: Self.settings

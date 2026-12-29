@@ -221,6 +221,7 @@ public final class ShellNavigationModel {
     /// suspension does not cut a write off; the time is given back once every write ended. As any store the person asks
     /// for, it names the fields that cannot be read.
     public func sceneChanged(isActive: Bool) {
+        coach?.sceneChanged(isActive: isActive)
         guard !isActive else { return }
         let hold = backgroundTime.hold()
         Task {

@@ -214,10 +214,17 @@ The coach keeps a session closed halfway in a file of its own on the device, and
 | `coach.forms.unreadable` | error | `forms` (count) | Listing a market's trades, the app's bundle held forms that do not read; they are left out of the list. |
 | `coach.profile.textsUnreadable` | error | none | The fixed texts of a composed profile are in the app's bundle and do not read, or their folder is missing: the profile is composed with none. |
 | `coach.banks.unreadable` | error | `files` (count) | Reading a market's trades for the coach's search, the app's bundle held files of the phrase bank that cannot be used, or lacks their folder (counted once); the search goes on with the others, or with none. |
+| `coach.bank.trust` | notice; info for `siteUnreachable` | `fault` (`stateUnreadable`, `stateRefused`, `floorDamaged`, `stateNotSaved`, `floorNotSaved`, `siteUnreachable`, `rootMessageRefused`, `manifestMissing`, `manifestRefused`), and `check` for a message refused (`tooLarge`, `chainTooLong`, `syntax`, `unknownKey`, `repeatedKey`, `field`, `signature`, `epoch`, `belowFloor`, `generation`, `incomplete`) | Something was refused, missing or not kept while the device worked out which signed list of the phrase bank it may use (ADR 0048), at a reading or a refresh. It never widens what the device trusts. |
+| `coach.bank.noTrust` | error | `reason` (`bundle`, with a `check` as above or `unreadable`; `floorUnreadable`; `laterGeneration`; `other`, with the error's type) | The device has no list it can trust now: the coach has no ready line, and nothing was asked of the site. |
+| `coach.bank.file` | info for `kept`, `waiting` and `unreachable`; notice for the others | `market`, `part`, `outcome` (`kept`, `waiting` for a newer build, `setAside`, `missing` on the site, `unreachable`, `notReceived`: bytes that are not the signed ones, `notSaved`), and `check` for one set aside (`unreadable`, `otherEntry`) | A refresh asked for a file of the phrase bank, or set aside one it had. |
+| `coach.bank.passedOver` | notice | `market`, `part`, `check` (`notReceived`, `unreadable`, `otherEntry`) | Reading the lines, a file on the device was refused; its market and part use the next file of the list, or have no line. |
+| `coach.bank.store` | notice | `fault` (`recordUnreadable`, `recordNotSaved`, `filesNotRemoved`) | A refresh could not read or write its times, or remove files that no longer serve; the next one tries again. |
+| `coach.bank.refreshed` | info | `checked` (flag: the site was asked for its messages), `hasList` (flag), `kept` (count) | A refresh of the phrase bank at a start of the coach ended. One that was cancelled logs nothing. |
+| `coach.bank.notErased` | error | `of` (`files` or `record`) | Erase everything could not remove the downloaded files of the phrase bank, or the times of its refreshes. |
 | `coach.record.unread` | error | `reason` (`newer`, `damaged`, `unreadable`, or `notListed`: the records' folder could not be listed) | What a CV made with the coach keeps beside it (#720) does not read: it counts as none, and the CV's page asks again. |
 | `coach.record.notWritten` | error | `of` (`save` or `remove`) | The record of a CV could not be written or removed; the CV is whole all the same. |
 
-The events carry a reason, a kind of step or a count: never an answer, a trade or a path.
+The events carry a reason, a kind of step, a count, or a market and a part of the phrase bank: never an answer, a trade, a path, an address or a hash.
 
 ### The tips (category `tips`)
 
