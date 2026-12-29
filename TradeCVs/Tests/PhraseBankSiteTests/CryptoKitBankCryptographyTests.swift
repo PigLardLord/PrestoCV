@@ -5,7 +5,7 @@ import PhraseBankSite
 @testable import PhraseBankUpdates
 import Testing
 
-/// The real signatures. Every private key lives in the memory of a test, and the one of the fixed vector was never kept.
+/// The real signatures. Every private key lives in the memory of a test, and that of the fixed vector was never kept.
 @Suite("Phrase bank site - signatures and hashes")
 struct CryptoKitBankCryptographyTests {
     private let cryptography = CryptoKitBankCryptography()

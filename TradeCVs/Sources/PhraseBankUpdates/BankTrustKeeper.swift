@@ -54,8 +54,8 @@ public enum BankTrustError: Error, Sendable, Equatable {
 ///
 /// **The guards of a refresh, in order.** The first two are those of a load.
 /// 1. The device: the bundled manifest reads strictly and is of the release's epoch; the floor reads, and is not of a
-///    later generation. Otherwise the call throws. An earlier generation's floor and copies are dropped. A damaged floor
-///    is the one this process last knew, or else it is lost (below).
+///    later generation. Otherwise the call throws. An earlier generation's floor and copies are dropped. A damaged
+///    floor is the one this process last knew, or else it is lost (below).
 /// 2. The state: the newest copy of this generation of which every envelope verifies and which does not stand below the
 ///    floor, else the bundle under the same floor. What an earlier call took and could not write whole
 ///    comes before both, unless it is below them.
@@ -76,8 +76,8 @@ public enum BankTrustError: Error, Sendable, Equatable {
 ///
 /// **A lost floor** gives no line until a refresh takes a manifest, over a chain of root messages none of which was
 /// refused. The guards are the same, with the newest state that verifies, or else the bundle, for a floor: the manifest
-/// is that one or above it, and becomes the new floor. A `stop` is taken and kept, and ends nothing. No floor is written
-/// before that, so that the next launch waits too.
+/// is that one or above it, and becomes the new floor. A `stop` is taken and kept, and ends nothing. No floor is
+/// written before that, so that the next launch waits too.
 public actor BankTrustKeeper {
     private let pins: BankPins
     private let fileLimit: Int
