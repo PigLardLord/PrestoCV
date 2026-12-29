@@ -77,8 +77,12 @@ enum LayoutAnalyzer {
         }
         var raw: [RawLine] = []
         var previous: ReadLine?
+        try work.count(ordered.count)
+        var gaps = NarrowGaps(lines: ordered.map { ($0.column, $0.line.frame) }, rightEdges: rightEdges)
         for entry in ordered {
-            let line = entry.line
+            let line = try gaps.cut(entry.line, column: entry.column, work: &work)
+            cellCount += line.cells.count - entry.line.cells.count
+            guard cellCount <= limits.maximumCells else { throw LimitReached(.cells) }
             // A line on a scan has no size of its own words: a recognizer's heights are unsure (#678)
             let ownWords = line.isRecognized ? nil : line.ownWords
             var followsGap = false
