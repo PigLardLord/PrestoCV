@@ -117,7 +117,12 @@
   "BankRecordFile",
   "DownloadedBankFiles",
   "BundledCoachBanks",
-  "BundledPhraseBanks"
+  "BundledPhraseBanks",
+  "BundledBankBaseline",
+  "UpdatedCoachBanks",
+  "CoachBankUpdates",
+  "HTTPBankSite",
+  "KeychainBankFloors"
  ],
  "serviceSuffixes": [
   "UseCase",
@@ -1162,6 +1167,7 @@
     "TradeCVs",
     "TradeCoach",
     "TradeCVsBundled",
+    "PhraseBankUpdates",
     "DiagnosticLogging",
     "Foundation",
     "Glibc",
@@ -1196,6 +1202,9 @@
     "TradeCVs",
     "TradeCoach",
     "TradeCVsBundled",
+    "PhraseBankUpdates",
+    "PhraseBankDisk",
+    "Synchronization",
     "DiagnosticLogging",
     "DiagnosticLoggingTestSupport"
    ],
@@ -1873,7 +1882,8 @@
    "path": "TradeCVs/Sources/TradeCVsBundled",
    "allowedImports": [
     "Foundation",
-    "TradeCVs"
+    "TradeCVs",
+    "PhraseBankUpdates"
    ],
    "rules": [
     "R1",
@@ -1893,7 +1903,8 @@
     "Foundation",
     "TradeCVs",
     "TradeCoach",
-    "TradeCVsBundled"
+    "TradeCVsBundled",
+    "PhraseBankUpdates"
    ],
    "rules": []
   },

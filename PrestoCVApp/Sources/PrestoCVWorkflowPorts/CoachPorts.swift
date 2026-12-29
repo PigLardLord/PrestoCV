@@ -42,6 +42,15 @@ public protocol PhraseBanks: Sendable {
     func files(of market: Market) async -> [PhraseBankFile]
 }
 
+/// Brings the files of the phrase bank up to what our site publishes (ADR 0048, section 5). It is given whole markets,
+/// never a trade, and only by a start of the coach. Its adapter, made by the composition when the app has the keys that
+/// the site's messages are signed with, logs what goes wrong and never throws.
+public protocol PhraseBankRefreshing: Sendable {
+    /// Checks the site when it is due, and takes what the device lacks of these markets. It ends early when its task is
+    /// cancelled. True when what `PhraseBanks` gives may have changed.
+    func refresh(_ markets: [Market]) async -> Bool
+}
+
 /// What the search of the trades found.
 public enum TradesFound: Sendable, Equatable {
     /// The market has no trade to search: none of its files is there and reads.

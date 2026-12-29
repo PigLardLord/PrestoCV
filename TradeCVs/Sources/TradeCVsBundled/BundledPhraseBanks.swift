@@ -68,7 +68,7 @@ public struct BundledPhraseBanks: Sendable {
     }
 
     /// Throws when the folder is not there: a bundle that lost it is a fault, never an app that ships no file.
-    private func checkRoot() throws(BundledBankError) {
+    func checkRoot() throws(BundledBankError) {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isFolder), isFolder.boolValue else {
             throw BundledBankError(file: root.lastPathComponent, reason: .unreadable("no such folder"))
@@ -81,22 +81,27 @@ public struct BundledPhraseBanks: Sendable {
         return error.domain + " " + String(error.code)
     }
 
-    private func bytes(of part: PhraseBankFile.Part, in market: Market) throws(BundledBankError) -> Data? {
-        try checkRoot()
+    /// The bytes of a market's part, refused when it is over the limit; nil when the app ships none.
+    func bytes(of part: PhraseBankFile.Part, in market: Market) throws(BundledBankError) -> Data? {
         let name = Self.name(of: part, in: market)
+        guard let bytes = try bytes(named: name, limit: Self.fileLimit) else { return nil }
+        guard bytes.count <= Self.fileLimit else { throw BundledBankError(file: name, reason: .tooLarge) }
+        return bytes
+    }
+
+    /// At most `limit` bytes and one more of a file of the folder: the one past the limit says that the file is larger,
+    /// without taking it whole. Nil when there is no such file.
+    func bytes(named name: String, limit: Int) throws(BundledBankError) -> Data? {
+        try checkRoot()
         let url = root.appendingPathComponent(name)
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let bytes: Data
         do {
             let file = try FileHandle(forReadingFrom: url)
             defer { file.closeFile() }
-            // One byte past the limit says that the file is larger, without taking it whole
-            bytes = try file.read(upToCount: Self.fileLimit + 1) ?? Data()
+            return try file.read(upToCount: limit + 1) ?? Data()
         } catch {
             throw BundledBankError(file: name, reason: .unreadable(Self.code(of: error)))
         }
-        guard bytes.count <= Self.fileLimit else { throw BundledBankError(file: name, reason: .tooLarge) }
-        return bytes
     }
 
     private static func decoded(
