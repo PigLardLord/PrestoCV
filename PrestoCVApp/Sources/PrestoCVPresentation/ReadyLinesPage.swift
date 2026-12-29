@@ -117,6 +117,8 @@ public struct ReadyLinesJob: Hashable, Sendable, Identifiable {
     public let id: RowID
     /// Whose job it is: the company, with the role before it where two jobs share it; nil while both are blank.
     public let name: String?
+    /// The years of the job, where another one has the same name; nil when it gives none.
+    public let years: EntryYears?
 }
 
 /// When the lines are read again: the CV opened, or has another job for the duties.
@@ -192,21 +194,29 @@ extension ReadyLinesViewModel {
     /// The jobs to choose from, in the CV's order.
     public var jobs: [ReadyLinesJob] {
         let named = editor.form.experiences.map { row in
-            (row: row.id, role: Self.shown(row.role), company: Self.shown(row.company))
+            (row: row.id, role: Self.shown(row.role), company: Self.shown(row.company), years: row.summary.years)
         }
-        return named.map { job in
-            guard let company = job.company else { return ReadyLinesJob(id: job.row, name: job.role) }
+        let jobs = named.map { job -> (row: RowID, name: String?, years: EntryYears?) in
+            guard let company = job.company else { return (job.row, job.role, job.years) }
             let isShared = named.count { $0.company == company } > 1
             let parts = isShared ? [job.role, company] : [company]
-            return ReadyLinesJob(id: job.row, name: parts.compactMap(\.self).joined(separator: ", "))
+            return (job.row, parts.compactMap(\.self).joined(separator: ", "), job.years)
+        }
+        return jobs.map { job in
+            let isTold = jobs.count { $0.name == job.name } == 1
+            return ReadyLinesJob(id: job.row, name: job.name, years: isTold ? nil : job.years)
         }
     }
 
-    /// The job that has the line in the CV, while the duties go in another one: a line is in the CV once, and its row
-    /// says where. Nil for any other line.
+    /// The job that has the line, in the CV or waiting for its value, while the duties go in another one: a line is in
+    /// one job, and its row says which. It has its years only where another job has the same role and company. Nil for
+    /// any other line.
     public func otherJob(of row: ReadyLineRow) -> EntrySummary? {
-        guard row.standing == .inTheCV, case .job(let holder) = row.place, holder != job else { return nil }
-        return editor.form.experiences.first { $0.id == holder }?.summary
+        guard row.standing != .offered, case .job(let holder) = row.place, holder != job else { return nil }
+        let summaries = editor.form.experiences.map { (id: $0.id, summary: $0.summary) }
+        guard let summary = summaries.first(where: { $0.id == holder })?.summary else { return nil }
+        let isTold = summaries.count { $0.summary.title == summary.title } == 1
+        return EntrySummary(title: summary.title, years: isTold ? nil : summary.years)
     }
 
     public var occasion: ReadyLinesOccasion { ReadyLinesOccasion(isOpen: editor.shownCV != nil, job: job) }

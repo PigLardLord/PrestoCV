@@ -168,16 +168,18 @@ extension ReadyLineField {
 }
 
 extension ReadyLinesJob {
-    /// The job's name, or what a job with none is called.
+    /// The job's name, or what a job with none is called, and its years where another one reads the same.
     var words: String {
-        name ?? String(localized: "editor.unnamed.experience")
+        [name ?? String(localized: "editor.unnamed.experience"), years?.words]
+            .compactMap(\.self).joined(separator: " · ")
     }
 }
 
 private extension EntrySummary {
     /// That a line is in this job already, named as its row in the editor.
     var alreadyIn: String {
-        let name = title.isEmpty ? String(localized: "editor.unnamed.experience") : title.joined(separator: " · ")
+        let names = title.isEmpty ? [String(localized: "editor.unnamed.experience")] : title
+        let name = (names + [years?.words].compactMap(\.self)).joined(separator: " · ")
         return String(localized: "readyLines.alreadyIn \(name)")
     }
 }

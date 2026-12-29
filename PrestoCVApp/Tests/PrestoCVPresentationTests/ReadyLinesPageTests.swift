@@ -157,6 +157,24 @@ struct ReadyLinesPageTests {
         #expect(page.page.jobs.map(\.name) == ["Aiuto cuoca, Mensa", "Cuoca, Mensa", "Cameriera", "Trattoria"])
         page.editor.addRow(to: .experiences)
         #expect(page.page.jobs.first?.name == nil)
+        #expect(page.page.jobs.allSatisfy { $0.years == nil })
+    }
+
+    @Test("two jobs with the same role and company are told apart by their years, in the menu and in the note")
+    func jobsThatReadAlike() async throws {
+        func job(_ company: String, _ start: Int, _ end: Int) throws -> Experience {
+            let start = try #require(PartialDate(year: start)), end = try #require(PartialDate(year: end))
+            return Experience(role: "Cuoca", company: company, period: Period(start: start, end: .date(end)))
+        }
+        let page = try await Page(
+            jobs: [try job("Mensa", 2012, 2014), try job("Mensa", 2017, 2020), try job("Trattoria", 2015, 2016)])
+        #expect(page.page.jobs.map(\.name) == ["Cuoca, Mensa", "Cuoca, Mensa", "Trattoria"])
+        #expect(page.page.jobs.map(\.years)
+            == [.span(from: "2012", to: "2014"), .span(from: "2017", to: "2020"), nil])
+        await page.page.tick(try page.id("d1"))
+        await page.page.pickJob(page.page.jobs[0].id)
+        let other = try #require(try page.page.otherJob(of: page.row("d1")))
+        #expect(other.title == ["Cuoca", "Mensa"] && other.years == .span(from: "2017", to: "2020"))
     }
 
     @Test("a line in the CV under another job than the picked one says which, and a tap still takes it out")
@@ -167,15 +185,16 @@ struct ReadyLinesPageTests {
         await page.page.tick(duty)
         #expect(try page.page.otherJob(of: page.row("d1")) == nil, "it is under the picked job")
         await page.page.pickJob(jobs[0])
-        #expect(try page.page.otherJob(of: page.row("d1"))?.title == ["Cuoca", "Trattoria"])
+        #expect(try page.page.otherJob(of: page.row("d1"))
+            == EntrySummary(title: ["Cuoca", "Trattoria"]), "its years are not needed to tell it")
         #expect(try page.page.otherJob(of: page.row("p1")) == nil, "the summary is of no job")
         await page.page.tap(duty)
         #expect(try page.row("d1").standing == .offered && page.page.otherJob(of: page.row("d1")) == nil)
         #expect(page.editor.content.experiences.map(\.description) == ["", "Primi piatti."])
     }
 
-    @Test("a duty that waits for its value is in no job yet, whichever is picked")
-    func waitingDutyIsInNoJob() async throws {
+    @Test("a duty that waits for its value under another job than the picked one says which, and goes in that one")
+    func waitingDutyOfAnotherJob() async throws {
         let page = try await Page()
         let first = page.page.jobs[0].id
         page.bank.offers { job, _ in CookLines.offer(job.map { [CookLines.gappedDuty(job: $0)] } ?? []) }
@@ -185,7 +204,11 @@ struct ReadyLinesPageTests {
         await page.page.pickJob(first)
         let duty = try page.row("d2")
         #expect(duty.standing == .waitsForValue && duty.place != .job(first))
-        #expect(page.page.otherJob(of: duty) == nil)
+        #expect(page.page.otherJob(of: duty)?.title == ["Cuoca", "Trattoria"])
+        page.page.type("cento persone", in: "meals", of: duty.id)
+        await page.page.putIn(duty.id)
+        #expect(page.editor.content.experiences.map(\.description) == ["", "Primi piatti.\nPasti per cento persone."])
+        #expect(try page.page.otherJob(of: page.row("d2"))?.title == ["Cuoca", "Trattoria"])
     }
 
     // MARK: A line with a gap

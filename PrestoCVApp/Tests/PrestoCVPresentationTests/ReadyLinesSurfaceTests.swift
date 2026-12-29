@@ -13,6 +13,7 @@ func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
         let _: [String] = heading.unanswered
         let _: Bool = heading.needsAJob
     }
+    let _: EntryYears? = page.jobs.first?.years
     let count: ReadyLinesCount = page.count
     let _: [Int] = [count.offered, count.inTheCV, count.waiting]
     let _: RowID? = page.job
