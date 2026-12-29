@@ -69,7 +69,8 @@ public actor SigningDesk {
     }
 
     /// Imports a root message: the `key` that names the phone's key, or a later one that ends it, a `stop` or the `key`
-    /// of another (section 3, rows 1, 3 and 4).
+    /// of another (section 3, rows 1, 3 and 4). One that ends keys while this one waits is refused, and its epoch is
+    /// kept: a message at or below it names the key no more.
     public func importRootMessage(_ envelope: Data) async throws(DeskRefusal) -> KeyStanding {
         try begin()
         defer { isBusy = false }
@@ -84,10 +85,20 @@ public actor SigningDesk {
         guard var record = kept, let key = standing.key else { throw .notReady }
         switch standing {
         case .waiting:
-            guard case .key(let named) = message.action else { throw .notReady }
-            guard named == key else { throw .namesAnotherKey(named.fingerprint) }
-            record.naming = KeyRecord.Naming(
+            let place = KeyRecord.RootPlace(
                 generation: recovery.generation, recoveryKey: recovery.key.fingerprint.hex, epoch: message.epoch)
+            let seen = record.seen.flatMap { $0.isOf(recovery) ? $0.epoch : nil } ?? 0
+            guard message.action == .key(key) else {
+                if message.epoch > seen {
+                    record.seen = place
+                    _ = try await keep(record)
+                }
+                if case .key(let named) = message.action { throw .namesAnotherKey(named.fingerprint) }
+                throw .notReady
+            }
+            guard message.epoch > seen else { throw .olderRootMessage }
+            record.seen = nil
+            record.naming = place
         case .ready, .blocked(_, .signedSetLost):
             guard let epoch = record.naming?.epoch else { throw .notReady }
             if message.action == .key(key) {

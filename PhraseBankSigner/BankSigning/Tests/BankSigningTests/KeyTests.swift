@@ -67,8 +67,6 @@ struct KeyTests {
             (try Made.root(.key(try key(1)), epoch: 1, by: 201), .rootMessage(.signature)),
             (Data("{}".utf8), .rootMessage(.field("key"))),
             (good + Data(count: BankLimits.rootMessage), .rootMessage(.tooLarge)),
-            (try Made.root(.key(try key(2)), epoch: 1), .namesAnotherKey(try key(2).fingerprint)),
-            (try Made.root(.stop(approved: []), epoch: 2), .notReady),
         ]
         for (message, refusal) in refused {
             await #expect(throws: refusal) { try await desk.importRootMessage(message) }
@@ -78,6 +76,48 @@ struct KeyTests {
         await #expect(throws: DeskRefusal.notReady) {
             try await desk.review(try Made.next([(try Made.file(["l1": "Uno"]), 1)]))
         }
+    }
+
+    @Test("A waiting key is named by no message at or below a valid one it was shown, after another start too",
+          arguments: [true, false])
+    func seenWhileWaiting(isStop: Bool) async throws {
+        let phone = Phone(), desk = phone.desk()
+        _ = try await desk.makeKey(replacing: nil)
+        let action = isStop ? RootMessageContent.Action.stop(approved: []) : .key(try key(2))
+        let refusal = isStop ? DeskRefusal.notReady : .namesAnotherKey(try key(2).fingerprint)
+        // The lower one that comes after takes nothing back.
+        for epoch in [5, 3] {
+            await #expect(throws: refusal) { try await desk.importRootMessage(try Made.root(action, epoch: epoch)) }
+        }
+        #expect(try await desk.standing() == .waiting(try key(1)))
+        for epoch in [1, 4, 5] {
+            await #expect(throws: DeskRefusal.olderRootMessage, "\(epoch)") {
+                try await phone.desk().importRootMessage(try Made.root(.key(try key(1)), epoch: epoch))
+            }
+        }
+        #expect(try await phone.desk().importRootMessage(try Made.root(.key(try key(1)), epoch: 6))
+            == .ready(try key(1), epoch: 6, last: nil))
+        #expect(try await phone.desk().standing() == .ready(try key(1), epoch: 6, last: nil))
+    }
+
+    @Test("A message that a waiting key was shown and the phone could not keep is told as not kept")
+    func seenAndNotKept() async throws {
+        let phone = Phone(), desk = phone.desk()
+        _ = try await desk.makeKey(replacing: nil)
+        phone.fault(.lost(1))
+        await #expect(throws: DeskRefusal.notKept) {
+            try await desk.importRootMessage(try Made.root(.stop(approved: []), epoch: 5))
+        }
+    }
+
+    @Test("What another recovery key signed, before this build pinned its own, holds back no naming")
+    func seenOfAnotherRecoveryKey() async throws {
+        let phone = Phone()
+        _ = try await phone.desk().makeKey(replacing: nil)
+        let old = phone.desk(try Phone.pin(201)), stop = try Made.root(.stop(approved: []), epoch: 5, by: 201)
+        await #expect(throws: DeskRefusal.notReady) { try await old.importRootMessage(stop) }
+        #expect(try await phone.desk().importRootMessage(try Made.root(.key(try key(1)), epoch: 1))
+            == .ready(try key(1), epoch: 1, last: nil))
     }
 
     @Test("A later stop, or a later message that names another key, ends the key for good", arguments: [true, false])
@@ -136,6 +176,7 @@ struct KeyTests {
 
     @Test("A record that is not one the app wrote is a lost key, which a new one may replace", arguments: [
         "", "{}", #"{"schemaVersion":1}"#, "changed", "spaced", "no private key", "signed and never named",
+        "seen and named", "seen at no epoch",
     ])
     func damaged(_ kind: String) async throws {
         let (phone, desk) = try await Phone.ready()
@@ -149,6 +190,12 @@ struct KeyTests {
             var record = KeyRecord(MadeKey(privateKey: Data([1]), publicKey: publicKey(1)))
             record.signed = KeyRecord.Signed(
                 version: 1, fingerprint: String(repeating: "a", count: 64), revisions: HighestRevisions())
+            bytes = String(decoding: try record.bytes(), as: UTF8.self)
+        case "seen and named", "seen at no epoch":
+            var record = KeyRecord(MadeKey(privateKey: Data([1]), publicKey: publicKey(1)))
+            record.seen = KeyRecord.RootPlace(
+                generation: 1, recoveryKey: try key(200).fingerprint.hex, epoch: kind == "seen and named" ? 1 : 0)
+            if kind == "seen and named" { record.naming = record.seen }
             bytes = String(decoding: try record.bytes(), as: UTF8.self)
         default: bytes = kind
         }

@@ -18,15 +18,17 @@ public struct RecoveryPin: Sendable, Equatable {
 
 // MARK: - The record in the keychain
 
-/// All the app keeps of its key, in one item: the wrapped key, the root message that named it, the one that ended it,
-/// and the last manifest it signed. A change of any of them is one write, so the wrapped key and what it signed
-/// never part.
+/// All the app keeps of its key, in one item: the wrapped key, the highest root message it was shown before one named
+/// it, the one that named it, the one that ended it, and the last manifest it signed. A change of any of them is one
+/// write, so the wrapped key and what it signed never part.
 struct KeyRecord: Codable, Equatable {
-    /// The `key` message that named this key: signed by which recovery key, and of which epoch.
-    struct Naming: Codable, Equatable {
+    /// Where a root message stands: signed by which recovery key, and of which epoch.
+    struct RootPlace: Codable, Equatable {
         let generation: Int
         let recoveryKey: String
         let epoch: Int
+
+        var isWhole: Bool { generation >= 1 && epoch >= 1 && BankHash(recoveryKey) != nil }
 
         func isOf(_ pin: RecoveryPin) -> Bool {
             generation == pin.generation && recoveryKey == pin.key.fingerprint.hex
@@ -46,7 +48,11 @@ struct KeyRecord: Codable, Equatable {
     let schemaVersion: Int
     let privateKey: Data
     let publicKey: Data
-    var naming: Naming?
+    /// The highest valid root message that this key was shown while it waited: one that names it is above it. Nil once
+    /// it is named.
+    var seen: RootPlace?
+    /// The `key` message that named this key.
+    var naming: RootPlace?
     /// The epoch of the message that stopped this key, or named another in its place.
     var endedAt: Int?
     var signed: Signed?
@@ -88,8 +94,8 @@ struct KeyRecord: Codable, Equatable {
     /// Whether its parts can stand together: only a named key ends or signs.
     private var isWhole: Bool {
         guard schemaVersion == Self.schema, !privateKey.isEmpty else { return false }
-        guard let naming else { return endedAt == nil && signed == nil }
-        return naming.generation >= 1 && naming.epoch >= 1 && BankHash(naming.recoveryKey) != nil
+        guard let naming else { return seen?.isWhole ?? true && endedAt == nil && signed == nil }
+        return seen == nil && naming.isWhole
             && endedAt.map { $0 > naming.epoch } ?? true
             && signed.map { $0.version >= 1 && BankHash($0.fingerprint) != nil } ?? true
     }

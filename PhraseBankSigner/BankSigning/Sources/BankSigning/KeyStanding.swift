@@ -72,7 +72,7 @@ public enum DeskRefusal: Error, Sendable, Equatable {
     case rootMessage(BankRefusal)
     /// The root message names another key, with this fingerprint.
     case namesAnotherKey(BankHash)
-    /// The root message is not above the one that named this key.
+    /// The root message is not above the one that named this key, or, while the key waits, above all it was shown.
     case olderRootMessage
     /// A second root message names this key.
     case namedTwice
