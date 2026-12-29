@@ -59,7 +59,8 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   number of the line it read it in (`l`): the Linux tests read it, and the Vision adapter's contract test reads the PDFs.
 - **`own-pdfs/`**: the app's own PDFs (#983): one invented person per heading language, printed by the app in each bundled
   design, as the words and boxes PDFKit reads in them, and the fields each person's CV holds. A PDF someone exported
-  must come back whole, so `OwnPDFTests` compares every field.
+  must come back whole, so `OwnPDFTests` compares every field. The skills and interests of Compact and Minimal, set
+  apart by space alone, still come back as one text for each line, in a field or as text not imported: a known issue there.
 - **`archives/`**: LinkedIn's data archives (#166), ZIPs of LinkedIn's CSV files: `archive-linkedin.zip`, the six files
   the import reads of Emily Carter (`en-emily`) and a file it never reads, each deflated as LinkedIn's are; a ZIP with
   none of LinkedIn's files (`archive-foreign.zip`); and the first half of the first (`archive-damaged.zip`), as a

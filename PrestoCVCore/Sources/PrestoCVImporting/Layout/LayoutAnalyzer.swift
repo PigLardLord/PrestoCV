@@ -78,7 +78,7 @@ enum LayoutAnalyzer {
         var raw: [RawLine] = []
         var previous: ReadLine?
         try work.count(ordered.count)
-        let lines = try NarrowGaps.cut(ordered.map(\.line), work: &work)
+        let lines = try ContactRow.cut(ordered.map(\.line), work: &work)
         for (entry, line) in zip(ordered, lines) {
             cellCount += line.cells.count - entry.line.cells.count
             guard cellCount <= limits.maximumCells else { throw LimitReached(.cells) }
