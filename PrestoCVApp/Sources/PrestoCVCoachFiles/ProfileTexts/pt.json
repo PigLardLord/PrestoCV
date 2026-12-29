@@ -1,0 +1,16 @@
+{
+  "oneYear": "{years} ano de experiência.",
+  "years": "{years} anos de experiência.",
+  "yearWords": [
+    "ano",
+    "anos"
+  ],
+  "qualities": {
+    "precision": "atenção aos detalhes",
+    "reliability": "confiabilidade",
+    "teamwork": "trabalho em equipe",
+    "calm-in-emergencies": "calma nas emergências",
+    "autonomy": "autonomia"
+  },
+  "and": "e"
+}
