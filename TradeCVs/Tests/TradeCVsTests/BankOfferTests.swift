@@ -151,6 +151,72 @@ struct BankOfferTests {
         #expect(offer.lines.map(\.line.id) == ["it.shared"])
     }
 
+    @Test("a line that counts the years is not offered to who has none, whatever the wording", arguments: [
+        ("0", false), ("00", false), (" 0 ", false), ("1", true), ("10", true), ("", true),
+    ])
+    func noYears(_ years: String, _ isOffered: Bool) throws {
+        let ids = isOffered ? ["it.nurse.p1", "it.shared"] : ["it.shared"]
+        for gender in [Gender?.none, .masculine, .feminine] {
+            let offer = try #require(
+                try offer("nurse", gender: gender, holding: ["nursing-degree"], slots: ["years": years]))
+            #expect(offer.lines.map(\.line.id) == ids)
+        }
+    }
+
+    @Test("a line with one wording that counts is hidden from who has no years for every seed, not for some")
+    func noYearsInOneWording() throws {
+        let mixed = try PhraseBankFile.decoded(from: BankSample.json(
+            replacing: "In reparto da {years|anno|anni}.", with: "Esperienza in reparto."))
+        for seed in 0..<20 {
+            let offer = try #require(try offer(
+                "nurse", holding: ["nursing-degree"], slots: ["years": "0"], seed: "\(seed)", files: [mixed]))
+            #expect(offer.lines.map(\.line.id) == ["it.shared"])
+        }
+    }
+
+    @Test("a line that counts only in its gendered wordings is hidden from every gender")
+    func noYearsInAGenderedWording() throws {
+        let texts = #"["{years|anno|anni} di esperienza in reparto.","#
+        let gendered = try PhraseBankFile.decoded(from: Data(BankSample.text
+            .replacingOccurrences(of: texts, with: #"["Lavoro in reparto.","#)
+            .replacingOccurrences(of: "In reparto da {years|anno|anni}.", with: "Esperienza in reparto.").utf8))
+        for gender in [Gender?.none, .masculine, .feminine] {
+            let offer = try #require(try offer(
+                "nurse", gender: gender, holding: ["nursing-degree"], slots: ["years": "0"], files: [gendered]))
+            #expect(offer.lines.map(\.line.id) == ["it.shared"])
+        }
+    }
+
+    @Test("no years in the trade they picked hides no line of its close trade, which asks for its own")
+    func noYearsAndTheCloseTrade() throws {
+        let counting = try PhraseBankFile.decoded(from: BankSample.json(
+            replacing: "Preparazione di {meals} al giorno.", with: "Assistenza da {years|anno|anni}."))
+        let offer = try #require(try offer("nurse", slots: ["years": "0"], files: [counting]))
+        #expect(offer.lines.map(\.line.id) == ["it.shared", "it.care.r1"])
+        #expect(offer.lines.last?.filled.pieces.contains(.gap(.counted("years", one: "anno", other: "anni"))) == true)
+    }
+
+    @Test("a line the curated part hides for its zero does not come back from the open part")
+    func noYearsInOnePart() throws {
+        let curated = try PhraseBankFile.decoded(from: BankSample.json())
+        let open = try PhraseBankFile.decoded(from: Data("""
+            {"schema": 1, "market": "it-IT", "part": "open", "minimumBuild": 7,
+             "trades": [{"id": "nurse", "names": {"shown": "Infermiere", "aliases": []}, "occupations": [],
+               "qualifications": [], "lines": ["it.nurse.p1"]}],
+             "lines": [{"id": "it.nurse.p1", "section": "profile", "texts": ["Lavoro in reparto."],
+               "source": "29-1141.00"}]}
+            """.utf8))
+        let offer = try #require(try offer(
+            "nurse", holding: ["nursing-degree"], slots: ["years": "0"], files: [curated, open]))
+        #expect(offer.lines.map(\.line.id) == ["it.shared"])
+    }
+
+    @Test("a zero hides only the lines that count it: a slot printed as given keeps its line")
+    func zeroInAPlainSlot() throws {
+        let offer = try #require(try offer("home-care-worker", slots: ["years": "0", "meals": "0"]))
+        #expect(offer.lines.map(\.line.id) == ["it.shared", "it.care.r1"])
+    }
+
     @Test("who gave a gender reads the line in it, and who gave none a neutral one", arguments: [
         (Gender?.some(.feminine), ["Infermiera con 6 anni di esperienza."]),
         (.some(.masculine), ["Infermiere con 6 anni di esperienza."]),
