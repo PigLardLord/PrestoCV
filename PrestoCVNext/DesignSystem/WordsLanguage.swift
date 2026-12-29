@@ -38,4 +38,16 @@ extension Text {
         }
         self = Text(verbatim: words).typesettingLanguage(Locale.Language(identifier: language))
     }
+
+    /// Words shown as they are, read in `language`, that end by naming `name`, which is read in `nameLanguage`.
+    init(verbatim words: String, spokenIn language: String?, naming name: String, spokenIn nameLanguage: String?) {
+        guard let place = words.ranges(of: name).last else {
+            self.init(verbatim: words, spokenIn: language)
+            return
+        }
+        let before = Text(verbatim: String(words[..<place.lowerBound]), spokenIn: language)
+        let named = Text(verbatim: name, spokenIn: nameLanguage)
+        let after = Text(verbatim: String(words[place.upperBound...]), spokenIn: language)
+        self = Text("\(before)\(named)\(after)")
+    }
 }

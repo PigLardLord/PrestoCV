@@ -16,6 +16,7 @@ struct TradeSearchView: View {
     /// Which notice it is: another trade can leave out as many.
     let warning: Int?
     @Environment(\.locale) private var locale
+    @Environment(\.wordsLanguage) private var chatLanguage
     @FocusState private var focus: Field?
     @AccessibilityFocusState private var spoken: Field?
 
@@ -105,14 +106,19 @@ struct TradeSearchView: View {
     private var rows: some View {
         ForEach(search.rows) { row in
             PageRow(
-                title: row.name, line: row.otherName.map { name in Self.also(name).words(in: locale) },
-                level: nil
+                title: row.name, spokenLine: row.otherName.map(other), level: nil
             ) {
                 search.pick(row)
             }
             .environment(\.wordsLanguage, cvLanguage)
             .accessibilityIdentifier("coach.trades.trade")
         }
+    }
+
+    /// "Detto anche: …": the words of the chat, with a name of the CV's language.
+    private func other(_ name: String) -> Text {
+        Text(verbatim: Self.also(name).words(in: locale), spokenIn: chatLanguage,
+             naming: name, spokenIn: cvLanguage)
     }
 
     private static func also(_ name: String) -> LocalizedStringResource { "coach.trades.also \(name)" }

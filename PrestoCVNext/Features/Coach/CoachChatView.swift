@@ -287,7 +287,7 @@ struct CoachChatView: View {
         if let trade = chat.trade {
             ChatBubble(question: "coach.trades.search")
             ChatBubble(
-                answer: trade.shown(in: chatLocale), language: language(of: [trade]), hint: "coach.change.hint"
+                answer: trade.shown(in: chatLocale), language: chat.voice(of: [trade])?.tag, hint: "coach.change.hint"
             ) {
                 chat.changeTrade()
             }
@@ -309,21 +309,14 @@ struct CoachChatView: View {
             ChatBubble(skipped: "coach.skipped", hint: "coach.change.hint") { chat.change(turn) }
         case .yes, .no:
             ChatBubble(answer: turn.reply.shown(in: chatLocale), hint: "coach.change.hint") { chat.change(turn) }
-        case .texts(let texts):
+        case .texts:
             ChatBubble(
-                answer: turn.reply.shown(in: chatLocale), language: turn.leftIn?.tag ?? language(of: texts),
+                answer: turn.reply.shown(in: chatLocale), language: chat.voice(of: turn)?.tag,
                 mark: turn.leftIn.map { rewriteMark(name(ofTheOne: $0)) }, hint: "coach.change.hint"
             ) {
                 chat.change(turn)
             }
         }
-    }
-
-    /// The language VoiceOver reads the texts of an answer in: that of the CV for words written or for the name of a
-    /// trade, that of the chat for the options of the catalog.
-    private func language(of texts: [CoachText]) -> String? {
-        let areWords = texts.allSatisfy { if case .words = $0 { true } else { false } }
-        return areWords ? chat.language.tag : nil
     }
 
     private func rewriteMark(_ language: String) -> LocalizedStringResource { "coach.change.rewrite \(language)" }
@@ -410,7 +403,7 @@ struct CoachChatView: View {
                         ) {
                             chat.pick(option)
                         }
-                        .environment(\.wordsLanguage, language(of: [option.text]) ?? chatLanguage)
+                        .environment(\.wordsLanguage, chat.voice(of: [option.text])?.tag ?? chatLanguage)
                     }
                 }
             case .picks:
@@ -419,7 +412,7 @@ struct CoachChatView: View {
                         QuickPick(verbatim: pick.text.shown(in: chatLocale), isChosen: pick.isChosen) {
                             chat.toggle(pick)
                         }
-                        .environment(\.wordsLanguage, language(of: [pick.text]) ?? chatLanguage)
+                        .environment(\.wordsLanguage, chat.voice(of: pick)?.tag ?? chatLanguage)
                     }
                 }
             }

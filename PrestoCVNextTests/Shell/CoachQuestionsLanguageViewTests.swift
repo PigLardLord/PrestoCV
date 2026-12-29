@@ -49,6 +49,12 @@ struct CoachQuestionsLanguageViewTests {
             try await app.pickTheQuestionsLanguage(ofTheCV: false)
             let search = String(localized: "coach.trades.search")
             try await app.screen.wait("The search has the cursor") { app.screen.hasTheCursor(search) }
+            try app.screen.type("chef", into: search)
+            let line = String(localized: "coach.trades.also \("Chef")")
+            try await app.screen.wait(for: "Cook, \(line)")
+            #expect(voice(of: "Cook, \(line)", in: app) == "it", "The trade is named in the CV's language")
+            #expect(voice(of: "Cook, \(line)", at: line, in: app) != "it", "The words before the name are the chat's")
+            #expect(voice(of: "Cook, \(line)", at: "Chef", in: app) == "it", "The other name is the CV's too")
             try app.screen.type("Escape room host", into: search)
             try await app.screen.wait(for: String(localized: "coach.trades.none"))
             #expect(!app.screen.names.contains { $0.contains("Escape room host") && $0 != search })
@@ -132,10 +138,13 @@ struct CoachQuestionsLanguageViewTests {
 
     private func sentenceName(of tag: String) -> String { LanguageName.inSentence(tag, in: .current) }
 
-    /// The language VoiceOver reads the element called `name` in; nil for that of the device.
-    private func voice(of name: String, in app: ShellInProcess) -> String? {
-        let label = app.screen.element(name)?.accessibilityAttributedLabel
-        let tag = label?.attribute(.accessibilitySpeechLanguage, at: 0, effectiveRange: nil) as? String
+    /// The language VoiceOver reads the element called `name` in, from its start or from the last `part` of it; nil for
+    /// that of the device.
+    private func voice(of name: String, at part: String? = nil, in app: ShellInProcess) -> String? {
+        guard let label = app.screen.element(name)?.accessibilityAttributedLabel else { return nil }
+        let place = part.map { (label.string as NSString).range(of: $0, options: .backwards).location } ?? 0
+        guard place < label.length else { return nil }
+        let tag = label.attribute(.accessibilitySpeechLanguage, at: place, effectiveRange: nil) as? String
         return tag.map { String($0.prefix { $0 != "-" }) }
     }
 }
