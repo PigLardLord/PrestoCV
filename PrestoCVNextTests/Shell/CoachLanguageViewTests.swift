@@ -27,6 +27,7 @@ struct CoachLanguageViewTests {
             #expect(!app.screen.shows(field) && !app.screen.shows(skip) && !app.screen.shows(cancel))
 
             try await app.pickTheLanguage(at: 1)
+            try await app.pickTheQuestionsLanguage(ofTheCV: false)
 
             try await app.screen.wait("The search has the cursor") { app.screen.hasTheCursor(field) }
             #expect(chat.language == chat.languages[1].language)
@@ -57,8 +58,9 @@ struct CoachLanguageViewTests {
             #expect(marked == [first])
 
             try app.screen.tap(second)
-            try await app.screen.wait("The chat goes on in the other language") {
-                chat.status == .asking && !app.screen.shows(first) && app.screen.shows(second)
+            try await app.pickTheQuestionsLanguage(ofTheCV: false)
+            try await app.screen.wait("The chat goes on, with a CV in the other language") {
+                chat.status == .asking && app.screen.shows(second)
             }
             #expect(chat.language == chat.languages[1].language)
         }

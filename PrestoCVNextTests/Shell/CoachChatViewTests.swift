@@ -90,7 +90,7 @@ struct CoachChatViewTests {
             try await app.screen.wait("Send is ready") { app.screen.isEnabled(send) }
             try app.screen.tap(send)
             try await app.screen.wait("Both are sent") {
-                chat.turns.last?.reply == .texts([.words(precision), .words(teamwork)])
+                chat.turns.last?.reply == .texts([.key("coach.quality.precision"), .key("coach.quality.teamwork")])
             }
         }
     }
@@ -261,7 +261,7 @@ struct CoachChatViewTests {
             try await app.screen.wait("The answer given is marked") { chat.given == .yes && app.screen.shows(no) }
 
             chat.answer(yes: false)
-            let count = try #require(chat.leavesOut)
+            let count = try #require(chat.notice?.leavesOut)
             #expect(count == 1)
             let said = String(localized: "coach.change.losing \(count)")
             let anyway = String(localized: "coach.change.anyway")
@@ -359,7 +359,7 @@ struct CoachChatViewTests {
         }
         let asked = try #require(chat.question)
         #expect(asked.key == key)
-        try await app.screen.wait(for: String(localized: asked.words))
+        try await app.screen.wait(for: asked.words(in: .current).words(in: .current))
     }
 }
 #endif

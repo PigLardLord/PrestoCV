@@ -77,6 +77,9 @@ extension ShapeStyle where Self == Color {
     static var pinkTile: Color { Color(ColorResource(name: "PinkTileFill", bundle: .main)) }
     /// The tile of a notice of something that went wrong
     static var problemTile: Color { Color(ColorResource(name: "ProblemTileFill", bundle: .main)) }
+    /// The words that say something of the person's waits for them, such as an answer to write again in the coach's
+    /// chat, on the ground of a form: an amber deep enough to reach 4.5:1 there (`WaitingText`, #968)
+    static var waitingInk: Color { Color(ColorResource(name: "WaitingText", bundle: .main)) }
     /// The tile of a section in violet, such as the skills' in the editor: one deep value in every appearance, on which
     /// the white symbol reads
     static var violetTile: Color { Color(ColorResource(name: "VioletTileFill", bundle: .main)) }

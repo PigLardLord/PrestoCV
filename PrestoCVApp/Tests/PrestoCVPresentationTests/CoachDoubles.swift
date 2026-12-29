@@ -54,19 +54,24 @@ final class CoachFake: CoachInterviewing {
         return kept.withLock { $0 }
     }
 
-    func begin(from start: CoachStart, language: DocumentLanguage) -> PendingCoachSession {
+    func begin(
+        from start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
+    ) -> PendingCoachSession {
         cvLanguages.withLock { $0.append(language.tag) }
         starts.withLock { $0.append(start) }
-        return Self.session(over: Self.script(from: start), language: language)
+        return Self.session(over: Self.script(from: start), language: language, questions: questions)
     }
 
     func changing(
-        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage
+        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
     ) -> PendingCoachSession {
-        PendingCoachSession(
-            language: language, market: pending.market, seed: pending.seed, form: nil,
-            session: pending.session.changed(to: Self.script(from: start), thisYear: Self.thisYear),
-            started: pending.started, changed: pending.changed)
+        pending.moved(
+            to: Self.script(from: start), language: language, questions: questions, market: pending.market,
+            thisYear: Self.thisYear, at: pending.changed)
+    }
+
+    func asking(_ pending: PendingCoachSession, in questions: DocumentLanguage) -> PendingCoachSession {
+        pending.asked(in: questions, at: pending.changed)
     }
 
     private static func script(from start: CoachStart) -> Script {
@@ -79,9 +84,7 @@ final class CoachFake: CoachInterviewing {
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession
     ) throws(SessionRefusal) -> PendingCoachSession {
-        var next = pending
-        try next.session.handle(event, thisYear: Self.thisYear)
-        return next
+        try pending.applying(event, thisYear: Self.thisYear, at: pending.changed)
     }
 
     func keep(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {
@@ -123,9 +126,11 @@ final class CoachFake: CoachInterviewing {
         kept.withLock { $0 = nil }
     }
 
-    static func session(over script: Script?, language: DocumentLanguage = .english) -> PendingCoachSession {
+    static func session(
+        over script: Script?, language: DocumentLanguage = .english, questions: DocumentLanguage = .english
+    ) -> PendingCoachSession {
         PendingCoachSession(
-            language: language, market: .italy, seed: CVID(UUID()), form: nil,
+            language: language, questions: questions, leftIn: [:], market: .italy, seed: CVID(UUID()), form: nil,
             session: CoachSession(script: script ?? .withoutForm(searchedFor: "", languages: languages)),
             started: start, changed: start)
     }
@@ -136,7 +141,7 @@ final class CoachFake: CoachInterviewing {
     func chat(ready: @escaping @MainActor () async -> Void = {}) -> CoachChatViewModel {
         CoachChatViewModel(
             coach: self, language: .preferred(["en"]), languages: [],
-            makeTrades: { _ in self.trades }, words: { "<\($0)>" }, cvWords: { "\($1.tag)<\($0)>" }, ready: ready)
+            makeTrades: { _ in self.trades }, words: { "\($1.tag)<\($0)>" }, ready: ready)
     }
 
     @MainActor

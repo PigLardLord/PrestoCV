@@ -3,14 +3,19 @@ import SwiftUI
 
 /// The search of the person's trade, which a new chat of the coach starts from, and a chat whose trade is changed goes
 /// back to (#718): a field with the keyboard up, the common trades until something is typed, then the trades found. The
-/// last row goes on without a trade of the list, whatever the search shows. When another trade would leave answers out
-/// of the CV, a notice over the trades says so before it is taken. The view model searches and decides what to offer.
+/// last row goes on without a trade of the list, whatever the search shows. With questions in another language than the
+/// CV's, what is typed is not offered as the trade (#968): that row then stands alone where nothing is found. When
+/// another trade would leave answers out of the CV, a notice over the trades says so before it is taken. The view model
+/// searches and decides what to offer.
 struct TradeSearchView: View {
     @Bindable var search: TradeSearchViewModel
+    /// The language of the CV, which the names of the trades are in.
+    let cvLanguage: String
     /// The notice of the answers the trade tapped would leave out, nil while there is none.
-    let leavesOut: AnswersLeftOutNotice?
+    let leavesOut: CoachChangeNoticeView?
     /// Which notice it is: another trade can leave out as many.
     let warning: Int?
+    @Environment(\.locale) private var locale
     @FocusState private var focus: Field?
     @AccessibilityFocusState private var spoken: Field?
 
@@ -29,14 +34,8 @@ struct TradeSearchView: View {
                     Section { leavesOut.id(Place.leavesOut) }
                 }
                 trades
-                Section {
-                    PageRow(
-                        title: String(localized: "coach.trades.notListed"),
-                        line: String(localized: "coach.trades.notListed.detail"), level: nil
-                    ) {
-                        search.goOnWithoutATrade()
-                    }
-                    .accessibilityIdentifier("coach.trades.notListed")
+                if !isNotListedAmongTheTrades {
+                    Section { notListed }
                 }
             }
             .formStyle(.grouped)
@@ -93,11 +92,11 @@ struct TradeSearchView: View {
             Section { rows }
         case .noMatch:
             Section {
-                ownWords
+                if isNotListedAmongTheTrades { notListed } else { ownWords }
             } header: {
                 SectionHeader("coach.trades.none")
             } footer: {
-                Text("coach.trades.none.hint")
+                WholeWordsText("coach.trades.none.hint")
                     .footerTextStyle()
             }
         }
@@ -106,13 +105,30 @@ struct TradeSearchView: View {
     private var rows: some View {
         ForEach(search.rows) { row in
             PageRow(
-                title: row.name, line: row.otherName.map { name in String(localized: "coach.trades.also \(name)") },
+                title: row.name, line: row.otherName.map { name in Self.also(name).words(in: locale) },
                 level: nil
             ) {
                 search.pick(row)
             }
+            .environment(\.wordsLanguage, cvLanguage)
             .accessibilityIdentifier("coach.trades.trade")
         }
+    }
+
+    private static func also(_ name: String) -> LocalizedStringResource { "coach.trades.also \(name)" }
+    private static func goOn(_ words: String) -> LocalizedStringResource { "coach.trades.goOn \(words)" }
+    private static let notListedTitle: LocalizedStringResource = "coach.trades.notListed"
+    private static let sameQuestions: LocalizedStringResource = "coach.trades.notListed.detail"
+
+    /// Whether going on without a trade is the one way on from a search that found nothing.
+    private var isNotListedAmongTheTrades: Bool { search.state == .noMatch && search.ownWords == nil }
+
+    /// "Il mio mestiere non c'è": the questions start with no trade.
+    private var notListed: some View {
+        PageRow(title: Self.notListedTitle.words(in: locale), line: Self.sameQuestions.words(in: locale), level: nil) {
+            search.goOnWithoutATrade()
+        }
+        .accessibilityIdentifier("coach.trades.notListed")
     }
 
     /// "Continua con «…»": the questions start with what the person typed as their trade.
@@ -120,8 +136,7 @@ struct TradeSearchView: View {
     private var ownWords: some View {
         if let words = search.ownWords {
             PageRow(
-                title: String(localized: "coach.trades.goOn \(words)"),
-                line: String(localized: "coach.trades.goOn.detail"), level: nil
+                title: Self.goOn(words).words(in: locale), line: Self.sameQuestions.words(in: locale), level: nil
             ) {
                 search.goOnWithOwnWords()
             }

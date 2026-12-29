@@ -15,6 +15,7 @@ struct SearchPill<Focus: Hashable>: View {
     private let focus: FieldFocus<Focus>
     private let name: Focus
     @State private var textInput = TextInputReach()
+    @Environment(\.wordsLanguage) private var language
     @Environment(\.dynamicTypeSize) private var textSize
 
     /// - Parameters:
@@ -41,10 +42,10 @@ struct SearchPill<Focus: Hashable>: View {
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
             }
-            TextField(text: $text, prompt: Text(prompt)) { Text(prompt) }
+            TextField(text: $text, prompt: Text(prompt, spokenIn: language)) { Text(prompt, spokenIn: language) }
                 .labelsHidden()
                 .textFieldStyle(.plain)
-                .accessibilityLabel(Text(prompt))
+                .accessibilityLabel(Text(prompt, spokenIn: language))
                 .focused(focus.keyboard, equals: name)
                 .accessibilityFocused(focus.voiceOver, equals: name)
             if !text.isEmpty {
@@ -69,7 +70,7 @@ struct SearchPill<Focus: Hashable>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(clear))
+        .accessibilityLabel(Text(clear, spokenIn: language))
         .accessibilityIdentifier(actionIdentifier)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityShowsLargeContentViewer()

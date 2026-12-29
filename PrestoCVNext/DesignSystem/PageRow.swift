@@ -10,6 +10,7 @@ struct PageRow: View {
     let line: String?
     let level: Text?
     let action: () -> Void
+    @Environment(\.wordsLanguage) private var language
 
     /// The share of the secondary grey that the arrow keeps, which makes it as light as the system's tertiary label.
     private static let arrowOpacity = 0.5
@@ -33,10 +34,10 @@ struct PageRow: View {
 
     private var texts: some View {
         VStack(alignment: .leading) {
-            Text(verbatim: title)
+            Text(verbatim: title, spokenIn: language)
                 .foregroundStyle(Color.primary)
             if let line {
-                Text(verbatim: line)
+                Text(verbatim: line, spokenIn: language)
                     .font(.detail)
                     .foregroundStyle(Color.secondary)
             }

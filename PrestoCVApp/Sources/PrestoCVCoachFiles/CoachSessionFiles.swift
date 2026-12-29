@@ -112,9 +112,11 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
             ?? Script.withoutForm(searchedFor: contents.searchedFor, languages: languages)
         let session = CoachSession(script: script, answers: contents.answers, skipped: contents.skipped,
                                    thisYear: thisYear)
+        let inWords = session.inWordsOfALanguage
         return PendingCoachSession(
-            language: contents.language, market: contents.market, seed: contents.seed, form: form, session: session,
-            started: contents.started, changed: contents.changed)
+            language: contents.language, questions: contents.questions,
+            leftIn: contents.leftIn.filter { inWords.contains($0.key) }, market: contents.market, seed: contents.seed,
+            form: form, session: session, started: contents.started, changed: contents.changed)
     }
 
     public func save(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {

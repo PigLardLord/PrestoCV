@@ -189,6 +189,7 @@ static of `Color`. A screen writes it inside a colour call, as in `.foregroundSt
 | `swipeFill` | `SwipeActionColor` | `#008575` | `#008575` | `#008575` | `#008575` | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `tileSymbol` | the system's white | — | — | — | — | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `violetTile` | `VioletTileFill` | `#A93BC9` | `#A93BC9` | `#A93BC9` | `#A93BC9` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
+| `waitingInk` | `WaitingText` | `#9A4A00` | `#FFB46B` | — | — | `PrestoCVNext/DesignSystem/ChatBubble.swift` |
 | `warningTile` | `WarningTileFill` | `#DB6700` | `#DB6700` | `#DB6700` | `#DB6700` | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 
 A hex cell is the value the app shows in that appearance. A colour set with one value shows it in every appearance, so
@@ -259,6 +260,8 @@ What each role marks:
   green, and the lines of its covers.
 - `violetTile`: the tile of the header of the skills in the editor, and of LinkedIn's archive on the import: a deep
   violet, in every appearance, on which the white symbol reads.
+- `waitingInk`: the words that say something of the person's waits for them, such as an answer to write again under its
+  bubble in the coach's chat: an amber deep enough to reach 4.5:1 on the ground of a form.
 - `warningTile`: the tile of a notice of something that works and lacks a part: a deeper orange than the system's, in
   every appearance, on which the white symbol reads (the system's orange reaches 2.31:1).
 
@@ -413,6 +416,7 @@ pairs are listed in `docs/design/contrast-pairs.json`.
 | `swipeSymbol` | The symbol of a swipe action that does not remove, such as Duplicate in the CV list. | 3 | 4.55 | 4.55 | 4.55 | 4.55 | passes |
 | `violetTileOnFormGround` | The tile of the header of the skills in the editor, on the grey of the form. | 3 | 4.53 | 4.16 | — | — | passes |
 | `violetTileOnRow` | The violet tile of the row of LinkedIn's archive on the import. | 3 | 5.05 | 3.37 | — | — | passes |
+| `waitingAnswer` | That an answer waits to be written in the CV's language, on the ground of the coach's chat. | 4.5 | 5.61 | 11.99 | — | — | passes |
 | `warningTileOnCard` | The orange tile of a notice card on the grey of a list or a form. | 3 | 3.53 | 4.82 | — | — | passes |
 | `warningTileOnPlainCard` | The orange tile of a notice card on the plain ground of a screen alone, such as the empty list. | 3 | 3.16 | 4.82 | — | — | passes |
 | `whiteOnAmberTile` | The white symbol on the amber tile of the large tip. | 3 | 3.82 | 3.82 | 3.82 | 3.82 | passes |
@@ -603,7 +607,7 @@ screen that uses it.
 | `ButtonEmphasis.preferred` | The way to take, the one that keeps the person's work: filled. One per notice or screen at most. | — | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `ButtonEmphasis.standard` | Another way, which drops nothing: bordered. | — | `PrestoCVNext/Features/Import/ImportingOverlay.swift` |
 | `changingBarTitle(_:)` | The title of a sheet whose title changes while it shows, such as the chat's, beside `sheetTitleBar`. | VoiceOver can go on reading the title before when the bar draws its own; this one reads as it shows. | `PrestoCVNext/Features/Coach/CoachChatView.swift` |
-| `ChatBubble` | One message of a chat: the question at the leading side on the ground of a card, what the person answered at the trailing side on the wash of the accent, or in grey, with no ground, that the question was passed over. A tap on what the person answered or passed over opens the question again. | VoiceOver reads the words in the order of the chat. What takes a tap reads as a button, with a hint that says what the tap does, and is a full tap target. It is as wide as its column at the accessibility text sizes, and no word breaks inside. | `PrestoCVNext/Features/Coach/CoachChatView.swift` |
+| `ChatBubble` | One message of a chat: the question at the leading side on the ground of a card, what the person answered at the trailing side on the wash of the accent, or in grey, with no ground, that the question was passed over. A tap on what the person answered or passed over opens the question again. An answer left in another language than the CV's says so under its bubble, in amber (`waitingInk`). | VoiceOver reads the words in the order of the chat. What takes a tap reads as a button, with a hint that says what the tap does, and is a full tap target. It is as wide as its column at the accessibility text sizes, and no word breaks inside. The line under an answer is part of its button, for the tap and for VoiceOver. | `PrestoCVNext/Features/Coach/CoachChatView.swift` |
 | `ChatFootnote` | A line about a whole chat, such as what becomes of the answers, in grey. The screen puts one in the bar and one among the messages, and only the one that fits the text size shows. | At the accessibility text sizes it scrolls with the messages, so that it takes no room from the question. No word breaks inside. | `PrestoCVNext/Features/Coach/CoachChatView.swift` |
 | `ChatFootnote.Place` | Where one of the two stands. | — | `PrestoCVNext/DesignSystem/ChatFootnote.swift` |
 | `ChatFootnote.Place.bar` | In the bar where the person writes, at the regular text sizes. | — | `PrestoCVNext/Features/Coach/CoachChatView.swift` |
@@ -774,6 +778,7 @@ screen that uses it.
 | `WholeWordsText` | A text, such as a title, a label or the code of an error, that breaks between its words and never inside one. | At the accessibility text sizes it takes the largest size at which each of its words fits on a line. It is never smaller than the largest of the regular sizes. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `WideButtonWords` | The label of the wide form of `ActionButton`: a title that takes the width it is given. A screen does not write it. | — | `PrestoCVNext/DesignSystem/ActionButton.swift` |
 | `WordFit` | The sizes and the words that `WholeWordsText` tries. | — | `PrestoCVNext/DesignSystem/WholeWordsText.swift` |
+| `wordsLanguage(_:app:)` | The language of the words of a part of the app that is not in the app's own, such as the coach's chat with its questions in the CV's language. The pieces inside look their words up in it. | VoiceOver reads the words with the voice of that language. A piece that makes a `Text` for such a part makes it with `spokenIn:`. | `PrestoCVNext/Features/Coach/CoachChatView.swift` |
 
 ### Pieces whose height no Mac test measures
 

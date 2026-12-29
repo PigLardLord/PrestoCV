@@ -360,6 +360,242 @@
         }
       }
     },
+    "coach.change.rewrite %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf %@ · zum Neuschreiben tippen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ · tap to rewrite it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@ · toca para reescribirla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En %@ · touchez pour la réécrire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ · tocca per riscriverla"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em %@ · toque para reescrevê-la"
+          }
+        }
+      }
+    },
+    "coach.change.rewriting.one %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach der Änderung ist sie im Chat markiert: Tippen Sie darauf, um sie auf %@ neu zu schreiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the change you find it marked in the chat: tap it to rewrite it in %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después del cambio la encuentras marcada en el chat: tócala para reescribirla en %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après le changement, elle est signalée dans le chat : touchez-la pour la réécrire en %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo il cambio la trovi segnata nella chat: toccala per riscriverla in %@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois da mudança, ela fica marcada no chat: toque nela para reescrevê-la em %@."
+          }
+        }
+      }
+    },
+    "coach.change.rewriting.several %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach der Änderung sind sie im Chat markiert: Tippen Sie darauf, um sie auf %@ neu zu schreiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the change you find them marked in the chat: tap them to rewrite them in %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después del cambio las encuentras marcadas en el chat: tócalas para reescribirlas en %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après le changement, elles sont signalées dans le chat : touchez-les pour les réécrire en %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo il cambio le trovi segnate nella chat: toccale per riscriverle in %@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois da mudança, elas ficam marcadas no chat: toque nelas para reescrevê-las em %@."
+          }
+        }
+      }
+    },
+    "coach.change.staying %lld %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Antwort, die Sie geschrieben haben, bleibt auf %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Antworten, die Sie geschrieben haben, bleiben auf %2$@."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld answer you wrote stays in %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld answers you wrote stay in %2$@."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld respuesta que escribiste queda en %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld respuestas que escribiste quedan en %2$@."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld réponse que vous avez écrite reste en %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld réponses que vous avez écrites restent en %2$@."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld risposta che hai scritto resta in %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld risposte che hai scritto restano in %2$@."
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld resposta que você escreveu fica em %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld respostas que você escreveu ficam em %2$@."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "coach.change.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1709,6 +1945,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suas respostas entram no CV do jeito que você escreve."
+          }
+        }
+      }
+    },
+    "coach.footnote.writeIn %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten Sie auf %@: Ihre Antworten kommen so in den Lebenslauf, wie Sie sie schreiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer in %@: your answers go into the CV as you write them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responde en %@: tus respuestas entran en el CV tal como las escribes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondez en %@ : vos réponses entrent dans le CV telles que vous les écrivez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispondi in %@: le risposte entrano nel CV come le scrivi."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responda em %@: suas respostas entram no CV do jeito que você escreve."
+          }
+        }
+      }
+    },
+    "coach.footnote.writeJob %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie hatten „%1$@“ gewählt. Schreiben Sie Ihren Beruf auf %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You had chosen “%1$@”. Write your job in %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habías elegido «%1$@». Escribe tu trabajo en %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous aviez choisi « %1$@ ». Écrivez votre métier en %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avevi scelto «%1$@». Scrivi il tuo lavoro in %2$@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você tinha escolhido “%1$@”. Escreva a sua profissão em %2$@."
           }
         }
       }
@@ -4173,6 +4491,47 @@
         }
       }
     },
+    "coach.question.questionsLanguage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In welcher Sprache möchten Sie die Fragen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which language should the questions be in?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿En qué idioma quieres las preguntas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans quelle langue voulez-vous les questions ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In che lingua vuoi le domande?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em que idioma você quer as perguntas?"
+          }
+        }
+      }
+    },
     "coach.question.roleForm" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4456,6 +4815,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Há quantos anos você faz esse trabalho?"
+          }
+        }
+      }
+    },
+    "coach.questionsLanguage.always %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten Sie immer auf %@: Ihre Antworten kommen so in den Lebenslauf, wie Sie sie schreiben. Die App übersetzt sie nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always answer in %@: your answers go into the CV as you write them. The app does not translate them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responde siempre en %@: tus respuestas entran en el CV tal como las escribes. La app no las traduce."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondez toujours en %@ : vos réponses entrent dans le CV telles que vous les écrivez. L’app ne les traduit pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispondi sempre in %@: le risposte entrano nel CV come le scrivi. L’app non le traduce."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responda sempre em %@: suas respostas entram no CV do jeito que você escreve. O app não as traduz."
           }
         }
       }
@@ -4784,47 +5184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuar com “%@”"
-          }
-        }
-      }
-    },
-    "coach.trades.goOn.detail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieselben Fragen, ohne fertige Zeilen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The same questions, without ready-made lines"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las mismas preguntas, sin frases listas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les mêmes questions, sans phrases toutes prêtes"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le stesse domande, senza righe pronte"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As mesmas perguntas, sem frases prontas"
           }
         }
       }
