@@ -47,12 +47,16 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // composition's LookNamesTests checks that those codes and these keys are the same set. The coach's chat
             // words its questions and options by the keys the core gives (CatalogKey, CoachWords).
             dynamicKeyPrefixes: [
-                "coach.language.", "coach.level.", "coach.quality.", "coach.question.", "design.", "fonts.", "palette.",
+                "coach.flag.", "coach.language.", "coach.level.", "coach.quality.", "coach.question.", "design.",
+                "fonts.", "palette.",
             ],
             // The hint of "Choose a PDF" names the system's Files app, whose name keeps its capital; the name of
             // the app's licence and the name of the store are ones no translation changes. A camera not allowed
             // points to the system's Settings app, named as the system names it in each language.
             properNamesOfKey: [
+                // The licence categories and the country whose rules a qualification follows keep their capital
+                "coach.flag.cqc": ["C"],
+                "coach.flag.nido-qualification": ["Italia", "Italie", "Itália"],
                 "import.error.camera": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
                 "import.error.openSettings": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
                 // The hint of LinkedIn's archive names the Files app too, and the first two steps of its guide name
