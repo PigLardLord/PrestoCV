@@ -19,9 +19,10 @@ public struct DraftBlock: Hashable, Sendable {
     public let proposals: [LineProposal]
     /// The lines the person confirmed, in the order they did.
     public let records: [ConfirmedLine]
-    /// The lines the coach never proposes again for this CV, in the order they were handled: a confirmed line the
-    /// person then edited or deleted, whose record went, and a line the person already had when they confirmed it,
-    /// which wrote nothing (`CV.confirm`). A line is proposed, recorded or handled, never two of them.
+    /// The lines the coach never proposes again by itself for this CV (`CV.readyLines` offers them unticked), in the
+    /// order they were handled: a confirmed line the person then edited or deleted, whose record went, and a line the
+    /// person already had when they confirmed it, which wrote nothing (`CV.confirm`). A line is proposed, recorded or
+    /// handled, never two of them.
     public let handled: [LineID]
 
     public init(origins: [ValuePlace: ValueOrigin], notPlaced: [NotPlacedText], proposals: [LineProposal] = [],
@@ -51,10 +52,11 @@ public struct DraftBlock: Hashable, Sendable {
         DraftBlock(origins: origins, notPlaced: notPlaced, proposals: proposals, records: records, handled: handled)
     }
 
-    /// The marks that `other` holds too, with the texts this block did not place and its own lines of the coach: a mark
-    /// goes away with either side.
-    func keeping(marksOf other: DraftBlock?) -> DraftBlock? {
-        orNone(origins.filter { place, origin in other?.origins[place] == origin })
+    /// The marks that `other` holds too, with the texts this block did not place and the coach's lines as `other` has
+    /// them: a mark goes away with either side.
+    func keeping(marksAndLinesOf other: DraftBlock?) -> DraftBlock? {
+        changing(proposals: other?.proposals ?? [], records: other?.records ?? [], handled: other?.handled ?? [])
+            .orNone(origins.filter { place, origin in other?.origins[place] == origin })
     }
 
     // MARK: Edits of the person

@@ -27,6 +27,12 @@ public struct LineID: Hashable, Sendable {
     static func isLine(_ value: String, upTo limit: Int) -> Bool {
         !value.allSatisfy(\.isWhitespace) && value.count <= limit && TextRules.singleLine(value) == value
     }
+
+    /// What the person typed as one line, as the text rule leaves it, without the white space around it.
+    static func trimmedLine(_ text: String) -> String {
+        let line = TextRules.singleLine(text)
+        return String(line.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
+    }
 }
 
 /// A line of a trade's CV with its source as the form states it: an ESCO or O*NET address, a ROME code, or a note on who
@@ -97,7 +103,7 @@ public enum ProposalPiece: Hashable, Sendable {
     case gap(LineSlot)
 
     /// What the piece prints; nil for a gap, which never prints.
-    var printed: String? {
+    public var printed: String? {
         switch self {
         case .text(let words): words
         case .answer(let slot, let value): slot.printed(value)
@@ -191,16 +197,17 @@ public struct LineProposal: Hashable, Sendable {
         return text
     }
 
-    /// The proposal with `answer` in every slot named `token`, or with a gap there when the answer is blank. The answer
+    /// The proposal with `answer` in every slot named `token`, or with a gap there when the answer is blank, or is zero
+    /// in a slot that counts: no line says "0 years of experience". The answer
     /// is one line, without the white space around it, within the limits of one text in bytes and in characters.
     func answering(_ token: String, with answer: String) throws(ProposalError) -> LineProposal {
         guard pieces.contains(where: { $0.slot?.token == token }) else { throw .unknownSlot }
-        let cleaned = TextRules.singleLine(answer)
-        let trimmed = String(cleaned.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
+        let trimmed = LineID.trimmedLine(answer)
         guard CVLimits.fits(trimmed) else { throw .answerTooLong }
         var result = self
         result.pieces = pieces.map { piece in
             guard let slot = piece.slot, slot.token == token else { return piece }
+            if case .counted = slot, Int(trimmed) == 0 { return .gap(slot) }
             return trimmed.isEmpty ? .gap(slot) : .answer(slot, trimmed)
         }
         return result
@@ -245,13 +252,20 @@ public struct ConfirmedLine: Hashable, Sendable {
 
     /// Whether the content still holds the line at its place.
     func isHeld(by personal: PersonalDetails, _ sections: CVSections) -> Bool {
-        switch place {
-        case .summary: TextLines.lines(of: personal.summary).contains(text)
-        case .experience(let id):
-            sections.experiences.first { $0.id == id }.map { TextLines.lines(of: $0.description).contains(text) } ?? false
-        case .skills: sections.skills.contains { $0.name == text }
-        }
+        place.holds(text, personal, sections)
     }
+
+    /// Whether the content holds the line as confirm wrote it, with nothing of the person's: a skill they gave a level
+    /// is theirs.
+    func isUntouched(in personal: PersonalDetails, _ sections: CVSections) -> Bool {
+        guard place == .skills else { return isHeld(by: personal, sections) }
+        return sections.skills.contains { $0.isWritten(as: text) }
+    }
+}
+
+private extension Skill {
+    /// Whether this is the skill confirm wrote for `text`.
+    func isWritten(as text: String) -> Bool { name == text && level == nil }
 }
 
 /// Why an operation on a proposed or confirmed line was refused. The CV is left as it was.
@@ -273,6 +287,8 @@ public enum ProposalError: Error, Equatable, Sendable {
     /// The line, or the summary or description it would end, would be longer than any text of the CV may be, in
     /// characters or in UTF-8 bytes (`CVLimits`), so the CV could not be saved.
     case lineTooLong
+    /// The words the person wrote in place of the line are blank.
+    case emptyText
 }
 
 /// How many lines of the coach wait, and how the person answered the others: for the coach's card and the notice
@@ -364,11 +380,11 @@ extension DraftBlock {
     }
 
     /// What the block keeps of the coach's lines when the content becomes `personal` and `sections`: a proposal while
-    /// its entry is there, a record while its line is. A line edited or deleted, alone or with its job, is the person's
-    /// own: its record goes and its line is handled, so the coach never proposes it again. A block with nothing left is
-    /// none.
+    /// its entry is there, a record while its line is. A line edited (a skill given a level too) or deleted, alone or
+    /// with its job, is the person's own: its record goes and its line is handled, so the coach never proposes it
+    /// again. A block with nothing left is none.
     func held(by personal: PersonalDetails, _ sections: CVSections) -> DraftBlock? {
-        let gone = records.filter { !$0.isHeld(by: personal, sections) }.map(\.line.id)
+        let gone = records.filter { !$0.isUntouched(in: personal, sections) }.map(\.line.id)
         let block = changing(proposals: proposals.filter { $0.place.isInside(sections) },
                              records: records.filter { !gone.contains($0.line.id) }, handled: handled + gone)
         return block.isEmpty ? nil : block
@@ -388,6 +404,17 @@ extension DraftBlock {
 }
 
 extension ProposalPlace {
+    /// Whether the content holds `text` as a line, or a skill, at this place.
+    func holds(_ text: String, _ personal: PersonalDetails, _ sections: CVSections) -> Bool {
+        switch self {
+        case .summary: TextLines.lines(of: personal.summary).contains(text)
+        case .experience(let id):
+            sections.experiences.first { $0.id == id }.map { TextLines.lines(of: $0.description).contains(text) }
+                ?? false
+        case .skills: sections.skills.contains { $0.name == text }
+        }
+    }
+
     func isInside(_ sections: CVSections) -> Bool {
         switch self {
         case .summary, .skills: true
@@ -399,56 +426,61 @@ extension ProposalPlace {
 // MARK: - The content
 
 extension CV {
-    /// Whether the line of `record`, and the summary or the description it would end, are within the limits of one text
-    /// (`CVLimits`): the line is stored twice, in the content and in its record, and the save rule counts both.
-    func canTake(_ record: ConfirmedLine) -> Bool {
-        guard CVLimits.fits(record.text) else { return false }
-        switch record.place {
-        case .summary: return CVLimits.fits(TextLines.appending(record.text, to: personal.summary))
-        case .experience(let id):
-            guard let job = sections.experiences.first(where: { $0.id == id }) else { return true }
-            return CVLimits.fits(TextLines.appending(record.text, to: job.description))
-        case .skills: return true
+    /// Whether `text`, and the summary or the description it would end at `place`, are within the limits of one text
+    /// (`CVLimits`): a confirmed line is stored twice, in the content and in its record, and the save rule counts both.
+    func canTake(_ text: String, at place: ProposalPlace) -> Bool {
+        CVLimits.fits(text) && lines(at: place).map { CVLimits.fits(TextLines.appending(text, to: $0)) } ?? true
+    }
+
+    /// The text of `place` that holds lines: the summary or the job's description; nil for the skills or a job gone.
+    func lines(at place: ProposalPlace) -> String? {
+        switch place {
+        case .summary: personal.summary
+        case .experience(let id): sections.experiences.first { $0.id == id }?.description
+        case .skills: nil
         }
     }
 
-    /// Writes the line of `record` at its place: the last line of the summary or of the job's description, or a new skill.
-    /// It goes through the setters, so the draft follows (an import mark on a text that gains the line goes).
-    mutating func write(_ record: ConfirmedLine) throws(ProposalError) {
-        switch record.place {
-        case .summary:
-            var details = personal
-            details.summary = TextLines.appending(record.text, to: details.summary)
-            setPersonalDetails(details)
-        case .experience(let id):
-            var changed = sections
-            guard let index = changed.experiences.firstIndex(where: { $0.id == id }) else { throw .placeMissing }
-            changed.experiences[index].description = TextLines.appending(record.text, to: changed.experiences[index].description)
-            setSections(changed)
-        case .skills:
-            var changed = sections
-            changed.skills.append(Skill(name: record.text))
-            setSections(changed)
-        }
+    /// Writes `text` at `place`: the last line of the summary or of the job's description, or a new skill. It goes
+    /// through the setters, so the draft follows (an import mark on a text that gains the line goes).
+    mutating func write(_ text: String, at place: ProposalPlace) throws(ProposalError) {
+        guard place.isInside(sections) else { throw .placeMissing }
+        changeLines(at: place, { TextLines.appending(text, to: $0) }, skills: { $0.append(Skill(name: text)) })
     }
 
-    /// Removes the line of `record` from its place, the last one equal to it: the one confirm wrote, when the person
-    /// wrote the same line too. A record is held by the content, so the line is there.
-    mutating func erase(_ record: ConfirmedLine) {
-        switch record.place {
+    /// Removes `text` from `place`, the last line equal to it: the one confirm wrote, when the person wrote the same
+    /// line too. A skill with a level is the person's, and stays.
+    mutating func erase(_ text: String, at place: ProposalPlace) {
+        changeLines(at: place, { TextLines.replacingLast(text, with: nil, in: $0) }, skills: { skills in
+            if let index = skills.lastIndex(where: { $0.isWritten(as: text) }) { skills.remove(at: index) }
+        })
+    }
+
+    /// Puts `words` in place of `text` at `place`, where the last line equal to it stands. A skill keeps its id and
+    /// level.
+    mutating func replace(_ text: String, with words: String, at place: ProposalPlace) {
+        changeLines(at: place, { TextLines.replacingLast(text, with: words, in: $0) }, skills: { skills in
+            let written = skills.lastIndex { $0.isWritten(as: text) }
+            if let index = written ?? skills.lastIndex(where: { $0.name == text }) { skills[index].name = words }
+        })
+    }
+
+    /// Changes the text of `place`, or the list of the skills, through the setters.
+    mutating func changeLines(at place: ProposalPlace, _ change: (String) -> String,
+                                      skills: (inout [Skill]) -> Void) {
+        switch place {
         case .summary:
             var details = personal
-            details.summary = TextLines.removingLast(record.text, from: details.summary)
+            details.summary = change(details.summary)
             setPersonalDetails(details)
         case .experience(let id):
             var changed = sections
             guard let index = changed.experiences.firstIndex(where: { $0.id == id }) else { return }
-            changed.experiences[index].description = TextLines.removingLast(record.text, from: changed.experiences[index].description)
+            changed.experiences[index].description = change(changed.experiences[index].description)
             setSections(changed)
         case .skills:
             var changed = sections
-            guard let index = changed.skills.lastIndex(where: { $0.name == record.text }) else { return }
-            changed.skills.remove(at: index)
+            skills(&changed.skills)
             setSections(changed)
         }
     }
@@ -465,11 +497,20 @@ enum TextLines {
         text.isEmpty || text.hasSuffix("\n") ? text + line : text + "\n" + line
     }
 
-    /// `text` without its last line equal to `line`; `text` itself when it has none.
-    static func removingLast(_ line: String, from text: String) -> String {
+    /// `text` with `line` as its line number `index`, or its last one when it has fewer.
+    static func inserting(_ line: String, at index: Int, in text: String) -> String {
+        guard !text.isEmpty else { return line }
+        var lines = lines(of: text)
+        lines.insert(line, at: min(index, lines.count))
+        return lines.joined(separator: "\n")
+    }
+
+    /// `text` with `words` in place of its last line equal to `line`, or without that line when `words` is nil; `text`
+    /// itself when it has none.
+    static func replacingLast(_ line: String, with words: String?, in text: String) -> String {
         var lines = lines(of: text)
         guard let index = lines.lastIndex(of: line) else { return text }
-        lines.remove(at: index)
+        if let words { lines[index] = words } else { lines.remove(at: index) }
         return lines.joined(separator: "\n")
     }
 }
