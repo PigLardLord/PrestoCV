@@ -69,6 +69,14 @@ enum Symbol: CaseIterable, Sendable {
     case example
     /// A new, blank CV
     case newDocument
+    /// The coach, which asks the person about their work
+    case coach
+    /// Sends the answer written under a chat
+    case send
+    /// The field that searches a list
+    case search
+    /// Empties that field
+    case clearSearch
     /// The summary, at the head of its section of the editor
     case summarySection
     /// The jobs, at the head of their section of the editor
@@ -165,6 +173,10 @@ enum Symbol: CaseIterable, Sendable {
         case .importCV: "doc.on.clipboard"
         case .example: "doc.richtext"
         case .newDocument: "doc.badge.plus"
+        case .coach: "text.bubble.fill"
+        case .send: "arrow.up"
+        case .search: "magnifyingglass"
+        case .clearSearch: "xmark.circle.fill"
         case .summarySection: "text.alignleft"
         case .experienceSection: "briefcase.fill"
         case .educationSection: "graduationcap.fill"

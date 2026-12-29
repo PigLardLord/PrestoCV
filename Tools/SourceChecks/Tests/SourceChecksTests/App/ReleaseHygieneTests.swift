@@ -414,6 +414,23 @@ struct ReleaseHygieneTests {
         #expect(offenders.isEmpty, "The archive's fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
     }
 
+    /// The coach's search is tried on a few invented trades (#718); no Release build may offer a person a trade made up
+    /// for a test.
+    @Test("The invented trades of the coach's search are read and passed on only by Debug builds")
+    func theInventedTradesAreReachedOnlyInDebugBuilds() {
+        let names = [
+            "tradesArgument", "InventedPhraseBank", "unreadableTrades", "fixtures.trades", "fixtures.phraseBanks",
+        ]
+        let lines = Self.shippedLines()
+
+        for name in names {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
+    }
+
     /// UI tests that are not about the designs accept the bundled designs without rendering them; no Release build may
     /// install a design that no render checked.
     @Test("The fixture that accepts the bundled designs without rendering them is read only by Debug builds")

@@ -125,7 +125,9 @@ struct PublicationReport {
             "- trades added: \(Self.list(changes.addedTrades))",
             "- trades changed (names, occupations, qualifications or which lines): \(Self.list(changes.changedTrades))",
             "- trades removed: \(Self.list(changes.removedTrades))",
+            "- printed names of qualifications added, changed or removed: \(changes.qualificationNames.count)",
         ]
+        lines += changes.qualificationNames.map { "  - \(PrintedText.code($0.token)), \(Self.words($0))" }
         guard !section.sample.isEmpty else { return lines }
         let total = changes.added.count + changes.changed.count
         lines += ["", "A sample, \(section.sample.count) of the \(total) lines added or changed:", ""]
@@ -140,6 +142,15 @@ struct PublicationReport {
             }
         }
         return lines
+    }
+
+    private static func words(_ name: PhraseBankChanges.ChangedName) -> String {
+        switch (name.old.map(PrintedText.code), name.new.map(PrintedText.code)) {
+        case (nil, let new?): "added: \(new)"
+        case (let old?, let new?): "changed: \(new), before: \(old)"
+        case (let old?, nil): "removed: \(old)"
+        case (nil, nil): "no name"
+        }
     }
 
     private static func list(_ ids: [String]) -> String {

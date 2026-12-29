@@ -70,7 +70,7 @@ public struct CoachSession: Sendable, Equatable {
     /// typed (coach analysis 2.8).
     public func prefill(for id: QuestionID) -> Answer? {
         if let answer = book.answers[id] { return answer }
-        guard id == .roleForm, script.form == nil, !script.searchedFor.isEmpty else { return nil }
+        guard id == .roleForm, script.trade == nil, !script.searchedFor.isEmpty else { return nil }
         return .text(script.searchedFor)
     }
 
@@ -109,6 +109,17 @@ public struct CoachSession: Sendable, Equatable {
                 book.keep(nil, for: question.id)
             }
         }
+    }
+
+    /// The session over another script, when the person changes the trade they picked. The answers on what the job is
+    /// called go, whatever they are, since they were picked or written for the trade before; every other answer the new
+    /// script asks for stays, such as a qualification both trades ask, and one it does not ask is dropped
+    /// (`init(script:answers:skipped:thisYear:)`).
+    public func changed(to script: Script, thisYear: Int) -> CoachSession {
+        let ofTheTrade: Set<QuestionID> = [.roleForm, .roleWithout]
+        return CoachSession(
+            script: script, answers: answers.filter { !ofTheTrade.contains($0.key) },
+            skipped: skipped.subtracting(ofTheTrade), thisYear: thisYear)
     }
 
     // MARK: Events
@@ -251,6 +262,11 @@ struct AnswerBook: Sendable, Equatable {
         case .ownWords(let id):
             guard ids.contains(id), case .ownWords = answers[id] else { return false }
             return true
+        case .notHeld(let needed):
+            return needed.contains { meets(.no(.flag($0)), onPath: ids) }
+        case .pickedNotHeld(let needed):
+            guard ids.contains(.roleForm), case .choice(.roleName) = answers[.roleForm] else { return false }
+            return meets(.notHeld(needed), onPath: ids)
         case .languagePicked(let language):
             return ids.contains(.languages) && languages.contains(language)
         }

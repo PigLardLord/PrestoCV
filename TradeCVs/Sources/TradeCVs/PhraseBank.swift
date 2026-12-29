@@ -13,6 +13,9 @@ public struct PhraseBankFile: Sendable, Equatable {
     /// The lowest app build that may use the file.
     public let minimumBuild: Int
     public let trades: [BankTrade]
+    /// How a CV of the market writes a legal qualification the person holds, by its token. One with no name here is
+    /// asked about all the same, and nothing is printed for it.
+    public let qualificationNames: [String: String]
 
     /// The two layers of the bank.
     public enum Part: String, Sendable, Equatable, CaseIterable {
@@ -22,11 +25,14 @@ public struct PhraseBankFile: Sendable, Equatable {
         case open
     }
 
-    init(market: Market, part: Part, minimumBuild: Int, trades: [BankTrade]) {
+    init(
+        market: Market, part: Part, minimumBuild: Int, trades: [BankTrade], qualificationNames: [String: String]
+    ) {
         self.market = market
         self.part = part
         self.minimumBuild = minimumBuild
         self.trades = trades
+        self.qualificationNames = qualificationNames
     }
 }
 
@@ -49,13 +55,16 @@ public struct BankTrade: Sendable, Equatable {
     /// The tokens of the gaps of its lines, whatever they need.
     public var gaps: Set<String> { lines.reduce(into: []) { $0.formUnion($1.gaps) } }
 
+    /// Whether who holds the qualifications `held` may do the trade.
+    func isOpen(to held: Set<String>) -> Bool { needs.map(held.contains) ?? true }
+
     /// The lines to offer a person who holds the qualifications `held`, given the gaps `gaps` the app knows how to ask
     /// for. A line with any other gap is left out alone, and a qualification the app does not know is never in `held`,
     /// so what needs it stays hidden.
     public func lines(holding held: Set<String>, knowing gaps: Set<String>) -> [BankLine] {
-        guard needs.map(held.contains) ?? true else { return [] }
+        guard isOpen(to: held) else { return [] }
         return lines.filter { line in
-            (line.needs.map(held.contains) ?? true) && line.gaps.isSubset(of: gaps)
+            line.isOpen(to: held) && line.gaps.isSubset(of: gaps)
         }
     }
 }
@@ -81,6 +90,9 @@ public struct BankLine: Sendable, Equatable {
     public let origin: BankOrigin
     /// The entry the line comes from, as `origin` writes it.
     public let source: String
+
+    /// Whether who holds the qualifications `held` may be offered the line.
+    func isOpen(to held: Set<String>) -> Bool { needs.map(held.contains) ?? true }
 
     /// The tokens of the gaps of every wording.
     var gaps: Set<String> {

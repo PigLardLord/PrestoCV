@@ -68,6 +68,20 @@ struct ReportTests {
         #expect(text.contains("- to compare with the app, it-IT curated revision 3: "))
     }
 
+    @Test("Each printed name of a qualification that was added, changed or removed is told, whatever the sample")
+    func qualificationNames() async throws {
+        world.text(["l1": "Uno"], names: ["adr": "ADR", "forklift": "Muletto", "haccp": "HACCP"])
+        try world.expect(await world.run("build"))
+        world.text(["l1": "Uno"], names: ["adr": "Patentino ADR", "crane": "Gru &lt;", "haccp": "HACCP"])
+        try world.expect(await world.run("build"))
+        let text = try await report("--sample", "0")
+        #expect(text.contains("- printed names of qualifications added, changed or removed: 3\n"
+            + "  - `adr`, added: `ADR`\n  - `forklift`, added: `Muletto`\n  - `haccp`, added: `HACCP`\n"))
+        #expect(text.contains("- printed names of qualifications added, changed or removed: 3\n"
+            + "  - `adr`, changed: `Patentino ADR`, before: `ADR`\n  - `crane`, added: `Gru &lt;`\n"
+            + "  - `forklift`, removed: `Muletto`\n"))
+    }
+
     @Test("A file left out is named, and a withdrawal tells the lines from the newest signed file to the one before it")
     func leftOut() async throws {
         world.text(["l1": "Uno"])

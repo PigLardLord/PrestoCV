@@ -4,15 +4,23 @@ import Foundation
 
 extension PhraseBankFile {
     /// The file in its one written form, the bytes that are published and signed (ADR 0048, section 8): the keys in a
-    /// fixed order, no space outside a text, no key that may be left out, and the lines in the order the trades first
-    /// offer them. The same file gives the same bytes on every platform, and `decoded(from:)` reads them as this file.
-    /// Whoever publishes or signs a file compares its bytes with these, since the reader does not see a key given twice.
+    /// fixed order, no space outside a text, no key that may be left out, the printed names by their tokens, and the
+    /// lines in the order the trades first offer them. The same file gives the same bytes on every platform, and
+    /// `decoded(from:)` reads them as this file. Whoever publishes or signs a file compares its bytes with these, since
+    /// the reader does not see a key given twice.
     public func written() -> Data {
-        let fields = [
+        var fields = [
             "\"schema\":\(Self.schema)", "\"market\":\(BankJSON.string(market.rawValue))",
             "\"part\":\(BankJSON.string(part.rawValue))", "\"minimumBuild\":\(minimumBuild)",
-            "\"trades\":\(BankJSON.array(trades.map(\.json)))", "\"lines\":\(BankJSON.array(lines.map(\.json)))",
+            "\"trades\":\(BankJSON.array(trades.map(\.json)))",
         ]
+        if !qualificationNames.isEmpty {
+            let names = qualificationNames.sorted { $0.key < $1.key }
+            fields.append("\"qualificationNames\":" + BankJSON.object(names.map {
+                "\(BankJSON.string($0.key)):\(BankJSON.string($0.value))"
+            }))
+        }
+        fields.append("\"lines\":\(BankJSON.array(lines.map(\.json)))")
         return Data(BankJSON.object(fields).utf8)
     }
 

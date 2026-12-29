@@ -23,6 +23,9 @@ public enum QuestionID: Hashable, Sendable {
     case name
     /// How the job's role reads: one of the trade's names or the person's own words; with no trade, "Che lavoro fai?".
     case roleForm
+    /// The job the CV names when the person picked a trade of the phrase bank and does not hold a qualification it
+    /// needs: the close trade's name or their own words.
+    case roleWithout
     /// "Da quanti anni fai questo lavoro?": the band and the slot `years`.
     case years
     /// Where the latest job is or was: the job's company and the slot `employer`.
@@ -32,6 +35,13 @@ public enum QuestionID: Hashable, Sendable {
     /// "Ci lavori ancora?", a gate: skipped, it counts as No.
     case stillThere
     case endYear
+    /// What the person does on a typical day of the latest job: with the two questions after it, what the CV says of
+    /// the job, in the person's own words (ADR 0047).
+    case jobTasks
+    /// The tools, machines or programs of the latest job.
+    case jobTools
+    /// Something of the latest job that went well.
+    case jobResult
     /// "Che tipo di posto è?", with the employer types of the trade.
     case employerType
     /// A role of the trade's vocabulary, as a yes or no.
@@ -62,13 +72,14 @@ public enum QuestionID: Hashable, Sendable {
     case homeCity
 }
 
-/// A field of an earlier job.
+/// A field of an earlier job, in the order asked. An earlier job is asked what the person did and what went well, not
+/// its tools: with those too, the longest session could keep more texts beside the CV than a section holds.
 public enum JobField: String, Sendable, CaseIterable {
-    case role, company, city, from, to
+    case role, company, city, from, to, tasks, result
 
     var kind: QuestionKind {
         switch self {
-        case .role, .company, .city: .open
+        case .role, .company, .city, .tasks, .result: .open
         case .from, .to: .year
         }
     }
@@ -100,7 +111,7 @@ public enum QuestionKind: Sendable, Equatable {
 /// An option of a pick. It holds a token, never words: the view shows the text of its catalog key, or for a trade's
 /// name the form's own words.
 public enum Choice: Hashable, Sendable {
-    /// One of the trade's names, as the role reads.
+    /// One of the names of the trade, or of its close trade (`Script.names(for:)`), as the role reads.
     case roleName(RoleName)
     case employerType(String)
     /// "Un altro posto": no employer type of the trade.
@@ -139,6 +150,10 @@ public enum Condition: Sendable, Equatable {
     case no(QuestionID)
     /// The question was answered in the person's own words.
     case ownWords(QuestionID)
+    /// The person does not hold one of these qualifications: they answered No, or skipped it.
+    case notHeld([String])
+    /// The person picked one of the trade's names for the role, and does not hold one of these qualifications.
+    case pickedNotHeld([String])
     /// The person picked or wrote this language.
     case languagePicked(LanguageName)
 }

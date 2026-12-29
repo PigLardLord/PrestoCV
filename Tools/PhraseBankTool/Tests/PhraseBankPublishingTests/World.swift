@@ -124,10 +124,14 @@ final class World: PublishingEdge, Sendable {
     func fail(_ path: String) { _ = state.withLock { $0.unreachable.insert(path) } }
     var asked: [String] { state.withLock { $0.asked } }
 
-    /// Writes a text of the bank: one trade with a line for each pair of an id and its words.
+    /// Writes a text of the bank: one trade with a line for each pair of an id and its words, and with the
+    /// qualifications that `names` gives a printed name.
     func text(
-        _ lines: KeyValuePairs<String, String>, market: String = "it-IT", part: String = "curated"
+        _ lines: KeyValuePairs<String, String>, names: KeyValuePairs<String, String> = [:], market: String = "it-IT",
+        part: String = "curated"
     ) {
+        let qualifications = names.map { "\"\($0.key)\"" }.joined(separator: ", ")
+        let printed = names.map { "\"\($0.key)\": \"\($0.value)\"" }.joined(separator: ", ")
         let ids = lines.map { "\"\($0.key)\"" }.joined(separator: ", ")
         let table = lines.map {
             "  {\"id\": \"\($0.key)\", \"section\": \"duty\", \"texts\": [\"\($0.value)\"], \"source\": \"prestocv\"}"
@@ -135,7 +139,8 @@ final class World: PublishingEdge, Sendable {
         write(Data("""
             {"schema": 1, "market": "\(market)", "part": "\(part)", "minimumBuild": 1,
              "trades": [{"id": "cook", "names": {"shown": "Cuoco/a", "aliases": []}, "occupations": [],
-              "qualifications": [], "lines": [\(ids)]}],
+              "qualifications": [\(qualifications)], "lines": [\(ids)]}],
+             "qualificationNames": {\(printed)},
              "lines": [
             \(table)
             ]}

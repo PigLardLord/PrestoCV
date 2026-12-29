@@ -63,7 +63,7 @@ enum TokenKeyCheck {
     /// key of each employer type it offers. Made from the script and `CatalogKey`, never from a rule of its own. The
     /// generic questions are the coach's, not the form's.
     static func keys(of form: TradeCV) -> [String] {
-        let questions = CoachSession(script: Script(form: form)).path
+        let questions = CoachSession(script: Script(form: form, languages: [])).path
         var keys: [String] = []
         for question in questions {
             switch question.id {
@@ -80,7 +80,7 @@ enum TokenKeyCheck {
     static func problems(of forms: [(file: String, form: TradeCV)], in catalog: CatalogTexts) -> [TokenProblem] {
         var problems: [TokenProblem] = []
         for (file, form) in forms.sorted(by: { $0.file < $1.file }) {
-            problems += Script(form: form).unasked.map { .notAsked(file: file, token: $0) }
+            problems += Script(form: form, languages: []).unasked.map { .notAsked(file: file, token: $0) }
             for key in keys(of: form).uniqued {
                 problems += catalog.languages.filter { !catalog.has(key, in: $0) }.map { .noText(file: file, key: key, language: $0) }
             }

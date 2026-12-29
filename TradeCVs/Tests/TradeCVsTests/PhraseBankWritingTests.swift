@@ -14,10 +14,11 @@ struct PhraseBankWritingTests {
           "trades": [
             {"id": "cook", "names": {"aliases": ["chef"], "shown": "Cuoco/a", "feminine": "Cuoca", "masculine": "Cuoco"},
              "occupations": ["http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"],
-             "needs": "ticket", "closeTrade": "aid", "qualifications": ["ticket"], "lines": ["l1", "l2"]},
+             "needs": "ticket", "closeTrade": "aid", "qualifications": ["ticket", "haccp"], "lines": ["l1", "l2"]},
             {"id": "aid", "names": {"shown": "Aiuto", "aliases": []}, "occupations": [], "qualifications": [],
              "lines": ["l2"]} ],
-          "minimumBuild": 7, "part": "curated", "market": "it-IT", "schema": 1 }
+          "minimumBuild": 7, "part": "curated", "qualificationNames": {"ticket": "Patentino", "haccp": "HACCP"},
+          "market": "it-IT", "schema": 1 }
         """
 
     /// Written by hand: the bytes are signed, so a change of them is a decision.
@@ -25,8 +26,9 @@ struct PhraseBankWritingTests {
         {"schema":1,"market":"it-IT","part":"curated","minimumBuild":7,"trades":[\
         {"id":"cook","names":{"shown":"Cuoco/a","masculine":"Cuoco","feminine":"Cuoca","aliases":["chef"]},\
         "occupations":["http://data.europa.eu/esco/occupation/05f321f8-055b-407d-bf19-e0ddabda56b7"],\
-        "needs":"ticket","closeTrade":"aid","qualifications":["ticket"],"lines":["l1","l2"]},\
+        "needs":"ticket","closeTrade":"aid","qualifications":["ticket","haccp"],"lines":["l1","l2"]},\
         {"id":"aid","names":{"shown":"Aiuto","aliases":[]},"occupations":[],"qualifications":[],"lines":["l2"]}],\
+        "qualificationNames":{"haccp":"HACCP","ticket":"Patentino"},\
         "lines":[{"id":"l1","section":"duty","texts":["Lavoro per {years|anno|anni}","Perché sì"],\
         "gendered":[{"m":"Cuoco","f":"Cuoca"}],"needs":"ticket","source":"prestocv"},\
         {"id":"l2","section":"skill","texts":["Uso di \\"mole\\""],"source":"prestocv"}]}
@@ -47,7 +49,7 @@ struct PhraseBankWritingTests {
     func everyField() throws {
         let file = try PhraseBankFile.decoded(from: Data(source.utf8)), trade = try #require(file.trades.first)
         func fields(_ value: Any) -> [String] { Mirror(reflecting: value).children.compactMap(\.label).sorted() }
-        #expect(fields(file) == ["market", "minimumBuild", "part", "trades"])
+        #expect(fields(file) == ["market", "minimumBuild", "part", "qualificationNames", "trades"])
         #expect(fields(trade)
             == ["closeTrade", "id", "lines", "names", "needs", "occupations", "qualifications"])
         #expect(fields(try #require(file.lines.first))

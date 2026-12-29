@@ -61,6 +61,9 @@ import PrestoCVWorkflowPorts
 ///   `denied` the person does not let the app use the camera, and with `restricted` the device turns it off, so it
 ///   never opens (#167). The simulator has no camera that scans, so without the fixture no scan is offered. It
 ///   writes nothing, so it needs no folder.
+/// - `-PrestoCVNextTrades <invented|held>`: the phrase bank the coach searches the trades in: a few invented trades in
+///   English, whatever the market (`InventedPhraseBank`), or a first read that never ends (#718). It writes nothing, so
+///   it needs no folder.
 /// - `-PrestoCVNextPasteboard <base 64>`: once the shell shows, the app puts that UTF-8 text on the clipboard as its
 ///   own copy, so that a paste of it is the app's and the system shows no notice of a paste from another app over a
 ///   store screenshot (#408). It writes no file, so it needs no folder.
@@ -144,6 +147,14 @@ struct LaunchFixtures: Equatable, Sendable {
         case restricted
     }
 
+    /// The phrase bank the coach searches the trades in
+    enum Trades: String, CaseIterable, Equatable, Sendable {
+        /// A few invented trades
+        case invented
+        /// A read that never ends
+        case held
+    }
+
     enum Failure: Error, Equatable, Sendable {
         case conflictingStorage
         case missingValue(argument: String)
@@ -165,6 +176,7 @@ struct LaunchFixtures: Equatable, Sendable {
         case unreadableOpenedFile
         case unreadableScanPages
         case unreadablePickedArchive
+        case unreadableTrades
         case unreadablePasteboard
         case unreadableStartingCV
         case startingCVWithoutFolder
@@ -192,6 +204,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let openedFileArgument = "-PrestoCVNextOpenedFile"
     static let scanPagesArgument = "-PrestoCVNextScanPages"
     static let archivePickArgument = "-PrestoCVNextArchive"
+    static let tradesArgument = "-PrestoCVNextTrades"
     static let pasteboardArgument = "-PrestoCVNextPasteboard"
     static let startingCVArgument = "-PrestoCVNextStartInCV"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
@@ -230,6 +243,8 @@ struct LaunchFixtures: Equatable, Sendable {
     var scanPages: ScanPages?
     /// What the stand-in of the picker of LinkedIn's archive hands over, nil when the system's picker of files shows
     var pickedArchive: PickedArchive?
+    /// The phrase bank the coach searches the trades in, nil for the app's own
+    var trades: Trades?
     /// The text the app puts on the clipboard as its own copy once its shell shows, nil when none
     var pasteboardText: String?
     /// The identity of the stored CV the shell opens once it shows, nil when it shows the list
@@ -316,6 +331,11 @@ struct LaunchFixtures: Equatable, Sendable {
                 let name = try value(after: argument, in: arguments, at: &index)
                 guard let archive = PickedArchive(rawValue: name) else { throw .unreadablePickedArchive }
                 fixtures.pickedArchive = archive
+            case tradesArgument:
+                guard let trades = Trades(rawValue: try value(after: argument, in: arguments, at: &index)) else {
+                    throw .unreadableTrades
+                }
+                fixtures.trades = trades
             case pasteboardArgument:
                 guard let data = Data(base64Encoded: try value(after: argument, in: arguments, at: &index)),
                       let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw .unreadablePasteboard }
@@ -433,6 +453,11 @@ struct LaunchFixtures: Equatable, Sendable {
             }
             return ScanFixture(pages: CorpusScan(file: resources.appendingPathComponent("\(name).pdf"), count: count))
         }
+    }
+
+    /// The phrase bank of the coach's search: the one it is given, or the fixture's.
+    func phraseBanks(_ banks: any PhraseBanks) -> any PhraseBanks {
+        trades.map { InventedPhraseBank(isHeld: $0 == .held) } ?? banks
     }
 
     /// What the app puts on the clipboard as its own copy once its shell shows: the text of the argument.

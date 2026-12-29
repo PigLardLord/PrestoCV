@@ -36,6 +36,17 @@ struct LicenceNoticesTests {
         #expect(own.map { Self.normalised($0.text) } == [Self.normalised(attribution.joined(separator: " "))])
     }
 
+    @Test("Every notice about the work of others is in NOTICE, word for word")
+    func othersNoticesAreInNotice() throws {
+        let notice = Self.normalised(try Repository.text("NOTICE"))
+        let others = try Self.file().notices.filter(\.thirdParty)
+
+        #expect(!others.isEmpty)
+        for other in others {
+            #expect(notice.contains(Self.normalised(other.text)), "\(other.text)")
+        }
+    }
+
     @Test("The bundled Apache License is LICENSE, word for word")
     func apacheTextIsLicense() throws {
         let apache = try Self.file().licences.filter { $0.id == "Apache-2.0" }

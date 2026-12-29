@@ -9,6 +9,7 @@ import DiagnosticTraceTestSupport
 import Foundation
 import PrestoCVCoreTestSupport
 import Testing
+import TradeCVs
 import WebKit
 @testable import PrestoCVComposition
 
@@ -55,8 +56,8 @@ struct TraceOnFailureTests {
             backgroundTime: NoBackgroundTime(),
             mail: NoMail(), scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
-            sharesWithStandIn: false,
-            legacyStore: EmptyLegacyStore(),
+            sharesWithStandIn: false, region: nil, makePhraseBanks: { _ in NoPhraseBanks() },
+            bankUpdates: nil, legacyStore: EmptyLegacyStore(),
             legacyLeftovers: { _ in NoLeftovers() },
             makeTips: { _ in NoTips() },
             settings: CompositionTests.settings

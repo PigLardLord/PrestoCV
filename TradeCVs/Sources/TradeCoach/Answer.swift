@@ -17,8 +17,8 @@ public enum Answer: Hashable, Sendable {
 
 /// One item of a multiple pick.
 public enum Pick: Hashable, Sendable {
-    /// An option, with the words the view showed for it: those words are the person's answer, and they go into the CV
-    /// as shown (a quality or a language's name).
+    /// An option, with the words the view showed for it: the chat repeats them, and the CV says the same choice in its
+    /// own language (`CoachResult.worded(by:)`).
     case option(Choice, label: String)
     case ownWords(String)
 

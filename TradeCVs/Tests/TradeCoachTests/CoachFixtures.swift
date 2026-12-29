@@ -5,6 +5,9 @@ import TradeCoach
 /// a few lines, since the coach reads no line but to know whether a wording has a gender), a trade with one name for
 /// both genders, and the trades the search needs.
 enum CoachFixtures {
+    /// The languages the app supports, as the questions offer them.
+    static let languages = ["it", "de", "en", "es", "fr", "pt"]
+
     static let provenance = Provenance(promptVersion: "fixture-1", date: "2026-12-19", inputsHash: "0")
 
     static func line(_ id: String, _ forms: [Forms], requires: [Requirement] = []) -> Line {

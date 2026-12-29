@@ -8,6 +8,13 @@ public struct PhraseBankChanges: Sendable, Equatable {
         public let new: BankLine
     }
 
+    /// How a CV writes a qualification, by its token, with nil on the side that has no name for it.
+    public struct ChangedName: Sendable, Equatable {
+        public let token: String
+        public let old: String?
+        public let new: String?
+    }
+
     /// The lines whose id is new, in the order of the new file.
     public let added: [BankLine]
     /// The lines of the same id with anything else different, in the order of the new file.
@@ -19,6 +26,8 @@ public struct PhraseBankChanges: Sendable, Equatable {
     public let addedTrades: [String]
     public let changedTrades: [String]
     public let removedTrades: [String]
+    /// The printed names of the qualifications that were added, changed or removed, by their tokens in order.
+    public let qualificationNames: [ChangedName]
 
     /// From no file, everything is added; to none, everything is removed.
     public init(from old: PhraseBankFile?, to new: PhraseBankFile?) {
@@ -37,14 +46,20 @@ public struct PhraseBankChanges: Sendable, Equatable {
         let newTradeIDs = Set(newTrades.map(\.id))
         addedTrades = newTrades.map(\.id).filter { tradesByID[$0] == nil }
         changedTrades = newTrades.filter { trade in
-            tradesByID[trade.id].map { !$0.isSame(as: trade) } ?? false
+            tradesByID[trade.id].map { !$0.hasSameContent(as: trade) } ?? false
         }.map(\.id)
         removedTrades = oldTrades.map(\.id).filter { !newTradeIDs.contains($0) }
+
+        let oldNames = old?.qualificationNames ?? [:], newNames = new?.qualificationNames ?? [:]
+        qualificationNames = Set(oldNames.keys).union(newNames.keys).sorted().compactMap { token in
+            let before = oldNames[token], after = newNames[token]
+            return before == after ? nil : ChangedName(token: token, old: before, new: after)
+        }
     }
 }
 
 private extension BankTrade {
-    func isSame(as other: BankTrade) -> Bool {
+    func hasSameContent(as other: BankTrade) -> Bool {
         names == other.names && occupations == other.occupations && needs == other.needs
             && closeTrade == other.closeTrade && qualifications == other.qualifications
             && lines.map(\.id) == other.lines.map(\.id)

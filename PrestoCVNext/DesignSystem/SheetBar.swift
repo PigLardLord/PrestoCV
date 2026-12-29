@@ -53,6 +53,23 @@ extension View {
             }
     }
 
+    /// Draws the title in the middle of the bar, over the bar's own, for a title that changes while it shows, such as
+    /// the chat's. The bar draws its own title anew too, but VoiceOver can go on reading the one before (#718). The
+    /// bar's height does not grow with the text, so the title keeps to the size of the system's and offers the large
+    /// content viewer.
+    func changingBarTitle(_ title: Text) -> some View {
+        toolbar {
+            ToolbarItem(placement: .principal) {
+                title
+                    .font(.lead)
+                    .lineLimit(1)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityShowsLargeContentViewer()
+            }
+        }
+    }
+
     /// The detents of a sheet that opens at half the screen and may grow to all of it. At the accessibility text
     /// sizes it opens at full height, where half a sheet shows one row.
     func sheetDetents() -> some View {

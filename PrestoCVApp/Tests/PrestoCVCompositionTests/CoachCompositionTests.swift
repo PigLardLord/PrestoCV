@@ -1,7 +1,10 @@
+import DiagnosticTrace
+import DiagnosticTraceTestSupport
 import Foundation
 import PrestoCVApplication
 import PrestoCVCoachFiles
 import PrestoCVDomain
+import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Testing
 import TradeCVs
@@ -14,15 +17,18 @@ import TradeCoach
 @MainActor
 @Suite("The coach in the composition")
 struct CoachCompositionTests {
-    private func composition(_ paths: AppPaths) async throws -> Composition {
+    private func composition(
+        _ paths: AppPaths, gate: TraceLaunchGate = .asking(FixedDistribution(.production))
+    ) async throws -> Composition {
         let counter = CompositionTests.CompileCounter()
         return try CompositionTests.ready(await Composition.make(
-            CompositionTests.inputs(paths, compileRules: CompositionTests.counting(counter))))
+            CompositionTests.inputs(paths, compileRules: CompositionTests.counting(counter), gate: gate)))
     }
 
     /// No test here checks that the coach stays off the network: the import rules of
     /// `Tools/ArchitectureCheck/rules.json` do, as they let `PrestoCVCoachFiles` import no network module
-    /// (`FoundationNetworking`) and no port that reaches one. Foundation's own `URLSession` on Apple's platforms is
+    /// (`FoundationNetworking`). The one port that reaches the network, the site of the phrase bank's updates,
+    /// is off unless the composition is given its pins (`BankUpdatesTests`). Foundation's own `URLSession` on Apple's platforms is
     /// left to review.
     @Test("The coach lists the trades the app bundles, in every market")
     func coachIsLocal() async throws {
@@ -37,16 +43,85 @@ struct CoachCompositionTests {
         }
     }
 
+    @Test("The coach is offered only in a build that may show it: an install TestFlight made, no other", arguments: [
+        (DistributionAnswer.sandbox, true), (.production, false), (.xcode, false), (.unverified, false),
+    ])
+    func offeredByDistribution(answer: DistributionAnswer, isOffered: Bool) async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let firstRun = try await composition(paths, gate: .asking(FixedDistribution(answer))).screens.makeFirstRun()
+
+        await firstRun.load()
+
+        #expect(firstRun.entries.contains(.coach) == isOffered, "\(answer)")
+        #expect(firstRun.entries.contains(.importCV), "The other ways stay")
+    }
+
+    #if DEBUG
+    @Test("A Debug build offers the coach")
+    func offeredInDebug() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let firstRun = try await composition(paths, gate: .debug).screens.makeFirstRun()
+
+        await firstRun.load()
+
+        #expect(firstRun.entries.first == .coach)
+    }
+    #endif
+
+    @Test("The launch removes the coach's record of a CV that is gone, and keeps the one of a CV in the store")
+    func launchRemovesOrphanedRecords() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let first = try await composition(paths)
+        await first.recordsCleanUp.value
+        let cv = try await first.repository.create(CV(id: CVID(UUID()), title: "Marta"))
+        for id in [cv.id, CVID(UUID())] {
+            try await first.coachSessions.save(CoachRecord(
+                cv: id, market: .italy, trade: "nurse", gender: nil, years: nil, qualifications: [:]))
+        }
+
+        let second = try await composition(paths)
+        await second.recordsCleanUp.value
+
+        #expect(await second.coachSessions.recorded() == [cv.id])
+    }
+
+    @Test("Deleting a CV from the list removes the coach's record beside it, and leaves the others")
+    func listDeletionRemovesTheRecord() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let composition = try await composition(paths)
+        await composition.recordsCleanUp.value
+        let kept = try await composition.repository.create(CV(id: CVID(UUID()), title: "Kept"))
+        let deleted = try await composition.repository.create(CV(id: CVID(UUID()), title: "Deleted"))
+        for id in [kept.id, deleted.id] {
+            try await composition.coachSessions.save(CoachRecord(
+                cv: id, market: .italy, trade: "nurse", gender: nil, years: nil, qualifications: [:]))
+        }
+        let list = composition.screens.makeCVList(
+            untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" })
+        await list.load()
+
+        await list.delete(try #require(list.rows.first { $0.title == "Deleted" }).reference)
+
+        #expect(list.rows.map(\.title) == ["Kept"])
+        #expect(await composition.coachSessions.recorded() == [kept.id])
+    }
+
     @Test("Erase everything removes the coach's session closed halfway")
     func eraseEverythingRemovesTheSession() async throws {
         let paths = CompositionTests.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let composition = try await composition(paths)
-        var session = CoachSession(script: Script.withoutForm(searchedFor: ""))
+        var session = CoachSession(script: Script.withoutForm(
+            searchedFor: "", languages: ["it", "en", "de", "es", "fr", "pt"]))
         try session.handle(.answer(.text("Marta Galli")), thisYear: 2026)
-        let pending = PendingCoachSession(market: .italy, seed: CVID(UUID()), form: nil, session: session,
-                                          started: Date(timeIntervalSince1970: 1_797_000_000),
-                                          changed: Date(timeIntervalSince1970: 1_797_000_060))
+        let pending = PendingCoachSession(
+            language: try #require(DocumentLanguage("it")), market: .italy, seed: CVID(UUID()), form: nil,
+            session: session, started: Date(timeIntervalSince1970: 1_797_000_000),
+            changed: Date(timeIntervalSince1970: 1_797_000_060))
         try await composition.coachSessions.save(pending)
         #expect(try await composition.coachSessions.load(thisYear: 2026) == pending)
         #expect(FileManager.default.fileExists(atPath: paths.coach.appendingPathComponent("session.json").path),
