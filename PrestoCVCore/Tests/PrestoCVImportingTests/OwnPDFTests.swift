@@ -79,6 +79,17 @@ struct OwnPDFTests {
         #expect(result.unplaced.map(\.text) == ["REGISTERED NURSE", "Night shifts in a ward of thirty beds."])
     }
 
+    @Test("The document's own title in capitals is no lost heading", arguments: ["CURRICULUM VITAE", "LEBENSLAUF"])
+    func theDocumentTitleIsNotShown(title: String) async throws {
+        var sketch = PageSketch()
+        sketch.put("Anna Weber", x: 50, y: 50, size: 20)
+        sketch.put("anna@example.com", x: 50, y: 80)
+        sketch.put(title, x: 50, y: 110, size: 13, bold: true)
+        sketch.put("Night shifts in a ward of thirty beds.", x: 50, y: 135)
+
+        #expect(try await Self.imported([sketch.page]).unplaced.contains { $0.text == title } == false)
+    }
+
     // MARK: The title in capitals
 
     /// A head with a line in capitals under the name, then what follows it.
@@ -126,10 +137,23 @@ struct OwnPDFTests {
 
     /// Puts `items` on a line, `gap` font sizes apart; the words of one stand 0.28 apart.
     private static func put(_ items: [String], gap: Double, y: Double, into sketch: inout PageSketch) {
+        put(items, gaps: Array(repeating: gap, count: items.count - 1), y: y, into: &sketch)
+    }
+
+    private static func put(_ items: [String], gaps: [Double], y: Double, into sketch: inout PageSketch) {
         var x = 50.0
-        for item in items {
+        for (index, item) in items.enumerated() {
             sketch.put(item, x: x, y: y)
-            x = (sketch.words.last?.frame.maxX ?? x) + gap * 10
+            x = (sketch.words.last?.frame.maxX ?? x) + (index < gaps.count ? gaps[index] * 10 : 0)
+        }
+    }
+
+    /// Puts a job at the foot of the page: its running text shows how wide the document's word space is.
+    private static func putAJob(wordSpace: Double = 0.28, into sketch: inout PageSketch) {
+        sketch.put("Experience", x: 50, y: 400, size: 13, bold: true)
+        let texts = ["Fitted lighting and sockets in forty new flats", "Tested every circuit before the handover"]
+        for (index, text) in texts.enumerated() {
+            put(text.split(separator: " ").map(String.init), gap: wordSpace, y: 425 + 15 * Double(index), into: &sketch)
         }
     }
 
@@ -139,6 +163,7 @@ struct OwnPDFTests {
         sketch.put("anna@example.com", x: 50, y: 80)
         sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
         for (index, row) in rows.enumerated() { put(row, gap: 0.8, y: 135 + 15 * Double(index), into: &sketch) }
+        putAJob(into: &sketch)
         return try await imported([sketch.page])
     }
 
@@ -149,38 +174,150 @@ struct OwnPDFTests {
         #expect(result.cv.skills.map(\.value) == ["Cable laying", "Fault finding", "SQL", "First aid", "Solar panels"])
     }
 
-    @Test("A mark, a rating or a level set apart from its skill stays with it", arguments: [
-        (["•", "Cable laying"], ["Cable laying"]), (["Welding 4/5", "Joinery 3/5"], ["Welding 4/5", "Joinery 3/5"]),
-        (["Welding", "4/5", "Joinery", "3/5"], ["Welding 4/5", "Joinery 3/5"])
-    ])
-    func detailsStay(row: [String], skills: [String]) async throws {
-        #expect(try await Self.skills([row]).cv.skills.map(\.value) == skills)
+    @Test("A line of skills of one word each is cut at the gaps another line of the list shows")
+    func skillsOfOneWord() async throws {
+        let result = try await Self.skills([["Cable laying", "Fault finding"], ["Welding", "Joinery"]])
+
+        #expect(result.cv.skills.map(\.value) == ["Cable laying", "Fault finding", "Welding", "Joinery"])
     }
 
-    @Test("Words as far apart as any others of their line are one text: the line is justified or widely spaced")
-    func evenSpacesAreNoGaps() async throws {
+    @Test("Interests of one word each are cut at the gaps the document's skills show")
+    func interestsOfOneWord() async throws {
         var sketch = PageSketch()
         sketch.put("Anna Weber", x: 50, y: 50, size: 20)
         sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
-        for (row, y) in [("Fitting and testing heavy pumps", 135.0), ("Reading the drawings of plants", 150)] {
-            let words = row.split(separator: " ").map(String.init)
-            let letters = Double(words.reduce(0) { $0 + $1.count }) * 5
-            Self.put(words, gap: (165 - letters) / Double(words.count - 1) / 10, y: y, into: &sketch)
-        }
+        Self.put(["Cable laying", "Fault finding"], gap: 0.8, y: 135, into: &sketch)
+        sketch.put("Interests", x: 50, y: 165, size: 13, bold: true)
+        Self.put(["Cycling", "Woodwork", "Choir"], gap: 0.8, y: 190, into: &sketch)
+        Self.putAJob(into: &sketch)
 
-        let lines = try Self.lines(of: sketch.page)
+        let result = try await Self.imported([sketch.page])
 
-        #expect(lines.suffix(2) == ["Fitting and testing heavy pumps", "Reading the drawings of plants"])
+        #expect(result.cv.interests.map(\.value) == ["Cycling", "Woodwork", "Choir"])
     }
 
-    @Test("The same gap in a job's line is no cut, and none in a text under another heading")
-    func onlyInLists() throws {
+    @Test("A mark, a rating, a level or a date set apart from its skill stays with it", arguments: [
+        ["Pipe fitting", "4/5", "Arc welding", "3/5"], ["Pipe fitting", "5 years"], ["Pipe fitting", "(advanced)"],
+        ["Pipe fitting", "since 2015"], ["Pipe fitting", "advanced"], ["•", "Pipe fitting"]
+    ])
+    func detailsStay(row: [String]) throws {
+        let lines = try Self.lines(skills: [row])
+
+        let cells = lines[2].split(separator: "\t").map(String.init)
+        #expect(cells == (row.count == 4 ? ["Pipe fitting 4/5", "Arc welding 3/5"] : [row.joined(separator: " ")]))
+    }
+
+    @Test("A bold label with no colon stays with the skills after it")
+    func aBoldLabelStays() throws {
+        var sketch = PageSketch()
+        sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
+        sketch.put("Machine tools", x: 50, y: 135, bold: true)
+        sketch.put("Pillar drill", x: (sketch.words.last?.frame.maxX ?? 0) + 8, y: 135)
+        Self.putAJob(into: &sketch)
+
+        #expect(try Self.lines(of: sketch.page)[1] == "Machine tools Pillar drill")
+    }
+
+    /// A line of skills, one string for each word, that shows no item gap.
+    struct Uncut: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        let words: String
+        let gaps: [Double]
+        var wordSpace = 0.28
+    }
+
+    @Test("A line that does not show both a word space and a clearly wider gap is read whole", arguments: [
+        Uncut(testDescription: "monospaced, in a document that is", words: "• Project management",
+              gaps: [0.94, 0.66], wordSpace: 0.8),
+        Uncut(testDescription: "monospaced, in a document that is not", words: "Project management", gaps: [0.8]),
+        Uncut(testDescription: "monospaced, with commas", words: "Project management, Risk analysis, Team leadership",
+              gaps: [0.7, 0.9, 0.66, 0.94, 0.7], wordSpace: 0.8),
+        Uncut(testDescription: "commas and a wide gap", words: "Project management, Risk analysis",
+              gaps: [0.28, 0.8, 0.28]),
+        Uncut(testDescription: "bars", words: "Project management | Risk analysis", gaps: [0.28, 0.8, 0.8, 0.28]),
+        Uncut(testDescription: "a label with a colon", words: "Machine tools: Lathe", gaps: [0.28, 0.8]),
+        Uncut(testDescription: "one justified line", words: "Sterile dressing changes and handover",
+              gaps: [0.85, 0.85, 0.85, 0.85]),
+        Uncut(testDescription: "letterspaced", words: "Project management", gaps: [0.7]),
+        Uncut(testDescription: "a gap little wider than the line's own space", words: "Project management course",
+              gaps: [0.6, 0.81], wordSpace: 0.4),
+        Uncut(testDescription: "a gap less than twice the document's space", words: "Project management course",
+              gaps: [0.4, 0.75], wordSpace: 0.4),
+        Uncut(testDescription: "a space between the two widths", words: "Project management course", gaps: [0.5, 0.9]),
+        Uncut(testDescription: "a gap narrower than any design leaves", words: "Project management course",
+              gaps: [0.28, 0.6])
+    ])
+    func readWhole(line: Uncut) throws {
         var sketch = PageSketch()
         sketch.put("Anna Weber", x: 50, y: 50, size: 20)
-        sketch.put("Experience", x: 50, y: 110, size: 13, bold: true)
+        sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
+        Self.put(line.words.split(separator: " ").map(String.init), gaps: line.gaps, y: 135, into: &sketch)
+        Self.putAJob(wordSpace: line.wordSpace, into: &sketch)
+
+        #expect(try Self.lines(of: sketch.page)[2] == line.words)
+    }
+
+    @Test("Words evenly but less far apart than the items of another line are one text")
+    func evenWordsBesideACutLine() throws {
+        var sketch = PageSketch()
+        sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
+        Self.put(["Cable laying", "Fault finding"], gap: 1, y: 135, into: &sketch)
+        Self.put(["Solar", "panels"], gap: 0.7, y: 150, into: &sketch)
+        Self.putAJob(into: &sketch)
+
+        #expect(try Self.lines(of: sketch.page)[1...2] == ["Cable laying\tFault finding", "Solar panels"])
+    }
+
+    @Test("The short lines of a CV with no prose tell its word space as well")
+    func noProse() throws {
+        var sketch = PageSketch()
+        sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
+        Self.put(["Cable laying", "Fault finding"], gap: 0.8, y: 135, into: &sketch)
+        sketch.put("Experience", x: 50, y: 165, size: 13, bold: true)
+        for (index, text) in ["Site Electrician", "Example Electrics", "March 2019 – Present", "Maintenance Electrician",
+                              "Acme Services", "June 2015 – May 2018"].enumerated() {
+            sketch.put(text, x: 50, y: 190 + 15 * Double(index))
+        }
+
+        #expect(try Self.lines(of: sketch.page)[1] == "Cable laying\tFault finding")
+    }
+
+    @Test("Without enough words to tell the document's word space, no line is cut", arguments: [
+        [], ["Fitted lighting in new flats"]
+    ])
+    func noRunningText(job: [String]) throws {
+        var sketch = PageSketch()
+        sketch.put("Experience", x: 50, y: 50, size: 13, bold: true)
+        for text in job { sketch.put(text, x: 50, y: 75) }
+        sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
         Self.put(["Cable laying", "Fault finding"], gap: 0.8, y: 135, into: &sketch)
 
         #expect(try Self.lines(of: sketch.page).last == "Cable laying Fault finding")
+    }
+
+    @Test("The same gap in a job's line is no cut")
+    func onlyInLists() throws {
+        var sketch = PageSketch()
+        sketch.put("Anna Weber", x: 50, y: 50, size: 20)
+        Self.putAJob(into: &sketch)
+        Self.put(["Cable laying", "Fault finding"], gap: 0.8, y: 460, into: &sketch)
+
+        #expect(try Self.lines(of: sketch.page).last == "Cable laying Fault finding")
+    }
+
+    @Test("A heading the import does not know ends the list before it")
+    func anUnknownHeadingEndsAList() throws {
+        var sketch = PageSketch()
+        sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
+        Self.put(["Cable laying", "Fault finding"], gap: 0.8, y: 135, into: &sketch)
+        sketch.put("MY WORKSHOP", x: 50, y: 165, size: 13, bold: true)
+        Self.put(["Built a", "greenhouse"], gap: 0.8, y: 190, into: &sketch)
+        Self.putAJob(into: &sketch)
+
+        let lines = try Self.lines(of: sketch.page)
+
+        #expect(lines[1] == "Cable laying\tFault finding")
+        #expect(lines[3] == "Built a greenhouse")
     }
 
     @Test("A phone number beside an address in one line of the head does not take the number of the street")
@@ -188,11 +325,22 @@ struct OwnPDFTests {
         var sketch = PageSketch()
         sketch.put("Anna Weber", x: 50, y: 50, size: 20)
         Self.put(["anna@example.com", "+44 7700 900123", "12 Mill Lane, Leeds"], gap: 1.2, y: 80, into: &sketch)
+        Self.putAJob(into: &sketch)
 
         let result = try await Self.imported([sketch.page])
 
         #expect(result.cv.person.phone?.value.value == "+44 7700 900123")
         #expect(result.cv.person.location?.value == "12 Mill Lane, Leeds")
+    }
+
+    @Test("Digits set apart from a number that is whole without them stay with it")
+    func digitsAfterANumber() async throws {
+        var sketch = PageSketch()
+        sketch.put("Anna Weber", x: 50, y: 50, size: 20)
+        Self.put(["+49 30 1234", "5678"], gap: 0.9, y: 80, into: &sketch)
+        Self.putAJob(into: &sketch)
+
+        #expect(try await Self.imported([sketch.page]).cv.person.phone?.value.value == "+49 30 1234 5678")
     }
 
     @Test("The groups of a widely spaced phone number stay together")
@@ -201,8 +349,18 @@ struct OwnPDFTests {
         sketch.put("Anna Weber", x: 50, y: 50, size: 20)
         Self.put(["+44 7700", "900123"], gap: 0.9, y: 80, into: &sketch)
         sketch.put("anna@example.com", x: 50, y: 95)
+        Self.putAJob(into: &sketch)
 
         #expect(try await Self.imported([sketch.page]).cv.person.phone?.value.value == "+44 7700 900123")
+    }
+
+    private static func lines(skills rows: [[String]]) throws -> [String] {
+        var sketch = PageSketch()
+        sketch.put("Anna Weber", x: 50, y: 50, size: 20)
+        sketch.put("Skills", x: 50, y: 110, size: 13, bold: true)
+        for (index, row) in rows.enumerated() { put(row, gap: 0.8, y: 135 + 15 * Double(index), into: &sketch) }
+        putAJob(into: &sketch)
+        return try lines(of: sketch.page)
     }
 
     private static func lines(of page: ExtractedPage) throws -> [String] {

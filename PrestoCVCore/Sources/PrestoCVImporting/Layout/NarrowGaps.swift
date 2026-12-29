@@ -5,97 +5,150 @@
 /// between the contacts of one line, while the words of an item stand at most half the size apart. Joined, the skills
 /// of a line are one long text that no list takes, and the number of a street ends the phone number before it.
 ///
-/// Such a gap is no evidence in any other line, which may be justified, so only two kinds of line are cut here, once
-/// the lines are in reading order and the columns known: a line under a heading that names a list of short items, and a
-/// line of the head beside a contact that is whole on its own. A list's line cut wrongly shows two items, where one
-/// joined wrongly hides them.
+/// Such a gap may as well be a word space: a monospaced font, letterspacing or justified text leaves as much between
+/// two words of one skill. So a line is cut only when it shows both widths itself: a space as wide as the document
+/// has them outside its lists, and gaps clearly wider than it, with nothing in between. A line whose gaps are all alike
+/// shows nothing, unless a list of the document has a line cut at gaps as wide. Without that, the line is read whole.
+///
+/// Only two kinds of line are looked at, in reading order: one under a heading that names a list of short items, and
+/// one of the head, beside a contact that is whole on its own.
 struct NarrowGaps {
-    /// What the line belongs to: the head, until a heading comes, or the section of the last heading.
+    typealias Line = LayoutAnalyzer.PageLine
+    typealias Cell = LayoutAnalyzer.Cell
+
+    /// What a line belongs to: the head, until a heading comes, or the section of the last heading.
     private enum Place {
         case head
+        /// A list of short items.
         case list
         case elsewhere
     }
 
-    /// The least gap between two items, in font sizes: the bundled designs leave 0.73 and more, and no word space of
-    /// theirs is over 0.5.
-    private static let itemGap = 0.62
-    /// How much wider the narrowest gap between items is than the widest word space of its line: the word spaces of a
-    /// justified line are all alike.
-    private static let clearlyWider = 1.3
-    /// How near the right edge of its column a line ends that reaches it.
-    private static let edgeTolerance = 1.0
+    /// The least gap between two items, in font sizes: the bundled designs leave 0.73 and more.
+    private static let leastItemGap = 0.62
+    /// How many times the document's word space a word space of an item measures at most, and a gap between two
+    /// items at least. The ink of the letters moves a space by half of it.
+    private static let widestSpace = 1.6
+    private static let narrowestItemGap = 2.0
+    /// How much wider the gaps between items are than the widest word space of their line.
+    private static let clearlyWider = 1.4
+    /// How far a gap may be from those another line of a list was cut at, in font sizes.
+    private static let sameGap = 0.1
+    /// The word spaces that tell how wide they usually are.
+    private static let enoughSpaces = 8
 
     private static let listKinds: Set<SectionKind> = [.skills, .interests]
 
-    private var place = Place.head
-    /// How many lines reach the right edge of each column.
-    private let linesAtTheEdge: [Int: Int]
-    private let rightEdges: [Int: Double]
+    /// The usual word space of the document, outside its lists and its head, in font sizes.
+    private let wordSpace: Double
 
-    /// - Parameter lines: The column and the box of each line.
-    init(lines: [(column: Int, frame: Rect)], rightEdges: [Int: Double]) {
-        self.rightEdges = rightEdges
-        var reaching: [Int: Int] = [:]
-        for line in lines where line.frame.maxX >= (rightEdges[line.column] ?? .infinity) - Self.edgeTolerance {
-            reaching[line.column, default: 0] += 1
-        }
-        linesAtTheEdge = reaching
-    }
-
-    /// The line, given the lines before it in reading order, with its cells cut at the gaps between its items.
+    /// The lines, in reading order, with the cells of a list or of the head cut at the gaps between their items.
     /// - Throws: `LimitReached` past the budget of `work`; `CancellationError` once the task is cancelled.
-    mutating func cut(
-        _ line: LayoutAnalyzer.PageLine, column: Int, work: inout AnalysisWork
-    ) throws -> LayoutAnalyzer.PageLine {
-        try work.count(line.cells.reduce(1) { $0 + $1.words.count })
-        if let first = line.cells.first, first.words.count <= SectionVocabulary.maximumWords,
-           let match = SectionVocabulary.kind(ofHeading: first.text) {
-            place = Self.listKinds.contains(match.kind) ? .list : .elsewhere
-            return line
+    static func cut(_ lines: [Line], work: inout AnalysisWork) throws -> [Line] {
+        try work.count(lines.reduce(lines.count) { $0 + 3 * $1.cells.reduce(0) { $0 + $1.words.count } })
+        let places = places(of: lines)
+        var spaces: [Double] = []
+        for (line, place) in zip(lines, places) where place == .elsewhere && !line.isRecognized {
+            for cell in line.cells { spaces += gaps(of: cell) }
         }
-        // A heading the vocabulary does not know ends a list as well
-        if place == .list, line.isBold, line.cells.count == 1, HeadingLook.isCapitals(line.text) { place = .elsewhere }
-        guard place != .elsewhere, !line.isRecognized, !isJustified(line, column: column) else { return line }
-        let isList = place == .list
-        let cells = line.cells.flatMap { cell in
-            let items = Self.items(of: cell)
-            guard items.count > 1 else { return [cell] }
-            return isList ? Self.joiningDetails(items) : Self.joiningAllButContacts(items)
+        guard spaces.count >= enoughSpaces else { return lines }
+        try work.count(AnalysisWork.sortSteps(spaces.count))
+        spaces.sort()
+        let gaps = NarrowGaps(wordSpace: spaces[spaces.count / 2])
+        // The narrowest and the widest gap between items, in the lines of the lists that show both widths
+        var known: ClosedRange<Double>?
+        for (line, place) in zip(lines, places) where place == .list && mayBeCut(line) {
+            for cell in line.cells {
+                guard let found = gaps.itemGaps(of: cell) else { continue }
+                let before = known ?? found
+                known = min(before.lowerBound, found.lowerBound)...max(before.upperBound, found.upperBound)
+            }
         }
-        return cells.count == line.cells.count ? line : LayoutAnalyzer.PageLine(page: line.page, cells: cells)
+        return zip(lines, places).map { line, place in
+            switch place {
+            case .elsewhere: return line
+            case .head:
+                guard !line.isRecognized else { return line }
+                return gaps.cut(line, atGapsLike: nil, joining: joiningAllButContacts)
+            case .list:
+                guard mayBeCut(line) else { return line }
+                return gaps.cut(line, atGapsLike: known, joining: joiningDetails)
+            }
+        }
     }
 
-    /// Whether the line may owe its wide spaces to justified text: it reaches the right edge of its column, as other
-    /// lines of the column do.
-    private func isJustified(_ line: LayoutAnalyzer.PageLine, column: Int) -> Bool {
-        guard let edge = rightEdges[column], line.frame.maxX >= edge - Self.edgeTolerance else { return false }
-        return linesAtTheEdge[column, default: 0] > 1
+    private static func places(of lines: [Line]) -> [Place] {
+        var place = Place.head
+        return lines.map { line in
+            if let first = line.cells.first, first.words.count <= SectionVocabulary.maximumWords,
+               let match = SectionVocabulary.kind(ofHeading: first.text) {
+                place = listKinds.contains(match.kind) ? .list : .elsewhere
+                // The heading's own line is no line of its list
+                return .elsewhere
+            }
+            // A heading the vocabulary does not know ends a list as well
+            if place == .list, line.isBold, line.cells.count == 1, HeadingLook.isCapitals(line.text) {
+                place = .elsewhere
+            }
+            return place
+        }
     }
 
-    /// The words of a cell, cut at its gaps between items; whole when its spaces are not of two clearly different
-    /// widths.
-    private static func items(of cell: LayoutAnalyzer.Cell) -> [[ExtractedWord]] {
-        let gaps = zip(cell.words, cell.words.dropFirst()).map { previous, word in
+    /// Whether a line of a list may owe its items to space alone: it has no separator and no label with a colon.
+    private static func mayBeCut(_ line: Line) -> Bool {
+        !line.isRecognized && !line.cells.contains { cell in
+            cell.words.contains { $0.text.hasSuffix(":") || $0.text.contains(where: { ",;|·".contains($0) }) }
+        }
+    }
+
+    /// The gaps between the words of a cell, in font sizes.
+    private static func gaps(of cell: Cell) -> [Double] {
+        zip(cell.words, cell.words.dropFirst()).map { previous, word in
             (word.frame.x - previous.frame.maxX) / max(previous.fontSize, word.fontSize, 1)
         }
-        let narrowest = gaps.filter { $0 >= itemGap }.min()
-        let widestSpace = gaps.filter { $0 < itemGap }.max() ?? 0
-        guard let narrowest, narrowest >= clearlyWider * widestSpace else { return [cell.words] }
-        var items = [[cell.words[0]]]
-        for (gap, word) in zip(gaps, cell.words.dropFirst()) {
-            if gap >= itemGap { items.append([word]) } else { items[items.count - 1].append(word) }
+    }
+
+    /// The gaps between the items of a cell that shows both widths: word spaces, and gaps clearly wider than them.
+    private func itemGaps(of cell: Cell) -> ClosedRange<Double>? {
+        let gaps = Self.gaps(of: cell)
+        let spaces = gaps.filter { $0 <= Self.widestSpace * wordSpace }
+        let wide = gaps.filter { $0 >= max(Self.leastItemGap, Self.narrowestItemGap * wordSpace) }
+        guard spaces.count + wide.count == gaps.count, let widestSpace = spaces.max(),
+              let narrowest = wide.min(), let widest = wide.max(),
+              narrowest >= Self.clearlyWider * widestSpace else { return nil }
+        return narrowest...widest
+    }
+
+    /// The line with each cell cut at its items' gaps: its own, or, when its gaps are all alike, those `known` of
+    /// the document's lists.
+    private func cut(
+        _ line: Line, atGapsLike known: ClosedRange<Double>?, joining: ([[ExtractedWord]]) -> [Cell]
+    ) -> Line {
+        let cells = line.cells.flatMap { cell in
+            let gaps = Self.gaps(of: cell)
+            let alike = known.flatMap { known in
+                gaps.allSatisfy { $0 >= known.lowerBound - Self.sameGap && $0 <= known.upperBound + Self.sameGap }
+                    ? gaps.min() : nil
+            }
+            guard let least = itemGaps(of: cell)?.lowerBound ?? alike else { return [cell] }
+            var items = [[cell.words[0]]]
+            for (gap, word) in zip(gaps, cell.words.dropFirst()) {
+                if gap >= least { items.append([word]) } else { items[items.count - 1].append(word) }
+            }
+            return joining(items)
         }
-        return items
+        return cells.count == line.cells.count ? line : Line(page: line.page, cells: cells)
     }
 
     /// The items of a list, each with what belongs to it: a mark before it, such as a bullet, or a label in bold
-    /// ("**Languages**   Swift, Kotlin"), and what holds no letter or is a level after it, as its rating or its year.
-    private static func joiningDetails(_ items: [[ExtractedWord]]) -> [LayoutAnalyzer.Cell] {
+    /// ("**Languages**   Swift, Kotlin"), and what comes after it and starts with no letter, or is a level or a date:
+    /// "4/5", "5 years", "advanced", "since 2015".
+    private static func joiningDetails(_ items: [[ExtractedWord]]) -> [Cell] {
         var joined: [[ExtractedWord]] = []
         for item in items {
             let text = text(of: item)
-            let isDetail = !text.contains(where: \.isLetter) || SkillLevelWords.isLevel(text)
+            let isDetail = !item[0].text.contains(where: \.isLetter) || text.hasPrefix("(")
+                || SkillLevelWords.isLevel(text) || DateReader.isOneDateAlone(text)
             let followsAMark = joined.last.map { !Self.text(of: $0).contains { $0.isLetter || $0.isNumber } } ?? false
             let followsALabel = joined.last.map { $0.allSatisfy(\.isBold) && !item.contains(where: \.isBold) } ?? false
             if !joined.isEmpty, isDetail || followsAMark || followsALabel {
@@ -104,13 +157,13 @@ struct NarrowGaps {
                 joined.append(item)
             }
         }
-        return joined.map(LayoutAnalyzer.Cell.init)
+        return joined.map(Cell.init)
     }
 
     /// The items of a line of the head, cut only after a contact that is whole on its own: "person@example.com", then
     /// "+44 20 7946 0000", then "12 Mill Lane, Bristol". What comes before the first contact stays with it, for it may
     /// be its label ("Portfolio   anna.example.org"), and so do digits after a number, which may be the rest of it.
-    private static func joiningAllButContacts(_ items: [[ExtractedWord]]) -> [LayoutAnalyzer.Cell] {
+    private static func joiningAllButContacts(_ items: [[ExtractedWord]]) -> [Cell] {
         var joined: [[ExtractedWord]] = []
         for item in items {
             let text = text(of: item)
@@ -121,7 +174,7 @@ struct NarrowGaps {
                 joined.append(item)
             }
         }
-        return joined.map(LayoutAnalyzer.Cell.init)
+        return joined.map(Cell.init)
     }
 
     /// Whether a text is one contact or more, and nothing else.
