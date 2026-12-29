@@ -1,0 +1,95 @@
+{
+ "id": "own-pdfs/en",
+ "language": "en",
+ "form": "ownpdf",
+ "person": {
+  "name": "Harriet Lowell",
+  "title": "Site Electrician",
+  "email": "harriet@example.org",
+  "phone": "+44 7700 900123",
+  "location": "12 Mill Lane, Leeds",
+  "links": [
+   "https://harriet.example.org"
+  ],
+  "summary": "Eleven years of wiring in homes and shops, from the first drawing to the last test."
+ },
+ "experience": [
+  {
+   "role": "Site Electrician",
+   "employer": "Example Electrics",
+   "location": "Leeds",
+   "details": 2,
+   "start": [
+    2019,
+    3
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Maintenance Electrician",
+   "employer": "Acme Hospital Services",
+   "location": "Bradford",
+   "details": 1,
+   "start": [
+    2015,
+    9
+   ],
+   "end": [
+    2019,
+    2
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Diploma in Electrical Installation",
+   "school": "Example College",
+   "start": [
+    2009,
+    null
+   ],
+   "end": [
+    2012,
+    null
+   ]
+  },
+  {
+   "degree": "Certificate in Bricklaying",
+   "school": "Acme School",
+   "start": [
+    2004,
+    null
+   ],
+   "end": [
+    2009,
+    null
+   ]
+  }
+ ],
+ "skills": [
+  "Cable laying",
+  "Fault finding",
+  "Safety testing",
+  "Reading drawings",
+  "Customer care",
+  "Solar panels",
+  "Stock control",
+  "First aid"
+ ],
+ "languages": [
+  {
+   "name": "English",
+   "level": "native"
+  },
+  {
+   "name": "Italian",
+   "level": "b1"
+  }
+ ],
+ "certifications": [],
+ "interests": [
+  "Cycling",
+  "Woodwork",
+  "Choir singing"
+ ]
+}

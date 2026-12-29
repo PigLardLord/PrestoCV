@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The price at the end of a row that buys, in the accent on a grey capsule. It is no button of its own: the row around
-/// it takes the tap.
+/// The price at the end of a row that buys, in the deep accent on a grey capsule. It is no button of its own: the row
+/// around it takes the tap.
 struct PriceCapsule: View {
     private let price: String
 
@@ -13,7 +13,7 @@ struct PriceCapsule: View {
         Text(verbatim: price)
             .figure()
             .font(.groupLabel)
-            .foregroundStyle(.tint)
+            .foregroundStyle(.borderedLabel)
             .padding(.horizontal, Spacing.medium)
             .frame(minHeight: PriceCapsuleSize.minimumHeight)
             .background(.fill.tertiary, in: .capsule)

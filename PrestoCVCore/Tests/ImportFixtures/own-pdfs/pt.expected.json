@@ -1,0 +1,95 @@
+{
+ "id": "own-pdfs/pt",
+ "language": "pt",
+ "form": "ownpdf",
+ "person": {
+  "name": "Inês Carvalho",
+  "title": "Eletricista de obra",
+  "email": "ines@example.org",
+  "phone": "+351 910 000 101",
+  "location": "Rua das Flores 12, Porto",
+  "links": [
+   "https://ines.example.org"
+  ],
+  "summary": "Onze anos de instalações em casas e lojas, do projeto ao ensaio final."
+ },
+ "experience": [
+  {
+   "role": "Eletricista de obra",
+   "employer": "Instalações Exemplo",
+   "location": "Porto",
+   "details": 2,
+   "start": [
+    2019,
+    3
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Eletricista de manutenção",
+   "employer": "Hospital Exemplo",
+   "location": "Braga",
+   "details": 1,
+   "start": [
+    2015,
+    9
+   ],
+   "end": [
+    2019,
+    2
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Curso profissional de eletricista",
+   "school": "Escola Exemplo",
+   "start": [
+    2009,
+    null
+   ],
+   "end": [
+    2012,
+    null
+   ]
+  },
+  {
+   "degree": "Ensino básico",
+   "school": "Colégio Exemplo",
+   "start": [
+    2004,
+    null
+   ],
+   "end": [
+    2009,
+    null
+   ]
+  }
+ ],
+ "skills": [
+  "Cablagem",
+  "Pesquisa de avarias",
+  "Testes de segurança",
+  "Leitura de plantas",
+  "Apoio ao cliente",
+  "Painéis solares",
+  "Gestão de stocks",
+  "Primeiros socorros"
+ ],
+ "languages": [
+  {
+   "name": "Português",
+   "level": "native"
+  },
+  {
+   "name": "Inglês",
+   "level": "b1"
+  }
+ ],
+ "certifications": [],
+ "interests": [
+  "Ciclismo",
+  "Carpintaria",
+  "Canto coral"
+ ]
+}

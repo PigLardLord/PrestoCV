@@ -3,8 +3,8 @@ import XCTest
 
 /// The import of a pasted CV: the first run and "+" lead to it, its title shows once, Paste shows only while the
 /// clipboard holds something to paste, Import in the bar works with the keyboard up, a read can be cancelled, a problem
-/// shows in an alert titled with it that keeps the text, and a good read opens the draft in the editor, which Back
-/// stores in the list. The texts come through the system's pasteboard and paste button: as the app's own copy where
+/// shows in an alert titled with it that keeps the text, and a good read opens the draft in the editor, which stores it
+/// by itself. The texts come through the system's pasteboard and paste button: as the app's own copy where
 /// Import is tapped next, since the system's notice of a paste from another app covers the bar for a few seconds, and
 /// as another app's copy where Paste shows. What VoiceOver reads on the screen, in which order, and that digits alone
 /// start no import, are in `ImportViewTests`.
@@ -33,13 +33,15 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Launching
 
-    /// Launches on an empty store, or on one stored CV, and opens the import from the first run, or from "+".
+    /// Launches on an empty store, or on one stored CV, and opens the import from the first run, or from "+". A named
+    /// `storage` keeps the store for a later launch.
     @MainActor
-    private func openImport(seeded: Bool = false, holdingTheRead: Bool = false, largestText: Bool = false,
+    private func openImport(storage: [String] = ["-PrestoCVNextEmptyStorage"], seeded: Bool = false,
+                            holdingTheRead: Bool = false, largestText: Bool = false,
                             copying text: String? = nil) throws -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += [
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
+        app.launchArguments += storage + [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextReadyDesigns",
         ]
         if let text {
             app.copiesAtLaunch(text)
@@ -229,8 +231,8 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
     }
 
     /// From "+" beside a stored CV: Import in the bar stays active and in reach with the keyboard up, and a tap on it
-    /// opens the draft in the editor, in place of the import. Once left the draft is stored, and Back leads to the
-    /// list, not to the import.
+    /// opens the draft in the editor, in place of the import. Back leads to the list, which shows the draft once, and
+    /// not to the import.
     @MainActor
     func testPastedCVOpensWithTheKeyboardUpAndIsListedAfterBack() throws {
         let app = try openImport(seeded: true, copying: cv)
@@ -254,8 +256,70 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
             rows.matching(NSPredicate(format: "label BEGINSWITH 'Site Electrician'")).firstMatch.tap()
         }
         let imported = rows.matching(NSPredicate(format: "label CONTAINS 'Ada Lovelace'")).firstMatch
-        XCTAssertTrue(imported.waitForExistence(timeout: 30), "The draft is stored once left")
+        XCTAssertTrue(imported.waitForExistence(timeout: 30), "The list shows the imported CV")
         XCTAssertEqual(rows.count, 2)
         XCTAssertFalse(app.importBox.exists, "Back leads to the list, not to the import")
+    }
+
+    /// An imported CV nobody touched is stored by itself, with its notice still shown: the app ended by force right
+    /// after lists it once at its next launch (#985).
+    @MainActor
+    func testAnUntouchedImportSurvivesTheAppBeingEnded() throws {
+        let storage = ["-PrestoCVNextStorage", "import-\(UUID().uuidString)"]
+        let app = try openImport(storage: storage, copying: cv)
+        app.pasteInImport(cv)
+        app.importButton.tap()
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The draft opens in the editor")
+        XCTAssertTrue(app.saveStatus.waitUntil(reads: "Saved on this device"), "The draft is stored without a touch")
+        XCTAssertTrue(app.descendants(matching: .any)["import.review.notice"].firstMatch.exists, "The notice stays")
+
+        app.terminate()
+        app.launchArguments = storage + [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextReadyDesigns",
+        ]
+        app.launch()
+
+        let rows = app.descendants(matching: .any).matching(identifier: "shell.row")
+        let imported = rows.matching(NSPredicate(format: "label CONTAINS 'Ada Lovelace'")).firstMatch
+        XCTAssertTrue(imported.waitForExistence(timeout: 30), "The next launch lists the imported CV")
+        XCTAssertEqual(rows.count, 1, "Once")
+    }
+
+    /// Beside the list, an imported CV nobody touched closes when its row is deleted, as any stored CV does: the detail
+    /// says no CV is open, and the CV is not stored again, at the next launch either (#985).
+    @MainActor
+    func testAnUntouchedImportDeletedBesideTheListCloses() throws {
+        let storage = ["-PrestoCVNextStorage", "import-\(UUID().uuidString)"]
+        let app = try openImport(storage: storage, copying: cv)
+        try XCTSkipIf(isCompact(app), "A compact screen shows the list or the detail, not both")
+        app.pasteInImport(cv)
+        app.importButton.tap()
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The draft opens in the editor")
+        let rows = app.descendants(matching: .any).matching(identifier: "shell.row")
+        let imported = rows.matching(NSPredicate(format: "label CONTAINS 'Ada Lovelace'")).firstMatch
+        XCTAssertTrue(imported.waitForExistence(timeout: 30), "The list shows the imported CV")
+        XCTAssertTrue(app.editorCard.exists, "The editor stays open beside its row")
+
+        imported.press(forDuration: 1.2)
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 30), "The row's menu offers delete")
+        delete.tap()
+        let confirm = app.buttons["Delete CV"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 30), "The app asks first")
+        confirm.tap()
+
+        XCTAssertTrue(imported.waitForNonExistence(timeout: 30), "The row goes")
+        let empty = app.descendants(matching: .any).matching(identifier: "shell.detail.empty").firstMatch
+        XCTAssertTrue(empty.waitForExistence(timeout: 30), "The detail says no CV is open")
+        XCTAssertFalse(app.editorCard.exists, "The editor of the deleted CV is closed")
+
+        app.terminate()
+        app.launchArguments = storage + [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextReadyDesigns",
+        ]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["start.import"].waitForExistence(timeout: 30), "The next launch offers the import")
+        XCTAssertEqual(rows.count, 0, "And lists no CV")
     }
 }
