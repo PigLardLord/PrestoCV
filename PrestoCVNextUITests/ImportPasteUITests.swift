@@ -284,4 +284,42 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(imported.waitForExistence(timeout: 30), "The next launch lists the imported CV")
         XCTAssertEqual(rows.count, 1, "Once")
     }
+
+    /// Beside the list, an imported CV nobody touched closes when its row is deleted, as any stored CV does: the detail
+    /// says no CV is open, and the CV is not stored again, at the next launch either (#985).
+    @MainActor
+    func testAnUntouchedImportDeletedBesideTheListCloses() throws {
+        let storage = ["-PrestoCVNextStorage", "import-\(UUID().uuidString)"]
+        let app = try openImport(storage: storage, copying: cv)
+        try XCTSkipIf(isCompact(app), "A compact screen shows the list or the detail, not both")
+        app.pasteInImport(cv)
+        app.importButton.tap()
+        XCTAssertTrue(app.editorCard.waitForExistence(timeout: 30), "The draft opens in the editor")
+        let rows = app.descendants(matching: .any).matching(identifier: "shell.row")
+        let imported = rows.matching(NSPredicate(format: "label CONTAINS 'Ada Lovelace'")).firstMatch
+        XCTAssertTrue(imported.waitForExistence(timeout: 30), "The list shows the imported CV")
+        XCTAssertTrue(app.editorCard.exists, "The editor stays open beside its row")
+
+        imported.press(forDuration: 1.2)
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 30), "The row's menu offers delete")
+        delete.tap()
+        let confirm = app.buttons["Delete CV"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 30), "The app asks first")
+        confirm.tap()
+
+        XCTAssertTrue(imported.waitForNonExistence(timeout: 30), "The row goes")
+        let empty = app.descendants(matching: .any).matching(identifier: "shell.detail.empty").firstMatch
+        XCTAssertTrue(empty.waitForExistence(timeout: 30), "The detail says no CV is open")
+        XCTAssertFalse(app.editorCard.exists, "The editor of the deleted CV is closed")
+
+        app.terminate()
+        app.launchArguments = storage + [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-PrestoCVNextReadyDesigns",
+        ]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["start.import"].waitForExistence(timeout: 30), "The next launch offers the import")
+        XCTAssertEqual(rows.count, 0, "And lists no CV")
+    }
 }

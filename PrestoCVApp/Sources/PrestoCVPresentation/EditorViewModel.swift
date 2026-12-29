@@ -117,6 +117,9 @@ public final class EditorViewModel {
     }
     /// The copy this editor was saved as, until the list showed it.
     @ObservationIgnored var unlistedCopy: CVReference?
+    /// The CV of the draft this editor opened, once the list showed it; it goes with the editor, so the next draft
+    /// starts with none.
+    @ObservationIgnored var listedDraft: CVReference?
     @ObservationIgnored var autosave: Autosave<CV>?
     /// The writer of the CV the form stands on, which keeps its revision.
     @ObservationIgnored var writer: (any CVAutosaveWriting)?
