@@ -12,12 +12,14 @@ struct FindTradeTests {
     private final class Banks: PhraseBanks {
         private let files: Mutex<[PhraseBankFile]>
         let asked = Mutex<[Market]>([])
+        /// While it is true, a reading waits.
+        let isHeld = Mutex(false)
         init(_ files: [PhraseBankFile]) { self.files = Mutex(files) }
         func give(_ next: [PhraseBankFile]) { files.withLock { $0 = next } }
 
         func files(of market: Market) async -> [PhraseBankFile] {
             asked.withLock { $0.append(market) }
-            await Task.yield()
+            repeat { await Task.yield() } while isHeld.withLock { $0 }
             return files.withLock { $0 }
         }
     }
@@ -77,6 +79,28 @@ struct FindTradeTests {
         guard case .common(let trades) = await finder.find(nil) else { Issue.record("no common trade"); return }
         #expect(trades.map(\.trade) == ["baker"])
         #expect(await finder.find("cuoco") == .matches([]))
+    }
+
+    @Test("while it reads again, a search is answered at once from what was read before")
+    func searchesWhileReadingAgain() async {
+        let finder = FindTrade(banks: banks, market: .italy)
+        _ = await finder.find(nil)
+        banks.isHeld.withLock { $0 = true }
+        let reading = Task { await finder.readAgain() }
+        while banks.asked.withLock({ $0.count }) < 2 { await Task.yield() }
+
+        let answer = Mutex<TradesFound?>(nil)
+        let search = Task {
+            let found = await finder.find(nil)
+            answer.withLock { $0 = found }
+        }
+        for _ in 0..<10_000 where answer.withLock({ $0 == nil }) { await Task.yield() }
+        let isAnswered = answer.withLock { $0 != nil }
+        #expect(isAnswered)
+
+        banks.isHeld.withLock { $0 = false }
+        await reading.value
+        await search.value
     }
 
     @Test("told to read again before its first search, it reads nothing until one comes")

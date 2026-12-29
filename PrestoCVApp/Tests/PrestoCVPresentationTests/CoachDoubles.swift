@@ -40,8 +40,8 @@ final class CoachFake: CoachInterviewing {
     let refreshes = Mutex<[LinesRefresh]>([])
     /// How many of them ended with their task cancelled.
     let cutShort = Mutex(0)
-    /// Whether a refresh says that the lines changed.
-    let linesChange = Mutex(true)
+    /// Whether the bank has updates to ask for.
+    let hasUpdates = Mutex(true)
     /// Holds each refresh of the lines.
     let refreshGate = Gate()
 
@@ -141,7 +141,7 @@ final class CoachFake: CoachInterviewing {
         refreshes.withLock { $0.append(LinesRefresh(language: language.tag, market: market)) }
         await refreshGate.pass()
         if Task.isCancelled { cutShort.withLock { $0 += 1 } }
-        return linesChange.withLock { $0 }
+        return hasUpdates.withLock { $0 }
     }
 
     static func session(over script: Script?, language: DocumentLanguage = .english) -> PendingCoachSession {

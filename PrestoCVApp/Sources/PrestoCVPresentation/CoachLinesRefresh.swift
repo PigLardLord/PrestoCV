@@ -24,8 +24,8 @@ final class CoachLinesRefresh {
 
     init(coach: any CoachInterviewing) { self.coach = coach }
 
-    /// The chat starts, or goes on, in a language. The same language again asks for nothing. `changed` hears that the
-    /// lines may be others now.
+    /// The chat starts, or goes on, in a language. The same language again asks for nothing. `changed` hears that a
+    /// refresh ended, and that the lines may be others now. One cut short is not heard: the next one is.
     func begin(in language: ExportLanguage, market: Market?, changed: @escaping @MainActor () async -> Void) {
         guard start?.language != language else { return }
         cutShort()
@@ -54,11 +54,11 @@ final class CoachLinesRefresh {
     private func run() {
         guard isInFront, !isOver, !isDone, running == nil, let start else { return }
         running = Task { [coach] in
-            let hasChanged = await coach.refreshLines(for: start.language.language, market: start.market)
+            let wasAsked = await coach.refreshLines(for: start.language.language, market: start.market)
             guard !Task.isCancelled else { return }
             running = nil
             isDone = true
-            if hasChanged { await changed?() }
+            if wasAsked { await changed?() }
         }
     }
 }

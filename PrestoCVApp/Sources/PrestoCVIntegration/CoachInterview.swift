@@ -139,7 +139,8 @@ public struct CoachInterview: CoachInterviewing {
             markets.append(made)
         }
         guard !markets.isEmpty, !Task.isCancelled else { return false }
-        return await bank.refresh(markets)
+        await bank.refresh(markets)
+        return true
     }
 
     /// A record already there is newer than the session. Without one the CV is whole all the same, and its page asks:

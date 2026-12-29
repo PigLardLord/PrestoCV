@@ -229,7 +229,7 @@ struct BankUpdatesTests {
     func erase() async throws {
         try await compose(updates) { composition, paths in
             let bank = try #require(composition.updatedBank)
-            #expect(await bank.updates.refresh([.italy]))
+            await bank.updates.refresh([.italy])
             try await waitForTheDownload(in: paths)
 
             #expect(try await composition.eraseEverything() == .erased(0))

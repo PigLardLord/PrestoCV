@@ -41,14 +41,11 @@ public struct CoachBankUpdates: PhraseBankRefreshing, ErasableStore {
         log = PhraseBankLog(logger: logger)
     }
 
-    @concurrent public func refresh(_ markets: [Market]) async -> Bool {
+    @concurrent public func refresh(_ markets: [Market]) async {
         do {
-            let report = try await refresher.refresh(markets: markets)
-            log.refreshed(report)
-            return report.didCheck || !report.files.isEmpty
+            log.refreshed(try await refresher.refresh(markets: markets))
         } catch {
             log.stopped(by: error)
-            return false
         }
     }
 

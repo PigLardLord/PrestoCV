@@ -57,7 +57,7 @@ struct CoachLinesRefreshTests {
         await coach.refreshGate.open()
     }
 
-    @Test("When the lines changed, the trades shown stay and the bank is read again for the next search")
+    @Test("When a refresh ends, the trades shown stay and the bank is read again for the next search")
     func linesArrive() async throws {
         let (_, chat) = try await opened()
         await waitUntil("the trades") { chat.trades?.state == .nothingToSearch }
@@ -67,15 +67,16 @@ struct CoachLinesRefreshTests {
         #expect(coach.trades.asked.withLock { $0.count } == searches, "No search the person did not make")
     }
 
-    @Test("When no line changed the bank is not read again")
-    func nothingNew() async throws {
-        coach.linesChange.withLock { $0 = false }
+    @Test("A bank with no updates is not read again, and is asked once")
+    func noUpdates() async throws {
+        coach.hasUpdates.withLock { $0 = false }
         let (shell, _) = try await opened()
         await coach.refreshGate.open()
         await waitUntil("the refresh") { await coach.refreshGate.waiting == 0 }
         // The refresh ended once coming back to the front asks for no other
         for _ in 0..<100 { await Task.yield() }
         shell.sceneChanged(isActive: true)
+        for _ in 0..<100 { await Task.yield() }
         #expect(asked.count == 1)
         #expect(coach.trades.readings.withLock { $0 } == 0)
     }
@@ -105,7 +106,21 @@ struct CoachLinesRefreshTests {
         await waitUntil("the end") { cutShort == 1 }
         shell.sceneChanged(isActive: false)
         shell.sceneChanged(isActive: true)
+        for _ in 0..<100 { await Task.yield() }
         #expect(asked.count == 1)
+    }
+
+    @Test("A chat that loads while the app is not in front asks for nothing until the app is back")
+    func loadedInTheBackground() async throws {
+        let shell = editing.shell(coach: coach)
+        shell.showCoach()
+        let chat = try #require(shell.coach)
+        shell.sceneChanged(isActive: false)
+        await chat.load()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(asked.isEmpty)
+        shell.sceneChanged(isActive: true)
+        await waitUntil("the refresh") { asked.count == 1 }
     }
 
     @Test("A chat closed before it could start asks for nothing")

@@ -48,7 +48,7 @@ struct UpdatedCoachBanksTests {
         try await on(bundled: [shipped]) { device, banks, updates in
             let french = BankFixtureFile("boulanger", market: .france)
             device.publish(version: 2, [newer, french])
-            #expect(await updates.refresh([.italy]))
+            await updates.refresh([.italy])
             #expect(await trades(banks) == ["baker"])
             #expect(await trades(banks, .france).isEmpty)
             #expect(device.site.requests.withLock { $0 } == ["root 2", "manifest", "file \(newer.hash)"])
@@ -59,13 +59,13 @@ struct UpdatedCoachBanksTests {
         }
     }
 
-    @Test("A second refresh the same day finds nothing to do, and says that nothing changed")
+    @Test("A second refresh the same day asks the site for nothing")
     func nothingDue() async throws {
         try await on(bundled: [shipped]) { device, _, updates in
             device.publish(version: 2, [newer])
-            #expect(await updates.refresh([.italy]))
+            await updates.refresh([.italy])
             let asked = device.site.requests.withLock { $0.count }
-            #expect(await !updates.refresh([.italy]))
+            await updates.refresh([.italy])
             #expect(device.site.requests.withLock { $0.count } == asked)
         }
     }
@@ -74,7 +74,7 @@ struct UpdatedCoachBanksTests {
     func offline() async throws {
         try await on(bundled: [shipped]) { device, banks, updates in
             device.site.isOffline.withLock { $0 = true }
-            _ = await updates.refresh([.italy])
+            await updates.refresh([.italy])
             #expect(await trades(banks) == ["cook"])
             #expect(logger.entry("coach.bank.trust")?.line == "coach.bank.trust fault=siteUnreachable")
             #expect(logger.entry("coach.bank.trust")?.level == .info)
@@ -85,7 +85,7 @@ struct UpdatedCoachBanksTests {
     func otherKey() async throws {
         try await on(bundled: [shipped]) { device, banks, updates in
             device.publish(version: 2, [newer], signedBy: Data([0x04] + [UInt8](repeating: 9, count: 64)))
-            _ = await updates.refresh([.italy])
+            await updates.refresh([.italy])
             #expect(await trades(banks) == ["cook"])
             #expect(device.site.requests.withLock { $0 } == ["root 2", "manifest"])
             #expect(logger.entry("coach.bank.trust")?.line == "coach.bank.trust fault=manifestRefused check=signature")
@@ -97,7 +97,7 @@ struct UpdatedCoachBanksTests {
         try await on(bundled: [shipped]) { device, banks, updates in
             device.publish(version: 2, [newer])
             device.site.files.withLock { $0[newer.hash] = BankFixtureFile("thief").bytes }
-            _ = await updates.refresh([.italy])
+            await updates.refresh([.italy])
             #expect(await trades(banks).isEmpty, "The bundled file is no longer named, and the site's is another")
             #expect(logger.entry("coach.bank.file")?.value("outcome") == .token("notReceived"))
         }
@@ -107,7 +107,7 @@ struct UpdatedCoachBanksTests {
     func setAside() async throws {
         try await on(bundled: [shipped]) { device, _, updates in
             device.publish(version: 2, [BankFixtureFile("baker", extra: #","unknown":1"#)])
-            #expect(await updates.refresh([.italy]))
+            await updates.refresh([.italy])
             #expect(logger.entry("coach.bank.file")?.line
                 == "coach.bank.file market=it-IT part=curated outcome=setAside check=unreadable")
             #expect(logger.entry("coach.bank.file")?.level == .notice)
@@ -118,7 +118,7 @@ struct UpdatedCoachBanksTests {
     func passedOver() async throws {
         try await on(bundled: [shipped]) { device, banks, updates in
             device.publish(version: 2, [newer])
-            _ = await updates.refresh([.italy])
+            await updates.refresh([.italy])
             let file = device.store.appendingPathComponent("Files/\(newer.hash).json")
             try newer.bytes.dropLast().write(to: file)
             #expect(await trades(banks).isEmpty)
@@ -131,7 +131,7 @@ struct UpdatedCoachBanksTests {
     func noManifest() async throws {
         try await on(bundled: nil) { device, banks, updates in
             device.publish(version: 2, [newer])
-            #expect(await !updates.refresh([.italy]))
+            await updates.refresh([.italy])
             #expect(await trades(banks).isEmpty)
             #expect(device.site.requests.withLock { $0 }.isEmpty)
             #expect(logger.entries("coach.bank.noTrust").map(\.line)
@@ -145,10 +145,10 @@ struct UpdatedCoachBanksTests {
             device.publish(version: 2, [newer])
             let refresh = Task {
                 while !Task.isCancelled { await Task.yield() }
-                return await updates.refresh([.italy])
+                await updates.refresh([.italy])
             }
             refresh.cancel()
-            #expect(await !refresh.value)
+            await refresh.value
             #expect(device.site.requests.withLock { $0 }.isEmpty)
             #expect(logger.events.isEmpty)
         }
@@ -158,7 +158,7 @@ struct UpdatedCoachBanksTests {
     func erase() async throws {
         try await on(bundled: [shipped]) { device, banks, updates in
             device.publish(version: 2, [newer])
-            _ = await updates.refresh([.italy])
+            await updates.refresh([.italy])
             let files = device.store.appendingPathComponent("Files").path
             #expect(try FileManager.default.contentsOfDirectory(atPath: files).count == 1)
 
@@ -168,6 +168,22 @@ struct UpdatedCoachBanksTests {
             #expect(!left.contains { $0.contains(newer.hash) || $0.contains("refresh") }, "\(left)")
             #expect(left.contains { $0.hasPrefix("state-") }, "\(left)")
             #expect(await trades(banks).isEmpty, "The withdrawn bundled file does not come back")
+        }
+    }
+
+    @Test("What an erasure could not remove is told, and logged by its kind",
+          .enabled(if: NSUserName() != "root", "root removes anything"),
+          arguments: [("Files", "Files", "files"), ("", "refresh.json", "record")])
+    func notErased(folder: String, remaining: String, kind: String) async throws {
+        try await on(bundled: [shipped]) { device, _, updates in
+            device.publish(version: 2, [newer])
+            await updates.refresh([.italy])
+            let locked = device.store.appendingPathComponent(folder).path
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: locked)
+            let report = await updates.eraseAll()
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked)
+            #expect(report == EraseAllReport(erased: 0, remaining: [RemainingItem(kind: .other, name: remaining)]))
+            #expect(logger.entries("coach.bank.notErased").map(\.line) == ["coach.bank.notErased of=\(kind)"])
         }
     }
 }

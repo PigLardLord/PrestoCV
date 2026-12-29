@@ -13,9 +13,8 @@ import TradeCoach
 final class BankRefreshSpy: PhraseBankRefreshing {
     let asked = Mutex<[[Market]]>([])
 
-    func refresh(_ markets: [Market]) async -> Bool {
+    func refresh(_ markets: [Market]) async {
         asked.withLock { $0.append(markets) }
-        return true
     }
 }
 
@@ -68,7 +67,7 @@ struct CoachLinesTests {
         #expect(bank.asked.withLock { $0 }.isEmpty)
     }
 
-    @Test("An app whose bank has no updates does nothing, and says that no line changed")
+    @Test("An app whose bank has no updates does nothing, and says that it was not asked to")
     func noUpdates() async throws {
         try await made(in: .france)
         #expect(await !interview(bank: nil).refreshLines(for: italian, market: nil))
