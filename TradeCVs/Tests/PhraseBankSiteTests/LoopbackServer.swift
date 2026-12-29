@@ -89,7 +89,7 @@ final class LoopbackServer: Sendable {
         close(last)
     }
 
-    fileprivate static func address(port: Int) -> sockaddr_in {
+    private static func address(port: Int) -> sockaddr_in {
         var address = sockaddr_in()
         address.sin_family = sa_family_t(AF_INET)
         address.sin_addr.s_addr = UInt32(0x7F00_0001).bigEndian
@@ -187,30 +187,4 @@ final class LoopbackServer: Sendable {
         }
         return true
     }
-}
-
-/// A port of this machine that nobody listens on, held so that no server can take it meanwhile.
-final class SilentPort {
-    let number: Int
-    private let descriptor: Int32
-
-    init() throws {
-        #if canImport(Glibc)
-        descriptor = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
-        #else
-        descriptor = socket(AF_INET, SOCK_STREAM, 0)
-        #endif
-        var address = LoopbackServer.address(port: 0)
-        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let descriptor = descriptor
-        let isHeld = withUnsafeMutablePointer(to: &address) { pointer in
-            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                bind(descriptor, $0, length) == 0 && getsockname(descriptor, $0, &length) == 0
-            }
-        }
-        number = Int(UInt16(bigEndian: address.sin_port))
-        guard isHeld else { throw LoopbackServer.Failure(step: "hold") }
-    }
-
-    deinit { close(descriptor) }
 }

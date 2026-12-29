@@ -182,8 +182,8 @@ struct HTTPBankSiteTests {
     @Test("With nobody there it fails at once")
     func nobody() async throws {
         defer { server.stop() }
-        let port = try SilentPort()
-        let site = try site(port: port.number)
+        // The system gives a port this low to no server of another test.
+        let site = try site(port: 1)
         await #expect(throws: BankSiteFailure.noAnswer(URLError.cannotConnectToHost.rawValue)) {
             try await site.manifest(limit: 10)
         }
