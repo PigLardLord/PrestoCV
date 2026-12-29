@@ -4,6 +4,10 @@
 enum Command: Equatable {
     case check(cv: String, norms: [String])
     case fill(cv: String, answers: String, seed: String, norms: [String])
+    /// Checks a file of the phrase bank.
+    case bank(file: String)
+    /// Lists the lines of the phrase bank a person is offered.
+    case offer(bank: String, answers: String, seed: String)
 
     init?(_ arguments: [String]) {
         guard arguments.count >= 2, !arguments[1].hasPrefix("--"),
@@ -18,6 +22,14 @@ enum Command: Equatable {
                   let answers = options["--answers"], answers.count == 1,
                   let seed = options["--seed"], seed.count == 1, !seed[0].isEmpty else { return nil }
             self = .fill(cv: cv, answers: answers[0], seed: seed[0], norms: options["--norms"] ?? [])
+        case "bank":
+            guard options.isEmpty else { return nil }
+            self = .bank(file: cv)
+        case "offer":
+            guard options.keys.allSatisfy({ ["--answers", "--seed"].contains($0) }),
+                  let answers = options["--answers"], answers.count == 1,
+                  let seed = options["--seed"], seed.count == 1, !seed[0].isEmpty else { return nil }
+            self = .offer(bank: cv, answers: answers[0], seed: seed[0])
         default:
             return nil
         }
