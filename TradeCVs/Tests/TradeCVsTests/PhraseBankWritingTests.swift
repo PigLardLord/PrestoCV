@@ -44,7 +44,8 @@ struct PhraseBankWritingTests {
     }
 
     /// A new field of the file needs its place in `written()` and in `PhraseBankChanges`: without them a publication
-    /// would lose it, or change it with nothing in the report. Then it is added here.
+    /// would lose it, or change it with nothing in the report. Then it is added here, and to
+    /// `changedFields` in the tests of the app that signs.
     @Test("Every field of a file is one that the written form and the changes know")
     func everyField() throws {
         let file = try PhraseBankFile.decoded(from: Data(source.utf8)), trade = try #require(file.trades.first)
@@ -95,7 +96,12 @@ struct PhraseBankWritingTests {
         #expect(changes.changed.map(\.old.texts) == [["Due"]])
         #expect(changes.changed.map(\.new.texts) == [["Due volte"]])
         #expect(changes.removed.map(\.id) == ["l3"])
-        #expect(changes.changedTrades == ["cook"])
+        #expect(changes.changedTrades.map(\.id) == ["cook"])
+        let trade = try #require(changes.changedTrades.first)
+        #expect(trade.fields == [.lines])
+        #expect(trade.addedLines == ["l4"] && trade.removedLines == ["l3"])
+        #expect(trade.lineOrder?.old == ["l1", "l2"] && trade.lineOrder?.new == ["l2", "l1"])
+        #expect(trade.old == old.trades.first && trade.new == new.trades.first)
     }
 
     @Test("The words of a line change no trade, and a name or the order of the lines does")
@@ -103,12 +109,13 @@ struct PhraseBankWritingTests {
         let old = try file([("l1", "Uno"), ("l2", "Due")])
         #expect(PhraseBankChanges(from: old, to: try file([("l1", "Una"), ("l2", "Due")])).changedTrades.isEmpty)
         let renamed = PhraseBankChanges(from: old, to: try file([("l1", "Uno"), ("l2", "Due")], name: "Cuochi"))
-        #expect(renamed.changedTrades == ["cook"])
+        #expect(renamed.changedTrades.map(\.fields) == [[.names]])
         #expect(renamed.changed.isEmpty)
-        #expect(renamed.tradeNames.map(\.id) == ["cook"])
-        #expect(renamed.tradeNames.map(\.old.shown) == ["Cuoco/a"] && renamed.tradeNames.map(\.new.shown) == ["Cuochi"])
-        #expect(PhraseBankChanges(from: old, to: try file([("l2", "Due"), ("l1", "Uno")])).tradeNames.isEmpty)
-        #expect(PhraseBankChanges(from: old, to: try file([("l2", "Due"), ("l1", "Uno")])).changedTrades == ["cook"])
+        #expect(renamed.changedTrades.map(\.old.names.shown) == ["Cuoco/a"])
+        #expect(renamed.changedTrades.map(\.new.names.shown) == ["Cuochi"])
+        let turned = PhraseBankChanges(from: old, to: try file([("l2", "Due"), ("l1", "Uno")]))
+        #expect(turned.changedTrades.map(\.fields) == [[.lines]])
+        #expect(turned.tradeOrder == nil)
         let other = PhraseBankChanges(from: old, to: try file([("l1", "Uno"), ("l2", "Due")], trade: "chef"))
         #expect(other.addedTrades == ["chef"])
         #expect(other.removedTrades == ["cook"])

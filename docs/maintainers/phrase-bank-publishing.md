@@ -51,7 +51,7 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
 
    It writes `<epoch>.<version>.payload.json` and `<epoch>.<version>.signing.json`, and prints the fingerprint. Post the fingerprint on the pull request; the signing file goes to the phone by AirDrop. A second run elsewhere gives the same bytes.
 
-3. **The signature,** on the phone. The owner compares the numbers with the report's and the fingerprint with the pull request's, and signs. The 64 bytes of the signature come back by AirDrop.
+3. **The signature,** on the phone. The owner compares the numbers with the report's, and with them what each changed trade was and is and the order of the trades, then the fingerprint with the pull request's, and signs. The 64 bytes of the signature come back by AirDrop.
 
 4. **The signature pull request,** on a branch from the data repository's `main`:
 

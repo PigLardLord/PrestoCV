@@ -57,6 +57,102 @@ struct ReviewTests {
         #expect(publication.changes.first?.lines.last == .removed(try #require(second.lines.last)))
     }
 
+    // MARK: Every field of a file
+
+    /// A file with a value in every field.
+    private static let whole = #"""
+        {"schema":1,"market":"it-IT","part":"open","minimumBuild":1,"trades":[\#
+        {"id":"driver","names":{"shown":"Autista","masculine":"Autista","feminine":"Conducente",\#
+        "aliases":["corriere"]},\#
+        "occupations":["http://data.europa.eu/esco/occupation/11111111-1111-1111-1111-111111111111"],\#
+        "needs":"adr","closeTrade":"porter","qualifications":["adr","forklift"],"lines":["l1","l2","l3"]},\#
+        {"id":"porter","names":{"shown":"Facchino/a","aliases":[]},"occupations":[],"qualifications":[],\#
+        "lines":["l3","l4"]},\#
+        {"id":"mover","names":{"shown":"Traslocatore","aliases":[]},"occupations":[],"qualifications":[],\#
+        "lines":["l4"]}],\#
+        "qualificationNames":{"adr":"Patentino ADR"},"lines":[\#
+        {"id":"l1","section":"duty","texts":["Uno"],"gendered":[{"m":"Pronto","f":"Pronta"}],"needs":"adr",\#
+        "machine":true,"source":"prestocv"},\#
+        {"id":"l2","section":"duty","texts":["Due"],"source":"prestocv"},\#
+        {"id":"l3","section":"duty","texts":["Tre"],"source":"prestocv"},\#
+        {"id":"l4","section":"duty","texts":["Quattro"],"source":"prestocv"}]}
+        """#
+
+    /// All that the changes of a file show, in short.
+    private func shown(_ file: FileChanges) -> [String] {
+        let trades = file.changedTrades.map { trade in
+            "\(trade.id): \(trade.fields.map { "\($0)" }.joined(separator: " "))"
+        }
+        let lines = file.lines.map { line in
+            switch line {
+            case .added(let line): "+\(line.id)"
+            case .changed(let old, let new): old == new ? "\(old.id) is the same" : "~\(new.id)"
+            case .removed(let line): "-\(line.id)"
+            }
+        }
+        return (file.oldBuild == file.newBuild ? [] : ["build \(file.oldBuild ?? 0) to \(file.newBuild ?? 0)"])
+            + file.addedTrades.map { "+\($0.id)" } + trades + file.changes.removedTrades.map { "-\($0)" }
+            + (file.tradeOrder.map { ["order \($0.old) to \($0.new)"] } ?? [])
+            + file.changes.qualificationNames.map { "\($0.token) \($0.old ?? "none") to \($0.new ?? "none")" } + lines
+    }
+
+    /// Another value for each field of the file, of a trade and of a line, and all that is then shown.
+    static let changedFields: [(old: String, new: String, shown: [String])] = [
+        (#""minimumBuild":1"#, #""minimumBuild":7"#, ["build 1 to 7"]),
+        (#""Patentino ADR""#, #""ADR""#, ["adr Patentino ADR to ADR"]),
+        (#""qualificationNames":{"adr":"Patentino ADR"},"#, "", ["adr Patentino ADR to none"]),
+        (#""id":"mover""#, #""id":"loader""#, ["+loader", "-mover"]),
+        (#""shown":"Autista""#, #""shown":"Camionista""#, ["driver: names"]),
+        (#""masculine":"Autista""#, #""masculine":"Camionista""#, ["driver: names"]),
+        (#""feminine":"Conducente""#, #""feminine":"Autista""#, ["driver: names"]),
+        (#"["corriere"]"#, "[]", ["driver: names"]),
+        ("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", ["driver: occupations"]),
+        (#""needs":"adr","closeTrade""#, #""needs":"forklift","closeTrade""#, ["driver: needs"]),
+        (#""closeTrade":"porter","#, "", ["driver: closeTrade"]),
+        (#"["adr","forklift"]"#, #"["adr"]"#, ["driver: qualifications"]),
+        (#"["l1","l2","l3"]"#, #"["l1","l2"]"#, ["driver: lines"]),
+        (#"["l1","l2","l3"]"#, #"["l2","l1","l3"]"#, ["driver: lines"]),
+        (#"{"id":"l2","section":"duty""#, #"{"id":"l2","section":"skill""#, ["~l2"]),
+        (#""Due""#, #""Due volte""#, ["~l2"]),
+        (#""f":"Pronta""#, #""f":"Capace""#, ["~l1"]),
+        (#""needs":"adr","machine""#, #""machine""#, ["~l1"]),
+        (#""machine":true,"#, "", ["~l1"]),
+        (#"["Due"],"source":"prestocv""#, #"["Due"],"source":"00-0000.00""#, ["~l2"]),
+    ]
+
+    @Test("Another value in any field of a file is shown, and nothing else is", arguments: changedFields)
+    func everyField(_ field: (old: String, new: String, shown: [String])) async throws {
+        try #require(Self.whole.components(separatedBy: field.old).count == 2)
+        let old = try PhraseBankFile.decoded(from: Data(Self.whole.utf8))
+        let changed = Self.whole.replacingOccurrences(of: field.old, with: field.new)
+        let new = try PhraseBankFile.decoded(from: Data(changed.utf8))
+        let (_, desk) = try await Phone.ready()
+        let last = try await desk.publish([(old, 1)])
+        let publication = try await desk.review(try Made.next([(new, 2), (old, 1)], after: last))
+        let file = try #require(publication.changes.first)
+        #expect(shown(file) == field.shown)
+        for trade in file.changedTrades {
+            #expect(trade.old == old.trades.first { $0.id == trade.id })
+            #expect(trade.new == new.trades.first { $0.id == trade.id })
+        }
+    }
+
+    @Test("Another order of the trades that stay is shown")
+    func tradeOrder() async throws {
+        let old = try PhraseBankFile.decoded(from: Data(Self.whole.utf8))
+        // The porter goes first.
+        let porter = #"{"id":"porter""# + (Self.whole.components(separatedBy: #"{"id":"porter""#)[1]
+            .components(separatedBy: #"{"id":"mover""#)[0])
+        let turned = Self.whole.replacingOccurrences(of: porter, with: "")
+            .replacingOccurrences(of: #""trades":["#, with: #""trades":["# + porter)
+        let new = try PhraseBankFile.decoded(from: Data(turned.utf8))
+        let (_, desk) = try await Phone.ready()
+        let last = try await desk.publish([(old, 1)])
+        let publication = try await desk.review(try Made.next([(new, 2)], after: last))
+        #expect(shown(try #require(publication.changes.first))
+            == [#"order ["driver", "porter", "mover"] to ["porter", "driver", "mover"]"#])
+    }
+
     // MARK: The sample and the search
 
     @Test("A sample takes the first lines drawn of each kind, and a larger one adds to it")

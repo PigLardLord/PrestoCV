@@ -109,17 +109,19 @@ struct PublicationReport {
             "- trades added: \(Self.list(changes.addedTrades))",
         ]
         let added = Set(changes.addedTrades)
-        lines += (section.file?.trades ?? []).filter { added.contains($0.id) }.map {
-            "  - \(PrintedText.code($0.id)), names: \(Self.words($0.names))"
-        }
+        lines += (section.file?.trades ?? []).filter { added.contains($0.id) }.flatMap(Self.text(ofAdded:))
         lines += [
-            "- trades changed (names, occupations, qualifications or which lines): \(Self.list(changes.changedTrades))",
+            "- trades changed (names, occupations, qualifications or which lines): "
+                + Self.list(changes.changedTrades.map(\.id)),
         ]
-        lines += changes.tradeNames.flatMap {
-            ["  - \(PrintedText.code($0.id)), names: \(Self.words($0.new))", "    - before: \(Self.words($0.old))"]
+        lines += changes.changedTrades.flatMap(Self.text(of:))
+        lines.append("- trades removed: \(Self.list(changes.removedTrades))")
+        if let order = changes.tradeOrder {
+            lines += [
+                "- order of the trades that stay: \(Self.words(order.new))", "  - before: \(Self.words(order.old))",
+            ]
         }
         lines += [
-            "- trades removed: \(Self.list(changes.removedTrades))",
             "- printed names of qualifications added, changed or removed: \(changes.qualificationNames.count)",
         ]
         lines += changes.qualificationNames.map { "  - \(PrintedText.code($0.token)), \(Self.words($0))" }
@@ -137,6 +139,58 @@ struct PublicationReport {
             }
         }
         return lines
+    }
+
+    /// An added trade with every field that says something.
+    private static func text(ofAdded trade: BankTrade) -> [String] {
+        let fields: [(name: String, values: [String])] = [
+            ("needs", trade.needs.map { [$0] } ?? []), ("close trade", trade.closeTrade.map { [$0] } ?? []),
+            ("occupations", trade.occupations), ("qualifications", trade.qualifications),
+        ]
+        return ["  - \(PrintedText.code(trade.id)), names: \(words(trade.names))"]
+            + fields.filter { !$0.values.isEmpty }.map { "    - \($0.name): \(words($0.values))" }
+            + ["    - lines offered: \(trade.lineIDs.count)"]
+    }
+
+    /// Each field of a trade that is another, new and old.
+    private static func text(of trade: PhraseBankChanges.ChangedTrade) -> [String] {
+        let old = trade.old, new = trade.new, id = PrintedText.code(trade.id)
+        func change(_ name: String, _ new: String, _ old: String) -> [String] {
+            ["  - \(id), \(name): \(new)", "    - before: \(old)"]
+        }
+        return trade.fields.flatMap { field in
+            switch field {
+            case .names: change("names", words(new.names), words(old.names))
+            case .occupations: change("occupations", words(new.occupations), words(old.occupations))
+            case .needs: change("needs", words(new.needs), words(old.needs))
+            case .closeTrade: change("close trade", words(new.closeTrade), words(old.closeTrade))
+            case .qualifications: change("qualifications", words(new.qualifications), words(old.qualifications))
+            case .lines: text(ofLinesOf: trade, id)
+            }
+        }
+    }
+
+    /// Which lines a trade offers now: with the place of each added one, since the first are shown first.
+    private static func text(ofLinesOf trade: PhraseBankChanges.ChangedTrade, _ id: String) -> [String] {
+        let added = Set(trade.addedLines), removed = trade.removedLines
+        let places = trade.new.lineIDs.enumerated().filter { added.contains($0.element) }.map {
+            "\(PrintedText.code($0.element)) at \($0.offset + 1)"
+        }
+        var lines: [String] = []
+        if !places.isEmpty { lines.append("  - \(id), lines offered too: \(places.joined(separator: ", "))") }
+        if !removed.isEmpty { lines.append("  - \(id), lines offered no more: \(words(removed))") }
+        if let order = trade.lineOrder {
+            lines += [
+                "  - \(id), order of the lines that stay: \(words(order.new))", "    - before: \(words(order.old))",
+            ]
+        }
+        return lines
+    }
+
+    private static func words(_ value: String?) -> String { value.map(PrintedText.code) ?? "nothing" }
+
+    private static func words(_ values: [String]) -> String {
+        values.isEmpty ? "nothing" : values.map(PrintedText.code).joined(separator: ", ")
     }
 
     /// The shown name, those for a man and a woman, and the ones a search finds it by.

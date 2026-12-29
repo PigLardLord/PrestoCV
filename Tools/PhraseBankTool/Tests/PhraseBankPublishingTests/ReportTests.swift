@@ -30,7 +30,8 @@ struct ReportTests {
         #expect(text.contains("The key in use has signed no manifest, so this is the whole bank."))
         #expect(text.contains("## it-IT curated: from nothing to revision 1"))
         #expect(text.contains("- lines added: 2 (written for the bank 2)"))
-        #expect(text.contains("- trades added: 1 (`cook`)\n  - `cook`, names: `Cuoco/a`\n- trades changed"))
+        #expect(text.contains("- trades added: 1 (`cook`)\n  - `cook`, names: `Cuoco/a`\n    - lines offered: 2\n"
+            + "- trades changed"))
     }
 
     @Test("An added trade is told with every name it has, whatever the sample")
@@ -40,7 +41,8 @@ struct ReportTests {
             trade: #"{"shown": "Chef", "masculine": "Capo", "feminine": "Capa", "aliases": ["cuoco", "chef &lt;"]}"#)
         try world.expect(await world.run("build"))
         #expect(try await report("--sample", "0").contains(
-            "  - `cook`, names: `Chef` · m `Capo` / f `Capa` · also `cuoco`, `chef &lt;`\n- trades changed"))
+            "  - `cook`, names: `Chef` · m `Capo` / f `Capa` · also `cuoco`, `chef &lt;`\n    - lines offered: 1\n"
+                + "- trades changed"))
     }
 
     @Test("A later report tells the lines added, changed and removed since the last signed manifest, with both wordings")
@@ -112,8 +114,114 @@ struct ReportTests {
         world.text(["l1": "Uno"], trade: #"{"shown": "Chef", "aliases": []}"#, minimumBuild: 7)
         try world.expect(await world.run("build"))
         let last = try #require(try await report().components(separatedBy: "to revision 4\n").last)
-        #expect(last.contains("which lines): 1 (`cook`)\n- trades removed"))
+        #expect(last.contains("which lines): 1 (`cook`)\n  - `cook`, lines offered no more: `l2`\n"
+            + "- trades removed"))
         #expect(last.contains("for builds from 7\n"))
+    }
+
+    // MARK: Every field of a trade
+
+    /// A file with a value in every field of a trade, and two trades that stay in every variant.
+    private static let whole = #"""
+        {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1, "trades": [
+        {"id": "driver", "names": {"shown": "Autista", "aliases": []},
+        "occupations": ["http://data.europa.eu/esco/occupation/11111111-1111-1111-1111-111111111111"],
+        "needs": "adr", "closeTrade": "porter", "qualifications": ["adr", "forklift"], "lines": ["l1", "l2", "l3"]},
+        {"id": "porter", "names": {"shown": "Facchino/a", "aliases": []}, "occupations": [],
+        "qualifications": [], "lines": ["l1", "l4"]},
+        {"id": "mover", "names": {"shown": "Traslocatore", "aliases": []}, "occupations": [],
+        "qualifications": [], "lines": ["l2", "l3", "l4"]}
+        ], "lines": [
+        {"id": "l1", "section": "duty", "texts": ["Uno"], "source": "prestocv"},
+        {"id": "l2", "section": "duty", "texts": ["Due"], "source": "prestocv"},
+        {"id": "l3", "section": "duty", "texts": ["Tre"], "source": "prestocv"},
+        {"id": "l4", "section": "duty", "texts": ["Quattro"], "source": "prestocv"}
+        ]}
+        """#
+
+    /// What is written in place of what, and what the report then says.
+    struct ChangedField: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        let old: String
+        let new: String
+        let told: String
+    }
+
+    static let changedFields: [ChangedField] = [
+        ChangedField(
+            testDescription: "a need dropped", old: #""needs": "adr", "closeTrade": "porter", "#, new: "",
+            told: "  - `driver`, needs: nothing\n    - before: `adr`\n"
+                + "  - `driver`, close trade: nothing\n    - before: `porter`\n"),
+        ChangedField(
+            testDescription: "another close trade", old: #""closeTrade": "porter""#, new: #""closeTrade": "mover""#,
+            told: "  - `driver`, close trade: `mover`\n    - before: `porter`\n"),
+        ChangedField(
+            testDescription: "another occupation", old: "11111111-1111-1111-1111-111111111111",
+            new: "22222222-2222-2222-2222-222222222222",
+            told: "  - `driver`, occupations: `http://data.europa.eu/esco/occupation/22222222-2222-2222-2222-2222"
+                + "22222222`\n    - before: `http://data.europa.eu/esco/occupation/11111111-1111-1111-1111-1111"
+                + "11111111`\n"),
+        ChangedField(
+            testDescription: "a qualification less", old: #"["adr", "forklift"]"#, new: #"["adr"]"#,
+            told: "  - `driver`, qualifications: `adr`\n    - before: `adr`, `forklift`\n"),
+        ChangedField(
+            testDescription: "a line offered too", old: #"["l1", "l4"]"#, new: #"["l1", "l2", "l4"]"#,
+            told: "  - `porter`, lines offered too: `l2` at 2\n"),
+        ChangedField(
+            testDescription: "a line offered no more", old: #"["l1", "l2", "l3"]"#, new: #"["l1", "l3"]"#,
+            told: "  - `driver`, lines offered no more: `l2`\n"),
+        ChangedField(
+            testDescription: "the lines in another order", old: #"["l1", "l2", "l3"]"#, new: #"["l3", "l1", "l2"]"#,
+            told: "  - `driver`, order of the lines that stay: `l3`, `l1`, `l2`\n    - before: `l1`, `l2`, `l3`\n"),
+    ]
+
+    @Test("Each field of a trade that changes is told, new and old", arguments: changedFields)
+    func changedField(_ field: ChangedField) async throws {
+        try #require(Self.whole.contains(field.old))
+        world.write(Data(Self.whole.utf8), "/data/bank/it-IT.curated.json")
+        try world.expect(await world.run("build"))
+        world.write(
+            Data(Self.whole.replacingOccurrences(of: field.old, with: field.new).utf8),
+            "/data/bank/it-IT.curated.json")
+        try world.expect(await world.run("build"))
+        let text = try await report("--sample", "0")
+        let last = try #require(text.components(separatedBy: "to revision 2\n").last)
+        #expect(last.contains("which lines): 1 (`"))
+        #expect(last.contains(field.told), "\(last)")
+        #expect(!last.contains("order of the trades"))
+    }
+
+    @Test("Another order of the trades that stay is told, with a trade added and one removed beside it")
+    func tradeOrder() async throws {
+        func file(_ trades: [String]) -> Data {
+            let written = trades.map {
+                #"{"id": "\#($0)", "names": {"shown": "Uno", "aliases": []}, "occupations": [], "#
+                    + #""qualifications": [], "lines": ["l1"]}"#
+            }
+            return Data((#"{"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1, "trades": ["#
+                + written.joined(separator: ",") + #"], "lines": [{"id": "l1", "section": "duty", "texts": ["Uno"], "#
+                + #""source": "prestocv"}]}"#).utf8)
+        }
+        for trades in [["a", "b", "c"], ["c", "d", "a"], ["e", "c", "a"]] {
+            world.write(file(trades), "/data/bank/it-IT.curated.json")
+            try world.expect(await world.run("build"))
+        }
+        let sections = try await report("--sample", "0").components(separatedBy: "\n## it-IT curated: from ")
+        try #require(sections.count == 4)
+        #expect(!sections[1].contains("order of the trades"))
+        #expect(sections[2].contains("- order of the trades that stay: `c`, `a`\n  - before: `a`, `c`\n"))
+        #expect(!sections[3].contains("order of the trades"))
+    }
+
+    @Test("An added trade is told with what it needs and offers, not by its names alone")
+    func wholeAddedTrade() async throws {
+        world.write(Data(Self.whole.utf8), "/data/bank/it-IT.curated.json")
+        try world.expect(await world.run("build"))
+        let text = try await report("--sample", "0")
+        #expect(text.contains("  - `driver`, names: `Autista`\n    - needs: `adr`\n    - close trade: `porter`\n"
+            + "    - occupations: `http://data.europa.eu/esco/occupation/11111111-1111-1111-1111-111111111111`\n"
+            + "    - qualifications: `adr`, `forklift`\n    - lines offered: 3\n"
+            + "  - `porter`, names: `Facchino/a`\n    - lines offered: 2\n"), "\(text)")
     }
 
     @Test("A file left out is named, and a withdrawal tells the lines from the newest signed file to the one before it")

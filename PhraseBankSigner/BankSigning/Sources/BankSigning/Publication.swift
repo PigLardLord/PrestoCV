@@ -100,8 +100,12 @@ public struct FileChanges: Sendable, Equatable {
     public let tradeCount: Int
     public let lineCount: Int
     public let changes: PhraseBankChanges
-    /// The added trades with their names, in the order of `changes.addedTrades`.
+    /// The added trades with all they hold, in the order of `changes.addedTrades`.
     public let addedTrades: [BankTrade]
+    /// The trades of both files with a field that is another, each with its old and its new content.
+    public var changedTrades: [PhraseBankChanges.ChangedTrade] { changes.changedTrades }
+    /// The trades of both files in their old and their new order; nil when it is the same.
+    public var tradeOrder: PhraseBankChanges.ChangedOrder? { changes.tradeOrder }
     /// Every changed line: the added, the changed, the removed.
     public let lines: [ReviewedLine]
     /// The same lines, each kind in an order drawn at random.
