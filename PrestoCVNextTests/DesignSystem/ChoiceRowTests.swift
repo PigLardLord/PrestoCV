@@ -10,14 +10,16 @@ import Testing
 @Suite("ChoiceRow")
 struct ChoiceRowTests {
     @Test("The white symbol reaches 3:1 on the tile of each way to start",
-          arguments: [TileColour.accent, .azure, .orange, .grey], [ColorScheme.light, .dark])
+          arguments: [TileColour.accent, .iris, .azure, .orange, .grey], [ColorScheme.light, .dark])
     func symbolReads(colour: TileColour, scheme: ColorScheme) {
         let ratio = Self.contrast(Self.resolved(.tileSymbol, in: scheme), Self.resolved(colour.fill, in: scheme))
 
         #expect(ratio >= 3, "White on the tile `\(colour)` reaches \(ratio):1 in \(scheme)")
     }
 
-    @Test("The tile of a way to start keeps its colour in dark mode", arguments: [TileColour.accent, .azure, .orange, .grey])
+    @Test(
+        "The tile of a way to start keeps its colour in dark mode",
+        arguments: [TileColour.accent, .iris, .azure, .orange, .grey])
     func tileKeepsItsColour(colour: TileColour) {
         let light = Self.hex(Self.resolved(colour.fill, in: .light))
         let dark = Self.hex(Self.resolved(colour.fill, in: .dark))

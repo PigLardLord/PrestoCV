@@ -4,6 +4,8 @@ import PrestoCVWorkflowPorts
 /// What the person chose to start the first CV: the argument of `FirstRunViewModel.start(_:)`.
 public enum StartChoice: Hashable, Sendable {
     case example(ExampleChoice)
+    /// The coach's questions: the screen turns them into the chat.
+    case coach
     /// The person's own CV: the screen turns it into the import flow.
     case importCV
     /// The person's printed CV: the screen turns it into the import flow with the camera open.
@@ -13,6 +15,8 @@ public enum StartChoice: Hashable, Sendable {
 
 /// What the start screen shows, in order: `FirstRunViewModel.entries`. Blank is always the last entry.
 public enum StartEntry: Hashable, Sendable, Identifiable {
+    /// The coach's questions, offered first in a build that offers them (#719).
+    case coach
     /// The person's own CV, offered when the app has an import flow.
     case importCV
     /// The person's printed CV, scanned with the camera: offered right after the import, where the device's camera scans.
@@ -26,6 +30,7 @@ public enum StartEntry: Hashable, Sendable, Identifiable {
     /// One identity per kind of entry, so the screen can list them.
     public var id: String {
         switch self {
+        case .coach: "coach"
         case .importCV: "import"
         case .scan: "scan"
         case .examples: "examples"
@@ -38,6 +43,7 @@ public enum StartEntry: Hashable, Sendable, Identifiable {
     /// examples are missing, which stays a line of text.
     public var row: StartRow? {
         switch self {
+        case .coach: .coach
         case .importCV: .importCV
         case .scan: .scan
         case .examples: .examples
@@ -49,6 +55,7 @@ public enum StartEntry: Hashable, Sendable, Identifiable {
 
 /// The kind of row of a way to start: the screen gives each kind its symbol, its tile and its words.
 public enum StartRow: Hashable, Sendable {
+    case coach
     case importCV
     case scan
     case examples
@@ -117,6 +124,8 @@ private extension String {
 /// Where a choice leads: a draft for the editor, or the import flow, which this view model does not run.
 public enum StartDestination: Sendable {
     case draft(CVDraft)
+    /// The coach's chat, which another view model runs.
+    case coach
     case importCV
     /// The import flow with the camera open, to scan a printed CV.
     case scan
