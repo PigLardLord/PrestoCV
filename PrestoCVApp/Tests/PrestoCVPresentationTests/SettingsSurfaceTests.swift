@@ -45,7 +45,7 @@ func useEveryPublicMember(
         }
     }
     await support.clear()
-    let _: String = settings.appName + settings.version + settings.build + settings.supportAddress
+    let _: String = settings.appName + settings.version + settings.build
     for group in settings.groups as [SettingsGroup] {
         switch group.kind {
         case .support, .tips, .legal, .openSource, .diagnostics: break
@@ -124,7 +124,7 @@ struct SettingsSurfaceTests {
     @Test("The Settings and Licences API holds no domain or port type: this file uses all of it importing only the presentation")
     func noDomainTypeInTheSettingsAPI() async throws {
         let settings = SettingsViewModel(
-            supportAddress: "help@example.org", privacyPolicy: try #require(URL(string: "https://example.org/privacy.html")),
+            privacyPolicy: try #require(URL(string: "https://example.org/privacy.html")),
             sourceCode: try #require(URL(string: "https://example.org/source.html")), version: "1.1", build: "140",
             appName: "PrestoCV", diagnostics: DiagnosticsFake()
         )

@@ -25,6 +25,9 @@ struct FilledControlColourTests {
          try! NSRegularExpression(pattern: #"\.tint\([^\n]*isEditing[^\n]*Color\.filledControl"#)),
         ("PrestoCVNext/DesignSystem/Surfaces.swift",
          try! NSRegularExpression(pattern: #"\bbuttonStyle\(\.glassProminent\)\s*\.tint\(\.filledControl\)"#)),
+        ("PrestoCVNext/DesignSystem/SheetBar.swift",
+         try! NSRegularExpression(
+             pattern: #"case \.done:\s*Button\(action: action\) \{[^}]*\}\s*\.tint\(\.filledControl\)"#)),
         ("PrestoCVNext/DesignSystem/ActionButton.swift",
          try! NSRegularExpression(pattern: #"\.buttonStyle\(\.borderedProminent\)\s*\.tint\(\.filledControl\)"#)),
     ]

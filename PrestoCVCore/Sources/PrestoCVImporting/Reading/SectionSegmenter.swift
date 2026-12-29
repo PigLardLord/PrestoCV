@@ -120,6 +120,13 @@ enum SectionSegmenter {
                 sections.append(Section(kind: match.kind, heading: block, blocks: [block], languages: match.languages, parts: match.parts))
                 continue
             }
+            // The person's title in capitals, between the name and the contacts: a line of the head (#983)
+            if try sections.count == 1 && TitleInCapitals.stands(
+                at: position, under: sections[0], in: document, readings: &readings, work: &work
+            ) {
+                sections[0].blocks.append(block)
+                continue
+            }
             if let opening = try heading(
                 block, in: document, isFirst: sections.count == 1 && sections[0].blocks.isEmpty,
                 headIn: headKinds.contains(sections[sections.count - 1].kind) ? sections : nil, readings: &readings, work: &work

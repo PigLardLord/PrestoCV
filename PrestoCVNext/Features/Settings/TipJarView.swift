@@ -37,8 +37,6 @@ struct TipJarView: View {
                         }
                         .disabled(tips.attempt.isBuying)
                     }
-                } footer: {
-                    Text("settings.tips.footer")
                 }
             }
             .formStyle(.grouped)
