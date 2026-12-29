@@ -1079,7 +1079,7 @@ struct PlantedLook: Sendable, CustomStringConvertible {
         PlantedLook(.family(.colour), .screen, #"UIColor.systemRed"#, fails: true),
         PlantedLook(.family(.colour), .screen, #".background(.systemGroupedBackground)"#, fails: true),
         PlantedLook(.family(.colour), .screen, #"ColorResource(name: "X", bundle: .main)"#, fails: true),
-        PlantedLook(.family(.colour), .screen, #".tint(.onAccent)"#, fails: true),
+        PlantedLook(.family(.colour), .screen, #".tint(.cautionMark)"#, fails: true),
         PlantedLook(.family(.colour), .screen, #".colorMultiply(shade)"#, fails: true),
         PlantedLook(.family(.colour), .screen, #".grayscale(1)"#, fails: true),
         PlantedLook(.family(.colour), .screen, #".saturation(0)"#, fails: true),

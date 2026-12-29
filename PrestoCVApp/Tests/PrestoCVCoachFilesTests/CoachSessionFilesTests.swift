@@ -544,6 +544,27 @@ struct CoachSessionFilesTests {
         #expect(CoachSessionFileV1.fits(String(repeating: "a", count: AnswerLimits.maxCharacters)))
     }
 
+    @Test("What the person said of the work, of the latest job and of an earlier one, reads back by its stored id")
+    func workReadsBack() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write(World.file(answers: """
+            [{"question": "jobTasks", "answer": {"kind": "text", "text": "Preparo i primi"}},
+             {"question": "jobTools", "answer": {"kind": "text", "text": "Forno"}},
+             {"question": "earlierJobs", "answer": {"kind": "yes"}},
+             {"question": "earlierJob:1:tasks", "answer": {"kind": "text", "text": "Lavavo i piatti"}},
+             {"question": "earlierJob:1:result", "answer": {"kind": "text", "text": "Promossa in cucina"}}]
+            """, skipped: #"["jobResult"]"#))
+        let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
+        #expect(loaded.session.answers == [
+            .jobTasks: .text("Preparo i primi"), .jobTools: .text("Forno"), .earlierJobs: .yes,
+            .earlierJob(1, .tasks): .text("Lavavo i piatti"), .earlierJob(1, .result): .text("Promossa in cucina"),
+        ])
+        #expect(loaded.session.skipped == [.jobResult])
+        try await world.store().save(loaded)
+        #expect(try await world.store().load(thisYear: fixtures.thisYear)?.session == loaded.session)
+    }
+
     @Test("An answer to a question the session does not ask, or of an unknown kind of question, is ignored")
     func unknownQuestionIgnored() async throws {
         let world = World()

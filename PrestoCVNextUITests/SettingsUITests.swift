@@ -57,11 +57,11 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
 
     // MARK: The way through Settings
 
-    /// One way through the sheet. The gear opens it with its title. Contact support and Licences stay in the app, with
-    /// the address of support under its row; Licences lists the app's own notice with its licence, says that nothing
-    /// by others is included, and opens the notice's text, from which Back returns to the list and to Settings. The
-    /// privacy policy and the source code open in the browser: a link in a form row reaches the test as a button, so
-    /// the browser coming forward is what shows that it leaves the app. The X closes the sheet over the list.
+    /// One way through the sheet. The gear opens it with its title. Contact support and Licences stay in the app;
+    /// Licences lists the app's own notice with its licence, says that nothing by others is included, and opens the
+    /// notice's text, from which Back returns to the list and to Settings. The privacy policy and the source code open
+    /// in the browser: a link in a form row reaches the test as a button, so the browser coming forward is what shows
+    /// that it leaves the app. The X closes the sheet over the list.
     @MainActor
     func testSettingsOpensItsRowsAndTheXClosesIt() throws {
         let app = try openSettings()
@@ -73,7 +73,6 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         XCTAssertLessThan(close.frame.midX, bar.midX, "The X is at the leading side")
         XCTAssertTrue(element("settings.app", in: app).label.contains("Version "))
         XCTAssertTrue(app.buttons["settings.contactSupport"].isHittable)
-        XCTAssertTrue(element("settings.support.footer", in: app).label.contains("support@prestocv.app"))
 
         assertLicencesShowTheNoticeAndItsText(in: app)
         for row in ["settings.privacy", "settings.source"] {

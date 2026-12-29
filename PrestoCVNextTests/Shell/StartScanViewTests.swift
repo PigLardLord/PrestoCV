@@ -37,10 +37,13 @@ struct StartScanViewTests {
         }
     }
 
+    /// The ways to start as an App Store install shows them, with no coach before them (#718).
     @Test("At the largest text the scan is on a phone's screen without scrolling, and a tap opens the camera")
     func largestText() async throws {
         let phone = ScreenShape(width: 402, height: 874, textSize: .accessibilityExtraExtraExtraLarge)
-        try await ShellInProcess.show([.foreman], arguments: camera, in: phone) { app in
+        try await ShellInProcess.show(
+            [.foreman], arguments: camera + ["-PrestoCVNextDistribution", "production"], in: phone
+        ) { app in
             try await openSheet(in: app)
             let row = app.screen.frame(of: scan)
             #expect(row.height >= TapTarget.minimumHeight)

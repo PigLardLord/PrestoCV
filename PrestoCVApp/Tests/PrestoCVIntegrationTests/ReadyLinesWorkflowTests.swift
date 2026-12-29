@@ -29,7 +29,7 @@ private struct BankStub: PhraseBankReading {
            "needs": "driving-licence", "closeTrade": "warehouse", "qualifications": ["driving-licence", "haccp"],
            "lines": ["it.p1", "it.d1", "it.food"]},
           {"id": "nurse", "names": {"shown": "Infermiere/a", "masculine": "Infermiere", "feminine": "Infermiera",
-           "aliases": []}, "occupations": [], "needs": "nursing-degree", "qualifications": ["nursing-degree"],
+           "aliases": []}, "occupations": [], "needs": "invented-degree", "qualifications": ["invented-degree"],
            "lines": ["it.n1"]},
           {"id": "warehouse", "names": {"shown": "Magazziniere", "aliases": []}, "occupations": [],
            "qualifications": [], "lines": ["it.w1", "it.gap"]}],
@@ -144,7 +144,7 @@ struct ReadyLinesWorkflowTests {
     @Test("a qualification the app has no question for counts as not held, and with no close trade no line is offered")
     func unknownQualification() async throws {
         let offered = try lines(try await offer("nurse", job: job))
-        #expect(offered.missing == "nursing-degree" && offered.lines.isEmpty)
+        #expect(offered.missing == "invented-degree" && offered.lines.isEmpty)
     }
 
     @Test("a trade or a market the bank does not have offers nothing")

@@ -1,14 +1,16 @@
 extension ShellNavigationModel {
 
     /// Goes where a way to start leads: a draft opens in the editor and the import shows, each in place of what was
-    /// open (R5: the view forwards the destination and decides nothing). A scan shows the import and opens its camera
-    /// at once (#679), so that the pages saved are read and reviewed there; an import already shown keeps its text.
+    /// open, and the coach's chat covers the shell (R5: the view forwards the destination and decides nothing). A scan
+    /// shows the import and opens its camera at once (#679), so that the pages saved are read and reviewed there; an
+    /// import already shown keeps its text.
     /// The editor that was open stays when its text cannot be stored as it is, and then no camera opens. No
     /// destination changes nothing.
     @discardableResult
     public func start(at destination: StartDestination?) -> LeaveVerdict {
         switch destination {
         case .draft(let draft)?: return open(.draft(draft))
+        case .coach?: return showCoach()
         case .importCV?: return showImport()
         case .scan?:
             let verdict = showImport()
@@ -27,8 +29,8 @@ extension ShellNavigationModel {
     }
 
     /// Opens the draft of an import in the editor, through the path of any draft, with the import's review: the import is
-    /// told it was opened, so its draft is not opened again, and goes. Like any draft, it is not in the list, so a change
-    /// of the list leaves it open, and the editor stores it when the person leaves it, edited or not (decision 6 of #404).
+    /// told it was opened, so its draft is not opened again, and goes. Like any draft, a change of the list leaves it
+    /// open; the editor stores it by itself, edited or not (#278).
     func open(_ imported: ImportedDraft) {
         importer?.opened()
         open(imported.start, review: imported.review)

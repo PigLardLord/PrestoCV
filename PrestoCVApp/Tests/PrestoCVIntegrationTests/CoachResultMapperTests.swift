@@ -51,7 +51,9 @@ struct CoachResultMapperTests {
             expectAnswered(fact.company, "company", at: .entry(.experienceCompany, id), job.company)
             expectAnswered(fact.city, "job's town", at: .entry(.experienceLocation, id), job.location)
             #expect(job.period?.start.year == fact.start)
-            #expect(job.description.isEmpty, "a duty of the trade is a proposal, never the job's text")
+            let work = fact.work.isEmpty ? nil : fact.work.joined(separator: "\n")
+            expectAnswered(work, "work, with no duty of the trade", at: .entry(.experienceDescription, id),
+                           job.description)
             if let start = fact.start, let period = job.period {
                 answered.insert(.entry(.experiencePeriod, id))
                 switch fact.end {
@@ -174,7 +176,9 @@ struct CoachResultMapperTests {
     @Test("With every question of the latest job skipped, no duty of the trade is proposed under an earlier job")
     func dutiesOnlyUnderTheLatestJob() throws {
         let bricklayer = try CoachedPerson.bricklayer()
-        let latestJob: Set<QuestionID> = [.roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear]
+        let latestJob: Set<QuestionID> = [
+            .roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear, .jobTasks, .jobTools, .jobResult,
+        ]
         let answers = bricklayer.answers.filter { !latestJob.contains($0.key) }
         let person = CoachedPerson(name: "bricklayer with no latest job", market: bricklayer.market,
                                    form: bricklayer.form, answers: answers, seed: bricklayer.seed)
@@ -189,7 +193,9 @@ struct CoachResultMapperTests {
     @Test("An answer to a question of the trade, with every question of the latest job skipped, is kept beside the CV")
     func tradeSlotWithNoLatestJob() throws {
         let stonemason = try CoachedPerson.stonemason()
-        let latestJob: Set<QuestionID> = [.roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear]
+        let latestJob: Set<QuestionID> = [
+            .roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear, .jobTasks, .jobTools, .jobResult,
+        ]
         let answers = stonemason.answers.filter { !latestJob.contains($0.key) }
         let person = CoachedPerson(name: "stonemason with no latest job", market: stonemason.market,
                                    form: stonemason.form, answers: answers, seed: stonemason.seed,
@@ -215,6 +221,32 @@ struct CoachResultMapperTests {
         }
         #expect(inProposals == ["pietra di Trani e travertino"])
         #expect(draft.notPlaced.map(\.text) == ["14"], "the years, which no field and no proposal holds")
+        #expect(cv.saveCheck() == .ok)
+    }
+
+    @Test("What the person said of a job is its description, in their words and lines, and prints")
+    func workIsTheDescription() throws {
+        let (_, cv) = try coached(try CoachedPerson.bricklayer())
+        #expect(cv.sections.experiences.map(\.description) == [
+            "Tiro su muri e tramezzi\ne seguo due apprendisti\nBetoniera, livella laser\n"
+                + "Il restauro di un palazzo finito in anticipo",
+            "Portavo i materiali e pulivo il cantiere",
+        ])
+        #expect(try printed(cv).contains("Betoniera, livella laser"))
+        #expect(cv.draft?.notPlaced.contains { $0.text.contains("Betoniera") } == false, "kept once, in the job")
+    }
+
+    @Test("An answer on the work that the job's description has no room for is kept whole beside the CV")
+    func workOverTheDescription() throws {
+        let gardener = CoachedPerson.noTrade()
+        let long = String(repeating: "a", count: CVLimits.maxTextCharacters)
+        let work: [QuestionID: Answer] = [.jobTasks: .text("Poto"), .jobTools: .text(long), .jobResult: .text("Orto")]
+        let answers = gardener.answers.merging(work) { $1 }
+        let person = CoachedPerson(name: "long tools", market: gardener.market, form: nil, answers: answers,
+                                   seed: gardener.seed)
+        let (_, cv) = try coached(person)
+        #expect(cv.sections.experiences.first?.description == "Poto\nOrto")
+        #expect(cv.draft?.notPlaced.contains { $0.text == long } == true)
         #expect(cv.saveCheck() == .ok)
     }
 

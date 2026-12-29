@@ -65,9 +65,13 @@ extension Sequence<PhraseBankFile> {
     }
 }
 
-private extension BankTrade {
+extension BankTrade {
+    /// What makes the trade one with a trade of another file: its id and its occupations. Two trades with any of these
+    /// in common are one trade for the person who searches.
+    public var identities: [String] { [id] + occupations }
+
     func isSame(as other: BankTrade) -> Bool {
-        id == other.id || !Set(occupations).isDisjoint(with: other.occupations)
+        !Set(identities).isDisjoint(with: other.identities)
     }
 }
 
