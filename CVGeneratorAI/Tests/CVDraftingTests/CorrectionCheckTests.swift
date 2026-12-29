@@ -108,7 +108,7 @@ struct CorrectionCheckTests {
 
     @Test("A word added, lost or put in place of another stops the correction", arguments: [
         Case(.italian, "poto siepi e alberi", "Posso siepi e alberi.", .addedWord),
-        Case(.italian, "servo i clienti", "Servo i clienti con cortesia.", .addedWord),
+        Case(.italian, "servo i clienti", "Servo i miei gentili clienti.", .addedWord),
         Case(.italian, "e anche dei condiziona", "E anche dei condizionatori.", .addedWord),
         Case(.english, "i dont have the licence", "I have the licence.", .lostWord),
         Case(.english, "i cook and clean at home", "I cook at home.", .lostWord),
@@ -116,6 +116,15 @@ struct CorrectionCheckTests {
         Case(.french, "je travaille ici", "J'ai travaillé ici.", .addedWord),
     ])
     func stopsWords(sample: Case) { check(sample) }
+
+    @Test("Words after the person's last one stop the correction, small ones too", arguments: [
+        Case(.italian, "servo i clienti", "Servo i clienti con cortesia.", .addedAtEnd),
+        Case(.italian, "servo i clienti", "Servo i clienti e", .addedAtEnd),
+        Case(.english, "i cook", "I cook for the", .addedAtEnd),
+        Case(.german, "ich koche im", "Ich koche in der", .addedAtEnd),
+        Case(.french, "je cuisine pas", "Je ne cuisine pas."),
+    ])
+    func stopsAnEnding(sample: Case) { check(sample) }
 
     @Test("A sentence cut in two or joined stops the correction; an abbreviation before a number does not", arguments: [
         Case(.spanish, "bodas, cocteles no hago", "Bodas, cócteles. No hago.", .sentence),

@@ -15,6 +15,8 @@ struct CorrectionCheck: Sendable {
         /// A word came in that the person did not write.
         case addedWord
         case lostWord
+        /// The proposal goes on after the person's last word: only the person knows how a text ends.
+        case addedAtEnd
         /// A sentence was cut in two or two were joined, which can move a "not" to another word.
         case sentence
         case language
@@ -24,6 +26,8 @@ struct CorrectionCheck: Sendable {
     /// The share of the person's words a correction has to keep, from 0 to 1. In the probe of 2026-12-29, on a Mac in
     /// six languages, the right corrections kept 0.93 or more; the room below is for short texts.
     static let smallestShareKept = 0.8
+
+    private typealias Steps = Alignment<CorrectionText.Piece>
 
     private let language: CorrectionLanguage
     private let words: CorrectionWords
@@ -40,6 +44,7 @@ struct CorrectionCheck: Sendable {
         guard !after.isEmpty else { return .empty }
         guard !changesLanguage(from: before, to: after) else { return .language }
         let steps = Alignment(before, after, match: match).steps
+        guard !goesOn(steps) else { return .addedAtEnd }
         var previous: String?
         for step in steps {
             if let refusal = refusal(of: step, after: previous) { return refusal }
@@ -49,7 +54,7 @@ struct CorrectionCheck: Sendable {
     }
 
     /// The share of the person's words the correction keeps, spelling aside.
-    private static func shareKept(_ steps: [Alignment.Step]) -> Double {
+    private static func shareKept(_ steps: [Steps.Step]) -> Double {
         var kept = 0
         var all = 0
         for step in steps {
@@ -61,7 +66,7 @@ struct CorrectionCheck: Sendable {
 
     // MARK: - One step
 
-    private func refusal(of step: Alignment.Step, after previous: String?) -> Refusal? {
+    private func refusal(of step: Steps.Step, after previous: String?) -> Refusal? {
         if step.isMatch {
             let isRespelled = step.before.map(\.exact).joined() != step.after.map(\.exact).joined()
             if isRespelled, step.before.contains(where: \.isName) { return .name }
@@ -77,15 +82,22 @@ struct CorrectionCheck: Sendable {
         return nil
     }
 
-    private func changesEnding(_ step: Alignment.Step, after previous: String?) -> Bool {
+    private func changesEnding(_ step: Steps.Step, after previous: String?) -> Bool {
         guard step.before.count == 1, step.after.count == 1, let old = step.before.first, let new = step.after.first,
               !old.isNumber, !new.isNumber, !words.fixed.contains(old.key), !words.small.contains(old.key),
               !areAlike(old, new) else { return false }
         return CorrectionEndings.of(language).differ(old, new, after: previous)
     }
 
+    /// More words after the last one both texts have than the person wrote there. As many is a last word put in place
+    /// of another, which the other rules judge.
+    private func goesOn(_ steps: [Steps.Step]) -> Bool {
+        let end = steps.reversed().prefix { !$0.isMatch }
+        return end.reduce(0) { $0 + $1.after.count - $1.before.count } > 0
+    }
+
     /// Numbers are left out: the stop before one is often an abbreviation's ("ca. 30").
-    private func movesSentence(_ step: Alignment.Step) -> Bool {
+    private func movesSentence(_ step: Steps.Step) -> Bool {
         guard let old = step.before.first, let new = step.after.first,
               !old.isNumber, !new.isNumber else { return false }
         return old.starts != new.starts
@@ -100,16 +112,12 @@ struct CorrectionCheck: Sendable {
 
     // MARK: - Two words that are one
 
-    private func match(_ before: [CorrectionText.Piece], _ after: [CorrectionText.Piece]) -> Alignment.Match? {
+    private func match(_ before: [CorrectionText.Piece], _ after: [CorrectionText.Piece]) -> AlignmentMatch? {
         guard before.count == 1, after.count == 1 else {
-            // Written in one piece or in two. Numbers were read before, and stay whole. With one letter to spare at
-            // most, so that a short word lost beside a long one ("peu espagnol") does not read as a slip.
+            // Written in one piece or in two, letter for letter: with a letter to spare, a short word lost or added
+            // beside a long one ("clienti e") would read as a slip. Numbers were read before, and stay whole.
             guard !(before + after).contains(where: \.isNumber) else { return nil }
-            let old = before.map(\.key).joined()
-            let new = after.map(\.key).joined()
-            if old == new { return .same }
-            let hasFixedWord = (before + after).contains { words.fixed.contains($0.key) }
-            return old.count > 6 && !hasFixedWord && Self.distance(old, new) < 2 ? .near : nil
+            return before.map(\.key).joined() == after.map(\.key).joined() ? .same : nil
         }
         let old = before[0]
         let new = after[0]
@@ -118,16 +126,16 @@ struct CorrectionCheck: Sendable {
         if areAlike(old, new) { return .near }
         if words.fixed.contains(old.key) || words.fixed.contains(new.key) { return nil }
         if new.isCapital, !old.isCapital, language != .german {
-            return Self.distance(old.key, new.key) < 2 ? .near : nil
+            return Spelling.distance(old.key, new.key) < 2 ? .near : nil
         }
-        return Self.isNear(old.key, new.key) ? .near : nil
+        return Spelling.isNear(old.key, new.key) ? .near : nil
     }
 
     private func areAlike(_ old: CorrectionText.Piece, _ new: CorrectionText.Piece) -> Bool {
         words.alike.contains { $0.contains(old.key) && $0.contains(new.key) }
     }
 
-    private func matchNumbers(_ old: CorrectionText.Piece, _ new: CorrectionText.Piece) -> Alignment.Match? {
+    private func matchNumbers(_ old: CorrectionText.Piece, _ new: CorrectionText.Piece) -> AlignmentMatch? {
         if old.isNumber, new.isNumber { return old.key == new.key ? .same : nil }
         let (number, word) = old.isNumber ? (old, new) : (new, old)
         let ones: Set<String> = [
@@ -137,35 +145,7 @@ struct CorrectionCheck: Sendable {
         // A number word misspelt by the person: long enough to be no other word.
         guard new.isNumber, !new.word.allSatisfy(\.isNumber),
               max(old.word.count, new.word.count) > 5 else { return nil }
-        return Self.distance(old.word, new.word) < 2 ? .near : nil
-    }
-
-    /// Two spellings of one word: one letter apart in a short word, two or three in a long one.
-    private static func isNear(_ old: String, _ new: String) -> Bool {
-        guard min(old.count, new.count) > 2 else { return false }
-        let longest = max(old.count, new.count)
-        return distance(old, new) <= (longest < 6 ? 1 : longest < 10 ? 2 : 3)
-    }
-
-    /// How many letters to add, drop, change or swap to make one word the other.
-    static func distance(_ old: String, _ new: String) -> Int {
-        let old = Array(old)
-        let new = Array(new)
-        var beforeLast: [Int] = []
-        var last = Array(0...new.count)
-        for (row, letter) in old.enumerated() {
-            var current = [row + 1]
-            for (column, other) in new.enumerated() {
-                var best = min(last[column + 1] + 1, current[column] + 1, last[column] + (letter == other ? 0 : 1))
-                if row > 0, column > 0, letter == new[column - 1], old[row - 1] == other {
-                    best = min(best, beforeLast[column - 1] + 1)
-                }
-                current.append(best)
-            }
-            beforeLast = last
-            last = current
-        }
-        return last[new.count]
+        return Spelling.distance(old.word, new.word) < 2 ? .near : nil
     }
 
     // MARK: - Language

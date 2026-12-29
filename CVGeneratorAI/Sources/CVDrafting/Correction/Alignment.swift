@@ -1,17 +1,17 @@
-/// The cheapest way to line up the person's words with the correction's, in their order.
-struct Alignment {
-    enum Match { case same, near }
+enum AlignmentMatch { case same, near }
 
+/// The cheapest way to line up the person's words with the correction's, in their order.
+struct Alignment<Word> {
     struct Step {
-        let before: ArraySlice<CorrectionText.Piece>
-        let after: ArraySlice<CorrectionText.Piece>
+        let before: ArraySlice<Word>
+        let after: ArraySlice<Word>
         let isMatch: Bool
     }
 
     let steps: [Step]
 
-    init(_ before: [CorrectionText.Piece], _ after: [CorrectionText.Piece],
-         match: ([CorrectionText.Piece], [CorrectionText.Piece]) -> Match?) {
+    init(_ before: [Word], _ after: [Word],
+         match: ([Word], [Word]) -> AlignmentMatch?) {
         // How many words each kind of step takes on each side: one for one, one for two, two for one, a word lost or
         // added.
         let shapes = [(1, 1), (1, 2), (2, 1), (1, 0), (0, 1)]

@@ -19,7 +19,7 @@ struct CorrectOwnWordsTests {
     func proposes() async throws {
         let corrector = CannedCorrector(.success(" Ho 2 colleghi.\n"))
 
-        let outcome = try await useCase(corrector).correct(request("o 2 colleghi "))
+        let outcome = try await useCase(corrector).correct(request("o 2 colleghi "), isEndMeant: false)
 
         #expect(outcome == .proposal("Ho 2 colleghi."))
         #expect(logger.entry("correction.finished")?.value("outcome") == .token("proposal"))
@@ -29,7 +29,7 @@ struct CorrectOwnWordsTests {
     func unchanged() async throws {
         let corrector = CannedCorrector(.success("Ho 2 colleghi."))
 
-        let outcome = try await useCase(corrector).correct(request("Ho 2 colleghi.\n"))
+        let outcome = try await useCase(corrector).correct(request("Ho 2 colleghi.\n"), isEndMeant: false)
 
         #expect(outcome == .unchanged)
         #expect(logger.entry("correction.finished")?.value("outcome") == .token("unchanged"))
@@ -37,7 +37,9 @@ struct CorrectOwnWordsTests {
 
     @Test("A correction that changes a fact is no proposal, and the log names the rule alone")
     func stopsAChangedFact() async throws {
-        let outcome = try await useCase(CannedCorrector(.success("Ho 3 colleghi."))).correct(request("o 2 colleghi"))
+        let corrector = CannedCorrector(.success("Ho 3 colleghi."))
+
+        let outcome = try await useCase(corrector).correct(request("o 2 colleghi"), isEndMeant: false)
 
         #expect(outcome == .failed)
         #expect(logger.entry("correction.stopped")?.value("check") == .token("number"))
@@ -48,7 +50,9 @@ struct CorrectOwnWordsTests {
         (.refused, .failed, "refused"), (.failed, .failed, "failed"),
     ])
     func modelFails(error: CorrectionError, expected: CorrectionOutcome, reason: String) async throws {
-        let outcome = try await useCase(CannedCorrector(.failure(error))).correct(request("o 2 colleghi"))
+        let corrector = CannedCorrector(.failure(error))
+
+        let outcome = try await useCase(corrector).correct(request("o 2 colleghi"), isEndMeant: false)
 
         #expect(outcome == expected)
         #expect(logger.entry("correction.dropped")?.value("reason") == .token(reason))
@@ -59,7 +63,7 @@ struct CorrectOwnWordsTests {
         let corrector = HeldCorrector()
 
         let clock = TickingClock(step: .seconds(1))
-        let outcome = try await useCase(corrector, clock: clock).correct(request("o 2 colleghi"))
+        let outcome = try await useCase(corrector, clock: clock).correct(request("o 2 colleghi"), isEndMeant: false)
 
         #expect(outcome == .failed)
         #expect(logger.entry("correction.dropped")?.value("reason") == .token("timedOut"))
@@ -70,7 +74,7 @@ struct CorrectOwnWordsTests {
     func cancels() async throws {
         let corrector = HeldCorrector()
         let task = Task { [useCase = useCase(corrector), request = request("o 2 colleghi")] in
-            try await useCase.correct(request)
+            try await useCase.correct(request, isEndMeant: false)
         }
         await corrector.waitUntilAsked()
 
@@ -86,15 +90,28 @@ struct CorrectOwnWordsTests {
         let corrector = CannedCorrector(.success("Ho."))
         let longest = String(repeating: "a", count: CorrectOwnWords.longestText)
 
-        let blank = try await useCase(corrector).correct(request(" \n"))
-        let tooLong = try await useCase(corrector).correct(request(longest + "a"))
+        let blank = try await useCase(corrector).correct(request(" \n"), isEndMeant: false)
+        let tooLong = try await useCase(corrector).correct(request(longest + "a"), isEndMeant: false)
         #expect(await corrector.requests.isEmpty)
-        _ = try await useCase(corrector).correct(request(longest))
+        _ = try await useCase(corrector).correct(request(longest), isEndMeant: false)
 
         #expect(blank == .unchanged)
         #expect(tooLong == .failed)
         #expect(logger.entry("correction.dropped")?.value("reason") == .token("tooLong"))
         #expect(await corrector.requests == [request(longest)])
+    }
+
+    @Test("A text cut off is not sent until the person leaves it as it is")
+    func cutOff() async throws {
+        let corrector = CannedCorrector(.success("Ho 2 colleghi e"))
+
+        let first = try await useCase(corrector).correct(request("o 2 colleghi e"), isEndMeant: false)
+        #expect(await corrector.requests.isEmpty)
+        let second = try await useCase(corrector).correct(request("o 2 colleghi e"), isEndMeant: true)
+
+        #expect(first == .cutOff)
+        #expect(logger.entry("correction.dropped")?.value("reason") == .token("cutOff"))
+        #expect(second == .proposal("Ho 2 colleghi e"))
     }
 
     @Test("A request holds the text and its language, and nothing else")

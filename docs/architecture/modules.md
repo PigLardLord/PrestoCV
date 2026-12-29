@@ -370,8 +370,10 @@ The store also records each design's origin, `bundled` (installed by the catalog
 - **Ports:** `DraftGenerating` (untyped `throws`, cancellable) and `DraftAvailability`.
 - **`DraftingError`:** one case per model failure.
 - **The correction of a text the person wrote** ([ADR 0047](adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)):
-  - `CorrectOwnWords` sends one text and its language through the port `TextCorrecting`, waits up to a time limit, and answers with a proposal, unchanged, unavailable or failed. It logs under the category `correction`, never a word of the text.
-  - `CorrectionCheck` compares the answer with the person's text word by word. It stops a correction that adds, loses or changes a number, a name, a negation, a limiting word or any word but articles and the like, that changes the ending which tells the person or the time, that cuts or joins sentences, that is in another language, or that keeps under 0.8 of the person's words.
+  - `CorrectOwnWords` sends one text and its language through the port `TextCorrecting`, waits up to a time limit, and answers with a proposal, unchanged, cut off, unavailable or failed. It logs under the category `correction`, never a word of the text.
+  - `CorrectionCheck` compares the answer with the person's text word by word. It stops a correction that adds, loses or changes a number, a name, a negation, a limiting word or any word but articles and the like, that changes the ending which tells the person or the time, that goes on after the person's last word, that cuts or joins sentences, that is in another language, or that keeps under 0.8 of the person's words.
+  - `CutOffText` tells a text left in the middle of a sentence by its last word, with no model; such a text is not sent until the person leaves it as it is.
+  - `TextChange` lists the words added, taken away and changed between two texts, with the places a screen marks.
   - No screen uses it yet.
 
 **`CVDraftingFoundationModels`**
@@ -381,7 +383,7 @@ The store also records each design's origin, `bundled` (installed by the catalog
 
 **Test support.** `CVDraftingTestSupport` holds a fake generator and fixtures.
 
-- **`CVDraftingTests`** may import `CVDrafting`, `DiagnosticLogging`, `DiagnosticLoggingTestSupport` and Testing. They test the check of a correction on a table of right and wrong ones in the six languages, and the use case with a corrector in memory, on Linux too.
+- **`CVDraftingTests`** may import `CVDrafting`, `DiagnosticLogging`, `DiagnosticLoggingTestSupport` and Testing. They test the check of a correction on a table of right and wrong ones in the six languages, the texts cut off, the changes between two texts, and the use case with a corrector in memory, on Linux too.
 - **`CVDraftingFoundationModelsTests`** (Apple hosts) may import `CVDraftingFoundationModels`, `CVDrafting`, Testing and `FoundationModels`. They test the instructions of each language and how the framework's errors read; they never run the model.
 
 **The legacy target `CVGeneratorAI`**, which version 1 ships ([ADR 0022](adr/0022-ship-legacy-app-as-v1.md)), depends on `DiagnosticLogging` on Apple hosts: its use case takes a `DiagnosticLogger` and a `Clock` in its initialiser, and logs under the category `draft` the availability of the model and why not, the language of the description and the state of its data, a generation started, finished, cancelled or refused by the guardrails, with its time, the claims checked and withdrawn, as counts, and the check that rejected a request or a draft ([ADR 0030](adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). It also depends on `DiagnosticTrace`: the use case, the model service and the claim checker take a `DiagnosticTracer`, and record each step of a draft with its text ([ADR 0032](adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). Its tests may also import `DiagnosticLoggingTestSupport` and `DiagnosticTraceTestSupport`.

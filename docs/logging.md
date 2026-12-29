@@ -123,8 +123,8 @@ A correction of a text the person wrote ([ADR 0047](architecture/adr/0047-let-th
 | Event | Level | Fields | When |
 |---|---|---|---|
 | `correction.finished` | info | `outcome` (`proposal` or `unchanged`), `elapsed` | The model's text passed the check, or was the person's own. |
-| `correction.stopped` | notice | `check` (`empty`, `number`, `name`, `limit`, `ending`, `addedWord`, `lostWord`, `sentence`, `language` or `tooFewWordsKept`), `elapsed` | The check stopped the model's text, and the person's stays as written. `check` is the rule, never a word of the text. |
-| `correction.dropped` | notice | `reason` (`unavailable`, `refused`, `failed`, `timedOut` or `tooLong`), `elapsed` | There was no text to check. A text that is too long is not sent, and its `elapsed` is 0. |
+| `correction.stopped` | notice | `check` (`empty`, `number`, `name`, `limit`, `ending`, `addedWord`, `lostWord`, `addedAtEnd`, `sentence`, `language` or `tooFewWordsKept`), `elapsed` | The check stopped the model's text, and the person's stays as written. `check` is the rule, never a word of the text. |
+| `correction.dropped` | notice | `reason` (`unavailable`, `refused`, `failed`, `timedOut`, `tooLong` or `cutOff`), `elapsed` | There was no text to check. A text that is too long, or that looks cut off, is not sent, and its `elapsed` is 0. |
 
 ### The launch (category `launch`)
 

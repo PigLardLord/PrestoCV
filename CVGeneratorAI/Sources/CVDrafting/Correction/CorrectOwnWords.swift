@@ -6,6 +6,8 @@ public enum CorrectionOutcome: Sendable, Equatable {
     case proposal(String)
     case unchanged
     case unavailable
+    /// The text looks cut off: no correction is asked for until the person completes it or leaves it as it is.
+    case cutOff
     /// No correction to show: the model refused, failed or took too long, the check stopped its text, or the person's
     /// text is longer than a correction takes.
     case failed
@@ -32,12 +34,16 @@ public struct CorrectOwnWords: Sendable {
         self.logger = logger
     }
 
+    /// - Parameter isEndMeant: the person was told that the text looks cut off, and leaves it as it is.
     /// - Throws: `CancellationError` when the task is cancelled, and nothing else.
     @concurrent
-    public func correct(_ request: CorrectionRequest) async throws -> CorrectionOutcome {
+    public func correct(_ request: CorrectionRequest, isEndMeant: Bool) async throws -> CorrectionOutcome {
         try Task.checkCancellation()
         let written = Self.trimmed(request.text)
         guard !written.isEmpty else { return .unchanged }
+        guard isEndMeant || !CutOffText.isCutOff(written, in: request.language) else {
+            return dropped("cutOff", nil, .cutOff)
+        }
         guard written.count <= Self.longestText else { return dropped("tooLong", nil, .failed) }
 
         let stopwatch = Stopwatch(started: clock)
@@ -138,6 +144,7 @@ extension CorrectionCheck.Refusal {
         case .ending: "ending"
         case .addedWord: "addedWord"
         case .lostWord: "lostWord"
+        case .addedAtEnd: "addedAtEnd"
         case .sentence: "sentence"
         case .language: "language"
         case .tooFewWordsKept: "tooFewWordsKept"
