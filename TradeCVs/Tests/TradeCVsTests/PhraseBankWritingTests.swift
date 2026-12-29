@@ -41,6 +41,19 @@ struct PhraseBankWritingTests {
         #expect(again.written() == file.written())
     }
 
+    /// A new field of the file needs its place in `written()` and in `PhraseBankChanges`: without them a publication
+    /// would lose it, or change it with nothing in the report. Then it is added here.
+    @Test("Every field of a file is one that the written form and the changes know")
+    func everyField() throws {
+        let file = try PhraseBankFile.decoded(from: Data(source.utf8)), trade = try #require(file.trades.first)
+        func fields(_ value: Any) -> [String] { Mirror(reflecting: value).children.compactMap(\.label).sorted() }
+        #expect(fields(file) == ["market", "minimumBuild", "part", "trades"])
+        #expect(fields(trade)
+            == ["closeTrade", "id", "lines", "names", "needs", "occupations", "qualifications"])
+        #expect(fields(try #require(file.lines.first))
+            == ["gendered", "id", "machine", "needs", "origin", "section", "source", "texts"])
+    }
+
     @Test("A machine translation says so in the written form")
     func machine() throws {
         let open = source.replacingOccurrences(of: "\"machine\": false", with: "\"machine\": true")

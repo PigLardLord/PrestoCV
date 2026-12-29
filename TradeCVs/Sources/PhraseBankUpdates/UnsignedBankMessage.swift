@@ -30,8 +30,12 @@ public struct UnsignedBankMessage: Sendable, Equatable {
     public init(_ payload: String, as kind: BankMessageKind) throws(BankRefusal) {
         self.payload = payload
         self.kind = kind
-        let size = envelope(keyID: String(repeating: "0", count: 16), signature: Data(count: 64)).count
-        guard size <= kind.limit else { throw .tooLarge }
+        guard envelopeSize <= kind.limit else { throw .tooLarge }
+    }
+
+    /// The bytes its envelope has, whoever signs it: a key's id and a signature are of one length.
+    public var envelopeSize: Int {
+        envelope(keyID: String(repeating: "0", count: 16), signature: Data(count: 64)).count
     }
 
     /// What a key signs.

@@ -85,6 +85,7 @@ struct UnsignedMessageTests {
             verifying: envelope, by: signer.key, fileLimit: 1_000, cryptography: cryptography)
         #expect(read.fingerprint == message.fingerprint(by: cryptography))
         #expect(envelope == signer.manifest(message.payload))
+        #expect(envelope.count == message.envelopeSize)
     }
 
     @Test("A signature of another key, of the other kind of message or of another length makes no envelope")
@@ -160,6 +161,9 @@ struct UnsignedMessageTests {
         for entry in refused {
             #expect(throws: BankRefusal.field("revision"), "\(entry)") {
                 try content([entry]).checkEntries(after: signed)
+            }
+            #expect(throws: BankRefusal.field("revision"), "\(entry)") {
+                try ApprovedBankFiles([entry]).check(after: signed)
             }
         }
     }
