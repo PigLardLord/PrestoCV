@@ -53,10 +53,19 @@ public struct DraftBlock: Hashable, Sendable {
     }
 
     /// The marks that `other` holds too, with the texts this block did not place and the coach's lines as `other` has
-    /// them: a mark goes away with either side.
+    /// them: a mark goes away with either side. A composed profile's is `other`'s, with the text it belongs to: the
+    /// person uses one in the editor (`CV.use(_:)`).
     func keeping(marksAndLinesOf other: DraftBlock?) -> DraftBlock? {
-        changing(proposals: other?.proposals ?? [], records: other?.records ?? [], handled: other?.handled ?? [])
-            .orNone(origins.filter { place, origin in other?.origins[place] == origin })
+        var kept = origins.filter { place, origin in other?.origins[place] == origin }
+        for (place, origin) in other?.origins ?? [:] where origin == .composed { kept[place] = origin }
+        return changing(proposals: other?.proposals ?? [], records: other?.records ?? [], handled: other?.handled ?? [])
+            .orNone(kept)
+    }
+
+    /// The block with the value at `place` marked with `origin`.
+    func marking(_ place: ValuePlace, as origin: ValueOrigin) -> DraftBlock {
+        DraftBlock(origins: origins.merging([place: origin]) { _, new in new }, notPlaced: notPlaced,
+                   proposals: proposals, records: records, handled: handled)
     }
 
     // MARK: Edits of the person
@@ -88,6 +97,9 @@ public enum ValueOrigin: Hashable, Sendable {
     case answered
     /// A line of a trade's CV that the person confirmed: it keeps its id and its source (ADR 0036).
     case trade(TradeLine)
+    /// The profile the app composed from the person's lines, answers and text, which they used and did not change since
+    /// (#993).
+    case composed
 }
 
 /// The place of one value of a CV.

@@ -129,12 +129,15 @@ final class InMemoryStates: BankStateStore {
     let attempts = Mutex<[StoredBankState]>([])
     let failure = Mutex<(any Error)?>(nil)
     let saveFailure = Mutex<(any Error)?>(nil)
+    /// The places of the copies that cannot be read now.
+    let hidden = Mutex<Set<Int>>([])
 
     init(_ lifetime: Lifetime) { self.lifetime = lifetime }
 
     func load() async throws -> [StoredBankCopy] {
         if let error = failure.withLock({ $0 }) { throw error }
-        return copies.withLock { $0 }
+        let hidden = hidden.withLock { $0 }
+        return copies.withLock { $0 }.enumerated().map { hidden.contains($0.offset) ? .unreadable : $0.element }
     }
 
     func save(_ state: StoredBankState) async throws {
@@ -148,6 +151,8 @@ final class InMemoryStates: BankStateStore {
 final class InMemoryFloors: BankFloorStore {
     let lifetime: Lifetime
     let kept = Mutex<KeptBankFloor?>(nil)
+    /// Whether the floor is there and does not read. A save ends it.
+    let isDamaged = Mutex(false)
     /// Every floor written, in order.
     let saved = Mutex<[KeptBankFloor]>([])
     let failure = Mutex<(any Error)?>(nil)
@@ -155,15 +160,17 @@ final class InMemoryFloors: BankFloorStore {
 
     init(_ lifetime: Lifetime) { self.lifetime = lifetime }
 
-    func load() async throws -> KeptBankFloor? {
+    func load() async throws -> StoredBankFloor? {
         if let error = failure.withLock({ $0 }) { throw error }
-        return kept.withLock { $0 }
+        if isDamaged.withLock({ $0 }) { return .damaged }
+        return kept.withLock { $0 }.map { .kept($0) }
     }
 
     func save(_ floor: KeptBankFloor) async throws {
         if let error = saveFailure.withLock({ $0 }) { throw error }
         try lifetime.write()
         kept.withLock { $0 = floor }
+        isDamaged.withLock { $0 = false }
         saved.withLock { $0.append(floor) }
     }
 }

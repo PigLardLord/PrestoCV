@@ -1795,6 +1795,77 @@
    ]
   },
   {
+   "name": "PhraseBankSite",
+   "path": "TradeCVs/Sources/PhraseBankSite",
+   "allowedImports": [
+    "Foundation",
+    "PhraseBankUpdates",
+    "CryptoKit"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17",
+    "R19c"
+   ]
+  },
+  {
+   "name": "PhraseBankSiteTests",
+   "path": "TradeCVs/Tests/PhraseBankSiteTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "Synchronization",
+    "CryptoKit",
+    "Glibc",
+    "Darwin",
+    "Android",
+    "PhraseBankUpdates",
+    "PhraseBankSite"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
+   "name": "PhraseBankKeychain",
+   "path": "TradeCVs/Sources/PhraseBankKeychain",
+   "allowedImports": [
+    "Foundation",
+    "PhraseBankUpdates",
+    "Security"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17",
+    "R19c"
+   ]
+  },
+  {
+   "name": "PhraseBankKeychainTests",
+   "path": "TradeCVs/Tests/PhraseBankKeychainTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "Synchronization",
+    "Security",
+    "PhraseBankUpdates",
+    "PhraseBankKeychain"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
    "name": "TradeCVsBundled",
    "path": "TradeCVs/Sources/TradeCVsBundled",
    "allowedImports": [

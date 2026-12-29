@@ -69,11 +69,16 @@ struct CVFileV2: Codable, Equatable {
         let technologies: [String]
     }
 
-    /// The draft block (`DraftBlock`), version 2 since the coach's lines (#871). Its arrays are required; a key this
+    /// The draft block (`DraftBlock`), version 2 since the coach's lines (#871). Version 3 (#993) is version 2 with
+    /// what a composed profile leaves (`CV.draftIsOfAComposedProfile`): the origin `composed`, and a record whose line
+    /// stands in the summary as a sentence. It is written only where the draft has one of them, so that a build that
+    /// knows version 2 at most still opens every other CV. Its arrays are required; a key this
     /// version does not know is read past and not written again, so a new field needs a new version. Version 1 has no
     /// proposals, records or handled lines: keys of those names in it are read past, as the reader of 1.1.1 read them.
     struct DraftV2: Codable, Equatable {
-        static let supportedVersion = 2
+        static let supportedVersion = 3
+        /// The version written where the draft has nothing of a composed profile.
+        static let linesVersion = 2
         let version: Int
         let origins: [OriginV2]
         let notPlaced: [CVFileV1.NotPlacedV1]
@@ -103,7 +108,8 @@ struct CVFileV2: Codable, Equatable {
     /// the entry for a value of a section, `index` the position of an interest in its list; a detail of the person has
     /// neither.
     struct OriginV2: Codable, Equatable { let field: String, entry: Int?, index: Int?, origin: KindV2 }
-    /// An origin: `imported` and `answered` alone, `trade` with the line's id and source. Version 1 knows `imported` only,
+    /// An origin: `imported`, `answered` and `composed` alone, `trade` with the line's id and source. Version 2 has no
+    /// `composed`, and `composed` marks the summary only. Version 1 knows `imported` only,
     /// and reads past any other key.
     struct KindV2: Codable, Equatable { let kind: String, line: String?, source: String? }
 
@@ -214,7 +220,8 @@ struct CVFileV2: Codable, Equatable {
                 return OriginV2(field: field, entry: entry, index: index, origin: Self.stored(origin))
             }
             func order(_ o: OriginV2) -> (String, Int, Int) { (o.field, o.entry ?? -1, o.index ?? -1) }
-            return DraftV2(version: DraftV2.supportedVersion, origins: origins.sorted { order($0) < order($1) },
+            let version = cv.draftIsOfAComposedProfile ? DraftV2.supportedVersion : DraftV2.linesVersion
+            return DraftV2(version: version, origins: origins.sorted { order($0) < order($1) },
                            notPlaced: block.notPlaced.map { V1.NotPlacedV1(text: $0.text, heading: $0.heading) },
                            proposals: block.proposals.map(ProposalV2.init), records: block.records.map(RecordV2.init),
                            handled: block.handled.map(\.value))
@@ -226,6 +233,7 @@ struct CVFileV2: Codable, Equatable {
         case .imported: KindV2(kind: "imported", line: nil, source: nil)
         case .answered: KindV2(kind: "answered", line: nil, source: nil)
         case .trade(let line): KindV2(kind: "trade", line: line.id.value, source: line.source)
+        case .composed: KindV2(kind: "composed", line: nil, source: nil)
         }
     }
 
@@ -282,6 +290,9 @@ struct CVFileV2: Codable, Equatable {
             // every draft saved within the save limits reads back
             try CVFileV1.checkCaps(texts: block.storedTexts, counts: block.storedCounts)
             try CVFileV1.setDraft(block, of: &cv)
+            // The mark is checked with the origins, so what is left to refuse is a record that stands as a sentence
+            guard draft.version >= DraftV2.supportedVersion || !cv.draftIsOfAComposedProfile
+            else { throw Invalid(reason: "draft record") }
         }
         return cv
     }
@@ -327,7 +338,7 @@ extension CVFileV2.DraftV2 {
         let block = try CVFileV1.block(
             version: version, supported: 1...Self.supportedVersion, origins: origins, notPlaced: notPlaced,
             holdsLines: !proposals.isEmpty || !records.isEmpty || !handled.isEmpty,
-            origin: { record throws(CVFileV1.Invalid) in try Self.origin(record.origin, version: version) },
+            origin: { record throws(CVFileV1.Invalid) in try Self.origin(record, version: version) },
             place: { record throws(CVFileV1.Invalid) in try Self.place(record, interests: interests) })
         var lines: [LineProposal] = []
         for stored in proposals {
@@ -354,8 +365,10 @@ extension CVFileV2.DraftV2 {
                           handled: handledLines)
     }
 
-    /// A stored origin: version 1 knows the import's only, version 2 also the coach's, each with only its own values.
-    private static func origin(_ stored: CVFileV2.KindV2, version: Int) throws(CVFileV1.Invalid) -> ValueOrigin {
+    /// The stored origin of a mark: version 1 knows the import's only, version 2 also the coach's, version 3 also a
+    /// composed profile's, on the summary alone; each with only its own values.
+    private static func origin(_ record: CVFileV2.OriginV2, version: Int) throws(CVFileV1.Invalid) -> ValueOrigin {
+        let stored = record.origin
         let invalid = CVFileV1.Invalid(reason: "draft origin")
         if version == 1 {
             guard let origin = CVFileV1.origin(stored.kind) else { throw invalid }
@@ -367,6 +380,8 @@ extension CVFileV2.DraftV2 {
         case ("trade", let line?, let source?):
             guard let id = LineID(line), let tradeLine = TradeLine(id: id, source: source) else { throw invalid }
             return .trade(tradeLine)
+        case ("composed", nil, nil) where version >= 3 && CVFileV1.personalFields[record.field] == .summary:
+            return .composed
         default: throw invalid
         }
     }

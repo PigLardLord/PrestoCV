@@ -121,6 +121,11 @@ enum WholeFile {
         }
     }
 
+    /// Removes a file that does no harm if it stays: whoever left it there removes it, or fails, at its next write.
+    static func discard(_ url: URL) {
+        unlink(url.path)
+    }
+
     static func names(in folder: URL) throws(BankDiskFailure) -> [String] {
         do {
             return try FileManager.default.contentsOfDirectory(atPath: folder.path)

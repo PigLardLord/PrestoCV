@@ -20,17 +20,24 @@ public struct BankTrust: Sendable, Equatable {
     let accepted: BankManifest?
     /// The highest place the device accepted, never below the bundle's.
     public let floor: BankFloor
-    /// The current list; nil while the device knows its floor and has nothing that stands at it. It then offers no line
-    /// until the site is read again (row 7).
+    /// Whether the newest that the device has stands at its floor.
+    let standsAtFloor: Bool
+    /// Whether the floor the device kept is lost, so that `floor` may be below it: only a manifest that the site gives
+    /// ends that (row 7).
+    let awaitsManifest: Bool
+    /// The current list; nil while the device knows its floor and has nothing that stands at it, or has lost its floor.
+    /// It then offers no line until the site is read again (row 7).
     public let list: BankList?
 
     /// The state a device starts from with its release alone (row 1), over the floor it kept, if any.
-    init(pins: BankPins, bundled: BankManifest, kept: BankFloor?) {
-        self.init(pins: pins, bundled: bundled, messages: [], accepted: nil, kept: kept)
+    init(pins: BankPins, bundled: BankManifest, kept: BankFloor?, floorIsLost: Bool) {
+        self.init(
+            pins: pins, bundled: bundled, messages: [], accepted: nil, kept: kept, awaitsManifest: floorIsLost)
     }
 
     private init(
-        pins: BankPins, bundled: BankManifest, messages: [RootMessage], accepted: BankManifest?, kept: BankFloor?
+        pins: BankPins, bundled: BankManifest, messages: [RootMessage], accepted: BankManifest?, kept: BankFloor?,
+        awaitsManifest: Bool
     ) {
         self.pins = pins
         self.bundled = bundled
@@ -48,7 +55,9 @@ public struct BankTrust: Sendable, Equatable {
         }
         let floor = if let kept, !kept.isBelow(newest.place) { kept } else { newest.place }
         self.floor = floor
-        list = newest.place == floor ? BankList(entries: newest.entries) : nil
+        standsAtFloor = newest.place == floor
+        self.awaitsManifest = awaitsManifest
+        list = standsAtFloor && !awaitsManifest ? BankList(entries: newest.entries) : nil
     }
 
     // MARK: What the device is at
@@ -71,14 +80,25 @@ public struct BankTrust: Sendable, Equatable {
 
     /// Takes a `stop` at once, with the messages before it (rows 4 and 6): nothing downloaded is used any more.
     func applying(_ messages: [RootMessage]) -> BankTrust {
-        BankTrust(pins: pins, bundled: bundled, messages: self.messages + messages, accepted: nil, kept: floor)
+        BankTrust(
+            pins: pins, bundled: bundled, messages: self.messages + messages, accepted: nil, kept: floor,
+            awaitsManifest: awaitsManifest)
     }
 
     /// Takes a verified manifest (row 2), in one switch with the `key`s that lead to its epoch, if any (rows 3 and 6).
+    /// It takes the place of a floor that was lost (row 7).
     func accepting(_ manifest: BankManifest, after keys: [RootMessage]) throws(BankRefusal) -> BankTrust {
         guard manifest.epoch == keys.last?.epoch ?? epoch else { throw .epoch }
         guard floor.admits(BankFloor(of: manifest)) else { throw .belowFloor }
-        return BankTrust(pins: pins, bundled: bundled, messages: messages + keys, accepted: manifest, kept: floor)
+        return BankTrust(
+            pins: pins, bundled: bundled, messages: messages + keys, accepted: manifest, kept: floor,
+            awaitsManifest: false)
+    }
+
+    /// The same once the device's floor reads again, which the caller compares it with.
+    func withFloorRead() -> BankTrust {
+        BankTrust(
+            pins: pins, bundled: bundled, messages: messages, accepted: accepted, kept: floor, awaitsManifest: false)
     }
 
     // MARK: Keeping and restoring
@@ -92,8 +112,8 @@ public struct BankTrust: Sendable, Equatable {
     /// The state a device kept, with every envelope verified again. The release may have moved on since: its epoch
     /// replaces the messages up to it, and its bundle a manifest below it.
     init(
-        restoring stored: StoredBankState, pins: BankPins, bundled: BankManifest, kept: BankFloor?, fileLimit: Int,
-        cryptography: some BankCryptography
+        restoring stored: StoredBankState, pins: BankPins, bundled: BankManifest, kept: BankFloor?,
+        floorIsLost: Bool, fileLimit: Int, cryptography: some BankCryptography
     ) throws(BankRefusal) {
         var bytes = 0
         var messages: [RootMessage] = []
@@ -107,7 +127,8 @@ public struct BankTrust: Sendable, Equatable {
         messages.removeAll { $0.epoch <= pins.epoch }
         guard messages.first.map({ $0.epoch == pins.epoch + 1 }) ?? true else { throw .epoch }
 
-        let release = BankTrust(pins: pins, bundled: bundled, messages: messages, accepted: nil, kept: nil)
+        let release = BankTrust(
+            pins: pins, bundled: bundled, messages: messages, accepted: nil, kept: nil, awaitsManifest: floorIsLost)
         var accepted: BankManifest?
         if let envelope = stored.manifest {
             guard let key = release.signingKey else { throw .incomplete }
@@ -126,6 +147,8 @@ public struct BankTrust: Sendable, Equatable {
         } else if case .key = messages.last?.action {
             throw .incomplete
         }
-        self.init(pins: pins, bundled: bundled, messages: messages, accepted: accepted, kept: kept)
+        self.init(
+            pins: pins, bundled: bundled, messages: messages, accepted: accepted, kept: kept,
+            awaitsManifest: floorIsLost)
     }
 }
