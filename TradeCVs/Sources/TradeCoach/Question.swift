@@ -32,6 +32,13 @@ public enum QuestionID: Hashable, Sendable {
     /// "Ci lavori ancora?", a gate: skipped, it counts as No.
     case stillThere
     case endYear
+    /// What the person does on a typical day of the latest job: with the two questions after it, what the CV says of
+    /// the job, in the person's own words (ADR 0047).
+    case jobTasks
+    /// The tools, machines or programs of the latest job.
+    case jobTools
+    /// Something of the latest job that went well.
+    case jobResult
     /// "Che tipo di posto è?", with the employer types of the trade.
     case employerType
     /// A role of the trade's vocabulary, as a yes or no.
@@ -62,13 +69,14 @@ public enum QuestionID: Hashable, Sendable {
     case homeCity
 }
 
-/// A field of an earlier job.
+/// A field of an earlier job, in the order asked. An earlier job is asked what the person did and what went well, not
+/// its tools: with those too, the longest session could keep more texts beside the CV than a section holds.
 public enum JobField: String, Sendable, CaseIterable {
-    case role, company, city, from, to
+    case role, company, city, from, to, tasks, result
 
     var kind: QuestionKind {
         switch self {
-        case .role, .company, .city: .open
+        case .role, .company, .city, .tasks, .result: .open
         case .from, .to: .year
         }
     }
