@@ -46,6 +46,10 @@ struct TappableRowTests {
                                      colour: TileColour.accent, size: TileSize.prominent) {})),
             (name: "QuickPick", view: AnyView(QuickPick(verbatim: "a") {})),
             (name: "QuickPick chosen", view: AnyView(QuickPick(verbatim: "a", isChosen: true) {})),
+            (name: "QuickPick in a row", view: AnyView(QuickPick(verbatim: "a", ground: .row) {})),
+            (name: "MiniButton", view: AnyView(MiniButton("readyLines.putIn", emphasis: .preferred) {})),
+            (name: "MoreRow", view: AnyView(MoreRow("readyLines.title") {})),
+            (name: "OfferRow", view: AnyView(Self.offer)),
             (name: "ChatSendButton",
              view: AnyView(ChatSendButton(
                  ChatSending(words: "coach.send", isReady: true, actionIdentifier: "a", perform: {})))),
@@ -74,7 +78,10 @@ struct TappableRowTests {
             }
             return (name: "ValueMenu \(form)", view: AnyView(menu))
         }
-        return rows + menus
+        let marks = StateMark.allCases.map { mark -> (name: String, view: AnyView) in
+            (name: "StateMarkRow \(mark)", view: AnyView(StateMarkRow(mark, action: {}) { Text(verbatim: "a") }))
+        }
+        return rows + menus + marks
     }
 
     /// The row of a tip, as the tip page shows it
@@ -83,6 +90,12 @@ struct TappableRowTests {
             PricedWords("settings.tips.small", symbol: .smallTip, colour: TileColour.orange, price: "€1",
                         isBuying: isBuying)
         }
+    }
+
+    /// The card of the phrases for the person's trade, as the editor shows it (#720)
+    private static var offer: OfferRow {
+        OfferRow("readyLines.title", line: "readyLines.card.none", symbol: .readyPhrases, colour: TileColour.accent,
+                 opening: NoticeAction("readyLines.title") {}, dismissal: NoticeAction("readyLines.card.hide") {})
     }
 
     /// The button laid over content, as the corner of the PDF's pages shows it

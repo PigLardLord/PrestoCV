@@ -11,6 +11,9 @@ enum ProposalPart: Hashable, Sendable {
 /// the phrase comes from, and under them what the phrase needs, such as the field of its gap. What is under the phrase
 /// takes its own taps. VoiceOver reads the phrase as `label` says it, then `value`: the note and where the phrase
 /// stands.
+///
+/// The row takes the height its pieces need: when a field opens in a row already on screen, at the largest text size,
+/// the form gave the row too little room, which cut the words of the button under the field.
 struct ProposalRow<Below: View>: View {
     private let parts: [ProposalPart]
     private let mark: StateMark
@@ -55,6 +58,7 @@ struct ProposalRow<Below: View>: View {
             below
                 .underTheWordsOfAMark()
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

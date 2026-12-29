@@ -133,6 +133,9 @@ struct LabeledField<Focus: Hashable>: View {
 
 /// The label above a field: for the eye only, since the field carries it for VoiceOver. A tap on it goes through to the
 /// field's own tap area behind it.
+///
+/// The label takes the height its lines need, as `FieldNote` does: in a form row with a field of several lines, which
+/// is what the field is at the accessibility text sizes, the form cut the last line of a long question.
 struct FieldLabel: View {
     private let label: LocalizedStringResource
 
@@ -144,6 +147,7 @@ struct FieldLabel: View {
         WholeWordsText(label)
             .font(.detail)
             .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
     }
