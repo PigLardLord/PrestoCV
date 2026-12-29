@@ -34,6 +34,8 @@ struct ReviewTests {
         // Another start of the app: what it compares with is what the phone keeps.
         let publication = try await phone.desk().review(try Made.next([(second, 2), (try first(), 1)], after: last))
         #expect(publication.previousVersion == 1)
+        // All that it lists, not the one file that it brings.
+        #expect(publication.fileCount == 2)
         #expect(publication.listed == [Made.entry(second, revision: 2)])
         let file = try #require(publication.changes.first)
         #expect(publication.changes.count == 1)
@@ -55,6 +57,17 @@ struct ReviewTests {
         #expect(publication.leftOut == [Made.entry(second, revision: 2)])
         #expect(publication.changes.map(\.changes.removed.count) == [1])
         #expect(publication.changes.first?.lines.last == .removed(try #require(second.lines.last)))
+    }
+
+    @Test("A search finds a line by a word that only its form for a man or for a woman has")
+    func genderedSearch() async throws {
+        let (_, desk) = try await Phone.ready()
+        let file = try PhraseBankFile.decoded(from: Data(Self.whole.utf8))
+        let publication = try await desk.review(try Made.next([(file, 1)]))
+        for word in ["pronto", "PRONTA"] {
+            #expect(publication.lines(with: word).map(\.line) == [.added(try #require(file.lines.first))], "\(word)")
+        }
+        #expect(publication.lines(with: "pronti").isEmpty)
     }
 
     // MARK: Every field of a file

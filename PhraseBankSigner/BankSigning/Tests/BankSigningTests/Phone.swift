@@ -46,6 +46,8 @@ final class Phone: KeyCustody, KeyRecordItem, SignedFiles, SampleDraw {
         case lost(Int)
         /// The write is done, and says that it is not.
         case doneAndDenied(Int)
+        /// The write is not done, and says that it is.
+        case ignored(Int)
     }
 
     private struct State {
@@ -123,6 +125,7 @@ final class Phone: KeyCustody, KeyRecordItem, SignedFiles, SampleDraw {
         try state.withLock { state in
             state.writes += 1
             if state.fault == .lost(state.writes) { throw Stopped() }
+            if state.fault == .ignored(state.writes) { return }
             change(&state)
             state.log.append(name)
             if state.fault == .doneAndDenied(state.writes) { throw Stopped() }

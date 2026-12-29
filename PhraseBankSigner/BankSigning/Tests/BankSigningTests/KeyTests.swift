@@ -110,6 +110,17 @@ struct KeyTests {
         }
     }
 
+    @Test("A record that was not written, though the phone says that it was, is told as not kept")
+    func savedNowhere() async throws {
+        let phone = Phone(), desk = phone.desk()
+        _ = try await desk.makeKey(replacing: nil)
+        phone.fault(.ignored(1))
+        await #expect(throws: DeskRefusal.notKept) {
+            try await desk.importRootMessage(try Made.root(.key(try key(1)), epoch: 1))
+        }
+        #expect(try await desk.standing() == .waiting(try key(1)))
+    }
+
     @Test("What another recovery key signed, before this build pinned its own, holds back no naming")
     func seenOfAnotherRecoveryKey() async throws {
         let phone = Phone()

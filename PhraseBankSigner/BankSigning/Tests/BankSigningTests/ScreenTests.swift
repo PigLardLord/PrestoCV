@@ -192,6 +192,8 @@ struct ScreenTests {
         let signing = Task { await screen.sign(reason: "") }
         await phone.faceCheck()
         #expect(!screen.canSign)
+        screen.set(.numbers, done: false)
+        #expect(screen.compared == Set(PublicationViewModel.Comparison.allCases))
         await screen.sign(reason: "")
         await screen.open(files.pick(Data()))
         #expect(screen.publication != nil)

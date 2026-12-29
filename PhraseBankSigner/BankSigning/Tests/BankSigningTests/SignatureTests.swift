@@ -132,6 +132,17 @@ struct SignatureTests {
         }
     }
 
+    @Test("A second signature whose record was not written is not given, though the first set still stands")
+    func secondSavedNowhere() async throws {
+        let (phone, desk) = try await Phone.ready()
+        let one = try file("Uno"), first = try await desk.publish([(one, 1)])
+        let publication = try await desk.review(try Made.next([(try file("Due"), 2), (one, 1)], after: first))
+        // The new file, its manifest, then the record.
+        phone.fault(.ignored(3))
+        await #expect(throws: DeskRefusal.notKept) { try await desk.sign(publication, reason: "") }
+        #expect(try await desk.last() == first)
+    }
+
     @Test("A set with a file or its manifest missing or changed signs nothing more, and is left for a new key to clear",
           arguments: ["no file", "changed file", "no manifest", "changed manifest", "older manifest",
                       "another manifest of the version", "revisions below the set's"])
