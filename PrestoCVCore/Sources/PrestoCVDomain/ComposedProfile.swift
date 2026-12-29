@@ -72,7 +72,7 @@ public struct ProfileSentence: Hashable, Sendable {
 /// A profile composed from what a CV has now.
 public struct ComposedProfile: Hashable, Sendable {
     public let sentences: [ProfileSentence]
-    /// The texts of the profile that seem cut off, which are not in `text`.
+    /// The texts of the profile that seem cut off, which are not in `text`: they leave the CV when it is used.
     public let leftOut: [String]
     /// The profile of the CV it was composed from, the only one it takes the place of.
     public let replaced: String
@@ -85,7 +85,7 @@ public struct ProfileChange: Hashable, Sendable {
     let before: String
     let after: String
     let origin: ValueOrigin?
-    /// The lines that were ticked in the profile, each with its place among the records.
+    /// The lines ticked in the profile as they were before, each with its place among the records.
     let records: [IndexedRecord]
 
     struct IndexedRecord: Hashable, Sendable {
@@ -103,38 +103,51 @@ extension CV {
     ///
     /// - The texts are the lines of the profile as they are now, so an edit or a correction is followed. A quality
     ///   counts while the CV has it among the skills.
-    /// - The years are said only when no text says them, and never as zero.
+    /// - The years are said only when no sentence of the profile says them, and never as zero.
     /// - Parameters:
     ///   - texts: The fixed texts in the CV's language; nil when the app has none, and then none is used.
     ///   - isCutOff: Whether a text seems cut off: it is then left out.
     public func composedProfile(from answers: ProfileAnswers, texts: ProfileTexts?,
                                 isCutOff: (String) -> Bool) -> ComposedProfile? {
         guard draft?.origins[.personal(.summary)] != .composed else { return nil }
-        var seen: Set<String> = []
-        let present = TextLines.lines(of: personal.summary).map(LineID.trimmedLine)
-            .filter { !$0.isEmpty && seen.insert($0).inserted }
         let ticked = (draft?.records ?? []).filter { $0.place == .summary }
         let answered = Set(TextLines.lines(of: TextRules.multiLine(answers.aboutThem ?? "")).map(LineID.trimmedLine))
+        let present = presentTexts(ticked: ticked)
+        var seen: Set<String> = []
         var lines: [ProfileSentence] = [], own: [ProfileSentence] = [], leftOut: [String] = []
-        for text in present {
+        for (text, line) in present {
+            let sentence = TextLines.ended(text)
             if isCutOff(text) {
                 leftOut.append(text)
-            } else if let record = ticked.first(where: { LineID.trimmedLine($0.text) == text }) {
-                lines.append(ProfileSentence(text: Self.ended(text), source: .line(record.line.id)))
+            } else if !seen.insert(sentence).inserted {
+                continue
+            } else if let line, !present.contains(where: { $0.line == nil && TextLines.ended($0.text) == sentence }) {
+                lines.append(ProfileSentence(text: sentence, source: .line(line)))
             } else {
-                own.append(ProfileSentence(text: Self.ended(text), source: answered.contains(text) ? .answer : .text))
+                own.append(ProfileSentence(text: sentence, source: answered.contains(text) ? .answer : .text))
             }
         }
-        let saysYears = ticked.contains { $0.proposal.answers(answers.yearsSlot) }
-            || present.contains { texts?.sayYears(in: $0) ?? false }
+        let said = present.map(\.text)
+        let saysYears = said.contains { text in
+            texts?.sayYears(in: text) ?? false || ticked.contains {
+                $0.proposal.answers(answers.yearsSlot) && TextLines.sentence($0.text, in: text) != nil
+            }
+        }
         let years = saysYears ? nil : texts?.sentence(forYears: answers.years)
         let qualities = Self.sentences(on: answers.qualities.filter { quality in
             sections.skills.contains { $0.name == quality.label }
-        }, texts: texts, notIn: present)
+        }, texts: texts, notIn: said)
         let sentences = lines + [years].compactMap { $0 } + qualities + own
         let profile = ComposedProfile(sentences: sentences, leftOut: leftOut, replaced: personal.summary)
         guard sentences.count > 1 || years != nil || !qualities.isEmpty, CVLimits.fits(profile.text) else { return nil }
         return profile
+    }
+
+    /// The texts of the profile in their order: each of the `ticked` lines with its id, and the person's own lines.
+    private func presentTexts(ticked: [ConfirmedLine]) -> [(text: String, line: LineID?)] {
+        TextLines.lines(of: personal.summary).map(LineID.trimmedLine).filter { !$0.isEmpty }.map { text in
+            (text, ticked.first { LineID.trimmedLine($0.text) == text }?.line.id)
+        }
     }
 
     /// The qualities the texts of the profile do not say yet: those with a fixed text as one list, then the person's
@@ -146,28 +159,28 @@ extension CV {
         let written = qualities.filter { $0.token == nil }.map(\.label).filter(isNew)
         let lists = [texts.map { $0.list(fixed) } ?? "", written.joined(separator: ", ")]
         return lists.filter { !$0.isEmpty }.map { list in
-            ProfileSentence(text: ended(list.prefix(1).uppercased() + list.dropFirst()), source: .qualities)
+            ProfileSentence(text: TextLines.ended(list.prefix(1).uppercased() + list.dropFirst()), source: .qualities)
         }
-    }
-
-    /// `text` with a full stop, unless it ends with a mark of its own.
-    private static func ended(_ text: String) -> String {
-        guard let last = text.last, last.isPunctuation, !")]\"”»’'%".contains(last) else { return text + "." }
-        return text
     }
 
     // MARK: Using it
 
-    /// Puts `profile` in the place of the text it was composed from, with its own origin (`ValueOrigin.composed`).
+    /// Puts `profile` in the place of the text it was composed from, with its own origin (`ValueOrigin.composed`). Its
+    /// ticked lines stay ticked, each as a sentence of it: the person can take one out as anywhere else (`unconfirm`).
     /// - Returns: What takes it back, or nil when the CV has another profile now: it is left as it is.
     @discardableResult
     public mutating func use(_ profile: ComposedProfile) -> ProfileChange? {
         guard personal.summary == profile.replaced else { return nil }
-        let records = (draft?.records ?? []).enumerated().filter { $0.element.place == .summary }
+        let ticked = draft?.records ?? [], records = ticked.enumerated().filter { $0.element.place == .summary }
+        let lines = profile.sentences.compactMap { if case .line(let id) = $0.source { id } else { nil } }
         let change = ProfileChange(before: personal.summary, after: profile.text,
                                    origin: draft?.origins[.personal(.summary)],
                                    records: records.map { .init(index: $0.offset, record: $0.element) })
         writeProfile(profile.text, origin: .composed)
+        // A line of its own that was not taken as the line's sentence is the person's: they wrote the same words
+        keepTicked(ticked.filter { record in
+            draft?.records.contains(record) == true || lines.contains(record.line.id)
+        })
         return change
     }
 

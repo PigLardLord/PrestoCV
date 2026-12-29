@@ -47,9 +47,12 @@ private struct Page {
         await proposing.load()
     }
 
+    /// The line on the years.
+    func line() throws -> ReadyLineID { ReadyLineID(line: try #require(LineID("p1"))) }
+
     /// Ticks the line on the years, with 5.
     func tickALine() async throws {
-        let line = ReadyLineID(line: try #require(LineID("p1")))
+        let line = try line()
         await lines.tick(line)
         await lines.fill("years", of: line, with: "5")
         await lines.tick(line)
@@ -112,6 +115,55 @@ struct ProfileProposalViewModelTests {
         #expect(try page.proposal() == proposal)
         let after = try await page.inStore()
         #expect(after.personal == before.personal && after.draft == before.draft)
+    }
+
+    @Test("a line unticked after the profile is used leaves the form and the store, and both undos bring all back")
+    func untickAfterUse() async throws {
+        let page = try await Page()
+        try await page.tickALine()
+        let before = try await page.inStore()
+        await page.proposing.use(try page.proposal())
+        let used = try await page.inStore()
+        #expect(used.personal.summary == "Cucina da 5 anni. Igiene. " + ComposingFake.aboutThem)
+        #expect(page.lines.rows.first?.standing == .inTheCV)
+        await page.lines.untick(try page.line())
+        #expect(page.editor.content.summary == "Igiene. " + ComposingFake.aboutThem)
+        #expect(page.lines.rows.first?.standing != .inTheCV && page.lines.problem == nil)
+        #expect(try await page.inStore().personal.summary == "Igiene. " + ComposingFake.aboutThem)
+        await page.lines.undo()
+        #expect(page.lines.problem == nil && page.lines.rows.first?.standing == .inTheCV)
+        let back = try await page.inStore()
+        #expect(back.personal == used.personal && back.draft == used.draft)
+        #expect(page.proposing.undoable == .used)
+        await page.proposing.undo()
+        let after = try await page.inStore()
+        #expect(after.personal == before.personal && after.draft == before.draft)
+    }
+
+    @Test("a line in a used profile is not removed while it is ticked, and unticked first it is, from the CV too")
+    func removeAfterUse() async throws {
+        let page = try await Page()
+        try await page.tickALine()
+        await page.proposing.use(try page.proposal())
+        let used = page.editor.content.summary, line = try page.line()
+        await page.lines.remove(line)
+        #expect(page.lines.problem == ReadyLineProblem(line: line, code: .inTheCV))
+        #expect(page.editor.content.summary == used && page.lines.rows.first?.standing == .inTheCV)
+        await page.lines.untick(line)
+        await page.lines.remove(line)
+        #expect(!page.lines.rows.contains { $0.id == line })
+        #expect(page.editor.content.summary == "Igiene. " + ComposingFake.aboutThem)
+    }
+
+    @Test("a line the person changed in the used profile shows unticked, and its text stays theirs")
+    func changedAfterUse() async throws {
+        let page = try await Page()
+        try await page.tickALine()
+        await page.proposing.use(try page.proposal())
+        page.editor.content.summary = "Cucina da 5 anni, anche di pesce. Igiene."
+        #expect(page.lines.rows.first?.standing != .inTheCV)
+        await page.lines.untick(try page.line())
+        #expect(page.editor.content.summary == "Cucina da 5 anni, anche di pesce. Igiene.")
     }
 
     @Test("an edit of the used profile makes it the person's, and leaves nothing to undo")

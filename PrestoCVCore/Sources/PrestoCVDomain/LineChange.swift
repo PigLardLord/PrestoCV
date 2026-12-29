@@ -24,6 +24,8 @@ public struct LineChange: Hashable, Sendable {
     let place: ProposalPlace
     let before: Kept
     let edit: Edit
+    /// The composed profile the change was made in, whose mark went with it; nil when the summary was none.
+    let composed: String?
 }
 
 extension CV {
@@ -47,8 +49,9 @@ extension CV {
         try change(&changed)
         guard changed != self else { return nil }
         let edit = edit(at: place, to: changed)
+        let composed = draft?.origins[.personal(.summary)] == .composed ? personal.summary : nil
         self = changed
-        return LineChange(line: id, place: place, before: before, edit: edit)
+        return LineChange(line: id, place: place, before: before, edit: edit, composed: composed)
     }
 
     /// Undoes `change`: the content without it, and the line kept as it was before, or not at all. What the person
@@ -57,8 +60,9 @@ extension CV {
     public mutating func undo(_ change: LineChange) throws(ProposalError) {
         guard change.place.isInside(sections) else { throw .placeMissing }
         var restored = self
-        try restored.undo(change.edit, at: change.place)
+        try restored.undo(change.edit, of: change.line, at: change.place)
         guard restored.lines(at: change.place).map(CVLimits.fits) ?? true else { throw .lineTooLong }
+        restored.keepTicked(draft?.records ?? [])
         restored.settle(change.line, handled: false)
         let block = restored.draft ?? DraftBlock(origins: [:], notPlaced: [])
         var proposals = block.proposals, records = block.records, handled = block.handled
@@ -73,9 +77,19 @@ extension CV {
             }
         case .handled(let index): handled.insert(change.line, at: min(index, handled.count))
         }
-        let kept = block.changing(proposals: proposals, records: records, handled: handled)
+        var kept = block.changing(proposals: proposals, records: records, handled: handled)
+        if change.composed == restored.personal.summary { kept = kept.marking(.personal(.summary), as: .composed) }
         restored.draft = kept.isEmpty ? nil : kept
         self = restored
+    }
+
+    /// Keeps the lines of `ticked` that the content still holds, also one that was alone on its line and stands in a
+    /// composed profile again.
+    mutating func keepTicked(_ ticked: [ConfirmedLine]) {
+        guard let block = draft else { return }
+        let kept = ticked.filter { $0.isUntouched(in: personal, sections) }
+        draft = block.changing(proposals: block.proposals, records: kept,
+                               handled: block.handled.filter { id in !kept.contains { $0.line.id == id } })
     }
 
     private func keptNow(_ id: LineID) -> LineChange.Kept {
@@ -114,11 +128,14 @@ extension CV {
         return .nothing
     }
 
-    private mutating func undo(_ edit: LineChange.Edit, at place: ProposalPlace) throws(ProposalError) {
+    private mutating func undo(_ edit: LineChange.Edit, of id: LineID,
+                               at place: ProposalPlace) throws(ProposalError) {
         switch edit {
         case .nothing: break
         case .addedLine(let text):
-            guard place.holds(text, personal, sections) else { throw .unknownLine }
+            // A line ticked before a composed profile was used is a sentence of it now
+            let isTicked = draft?.records.contains { $0.line.id == id } == true
+            guard isTicked || place.holds(text, personal, sections) else { throw .unknownLine }
             erase(text, at: place)
         case .replacedLine(let text, let words):
             guard place.holds(words, personal, sections) else { throw .unknownLine }

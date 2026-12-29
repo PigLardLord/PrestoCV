@@ -120,10 +120,10 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 ### The draft block, version 3 (amended 2026-12-29, #993)
 
 - **A composed profile has an origin of its own** (the composed profile, #993): `{"kind":"composed"}`, with no other value, on `personal.summary` alone. It says the app joined the person's lines, answers and text, and the person used the result and has not changed it since. An edit drops the mark, as it drops any other.
-- **Nothing else changes.** Version 3 has the lists and the checks of version 2. The composed mark on another field, with a value beside it, or in a draft of version 1 or 2, is "draft origin".
-- **The lines inside a used profile leave their records:** each becomes a handled line, since the profile is one text and no longer holds it as a line. Undoing the profile gives the records back.
-- **Versions 1 and 2 are still read,** and the next save writes version 3. A build that knows version 2 at most leaves a draft of version 3 alone (`upgradeRequired`).
-- **Checks:** a kept file with a draft of version 2 opens with every mark, proposal and record, and only its version changes at the next save; the mark is saved and read back; the damaged forms above are corrupt; and the random sequences of the draft's operations use a composed profile and undo it.
+- **A confirmed line may stand as a sentence.** The lines ticked in a used profile keep their records, so that the person can untick one and only its sentence leaves the profile. Such a record's text is not a line of the summary: it stands there as a whole sentence, with the full stop it got if it had none. It stays so while the person changes the rest of the profile; a line whose own words change is theirs, and is handled.
+- **Nothing else changes.** Version 3 has the lists and the other checks of version 2. The composed mark on another field, with a value beside it, or in a draft of version 1 or 2, is "draft origin". A record that stands only as a sentence in a draft of version 2 is "draft record", as in the builds that wrote that version.
+- **Version 3 is written only where it is needed:** the draft has the composed mark, or a record that stands as a sentence. Every other draft is written in version 2, byte for byte as before, and a CV goes back to version 2 when it has neither any more. So a build that knows version 2 at most opens every CV without a composed profile, and leaves the others alone (`upgradeRequired`); in version 2 it would take a record that stands as a sentence for a damaged file. Versions 1 and 2 are still read.
+- **Checks:** a kept file with a draft of version 2 opens with every mark, proposal and record, and is written as the same bytes; the mark and a record that stands as a sentence are saved and read back; the damaged forms above are corrupt; and the random sequences of the draft's operations use a composed profile and undo it.
 
 ## Consequences
 

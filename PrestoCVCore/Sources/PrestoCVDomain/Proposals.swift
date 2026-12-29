@@ -224,8 +224,9 @@ public struct LineProposal: Hashable, Sendable {
 
 /// The record of a line the person confirmed: the proposal as they confirmed it, every gap answered, and the text
 /// written into the content. It is valid while that exact line is still at its place, and goes when it is not: an edit
-/// of the line makes it the person's own (ADR 0036), and the line is handled. Taking the confirmation back proposes the
-/// line again.
+/// of the line makes it the person's own (ADR 0036), and the line is handled. In a composed profile, and in what the
+/// person makes of it, the line stands as a sentence (`CV.use(_:)`). Taking the confirmation back proposes the line
+/// again.
 public struct ConfirmedLine: Hashable, Sendable {
     public let proposal: LineProposal
     /// Exactly the text written: a line of the summary or of the job's description, or the name of a skill.
@@ -250,9 +251,16 @@ public struct ConfirmedLine: Hashable, Sendable {
     public var form: FormHash { proposal.form }
     public var place: ProposalPlace { proposal.place }
 
-    /// Whether the content still holds the line at its place.
+    /// Whether the content still holds the line at its place, as a line or as a sentence of the summary.
     func isHeld(by personal: PersonalDetails, _ sections: CVSections) -> Bool {
-        place.holds(text, personal, sections)
+        place.holds(text, personal, sections) || isOnlyASentence(of: personal, sections)
+    }
+
+    /// Whether the line stands in the summary as a sentence and not as a line of its own, as only a composed profile
+    /// leaves it.
+    func isOnlyASentence(of personal: PersonalDetails, _ sections: CVSections) -> Bool {
+        place == .summary && !place.holds(text, personal, sections)
+            && TextLines.sentence(text, in: personal.summary) != nil
     }
 
     /// Whether the content holds the line as confirm wrote it, with nothing of the person's: a skill they gave a level
@@ -382,9 +390,13 @@ extension DraftBlock {
     /// What the block keeps of the coach's lines when the content becomes `personal` and `sections`: a proposal while
     /// its entry is there, a record while its line is. A line edited (a skill given a level too) or deleted, alone or
     /// with its job, is the person's own: its record goes and its line is handled, so the coach never proposes it
-    /// again. A block with nothing left is none.
-    func held(by personal: PersonalDetails, _ sections: CVSections) -> DraftBlock? {
-        let gone = records.filter { !$0.isUntouched(in: personal, sections) }.map(\.line.id)
+    /// again. So is a line of the summary the person went on writing after, unless it was a sentence of a composed
+    /// profile in `old`, the details before the change. A block with nothing left is none.
+    func held(by personal: PersonalDetails, _ sections: CVSections, from old: PersonalDetails) -> DraftBlock? {
+        let gone = records.filter { record in
+            !record.isUntouched(in: personal, sections)
+                || record.isOnlyASentence(of: personal, sections) && !record.isOnlyASentence(of: old, sections)
+        }.map(\.line.id)
         let block = changing(proposals: proposals.filter { $0.place.isInside(sections) },
                              records: records.filter { !gone.contains($0.line.id) }, handled: handled + gone)
         return block.isEmpty ? nil : block
@@ -436,7 +448,15 @@ extension CV {
     /// composed profile joins the lines (`ComposedProfile`).
     func says(_ text: String, at place: ProposalPlace) -> Bool {
         place.holds(text, personal, sections)
-            || place == .summary && TextLines.lastSentence(text, in: personal.summary) != nil
+            || place == .summary && TextLines.sentence(text, in: personal.summary) != nil
+    }
+
+    /// Whether the draft has what only a composed profile leaves: its mark, or a confirmed line that stands in the
+    /// summary as a sentence, also after the person changed the rest.
+    package var draftIsOfAComposedProfile: Bool {
+        guard let draft else { return false }
+        return draft.origins.values.contains(.composed)
+            || draft.records.contains { $0.isOnlyASentence(of: personal, sections) }
     }
 
     /// The text of `place` that holds lines: the summary or the job's description; nil for the skills or a job gone.
@@ -456,22 +476,29 @@ extension CV {
     }
 
     /// Removes `text` from `place`, the last line equal to it: the one confirm wrote, when the person wrote the same
-    /// line too. A skill with a level is the person's, and stays.
+    /// line too. In a composed profile the sentence goes, and no other word. A skill with a level is the person's, and
+    /// stays.
     mutating func erase(_ text: String, at place: ProposalPlace) {
-        changeLines(at: place, { TextLines.replacingLast(text, with: nil, in: $0) }, skills: { skills in
+        let holdsLine = place.holds(text, personal, sections)
+        changeLines(at: place, { summary in
+            guard !holdsLine, let sentence = TextLines.sentence(text, in: summary) else {
+                return TextLines.replacingLast(text, with: nil, in: summary)
+            }
+            return TextLines.removing(sentence, from: summary)
+        }, skills: { skills in
             if let index = skills.lastIndex(where: { $0.isWritten(as: text) }) { skills.remove(at: index) }
         })
     }
 
-    /// Puts `words` in place of `text` at `place`, where the last line equal to it stands, or the last such sentence of
-    /// the summary. A skill keeps its id and level.
+    /// Puts `words` in place of `text` at `place`, where the last line equal to it stands, or as a sentence where the
+    /// summary has it as one. A skill keeps its id and level.
     mutating func replace(_ text: String, with words: String, at place: ProposalPlace) {
         let holdsLine = place.holds(text, personal, sections)
         changeLines(at: place, { summary in
-            guard !holdsLine, let sentence = TextLines.lastSentence(text, in: summary) else {
+            guard !holdsLine, let sentence = TextLines.sentence(text, in: summary) else {
                 return TextLines.replacingLast(text, with: words, in: summary)
             }
-            return summary.replacingCharacters(in: sentence, with: words)
+            return summary.replacingCharacters(in: sentence, with: TextLines.ended(words))
         }, skills: { skills in
             let written = skills.lastIndex { $0.isWritten(as: text) }
             if let index = written ?? skills.lastIndex(where: { $0.name == text }) { skills[index].name = words }
@@ -503,14 +530,6 @@ extension CV {
 enum TextLines {
     static func lines(of text: String) -> [String] {
         text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-    }
-
-    /// The last place where `text` has `sentence` whole, with white space or an end of the text on both sides.
-    static func lastSentence(_ sentence: String, in text: String) -> Range<String.Index>? {
-        text.ranges(of: sentence).last { range in
-            (range.lowerBound == text.startIndex || text[text.index(before: range.lowerBound)].isWhitespace)
-                && (range.upperBound == text.endIndex || text[range.upperBound].isWhitespace)
-        }
     }
 
     /// `text` with `line` as its last line.

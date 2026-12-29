@@ -13,6 +13,8 @@ private func proposal(_ id: String, _ pieces: [ProposalPiece]) -> LineProposal {
 
 private let experience = proposal("p1", [.answer(years, "5"), .text(" di esperienza nei magazzini.")])
 private let orders = proposal("p2", [.text("Preparazione degli ordini e ricevimento merci.")])
+/// A line with no full stop, which the profile gives it.
+private let forklift = proposal("p4", [.text("Uso del muletto")])
 private let ownWords = "Sono preciso, puntuale e mi piace lavorare in squadra."
 
 private let italian = ProfileTexts(
@@ -203,33 +205,187 @@ struct ComposedProfileTests {
         #expect(cv.composedProfile(from: told(), texts: italian, isCutOff: whole) == nil)
     }
 
-    @Test("the lines in the profile are still in the CV for the list, and a tick writes none twice")
-    func linesStayTaken() throws {
-        var cv = try cv(ticking: [experience, orders])
-        let profile = try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole))
-        cv.use(profile)
+    /// A CV with `words` that uses the profile composed with `lines` ticked.
+    private func using(_ lines: [LineProposal], _ words: String = ownWords) throws -> CV {
+        var cv = try cv(words, ticking: lines)
+        cv.use(try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole)))
+        return cv
+    }
+
+    /// Takes the line back as the list does.
+    private func untick(_ line: LineProposal, in cv: inout CV) throws -> LineChange {
+        let change = try cv.changeLine(line.line.id, offered: line) { cv throws(ProposalError) in
+            try cv.unconfirm(line: line.line.id)
+        }
+        return try #require(change)
+    }
+
+    @Test("the lines in the profile stay ticked, and a second tick writes none twice")
+    func linesStayTicked() throws {
+        var cv = try using([experience, orders])
+        let used = cv
         #expect(cv.readyLines(offered: [experience, orders]).map(\.standing)
             == [.taken("5 anni di esperienza nei magazzini."),
                 .taken("Preparazione degli ordini e ricevimento merci.")])
-        try cv.letGo(line: orders.line.id)
-        try cv.keep(orders)
         try cv.confirm(line: orders.line.id)
-        #expect(cv.personal.summary == profile.text)
+        #expect(cv == used)
     }
 
-    @Test("the person's words for a line of the profile take its place there, and can be undone")
-    func rewriteInside() throws {
-        var cv = try cv(ticking: [experience, orders])
+    @Test("a line unticked leaves the profile with every other word as it was, and undone, all is back",
+          arguments: [
+              (experience, "Preparazione degli ordini e ricevimento merci. Uso del muletto. Affidabilità e attenzione "
+                  + "ai dettagli. " + ownWords),
+              (orders, "5 anni di esperienza nei magazzini. Uso del muletto. Affidabilità e attenzione ai dettagli. "
+                  + ownWords),
+              (forklift, "5 anni di esperienza nei magazzini. Preparazione degli ordini e ricevimento merci. "
+                  + "Affidabilità e attenzione ai dettagli. " + ownWords)])
+    func untickInside(line: LineProposal, left: String) throws {
+        var cv = try using([experience, orders, forklift])
+        let used = cv
+        let change = try untick(line, in: &cv)
+        #expect(cv.personal.summary == left)
+        let others = [experience, orders, forklift].filter { $0 != line }.map(\.line.id)
+        #expect(cv.draft?.records.map(\.line.id) == others && cv.draft?.handled == [])
+        #expect(cv.readyLines(offered: [line]).first?.standing == .offered)
+        #expect(cv.saveCheck() == .ok)
+        try cv.undo(change)
+        #expect(cv == used)
+    }
+
+    @Test("the last line of a profile, or the only one, leaves no space behind")
+    func untickAtTheEnd() throws {
+        var last = try cv("", ticking: [orders, forklift])
+        last.use(try #require(last.composedProfile(from: told(years: nil, [], aboutThem: nil), texts: italian,
+                                                   isCutOff: whole)))
+        let used = last
+        let first = try untick(forklift, in: &last)
+        #expect(last.personal.summary == "Preparazione degli ordini e ricevimento merci.")
+        let second = try untick(orders, in: &last)
+        #expect(last.personal.summary.isEmpty)
+        try last.undo(second)
+        try last.undo(first)
+        #expect(last == used)
+    }
+
+    @Test("after the person changed another sentence a line is still ticked, and comes out alone")
+    func untickAfterAnEdit() throws {
+        var cv = try using([experience, orders])
+        var details = cv.personal
+        details.summary = "Magazziniere\n"
+            + details.summary.replacingOccurrences(of: "Sono preciso", with: "Sono ordinato") + "\nLibero."
+        cv.setPersonalDetails(details)
+        #expect(cv.draft?.origins[.personal(.summary)] == nil)
+        #expect(cv.draft?.records.map(\.line.id) == [experience.line.id, orders.line.id])
+        _ = try untick(orders, in: &cv)
+        #expect(cv.personal.summary == details.summary
+            .replacingOccurrences(of: "Preparazione degli ordini e ricevimento merci. ", with: ""))
+    }
+
+    @Test("a sentence the person moved to a line of its own takes the line with it",
+          arguments: ["Uso del muletto.\nLibero.", "Libero.\nUso del muletto.", "Libero.\n Uso del muletto. "])
+    func untickAloneOnItsLine(summary: String) throws {
+        var cv = try using([orders, forklift])
+        var details = cv.personal
+        details.summary = summary
+        cv.setPersonalDetails(details)
+        _ = try untick(forklift, in: &cv)
+        #expect(cv.personal.summary == "Libero.")
+    }
+
+    @Test("a line the person changed in the profile stays as theirs", arguments: [
+        ("ricevimento merci.", "ricevimento merci pesanti."), ("Preparazione degli", "Ottima Preparazione degli"),
+        ("ricevimento merci.", "ricevimento merci..."), ("Preparazione degli", "\"Preparazione degli"),
+    ])
+    func changedInside(old: String, new: String) throws {
+        var cv = try using([experience, orders])
+        var details = cv.personal
+        details.summary = details.summary.replacingOccurrences(of: old, with: new)
+        cv.setPersonalDetails(details)
+        #expect(cv.draft?.records.map(\.line.id) == [experience.line.id])
+        #expect(cv.draft?.handled == [orders.line.id])
+        #expect(cv.readyLines(offered: [orders]).first?.standing == .offered)
+        try cv.letGo(line: orders.line.id)
+        #expect(cv.personal.summary == details.summary)
+    }
+
+    @Test("a sentence the person had written before the tick stays when the line is unticked")
+    func ownSentenceStays() throws {
+        var cv = try cv("Uso del muletto.\n" + ownWords)
+        try cv.keep(forklift)
+        try cv.confirm(line: forklift.line.id)
+        #expect(cv.personal.summary == "Uso del muletto.\n" + ownWords, "the line has no stop, and is there")
         cv.use(try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole)))
         let used = cv.personal.summary
-        let id = orders.line.id
-        let change = try cv.changeLine(id, offered: orders) { cv throws(ProposalError) in
-            try cv.rewrite(line: id, offered: orders, as: "Uso del muletto.")
+        #expect(cv.readyLines(offered: [forklift]).first?.standing == .taken("Uso del muletto"))
+        try cv.letGo(line: forklift.line.id)
+        #expect(cv.personal.summary == used && used.contains("Uso del muletto."))
+    }
+
+    @Test("a line the person also wrote themselves is theirs in the profile")
+    func writtenAfterTheTick() throws {
+        var cv = try cv("", ticking: [forklift])
+        var details = cv.personal
+        details.summary += "\nUso del muletto."
+        cv.setPersonalDetails(details)
+        let profile = try #require(cv.composedProfile(from: told(aboutThem: nil), texts: italian, isCutOff: whole))
+        #expect(profile.text == "5 anni di esperienza. Affidabilità e attenzione ai dettagli. Uso del muletto.")
+        #expect(profile.sentences.last?.source == .text)
+        cv.use(profile)
+        #expect(cv.draft?.records == [] && cv.draft?.handled == [forklift.line.id])
+    }
+
+    @Test("a profile composed again keeps the ticks of the one before it")
+    func usedTwice() throws {
+        var cv = try using([orders])
+        try cv.keep(forklift)
+        try cv.confirm(line: forklift.line.id)
+        let before = cv
+        let change = cv.use(try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole)))
+        #expect(cv.draft?.records.map(\.line.id) == [orders.line.id, forklift.line.id] && cv.draft?.handled == [])
+        let used = cv
+        _ = try untick(orders, in: &cv)
+        #expect(!cv.personal.summary.contains("Preparazione") && cv.personal.summary.contains("Uso del muletto."))
+        cv = used
+        let undone = cv.undo(try #require(change))
+        #expect(undone && cv == before)
+    }
+
+    @Test("the undo of a tick takes the line out of a profile used since")
+    func undoTheTickAfterUse() throws {
+        var cv = try cv(ticking: [orders])
+        let change = try cv.changeLine(forklift.line.id, offered: forklift) { cv throws(ProposalError) in
+            try cv.confirm(line: forklift.line.id)
         }
-        #expect(cv.personal.summary == used.replacingOccurrences(
-            of: "Preparazione degli ordini e ricevimento merci.", with: "Uso del muletto."))
+        cv.use(try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole)))
+        let used = cv.personal.summary
         try cv.undo(try #require(change))
-        #expect(cv.personal.summary == used)
+        #expect(cv.personal.summary == used.replacingOccurrences(of: "Uso del muletto. ", with: ""))
+        #expect(cv.draft?.records.map(\.line.id) == [orders.line.id])
+    }
+
+    @Test("a ticked line the person goes on writing after is theirs, as where no profile was composed")
+    func extendedLine() throws {
+        var cv = try cv("", ticking: [orders])
+        var details = cv.personal
+        details.summary += " Anche di notte."
+        cv.setPersonalDetails(details)
+        #expect(cv.draft?.records == [] && cv.draft?.handled == [orders.line.id])
+    }
+
+    @Test("the person's words for a line of the profile take its place there as a sentence, and can be undone",
+          arguments: [orders, forklift])
+    func rewriteInside(line: LineProposal) throws {
+        var cv = try using([experience, orders, forklift])
+        let used = cv
+        let id = line.line.id
+        let change = try cv.changeLine(id, offered: line) { cv throws(ProposalError) in
+            try cv.rewrite(line: id, offered: line, as: "Guido il muletto")
+        }
+        let words = line == orders ? "Preparazione degli ordini e ricevimento merci." : "Uso del muletto."
+        #expect(cv.personal.summary == used.personal.summary.replacingOccurrences(of: words, with: "Guido il muletto."))
+        #expect(cv.draft?.handled == [id])
+        try cv.undo(try #require(change))
+        #expect(cv == used)
     }
 
     @Test("undone, the text, the ticks and the marks are as they were")

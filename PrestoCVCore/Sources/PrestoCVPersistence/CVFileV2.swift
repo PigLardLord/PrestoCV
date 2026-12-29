@@ -69,12 +69,16 @@ struct CVFileV2: Codable, Equatable {
         let technologies: [String]
     }
 
-    /// The draft block (`DraftBlock`), version 2 since the coach's lines (#871) and 3 since the origin `composed`
-    /// (#993), the only difference between the two. Its arrays are required; a key this
+    /// The draft block (`DraftBlock`), version 2 since the coach's lines (#871). Version 3 (#993) is version 2 with
+    /// what a composed profile leaves (`CV.draftIsOfAComposedProfile`): the origin `composed`, and a record whose line
+    /// stands in the summary as a sentence. It is written only where the draft has one of them, so that a build that
+    /// knows version 2 at most still opens every other CV. Its arrays are required; a key this
     /// version does not know is read past and not written again, so a new field needs a new version. Version 1 has no
     /// proposals, records or handled lines: keys of those names in it are read past, as the reader of 1.1.1 read them.
     struct DraftV2: Codable, Equatable {
         static let supportedVersion = 3
+        /// The version written where the draft has nothing of a composed profile.
+        static let linesVersion = 2
         let version: Int
         let origins: [OriginV2]
         let notPlaced: [CVFileV1.NotPlacedV1]
@@ -216,7 +220,8 @@ struct CVFileV2: Codable, Equatable {
                 return OriginV2(field: field, entry: entry, index: index, origin: Self.stored(origin))
             }
             func order(_ o: OriginV2) -> (String, Int, Int) { (o.field, o.entry ?? -1, o.index ?? -1) }
-            return DraftV2(version: DraftV2.supportedVersion, origins: origins.sorted { order($0) < order($1) },
+            let version = cv.draftIsOfAComposedProfile ? DraftV2.supportedVersion : DraftV2.linesVersion
+            return DraftV2(version: version, origins: origins.sorted { order($0) < order($1) },
                            notPlaced: block.notPlaced.map { V1.NotPlacedV1(text: $0.text, heading: $0.heading) },
                            proposals: block.proposals.map(ProposalV2.init), records: block.records.map(RecordV2.init),
                            handled: block.handled.map(\.value))
@@ -285,6 +290,9 @@ struct CVFileV2: Codable, Equatable {
             // every draft saved within the save limits reads back
             try CVFileV1.checkCaps(texts: block.storedTexts, counts: block.storedCounts)
             try CVFileV1.setDraft(block, of: &cv)
+            // The mark is checked with the origins, so what is left to refuse is a record that stands as a sentence
+            guard draft.version >= DraftV2.supportedVersion || !cv.draftIsOfAComposedProfile
+            else { throw Invalid(reason: "draft record") }
         }
         return cv
     }

@@ -229,7 +229,7 @@ struct DraftStoreTests {
     func unknownKeysDropped(schema: Int) async throws {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        // Schema 1 holds a draft of version 1; schema 2 one of version 2, with the coach's lists.
+        // Schema 1 holds a draft of version 1; schema 2 the version this build writes, with the coach's lists.
         let place = schema == 1 ? #""entry":1"# : #""index":1"#
         let lists = schema == 1 ? "" : #""proposals":[],"records":[],"handled":[],"#
         let draft = #"{"version":\#(schema),"origins":[{"field":"interests",\#(place),"#
@@ -245,7 +245,7 @@ struct DraftStoreTests {
         let written = try String(contentsOf: dir.appendingPathComponent(fileName(id1)), encoding: .utf8)
         #expect(!written.contains("slots") && !written.contains("future") && !written.contains("fitted"))
         let rewritten = #""draft":{"handled":[],"notPlaced":[],"origins":[{"field":"interests","index":1,"#
-            + #""origin":{"kind":"imported"}}],"proposals":[],"records":[],"version":3}"#
+            + #""origin":{"kind":"imported"}}],"proposals":[],"records":[],"version":2}"#
         #expect(written.contains(rewritten))
     }
 

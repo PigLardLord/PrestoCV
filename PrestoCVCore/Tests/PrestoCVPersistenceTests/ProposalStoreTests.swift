@@ -62,7 +62,7 @@ private func record(line: String = "sj1", place: String = #""place":"summary""#,
 }
 
 private func lines(proposals: [String] = [stored()], records: [String] = [record()], origins: [String] = [],
-                   handled: [String] = [], version: Int = 3) -> String {
+                   handled: [String] = [], version: Int = 2) -> String {
     #"{"version":\#(version),"origins":[\#(origins.joined(separator: ","))],"notPlaced":[],"#
         + #""proposals":[\#(proposals.joined(separator: ","))],"records":[\#(records.joined(separator: ","))],"#
         + #""handled":[\#(handled.joined(separator: ","))]}"#
@@ -109,9 +109,9 @@ let corruptLines: [(draft: String, reason: String)] = [
     (lines(origins: [mark(#"{"kind":"imported","line":"r1"}"#)]), "draft origin"),
     (lines(origins: [mark(#"{"kind":"answered","source":"model"}"#)]), "draft origin"),
     (lines(origins: [mark(#"{"kind":"fitted"}"#)]), "draft origin"),
-    (lines(origins: [mark(#"{"kind":"composed"}"#)]), "draft origin"),
-    (lines(origins: [mark(#"{"kind":"composed","line":"r1"}"#, on: "personal.summary")]), "draft origin"),
-    (lines(origins: [composedMark], version: 2), "draft origin"),
+    (lines(origins: [mark(#"{"kind":"composed"}"#)], version: 3), "draft origin"),
+    (lines(origins: [mark(#"{"kind":"composed","line":"r1"}"#, on: "personal.summary")], version: 3), "draft origin"),
+    (lines(origins: [composedMark]), "draft origin"),
     (lines(handled: [#""""#]), "draft handled line"),
     (lines(handled: [#""r\nr""#]), "draft handled line"),
     (lines(handled: [#""r7""#, #""r7""#]), "draft duplicate line"),
@@ -176,7 +176,7 @@ struct ProposalStoreTests {
         #expect(try await repo(dir).list() == CVListing(cvs: [], issues: []))
     }
 
-    @Test("the draft is written in version 3, with its keys sorted: the same draft is always the same bytes")
+    @Test("with no composed profile the draft is written in version 2, with its keys sorted: the same draft, the same bytes")
     func writtenForm() throws {
         var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada", summary: "Cuoca."),
                     sections: CVSections(experiences: [Experience(role: "Cuoca", company: "Trattoria")]))
@@ -195,7 +195,7 @@ struct ProposalStoreTests {
             + #""place":"experiences","source":"model","state":"open"}],"#
             + #""records":[{"form":"\#(hash)","label":"answers","line":"sj1","#
             + #""pieces":[{"text":"Lavoro in cucina da "},{"answer":"10","one":"anno","other":"anni","slot":"years"},{"text":"."}],"#
-            + #""place":"summary","source":"model","text":"Lavoro in cucina da 10 anni."}],"version":3}"#
+            + #""place":"summary","source":"model","text":"Lavoro in cucina da 10 anni."}],"version":2}"#
         let written = String(decoding: data, as: UTF8.self)
         #expect(written.contains(expected), "\(written)")
         #expect(try decodeV2(written).draft == cv.draft)
@@ -213,12 +213,40 @@ struct ProposalStoreTests {
 
     @Test("the mark of a composed profile is stored in version 3, on the summary, and reads back")
     func composedMarkIsStored() throws {
-        let cv = try decodeV2(coachFile(draft: lines(origins: [composedMark])))
+        let cv = try decodeV2(coachFile(draft: lines(origins: [composedMark], version: 3)))
         #expect(cv.draft?.origins == [.personal(.summary): .composed])
         let day = Date(timeIntervalSince1970: 0)
         let written = String(decoding: try CVFileV2(cv, createdAt: day, updatedAt: day).encoded(), as: UTF8.self)
         #expect(written.contains(#""origins":[{"field":"personal.summary","origin":{"kind":"composed"}}]"#))
+        #expect(written.contains(#""version":3}"#))
         #expect(try decodeV2(written).draft == cv.draft)
+    }
+
+    @Test("a line ticked inside a profile is stored in version 3 while it stands there, and version 2 refuses it")
+    func lineInsideAProfile() throws {
+        let profile = "Cuoca. Lavoro in cucina da 10 anni. Libera subito."
+        let refused = CVFileV1.Invalid(reason: "draft record")
+        #expect(throws: refused) { _ = try decodeV2(coachFile(draft: lines(), summary: profile)) }
+        // The mark of the profile is gone, as after an edit of the person
+        var cv = try decodeV2(coachFile(draft: lines(version: 3), summary: profile))
+        #expect(cv.draft?.records.map(\.text) == ["Lavoro in cucina da 10 anni."] && cv.draft?.origins == [:])
+        let day = Date(timeIntervalSince1970: 0)
+        func written(_ cv: CV) throws -> String {
+            String(decoding: try CVFileV2(cv, createdAt: day, updatedAt: day).encoded(), as: UTF8.self)
+        }
+        #expect(try written(cv).contains(#""version":3}"#))
+        #expect(try decodeV2(written(cv)).draft == cv.draft)
+        try cv.unconfirm(line: try #require(LineID("sj1")))
+        #expect(cv.personal.summary == "Cuoca. Libera subito.")
+        #expect(try written(cv).contains(#""version":2}"#))
+    }
+
+    @Test("a version 3 file that has nothing of a composed profile opens, and is written in version 2")
+    func versionThreeForNothing() throws {
+        let cv = try decodeV2(coachFile(draft: lines(version: 3)))
+        let day = Date(timeIntervalSince1970: 0)
+        let written = String(decoding: try CVFileV2(cv, createdAt: day, updatedAt: day).encoded(), as: UTF8.self)
+        #expect(written.contains(#""version":2}"#) && cv.draft?.records.count == 1)
     }
 
     @Test("every invalid value of a stored line is corrupt, with its reason, never defaulted or normalised",
