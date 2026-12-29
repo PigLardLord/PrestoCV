@@ -197,7 +197,8 @@ public struct LineProposal: Hashable, Sendable {
         return text
     }
 
-    /// The proposal with `answer` in every slot named `token`, or with a gap there when the answer is blank. The answer
+    /// The proposal with `answer` in every slot named `token`, or with a gap there when the answer is blank, or is zero
+    /// in a slot that counts: no line says "0 years of experience". The answer
     /// is one line, without the white space around it, within the limits of one text in bytes and in characters.
     func answering(_ token: String, with answer: String) throws(ProposalError) -> LineProposal {
         guard pieces.contains(where: { $0.slot?.token == token }) else { throw .unknownSlot }
@@ -206,6 +207,7 @@ public struct LineProposal: Hashable, Sendable {
         var result = self
         result.pieces = pieces.map { piece in
             guard let slot = piece.slot, slot.token == token else { return piece }
+            if case .counted = slot, Int(trimmed) == 0 { return .gap(slot) }
             return trimmed.isEmpty ? .gap(slot) : .answer(slot, trimmed)
         }
         return result

@@ -116,8 +116,8 @@ public struct CV: Hashable, Sendable {
     }
 
     /// Puts the person's `answer` in the slot `token` of the proposed line `id`, as one line without the white space
-    /// around it; a blank answer leaves a gap again, and one longer than any text of the CV, in characters or in bytes,
-    /// is refused.
+    /// around it; a blank answer, or a zero in a slot that counts, leaves a gap again, and one longer than any text of
+    /// the CV, in characters or in bytes, is refused.
     public mutating func fillGap(_ token: String, inLine id: LineID, with answer: String) throws(ProposalError) {
         draft = try coachDraft().answering(token, ofLine: id, with: answer)
     }
