@@ -68,8 +68,8 @@ extension UIWindow {
 @MainActor
 final class RealKeyboard: NSObject {
     private static let shared = RealKeyboard()
-    private var isUp = false
-    private var notices: [(name: String, at: ContinuousClock.Instant)] = []
+    private var place = KeyboardPlace()
+    private var notices: [(notice: KeyboardPlace.Notice, at: ContinuousClock.Instant)] = []
     /// Where the last notice said the keyboard would end up; nil before the test's first notice.
     private var frame: CGRect?
 
@@ -82,21 +82,22 @@ final class RealKeyboard: NSObject {
     /// Whether the keyboard is up, the frame its last notice gave it, and the running test's notices in the order they
     /// came, each with its seconds after `instant`; a minus is before it.
     static func story(since instant: ContinuousClock.Instant) -> String {
-        let told = shared.notices.map { notice in
-            let passed = instant.duration(to: notice.at) / .seconds(1)
-            return "\(notice.name) \(passed < 0 ? "" : "+")\((passed * 100).rounded() / 100) s"
+        let told = shared.notices.map { heard in
+            let passed = instant.duration(to: heard.at) / .seconds(1)
+            return "\(heard.notice.rawValue) \(passed < 0 ? "" : "+")\((passed * 100).rounded() / 100) s"
         }
         let frame = shared.frame.map { "\($0)" } ?? "none"
-        return "keyboard up: \(shared.isUp ? "yes" : "no"), last frame: \(frame); notices, timed from the tap: "
+        return "keyboard up: \(shared.place.isDown ? "no" : "yes"), last frame: \(frame); notices, timed from the tap: "
             + (told.isEmpty ? "none" : told.joined(separator: ", "))
     }
 
-    /// Waits for the notice that the keyboard is down, five seconds at most: the next test would take it for its own.
+    /// Waits for the notice that ends the keyboard's way down (`KeyboardPlace`), five seconds at most: the next test
+    /// would take it for its own.
     static func waitUntilDown() async {
-        for _ in 0..<500 where shared.isUp {
+        for _ in 0..<500 where !shared.place.isDown {
             do { try await Task.sleep(for: .milliseconds(10)) } catch { return }
         }
-        if shared.isUp { Issue.record("The test's keyboard is still up five seconds after the test") }
+        if !shared.place.isDown { Issue.record("The test's keyboard is still up five seconds after the test") }
     }
 
     override private init() {
@@ -112,29 +113,19 @@ final class RealKeyboard: NSObject {
             self, selector: #selector(goesDown), name: UIResponder.keyboardWillHideNotification, object: nil)
     }
 
-    @objc private func comesUp(_ notice: Notification) {
-        guard notice.object != nil else { return }
-        isUp = true
-        keep("will show", notice)
-    }
+    @objc private func comesUp(_ notice: Notification) { hear(.willShow, notice) }
 
-    @objc private func isShown(_ notice: Notification) {
-        if notice.object != nil { keep("did show", notice) }
-    }
+    @objc private func isShown(_ notice: Notification) { hear(.didShow, notice) }
 
-    @objc private func goesDown(_ notice: Notification) {
-        if notice.object != nil { keep("will hide", notice) }
-    }
+    @objc private func goesDown(_ notice: Notification) { hear(.willHide, notice) }
 
-    @objc private func isDown(_ notice: Notification) {
-        guard notice.object != nil else { return }
-        isUp = false
-        keep("did hide", notice)
-    }
+    @objc private func isDown(_ notice: Notification) { hear(.didHide, notice) }
 
-    private func keep(_ name: String, _ notice: Notification) {
-        notices.append((name, ContinuousClock.now))
-        frame = notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+    private func hear(_ notice: KeyboardPlace.Notice, _ posted: Notification) {
+        guard posted.object != nil else { return }
+        place.hear(notice)
+        notices.append((notice, ContinuousClock.now))
+        frame = posted.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
     }
 }
 
