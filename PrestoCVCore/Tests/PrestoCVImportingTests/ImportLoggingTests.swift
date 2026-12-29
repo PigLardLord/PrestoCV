@@ -74,7 +74,7 @@ struct ImportLoggingTests {
         let unrecognised = try #require(logger.entry("import.unrecognised"))
         #expect(unrecognised.level == .notice)
         #expect(unrecognised.fields == [.count("headings", 1), .count("unplaced", result.unplaced.count)])
-        #expect(result.unplaced.count == 2)
+        #expect(result.unplaced.count == 3, "the heading and the texts")
     }
 
     @Test("A text that every rule places logs no notice")

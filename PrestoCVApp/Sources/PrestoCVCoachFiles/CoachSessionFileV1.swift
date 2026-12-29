@@ -303,6 +303,9 @@ extension QuestionID {
         case .startYear: "startYear"
         case .stillThere: "stillThere"
         case .endYear: "endYear"
+        case .jobTasks: "jobTasks"
+        case .jobTools: "jobTools"
+        case .jobResult: "jobResult"
         case .employerType: "employerType"
         case .role(let token): "role:" + token
         case .flag(let token): "flag:" + token
@@ -361,8 +364,9 @@ extension QuestionID {
 
     /// The ids that carry no value.
     private static let plain: [QuestionID] = [
-        .name, .roleForm, .years, .employer, .jobCity, .startYear, .stillThere, .endYear, .employerType, .earlierJobs,
-        .degree, .school, .studyYear, .languages, .qualities, .goals, .gender, .phone, .email, .homeCity,
+        .name, .roleForm, .years, .employer, .jobCity, .startYear, .stillThere, .endYear, .jobTasks, .jobTools,
+        .jobResult, .employerType, .earlierJobs, .degree, .school, .studyYear, .languages, .qualities,
+        .goals, .gender, .phone, .email, .homeCity,
     ]
 }
 

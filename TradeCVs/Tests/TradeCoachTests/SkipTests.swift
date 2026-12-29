@@ -48,7 +48,9 @@ struct SkipTests {
 
     @Test("Skipping every question of the latest job leaves no latest job: an earlier job never stands in for it")
     func skippedLatestJob() throws {
-        let latestJob: Set<QuestionID> = [.roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear]
+        let latestJob: Set<QuestionID> = [
+            .roleForm, .employer, .jobCity, .startYear, .stillThere, .endYear, .jobTasks, .jobTools, .jobResult,
+        ]
         var session = CoachSession(CoachFixtures.cook)
         try session.walk { question in
             if latestJob.contains(question.id) { return nil }
@@ -111,7 +113,7 @@ struct SkipTests {
         var session = CoachSession(CoachFixtures.maintenance)
         let asked = try session.walk { _ in nil }
         let result = try #require(session.result)
-        #expect(asked.count == 23, "the end year is asked after a skipped Ci lavori ancora, and no language level")
+        #expect(asked.count == 26, "the end year is asked after a skipped Ci lavori ancora, and no language level")
         #expect(result.answers == TradeAnswers(
             trade: "maintenance-technician", gender: nil, band: nil, slots: [:], flags: [], roles: [], employerTypes: [],
             goals: [], qualities: []))
